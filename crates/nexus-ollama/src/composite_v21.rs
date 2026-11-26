@@ -1,0 +1,2031 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/composite_v21.rs
+// Security: NIST SP 800-53 SI-7 / SI-10, OWASP ASVS L2, FIPS 186-5, CWE-22, CWE-347, CWE-436.
+// Purpose: Universal Multi-Modal `.nxm` v2.1 Composite Container & Content-
+//          Addressed Component Store (`docs/specs/unx-composite-container-v2-1.md`,
+//          `registry/schemas/unx-container-directory.schema.json`, `UNX-P2`:
+//          `UNX-CON-02`..`14`, `UNX-CMP-01`..`08`, `UNX-SEC-03`..`05`).
+//          Implements:
+//          - Dual 128-byte Page 0 Extension Locator Slots (`NXM21LOC`, odd/even
+//            generation ping-pong at `512..640` and `1024..1152`),
+//          - Identity vs physical-location directory split (`identity_root_sha256`
+//            invariant across `relink` and `compact`, `UNX-CON-16`),
+//          - Strict non-overlapping `4096`-aligned extent table (`UNX-SR-01`),
+//          - Anti-polyglot ZIP EOCD 65,536-byte tail guard & HDF5 `512 * 2^k`
+//            superblock offset guard (`UNX-CON-02`, `UNX-SR-02`),
+//          - Legacy downgrade detection via `SEG 0` `"nxm_profile": "2.1-composite"`
+//            (`UNX-SR-07`),
+//          - Content-addressed `ComponentStore` (`sha256/<hh>/<sha256>`) with
+//            exclusive sibling temp + `sync_all` + atomic rename (`UNX-SR-14`)
+//            and anti-rollback high-water-mark ledger (`UNX-SEC-05`),
+//          - FIPS 186-5 ECDSA P-256 signature envelopes (`UNX-SEC-04`),
+//          - `create_composite`, `open_composite`, `verify_composite`,
+//            `add_component`, `remove_component`, `relink_composite`,
+//            `compact_composite`, and `rollback_composite`.
+// Inputs:  Component blobs/files, approved external roots, optional P-256 keys.
+// Outputs: Verified `.nxm` v2.1 container files and `OpenedComposite` descriptors.
+// Trust boundary: Untrusted `.nxm` v2.1 container files, untrusted linked paths,
+//                 and untrusted signature envelopes.
+// Security controls:
+//   - UNX-SR-01 / CWE-125 / CWE-190: Checked arithmetic + sorted pairwise
+//     disjointness across all 8 legacy segments, packed blobs, directory, and
+//     signature extents.
+//   - UNX-SR-02 / UNX-CON-02: Eliminates ZIP EOCD tail polyglots and HDF5
+//     `512 * 2^k` superblock polyglots.
+//   - UNX-SR-07: Refuses corrupted locators and detects stripped-locator
+//     downgrades via `SEG 0` `"nxm_profile": "2.1-composite"`.
+//   - UNX-CON-12: Refuses any v2.1 container with `encrypted_segments_mask != 0`.
+//   - UNX-SEC-02 / CWE-22: Confines linked component paths to approved roots
+//     with canonicalized no-symlink-escape checks.
+//   - UNX-SEC-04 / UNX-SEC-05: FIPS 186-5 ECDSA P-256 verification + monotonic
+//     `high_water_marks.json` anti-rollback enforcement.
+// Dependencies: `crate::crypto_p256_jcs`, `crate::universal`, `sha2`, `hex`,
+//               `serde`, `serde_json`, `std::fs`, `std::io`.
+// =============================================================================
+
+use crate::crypto_p256_jcs::{
+    build_composite_signature_message, hash_blob_and_rfc6962_tree, p256_ecdsa_sign_sha256,
+    p256_ecdsa_verify_sha256, p256_public_key_from_private, parse_strict_jcs_bytes, to_jcs_bytes,
+};
+use crate::error::{fmt_err, Error, Result};
+use crate::universal::{compute_nxm_segments_root, NXM_MAGIC_V2};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Component, Path, PathBuf};
+
+/// Page alignment for all `.nxm` v2.1 extents (`4096` bytes).
+pub const PAGE_SIZE: u64 = 4096;
+/// Magic bytes for a Page 0 Extension Locator Slot (`NXM21LOC`).
+pub const LOCATOR_MAGIC: &[u8; 8] = b"NXM21LOC";
+/// Locator slot byte ranges in Page 0 (`UNX-CON-02`).
+pub const SLOT_A_OFFSET: usize = 512;
+pub const SLOT_B_OFFSET: usize = 1024;
+pub const SLOT_BYTE_LEN: usize = 128;
+/// Hard ceiling on `.nxm` v2.1 directory byte length (`16 MiB`, `UNX-CON-02`).
+pub const MAX_DIRECTORY_BYTES: u64 = 16 * 1024 * 1024;
+/// Hard ceiling on `.nxm` v2.1 signature envelope byte length (`64 KiB`).
+pub const MAX_SIGNATURE_BYTES: u64 = 65_536;
+/// Default RFC 6962 Merkle chunk size (`4 MiB`).
+pub const DEFAULT_CHUNK_SIZE_BYTES: u32 = 4_194_304;
+
+/// Locator slot flag bits (`docs/specs/unx-composite-container-v2-1.md` §2.2).
+pub const LOCATOR_FLAG_HAS_SIGNATURE: u16 = 1 << 0;
+pub const LOCATOR_FLAG_HAS_PACKED_BLOBS: u16 = 1 << 1;
+pub const LOCATOR_FLAG_HAS_PARITY: u16 = 1 << 2;
+
+const HDF5_MAGIC: &[u8; 8] = b"\x89HDF\r\n\x1a\n";
+const ZIP_EOCD_MAGIC: &[u8; 4] = b"PK\x05\x06";
+const ZIP_EOCD64_MAGIC: &[u8; 4] = b"PK\x06\x06";
+const ZIP_TAIL_WINDOW: usize = 65_557;
+const ZIP_TAIL_GUARD_BYTES: usize = 65_536;
+
+// =============================================================================
+// 1. Page 0 Extension Locator Slot (`128` bytes)
+// =============================================================================
+
+/// Parsed 128-byte `.nxm` v2.1 Page 0 Extension Locator Slot (`NXM21LOC`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExtensionLocatorSlot {
+    pub minor_version: u16,
+    pub flags: u16,
+    pub generation: u64,
+    pub directory_offset: u64,
+    pub directory_len: u64,
+    pub directory_sha256: [u8; 32],
+    pub signature_offset: u64,
+    pub signature_len: u64,
+    pub logical_eof: u64,
+    pub slot_sha256: [u8; 32],
+}
+
+impl ExtensionLocatorSlot {
+    pub fn compute_slot_sha256(prefix_96: &[u8; 96]) -> [u8; 32] {
+        let mut h = Sha256::new();
+        h.update(b"nxm-locator-v1:");
+        h.update(prefix_96);
+        h.finalize().into()
+    }
+
+    pub fn encode(&self) -> [u8; SLOT_BYTE_LEN] {
+        let mut buf = [0u8; SLOT_BYTE_LEN];
+        buf[0..8].copy_from_slice(LOCATOR_MAGIC);
+        buf[8..10].copy_from_slice(&self.minor_version.to_le_bytes());
+        buf[10..12].copy_from_slice(&self.flags.to_le_bytes());
+        buf[12..16].copy_from_slice(&0u32.to_le_bytes());
+        buf[16..24].copy_from_slice(&self.generation.to_le_bytes());
+        buf[24..32].copy_from_slice(&self.directory_offset.to_le_bytes());
+        buf[32..40].copy_from_slice(&self.directory_len.to_le_bytes());
+        buf[40..72].copy_from_slice(&self.directory_sha256);
+        buf[72..80].copy_from_slice(&self.signature_offset.to_le_bytes());
+        buf[80..88].copy_from_slice(&self.signature_len.to_le_bytes());
+        buf[88..96].copy_from_slice(&self.logical_eof.to_le_bytes());
+        let prefix: &[u8; 96] = buf[0..96].try_into().unwrap();
+        let digest = Self::compute_slot_sha256(prefix);
+        buf[96..128].copy_from_slice(&digest);
+        buf
+    }
+
+    /// Parses and validates a 128-byte locator slot against `file_len`.
+    /// Returns `Ok(None)` if all 128 bytes are zero (unused slot).
+    pub fn decode(raw: &[u8; SLOT_BYTE_LEN], file_len: u64) -> Result<Option<Self>> {
+        if raw.iter().all(|&b| b == 0) {
+            return Ok(None);
+        }
+        if &raw[0..8] != LOCATOR_MAGIC {
+            return fmt_err("non-zero locator slot missing NXM21LOC magic");
+        }
+        let prefix: &[u8; 96] = raw[0..96].try_into().unwrap();
+        let expected_sha = Self::compute_slot_sha256(prefix);
+        let slot_sha256: [u8; 32] = raw[96..128].try_into().unwrap();
+        if slot_sha256 != expected_sha {
+            return fmt_err("locator slot_sha256 checksum mismatch");
+        }
+
+        let minor_version = u16::from_le_bytes(raw[8..10].try_into().unwrap());
+        if minor_version != 1 {
+            return fmt_err(format!("unsupported NXM21LOC minor_version {minor_version}"));
+        }
+        let flags = u16::from_le_bytes(raw[10..12].try_into().unwrap());
+        if (flags & !0b111) != 0 {
+            return fmt_err(format!("unknown NXM21LOC flags 0x{flags:04x}"));
+        }
+        let reserved = u32::from_le_bytes(raw[12..16].try_into().unwrap());
+        if reserved != 0 {
+            return fmt_err("non-zero reserved field in NXM21LOC");
+        }
+        let generation = u64::from_le_bytes(raw[16..24].try_into().unwrap());
+        if generation == 0 {
+            return fmt_err("NXM21LOC generation must be >= 1");
+        }
+        let directory_offset = u64::from_le_bytes(raw[24..32].try_into().unwrap());
+        let directory_len = u64::from_le_bytes(raw[32..40].try_into().unwrap());
+        let directory_sha256: [u8; 32] = raw[40..72].try_into().unwrap();
+        let signature_offset = u64::from_le_bytes(raw[72..80].try_into().unwrap());
+        let signature_len = u64::from_le_bytes(raw[80..88].try_into().unwrap());
+        let logical_eof = u64::from_le_bytes(raw[88..96].try_into().unwrap());
+
+        if logical_eof < PAGE_SIZE || logical_eof % PAGE_SIZE != 0 || logical_eof > file_len {
+            return fmt_err(format!(
+                "invalid logical_eof {logical_eof} for file_len {file_len}"
+            ));
+        }
+        if directory_offset < PAGE_SIZE
+            || directory_offset % PAGE_SIZE != 0
+            || directory_len == 0
+            || directory_len > MAX_DIRECTORY_BYTES
+        {
+            return fmt_err("invalid directory_offset or directory_len in NXM21LOC");
+        }
+        let dir_end = directory_offset
+            .checked_add(directory_len)
+            .ok_or_else(|| Error::Format("directory extent overflow".into()))?;
+        if dir_end > logical_eof {
+            return fmt_err("directory extent exceeds logical_eof");
+        }
+
+        if signature_len > 0 || (flags & LOCATOR_FLAG_HAS_SIGNATURE) != 0 {
+            if signature_offset < PAGE_SIZE
+                || signature_offset % PAGE_SIZE != 0
+                || signature_len == 0
+                || signature_len > MAX_SIGNATURE_BYTES
+            {
+                return fmt_err("invalid signature extent in NXM21LOC");
+            }
+            let sig_end = signature_offset
+                .checked_add(signature_len)
+                .ok_or_else(|| Error::Format("signature extent overflow".into()))?;
+            if sig_end > logical_eof {
+                return fmt_err("signature extent exceeds logical_eof");
+            }
+        } else if signature_offset != 0 {
+            return fmt_err("signature_offset must be 0 when signature_len is 0");
+        }
+
+        Ok(Some(Self {
+            minor_version,
+            flags,
+            generation,
+            directory_offset,
+            directory_len,
+            directory_sha256,
+            signature_offset,
+            signature_len,
+            logical_eof,
+            slot_sha256,
+        }))
+    }
+}
+
+// =============================================================================
+// 2. Schema-Conformant Extension Directory (`unx-container-directory.schema.json`)
+// =============================================================================
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirectoryProfile {
+    pub version: String,
+    pub min_reader_version: String,
+    pub file_uuid: String,
+    pub generation: String,
+    pub features: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LegacyDigests {
+    pub encrypted_segments_mask: u8,
+    pub segment_sha256: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileSetMember {
+    pub rel_name: String,
+    pub byte_len: String,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlobIdentity {
+    pub sha256: String,
+    pub byte_len: String,
+    pub chunk_size_bytes: u32,
+    pub chunk_tree_root_sha256: String,
+    pub kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub members: Option<Vec<FileSetMember>>,
+}
+
+/// Logical tensor-prefix sub-view into a shared blob (`UNX-CON-06`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ViewSpec {
+    pub tensor_prefixes: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strip_prefix: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompositeComponent {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub format: String,
+    pub blob_sha256: String,
+    #[serde(default)]
+    pub required: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub view: Option<ViewSpec>,
+    #[serde(default)]
+    pub props: BTreeMap<String, serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag_record: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompositeBinding {
+    pub from_component: String,
+    pub to_component: String,
+    pub contract: String,
+    #[serde(default)]
+    pub verified: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompositePipeline {
+    pub id: String,
+    pub capability: String,
+    pub stages: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompositeDefaults {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub composite: Option<BTreeMap<String, serde_json::Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub per_component: Option<BTreeMap<String, BTreeMap<String, serde_json::Value>>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComponentLicense {
+    pub component_id: String,
+    pub spdx_or_family: String,
+    pub flags: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirectoryIdentity {
+    pub legacy_digests: LegacyDigests,
+    pub blobs: Vec<BlobIdentity>,
+    pub components: Vec<CompositeComponent>,
+    pub bindings: Vec<CompositeBinding>,
+    pub pipelines: Vec<CompositePipeline>,
+    pub tag_record: serde_json::Value,
+    pub defaults: CompositeDefaults,
+    pub licenses: Vec<ComponentLicense>,
+    pub productions: Vec<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LegacyExtent {
+    pub offset: String,
+    pub byte_len: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlobLocation {
+    pub sha256: String,
+    /// `"linked"` | `"packed"` | `"native-legacy-seg2"`
+    pub storage_mode: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub byte_len: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub root_alias: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rel_path_hint: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirectoryLocation {
+    pub legacy_extents: Vec<LegacyExtent>,
+    pub blob_locations: Vec<BlobLocation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LedgerEntry {
+    pub generation: String,
+    pub action: String,
+    pub summary: String,
+    pub identity_root_sha256: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prev_directory_offset: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prev_directory_len: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prev_directory_sha256: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirectoryLedger {
+    pub entries: Vec<LedgerEntry>,
+}
+
+/// Top-level `.nxm` v2.1 Extension Directory matching `unx-container-directory.schema.json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NxmV21Directory {
+    pub profile: DirectoryProfile,
+    pub identity: DirectoryIdentity,
+    pub location: DirectoryLocation,
+    pub identity_root_sha256: String,
+    pub ledger: DirectoryLedger,
+}
+
+impl NxmV21Directory {
+    /// Computes `SHA-256("nxm-identity-v2.1:" || JCS(identity))` (`UNX-CON-16`).
+    pub fn compute_identity_root_bytes(identity: &DirectoryIdentity) -> Result<[u8; 32]> {
+        let id_val = serde_json::to_value(identity)?;
+        let jcs = to_jcs_bytes(&id_val)?;
+        let mut h = Sha256::new();
+        h.update(b"nxm-identity-v2.1:");
+        h.update(&jcs);
+        Ok(h.finalize().into())
+    }
+
+    pub fn refresh_identity_root(&mut self) -> Result<[u8; 32]> {
+        let digest = Self::compute_identity_root_bytes(&self.identity)?;
+        self.identity_root_sha256 = hex::encode(digest);
+        Ok(digest)
+    }
+
+    pub fn to_canonical_jcs_bytes(&self) -> Result<Vec<u8>> {
+        let val = serde_json::to_value(self)?;
+        to_jcs_bytes(&val)
+    }
+}
+
+/// Signature envelope stored in a `.nxm` v2.1 Signature Block (`UNX-SEC-04`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SignatureEnvelope {
+    pub version: String,
+    pub algorithm: String,
+    pub signer_id: String,
+    pub public_key_sec1_hex: String,
+    pub file_uuid: String,
+    pub generation: String,
+    pub identity_root_sha256: String,
+    pub signature_rs_hex: String,
+}
+
+impl SignatureEnvelope {
+    pub fn sign_p256(
+        priv_be32: &[u8; 32],
+        signer_id: &str,
+        file_uuid: &str,
+        generation: u64,
+        identity_root: &[u8; 32],
+    ) -> Result<Self> {
+        let pubkey = p256_public_key_from_private(priv_be32)?;
+        let msg = build_composite_signature_message(file_uuid, generation, identity_root);
+        let sig = p256_ecdsa_sign_sha256(priv_be32, &msg)?;
+        Ok(Self {
+            version: "1".to_string(),
+            algorithm: "ecdsa-p256-sha256".to_string(),
+            signer_id: signer_id.to_string(),
+            public_key_sec1_hex: hex::encode(pubkey),
+            file_uuid: file_uuid.to_string(),
+            generation: generation.to_string(),
+            identity_root_sha256: hex::encode(identity_root),
+            signature_rs_hex: hex::encode(sig),
+        })
+    }
+
+    pub fn verify_against(
+        &self,
+        expected_uuid: &str,
+        min_generation: u64,
+        expected_identity_root: &[u8; 32],
+        trusted_pubkeys_hex: Option<&BTreeSet<String>>,
+    ) -> Result<()> {
+        if self.algorithm != "ecdsa-p256-sha256" {
+            return fmt_err(format!("unsupported signature algorithm '{}'", self.algorithm));
+        }
+        if self.file_uuid != expected_uuid {
+            return fmt_err("signature file_uuid mismatch");
+        }
+        let signed_gen: u64 = self
+            .generation
+            .parse()
+            .map_err(|_| Error::Format("invalid generation in SignatureEnvelope".into()))?;
+        // Note: `relink` / `compact` bump container locator generation while keeping
+        // `identity_root_sha256` identical; verify signed generation >= anti-rollback floor.
+        if signed_gen < min_generation {
+            return fmt_err(format!(
+                "signature generation {signed_gen} below anti-rollback floor {min_generation}"
+            ));
+        }
+        if self.identity_root_sha256 != hex::encode(expected_identity_root) {
+            return fmt_err("signature identity_root_sha256 mismatch");
+        }
+        if let Some(trusted) = trusted_pubkeys_hex {
+            if !trusted.contains(&self.public_key_sec1_hex.to_ascii_lowercase()) {
+                return fmt_err(format!(
+                    "signer '{}' public key is not in trusted keyring",
+                    self.signer_id
+                ));
+            }
+        }
+        let pub_bytes = hex::decode(&self.public_key_sec1_hex)
+            .map_err(|_| Error::Format("invalid hex in public_key_sec1_hex".into()))?;
+        let sig_bytes = hex::decode(&self.signature_rs_hex)
+            .map_err(|_| Error::Format("invalid hex in signature_rs_hex".into()))?;
+        let msg = build_composite_signature_message(
+            &self.file_uuid,
+            signed_gen,
+            expected_identity_root,
+        );
+        if !p256_ecdsa_verify_sha256(&pub_bytes, &msg, &sig_bytes) {
+            return fmt_err("FIPS 186-5 ECDSA P-256 signature verification failed");
+        }
+        Ok(())
+    }
+}
+
+// =============================================================================
+// 3. Content-Addressed Component Store & Anti-Rollback Ledger (`UNX-CMP-01`, `UNX-SEC-05`)
+// =============================================================================
+
+/// Content-addressed local component store + approved external roots + anti-rollback ledger.
+#[derive(Debug, Clone)]
+pub struct ComponentStore {
+    store_root: PathBuf,
+    approved_roots: BTreeMap<String, PathBuf>,
+}
+
+impl ComponentStore {
+    pub fn open(store_root: impl AsRef<Path>) -> Result<Self> {
+        let root = store_root.as_ref().to_path_buf();
+        fs::create_dir_all(root.join("blobs").join("sha256"))?;
+        Ok(Self {
+            store_root: root,
+            approved_roots: BTreeMap::new(),
+        })
+    }
+
+    pub fn store_root(&self) -> &Path {
+        &self.store_root
+    }
+
+    /// Registers an approved external directory under `alias` (`UNX-SEC-02`).
+    pub fn register_approved_root(
+        &mut self,
+        alias: &str,
+        dir: impl AsRef<Path>,
+    ) -> Result<()> {
+        if alias.is_empty()
+            || alias.len() > 64
+            || !alias
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-'))
+        {
+            return fmt_err(format!("invalid root_alias '{alias}'"));
+        }
+        let canon = fs::canonicalize(dir.as_ref())?;
+        if !canon.is_dir() {
+            return fmt_err(format!("approved root '{}' is not a directory", canon.display()));
+        }
+        self.approved_roots.insert(alias.to_string(), canon);
+        Ok(())
+    }
+
+    /// Resolves a confined relative path inside `root_alias`, refusing traversal
+    /// or symlink escape (`UNX-SEC-02`, `CWE-22`).
+    pub fn resolve_confined_link(&self, root_alias: &str, rel_path: &str) -> Result<PathBuf> {
+        let Some(base) = self.approved_roots.get(root_alias) else {
+            return fmt_err(format!(
+                "unregistered root_alias '{root_alias}' (refusing unapproved external path)"
+            ));
+        };
+        let p = Path::new(rel_path);
+        if p.is_absolute() {
+            return fmt_err("linked rel_path_hint must be relative");
+        }
+        for c in p.components() {
+            if !matches!(c, Component::Normal(_)) {
+                return fmt_err("linked rel_path_hint contains parent '..' or root component");
+            }
+        }
+        let joined = base.join(p);
+        let canon = fs::canonicalize(&joined)?;
+        // SECURITY (UNX-SEC-02 / CWE-22): Reject symlinks escaping outside `base`.
+        if !canon.starts_with(base) {
+            return fmt_err("symlink escape outside approved root refused");
+        }
+        Ok(canon)
+    }
+
+    pub fn blob_path(&self, sha256_hex: &str) -> Result<PathBuf> {
+        validate_sha256_hex(sha256_hex)?;
+        Ok(self
+            .store_root
+            .join("blobs")
+            .join("sha256")
+            .join(&sha256_hex[0..2])
+            .join(sha256_hex))
+    }
+
+    /// Ingests `src_file` into the content-addressed store (deduplicating if
+    /// already present) via exclusive sibling temp + `sync_all` + atomic rename
+    /// (`UNX-SR-14`), returning a [`BlobIdentity`].
+    pub fn ingest_file(&self, src_file: &Path, chunk_size_bytes: u32) -> Result<BlobIdentity> {
+        let mut f = File::open(src_file)?;
+        let byte_len = f.metadata()?.len();
+        let (full_sha, tree_root, _leaves) =
+            hash_blob_and_rfc6962_tree(&mut f, chunk_size_bytes as usize)?;
+        let sha_hex = hex::encode(full_sha);
+        let dst = self.blob_path(&sha_hex)?;
+        if !dst.exists() {
+            if let Some(parent) = dst.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            let tmp = dst.with_extension(format!("tmp.{}", std::process::id()));
+            {
+                let mut src = File::open(src_file)?;
+                let mut out = OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&tmp)?;
+                std::io::copy(&mut src, &mut out)?;
+                out.sync_all()?;
+            }
+            fs::rename(&tmp, &dst)?;
+        }
+        Ok(BlobIdentity {
+            sha256: sha_hex,
+            byte_len: byte_len.to_string(),
+            chunk_size_bytes,
+            chunk_tree_root_sha256: hex::encode(tree_root),
+            kind: "single-file".to_string(),
+            members: None,
+        })
+    }
+
+    /// Hashes an in-place file without copying it into the store (used for
+    /// zero-duplicate `"linked"` mode, `UNX-CON-03`).
+    pub fn describe_linked_file(
+        &self,
+        root_alias: &str,
+        rel_path: &str,
+        chunk_size_bytes: u32,
+    ) -> Result<(BlobIdentity, BlobLocation)> {
+        let canon = self.resolve_confined_link(root_alias, rel_path)?;
+        let mut f = File::open(&canon)?;
+        let byte_len = f.metadata()?.len();
+        let (full_sha, tree_root, _) =
+            hash_blob_and_rfc6962_tree(&mut f, chunk_size_bytes as usize)?;
+        let sha_hex = hex::encode(full_sha);
+        Ok((
+            BlobIdentity {
+                sha256: sha_hex.clone(),
+                byte_len: byte_len.to_string(),
+                chunk_size_bytes,
+                chunk_tree_root_sha256: hex::encode(tree_root),
+                kind: "single-file".to_string(),
+                members: None,
+            },
+            BlobLocation {
+                sha256: sha_hex,
+                storage_mode: "linked".to_string(),
+                offset: None,
+                byte_len: Some(byte_len.to_string()),
+                root_alias: Some(root_alias.to_string()),
+                rel_path_hint: Some(rel_path.to_string()),
+            },
+        ))
+    }
+
+    /// Records and enforces monotonic generation high-water marks per `file_uuid`
+    /// (`UNX-SEC-05` anti-rollback protection).
+    pub fn check_and_record_generation(
+        &self,
+        file_uuid: &str,
+        generation: u64,
+        allow_explicit_rollback: bool,
+    ) -> Result<()> {
+        let hwm_path = self.store_root.join("high_water_marks.json");
+        let mut marks: BTreeMap<String, u64> = if hwm_path.is_file() {
+            let bytes = fs::read(&hwm_path)?;
+            serde_json::from_slice(&bytes).unwrap_or_default()
+        } else {
+            BTreeMap::new()
+        };
+        if let Some(&prev_max) = marks.get(file_uuid) {
+            if generation < prev_max && !allow_explicit_rollback {
+                return fmt_err(format!(
+                    "anti-rollback violation for {file_uuid}: generation {generation} < recorded high-water mark {prev_max}"
+                ));
+            }
+        }
+        let next = marks
+            .get(file_uuid)
+            .copied()
+            .unwrap_or(0)
+            .max(generation);
+        marks.insert(file_uuid.to_string(), next);
+        let tmp = hwm_path.with_extension(format!("tmp.{}", std::process::id()));
+        {
+            let mut f = File::create(&tmp)?;
+            f.write_all(&serde_json::to_vec_pretty(&marks)?)?;
+            f.sync_all()?;
+        }
+        fs::rename(&tmp, &hwm_path)?;
+        Ok(())
+    }
+}
+
+// =============================================================================
+// 4. Composite License Union (`UNX-CMP-06`)
+// =============================================================================
+
+/// Computes the composite license union across all component licenses using the
+/// pinned `"most-restrictive-wins"` lattice (`UNX-CMP-06`).
+pub fn union_component_licenses(licenses: &[ComponentLicense]) -> (String, Vec<String>) {
+    if licenses.is_empty() {
+        return ("unknown".to_string(), vec!["unknown-license".to_string()]);
+    }
+    let mut flag_set = BTreeSet::new();
+    let mut families = BTreeSet::new();
+    for lic in licenses {
+        families.insert(lic.spdx_or_family.clone());
+        for fl in &lic.flags {
+            flag_set.insert(fl.clone());
+        }
+    }
+    // If every component is purely commercial-allowed without non-commercial/unknown,
+    // retain commercial-allowed; if ANY component has non-commercial or unknown-license,
+    // strip commercial-allowed so restrictive flags always win!
+    if flag_set.contains("non-commercial") || flag_set.contains("unknown-license") {
+        flag_set.remove("commercial-allowed");
+    }
+    let summary = if families.len() == 1 {
+        families.into_iter().next().unwrap()
+    } else {
+        format!("composite({})", families.into_iter().collect::<Vec<_>>().join(" AND "))
+    };
+    (summary, flag_set.into_iter().collect())
+}
+
+// =============================================================================
+// 5. Composite Container Builder, Reader, Verifier, Mutators (`UNX-CON-02`..`14`)
+// =============================================================================
+
+/// Input specification for adding a component into a `.nxm` v2.1 composite.
+#[derive(Debug, Clone)]
+pub struct ComponentAddInput {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub format: String,
+    pub required: bool,
+    pub view: Option<ViewSpec>,
+    pub props: BTreeMap<String, serde_json::Value>,
+    pub tag_record: Option<serde_json::Value>,
+    pub license: Option<ComponentLicense>,
+    pub source: ComponentSource,
+}
+
+#[derive(Debug, Clone)]
+pub enum ComponentSource {
+    /// Pack bytes directly inside the `.nxm` v2.1 container (`storage_mode = "packed"`).
+    PackedFile(PathBuf),
+    /// Reference an external file inside an approved root (`storage_mode = "linked"`).
+    LinkedFile {
+        root_alias: String,
+        rel_path: String,
+    },
+}
+
+/// Verified `.nxm` v2.1 composite handle returned by [`open_composite`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OpenedComposite {
+    pub active_slot: String,
+    pub locator: ExtensionLocatorSlot,
+    pub directory: NxmV21Directory,
+    pub signature: Option<SignatureEnvelope>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct VerifyOptions {
+    pub verify_all_blobs: bool,
+    pub trusted_pubkeys_hex: Option<BTreeSet<String>>,
+    pub require_signature: bool,
+    pub allow_explicit_rollback: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CompositeVerifyReport {
+    pub valid: bool,
+    pub file_uuid: String,
+    pub generation: u64,
+    pub active_slot: String,
+    pub identity_root_sha256: String,
+    pub directory_sha256: String,
+    pub signature_verified: bool,
+    pub verified_blobs: usize,
+    pub license_summary: String,
+    pub license_flags: Vec<String>,
+}
+
+/// Creates a brand-new `.nxm` v2.1 composite container (`generation = 1`, `Slot A`).
+pub fn create_composite(
+    output_path: &Path,
+    file_uuid: &str,
+    components: Vec<ComponentAddInput>,
+    bindings: Vec<CompositeBinding>,
+    pipelines: Vec<CompositePipeline>,
+    composite_tag_record: serde_json::Value,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<OpenedComposite> {
+    validate_uuid(file_uuid)?;
+    let seg0_manifest = serde_json::json!({
+        "format": "nxm-v2",
+        "nxm_profile": "2.1-composite",
+        "file_uuid": file_uuid,
+        "note": "Universal Multi-Modal .nxm v2.1 composite container (see Page 0 NXM21LOC)"
+    });
+    let seg0_bytes = serde_json::to_vec(&seg0_manifest)?;
+    let seg0_sha = hex::encode(Sha256::digest(&seg0_bytes));
+    let empty_sha = hex::encode(Sha256::digest(b""));
+
+    let mut segment_sha256 = vec![empty_sha; 8];
+    segment_sha256[0] = seg0_sha;
+
+    let mut legacy_extents = vec![
+        LegacyExtent {
+            offset: "0".to_string(),
+            byte_len: "0".to_string(),
+        };
+        8
+    ];
+    legacy_extents[0] = LegacyExtent {
+        offset: PAGE_SIZE.to_string(),
+        byte_len: seg0_bytes.len().to_string(),
+    };
+
+    let mut blobs: Vec<BlobIdentity> = Vec::new();
+    let mut blob_locs: Vec<BlobLocation> = Vec::new();
+    let mut packed_sources: BTreeMap<String, PathBuf> = BTreeMap::new();
+    let mut comp_entries: Vec<CompositeComponent> = Vec::new();
+    let mut licenses: Vec<ComponentLicense> = Vec::new();
+
+    for item in components {
+        let (blob_id, blob_loc) = resolve_component_source(&item.source, store, &mut packed_sources)?;
+        if !blobs.iter().any(|b| b.sha256 == blob_id.sha256) {
+            blobs.push(blob_id.clone());
+            blob_locs.push(blob_loc);
+        }
+        if let Some(lic) = item.license {
+            licenses.push(lic);
+        }
+        comp_entries.push(CompositeComponent {
+            id: item.id,
+            name: item.name,
+            role: item.role,
+            format: item.format,
+            blob_sha256: blob_id.sha256,
+            required: item.required,
+            view: item.view,
+            props: item.props,
+            tag_record: item.tag_record,
+        });
+    }
+
+    let mut dir = NxmV21Directory {
+        profile: DirectoryProfile {
+            version: "2.1".to_string(),
+            min_reader_version: "2.1".to_string(),
+            file_uuid: file_uuid.to_string(),
+            generation: "1".to_string(),
+            features: infer_features(&blob_locs, signing_key.is_some()),
+        },
+        identity: DirectoryIdentity {
+            legacy_digests: LegacyDigests {
+                encrypted_segments_mask: 0,
+                segment_sha256,
+            },
+            blobs,
+            components: comp_entries,
+            bindings,
+            pipelines,
+            tag_record: composite_tag_record,
+            defaults: CompositeDefaults::default(),
+            licenses,
+            productions: Vec::new(),
+        },
+        location: DirectoryLocation {
+            legacy_extents,
+            blob_locations: blob_locs,
+        },
+        identity_root_sha256: String::new(),
+        ledger: DirectoryLedger {
+            entries: Vec::new(),
+        },
+    };
+    let id_root = dir.refresh_identity_root()?;
+    dir.ledger.entries.push(LedgerEntry {
+        generation: "1".to_string(),
+        action: "create".to_string(),
+        summary: format!("Created composite with {} component(s)", dir.identity.components.len()),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: None,
+        prev_directory_len: None,
+        prev_directory_sha256: None,
+    });
+
+    write_fresh_composite_file(output_path, &seg0_bytes, &mut dir, &packed_sources, signing_key)?;
+    store.check_and_record_generation(file_uuid, 1, false)?;
+    open_composite(output_path)
+}
+
+/// Opens and validates a `.nxm` v2.1 composite container's Page 0, active locator
+/// slot, legacy segment Merkle root, strict JCS directory, `identity_root_sha256`,
+/// and non-overlapping extent table (`UNX-CON-02`, `UNX-SR-01`, `UNX-SR-07`).
+pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
+    let mut file = File::open(path)?;
+    let file_len = file.metadata()?.len();
+    if file_len < PAGE_SIZE * 2 {
+        return fmt_err("file shorter than minimum 8192-byte .nxm v2.1 container");
+    }
+
+    let mut page0 = [0u8; PAGE_SIZE as usize];
+    file.read_exact(&mut page0)?;
+    if &page0[0..8] != NXM_MAGIC_V2 {
+        return fmt_err("missing NXM v2 magic in Page 0");
+    }
+    // SECURITY (UNX-CON-12): v2.1 forbids legacy per-segment encryption.
+    if page0[8] != 0 {
+        return fmt_err("UNX-CON-12: encrypted_segments_mask != 0 is forbidden in .nxm v2.1");
+    }
+    if page0[9..16].iter().any(|&b| b != 0)
+        || page0[176..512].iter().any(|&b| b != 0)
+        || page0[640..1024].iter().any(|&b| b != 0)
+        || page0[1152..4096].iter().any(|&b| b != 0)
+    {
+        return fmt_err("non-zero reserved bytes in Page 0");
+    }
+
+    // Parse legacy segment table (`48..176`) and check downgrade marker in SEG 0 (`UNX-SR-07`).
+    let expected_legacy_merkle: [u8; 32] = page0[16..48].try_into().unwrap();
+    let mut seg_table = [(0u64, 0u64); 8];
+    for idx in 0..8 {
+        let base = 48 + idx * 16;
+        let off = u64::from_le_bytes(page0[base..base + 8].try_into().unwrap());
+        let len = u64::from_le_bytes(page0[base + 8..base + 16].try_into().unwrap());
+        seg_table[idx] = (off, len);
+    }
+
+    let raw_a: &[u8; SLOT_BYTE_LEN] = page0[SLOT_A_OFFSET..SLOT_A_OFFSET + SLOT_BYTE_LEN]
+        .try_into()
+        .unwrap();
+    let raw_b: &[u8; SLOT_BYTE_LEN] = page0[SLOT_B_OFFSET..SLOT_B_OFFSET + SLOT_BYTE_LEN]
+        .try_into()
+        .unwrap();
+
+    let slot_a = ExtensionLocatorSlot::decode(raw_a, file_len);
+    let slot_b = ExtensionLocatorSlot::decode(raw_b, file_len);
+
+    let (active_slot, locator) = match (slot_a, slot_b) {
+        (Ok(Some(a)), Ok(Some(b))) => {
+            if a.generation == b.generation {
+                return fmt_err("corrupted v2.1 Page 0: Slot A and Slot B have identical generation");
+            } else if a.generation > b.generation {
+                ("A".to_string(), a)
+            } else {
+                ("B".to_string(), b)
+            }
+        }
+        (Ok(Some(a)), _) => ("A".to_string(), a),
+        (_, Ok(Some(b))) => ("B".to_string(), b),
+        (Err(ea), Err(eb)) => {
+            return fmt_err(format!(
+                "both NXM21LOC slots corrupted (Slot A: {ea}; Slot B: {eb})"
+            ));
+        }
+        (Err(ea), Ok(None)) => return Err(ea),
+        (Ok(None), Err(eb)) => return Err(eb),
+        (Ok(None), Ok(None)) => {
+            // SECURITY (UNX-SR-07): Check SEG 0 for `"nxm_profile": "2.1-composite"`
+            // to catch stripped-locator downgrade attacks!
+            if seg_table[0].1 > 0 && seg_table[0].1 <= 1_048_576 {
+                let mut seg0 = vec![0u8; seg_table[0].1 as usize];
+                file.seek(SeekFrom::Start(seg_table[0].0))?;
+                file.read_exact(&mut seg0)?;
+                if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&seg0) {
+                    if v.get("nxm_profile").and_then(|x| x.as_str()) == Some("2.1-composite") {
+                        return fmt_err(
+                            "UNX-SR-07: extension lost — SEG 0 declares 2.1-composite but both Page 0 locator slots are empty",
+                        );
+                    }
+                }
+            }
+            return fmt_err("not a .nxm v2.1 composite container (no active NXM21LOC slot)");
+        }
+    };
+
+    // Verify legacy segment Merkle root (`16..48`).
+    let mut seg_sha = [[0u8; 32]; 8];
+    for (idx, &(off, len)) in seg_table.iter().enumerate() {
+        if len == 0 {
+            seg_sha[idx] = Sha256::digest(b"").into();
+        } else {
+            let end = off
+                .checked_add(len)
+                .ok_or_else(|| Error::Format("legacy segment overflow".into()))?;
+            if off < PAGE_SIZE || end > locator.logical_eof {
+                return fmt_err(format!("legacy segment {idx} out of container bounds"));
+            }
+            file.seek(SeekFrom::Start(off))?;
+            seg_sha[idx] = sha256_bounded(&mut file, len)?;
+        }
+    }
+    if compute_nxm_segments_root(&seg_sha) != expected_legacy_merkle {
+        return fmt_err("legacy Page 0 global_merkle_root mismatch");
+    }
+
+    // Read and strictly validate JCS Extension Directory.
+    file.seek(SeekFrom::Start(locator.directory_offset))?;
+    let mut dir_bytes = vec![0u8; locator.directory_len as usize];
+    file.read_exact(&mut dir_bytes)?;
+    let actual_dir_sha: [u8; 32] = Sha256::digest(&dir_bytes).into();
+    if actual_dir_sha != locator.directory_sha256 {
+        return fmt_err("directory_sha256 mismatch against locator slot");
+    }
+    let dir_val = parse_strict_jcs_bytes(&dir_bytes)?;
+    let directory: NxmV21Directory = serde_json::from_value(dir_val)?;
+
+    if directory.profile.version != "2.1" || directory.profile.min_reader_version != "2.1" {
+        return fmt_err("unsupported directory profile version");
+    }
+    let dir_gen: u64 = directory
+        .profile
+        .generation
+        .parse()
+        .map_err(|_| Error::Format("invalid profile.generation".into()))?;
+    if dir_gen != locator.generation {
+        return fmt_err("directory profile.generation does not match active locator generation");
+    }
+
+    let computed_id_root = NxmV21Directory::compute_identity_root_bytes(&directory.identity)?;
+    if hex::encode(computed_id_root) != directory.identity_root_sha256 {
+        return fmt_err("identity_root_sha256 mismatch against JCS(identity)");
+    }
+
+    // Validate pairwise non-overlapping extents (`UNX-SR-01`).
+    validate_non_overlapping_extents(&seg_table, &directory, &locator)?;
+
+    // Parse optional Signature Block.
+    let signature = if locator.signature_len > 0 {
+        file.seek(SeekFrom::Start(locator.signature_offset))?;
+        let mut sig_bytes = vec![0u8; locator.signature_len as usize];
+        file.read_exact(&mut sig_bytes)?;
+        let sig_val = parse_strict_jcs_bytes(&sig_bytes)?;
+        let env: SignatureEnvelope = serde_json::from_value(sig_val)?;
+        Some(env)
+    } else {
+        None
+    };
+
+    Ok(OpenedComposite {
+        active_slot,
+        locator,
+        directory,
+        signature,
+    })
+}
+
+/// Performs deep verification of a `.nxm` v2.1 composite container, optionally
+/// hashing every packed/linked blob + RFC 6962 Merkle root, checking signatures,
+/// and enforcing the `ComponentStore` anti-rollback ledger (`UNX-CMP-07`,
+/// `UNX-SEC-04`, `UNX-SEC-05`).
+pub fn verify_composite(
+    path: &Path,
+    store: &ComponentStore,
+    opts: &VerifyOptions,
+) -> Result<CompositeVerifyReport> {
+    let opened = open_composite(path)?;
+    let id_root_bytes: [u8; 32] = hex::decode(&opened.directory.identity_root_sha256)
+        .map_err(|_| Error::Format("invalid identity_root_sha256 hex".into()))?
+        .try_into()
+        .map_err(|_| Error::Format("identity_root_sha256 must be 32 bytes".into()))?;
+
+    store.check_and_record_generation(
+        &opened.directory.profile.file_uuid,
+        opened.locator.generation,
+        opts.allow_explicit_rollback,
+    )?;
+
+    let mut sig_verified = false;
+    if let Some(sig) = &opened.signature {
+        sig.verify_against(
+            &opened.directory.profile.file_uuid,
+            1,
+            &id_root_bytes,
+            opts.trusted_pubkeys_hex.as_ref(),
+        )?;
+        sig_verified = true;
+    } else if opts.require_signature {
+        return fmt_err("signature required by policy but container is unsigned");
+    }
+
+    // Check anti-polyglot tail invariant (`UNX-SR-02`).
+    {
+        let mut f = File::open(path)?;
+        let eof = opened.locator.logical_eof;
+        let win = (ZIP_TAIL_WINDOW as u64).min(eof);
+        f.seek(SeekFrom::Start(eof - win))?;
+        let mut tail = vec![0u8; win as usize];
+        f.read_exact(&mut tail)?;
+        if contains_zip_eocd(&tail) {
+            return fmt_err("UNX-SR-02: ZIP End-Of-Central-Directory polyglot signature found in tail");
+        }
+    }
+
+    let mut verified_blobs = 0usize;
+    if opts.verify_all_blobs {
+        let mut container_file = File::open(path)?;
+        for blob in &opened.directory.identity.blobs {
+            let loc = opened
+                .directory
+                .location
+                .blob_locations
+                .iter()
+                .find(|l| l.sha256 == blob.sha256)
+                .ok_or_else(|| Error::Format(format!("missing blob_location for {}", blob.sha256)))?;
+            let expected_len: u64 = blob
+                .byte_len
+                .parse()
+                .map_err(|_| Error::Format("invalid blob.byte_len".into()))?;
+            match loc.storage_mode.as_str() {
+                "packed" => {
+                    let off: u64 = loc
+                        .offset
+                        .as_deref()
+                        .ok_or_else(|| Error::Format("packed blob missing offset".into()))?
+                        .parse()
+                        .map_err(|_| Error::Format("invalid packed blob offset".into()))?;
+                    container_file.seek(SeekFrom::Start(off))?;
+                    let mut take = (&mut container_file).take(expected_len);
+                    let (sha, tree_root, _) =
+                        hash_blob_and_rfc6962_tree(&mut take, blob.chunk_size_bytes as usize)?;
+                    if hex::encode(sha) != blob.sha256 {
+                        return fmt_err(format!("packed blob sha256 mismatch for {}", blob.sha256));
+                    }
+                    if hex::encode(tree_root) != blob.chunk_tree_root_sha256 {
+                        return fmt_err(format!(
+                            "packed blob RFC 6962 Merkle root mismatch for {}",
+                            blob.sha256
+                        ));
+                    }
+                }
+                "linked" => {
+                    let alias = loc
+                        .root_alias
+                        .as_deref()
+                        .ok_or_else(|| Error::Format("linked blob missing root_alias".into()))?;
+                    let rel = loc
+                        .rel_path_hint
+                        .as_deref()
+                        .ok_or_else(|| Error::Format("linked blob missing rel_path_hint".into()))?;
+                    let linked_path = store.resolve_confined_link(alias, rel)?;
+                    let mut lf = File::open(&linked_path)?;
+                    if lf.metadata()?.len() != expected_len {
+                        return fmt_err("linked blob length mismatch");
+                    }
+                    let (sha, tree_root, _) =
+                        hash_blob_and_rfc6962_tree(&mut lf, blob.chunk_size_bytes as usize)?;
+                    if hex::encode(sha) != blob.sha256
+                        || hex::encode(tree_root) != blob.chunk_tree_root_sha256
+                    {
+                        return fmt_err("linked blob digest mismatch");
+                    }
+                }
+                other => return fmt_err(format!("unsupported storage_mode '{other}'")),
+            }
+            verified_blobs += 1;
+        }
+    }
+
+    let (license_summary, license_flags) =
+        union_component_licenses(&opened.directory.identity.licenses);
+
+    Ok(CompositeVerifyReport {
+        valid: true,
+        file_uuid: opened.directory.profile.file_uuid,
+        generation: opened.locator.generation,
+        active_slot: opened.active_slot,
+        identity_root_sha256: opened.directory.identity_root_sha256,
+        directory_sha256: hex::encode(opened.locator.directory_sha256),
+        signature_verified: sig_verified,
+        verified_blobs,
+        license_summary,
+        license_flags,
+    })
+}
+
+/// Appends a new component generation non-destructively using the alternate
+/// Page 0 locator slot (`UNX-CON-02`, `UNX-CMP-03`), preserving rollback to the
+/// prior generation (`UNX-CON-07`).
+pub fn add_component(
+    container_path: &Path,
+    component: ComponentAddInput,
+    updated_composite_tag_record: Option<serde_json::Value>,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<OpenedComposite> {
+    let opened = open_composite(container_path)?;
+    if opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .any(|c| c.id == component.id)
+    {
+        return fmt_err(format!("component id '{}' already exists", component.id));
+    }
+    let next_gen = opened.locator.generation + 1;
+    let mut new_dir = opened.directory.clone();
+    new_dir.profile.generation = next_gen.to_string();
+    if let Some(tr) = updated_composite_tag_record {
+        new_dir.identity.tag_record = tr;
+    }
+
+    let mut packed_to_append: Option<(String, PathBuf)> = None;
+    let mut packed_map = BTreeMap::new();
+    let (blob_id, mut blob_loc) =
+        resolve_component_source(&component.source, store, &mut packed_map)?;
+    let already_present = new_dir.identity.blobs.iter().any(|b| b.sha256 == blob_id.sha256);
+
+    let mut append_cursor = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
+    if !already_present {
+        if blob_loc.storage_mode == "packed" {
+            let src = packed_map.remove(&blob_id.sha256).unwrap();
+            let first8 = read_first8(&src)?;
+            if &first8 == HDF5_MAGIC && is_hdf5_power_of_two_offset(append_cursor) {
+                append_cursor = append_cursor.checked_add(PAGE_SIZE).unwrap();
+            }
+            blob_loc.offset = Some(append_cursor.to_string());
+            let blen: u64 = blob_id.byte_len.parse().unwrap();
+            append_cursor = align_up(append_cursor.checked_add(blen).unwrap(), PAGE_SIZE)?;
+            packed_to_append = Some((blob_id.sha256.clone(), src));
+        }
+        new_dir.identity.blobs.push(blob_id.clone());
+        new_dir.location.blob_locations.push(blob_loc);
+    }
+    if let Some(lic) = component.license {
+        new_dir.identity.licenses.push(lic);
+    }
+    new_dir.identity.components.push(CompositeComponent {
+        id: component.id.clone(),
+        name: component.name,
+        role: component.role,
+        format: component.format,
+        blob_sha256: blob_id.sha256,
+        required: component.required,
+        view: component.view,
+        props: component.props,
+        tag_record: component.tag_record,
+    });
+    new_dir.profile.features =
+        infer_features(&new_dir.location.blob_locations, signing_key.is_some());
+
+    let id_root = new_dir.refresh_identity_root()?;
+    new_dir.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "add-component".to_string(),
+        summary: format!("Added component '{}'", component.id),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
+        prev_directory_len: Some(opened.locator.directory_len.to_string()),
+        prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+    });
+
+    append_generation_in_place(
+        container_path,
+        &opened,
+        &new_dir,
+        packed_to_append,
+        signing_key,
+    )?;
+    store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
+    open_composite(container_path)
+}
+
+/// Removes a component non-destructively (appending a new directory generation
+/// without deleting dead packed bytes until `compact_composite`, `UNX-CMP-03`,
+/// `UNX-CON-07`).
+pub fn remove_component(
+    container_path: &Path,
+    component_id: &str,
+    updated_composite_tag_record: Option<serde_json::Value>,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<OpenedComposite> {
+    let opened = open_composite(container_path)?;
+    let before = opened.directory.identity.components.len();
+    let mut new_dir = opened.directory.clone();
+    new_dir.identity.components.retain(|c| c.id != component_id);
+    if new_dir.identity.components.len() == before {
+        return fmt_err(format!("component '{component_id}' not found"));
+    }
+    new_dir
+        .identity
+        .bindings
+        .retain(|b| b.from_component != component_id && b.to_component != component_id);
+    new_dir
+        .identity
+        .licenses
+        .retain(|l| l.component_id != component_id);
+
+    // Prune unreferenced blobs from active directory (dead bytes stay safely on disk
+    // for rollback until `compact_composite` runs).
+    let referenced: BTreeSet<String> = new_dir
+        .identity
+        .components
+        .iter()
+        .map(|c| c.blob_sha256.clone())
+        .collect();
+    new_dir
+        .identity
+        .blobs
+        .retain(|b| referenced.contains(&b.sha256));
+    new_dir
+        .location
+        .blob_locations
+        .retain(|l| referenced.contains(&l.sha256));
+
+    if let Some(tr) = updated_composite_tag_record {
+        new_dir.identity.tag_record = tr;
+    }
+    let next_gen = opened.locator.generation + 1;
+    new_dir.profile.generation = next_gen.to_string();
+    new_dir.profile.features =
+        infer_features(&new_dir.location.blob_locations, signing_key.is_some());
+
+    let id_root = new_dir.refresh_identity_root()?;
+    new_dir.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "remove-component".to_string(),
+        summary: format!("Removed component '{component_id}'"),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
+        prev_directory_len: Some(opened.locator.directory_len.to_string()),
+        prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+    });
+
+    append_generation_in_place(container_path, &opened, &new_dir, None, signing_key)?;
+    store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
+    open_composite(container_path)
+}
+
+/// Relinks a `"linked"` blob (or converts `"linked"` <-> `"packed"`) WITHOUT
+/// changing `identity_root_sha256` (`UNX-CON-16` — existing ECDSA P-256
+/// signature over `identity_root_sha256` remains valid!).
+pub fn relink_composite(
+    container_path: &Path,
+    blob_sha256: &str,
+    new_root_alias: &str,
+    new_rel_path: &str,
+    store: &ComponentStore,
+) -> Result<OpenedComposite> {
+    let opened = open_composite(container_path)?;
+    let blob = opened
+        .directory
+        .identity
+        .blobs
+        .iter()
+        .find(|b| b.sha256 == blob_sha256)
+        .ok_or_else(|| Error::Format(format!("blob {blob_sha256} not found in composite")))?;
+
+    let (verified_id, new_loc) =
+        store.describe_linked_file(new_root_alias, new_rel_path, blob.chunk_size_bytes)?;
+    if verified_id.sha256 != blob.sha256 {
+        return fmt_err(format!(
+            "relink target sha256 {} does not match required {}",
+            verified_id.sha256, blob.sha256
+        ));
+    }
+
+    let mut new_dir = opened.directory.clone();
+    let next_gen = opened.locator.generation + 1;
+    new_dir.profile.generation = next_gen.to_string();
+    for loc in &mut new_dir.location.blob_locations {
+        if loc.sha256 == blob_sha256 {
+            *loc = new_loc.clone();
+        }
+    }
+    new_dir.profile.features =
+        infer_features(&new_dir.location.blob_locations, opened.signature.is_some());
+
+    // Assert `identity_root_sha256` is strictly unchanged (`UNX-CON-16`)!
+    let prev_id_root = new_dir.identity_root_sha256.clone();
+    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?);
+    if recomputed != prev_id_root {
+        return fmt_err("internal invariant failure: relink mutated identity_root_sha256");
+    }
+    new_dir.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "relink".to_string(),
+        summary: format!("Relinked blob {blob_sha256} to {new_root_alias}:{new_rel_path}"),
+        identity_root_sha256: prev_id_root,
+        prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
+        prev_directory_len: Some(opened.locator.directory_len.to_string()),
+        prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+    });
+
+    append_generation_preserved_sig(container_path, &opened, &new_dir)?;
+    store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
+    open_composite(container_path)
+}
+
+/// Rolls a `.nxm` v2.1 container back to the previous generation recorded in
+/// its ledger by writing a new higher generation (`generation + 1`) that
+/// restores the prior directory's `identity` and `location` (`UNX-CON-07` —
+/// safe with monotonic anti-rollback counters!).
+pub fn rollback_composite(
+    container_path: &Path,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<OpenedComposite> {
+    let opened = open_composite(container_path)?;
+    let last_entry = opened
+        .directory
+        .ledger
+        .entries
+        .last()
+        .ok_or_else(|| Error::Format("composite ledger is empty".into()))?;
+    let prev_off: u64 = last_entry
+        .prev_directory_offset
+        .as_deref()
+        .ok_or_else(|| Error::Format("no previous generation available to roll back to".into()))?
+        .parse()
+        .map_err(|_| Error::Format("invalid prev_directory_offset".into()))?;
+    let prev_len: u64 = last_entry
+        .prev_directory_len
+        .as_deref()
+        .ok_or_else(|| Error::Format("missing prev_directory_len".into()))?
+        .parse()
+        .map_err(|_| Error::Format("invalid prev_directory_len".into()))?;
+    let prev_sha_hex = last_entry
+        .prev_directory_sha256
+        .as_deref()
+        .ok_or_else(|| Error::Format("missing prev_directory_sha256".into()))?;
+
+    let mut f = File::open(container_path)?;
+    if prev_off < PAGE_SIZE || prev_off.saturating_add(prev_len) > opened.locator.logical_eof {
+        return fmt_err("previous directory extent is no longer present (was container compacted?)");
+    }
+    f.seek(SeekFrom::Start(prev_off))?;
+    let mut prev_bytes = vec![0u8; prev_len as usize];
+    f.read_exact(&mut prev_bytes)?;
+    if hex::encode(Sha256::digest(&prev_bytes)) != prev_sha_hex {
+        return fmt_err("previous directory sha256 mismatch (cannot roll back)");
+    }
+    let prev_val = parse_strict_jcs_bytes(&prev_bytes)?;
+    let prev_dir: NxmV21Directory = serde_json::from_value(prev_val)?;
+
+    let next_gen = opened.locator.generation + 1;
+    let mut restored = prev_dir;
+    restored.profile.generation = next_gen.to_string();
+    let id_root = restored.refresh_identity_root()?;
+    restored.ledger = opened.directory.ledger.clone();
+    restored.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "rollback".to_string(),
+        summary: "Rolled back to previous directory snapshot".to_string(),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
+        prev_directory_len: Some(opened.locator.directory_len.to_string()),
+        prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+    });
+
+    append_generation_in_place(container_path, &opened, &restored, None, signing_key)?;
+    store.check_and_record_generation(&restored.profile.file_uuid, next_gen, true)?;
+    open_composite(container_path)
+}
+
+/// Rewrites `container_path` into a freshly compacted sibling file and
+/// atomically renames it into place, reclaiming unreferenced dead packed bytes
+/// while preserving `identity_root_sha256` and any existing ECDSA P-256
+/// signature (`UNX-CON-08`, `UNX-CON-16`).
+pub fn compact_composite(
+    container_path: &Path,
+    store: &ComponentStore,
+) -> Result<OpenedComposite> {
+    let opened = open_composite(container_path)?;
+    let mut src_file = File::open(container_path)?;
+
+    // Read SEG 0 bytes.
+    let seg0_off: u64 = opened.directory.location.legacy_extents[0].offset.parse().unwrap_or(0);
+    let seg0_len: u64 = opened.directory.location.legacy_extents[0].byte_len.parse().unwrap_or(0);
+    let mut seg0_bytes = vec![0u8; seg0_len as usize];
+    if seg0_len > 0 {
+        src_file.seek(SeekFrom::Start(seg0_off))?;
+        src_file.read_exact(&mut seg0_bytes)?;
+    }
+
+    // Materialise active packed blobs into temp files inside `store` so we can
+    // write a compact sibling container without dead space.
+    let mut packed_sources: BTreeMap<String, PathBuf> = BTreeMap::new();
+    for blob in &opened.directory.identity.blobs {
+        let Some(loc) = opened
+            .directory
+            .location
+            .blob_locations
+            .iter()
+            .find(|l| l.sha256 == blob.sha256)
+        else {
+            continue;
+        };
+        if loc.storage_mode == "packed" {
+            let store_blob = store.blob_path(&blob.sha256)?;
+            if !store_blob.exists() {
+                if let Some(parent) = store_blob.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+                let off: u64 = loc.offset.as_deref().unwrap_or("0").parse().unwrap_or(0);
+                let len: u64 = blob.byte_len.parse().unwrap_or(0);
+                src_file.seek(SeekFrom::Start(off))?;
+                let mut take = (&mut src_file).take(len);
+                let tmp = store_blob.with_extension(format!("compact.{}", std::process::id()));
+                {
+                    let mut out = File::create(&tmp)?;
+                    std::io::copy(&mut take, &mut out)?;
+                    out.sync_all()?;
+                }
+                fs::rename(&tmp, &store_blob)?;
+            }
+            packed_sources.insert(blob.sha256.clone(), store_blob);
+        }
+    }
+
+    let next_gen = opened.locator.generation + 1;
+    let mut new_dir = opened.directory.clone();
+    new_dir.profile.generation = next_gen.to_string();
+    let id_root = new_dir.refresh_identity_root()?;
+    if hex::encode(id_root) != opened.directory.identity_root_sha256 {
+        return fmt_err("internal invariant failure: compaction altered identity_root_sha256");
+    }
+    // Clear stale pre-compaction directory offsets from ledger since dead bytes are reclaimed.
+    for entry in &mut new_dir.ledger.entries {
+        entry.prev_directory_offset = None;
+        entry.prev_directory_len = None;
+        entry.prev_directory_sha256 = None;
+    }
+    new_dir.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "compact".to_string(),
+        summary: "Compacted container and reclaimed unreferenced extents".to_string(),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: None,
+        prev_directory_len: None,
+        prev_directory_sha256: None,
+    });
+
+    let tmp_out = container_path.with_extension(format!("nxm.compact.{}", std::process::id()));
+    write_compacted_file(&tmp_out, &seg0_bytes, &mut new_dir, &packed_sources, opened.signature.as_ref())?;
+    fs::rename(&tmp_out, container_path)?;
+    store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
+    open_composite(container_path)
+}
+
+// =============================================================================
+// Internal Binary Layout & Validation Helpers
+// =============================================================================
+
+fn resolve_component_source(
+    source: &ComponentSource,
+    store: &ComponentStore,
+    packed_sources: &mut BTreeMap<String, PathBuf>,
+) -> Result<(BlobIdentity, BlobLocation)> {
+    match source {
+        ComponentSource::PackedFile(path) => {
+            let blob_id = store.ingest_file(path, DEFAULT_CHUNK_SIZE_BYTES)?;
+            let store_path = store.blob_path(&blob_id.sha256)?;
+            packed_sources.insert(blob_id.sha256.clone(), store_path);
+            let loc = BlobLocation {
+                sha256: blob_id.sha256.clone(),
+                storage_mode: "packed".to_string(),
+                offset: Some("0".to_string()), // filled during file layout
+                byte_len: Some(blob_id.byte_len.clone()),
+                root_alias: None,
+                rel_path_hint: None,
+            };
+            Ok((blob_id, loc))
+        }
+        ComponentSource::LinkedFile {
+            root_alias,
+            rel_path,
+        } => store.describe_linked_file(root_alias, rel_path, DEFAULT_CHUNK_SIZE_BYTES),
+    }
+}
+
+fn infer_features(locs: &[BlobLocation], signed: bool) -> Vec<String> {
+    let mut feats = BTreeSet::new();
+    feats.insert("composite-v2.1".to_string());
+    if locs.iter().any(|l| l.storage_mode == "packed") {
+        feats.insert("packed-blobs".to_string());
+    }
+    if locs.iter().any(|l| l.storage_mode == "linked") {
+        feats.insert("linked-blobs".to_string());
+    }
+    if signed {
+        feats.insert("ecdsa-p256".to_string());
+    }
+    feats.into_iter().collect()
+}
+
+fn write_fresh_composite_file(
+    output_path: &Path,
+    seg0_bytes: &[u8],
+    dir: &mut NxmV21Directory,
+    packed_sources: &BTreeMap<String, PathBuf>,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<()> {
+    let generation: u64 = dir.profile.generation.parse().unwrap_or(1);
+    let id_root = dir.refresh_identity_root()?;
+    let sig_env = if let Some((priv_key, signer_id)) = signing_key {
+        Some(SignatureEnvelope::sign_p256(
+            priv_key,
+            signer_id,
+            &dir.profile.file_uuid,
+            generation,
+            &id_root,
+        )?)
+    } else {
+        None
+    };
+    write_compacted_file(output_path, seg0_bytes, dir, packed_sources, sig_env.as_ref())
+}
+
+fn write_compacted_file(
+    output_path: &Path,
+    seg0_bytes: &[u8],
+    dir: &mut NxmV21Directory,
+    packed_sources: &BTreeMap<String, PathBuf>,
+    sig_env: Option<&SignatureEnvelope>,
+) -> Result<()> {
+    let generation: u64 = dir.profile.generation.parse().unwrap_or(1);
+    let mut cursor = PAGE_SIZE;
+
+    // 1. Place SEG 0 at 4096.
+    let seg0_off = cursor;
+    let seg0_len = seg0_bytes.len() as u64;
+    dir.location.legacy_extents[0] = LegacyExtent {
+        offset: seg0_off.to_string(),
+        byte_len: seg0_len.to_string(),
+    };
+    cursor = align_up(cursor + seg0_len.max(1), PAGE_SIZE)?;
+
+    // 2. Place packed blobs (`4096`-aligned, avoiding HDF5 `512 * 2^k` superblock offsets).
+    let mut planned_blobs: Vec<(u64, PathBuf)> = Vec::new();
+    for loc in &mut dir.location.blob_locations {
+        if loc.storage_mode == "packed" {
+            let src = packed_sources
+                .get(&loc.sha256)
+                .ok_or_else(|| Error::Format(format!("missing packed source for {}", loc.sha256)))?;
+            let first8 = read_first8(src)?;
+            if &first8 == HDF5_MAGIC && is_hdf5_power_of_two_offset(cursor) {
+                cursor += PAGE_SIZE;
+            }
+            let blen = fs::metadata(src)?.len();
+            loc.offset = Some(cursor.to_string());
+            loc.byte_len = Some(blen.to_string());
+            planned_blobs.push((cursor, src.clone()));
+            cursor = align_up(cursor + blen.max(1), PAGE_SIZE)?;
+        }
+    }
+
+    // 3. Serialize JCS directory.
+    let dir_bytes = dir.to_canonical_jcs_bytes()?;
+    let dir_sha: [u8; 32] = Sha256::digest(&dir_bytes).into();
+    let dir_off = cursor;
+    let dir_len = dir_bytes.len() as u64;
+    cursor = align_up(cursor + dir_len, PAGE_SIZE)?;
+
+    // 4. Optional signature block.
+    let (sig_off, sig_len, sig_bytes_opt) = if let Some(env) = sig_env {
+        let sb = to_jcs_bytes(&serde_json::to_value(env)?)?;
+        let so = cursor;
+        let sl = sb.len() as u64;
+        cursor = align_up(cursor + sl, PAGE_SIZE)?;
+        (so, sl, Some(sb))
+    } else {
+        (0u64, 0u64, None)
+    };
+
+    // 5. Write file via sibling temp + fsync + rename (`UNX-SR-14`).
+    if let Some(parent) = output_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+    let tmp = output_path.with_extension(format!("nxm.tmp.{}", std::process::id()));
+    let mut f = File::create(&tmp)?;
+    f.write_all(&[0u8; PAGE_SIZE as usize])?; // Page 0 placeholder
+
+    write_at_padded(&mut f, seg0_off, seg0_bytes)?;
+    for (boff, bpath) in &planned_blobs {
+        f.seek(SeekFrom::Start(*boff))?;
+        let mut bf = File::open(bpath)?;
+        std::io::copy(&mut bf, &mut f)?;
+    }
+    write_at_padded(&mut f, dir_off, &dir_bytes)?;
+    if let Some(sb) = &sig_bytes_opt {
+        write_at_padded(&mut f, sig_off, sb)?;
+    }
+
+    // Pad up to `cursor` and run ZIP EOCD tail guard (`UNX-SR-02`).
+    pad_file_to(&mut f, cursor)?;
+    cursor = enforce_zip_tail_guard(&mut f, cursor)?;
+
+    // Build Page 0 (`NXM\x00\x02` + legacy Merkle + active locator slot).
+    let mut seg_sha = [[0u8; 32]; 8];
+    for idx in 0..8 {
+        seg_sha[idx] = Sha256::digest(b"").into();
+    }
+    seg_sha[0] = Sha256::digest(seg0_bytes).into();
+    let legacy_merkle = compute_nxm_segments_root(&seg_sha);
+
+    let mut flags = 0u16;
+    if sig_len > 0 {
+        flags |= LOCATOR_FLAG_HAS_SIGNATURE;
+    }
+    if !planned_blobs.is_empty() {
+        flags |= LOCATOR_FLAG_HAS_PACKED_BLOBS;
+    }
+
+    let slot = ExtensionLocatorSlot {
+        minor_version: 1,
+        flags,
+        generation,
+        directory_offset: dir_off,
+        directory_len: dir_len,
+        directory_sha256: dir_sha,
+        signature_offset: sig_off,
+        signature_len: sig_len,
+        logical_eof: cursor,
+        slot_sha256: [0u8; 32],
+    };
+    let encoded_slot = slot.encode();
+
+    let mut page0 = [0u8; PAGE_SIZE as usize];
+    page0[0..8].copy_from_slice(NXM_MAGIC_V2);
+    page0[8] = 0;
+    page0[16..48].copy_from_slice(&legacy_merkle);
+    page0[48..56].copy_from_slice(&seg0_off.to_le_bytes());
+    page0[56..64].copy_from_slice(&seg0_len.to_le_bytes());
+
+    let slot_off = if generation % 2 == 1 {
+        SLOT_A_OFFSET
+    } else {
+        SLOT_B_OFFSET
+    };
+    page0[slot_off..slot_off + SLOT_BYTE_LEN].copy_from_slice(&encoded_slot);
+
+    f.seek(SeekFrom::Start(0))?;
+    f.write_all(&page0)?;
+    f.sync_all()?;
+    drop(f);
+    fs::rename(&tmp, output_path)?;
+    Ok(())
+}
+
+fn append_generation_in_place(
+    container_path: &Path,
+    opened: &OpenedComposite,
+    new_dir: &NxmV21Directory,
+    packed_to_append: Option<(String, PathBuf)>,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<()> {
+    let next_gen: u64 = new_dir.profile.generation.parse().unwrap();
+    let id_root = NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?;
+    let sig_env = if let Some((priv_key, signer_id)) = signing_key {
+        Some(SignatureEnvelope::sign_p256(
+            priv_key,
+            signer_id,
+            &new_dir.profile.file_uuid,
+            next_gen,
+            &id_root,
+        )?)
+    } else {
+        None
+    };
+    append_generation_raw(container_path, opened, new_dir, packed_to_append, sig_env.as_ref())
+}
+
+fn append_generation_preserved_sig(
+    container_path: &Path,
+    opened: &OpenedComposite,
+    new_dir: &NxmV21Directory,
+) -> Result<()> {
+    append_generation_raw(container_path, opened, new_dir, None, opened.signature.as_ref())
+}
+
+fn append_generation_raw(
+    container_path: &Path,
+    opened: &OpenedComposite,
+    new_dir: &NxmV21Directory,
+    packed_to_append: Option<(String, PathBuf)>,
+    sig_env: Option<&SignatureEnvelope>,
+) -> Result<()> {
+    let next_gen: u64 = new_dir.profile.generation.parse().unwrap();
+    let mut f = OpenOptions::new().read(true).write(true).open(container_path)?;
+    let mut cursor = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
+
+    if let Some((sha, src_path)) = packed_to_append {
+        let loc = new_dir
+            .location
+            .blob_locations
+            .iter()
+            .find(|l| l.sha256 == sha)
+            .unwrap();
+        let off: u64 = loc.offset.as_deref().unwrap().parse().unwrap();
+        pad_file_to(&mut f, off)?;
+        f.seek(SeekFrom::Start(off))?;
+        let mut src = File::open(src_path)?;
+        let written = std::io::copy(&mut src, &mut f)?;
+        cursor = align_up(off + written.max(1), PAGE_SIZE)?;
+    }
+
+    let dir_bytes = new_dir.to_canonical_jcs_bytes()?;
+    let dir_sha: [u8; 32] = Sha256::digest(&dir_bytes).into();
+    let dir_off = cursor;
+    let dir_len = dir_bytes.len() as u64;
+    write_at_padded(&mut f, dir_off, &dir_bytes)?;
+    cursor = align_up(dir_off + dir_len, PAGE_SIZE)?;
+
+    let (sig_off, sig_len) = if let Some(env) = sig_env {
+        let sb = to_jcs_bytes(&serde_json::to_value(env)?)?;
+        let so = cursor;
+        let sl = sb.len() as u64;
+        write_at_padded(&mut f, so, &sb)?;
+        cursor = align_up(so + sl, PAGE_SIZE)?;
+        (so, sl)
+    } else {
+        (0u64, 0u64)
+    };
+
+    pad_file_to(&mut f, cursor)?;
+    cursor = enforce_zip_tail_guard(&mut f, cursor)?;
+    f.sync_all()?; // fsync appended payload BEFORE updating Page 0 ping-pong slot (`UNX-CON-02`)!
+
+    let mut flags = 0u16;
+    if sig_len > 0 {
+        flags |= LOCATOR_FLAG_HAS_SIGNATURE;
+    }
+    if new_dir
+        .location
+        .blob_locations
+        .iter()
+        .any(|l| l.storage_mode == "packed")
+    {
+        flags |= LOCATOR_FLAG_HAS_PACKED_BLOBS;
+    }
+
+    let slot = ExtensionLocatorSlot {
+        minor_version: 1,
+        flags,
+        generation: next_gen,
+        directory_offset: dir_off,
+        directory_len: dir_len,
+        directory_sha256: dir_sha,
+        signature_offset: sig_off,
+        signature_len: sig_len,
+        logical_eof: cursor,
+        slot_sha256: [0u8; 32],
+    };
+    let encoded = slot.encode();
+    let target_slot_off = if next_gen % 2 == 1 {
+        SLOT_A_OFFSET as u64
+    } else {
+        SLOT_B_OFFSET as u64
+    };
+    f.seek(SeekFrom::Start(target_slot_off))?;
+    f.write_all(&encoded)?;
+    f.sync_all()?;
+    Ok(())
+}
+
+fn validate_non_overlapping_extents(
+    seg_table: &[(u64, u64); 8],
+    dir: &NxmV21Directory,
+    locator: &ExtensionLocatorSlot,
+) -> Result<()> {
+    let mut extents: Vec<(u64, u64, String)> = Vec::new();
+    extents.push((0, PAGE_SIZE, "page0".to_string()));
+    for (i, &(off, len)) in seg_table.iter().enumerate() {
+        if len > 0 {
+            let end = off
+                .checked_add(len)
+                .ok_or_else(|| Error::Format("legacy segment overflow".into()))?;
+            extents.push((off, end, format!("seg{i}")));
+        }
+    }
+    for loc in &dir.location.blob_locations {
+        if loc.storage_mode == "packed" {
+            let off: u64 = loc
+                .offset
+                .as_deref()
+                .ok_or_else(|| Error::Format("packed blob missing offset".into()))?
+                .parse()
+                .map_err(|_| Error::Format("invalid packed blob offset".into()))?;
+            let len: u64 = loc
+                .byte_len
+                .as_deref()
+                .ok_or_else(|| Error::Format("packed blob missing byte_len".into()))?
+                .parse()
+                .map_err(|_| Error::Format("invalid packed blob byte_len".into()))?;
+            if off < PAGE_SIZE || off % PAGE_SIZE != 0 {
+                return fmt_err("packed blob offset must be >= 4096 and 4096-aligned");
+            }
+            if len > 0 {
+                let end = off
+                    .checked_add(len)
+                    .ok_or_else(|| Error::Format("packed blob overflow".into()))?;
+                extents.push((off, end, format!("blob:{}", loc.sha256)));
+            }
+        }
+    }
+    extents.push((
+        locator.directory_offset,
+        locator.directory_offset + locator.directory_len,
+        "directory".to_string(),
+    ));
+    if locator.signature_len > 0 {
+        extents.push((
+            locator.signature_offset,
+            locator.signature_offset + locator.signature_len,
+            "signature".to_string(),
+        ));
+    }
+
+    extents.sort_by_key(|e| e.0);
+    for pair in extents.windows(2) {
+        let (a_start, a_end, ref a_name) = pair[0];
+        let (b_start, b_end, ref b_name) = pair[1];
+        if a_end > locator.logical_eof || b_end > locator.logical_eof {
+            return fmt_err("extent exceeds logical_eof");
+        }
+        if a_end > b_start {
+            return fmt_err(format!(
+                "UNX-SR-01: overlapping container extents '{a_name}' [{a_start}..{a_end}) and '{b_name}' [{b_start}..{b_end})"
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn align_up(val: u64, align: u64) -> Result<u64> {
+    let rem = val % align;
+    if rem == 0 {
+        Ok(val)
+    } else {
+        val.checked_add(align - rem)
+            .ok_or_else(|| Error::Format("offset alignment overflow".into()))
+    }
+}
+
+fn is_hdf5_power_of_two_offset(offset: u64) -> bool {
+    // HDF5 scans superblocks at 0, 512, 1024, 2048, 4096, 8192, ... (`512 * 2^k`).
+    if offset < 512 || offset % 512 != 0 {
+        return false;
+    }
+    let q = offset / 512;
+    q.is_power_of_two()
+}
+
+fn read_first8(path: &Path) -> Result<[u8; 8]> {
+    let mut f = File::open(path)?;
+    let mut buf = [0u8; 8];
+    let _ = f.read(&mut buf)?;
+    Ok(buf)
+}
+
+fn contains_zip_eocd(buf: &[u8]) -> bool {
+    buf.windows(4)
+        .any(|w| w == ZIP_EOCD_MAGIC || w == ZIP_EOCD64_MAGIC)
+}
+
+fn enforce_zip_tail_guard(f: &mut File, logical_eof: u64) -> Result<u64> {
+    let win = (ZIP_TAIL_WINDOW as u64).min(logical_eof);
+    f.seek(SeekFrom::Start(logical_eof - win))?;
+    let mut tail = vec![0u8; win as usize];
+    f.read_exact(&mut tail)?;
+    if contains_zip_eocd(&tail) {
+        let next = logical_eof + ZIP_TAIL_GUARD_BYTES as u64;
+        pad_file_to(f, next)?;
+        Ok(next)
+    } else {
+        Ok(logical_eof)
+    }
+}
+
+fn write_at_padded(f: &mut File, offset: u64, data: &[u8]) -> Result<()> {
+    pad_file_to(f, offset)?;
+    f.seek(SeekFrom::Start(offset))?;
+    f.write_all(data)?;
+    Ok(())
+}
+
+fn pad_file_to(f: &mut File, target_len: u64) -> Result<()> {
+    let cur = f.metadata()?.len();
+    if cur < target_len {
+        f.seek(SeekFrom::Start(cur))?;
+        let mut rem = target_len - cur;
+        let zeros = [0u8; 4096];
+        while rem > 0 {
+            let chunk = rem.min(zeros.len() as u64) as usize;
+            f.write_all(&zeros[..chunk])?;
+            rem -= chunk as u64;
+        }
+    }
+    Ok(())
+}
+
+fn sha256_bounded<R: Read>(r: &mut R, byte_len: u64) -> Result<[u8; 32]> {
+    let mut h = Sha256::new();
+    let mut take = r.take(byte_len);
+    let mut buf = [0u8; 65_536];
+    let mut total = 0u64;
+    loop {
+        let n = take.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+        total += n as u64;
+    }
+    if total != byte_len {
+        return fmt_err("unexpected EOF while hashing bounded extent");
+    }
+    Ok(h.finalize().into())
+}
+
+fn validate_sha256_hex(s: &str) -> Result<()> {
+    if s.len() != 64 || !s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+        return fmt_err(format!("invalid lowercase 64-hex sha256 '{s}'"));
+    }
+    Ok(())
+}
+
+fn validate_uuid(u: &str) -> Result<()> {
+    if u.len() != 36
+        || !u
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase() || b == b'-')
+    {
+        return fmt_err(format!("invalid lowercase UUID '{u}'"));
+    }
+    Ok(())
+}

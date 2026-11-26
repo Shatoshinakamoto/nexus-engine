@@ -172,6 +172,10 @@ export function SwarmView() {
         ) : null}
       </Card>
 
+      <Card title="P2P-AI Multi-Copy Flow Traces (NX-P9)" subtitle="Read-only stage execution traces & OS copy badges (universal, linux, windows, macos, gateway)">
+        <P2pFlowTraceSection />
+      </Card>
+
       <Card title="Import / export" subtitle="Share the topology as JSON">
         <Button onClick={() => setJson(exportJSON(graph))}>Export to box</Button>{" "}
         <Button onClick={doImport} disabled={!json.trim()}>Import from box</Button>
@@ -179,6 +183,117 @@ export function SwarmView() {
         {jsonErr ? <Callout tone="danger">{jsonErr}</Callout> : null}
       </Card>
     </Page>
+  );
+}
+
+interface P2pFlowStage {
+  stage_id: string;
+  role: string;
+  copies: string[];
+  peer_node_id: string;
+  model: string;
+  status: string;
+  duration_ms: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  tool_calls_emitted: string[];
+}
+
+interface P2pFlowTrace {
+  trace_id: string;
+  flow_id: string;
+  title: string;
+  topological_order: string[];
+  active_copies_union: string[];
+  stages: P2pFlowStage[];
+}
+
+function P2pFlowTraceSection() {
+  const bridge = useBridge();
+  const [traces, setTraces] = useState<P2pFlowTrace[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const loadTraces = async () => {
+    const r = await bridge.runtime.call<{ traces?: P2pFlowTrace[] }>("p2pFlowTraces");
+    if (r.ok && Array.isArray(r.data?.traces)) setTraces(r.data.traces);
+  };
+
+  useEffect(() => {
+    void loadTraces();
+  }, [bridge]);
+
+  const validateSampleFlow = async () => {
+    setBusy(true);
+    await bridge.runtime.call("p2pFlowValidate", {
+      flow: {
+        flow_id: "cross-platform-build-verify",
+        title: "Edit Universal -> Build Linux & Windows -> Verdict",
+        nodes: [
+          { id: "edit", role: "editor", copies: ["universal"] },
+          { id: "test_linux", role: "tester", copies: ["linux"] },
+          { id: "test_win", role: "tester", copies: ["windows"] },
+          { id: "verdict", role: "arbiter", copies: ["universal"], join_mode: "collect", project_jsonpath: "$.result.passed" },
+        ],
+        edges: [
+          { from: "edit", to: "test_linux" },
+          { from: "edit", to: "test_win" },
+          { from: "test_linux", to: "verdict" },
+          { from: "test_win", to: "verdict" },
+        ],
+      },
+      stages: [
+        { stage_id: "edit", role: "editor", copies: ["universal"], peer_node_id: "local-node", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 640, prompt_tokens: 310, completion_tokens: 95, tool_calls_emitted: ["universal.filesystem.write_file"] },
+        { stage_id: "test_linux", role: "tester", copies: ["linux"], peer_node_id: "peer-linux-01", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 1180, prompt_tokens: 290, completion_tokens: 52, tool_calls_emitted: ["linux.build.run"] },
+        { stage_id: "test_win", role: "tester", copies: ["windows"], peer_node_id: "peer-win-02", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 1420, prompt_tokens: 290, completion_tokens: 58, tool_calls_emitted: ["windows.build.run"] },
+        { stage_id: "verdict", role: "arbiter", copies: ["universal"], peer_node_id: "local-node", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 340, prompt_tokens: 410, completion_tokens: 40, tool_calls_emitted: [] },
+      ],
+    });
+    await loadTraces();
+    setBusy(false);
+  };
+
+  return (
+    <div className="stack">
+      <div className="row" style={{ gap: 8 }}>
+        <Button size="sm" icon="refresh" onClick={() => void loadTraces()}>Refresh traces</Button>
+        <Button size="sm" variant="primary" busy={busy} onClick={() => void validateSampleFlow()}>Validate cross-platform DAG</Button>
+      </div>
+      {traces.length === 0 ? (
+        <div className="muted small">No P2P flow traces recorded yet. Validate a flow DAG to inspect per-stage copy isolation.</div>
+      ) : (
+        traces.map((tr) => (
+          <div key={tr.trace_id} className="card flat" style={{ padding: 12 }}>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+              <strong>{tr.title}</strong>
+              <span className="small muted">Order: {tr.topological_order.join(" → ")}</span>
+              <span style={{ flex: 1 }} />
+              {tr.active_copies_union.map((cp) => (
+                <Badge key={cp} tone="accent">{cp}</Badge>
+              ))}
+            </div>
+            <TableWrap label={`Flow stages for ${tr.flow_id}`}>
+              <table className="table">
+                <thead>
+                  <tr><th>Stage</th><th>Copies</th><th>Peer</th><th>Tokens</th><th>Latency</th><th>OS-Prefixed Tool Calls</th></tr>
+                </thead>
+                <tbody>
+                  {tr.stages.map((st) => (
+                    <tr key={st.stage_id}>
+                      <td><strong>{st.stage_id}</strong> <span className="muted small">({st.role})</span></td>
+                      <td>{st.copies.map((c) => <Badge key={c} tone="info">{c}</Badge>)}</td>
+                      <td className="small">{st.peer_node_id}</td>
+                      <td className="num small">{st.prompt_tokens + st.completion_tokens}</td>
+                      <td className="num small">{st.duration_ms} ms</td>
+                      <td className="small">{st.tool_calls_emitted.length ? st.tool_calls_emitted.join(", ") : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          </div>
+        ))
+      )}
+    </div>
   );
 }
 

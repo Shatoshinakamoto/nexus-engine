@@ -107,6 +107,21 @@ export const RUNTIME_ACTIONS = [
   "tuneForDeviceApply",
   "stateCommits",
   "runtimeConfigGet",
+  // Universal Multi-Modal .nxm, Offline Policy & P2P Flow Viewer (Phase 11 / UNX-P1..P9 / NX-P9)
+  "modelExplain",
+  "modelFit",
+  "modelStores",
+  "modelLabelSet",
+  "taxonomyGet",
+  "offlineGet",
+  "offlineSet",
+  "backendsGet",
+  "compositeCreate",
+  "compositeVerify",
+  "productionRecordsList",
+  "productionRecordCreate",
+  "p2pFlowValidate",
+  "p2pFlowTraces",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -135,6 +150,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "sweepPeersAdd",
   "sweepPeersRemove",
   "tuneForDeviceApply",
+  "modelLabelSet",
+  "offlineSet",
+  "compositeCreate",
+  "productionRecordCreate",
 ];
 
 /**

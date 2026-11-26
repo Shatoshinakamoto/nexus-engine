@@ -183,6 +183,14 @@ pub struct RuntimeAppState {
     persist_lock: tokio::sync::Mutex<()>,
     /// Tag Records built by the inspect and explain routes (UNX-API-01); bounded, in memory only.
     pub tag_cache: crate::tags::TagCache,
+    /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
+    pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
+    /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
+    pub memory_arbiter: RwLock<crate::backend_protocol::MemoryArbiter>,
+    /// Verified `.nxm` v1 production provenance records (`UNX-P9`).
+    pub production_records: RwLock<Vec<crate::production::ProductionRecordV1>>,
+    /// Bounded ring of read-only P2P flow execution traces (`NX-P9`).
+    pub p2p_flow_traces: RwLock<Vec<nexus_p2p_profile::FlowExecutionTrace>>,
 }
 
 impl RuntimeAppState {
@@ -252,6 +260,9 @@ impl RuntimeAppState {
                 )
             }
         };
+        let arbiter_ceiling_bytes = ram_budget_mb
+            .unwrap_or_else(|| hardware.free_ram_mb.max(512))
+            .saturating_mul(1024 * 1024);
         Self {
             models_dir: models_dir_pb,
             ram_budget_mb,
@@ -269,6 +280,12 @@ impl RuntimeAppState {
             state_file,
             persist_lock: tokio::sync::Mutex::new(()),
             tag_cache: crate::tags::TagCache::new(),
+            offline_policy: RwLock::new(crate::backend_protocol::OfflinePolicyState::default()),
+            memory_arbiter: RwLock::new(crate::backend_protocol::MemoryArbiter::new(
+                arbiter_ceiling_bytes,
+            )),
+            production_records: RwLock::new(Vec::new()),
+            p2p_flow_traces: RwLock::new(Vec::new()),
         }
     }
 
@@ -621,15 +638,70 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/completions", post(handle_v1_completions))
         // Ollama-compatible endpoints
         .route("/api/tags", get(handle_api_tags))
+        .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(handle_api_chat))
         .route("/api/generate", post(handle_api_generate))
         // NEXUS management & hardware telemetry endpoints
         .route("/nexus/models/list", get(handle_nexus_models_list))
         .route("/nexus/models/inspect", get(handle_nexus_models_inspect))
         .route("/nexus/models/convert", post(handle_nexus_models_convert))
-        // Universal .nxm tags (UNX-API-01): explain one file; the pinned taxonomy. Read-only.
+        // Universal .nxm tags, fit, user labels & multi-store scanner (`UNX-P1`, `DR-03..08`)
         .route("/nexus/models/explain", get(handle_nexus_models_explain))
+        .route("/nexus/models/fit", get(crate::unx_routes::handle_nexus_models_fit))
+        .route("/nexus/models/label", post(crate::unx_routes::handle_nexus_models_label))
+        .route("/nexus/models/stores", get(crate::unx_routes::handle_nexus_models_stores))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
+        .route(
+            "/v1/nexus/offline",
+            get(crate::unx_routes::handle_v1_nexus_offline_get)
+                .post(crate::unx_routes::handle_v1_nexus_offline_post),
+        )
+        .route("/v1/nexus/backends", get(crate::unx_routes::handle_v1_nexus_backends_get))
+        // `.nxm` v2.1 Composite Lifecycle (`UNX-P2`)
+        .route("/v1/nexus/composites/create", post(crate::unx_routes::handle_v1_nexus_composites_create))
+        .route("/v1/nexus/composites/verify", post(crate::unx_routes::handle_v1_nexus_composites_verify))
+        .route(
+            "/v1/nexus/composites/add-component",
+            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("add", st, body)),
+        )
+        .route(
+            "/v1/nexus/composites/remove-component",
+            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("remove", st, body)),
+        )
+        .route(
+            "/v1/nexus/composites/relink",
+            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("relink", st, body)),
+        )
+        .route(
+            "/v1/nexus/composites/compact",
+            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("compact", st, body)),
+        )
+        .route(
+            "/v1/nexus/composites/rollback",
+            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("rollback", st, body)),
+        )
+        // Model Production & Provenance (`UNX-P9`) + P2P Flow Viewer (`NX-P9`)
+        .route(
+            "/v1/nexus/production/datasets/import",
+            post(crate::unx_routes::handle_v1_nexus_production_dataset_import),
+        )
+        .route(
+            "/v1/nexus/production/records",
+            get(crate::unx_routes::handle_v1_nexus_production_records_get)
+                .post(crate::unx_routes::handle_v1_nexus_production_records_post),
+        )
+        .route(
+            "/v1/nexus/production/eu-ai-act-export",
+            post(crate::unx_routes::handle_v1_nexus_production_eu_export),
+        )
+        .route(
+            "/v1/nexus/p2p/flows/validate",
+            post(crate::unx_routes::handle_v1_nexus_p2p_flows_validate),
+        )
+        .route(
+            "/v1/nexus/p2p/flows/traces",
+            get(crate::unx_routes::handle_v1_nexus_p2p_flows_traces_get),
+        )
         .route(
             "/nexus/hardware/profile",
             get(handle_nexus_hardware_profile),
@@ -897,6 +969,12 @@ struct OpenAiChatRequest {
     seed: Option<u64>,
     #[serde(default)]
     stop: Option<StopInput>,
+    /// OpenAI-compatible function/tool declarations (`NX-P8`).
+    #[serde(default)]
+    tools: Option<Vec<crate::tool_calls::ToolDefinition>>,
+    /// OpenAI-compatible tool selection policy (`"none"` | `"auto"` | `"required"` | named object).
+    #[serde(default)]
+    tool_choice: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -936,7 +1014,29 @@ async fn handle_v1_chat_completions(
         req.seed,
         req.stop.map(StopInput::into_vec),
     )?;
-    let messages = req.messages;
+    let mut messages = req.messages;
+    let tools = req.tools.unwrap_or_default();
+    crate::tool_calls::validate_tool_definitions(&tools)
+        .map_err(RuntimeError::InvalidInput)?;
+    let tool_choice =
+        crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
+            .map_err(RuntimeError::InvalidInput)?;
+    if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+        let block = crate::tool_calls::format_tools_prompt_block(&tools, &tool_choice);
+        if let Some(first) = messages.first_mut() {
+            if first.role == "system" {
+                first.content.push_str(&block);
+            } else {
+                messages.insert(
+                    0,
+                    ChatMessageInput {
+                        role: "system".to_string(),
+                        content: block,
+                    },
+                );
+            }
+        }
+    }
     let created = now_unix_secs();
     let id = format!("chatcmpl-nexus-{created}");
 
@@ -946,6 +1046,66 @@ async fn handle_v1_chat_completions(
         let id_clone = id.clone();
 
         tokio::task::spawn_blocking(move || {
+            if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+                // When tools are active, buffer the assistant turn so `<tool_call>` JSON blocks
+                // are emitted as clean OpenAI `delta.tool_calls` SSE chunks (`NX-P8`).
+                let result = engine.generate_chat(&messages, &params, |_, _| true);
+                match result {
+                    Ok(r) => {
+                        let (content_opt, calls) =
+                            crate::tool_calls::extract_tool_calls(&r.text, &tools, &tool_choice);
+                        if !calls.is_empty() {
+                            for chunk in crate::tool_calls::build_openai_tool_call_sse_chunks(
+                                &id_clone,
+                                created,
+                                &model_clone,
+                                content_opt.as_deref(),
+                                &calls,
+                            ) {
+                                let _ = tx.blocking_send(Ok(Event::default().data(chunk.to_string())));
+                            }
+                        } else {
+                            let c1 = serde_json::json!({
+                                "id": id_clone,
+                                "object": "chat.completion.chunk",
+                                "created": created,
+                                "model": model_clone,
+                                "choices": [{
+                                    "index": 0,
+                                    "delta": { "role": "assistant", "content": r.text },
+                                    "finish_reason": serde_json::Value::Null
+                                }]
+                            });
+                            let c2 = serde_json::json!({
+                                "id": id_clone,
+                                "object": "chat.completion.chunk",
+                                "created": created,
+                                "model": model_clone,
+                                "choices": [{
+                                    "index": 0,
+                                    "delta": {},
+                                    "finish_reason": r.finish_reason
+                                }]
+                            });
+                            let _ = tx.blocking_send(Ok(Event::default().data(c1.to_string())));
+                            let _ = tx.blocking_send(Ok(Event::default().data(c2.to_string())));
+                        }
+                    }
+                    Err(_) => {
+                        let err_chunk = serde_json::json!({
+                            "id": id_clone,
+                            "object": "chat.completion.chunk",
+                            "created": created,
+                            "model": model_clone,
+                            "choices": [{ "index": 0, "delta": {}, "finish_reason": "error" }]
+                        });
+                        let _ = tx.blocking_send(Ok(Event::default().data(err_chunk.to_string())));
+                    }
+                }
+                let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
+                return;
+            }
+
             let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
                 let chunk = serde_json::json!({
                     "id": id_clone,
@@ -996,6 +1156,22 @@ async fn handle_v1_chat_completions(
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
 
+    let (assistant_content, extracted_calls) =
+        crate::tool_calls::extract_tool_calls(&res.text, &tools, &tool_choice);
+    let has_tool_calls = !extracted_calls.is_empty();
+    let mut msg_obj = serde_json::json!({
+        "role": "assistant",
+        "content": assistant_content,
+    });
+    if has_tool_calls {
+        msg_obj["tool_calls"] = serde_json::to_value(&extracted_calls).unwrap_or_default();
+    }
+    let finish_reason = if has_tool_calls {
+        "tool_calls".to_string()
+    } else {
+        res.finish_reason.clone()
+    };
+
     Ok(Json(serde_json::json!({
         "id": id,
         "object": "chat.completion",
@@ -1003,11 +1179,8 @@ async fn handle_v1_chat_completions(
         "model": clean_model,
         "choices": [{
             "index": 0,
-            "message": {
-                "role": "assistant",
-                "content": res.text
-            },
-            "finish_reason": res.finish_reason
+            "message": msg_obj,
+            "finish_reason": finish_reason
         }],
         "usage": {
             "prompt_tokens": res.prompt_tokens,
@@ -3474,11 +3647,43 @@ async fn handle_v1_nexus_format_verify(
         let path = resolve_model_path(&state.models_dir, model_name)?;
         // SECURITY: kind from the magic; unknown magic or a name/content mismatch is refused (CWE-436).
         let is_nxm = container_kind(&path)? == ContainerKind::NxmV2;
+        let rel_fname = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or(&clean)
+            .to_string();
+        let explained_opt = crate::tags::explain(&state.models_dir, &rel_fname, &state.tag_cache).ok();
+
         if is_nxm {
+            // Check if this is a `.nxm` v2.1 composite container (`NXM21LOC` active slot) first.
+            if let Ok(comp) = nexus_ollama::composite_v21::open_composite(&path) {
+                let derived = explained_opt
+                    .as_ref()
+                    .map(|ex| ex.derived_legacy_capabilities.clone())
+                    .unwrap_or_else(|| vec!["nxm-v2.1-composite".to_string()]);
+                return Ok(Json(serde_json::json!({
+                    "ok": true,
+                    "mode": "disk_model_verify",
+                    "model": clean,
+                    "format": "nxm-v2.1-composite",
+                    "file_size_bytes": comp.locator.logical_eof,
+                    "page_aligned_4k": comp.locator.logical_eof % 4096 == 0,
+                    "generation": comp.locator.generation,
+                    "identity_root_sha256": comp.directory.identity_root_sha256,
+                    "unified_capabilities": derived,
+                })));
+            }
+
             let (file_size_bytes, container) = read_bounded_nxm_container(&path)?;
             let roundtrip = container.to_page_aligned_bytes().map_err(RuntimeError::from)?;
             let reparsed = NxmV2Container::from_page_aligned_bytes(&roundtrip)
                 .map_err(RuntimeError::from)?;
+            // UNX-INV-05 / UNX-TAX-06: Derive `unified_capabilities` from the verified TagRecord
+            // instead of returning a hardcoded static list!
+            let derived = explained_opt
+                .as_ref()
+                .map(|ex| ex.derived_legacy_capabilities.clone())
+                .unwrap_or_else(|| vec!["nxm-v2".to_string(), "page-aligned-4k".to_string()]);
             return Ok(Json(serde_json::json!({
                 "ok": true,
                 "mode": "disk_model_verify",
@@ -3488,10 +3693,33 @@ async fn handle_v1_nexus_format_verify(
                 "roundtrip_bytes": roundtrip.len(),
                 "page_aligned_4k": roundtrip.len() % 4096 == 0,
                 "global_merkle_root": hex::encode(reparsed.global_merkle_root),
-                "unified_capabilities": ["safetensors-nx", "1.58-bit-ternary", "mamba-ssm", "sliced-execution"],
+                "unified_capabilities": derived,
             })));
         }
         let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
+        let derived = explained_opt
+            .as_ref()
+            .map(|ex| {
+                let has_ternary = nf
+                    .manifest()
+                    .source
+                    .quant_policy
+                    .to_ascii_lowercase()
+                    .contains("ternary");
+                let has_ssm = nf
+                    .manifest()
+                    .architecture
+                    .family
+                    .to_ascii_lowercase()
+                    .contains("mamba");
+                nexus_detect::lineage_and_fit::derive_legacy_nexus_capabilities(
+                    &ex.record,
+                    has_ternary,
+                    has_ssm,
+                    false,
+                )
+            })
+            .unwrap_or_else(|| vec!["native-nexus".to_string(), "mmap-streaming".to_string()]);
         return Ok(Json(serde_json::json!({
             "ok": true,
             "mode": "disk_model_verify",
@@ -3500,7 +3728,7 @@ async fn handle_v1_nexus_format_verify(
             "file_size_bytes": nf.file_size(),
             "architecture": format!("{:?}", nf.manifest().architecture),
             "tensor_count": nf.manifest().tensors.len(),
-            "unified_capabilities": ["native-nexus", "1.58-bit-ternary", "mmap-streaming"],
+            "unified_capabilities": derived,
         })));
     }
 

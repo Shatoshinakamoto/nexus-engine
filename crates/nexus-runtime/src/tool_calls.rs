@@ -1,0 +1,441 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/tool_calls.rs
+// Purpose: OpenAI-compatible Tool/Function Calling (`tools`, `tool_choice`,
+//          non-streaming `message.tool_calls`, and SSE incremental
+//          `delta.tool_calls` with `finish_reason: "tool_calls"`) for
+//          `nexus-runtime` (`NX-P8` — closes P2P-AI `NX-P2` runtime parity
+//          blocker in `docs/architecture/p2p-ai-porting-and-orchestration-plan.md`).
+// Inputs:  OpenAI `tools` array, `tool_choice` policy, and raw model output text.
+// Outputs: Deterministic tool system prompt block, validated `ChatToolCall`
+//          records with canonical JSON `arguments`, and OpenAI SSE chunk arrays.
+// Trust boundary: Untrusted tool schema JSON and untrusted LLM output strings.
+// Security controls:
+//   - CWE-1333 / CWE-400: Zero backtracking regexes; linear O(N) tag/brace
+//     scanner capped at `MAX_TOOL_DEFS` (64) and `MAX_TOOL_CALLS_PER_TURN` (16).
+//   - OWASP LLM07 / CWE-20: Validates every emitted tool call's `function.name`
+//     against the declared `tools` allowlist and verifies `arguments` parses as
+//     a JSON object before surfacing `tool_calls` to callers.
+// Dependencies: `serde`, `serde_json`, `sha2`, `hex`.
+// =============================================================================
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+/// Maximum tool definitions accepted on a single `/v1/chat/completions` call (`CWE-400`).
+pub const MAX_TOOL_DEFS: usize = 64;
+/// Maximum tool calls extracted from a single assistant turn (`CWE-400`).
+pub const MAX_TOOL_CALLS_PER_TURN: usize = 16;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ToolFunctionDef {
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub parameters: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ToolDefinition {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub function: ToolFunctionDef,
+}
+
+/// Normalised `tool_choice` policy (`"none"` | `"auto"` | `"required"` | forced function name).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NormalizedToolChoice {
+    None,
+    Auto,
+    Required,
+    Named(String),
+}
+
+impl NormalizedToolChoice {
+    pub fn from_json(raw: Option<&serde_json::Value>) -> Result<Self, String> {
+        let Some(v) = raw else {
+            return Ok(Self::Auto);
+        };
+        match v {
+            serde_json::Value::Null => Ok(Self::Auto),
+            serde_json::Value::String(s) => match s.as_str() {
+                "none" => Ok(Self::None),
+                "auto" => Ok(Self::Auto),
+                "required" | "any" => Ok(Self::Required),
+                other => Err(format!("unsupported tool_choice string '{other}'")),
+            },
+            serde_json::Value::Object(obj) => {
+                let fn_name = obj
+                    .get("function")
+                    .and_then(|f| f.get("name"))
+                    .and_then(|n| n.as_str())
+                    .or_else(|| obj.get("name").and_then(|n| n.as_str()))
+                    .ok_or_else(|| "object tool_choice missing function.name".to_string())?;
+                Ok(Self::Named(fn_name.to_string()))
+            }
+            _ => Err("invalid tool_choice type".to_string()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChatToolCallFunction {
+    pub name: String,
+    /// Guaranteed to be a valid serialized JSON object string (`"{...}"`).
+    pub arguments: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChatToolCall {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub function: ChatToolCallFunction,
+}
+
+/// Validates the incoming `tools` list (`<= 64` functions, non-empty ASCII/identifier names).
+pub fn validate_tool_definitions(tools: &[ToolDefinition]) -> Result<(), String> {
+    if tools.len() > MAX_TOOL_DEFS {
+        return Err(format!("tools count {} exceeds limit {MAX_TOOL_DEFS}", tools.len()));
+    }
+    for t in tools {
+        if t.kind != "function" {
+            return Err(format!("unsupported tool type '{}' (expected 'function')", t.kind));
+        }
+        let name = t.function.name.trim();
+        if name.is_empty()
+            || name.len() > 128
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+        {
+            return Err(format!("invalid tool function.name '{name}'"));
+        }
+    }
+    Ok(())
+}
+
+/// Formats a compact, deterministic tool-calling instruction block injected into
+/// the prompt when `tools` are provided and `tool_choice != None` (`NX-P8`).
+pub fn format_tools_prompt_block(
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+) -> String {
+    if tools.is_empty() || *choice == NormalizedToolChoice::None {
+        return String::new();
+    }
+    let mut s = String::from(
+        "\n[NEXUS_TOOLS]\nYou may call the following functions when needed. Emit each call inside <tool_call>{\"name\":\"<fn>\",\"arguments\":{...}}</tool_call>:\n",
+    );
+    for t in tools {
+        let params = t
+            .function
+            .parameters
+            .as_ref()
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({"type": "object", "properties": {}}));
+        let line = serde_json::json!({
+            "name": t.function.name,
+            "description": t.function.description.as_deref().unwrap_or(""),
+            "parameters": params,
+        });
+        s.push_str(&line.to_string());
+        s.push('\n');
+    }
+    match choice {
+        NormalizedToolChoice::Required => {
+            s.push_str("Policy: You MUST emit at least one <tool_call>...</tool_call> in this turn.\n");
+        }
+        NormalizedToolChoice::Named(name) => {
+            s.push_str(&format!(
+                "Policy: You MUST call function \"{name}\" using <tool_call>...</tool_call>.\n"
+            ));
+        }
+        _ => {}
+    }
+    s.push_str("[/NEXUS_TOOLS]\n");
+    s
+}
+
+/// Deterministically parses `<tool_call>{...}</tool_call>` tags or standalone
+/// JSON tool-call objects from `raw_text`, validating each call against `tools`
+/// and returning `(remaining_assistant_content, extracted_tool_calls)` (`NX-P8`).
+pub fn extract_tool_calls(
+    raw_text: &str,
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+) -> (Option<String>, Vec<ChatToolCall>) {
+    if tools.is_empty() || *choice == NormalizedToolChoice::None {
+        return (Some(raw_text.to_string()), Vec::new());
+    }
+
+    let mut calls = Vec::new();
+    let mut residual = String::new();
+    let mut rest = raw_text;
+
+    // 1. Scan `<tool_call>...</tool_call>` blocks in linear time (zero regexes!).
+    while let Some(open_idx) = rest.find("<tool_call>") {
+        residual.push_str(&rest[..open_idx]);
+        let after_open = &rest[open_idx + "<tool_call>".len()..];
+        if let Some(close_idx) = after_open.find("</tool_call>") {
+            let candidate = after_open[..close_idx].trim();
+            if calls.len() < MAX_TOOL_CALLS_PER_TURN {
+                if let Some(call) = parse_single_tool_json(candidate, tools, choice, calls.len()) {
+                    calls.push(call);
+                }
+            }
+            rest = &after_open[close_idx + "</tool_call>".len()..];
+        } else {
+            // Unclosed `<tool_call>` — try parsing remainder as JSON if complete.
+            let candidate = after_open.trim();
+            if calls.len() < MAX_TOOL_CALLS_PER_TURN {
+                if let Some(call) = parse_single_tool_json(candidate, tools, choice, calls.len()) {
+                    calls.push(call);
+                    rest = "";
+                    break;
+                }
+            }
+            residual.push_str(&rest[open_idx..]);
+            rest = "";
+            break;
+        }
+    }
+    residual.push_str(rest);
+
+    // 2. Fallback: if no `<tool_call>` tag was used, check if the trimmed output
+    //    itself (or a ```json ... ``` fenced block) is a valid tool call object/array.
+    if calls.is_empty() {
+        let trimmed = strip_json_fence(raw_text.trim());
+        if trimmed.starts_with('{') || trimmed.starts_with('[') {
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) {
+                let items: Vec<&serde_json::Value> = match &val {
+                    serde_json::Value::Array(arr) => arr.iter().collect(),
+                    serde_json::Value::Object(obj) => {
+                        if let Some( serde_json::Value::Array(tc) ) = obj.get("tool_calls") {
+                            tc.iter().collect()
+                        } else {
+                            vec![&val]
+                        }
+                    }
+                    _ => Vec::new(),
+                };
+                for item in items.into_iter().take(MAX_TOOL_CALLS_PER_TURN) {
+                    if let Some(call) = parse_tool_value(item, tools, choice, calls.len()) {
+                        calls.push(call);
+                    }
+                }
+                if !calls.is_empty() {
+                    residual.clear();
+                }
+            }
+        }
+    }
+
+    let cleaned = residual.trim().to_string();
+    let content_opt = if cleaned.is_empty() && !calls.is_empty() {
+        None
+    } else {
+        Some(if calls.is_empty() {
+            raw_text.to_string()
+        } else {
+            cleaned
+        })
+    };
+    (content_opt, calls)
+}
+
+fn strip_json_fence(s: &str) -> &str {
+    let s1 = s
+        .strip_prefix("```json")
+        .or_else(|| s.strip_prefix("```"))
+        .unwrap_or(s);
+    s1.strip_suffix("```").unwrap_or(s1).trim()
+}
+
+fn parse_single_tool_json(
+    candidate: &str,
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+    index: usize,
+) -> Option<ChatToolCall> {
+    let val: serde_json::Value = serde_json::from_str(strip_json_fence(candidate)).ok()?;
+    parse_tool_value(&val, tools, choice, index)
+}
+
+fn parse_tool_value(
+    val: &serde_json::Value,
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+    index: usize,
+) -> Option<ChatToolCall> {
+    let obj = val.as_object()?;
+    let (name, args_raw) = if let Some(fn_obj) = obj.get("function").and_then(|f| f.as_object()) {
+        (fn_obj.get("name")?.as_str()?, fn_obj.get("arguments"))
+    } else {
+        (
+            obj.get("name").or_else(|| obj.get("tool"))?.as_str()?,
+            obj.get("arguments").or_else(|| obj.get("parameters")),
+        )
+    };
+
+    // SECURITY (OWASP LLM07): Must match a declared tool in `tools` AND satisfy `tool_choice`.
+    if !tools.iter().any(|t| t.function.name == name) {
+        return None;
+    }
+    if let NormalizedToolChoice::Named(expected) = choice {
+        if name != expected {
+            return None;
+        }
+    }
+
+    let args_json_str = match args_raw {
+        None | Some(serde_json::Value::Null) => "{}".to_string(),
+        Some(serde_json::Value::Object(map)) => serde_json::to_string(map).ok()?,
+        Some(serde_json::Value::String(s)) => {
+            let parsed: serde_json::Value = serde_json::from_str(s).ok()?;
+            if !parsed.is_object() {
+                return None;
+            }
+            serde_json::to_string(&parsed).ok()?
+        }
+        _ => return None,
+    };
+
+    let mut id_hasher = Sha256::new();
+    id_hasher.update(name.as_bytes());
+    id_hasher.update(b":");
+    id_hasher.update(args_json_str.as_bytes());
+    id_hasher.update(b":");
+    id_hasher.update(index.to_le_bytes());
+    let id_hex = hex::encode(id_hasher.finalize());
+
+    Some(ChatToolCall {
+        id: format!("call_{}", &id_hex[..16]),
+        kind: "function".to_string(),
+        function: ChatToolCallFunction {
+            name: name.to_string(),
+            arguments: args_json_str,
+        },
+    })
+}
+
+/// Builds OpenAI-compatible incremental SSE `chat.completion.chunk` JSON objects
+/// for `tool_calls` (streaming function header chunk + arguments delta chunk +
+/// final `finish_reason: "tool_calls"` chunk, `NX-P8`).
+pub fn build_openai_tool_call_sse_chunks(
+    completion_id: &str,
+    created: u64,
+    model: &str,
+    content_prefix: Option<&str>,
+    calls: &[ChatToolCall],
+) -> Vec<serde_json::Value> {
+    let mut chunks = Vec::new();
+    if let Some(txt) = content_prefix.filter(|s| !s.is_empty()) {
+        chunks.push(serde_json::json!({
+            "id": completion_id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model,
+            "choices": [{
+                "index": 0,
+                "delta": { "role": "assistant", "content": txt },
+                "finish_reason": serde_json::Value::Null
+            }]
+        }));
+    }
+    for (idx, tc) in calls.iter().enumerate() {
+        // Chunk A: tool call id + function name (`arguments: ""`)
+        chunks.push(serde_json::json!({
+            "id": completion_id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model,
+            "choices": [{
+                "index": 0,
+                "delta": {
+                    "role": if idx == 0 && content_prefix.is_none() { serde_json::json!("assistant") } else { serde_json::Value::Null },
+                    "tool_calls": [{
+                        "index": idx,
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {
+                            "name": tc.function.name,
+                            "arguments": ""
+                        }
+                    }]
+                },
+                "finish_reason": serde_json::Value::Null
+            }]
+        }));
+        // Chunk B: streamed `arguments` JSON payload
+        chunks.push(serde_json::json!({
+            "id": completion_id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model,
+            "choices": [{
+                "index": 0,
+                "delta": {
+                    "tool_calls": [{
+                        "index": idx,
+                        "function": {
+                            "arguments": tc.function.arguments
+                        }
+                    }]
+                },
+                "finish_reason": serde_json::Value::Null
+            }]
+        }));
+    }
+    chunks.push(serde_json::json!({
+        "id": completion_id,
+        "object": "chat.completion.chunk",
+        "created": created,
+        "model": model,
+        "choices": [{
+            "index": 0,
+            "delta": {},
+            "finish_reason": "tool_calls"
+        }]
+    }));
+    chunks
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_tools() -> Vec<ToolDefinition> {
+        vec![ToolDefinition {
+            kind: "function".to_string(),
+            function: ToolFunctionDef {
+                name: "get_weather".to_string(),
+                description: Some("Lookup city weather".to_string()),
+                parameters: Some(serde_json::json!({
+                    "type": "object",
+                    "properties": { "city": { "type": "string" } },
+                    "required": ["city"]
+                })),
+            },
+        }]
+    }
+
+    #[test]
+    fn extracts_tagged_and_raw_json_tool_calls_and_rejects_undeclared_tools() {
+        let tools = sample_tools();
+        let raw = "Let me check.\n<tool_call>{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Paris\"}}</tool_call>";
+        let (content, calls) = extract_tool_calls(raw, &tools, &NormalizedToolChoice::Auto);
+        assert_eq!(content.as_deref(), Some("Let me check."));
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].function.name, "get_weather");
+        assert_eq!(calls[0].function.arguments, "{\"city\":\"Paris\"}");
+
+        // Undeclared tool `rm_rf` is ignored (`OWASP LLM07`).
+        let rogue = "<tool_call>{\"name\":\"rm_rf\",\"arguments\":{}}</tool_call>";
+        let (_, rcalls) = extract_tool_calls(rogue, &tools, &NormalizedToolChoice::Auto);
+        assert!(rcalls.is_empty());
+
+        let sse = build_openai_tool_call_sse_chunks("chatcmpl-1", 100, "test", None, &calls);
+        assert_eq!(sse.last().unwrap()["choices"][0]["finish_reason"], "tool_calls");
+    }
+}

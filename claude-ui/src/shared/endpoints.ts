@@ -151,6 +151,30 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   tuneForDeviceApply: (b) => ({ method: "POST", path: "/v1/nexus/tune-for-device", body: { ...obj(b), apply: true } }),
   stateCommits: () => ({ method: "GET", path: "/v1/nexus/state/commits" }),
   runtimeConfigGet: () => ({ method: "GET", path: "/v1/nexus/runtime/config" }),
+  modelExplain: (b) => ({
+    method: "GET",
+    path: `/nexus/models/explain?path=${enc(param(obj(b).path, "model.nxm"))}`,
+  }),
+  modelFit: (b) => ({
+    method: "GET",
+    path: `/nexus/models/fit?path=${enc(param(obj(b).path, "model.nxm"))}`,
+  }),
+  modelStores: () => ({ method: "GET", path: "/nexus/models/stores" }),
+  modelLabelSet: (b) => ({ method: "POST", path: "/nexus/models/label", body: obj(b) }),
+  taxonomyGet: () => ({ method: "GET", path: "/v1/nexus/taxonomy" }),
+  offlineGet: () => ({ method: "GET", path: "/v1/nexus/offline" }),
+  offlineSet: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/offline",
+    body: pick(obj(b), ["offline_mode", "allow_lan_p2p"]),
+  }),
+  backendsGet: () => ({ method: "GET", path: "/v1/nexus/backends" }),
+  compositeCreate: (b) => ({ method: "POST", path: "/v1/nexus/composites/create", body: obj(b) }),
+  compositeVerify: (b) => ({ method: "POST", path: "/v1/nexus/composites/verify", body: obj(b) }),
+  productionRecordsList: () => ({ method: "GET", path: "/v1/nexus/production/records" }),
+  productionRecordCreate: (b) => ({ method: "POST", path: "/v1/nexus/production/records", body: obj(b) }),
+  p2pFlowValidate: (b) => ({ method: "POST", path: "/v1/nexus/p2p/flows/validate", body: obj(b) }),
+  p2pFlowTraces: () => ({ method: "GET", path: "/v1/nexus/p2p/flows/traces" }),
 };
 
 /**

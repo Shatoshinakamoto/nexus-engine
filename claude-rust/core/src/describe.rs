@@ -510,6 +510,50 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Apply",
         ),
+        "modelLabelSet" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model_sha256"), Some(&s("model"))), 80),
+            "Save a local label for this model?".into(),
+            vec![
+                "Saved locally on this computer with a 'You said' badge (never marked verified).".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Save label",
+        ),
+        "offlineSet" => req(
+            act,
+            body,
+            "offline policy".into(),
+            "Change the runtime's Offline Mode network policy?".into(),
+            vec![
+                "Controls whether model workers and LAN peers may use network sockets.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Apply policy",
+        ),
+        "compositeCreate" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("output_name"), Some(&s("composite.nxm"))), 80),
+            "Create a new .nxm v2.1 composite bundle in the models folder?".into(),
+            vec![
+                "Writes a page-aligned .nxm v2.1 composite container inside the runtime models folder.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Create bundle",
+        ),
+        "productionRecordCreate" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("job_kind"), Some(&s("production"))), 80),
+            "Record a model production provenance entry?".into(),
+            vec![
+                "Appends a signed-ready provenance & inherited-license entry to the runtime ledger.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Record provenance",
+        ),
         _ => req(
             act,
             body,

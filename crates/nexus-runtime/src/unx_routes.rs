@@ -1,0 +1,791 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/unx_routes.rs
+// Purpose: HTTP route handlers for Universal Multi-Modal `.nxm` (`UNX-P1`..`P9`),
+//          NEXUS Desktop Redesign (`DR-03`, `DR-05`..`08`, `DR-28`), and `NX-P9`
+//          P2P Flow DAG validation & trace inspection on `nexus-runtime`:
+//          - `POST /api/show` (`UNX-API-02` Ollama dialect + derived `capabilities`)
+//          - `GET  /nexus/models/fit` (`DR-06` / `UNX-DET-13` Will-it-fit calculator)
+//          - `POST /nexus/models/label` (`DR-03` / `UNX-SR-09` machine-local "You said" label)
+//          - `GET  /nexus/models/stores` (`DR-05` / `UNX-FMT-06..08` / `UNX-DET-15` store/shard/variant scan)
+//          - `GET|POST /v1/nexus/offline` (`DR-28` / `UNX-SEC-13` Offline Mode policy)
+//          - `GET  /v1/nexus/backends` (`UNX-P3..P8` Backend catalog + MemoryArbiter)
+//          - `POST /v1/nexus/composites/{create,verify,add-component,remove-component,relink,compact,rollback}` (`UNX-P2`)
+//          - `POST /v1/nexus/production/datasets/import`, `GET|POST /v1/nexus/production/records`,
+//            `POST /v1/nexus/production/eu-ai-act-export` (`UNX-P9`)
+//          - `POST /v1/nexus/p2p/flows/validate`, `GET /v1/nexus/p2p/flows/traces` (`NX-P9`)
+// Security controls:
+//   - UNX-SEC-02 / CWE-22: All file operations are strictly confined to
+//     `state.models_dir` (via `ApprovedRoot` + `validate_model_name`) with zero
+//     arbitrary host filesystem reads.
+//   - UNX-SR-09: User labels are stored in machine-local `UserModelLabel` state
+//     and never marked `verified`.
+//   - UNX-SEC-13: Offline Mode defaults on and blocks network-enabled flags.
+// Dependencies: `axum`, `nexus_detect`, `nexus_ollama`, `nexus_p2p_profile`,
+//               `crate::{backend_protocol, production, server, tags}`.
+// =============================================================================
+
+use axum::extract::{Query, State};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use nexus_detect::acquire::{scan_root, ApprovedRoot, Limits};
+use nexus_detect::grouping::{group_shards_and_sidecars, group_variant_family};
+use nexus_detect::ollama_store::scan_ollama_store;
+use nexus_ollama::composite_v21::{
+    add_component, compact_composite, create_composite, open_composite, relink_composite,
+    remove_component, rollback_composite, verify_composite, ComponentAddInput, ComponentLicense,
+    ComponentSource, ComponentStore, CompositeBinding, CompositePipeline, VerifyOptions,
+};
+use nexus_p2p_profile::{
+    toposort_flow_dag, FlowExecutionTrace, FlowSpec, FlowStageTraceEvent,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+
+use crate::backend_protocol::{builtin_backend_catalog, OfflinePolicyState};
+use crate::error::RuntimeError;
+use crate::production::{
+    build_validated_production_record, export_eu_ai_act_modification_record, import_jsonl_dataset,
+    import_paired_media_dataset, EvaluationSummary, ProductionDatasetRef, ProductionParentRef,
+    ProductionRecordV1, ProductionToolRef,
+};
+use crate::server::{resolve_model_path, validate_model_name, RuntimeAppState};
+use crate::tags::UserModelLabel;
+
+fn err_resp(status: StatusCode, msg: impl Into<String>) -> Response {
+    (status, Json(json!({ "error": msg.into() }))).into_response()
+}
+
+fn resolve_confined_child(base: &Path, rel: &str) -> Result<PathBuf, Response> {
+    let trimmed = rel.trim();
+    if trimmed.is_empty() || trimmed.len() > 256 {
+        return Err(err_resp(StatusCode::BAD_REQUEST, "path must be 1..=256 characters"));
+    }
+    let p = Path::new(trimmed);
+    if p.is_absolute() {
+        return Err(err_resp(StatusCode::FORBIDDEN, "absolute paths are forbidden"));
+    }
+    for c in p.components() {
+        if !matches!(c, Component::Normal(_)) {
+            return Err(err_resp(
+                StatusCode::FORBIDDEN,
+                "parent '..' or root path components are forbidden",
+            ));
+        }
+    }
+    let canon_base = std::fs::canonicalize(base)
+        .map_err(|e| err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let candidate = canon_base.join(p);
+    if candidate.exists() {
+        let canon_cand = std::fs::canonicalize(&candidate)
+            .map_err(|e| err_resp(StatusCode::BAD_REQUEST, e.to_string()))?;
+        if !canon_cand.starts_with(&canon_base) {
+            return Err(err_resp(StatusCode::FORBIDDEN, "symlink escape refused"));
+        }
+        Ok(canon_cand)
+    } else {
+        Ok(candidate)
+    }
+}
+
+// =============================================================================
+// 1. `POST /api/show` (`UNX-API-02` Ollama-compatible + derived `capabilities`)
+// =============================================================================
+
+#[derive(Debug, Deserialize)]
+pub struct ApiShowRequest {
+    #[serde(default)]
+    pub model: Option<String>,
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+pub async fn handle_api_show(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ApiShowRequest>,
+) -> Response {
+    let Some(raw_name) = req
+        .model
+        .as_deref()
+        .or(req.name.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    else {
+        return err_resp(StatusCode::BAD_REQUEST, "missing 'model' or 'name'");
+    };
+    let clean = match validate_model_name(raw_name) {
+        Ok(c) => c,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let path = match resolve_model_path(&state.models_dir, raw_name) {
+        Ok(p) => p,
+        Err(RuntimeError::ModelNotFound(m)) => return err_resp(StatusCode::NOT_FOUND, m),
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+
+    let rel_name = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(&clean)
+        .to_string();
+    let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    let ram_bytes = Some(state.hardware.free_ram_mb.saturating_mul(1024 * 1024));
+
+    let explained = match crate::tags::explain_with_budget(
+        &state.models_dir,
+        &rel_name,
+        &state.tag_cache,
+        vram_bytes,
+        ram_bytes,
+    ) {
+        Ok(ex) => ex,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
+    };
+
+    let primary_fmt = explained.record.format.primary.clone();
+    let family = explained
+        .record
+        .features
+        .iter()
+        .find_map(|f| f.id.strip_prefix("arch:"))
+        .unwrap_or("nexus")
+        .to_string();
+    let quant = explained
+        .record
+        .quantization
+        .as_ref()
+        .map(|q| q.primary_scheme.clone())
+        .unwrap_or_else(|| "unknown".to_string());
+
+    Json(json!({
+        "modelfile": format!("# NEXUS Universal Model Card for {rel_name}\nFROM {rel_name}"),
+        "parameters": "temperature 0.7",
+        "template": "{{ .Prompt }}",
+        "capabilities": explained.ollama_capabilities,
+        "details": {
+            "parent_model": explained.record.lineage.as_ref().and_then(|l| l.parents.first()).map(|p| p.hint.clone()).unwrap_or_default(),
+            "format": primary_fmt,
+            "family": family,
+            "families": [family],
+            "quantization_level": quant,
+        },
+        "model_info": {
+            "general.architecture": family,
+            "nexus.safety_class": explained.record.safety.class,
+            "nexus.fit_level": explained.fit.level,
+            "nexus.fit_headline": explained.fit.headline,
+            "nexus.local_support": explained.local_support.status,
+            "nexus.store_layout": explained.store.kind,
+        },
+        "nexus_tag_record": explained.record,
+    }))
+    .into_response()
+}
+
+// =============================================================================
+// 2. `GET /nexus/models/fit` (`DR-06` / `UNX-DET-13`) & `POST /nexus/models/label` (`DR-03`)
+// =============================================================================
+
+#[derive(Debug, Deserialize)]
+pub struct FitQuery {
+    pub path: String,
+    #[serde(default)]
+    pub context_len: Option<u64>,
+}
+
+pub async fn handle_nexus_models_fit(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(q): Query<FitQuery>,
+) -> Response {
+    let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    let ram_bytes = Some(state.hardware.free_ram_mb.saturating_mul(1024 * 1024));
+    let mut ex = match crate::tags::explain_with_budget(
+        &state.models_dir,
+        q.path.trim(),
+        &state.tag_cache,
+        vram_bytes,
+        ram_bytes,
+    ) {
+        Ok(ex) => ex,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
+    };
+    if let Some(ctx) = q.context_len {
+        ex.fit = nexus_detect::lineage_and_fit::estimate_model_fit(
+            &ex.record,
+            vram_bytes,
+            ram_bytes,
+            Some(ctx),
+        );
+    }
+    Json(json!({
+        "path": q.path,
+        "hardware": {
+            "gpu_vram_mb": state.hardware.gpu_vram_mb,
+            "free_ram_mb": state.hardware.free_ram_mb,
+            "total_ram_mb": state.hardware.total_ram_mb,
+        },
+        "fit": ex.fit,
+        "local_support": ex.local_support,
+        "refusal": ex.refusal,
+    }))
+    .into_response()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SetUserLabelRequest {
+    pub model_sha256: String,
+    #[serde(default)]
+    pub display_name: Option<String>,
+    #[serde(default)]
+    pub primary_kind: Option<String>,
+    #[serde(default)]
+    pub capabilities: Vec<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
+}
+
+pub async fn handle_nexus_models_label(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SetUserLabelRequest>,
+) -> Response {
+    let sha = req.model_sha256.trim().to_ascii_lowercase();
+    if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return err_resp(
+            StatusCode::BAD_REQUEST,
+            "model_sha256 must be a 64-character lowercase hex digest",
+        );
+    }
+    let label = UserModelLabel {
+        display_name: req.display_name.map(|s| s.chars().take(128).collect()),
+        primary_kind: req.primary_kind.map(|s| s.chars().take(64).collect()),
+        capabilities: req.capabilities.into_iter().take(32).collect(),
+        notes: req.notes.map(|s| s.chars().take(512).collect()),
+        trust: "user_label".to_string(),
+        verified: false,
+    };
+    state.tag_cache.set_user_label(&sha, label.clone());
+    Json(json!({
+        "ok": true,
+        "model_sha256": sha,
+        "source_badge": "You said",
+        "user_label": label,
+    }))
+    .into_response()
+}
+
+// =============================================================================
+// 3. `GET /nexus/models/stores` (`DR-05`, `UNX-FMT-06..08`, `UNX-DET-15`)
+// =============================================================================
+
+pub async fn handle_nexus_models_stores(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let Ok(root) = ApprovedRoot::new(&state.models_dir) else {
+        return err_resp(StatusCode::BAD_REQUEST, "models_dir could not be opened as ApprovedRoot");
+    };
+    let limits = Limits::default();
+    let scan = match scan_root(&root, &limits) {
+        Ok(s) => s,
+        Err(e) => return err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    };
+
+    let rel_paths: Vec<String> = scan
+        .files
+        .iter()
+        .map(|f| f.rel_path.to_string_lossy().replace('\\', "/"))
+        .collect();
+    let shard_groups = group_shards_and_sidecars(&rel_paths);
+
+    // Check if `models_dir` (or `models_dir/ollama`) contains an Ollama manifest layout.
+    let ollama_entries = scan_ollama_store(&root, &limits).unwrap_or_default();
+
+    // Variant grouping across discovered models.
+    let mut variant_inputs = Vec::new();
+    let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    let ram_bytes = Some(state.hardware.free_ram_mb.saturating_mul(1024 * 1024));
+    for (name, path) in state.discover_models() {
+        let fname = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or(&name)
+            .to_string();
+        if let Ok(ex) = crate::tags::explain_with_budget(
+            &state.models_dir,
+            &fname,
+            &state.tag_cache,
+            vram_bytes,
+            ram_bytes,
+        ) {
+            variant_inputs.push((fname, ex.record));
+        }
+    }
+    let variant_families = group_variant_family(&variant_inputs);
+
+    Json(json!({
+        "models_dir": state.models_dir.display().to_string(),
+        "scanned_files": rel_paths.len(),
+        "shard_and_sidecar_groups": shard_groups,
+        "ollama_store_entries": ollama_entries,
+        "variant_families": variant_families,
+    }))
+    .into_response()
+}
+
+// =============================================================================
+// 4. `GET|POST /v1/nexus/offline` (`DR-28`, `UNX-SEC-13`) & `GET /v1/nexus/backends`
+// =============================================================================
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateOfflineRequest {
+    pub offline_mode: bool,
+    #[serde(default)]
+    pub allow_lan_p2p: bool,
+}
+
+pub async fn handle_v1_nexus_offline_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<OfflinePolicyState> {
+    Json(state.offline_policy.read().await.clone())
+}
+
+pub async fn handle_v1_nexus_offline_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<UpdateOfflineRequest>,
+) -> Json<OfflinePolicyState> {
+    let next = OfflinePolicyState::new(req.offline_mode, req.allow_lan_p2p);
+    *state.offline_policy.write().await = next.clone();
+    Json(next)
+}
+
+pub async fn handle_v1_nexus_backends_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<Value> {
+    let arbiter = state.memory_arbiter.read().await.clone();
+    Json(json!({
+        "backends": builtin_backend_catalog(),
+        "memory_arbiter": arbiter,
+        "offline_policy": state.offline_policy.read().await.clone(),
+    }))
+}
+
+// =============================================================================
+// 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
+// =============================================================================
+
+#[derive(Debug, Deserialize)]
+pub struct ApiComponentEntry {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub format: String,
+    #[serde(default = "default_true")]
+    pub required: bool,
+    pub file_name: String,
+    #[serde(default)]
+    pub storage_mode: Option<String>,
+    #[serde(default)]
+    pub spdx_license: Option<String>,
+    #[serde(default)]
+    pub license_flags: Vec<String>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateCompositeApiRequest {
+    pub output_name: String,
+    pub file_uuid: String,
+    pub components: Vec<ApiComponentEntry>,
+    #[serde(default)]
+    pub bindings: Vec<CompositeBinding>,
+    #[serde(default)]
+    pub pipelines: Vec<CompositePipeline>,
+}
+
+fn open_models_component_store(models_dir: &Path) -> Result<ComponentStore, Response> {
+    let store_dir = models_dir.join(".nexus-component-store");
+    let mut store = ComponentStore::open(&store_dir)
+        .map_err(|e| err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    store
+        .register_approved_root("models", models_dir)
+        .map_err(|e| err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    Ok(store)
+}
+
+pub async fn handle_v1_nexus_composites_create(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CreateCompositeApiRequest>,
+) -> Response {
+    let clean_out = match validate_model_name(&req.output_name) {
+        Ok(c) => format!("{c}.nxm"),
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let out_path = match resolve_confined_child(&state.models_dir, &clean_out) {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    let store = match open_models_component_store(&state.models_dir) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+
+    let mut inputs = Vec::with_capacity(req.components.len());
+    for c in req.components {
+        let src_file = match resolve_confined_child(&state.models_dir, &c.file_name) {
+            Ok(p) => p,
+            Err(r) => return r,
+        };
+        if !src_file.is_file() {
+            return err_resp(
+                StatusCode::NOT_FOUND,
+                format!("component file '{}' not found in models_dir", c.file_name),
+            );
+        }
+        let source = if c.storage_mode.as_deref() == Some("linked") {
+            ComponentSource::LinkedFile {
+                root_alias: "models".to_string(),
+                rel_path: c.file_name.clone(),
+            }
+        } else {
+            ComponentSource::PackedFile(src_file)
+        };
+        let lic = c.spdx_license.map(|spdx| ComponentLicense {
+            component_id: c.id.clone(),
+            spdx_or_family: spdx,
+            flags: if c.license_flags.is_empty() {
+                vec!["unknown-license".to_string()]
+            } else {
+                c.license_flags
+            },
+        });
+        inputs.push(ComponentAddInput {
+            id: c.id,
+            name: c.name,
+            role: c.role,
+            format: c.format,
+            required: c.required,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: lic,
+            source,
+        });
+    }
+
+    match create_composite(
+        &out_path,
+        &req.file_uuid,
+        inputs,
+        req.bindings,
+        req.pipelines,
+        json!({"schema_version": 1}),
+        &store,
+        None,
+    ) {
+        Ok(opened) => Json(json!({ "ok": true, "output": clean_out, "composite": opened })).into_response(),
+        Err(e) => err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CompositeTargetRequest {
+    pub container_name: String,
+    #[serde(default)]
+    pub verify_all_blobs: bool,
+    #[serde(default)]
+    pub component_id: Option<String>,
+    #[serde(default)]
+    pub add: Option<ApiComponentEntry>,
+    #[serde(default)]
+    pub blob_sha256: Option<String>,
+    #[serde(default)]
+    pub new_rel_path: Option<String>,
+}
+
+pub async fn handle_v1_nexus_composites_verify(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CompositeTargetRequest>,
+) -> Response {
+    let path = match resolve_model_path(&state.models_dir, &req.container_name) {
+        Ok(p) => p,
+        Err(e) => return err_resp(StatusCode::NOT_FOUND, e.to_string()),
+    };
+    let store = match open_models_component_store(&state.models_dir) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    match verify_composite(
+        &path,
+        &store,
+        &VerifyOptions {
+            verify_all_blobs: req.verify_all_blobs,
+            trusted_pubkeys_hex: None,
+            require_signature: false,
+            allow_explicit_rollback: false,
+        },
+    ) {
+        Ok(rep) => {
+            let opened = open_composite(&path).ok();
+            Json(json!({ "report": rep, "composite": opened })).into_response()
+        }
+        Err(e) => err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+    }
+}
+
+pub async fn handle_v1_nexus_composites_mutate(
+    action: &'static str,
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CompositeTargetRequest>,
+) -> Response {
+    let path = match resolve_model_path(&state.models_dir, &req.container_name) {
+        Ok(p) => p,
+        Err(e) => return err_resp(StatusCode::NOT_FOUND, e.to_string()),
+    };
+    let store = match open_models_component_store(&state.models_dir) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let res = match action {
+        "add" => {
+            let Some(c) = req.add else {
+                return err_resp(StatusCode::BAD_REQUEST, "missing 'add' component payload");
+            };
+            let src_file = match resolve_confined_child(&state.models_dir, &c.file_name) {
+                Ok(p) => p,
+                Err(r) => return r,
+            };
+            let source = if c.storage_mode.as_deref() == Some("linked") {
+                ComponentSource::LinkedFile {
+                    root_alias: "models".to_string(),
+                    rel_path: c.file_name.clone(),
+                }
+            } else {
+                ComponentSource::PackedFile(src_file)
+            };
+            let lic = c.spdx_license.map(|spdx| ComponentLicense {
+                component_id: c.id.clone(),
+                spdx_or_family: spdx,
+                flags: c.license_flags,
+            });
+            add_component(
+                &path,
+                ComponentAddInput {
+                    id: c.id,
+                    name: c.name,
+                    role: c.role,
+                    format: c.format,
+                    required: c.required,
+                    view: None,
+                    props: BTreeMap::new(),
+                    tag_record: None,
+                    license: lic,
+                    source,
+                },
+                None,
+                &store,
+                None,
+            )
+        }
+        "remove" => {
+            let Some(cid) = req.component_id.as_deref() else {
+                return err_resp(StatusCode::BAD_REQUEST, "missing 'component_id'");
+            };
+            remove_component(&path, cid, None, &store, None)
+        }
+        "relink" => {
+            let (Some(sha), Some(rel)) = (req.blob_sha256.as_deref(), req.new_rel_path.as_deref()) else {
+                return err_resp(StatusCode::BAD_REQUEST, "missing 'blob_sha256' or 'new_rel_path'");
+            };
+            relink_composite(&path, sha, "models", rel, &store)
+        }
+        "compact" => compact_composite(&path, &store),
+        "rollback" => rollback_composite(&path, &store, None),
+        _ => return err_resp(StatusCode::BAD_REQUEST, "unknown composite action"),
+    };
+
+    match res {
+        Ok(opened) => Json(json!({ "ok": true, "action": action, "composite": opened })).into_response(),
+        Err(e) => err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+    }
+}
+
+// =============================================================================
+// 6. Model Production & Provenance Endpoints (`UNX-P9`)
+// =============================================================================
+
+#[derive(Debug, Deserialize)]
+pub struct DatasetImportApiRequest {
+    pub rel_path: String,
+    /// `"jsonl"` | `"image-folder"` | `"speech-folder"`
+    pub format: String,
+    #[serde(default = "default_training_role")]
+    pub role: String,
+    #[serde(default = "default_private_spdx")]
+    pub spdx_license: String,
+    #[serde(default)]
+    pub private_data: Option<bool>,
+    #[serde(default)]
+    pub consent_record_ids: Vec<String>,
+}
+
+fn default_training_role() -> String {
+    "training-set".to_string()
+}
+
+fn default_private_spdx() -> String {
+    "LicenseRef-Private-Local".to_string()
+}
+
+pub async fn handle_v1_nexus_production_dataset_import(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DatasetImportApiRequest>,
+) -> Response {
+    let target = match resolve_confined_child(&state.models_dir, &req.rel_path) {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    let manifest = match req.format.as_str() {
+        "jsonl" => import_jsonl_dataset(&target, &req.role, &req.spdx_license, req.private_data),
+        "image-folder" => {
+            import_paired_media_dataset(&target, "image", &req.spdx_license, req.consent_record_ids)
+        }
+        "speech-folder" => {
+            import_paired_media_dataset(&target, "speech", &req.spdx_license, req.consent_record_ids)
+        }
+        other => Err(format!("unsupported dataset import format '{other}'")),
+    };
+    match manifest {
+        Ok(m) => Json(json!({ "ok": true, "dataset": m })).into_response(),
+        Err(e) => err_resp(StatusCode::BAD_REQUEST, e),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateProductionRecordApiRequest {
+    pub output_component_sha256: String,
+    pub ledger_generation: u64,
+    pub job_kind: String,
+    pub modality: String,
+    #[serde(default)]
+    pub requires_voice_or_likeness_consent: bool,
+    pub tool: ProductionToolRef,
+    pub recipe_blob_sha256: String,
+    pub parents: Vec<ProductionParentRef>,
+    #[serde(default)]
+    pub parent_flags: Vec<String>,
+    #[serde(default)]
+    pub datasets: Vec<ProductionDatasetRef>,
+    #[serde(default)]
+    pub dataset_flags: Vec<String>,
+    #[serde(default)]
+    pub consent_record_ids: Vec<String>,
+    pub evaluation_report_blob_sha256: String,
+    pub evaluation_summary: EvaluationSummary,
+    #[serde(default)]
+    pub created_at: Option<String>,
+}
+
+pub async fn handle_v1_nexus_production_records_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<Value> {
+    let records = state.production_records.read().await.clone();
+    Json(json!({ "records": records }))
+}
+
+pub async fn handle_v1_nexus_production_records_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CreateProductionRecordApiRequest>,
+) -> Response {
+    let p_flags = req.parent_flags.clone();
+    let parents: Vec<(ProductionParentRef, Vec<String>)> = req
+        .parents
+        .into_iter()
+        .map(|p| (p, p_flags.clone()))
+        .collect();
+    let d_flags = req.dataset_flags.clone();
+    let datasets: Vec<(ProductionDatasetRef, Vec<String>)> = req
+        .datasets
+        .into_iter()
+        .map(|d| (d, d_flags.clone()))
+        .collect();
+    let ts = req
+        .created_at
+        .unwrap_or_else(|| "2026-11-26T00:00:00Z".to_string());
+
+    match build_validated_production_record(
+        req.output_component_sha256,
+        req.ledger_generation,
+        &req.job_kind,
+        &req.modality,
+        req.requires_voice_or_likeness_consent,
+        req.tool,
+        req.recipe_blob_sha256,
+        parents,
+        datasets,
+        req.consent_record_ids,
+        req.evaluation_report_blob_sha256,
+        req.evaluation_summary,
+        ts,
+    ) {
+        Ok(rec) => {
+            state.production_records.write().await.push(rec.clone());
+            Json(json!({ "ok": true, "record": rec })).into_response()
+        }
+        Err(e) => err_resp(StatusCode::BAD_REQUEST, e),
+    }
+}
+
+pub async fn handle_v1_nexus_production_eu_export(
+    Json(rec): Json<ProductionRecordV1>,
+) -> Json<Value> {
+    Json(export_eu_ai_act_modification_record(&rec))
+}
+
+// =============================================================================
+// 7. `NX-P9` Read-Only P2P Flow Validation & Trace Inspection
+// =============================================================================
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FlowValidateRequest {
+    pub flow: FlowSpec,
+    #[serde(default)]
+    pub stages: Vec<FlowStageTraceEvent>,
+}
+
+pub async fn handle_v1_nexus_p2p_flows_validate(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<FlowValidateRequest>,
+) -> Response {
+    let order = match toposort_flow_dag(&req.flow) {
+        Ok(o) => o,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
+    };
+    let trace_id = format!("trace-{}-{}", req.flow.flow_id, state.p2p_flow_traces.read().await.len() + 1);
+    let trace = match FlowExecutionTrace::summarize(&trace_id, &req.flow, req.stages) {
+        Ok(t) => t,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
+    };
+    let mut guard = state.p2p_flow_traces.write().await;
+    if guard.len() >= 64 {
+        guard.remove(0);
+    }
+    guard.push(trace.clone());
+    Json(json!({
+        "valid": true,
+        "topological_order": order,
+        "trace": trace,
+    }))
+    .into_response()
+}
+
+pub async fn handle_v1_nexus_p2p_flows_traces_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<Value> {
+    let traces = state.p2p_flow_traces.read().await.clone();
+    Json(json!({ "traces": traces }))
+}

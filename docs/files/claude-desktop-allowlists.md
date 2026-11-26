@@ -216,6 +216,10 @@ skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).
 | `runtime.sweepPeersAdd`, `runtime.sweepPeersRemove` | Changes which peers the runtime talks to. | 2026-11-23 |
 | `runtime.tuneForDeviceApply` | Applies a device tuning profile. | 2026-11-23 |
 | `proxy.sessionRootSet` | Gives one chat session's built-in file tools a folder on disk (or removes it); the dialog shows the exact folder. | 2026-11-24 (desktop phase 7) |
+| `runtime.modelLabelSet` | Saves an owner-local `"You said"` label/note on a model file (`UNX-SR-09`). | 2026-11-26 (desktop phase 11) |
+| `runtime.offlineSet` | Changes the runtime's Offline Mode egress policy (`DR-28`). | 2026-11-26 (desktop phase 11) |
+| `runtime.compositeCreate` | Writes a signed `.nxm` v2.1 composite container file (`UNX-P2`). | 2026-11-26 (desktop phase 11) |
+| `runtime.productionRecordCreate` | Records a `ProductionRecordV1` lineage & speaker-consent manifest (`UNX-P9`). | 2026-11-26 (desktop phase 11) |
 
 Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pull`; `config.reset`;
 `config.importJson`; `secrets.remove`; `setup.checkProgram` (added 2026-11-23, PR 4b: running a program found on

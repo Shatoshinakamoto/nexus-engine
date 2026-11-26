@@ -397,7 +397,7 @@ fn matches_name(re: &Regex, name: &str) -> bool {
     name.len() <= MAX_MATCHED_NAME && re.is_match(name)
 }
 
-fn eval(rule: &Rule, km: &[Regex], cm: &[Option<Regex>], f: &Facts) -> Option<Vec<String>> {
+fn match_rule(rule: &Rule, km: &[Regex], cm: &[Option<Regex>], f: &Facts) -> Option<Vec<String>> {
     let w = &rule.when;
     let mut ev = Vec::new();
     if !w.format.is_empty() {
@@ -473,7 +473,7 @@ fn eval(rule: &Rule, km: &[Regex], cm: &[Option<Regex>], f: &Facts) -> Option<Ve
 pub fn apply(pack: &RulePack, facts: &Facts) -> RuleOutcome {
     let mut hits = Vec::new();
     for (rule, km, cm) in &pack.rules {
-        if let Some(evidence) = eval(rule, km, cm, facts) {
+        if let Some(evidence) = match_rule(rule, km, cm, facts) {
             hits.push(RuleHit {
                 rule_id: rule.id.clone(),
                 family: rule.family.clone(),

@@ -22,6 +22,7 @@
 //! experts), Mamba/SSM ($O(1)$ recurrent state), and Hybrid Attention+SSM models,
 //! paired with a Hardware-Adaptive `TierPlanner` and OpenAI/Ollama HTTP/SSE API.
 
+pub mod backend_protocol;
 pub mod engine;
 pub mod error;
 pub mod fourth_mode;
@@ -31,16 +32,20 @@ pub mod gpu_diagnostic;
 mod gpu_inference;
 pub mod gpu_model_check;
 pub mod hardware;
+pub mod production;
 pub mod sampler;
 pub mod server;
 mod shard_buffer;
 pub mod sharding;
+pub mod speculative;
 mod stream;
 pub mod structured_ffn;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;
 pub mod tokenizer;
+pub mod tool_calls;
+pub mod unx_routes;
 
 pub use engine::{
     embed_lookup, matvec_tensor, GenerationResult, InferenceState, KvLayerCache, NexusEngine,

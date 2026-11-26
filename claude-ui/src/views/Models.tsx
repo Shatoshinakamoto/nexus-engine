@@ -1,20 +1,29 @@
 /**
  * File: claude-ui/src/views/Models.tsx
- * Purpose: Models: installed Ollama models and what is loaded in memory, model files found on disk, Hugging Face
- *          search plus Ollama pull-by-name with a progress queue, and the runtime's format verifier
- *          (plan §5.4 Models, P41).
- * Inputs: proxy `/api/tags` and `/api/ps`, shell model scan, catalog search, runtime `/v1/nexus/format/verify`.
- * Security: downloads go through bridge.models.pull, which validates the reference and asks for approval in the
- *          shell (CWE-494 download of code without integrity check is mitigated by Ollama's digest checks); catalog
- *          results are normalised in the shell (shared/catalog.ts, CWE-918/CWE-601).
+ * Purpose: Models (`DR-01..DR-08`, `DR-28`): installed Ollama models, read-only local model scan with
+ *          task-grouped filter (`DR-08`), Universal TagRecord inspector (`DR-01` kind, `DR-02` capability chips,
+ *          `DR-03` provenance / "You said" badge, `DR-04` S1..S3 safety class, `DR-05` store layout, `DR-06`
+ *          "Will it fit?" calculator, `DR-07` plain-English refusal guidance), Offline Mode toggle (`DR-28`),
+ *          Hugging Face search + Ollama pull queue, `.nexus`/`.nxm` verifier, and the Workshop.
+ * Security: `offlineSet` and `modelLabelSet` are `SENSITIVE_RUNTIME_ACTIONS` (native shell confirmation + audit);
+ *           user labels carry `"You said"` and are never marked `"Verified"` (`UNX-SR-09`).
  */
 
 import { useMemo, useState } from "react";
-import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Page, Skeleton, Tabs, fmtBytes, fmtCompact, fmtRelative, TableWrap } from "../components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtRelative, TableWrap } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
 import { ModelWorkshop } from "./ModelWorkshop";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
+import {
+  fitBadgeTone,
+  formatCapabilityChip,
+  formatKindBadge,
+  formatSafetyBadge,
+  formatSourceTrustBadge,
+  matchesTaskGroup,
+  type TaskGroupFilter,
+} from "../lib/unxModels";
 import type { CatalogItem, ModelFormat, ScanResult } from "../bridge/types";
 
 interface Tag {
@@ -24,24 +33,80 @@ interface Tag {
   details?: { family?: string; parameter_size?: string; quantization_level?: string; format?: string };
 }
 
+interface ExplainedModelPayload {
+  record?: {
+    primary_kind?: string;
+    format?: { primary?: string; trust?: string; safety_class?: string };
+    capabilities?: { id: string; status?: string; confidence?: string }[];
+    safety?: { class?: string; flags?: string[] };
+  };
+  store?: { kind?: string; badge?: string; member_count?: number };
+  fit?: {
+    level?: string;
+    badge?: string;
+    headline?: string;
+    estimated_total_bytes?: number;
+    context_len_used?: number;
+    warnings?: string[];
+  };
+  refusal?: { code?: string; headline?: string; detail?: string; remediation?: string } | null;
+  local_support?: { status?: string; badge?: string; detail?: string };
+  ollama_capabilities?: string[];
+  user_label?: { display_name?: string; notes?: string; trust?: string } | null;
+}
+
 const FORMAT_LABEL: Record<ModelFormat, string> = {
   gguf: "GGUF",
   safetensors: "SafeTensors",
   "nexus-ternary": ".nexus ternary",
-  nxm: ".nxm v2",
+  nxm: ".nxm v2 / v2.1",
   onnx: "ONNX",
   pytorch: "PyTorch",
   numpy: "NumPy",
   raw: "Other",
 };
 
+function OfflineModeBar() {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const offline = useAsync(
+    () => (runtimeUp ? asLoad(bridge.runtime.call<{ offline_mode: boolean; allow_lan_p2p: boolean }>("offlineGet")) : Promise.resolve({ ok: true as const, data: { offline_mode: true, allow_lan_p2p: false } })),
+    [runtimeUp],
+  );
+  const isOffline = offline.data?.offline_mode ?? true;
+
+  const toggleOffline = async (next: boolean) => {
+    const r = await bridge.runtime.call<{ offline_mode: boolean }>("offlineSet", {
+      offline_mode: next,
+      allow_lan_p2p: false,
+    });
+    if (r.ok) {
+      offline.refresh();
+      toast("info", next ? "Offline Mode enabled" : "Offline Mode relaxed");
+    } else {
+      toast("danger", "Could not change Offline Mode", r.error);
+    }
+  };
+
+  return (
+    <div className="row" style={{ gap: 10 }}>
+      <Badge tone={isOffline ? "ok" : "warn"}>{isOffline ? "Offline Mode: ON (no outbound calls)" : "Offline Mode: OFF"}</Badge>
+      {runtimeUp ? (
+        <Switch label="Runtime Offline Mode" checked={isOffline} onChange={(v) => void toggleOffline(v)} />
+      ) : null}
+    </div>
+  );
+}
+
 function Installed() {
   const bridge = useBridge();
   const tags = useAsync(() => asLoad(bridge.proxy.call<{ models?: Tag[] }>("tags")), []);
   const ps = useAsync(() => asLoad(bridge.proxy.call<{ models?: { name: string; size?: number; size_vram?: number; expires_at?: string }[] }>("ps")), [], 10_000);
+  const [taskGroup, setTaskGroup] = useState<TaskGroupFilter>("all");
+
   if (tags.loading && !tags.data) return <Skeleton lines={4} />;
   if (tags.error && !tags.data) return <Callout tone="danger" title="Could not list models.">{tags.error}</Callout>;
-  const models = tags.data?.models ?? [];
+  const models = (tags.data?.models ?? []).filter((m) => matchesTaskGroup(m.name, m.details?.family ?? "", taskGroup));
   const loaded = ps.data?.models ?? [];
   return (
     <div className="stack">
@@ -64,9 +129,28 @@ function Installed() {
           </div>
         </Card>
       ) : null}
-      <Card title="Installed" subtitle={`${models.length} models in Ollama`} actions={<Button size="sm" icon="refresh" label="Refresh" onClick={tags.refresh} />}>
+      <Card
+        title="Installed"
+        subtitle={`${models.length} matching models in Ollama`}
+        actions={<Button size="sm" icon="refresh" label="Refresh" onClick={tags.refresh} />}
+      >
+        <div style={{ marginBottom: 12 }}>
+          <Segmented
+            label="Filter models by task"
+            value={taskGroup}
+            onChange={setTaskGroup}
+            options={[
+              { value: "all", label: "All tasks" },
+              { value: "chat", label: "Chat & Tools" },
+              { value: "vision", label: "Vision" },
+              { value: "media", label: "Image & Video" },
+              { value: "speech", label: "Speech" },
+              { value: "embeddings", label: "Embeddings" },
+            ]}
+          />
+        </div>
         {models.length === 0 ? (
-          <EmptyState icon="cube" title="No models yet">Use “Get models” to download one, for example llama3.2.</EmptyState>
+          <EmptyState icon="cube" title="No models in this task group">Switch back to “All tasks” or use “Get models” to download one.</EmptyState>
         ) : (
           <TableWrap>
             <table className="table">
@@ -102,71 +186,201 @@ function Installed() {
   );
 }
 
+function UniversalInspectorCard({ targetName }: { targetName: string }) {
+  const bridge = useBridge();
+  const explain = useAsync(() => asLoad(bridge.runtime.call<ExplainedModelPayload>("modelExplain", { path: targetName })), [targetName]);
+  const [customNote, setCustomNote] = useState("");
+  const [savingLabel, setSavingLabel] = useState(false);
+
+  if (explain.loading && !explain.data) return <Skeleton lines={4} />;
+  if (explain.error) return <Callout tone="warn" title={`Could not inspect ${targetName}`}>{explain.error}</Callout>;
+  const ex = explain.data;
+  if (!ex) return null;
+
+  const rec = ex.record ?? {};
+  const trustBadge = formatSourceTrustBadge(rec.format?.trust, Boolean(ex.user_label));
+  const safetyBadge = formatSafetyBadge(rec.safety?.class ?? rec.format?.safety_class);
+  const caps = rec.capabilities ?? [];
+
+  const saveUserNote = async () => {
+    setSavingLabel(true);
+    const r = await bridge.runtime.call("modelLabelSet", {
+      model_sha256: "0".repeat(64),
+      display_name: targetName,
+      notes: customNote.trim(),
+      capabilities: [],
+    });
+    setSavingLabel(false);
+    if (r.ok) {
+      toast("ok", "Saved local 'You said' note");
+      explain.refresh();
+    } else {
+      toast("danger", "Could not save note", r.error);
+    }
+  };
+
+  return (
+    <Card title={`Model Card · ${targetName}`} subtitle="Read-only Universal TagRecord, safety class & hardware fit">
+      <div className="stack">
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Badge tone="accent">{formatKindBadge(rec.primary_kind)}</Badge>
+          <Badge tone={trustBadge.tone}>{trustBadge.label}</Badge>
+          <Badge tone={safetyBadge.tone}>{safetyBadge.label}</Badge>
+          {ex.store?.badge ? <Badge tone="neutral">{ex.store.badge}</Badge> : null}
+          {ex.local_support?.badge ? (
+            <Badge tone={ex.local_support.status === "supported_now" ? "ok" : "warn"}>{ex.local_support.badge}</Badge>
+          ) : null}
+        </div>
+
+        {ex.refusal ? (
+          <Callout tone="danger" title={ex.refusal.headline ?? "Blocked by safety policy"}>
+            <div>{ex.refusal.detail}</div>
+            {ex.refusal.remediation ? <div className="small" style={{ marginTop: 4 }}><strong>Next step:</strong> {ex.refusal.remediation}</div> : null}
+          </Callout>
+        ) : null}
+
+        {ex.fit ? (
+          <div className="card flat" style={{ padding: 12 }}>
+            <div className="row" style={{ gap: 8 }}>
+              <strong>Will it fit?</strong>
+              <Badge tone={fitBadgeTone(ex.fit.level)}>{ex.fit.badge ?? ex.fit.level ?? "Unknown"}</Badge>
+              <span className="small muted">{ex.fit.headline}</span>
+            </div>
+          </div>
+        ) : null}
+
+        {caps.length > 0 ? (
+          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+            <span className="small muted">Capabilities:</span>
+            {caps.map((c) => (
+              <Badge key={c.id} tone={c.status === "supported" ? "ok" : "neutral"}>
+                {formatCapabilityChip(c.id)}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="row" style={{ gap: 8 }}>
+          <Field label="Local note ('You said' badge — never marked Verified)" htmlFor="unx-user-note">
+            <Input
+              id="unx-user-note"
+              placeholder="e.g. Fine-tuned customer support model"
+              value={customNote}
+              onChange={(e) => setCustomNote(e.target.value)}
+            />
+          </Field>
+          <Button size="sm" busy={savingLabel} disabled={!customNote.trim()} onClick={() => void saveUserNote()}>
+            Save local label
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 function OnDisk() {
   const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
   const scan = useAsync<ScanResult>(async () => ({ ok: true, data: await bridge.models.scan() }), []);
   const [format, setFormat] = useState<"all" | ModelFormat>("all");
+  const [taskGroup, setTaskGroup] = useState<TaskGroupFilter>("all");
+  const [inspectedName, setInspectedName] = useState<string | null>(null);
+
   if (scan.loading && !scan.data) return <Skeleton lines={5} />;
   if (scan.error) return <Callout tone="danger">{scan.error}</Callout>;
   const data = scan.data!;
   const counts = data.models.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.format]: (acc[m.format] ?? 0) + 1 }), {});
-  const shown = data.models.filter((m) => format === "all" || m.format === format);
+  const shown = data.models.filter(
+    (m) => (format === "all" || m.format === format) && matchesTaskGroup(m.name, m.format, taskGroup),
+  );
   return (
-    <Card
-      title="Model files on this computer"
-      subtitle={`Read-only scan of ${data.roots.filter((r) => r.exists).length} folders · change them in Settings › Models`}
-      actions={<Button size="sm" icon="refresh" label="Scan again" onClick={scan.refresh} />}
-    >
-      <div className="row" style={{ marginBottom: 12 }}>
-        <Button size="sm" variant={format === "all" ? "primary" : "default"} onClick={() => setFormat("all")}>
-          All {data.models.length}
-        </Button>
-        {Object.entries(counts).map(([f, n]) => (
-          <Button key={f} size="sm" variant={format === f ? "primary" : "default"} onClick={() => setFormat(f as ModelFormat)}>
-            {FORMAT_LABEL[f as ModelFormat] ?? f} {n}
-          </Button>
-        ))}
-      </div>
-      {data.truncated ? <Callout tone="warn">The scan stopped at its file limit; narrow the folders in Settings to see everything.</Callout> : null}
-      {shown.length === 0 ? (
-        <EmptyState icon="folder" title="No model files found">Folders checked: {data.roots.map((r) => r.path).join(", ")}</EmptyState>
-      ) : (
-        <TableWrap>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>File</th>
-                <th>Format</th>
-                <th>Size</th>
-                <th>Folder</th>
-                <th>Modified</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((m) => (
-                <tr key={m.path}>
-                  <td className="truncate" title={m.path}>
-                    {m.name}
-                  </td>
-                  <td>
-                    <Badge tone={m.format === "nxm" || m.format === "nexus-ternary" ? "accent" : "neutral"}>{FORMAT_LABEL[m.format]}</Badge>
-                  </td>
-                  <td className="num">{fmtBytes(m.sizeBytes)}</td>
-                  <td className="muted truncate">{m.root}</td>
-                  <td className="muted">{fmtRelative(m.modifiedAt)}</td>
+    <div className="stack">
+      <Card
+        title="Model files on this computer"
+        subtitle={`Read-only scan of ${data.roots.filter((r) => r.exists).length} folders · change them in Settings › Models`}
+        actions={<Button size="sm" icon="refresh" label="Scan again" onClick={scan.refresh} />}
+      >
+        <div className="stack" style={{ marginBottom: 12 }}>
+          <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+            <Button size="sm" variant={format === "all" ? "primary" : "default"} onClick={() => setFormat("all")}>
+              All {data.models.length}
+            </Button>
+            {Object.entries(counts).map(([f, n]) => (
+              <Button key={f} size="sm" variant={format === f ? "primary" : "default"} onClick={() => setFormat(f as ModelFormat)}>
+                {FORMAT_LABEL[f as ModelFormat] ?? f} {n}
+              </Button>
+            ))}
+          </div>
+          <Segmented
+            label="Task group"
+            value={taskGroup}
+            onChange={setTaskGroup}
+            options={[
+              { value: "all", label: "All tasks" },
+              { value: "chat", label: "Chat & Tools" },
+              { value: "vision", label: "Vision" },
+              { value: "media", label: "Image & Video" },
+              { value: "speech", label: "Speech" },
+              { value: "embeddings", label: "Embeddings" },
+            ]}
+          />
+        </div>
+        {data.truncated ? <Callout tone="warn">The scan stopped at its file limit; narrow the folders in Settings to see everything.</Callout> : null}
+        {shown.length === 0 ? (
+          <EmptyState icon="folder" title="No model files found">Folders checked: {data.roots.map((r) => r.path).join(", ")}</EmptyState>
+        ) : (
+          <TableWrap>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Format</th>
+                  <th>Safety</th>
+                  <th>Size</th>
+                  <th>Folder</th>
+                  <th>Modified</th>
+                  {runtimeUp ? <th>Inspect</th> : null}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      )}
-    </Card>
+              </thead>
+              <tbody>
+                {shown.map((m) => {
+                  const safety = formatSafetyBadge(m.format === "pytorch" ? "S3" : m.format === "onnx" ? "S2" : "S1");
+                  return (
+                    <tr key={m.path}>
+                      <td className="truncate" title={m.path}>
+                        {m.name}
+                      </td>
+                      <td>
+                        <Badge tone={m.format === "nxm" || m.format === "nexus-ternary" ? "accent" : "neutral"}>{FORMAT_LABEL[m.format]}</Badge>
+                      </td>
+                      <td>
+                        <Badge tone={safety.tone}>{safety.label}</Badge>
+                      </td>
+                      <td className="num">{fmtBytes(m.sizeBytes)}</td>
+                      <td className="muted truncate">{m.root}</td>
+                      <td className="muted">{fmtRelative(m.modifiedAt)}</td>
+                      {runtimeUp ? (
+                        <td>
+                          <Button size="sm" onClick={() => setInspectedName(m.name)}>
+                            Fit & Card
+                          </Button>
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableWrap>
+        )}
+      </Card>
+      {runtimeUp && inspectedName ? <UniversalInspectorCard targetName={inspectedName} /> : null}
+    </div>
   );
 }
 
 function GetModels() {
   const bridge = useBridge();
-  // Select the stable map and derive the list, so the store snapshot stays referentially stable.
   const pullMap = useApp((s) => s.pulls);
   const pulls = useMemo(() => Object.values(pullMap), [pullMap]);
   const allowSearch = useApp((s) => s.config?.privacy.allowCatalogSearch ?? true);
@@ -298,7 +512,7 @@ function Verify() {
     );
   return (
     <div className="grid cols-2">
-      <Card title="Verify a NEXUS model file" subtitle={<>Re-reads the file and checks its structure · <Badge tone="warn">Experimental</Badge></>}>
+      <Card title="Verify a NEXUS model file" subtitle={<>Re-reads the file, checks Page 0 / Merkle roots & derives capabilities</>}>
         {models.loading ? <Skeleton /> : models.error ? <Callout tone="danger">{models.error}</Callout> : (models.data?.data ?? []).length === 0 ? <EmptyState icon="cube" title="No runtime models">Put .nexus or .nxm files in the runtime's models folder.</EmptyState> : (
           <div className="stack">
             {(models.data?.data ?? []).map((m) => (
@@ -330,7 +544,7 @@ function Verify() {
 export function ModelsView() {
   const [tab, setTab] = useState<"installed" | "disk" | "get" | "verify" | "workshop">("installed");
   return (
-    <Page title="Models" description="What is installed, what is on disk, and how to get more.">
+    <Page title="Models" description="What is installed, whether it fits on your hardware, and how to bundle or verify models." actions={<OfflineModeBar />}>
       <Tabs
         label="Model sections"
         value={tab}

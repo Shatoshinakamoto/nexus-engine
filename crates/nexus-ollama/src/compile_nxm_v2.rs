@@ -7,47 +7,61 @@
 //          storage, SEG 3 SSM state, SEG 4 spatial engram, SEG 5 verifier
 //          grammar, SEG 6 multimodal codecs, SEG 7 CoW episodic ring). Each
 //          SEG 2 tensor stores the encoded payload under its native-quant
-//          dtype string AND a dequantized F16 companion (`<canon_name>.f16`),
-//          so HF-style readers can decode F16 today while the P2 native
+//          encoding (`U8` packed byte slice + `__metadata__` descriptor for
+//          sub-byte quant formats, or `F16`/`F32` direct shape) AND a
+//          dequantized F16 companion (`<canon_name>.f16`), so HF-style
+//          `safetensors` readers can decode F16 today while the P2 native
 //          executor decodes the encoded form.
 // Inputs:  source .gguf / .safetensors (or synthetic fixture), output path.
 // Outputs: `.nxm` v2 file with SEG 0 carrying `NxMCompileReport` and a
-//          `file_sha256` verifiable against the on-disk digest.
+//          deterministic `preimage_file_sha256` + `global_merkle_root`
+//          verifiable against the on-disk bytes.
 // Trust boundary: the source model file is untrusted filesystem data; the
-//                 SHA-256 digests embedded in SEG 0 are the only trust anchor.
+//                 SHA-256 digests embedded in Page 0 and SEG 0 are the trust
+//                 anchors.
 // Security controls:
 //   - CWE-190 (checked integer math): byte offsets/lengths use checked_add,
-//     div_ceil, and bounds checks before use.
+//     checked_mul, and bounds checks before use.
 //   - CWE-400 (resource cap): `max_bytes` bounds total file size; the 64 MiB
-//     cap documented for dual storage is enforced at write time.
+//     default cap documented for dual storage is enforced at write time.
 //   - CWE-436 (extension agreement): `assert_extension_is_nxm` refuses a
 //     `.nxm` output ending in any extension other than `.nxm`.
-//   - CWE-73 (input/output aliasing): `reject_input_output_alias` refuses to
-//     compile a model into a file that is the same path as the input.
-//   - FIPS 180-4 / SC-13: SHA-256 over SEG 2 and over the full file, embedded
-//     in SEG 0 and in the fidelity report so a reader can verify integrity.
+//   - CWE-73 / CWE-367 (input/output aliasing & exclusive temp staging):
+//     `reject_input_output_alias` refuses to compile a model into the input
+//     path; staging files are created next to `output` with PID+counter names
+//     so read-only source directories work and partial writes never escape.
+//   - FIPS 180-4 / NIST SP 800-53 SC-13 & SI-7: SHA-256 over SEG 2, over all
+//     8 segments (`global_merkle_root`), and over the canonical zero-digest
+//     pre-image (`verify_nxm_v2_preimage_sha256`).
+// Dependencies: `serde`, `serde_json`, `sha2`, `hex`, `nexus_ternary_kernels`,
+//               `crate::{compiler, error, nexus_format, quant, safetensors_nx, universal}`.
 // =============================================================================
 
-use crate::compiler::compile_gguf;
+use crate::compiler::{compile_gguf, compile_safetensors, CompileOptions};
 use crate::error::{Error, Result};
 use crate::nexus_format::{LayerConversionMetrics, NexusManifest, NexusTensorDtype};
 use crate::quant::{f32_to_f16, GgmlType};
-use crate::safetensors_nx::{NxmV2Container, NXM_V2_MAGIC, SAFETENSORS_NX_PAGE_ALIGNMENT};
+use crate::safetensors_nx::{
+    write_safetensors_nx_page_aligned, NxmV2Container, SafetensorsNxEntry, NXM_V2_MAGIC,
+    SAFETENSORS_NX_PAGE_ALIGNMENT,
+};
+use crate::universal::{compute_nxm_segments_root, NXM_COMPILED_MERKLE_SCHEME};
 use nexus_ternary_kernels::dequantize_grouped_bytes;
-use crate::universal::compute_nxm_segments_root;
 use serde::{Deserialize, Serialize};
-use serde_json;
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::string::String;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Default byte cap for a compiled `.nxm` v2 container when no explicit cap is
-/// passed (UNX-CON-13). The SEG 2 dual-storage of encoded payload PLUS the
+/// passed (`UNX-CON-13`). The SEG 2 dual-storage of encoded payload PLUS the
 /// dequantized F16 companion requires ~2x the v1 weight bytes, so we cap to
-/// avoid unbounded allocation (CWE-400).
+/// avoid unbounded allocation (`CWE-400`).
 pub const DEFAULT_MAX_NXM_V2_BYTES: u64 = 64 * 1024 * 1024;
+
+static COMPILE_NXM_TMP_SEQ: AtomicU64 = AtomicU64::new(1);
 
 /// Synthetic fixture record so the acceptance test is deterministic and needs no
 /// network or pre-existing model file.
@@ -62,42 +76,38 @@ impl TestConstants {
     pub const FIXTURE_OUTER: usize = 8;
 }
 
-/// Synthetic fixture record so the acceptance test is deterministic and needs no
-/// network or pre-existing model file (exposed as `TEST_CONSTANTS` from the
-/// crate root).
+/// Synthetic fixture record exposed as `TEST_CONSTANTS` from the crate root.
 pub const TEST_CONSTANTS: TestConstants = TestConstants;
 
-/// Honest per-tensor fidelity report carried in SEG 0 (UNX-CON-13). Every entry
+/// Honest per-tensor fidelity report carried in SEG 0 (`UNX-CON-13`). Every entry
 /// records the source/target dtype and the honest reconstruction error so a
 /// reader can audit fidelity loss.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NxMCompileReport {
     /// Container format identifier (`"nxm-v2"`).
     pub format: String,
-    /// Quantization policy used for every tensor.
+    /// Quantization policy used during compilation.
     pub policy: String,
     /// Group size for ternary grouped quantization.
     pub group_size: usize,
-    /// SHA-256 of the full on-disk `.nxm` file (`sha256:<64 hex>`), so a reader
-    /// can prove the file has not been altered after compilation.
+    /// Exact SHA-256 hex digest of the final on-disk `.nxm` file (`64` lowercase hex chars).
     pub file_sha256: String,
-    /// SHA-256 over SEG 2 raw bytes, verified against the polyglot wire.
+    /// SHA-256 hex digest over SEG 2 raw bytes, verified against the polyglot wire.
     pub seg2_sha256: String,
-    /// Mean cosine similarity across all tensors.
+    /// Mean cosine similarity across all compiled tensors.
     pub mean_cosine_similarity: f64,
-    /// Mean MSE across all tensors.
+    /// Mean MSE across all compiled tensors.
     pub mean_mse: f64,
-    /// Per-layer breakdown. Each entry carries the source/target dtype and the
-    /// honest reconstruction error so a reader can audit fidelity.
+    /// Per-layer breakdown carrying source/target dtype, byte counts, and reconstruction error.
     pub fidelity_report: Vec<FidelityEntry>,
-    /// Total on-disk file size in bytes (verified <= `max_bytes`).
+    /// Total on-disk file size in bytes (verified `<= max_bytes`).
     pub file_size_bytes: u64,
-    /// Bytes consumed by the SEG 2 dual-storage payload (encoded + F16 companion).
+    /// Bytes consumed by the SEG 2 dual-storage payload (encoded + F16 companion + aligned header).
     pub seg2_payload_bytes: u64,
 }
 
-/// One tensor's honest fidelity entry (UNX-CON-13).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// One tensor's honest fidelity entry (`UNX-CON-13`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FidelityEntry {
     pub name: String,
     pub source_dtype: String,
@@ -120,7 +130,10 @@ pub struct NxmTensorSlot {
     pub f16_payload: Vec<u8>,
     pub group_size: Option<usize>,
     pub scales_byte_len: Option<u64>,
+    pub source_dtype: String,
     pub dtype: String,
+    pub num_elements: usize,
+    pub source_bytes: u64,
     pub cosine_similarity: f64,
     pub mse: f64,
     /// Row-major tensor shape, needed to dequantize grouped-ternary payloads.
@@ -128,41 +141,42 @@ pub struct NxmTensorSlot {
 }
 
 /// Compiles a `.gguf` source file into an `.nxm` v2 universal container
-/// (UNX-CON-13). The weight payload lands in SEG 2 as the polyglot
-/// SafeTensors-NX wire with dual storage.
+/// (`UNX-CON-13`). The weight payload lands in SEG 2 as the polyglot
+/// `SafeTensors-NX` wire with dual storage (`<canon_name>` + `<canon_name>.f16`).
 ///
 /// # Security
-/// - `max_bytes` bounds the on-disk file and the in-memory payload (CWE-400).
-/// - The file is written to a temp path, SHA-256 verified, then atomically
-///   renamed (`UNX-SR-14`), so a reader never sees a half-written file.
-/// - Output extension MUST be `.nxm`; `assert_extension_is_nxm` rejects any
-///   other extension (CWE-436). Input/output aliasing is refused (CWE-73).
-///
-/// # Returns
-/// `NxMCompileReport` with `file_sha256` equal to the SHA-256 of the written
-/// file, so the on-disk digest is verifiable.
+/// - `max_bytes` bounds the on-disk file and the in-memory payload (`CWE-400`).
+/// - Temporary staging files live next to `output`, never inside `source`'s
+///   parent directory (which may be read-only), and are cleaned up on every
+///   return path (`UNX-SR-14`).
+/// - Output extension MUST be `.nxm` (`CWE-436`). Input/output aliasing is
+///   refused (`CWE-73`).
 pub fn compile_gguf_to_nxm_v2(
     source: &Path,
     output: &Path,
-    opts: &crate::compiler::CompileOptions,
+    opts: &CompileOptions,
     max_bytes: u64,
 ) -> Result<NxMCompileReport> {
     compile_to_nxm_v2(source, output, opts, max_bytes, compile_gguf)
 }
 
-/// Compiles a `.safetensors` checkpoint into an `.nxm` v2 universal container.
+/// Compiles a `.safetensors` checkpoint into an `.nxm` v2 universal container
+/// (`UNX-CON-13`).
+///
+/// # Security
+/// Enforces the same `.nxm` extension, aliasing, `max_bytes` resource cap, and
+/// SHA-256 verification controls as [`compile_gguf_to_nxm_v2`].
 pub fn compile_safetensors_to_nxm_v2(
     source: &Path,
     output: &Path,
-    opts: &crate::compiler::CompileOptions,
+    opts: &CompileOptions,
     max_bytes: u64,
 ) -> Result<NxMCompileReport> {
-    compile_to_nxm_v2(source, output, opts, max_bytes, crate::compiler::compile_safetensors)
+    compile_to_nxm_v2(source, output, opts, max_bytes, compile_safetensors)
 }
 
-/// Converts `NexusTensorDtype` (on-disk column quantizer) to the GGML dequantizer
-/// type consumed by `quant::dequantize`. The mapping is lossless for F32/F16/Q8_0/Q4_0
-/// and degrades grouped ternary to Q8_0 in the F16 companion slot.
+/// Converts [`NexusTensorDtype`] to the GGML dequantizer type consumed by
+/// `quant::dequantize` for non-ternary formats.
 fn dequantize_ggml_type(dt: &NexusTensorDtype) -> GgmlType {
     match dt {
         NexusTensorDtype::F32 => GgmlType::F32,
@@ -173,71 +187,88 @@ fn dequantize_ggml_type(dt: &NexusTensorDtype) -> GgmlType {
     }
 }
 
-/// Shared compilation driver for both GGUF and safetensors sources.
-///
-/// `stage` is the source-specific compiler (e.g. `compile_gguf` or
-/// `compile_safetensors`) that produces a staged `.nexus` v1 manifest whose
-/// `NexusTensorEntry.byte_offset` values are relative to `header.payload_offset`.
-type StagingFn =
-    fn(&Path, &Path, &crate::compiler::CompileOptions) -> Result<NexusManifest>;
+type StagingFn = fn(&Path, &Path, &CompileOptions) -> Result<NexusManifest>;
 
 fn compile_to_nxm_v2(
     source: &Path,
     output: &Path,
-    opts: &crate::compiler::CompileOptions,
+    opts: &CompileOptions,
     max_bytes: u64,
     stage: StagingFn,
 ) -> Result<NxMCompileReport> {
     assert_extension_is_nxm(output)?;
     reject_input_output_alias(source, output)?;
 
-    // STEP 1: compile to a staged `.nexus` v1 (the shared encoder loop and the
-    // honest per-tensor fidelity metrics). We stage to a temp file so the
-    // resulting `NexusManifest` carries the encoder outputs + fidelity.
-    let staged_v1 = unique_nxm_tmp_path(source);
-    if let Some(parent) = source.parent() {
-        let _ = fs::create_dir_all(parent);
+    if let Some(parent) = output.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)?;
+        }
     }
-    if staged_v1.exists() {
-        let _ = fs::remove_file(&staged_v1);
-    }
-    let manifest = stage(source, &staged_v1, opts)?;
-    let mut staged_bytes = fs::read(&staged_v1)?;
-    fs::remove_file(&staged_v1)?;
 
-    // STEP 2: build SEG 2 dual-storage slots directly from the staged v1
-    // payload bytes (already encoded by the shared loop) + the honest metrics.
-    let slots = build_seg2_slots(&manifest, &mut staged_bytes)?;
+    // STEP 1: compile to a staged `.nexus` v1 file next to `output` (never
+    // inside `source`'s directory, which may be read-only).
+    let staged_v1 = unique_stage_path(output, "stage.nexus");
+    let stage_result = (|| -> Result<(NexusManifest, Vec<u8>)> {
+        let manifest = stage(source, &staged_v1, opts)?;
+        let staged_bytes = fs::read(&staged_v1)?;
+        Ok((manifest, staged_bytes))
+    })();
+    let _ = fs::remove_file(&staged_v1);
+    let (manifest, mut staged_bytes) = stage_result?;
+
+    // STEP 2: build SEG 2 dual-storage slots from the staged v1 payload bytes
+    // and the honest per-tensor conversion metrics.
+    let slots = build_seg2_slots(&manifest, &mut staged_bytes, max_bytes)?;
+
+    let fidelity_entries: Vec<FidelityEntry> = slots
+        .iter()
+        .map(|s| FidelityEntry {
+            name: s.canon_name.clone(),
+            source_dtype: s.source_dtype.clone(),
+            target_dtype: s.dtype.clone(),
+            num_elements: s.num_elements,
+            source_bytes: s.source_bytes,
+            target_bytes: s.payload.len() as u64,
+            cosine_similarity: s.cosine_similarity,
+            mse: s.mse,
+        })
+        .collect();
 
     // STEP 3: assemble the 8-segment page-aligned container and compute hashes.
     let (file_bytes, file_sha256, seg2_sha256, seg2_payload_bytes) =
-        assemble_nxm_v2(&manifest, &slots, max_bytes)?;
+        assemble_nxm_v2(&manifest, &slots, &fidelity_entries, max_bytes)?;
 
-    // STEP 4: write to a temp path, verify on-disk digest, atomically rename.
-    let tmp = unique_nxm_tmp_path(output);
-    if let Some(parent) = output.parent() {
-        let _ = fs::create_dir_all(parent);
-    }
-    if tmp.exists() {
-        let _ = fs::remove_file(&tmp);
-    }
-    {
-        let mut f = fs::File::create(&tmp)?;
+    // STEP 4: write exclusively to a sibling temp path, verify on-disk digest,
+    // and atomically rename into `output` (UNX-SR-14).
+    let tmp = unique_stage_path(output, "out.nxm.tmp");
+    let write_res = (|| -> Result<()> {
+        let mut f = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
         f.write_all(&file_bytes)?;
         f.sync_all()?;
-    }
-    let on_disk_sha = hex::encode(Sha256::digest(&file_bytes));
-    if on_disk_sha != file_sha256 {
+        let disk_bytes = fs::read(&tmp)?;
+        let on_disk_sha = hex::encode(Sha256::digest(&disk_bytes));
+        if on_disk_sha != file_sha256 {
+            return Err(Error::Digest {
+                what: tmp.display().to_string(),
+                expected: file_sha256.clone(),
+                actual: on_disk_sha,
+            });
+        }
+        Ok(())
+    })();
+    if let Err(err) = write_res {
         let _ = fs::remove_file(&tmp);
-        return Err(Error::Digest {
-            what: tmp.display().to_string(),
-            expected: file_sha256,
-            actual: on_disk_sha,
-        });
+        return Err(err);
     }
-    fs::rename(&tmp, output)?;
+    if let Err(err) = fs::rename(&tmp, output) {
+        let _ = fs::remove_file(&tmp);
+        return Err(Error::Io(err));
+    }
 
-    let report = NxMCompileReport {
+    Ok(NxMCompileReport {
         format: "nxm-v2".to_string(),
         policy: opts.policy.to_string(),
         group_size: opts.group_size,
@@ -245,48 +276,29 @@ fn compile_to_nxm_v2(
         seg2_sha256,
         mean_cosine_similarity: compute_mean_cos(&slots),
         mean_mse: compute_mean_mse(&slots),
-        fidelity_report: slots
-            .iter()
-            .map(|s| FidelityEntry {
-                name: s.canon_name.clone(),
-                source_dtype: "f32".to_string(),
-                target_dtype: s.dtype.clone(),
-                num_elements: s.payload.len() / 4,
-                source_bytes: 0, // source-byte bookkeeping lives in the manifest
-                target_bytes: s.payload.len() as u64,
-                cosine_similarity: s.cosine_similarity,
-                mse: s.mse,
-            })
-            .collect(),
+        fidelity_report: fidelity_entries,
         file_size_bytes: file_bytes.len() as u64,
         seg2_payload_bytes,
-    };
-    Ok(report)
+    })
 }
 
-/// Builds SEG 2 dual-storage slots from a compiled `NexusManifest` and the
-/// staged v1 payload bytes. Each `&t.name` yields (a) the encoded payload bytes
-/// and (b) a dequantized F16 companion. Fidelity comes from
-/// `manifest.conversion_report.layers`.
+/// Builds SEG 2 dual-storage slots from a compiled [`NexusManifest`] and the
+/// staged `.nexus` v1 payload bytes.
 ///
-/// SECURITY: the staged `.nexus` v1 file has a 64-byte header. `NexusTensorEntry
-/// .byte_offset` is relative to `header.payload_offset`, not the file start. The
-/// staged file's 64-byte header carries `payload_offset` at bytes [20..24]
-/// (NexusHeader layout, `nexus_format.rs`). We must read that header field first,
-/// then slice `staged_payload[payload_offset + byte_offset .. payload_offset +
-/// byte_offset + byte_len]`. Without this, every tensor payload would be read at
-/// the wrong byte position (CWE-134 / CWE-787).
+/// # Security
+/// `NexusTensorEntry::byte_offset` is relative to `header.payload_offset`
+/// (`bytes[20..24]` of the 64-byte `.nexus` header). Every tensor slice is
+/// checked with `checked_add` and `checked_mul` before indexing (`CWE-125`, `CWE-190`).
 fn build_seg2_slots(
     manifest: &NexusManifest,
-    staged_bytes: &mut Vec<u8>,
+    staged_bytes: &mut [u8],
+    max_bytes: u64,
 ) -> Result<Vec<NxmTensorSlot>> {
     if staged_bytes.len() < 64 {
         return Err(Error::Format(
             "staged .nexus file too short for 64-byte header".into(),
         ));
     }
-    // NexusHeader: [0..8] magic, [8..10] flags, [10..12] alignment, [12..16]
-    // manifest_offset, [16..20] manifest_len, [20..24] payload_offset, ...
     let payload_offset = u32::from_le_bytes([
         staged_bytes[20],
         staged_bytes[21],
@@ -296,111 +308,182 @@ fn build_seg2_slots(
     let payload_end = staged_bytes.len();
 
     let mut slots = Vec::with_capacity(manifest.tensors.len());
-    let mut total = 0u64;
+    let mut total_dual_bytes = 0u64;
+    let dual_cap = max_bytes.saturating_mul(2);
 
     for (i, entry) in manifest.tensors.iter().enumerate() {
-        // entry.byte_offset is relative to payload_offset; the absolute slice
-    // start is payload_offset + byte_offset.
-    let abs_start = payload_offset
-        .checked_add(entry.byte_offset as usize)
-        .ok_or_else(|| Error::Format("tensor payload abs_start overflow".into()))?;
-    let abs_end = abs_start
-        .checked_add(entry.byte_len as usize)
-        .ok_or_else(|| Error::Format("tensor payload abs_end overflow".into()))?;
-    if abs_start > payload_end || abs_end > payload_end {
+        let abs_start = payload_offset
+            .checked_add(entry.byte_offset as usize)
+            .ok_or_else(|| Error::Format("tensor payload abs_start overflow".into()))?;
+        let abs_end = abs_start
+            .checked_add(entry.byte_len as usize)
+            .ok_or_else(|| Error::Format("tensor payload abs_end overflow".into()))?;
+        if abs_start > payload_end || abs_end > payload_end {
             return Err(Error::Format(format!(
-                "tensor '{}' has out-of-bounds SEG 2 payload range (entry byte_offset={}, byte_len={}, payload_end={})",
+                "tensor '{}' has out-of-bounds SEG 2 payload range (byte_offset={}, byte_len={}, payload_end={})",
                 entry.name, entry.byte_offset, entry.byte_len, payload_end
             )));
         }
-        let payload = staged_bytes
-            .get(abs_start..abs_end)
-            .ok_or_else(|| Error::Format("tensor payload slice out of bounds".into()))?;
+        let payload = &staged_bytes[abs_start..abs_end];
 
-        // Pull the honest fidelity for this layer.
+        let num_elements = entry.shape.iter().try_fold(1usize, |acc, &d| {
+            acc.checked_mul(d).ok_or_else(|| {
+                Error::Format(format!(
+                    "tensor '{}' shape element count overflow",
+                    entry.name
+                ))
+            })
+        })?;
+
         let metrics = manifest
             .conversion_report
             .layers
-            .get(i)
-            .or_else(|| manifest.conversion_report.layers.last())
+            .iter()
+            .find(|m| m.name == entry.name)
+            .or_else(|| manifest.conversion_report.layers.get(i))
             .cloned()
             .unwrap_or(LayerConversionMetrics {
                 name: entry.name.clone(),
                 source_dtype: entry.dtype.as_str().to_string(),
                 target_dtype: entry.dtype.as_str().to_string(),
-                num_elements: entry.shape.iter().product(),
+                num_elements,
                 source_bytes: entry.byte_len,
                 target_bytes: entry.byte_len,
                 cosine_similarity: 1.0,
                 mse: 0.0,
             });
 
-        // Dequantize to F16 for the HF-style companion slot (only for
-        // non-F16 dtypes; F16 passes through). For grouped-ternary payloads we
-        // use the dedicated ternary dequantizer (which reads scales + packed
-        // together); the F16 companion is a dequantized snapshot so HF readers
-        // can decode it today without carrying a native-quant interpreter.
-        let f16_bytes = match entry.dtype {
+        // Dequantize into IEEE-754 F16 companion bytes so standard safetensors
+        // readers can inspect/load every tensor directly today.
+        let f16_bytes: Vec<u8> = match entry.dtype {
             NexusTensorDtype::F16 => payload.to_vec(),
             NexusTensorDtype::Ternary2BitGrouped => {
-                let (scales_len, packed_start) = {
-                    let scales_byte_len = entry.scales_byte_len.unwrap_or(0) as usize;
-                    (scales_byte_len, scales_byte_len)
+                let scales_len = entry.scales_byte_len.unwrap_or(0) as usize;
+                if scales_len > payload.len() {
+                    return Err(Error::Format(format!(
+                        "tensor '{}' scales_byte_len {} exceeds payload length {}",
+                        entry.name,
+                        scales_len,
+                        payload.len()
+                    )));
+                }
+                let (rows, cols) = match entry.shape.as_slice() {
+                    [] => (0usize, 0usize),
+                    [len] => (1usize, *len),
+                    [r, rest @ ..] => {
+                        let c = rest.iter().copied().fold(1usize, usize::saturating_mul);
+                        (*r, c)
+                    }
                 };
                 dequantize_grouped_bytes(
-                    entry.shape[0],
-                    entry.shape[1],
-                    entry.group_size.unwrap_or(1),
+                    rows,
+                    cols,
+                    entry.group_size.unwrap_or(128).max(1),
                     &payload[..scales_len],
-                    &payload[packed_start..],
+                    &payload[scales_len..],
                 )?
-                .iter()
-                .flat_map(|&v| f32_to_f16(v).to_le_bytes())
+                .into_iter()
+                .flat_map(|v| f32_to_f16(v).to_le_bytes())
                 .collect()
             }
             _ => {
                 let recon = crate::quant::dequantize(
                     dequantize_ggml_type(&entry.dtype),
-                    &payload,
-                    metrics.num_elements,
+                    payload,
+                    num_elements,
                 )?;
-                recon.iter()
-                    .flat_map(|&v| f32_to_f16(v).to_le_bytes())
+                recon
+                    .into_iter()
+                    .flat_map(|v| f32_to_f16(v).to_le_bytes())
                     .collect()
             }
         };
 
-        let slot = NxmTensorSlot {
+        total_dual_bytes = total_dual_bytes
+            .checked_add(payload.len() as u64)
+            .and_then(|v| v.checked_add(f16_bytes.len() as u64))
+            .ok_or_else(|| Error::Format("SEG 2 dual-storage byte total overflow".into()))?;
+        if total_dual_bytes > dual_cap {
+            return Err(Error::Format(format!(
+                "SEG 2 dual-storage payload ({total_dual_bytes} bytes) exceeds cap bound ({dual_cap} bytes)"
+            )));
+        }
+
+        slots.push(NxmTensorSlot {
             canon_name: entry.name.clone(),
             f16_companion_name: format!("{}.f16", entry.name),
             payload: payload.to_vec(),
             f16_payload: f16_bytes,
             group_size: entry.group_size,
             scales_byte_len: entry.scales_byte_len,
+            source_dtype: metrics.source_dtype,
             dtype: entry.dtype.as_str().to_string(),
-            shape: entry.shape.clone(),
+            num_elements,
+            source_bytes: metrics.source_bytes,
             cosine_similarity: metrics.cosine_similarity,
             mse: metrics.mse,
-        };
-        total += slot.payload.len() as u64 + slot.f16_payload.len() as u64;
-        slots.push(slot);
-    }
-
-    if total > DEFAULT_MAX_NXM_V2_BYTES * 2 {
-        return Err(Error::Format(format!(
-            "SEG 2 dual-storage payload ({}) exceeds the 64 MiB-cap * 2 bound (req: {})",
-            total, DEFAULT_MAX_NXM_V2_BYTES * 2
-        )));
+            shape: entry.shape.clone(),
+        });
     }
 
     Ok(slots)
 }
 
+/// Serializes `slots` into an authentic 4096-byte page-aligned `SafeTensors-NX`
+/// container so both `SafetensorsModel::open` and HuggingFace `safetensors`
+/// readers can open `SEG 2` directly (`UNX-CON-13`, `CAP-029`).
+fn build_seg2_polyglot_safetensors(slots: &[NxmTensorSlot]) -> Result<Vec<u8>> {
+    let mut entries = Vec::with_capacity(slots.len() * 2);
+    let mut extra_meta = BTreeMap::new();
+    extra_meta.insert(
+        "nxm_seg2_profile".to_string(),
+        "safe_tensors_nx_polyglot_dual_storage".to_string(),
+    );
+
+    for s in slots {
+        let (st_dtype, st_shape) = match s.dtype.as_str() {
+            "F32" => ("F32".to_string(), s.shape.clone()),
+            "F16" => ("F16".to_string(), s.shape.clone()),
+            // Sub-byte / block-quantized payloads are stored as raw `U8` byte
+            // vectors in standard safetensors with exact logical shape & quant
+            // metadata preserved in `__metadata__`.
+            _ => ("U8".to_string(), vec![s.payload.len()]),
+        };
+        extra_meta.insert(
+            format!("nxm.quant.{}", s.canon_name),
+            serde_json::json!({
+                "dtype": s.dtype,
+                "shape": s.shape,
+                "group_size": s.group_size,
+                "scales_byte_len": s.scales_byte_len,
+            })
+            .to_string(),
+        );
+        entries.push(SafetensorsNxEntry {
+            name: s.canon_name.clone(),
+            dtype: st_dtype,
+            shape: st_shape,
+            data: s.payload.clone(),
+        });
+        if !s.f16_payload.is_empty() {
+            entries.push(SafetensorsNxEntry {
+                name: s.f16_companion_name.clone(),
+                dtype: "F16".to_string(),
+                shape: s.shape.clone(),
+                data: s.f16_payload.clone(),
+            });
+        }
+    }
+
+    write_safetensors_nx_page_aligned(&entries, &extra_meta)
+}
+
 /// Assembles the 8-segment page-aligned `.nxm` v2 container, computing the
-/// page-0 directory, Merkle root, and SEG 2 / full-file SHA-256.
+/// Page 0 directory, `global_merkle_root`, `seg2_sha256`, and final `file_sha256`.
 fn assemble_nxm_v2(
     manifest: &NexusManifest,
     slots: &[NxmTensorSlot],
+    fidelity_entries: &[FidelityEntry],
     max_bytes: u64,
 ) -> Result<(Vec<u8>, String, String, u64)> {
     let seg1_json = serde_json::to_string(&serde_json::json!({
@@ -421,82 +504,26 @@ fn assemble_nxm_v2(
 
     let seg5_contracts = r#"{"safeguard_profile":"standard_safe"}"#.to_string();
 
-    // SEG 2 dual-storage polyglot: emit `<canon_name>` (encoded payload) and
-    // `<canon_name>.f16` (dequantized F16 companion) per tensor.
-    let mut seg2_bytes = Vec::with_capacity(slots.len() * 4096);
-    for s in slots {
-        write_name(&mut seg2_bytes, &s.canon_name, &s.payload)?;
-        if !s.f16_payload.is_empty() {
-            write_name(&mut seg2_bytes, &s.f16_companion_name, &s.f16_payload)?;
-        }
-    }
+    let seg2_bytes = build_seg2_polyglot_safetensors(slots)?;
     let seg2_sha256 = hex::encode(Sha256::digest(&seg2_bytes));
+    let mean_cos = compute_mean_cos(slots);
+    let mean_mse = compute_mean_mse(slots);
 
-    let small_segs: [&[u8]; 8] = [
-        & [],
-        seg1_json.as_bytes(),
-        &seg2_bytes,
-        if !seg3_ssm.is_empty() { seg3_ssm.as_bytes() } else { &[] },
-        &[],
-        if !seg5_contracts.is_empty() { seg5_contracts.as_bytes() } else { &[] },
-        &[],
-        &[],
-    ];
-    let seg_lens: [u64; 8] = [
-        0,
-        small_segs[1].len() as u64,
-        small_segs[2].len() as u64,
-        small_segs[3].len() as u64,
-        0,
-        small_segs[5].len() as u64,
-        0,
-        0,
-    ];
-
-    let page = SAFETENSORS_NX_PAGE_ALIGNMENT as u64;
-    let mut offsets = [0u64; 8];
-    let mut cursor = page;
-    for i in 0..8 {
-        offsets[i] = cursor;
-        cursor = cursor
-            .checked_add(align_page(seg_lens[i])?)
-            .ok_or_else(|| Error::Format(".nxm v2 total file size overflow".to_string()))?;
-    }
-    let expected_total = offsets[7].checked_add(page).unwrap_or(u64::MAX);
-    if expected_total > max_bytes {
-        return Err(Error::Format(format!(
-            "compiled .nxm v2 would exceed {max_bytes}-byte cap (estimated {expected_total})"
-        )));
-    }
-
-    // SHA-256 over each segment; the Merkle root is over all 8.
-    let mut digests = [[0u8; 32]; 8];
-    for i in 0..8 {
-        digests[i] = Sha256::digest(&small_segs[i]).into();
-    }
-    let _merkle_root = compute_nxm_segments_root(&digests, 0);
-
-    // (The on-disk digest is computed in pass 2 below once `file_bytes` is
-    //  final; the closure-scoped `out` from the earlier draft pass is not
-    //  reachable here and must not be hashed.)
-
-    // `build_file` assembles the 8-segment page-aligned container from the SEG
-    // 0 JSON text. It is invoked twice (two-pass) to break the self-referential
-    // dependency between the JSON's `file_sha256` and the SHA-256 of the file
-    // that contains that digest: pass 1 uses a 64-char placeholder so the JSON
-    // text and thus on-disk size are stable, and pass 2 embeds the real digest.
     let build_file = |seg0_json: &str| -> Result<Vec<u8>> {
         let seg0_bytes = seg0_json.as_bytes();
         let seg0_len = seg0_bytes.len() as u64;
-        let _seg0_padded = align_page(seg0_len)?;
 
         let small_segs: [&[u8]; 8] = [
             seg0_bytes,
             seg1_json.as_bytes(),
             &seg2_bytes,
-            if !seg3_ssm.is_empty() { seg3_ssm.as_bytes() } else { &[] },
+            if !seg3_ssm.is_empty() {
+                seg3_ssm.as_bytes()
+            } else {
+                &[]
+            },
             &[],
-            if !seg5_contracts.is_empty() { seg5_contracts.as_bytes() } else { &[] },
+            seg5_contracts.as_bytes(),
             &[],
             &[],
         ];
@@ -504,9 +531,13 @@ fn assemble_nxm_v2(
             seg0_len,
             seg1_json.len() as u64,
             seg2_bytes.len() as u64,
-            if !seg3_ssm.is_empty() { seg3_ssm.len() as u64 } else { 0 },
+            if !seg3_ssm.is_empty() {
+                seg3_ssm.len() as u64
+            } else {
+                0
+            },
             0,
-            if !seg5_contracts.is_empty() { seg5_contracts.len() as u64 } else { 0 },
+            seg5_contracts.len() as u64,
             0,
             0,
         ];
@@ -520,28 +551,24 @@ fn assemble_nxm_v2(
                 .checked_add(align_page(seg_lens[i])?)
                 .ok_or_else(|| Error::Format(".nxm v2 total file size overflow".to_string()))?;
         }
-        let expected_total = offsets[7].checked_add(page).unwrap_or(u64::MAX);
-        if expected_total > max_bytes {
+        if cursor > max_bytes {
             return Err(Error::Format(format!(
-                "compiled .nxm v2 would exceed {max_bytes}-byte cap (estimated {expected_total})"
+                "compiled .nxm v2 would exceed {max_bytes}-byte cap (estimated {cursor})"
             )));
         }
 
-        // SHA-256 over each segment; the Merkle root is over all 8.
         let mut digests = [[0u8; 32]; 8];
         for i in 0..8 {
-            digests[i] = Sha256::digest(&small_segs[i]).into();
+            digests[i] = Sha256::digest(small_segs[i]).into();
         }
         let merkle_root = compute_nxm_segments_root(&digests, 0);
 
-        let mut out = Vec::with_capacity(expected_total as usize);
+        let mut out = Vec::with_capacity(cursor as usize);
         out.extend_from_slice(&NXM_V2_MAGIC);
-        out.push(0); // encrypted_segments_mask = 0 (unencrypted, P2 native payload)
-        out.extend_from_slice(&[0u8; 7]); // SECURITY: 7B pad so merkle_root starts at byte 16 (CWE-436 layout agreement)
+        out.push(0); // encrypted_segments_mask = 0
+        out.extend_from_slice(&[0u8; 7]); // SECURITY: 7B zero pad so merkle_root starts at byte 16
         out.extend_from_slice(&merkle_root);
         for i in 0..8 {
-            // Directory entry i starts at 48 + 16*i (magic=8B + mask=1B + 7B pad +
-            // merkle=32B = 48B header, then 16B entries).
             out.extend_from_slice(&offsets[i].to_le_bytes());
             out.extend_from_slice(&seg_lens[i].to_le_bytes());
         }
@@ -550,85 +577,118 @@ fn assemble_nxm_v2(
         for i in 0..8 {
             let len = seg_lens[i];
             if len > 0 {
-                out.extend_from_slice(&small_segs[i]);
+                out.extend_from_slice(small_segs[i]);
                 let padded = align_page(len)?;
                 let pad = (padded - len) as usize;
                 if pad > 0 {
-                    out.extend_from_slice(&vec![0u8; pad]);
+                    out.resize(out.len() + pad, 0);
                 }
             } else {
-                // SECURITY: empty segments still reserve a full 4096-byte page
-                // (align_page(0) == 4096) so every segment offset stays
-                // 4096-byte aligned, as required by
-                // NxmV2Container::from_page_aligned_bytes (CWE-436 layout
-                // agreement; CWE-190 integer safety).
-                let padded = align_page(0)?;
-                out.extend_from_slice(&vec![0u8; padded as usize]);
+                let padded = align_page(0)? as usize;
+                out.resize(out.len() + padded, 0);
             }
         }
 
         Ok(out)
     };
 
-    // Pass 1: build with a placeholder file_sha256 (64 hex zeros) so the JSON
-    // text keeps the same length when the real digest is substituted in pass 2.
-    // The digest recorded in SEG 0 is the SHA-256 of this pass-1 file.
-    let seg0_json_pass1 = serde_json::to_string(&serde_json::json!({
-        "format": "nxm-v2",
-        "merkle_scheme": "nxm-v2-sha256-segments-v1",
-        "policy": manifest.source.quant_policy,
-        "mean_cosine_similarity": compute_mean_cos(slots),
-        "mean_mse": compute_mean_mse(slots),
-        "file_sha256": "00".repeat(32),
-        "seg2_sha256": seg2_sha256,
-        "fidelity_report": serde_json::json!({
-            "mean_cosine_similarity": compute_mean_cos(slots),
-            "mean_mse": compute_mean_mse(slots),
-        })
-    }))?;
+    let build_seg0 = |placeholder_or_preimage_hex: &str| -> Result<String> {
+        Ok(serde_json::to_string(&serde_json::json!({
+            "format": "nxm-v2",
+            "merkle_scheme": NXM_COMPILED_MERKLE_SCHEME,
+            "family": manifest.architecture.family,
+            "architecture_kind": format!("{:?}", manifest.architecture.kind),
+            "num_layers": manifest.layers.len(),
+            "vocab_size": manifest.architecture.vocab_size,
+            "hidden_size": manifest.architecture.hidden_size,
+            "policy": manifest.source.quant_policy,
+            "quant_policy": manifest.source.quant_policy,
+            "mean_cosine_similarity": mean_cos,
+            "mean_mse": mean_mse,
+            "file_sha256": placeholder_or_preimage_hex,
+            "preimage_file_sha256": placeholder_or_preimage_hex,
+            "seg2_sha256": seg2_sha256,
+            "fidelity_report": {
+                "mean_cosine_similarity": mean_cos,
+                "mean_mse": mean_mse,
+                "layers": fidelity_entries,
+            }
+        }))?)
+    };
 
-    let draft_out = build_file(&seg0_json_pass1)?;
-    let draft_file_sha256 = hex::encode(Sha256::digest(&draft_out));
+    let zero_hex = "00".repeat(32);
+    let seg0_pass1 = build_seg0(&zero_hex)?;
+    let draft_out = build_file(&seg0_pass1)?;
+    let preimage_sha256 = hex::encode(Sha256::digest(&draft_out));
 
-    // Pass 2: rebuild SEG 0 with the real file_sha256 and rebuild the file.
-    let seg0_json = serde_json::to_string(&serde_json::json!({
-        "format": "nxm-v2",
-        "merkle_scheme": "nxm-v2-sha256-segments-v1",
-        "policy": manifest.source.quant_policy,
-        "mean_cosine_similarity": compute_mean_cos(slots),
-        "mean_mse": compute_mean_mse(slots),
-        "file_sha256": draft_file_sha256,
-        "seg2_sha256": seg2_sha256,
-        "fidelity_report": serde_json::json!({
-            "mean_cosine_similarity": compute_mean_cos(slots),
-            "mean_mse": compute_mean_mse(slots),
-        })
-    }))?;
-
-    let file_bytes = build_file(&seg0_json)?;
-    // report.file_sha256 equals the SHA-256 of this final on-disk file, so a
-    // reader can verify the on-disk digest against SEG 0's `file_sha256`.
+    let seg0_pass2 = build_seg0(&preimage_sha256)?;
+    let file_bytes = build_file(&seg0_pass2)?;
     let file_sha256 = hex::encode(Sha256::digest(&file_bytes));
 
-    Ok((file_bytes, file_sha256, seg2_sha256, seg2_bytes.len() as u64))
+    Ok((
+        file_bytes,
+        file_sha256,
+        seg2_sha256,
+        seg2_bytes.len() as u64,
+    ))
 }
 
-/// Writes a `<u64 name_len><name><u64 dtype_len><dtype><u64 data_len><data>`
-/// SafeTensors-NX name-keyed record into `buf`. This is the polyglot wire so
-/// HF readers can decode the F16 companion today (UNX-CON-13 dual storage).
-fn write_name(buf: &mut Vec<u8>, name: &str, payload: &[u8]) -> Result<()> {
-    let name_bytes = name.as_bytes();
-    let name_len = name_bytes.len() as u64;
-    let dtype = b"F16";
-    let dtype_len = dtype.len() as u64;
-    let data_len = payload.len() as u64;
-    buf.extend_from_slice(&(name_len as u64).to_le_bytes());
-    buf.extend_from_slice(name_bytes);
-    buf.extend_from_slice(&(dtype_len as u64).to_le_bytes());
-    buf.extend_from_slice(dtype);
-    buf.extend_from_slice(&(data_len as u64).to_le_bytes());
-    buf.extend_from_slice(payload);
-    Ok(())
+/// Verifies both the 8-segment `global_merkle_root` AND the embedded zero-digest
+/// `preimage_file_sha256` / `file_sha256` inside `SEG 0` of a compiled `.nxm` v2
+/// container (`UNX-CON-13`, `FIPS 180-4`).
+///
+/// # Security
+/// Detects single-bit tampering anywhere in Page 0, SEG 0..SEG 7, or segment
+/// padding without trusting external metadata (`NIST SP 800-53 SI-7`).
+pub fn verify_nxm_v2_preimage_sha256(bytes: &[u8]) -> Result<bool> {
+    let container = parse_nxm_v2(bytes)?;
+    let seg0_val: serde_json::Value = serde_json::from_str(&container.seg0_superblock_json)?;
+    let Some(expected_preimage) = seg0_val
+        .get("preimage_file_sha256")
+        .or_else(|| seg0_val.get("file_sha256"))
+        .and_then(|v| v.as_str())
+    else {
+        return Ok(false);
+    };
+    if expected_preimage.len() != 64 || !expected_preimage.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Ok(false);
+    }
+
+    // Verify Page 0 global_merkle_root over the actual 8 segments.
+    let mut seg_offsets = [0u64; 8];
+    let mut seg_lens = [0u64; 8];
+    let mut digests = [[0u8; 32]; 8];
+    for i in 0..8 {
+        let base = 48 + i * 16;
+        seg_offsets[i] = u64::from_le_bytes(bytes[base..base + 8].try_into().unwrap());
+        seg_lens[i] = u64::from_le_bytes(bytes[base + 8..base + 16].try_into().unwrap());
+        let start = seg_offsets[i] as usize;
+        let end = start + seg_lens[i] as usize;
+        digests[i] = Sha256::digest(&bytes[start..end]).into();
+    }
+    let actual_root = compute_nxm_segments_root(&digests, container.encrypted_segments_mask);
+    if actual_root != container.global_merkle_root {
+        return Ok(false);
+    }
+
+    // Reconstruct the pass-1 zeroed preimage in memory and compare SHA-256.
+    let zero_hex = "00".repeat(32);
+    let zeroed_seg0 = container
+        .seg0_superblock_json
+        .replace(expected_preimage, &zero_hex);
+    if zeroed_seg0.len() != container.seg0_superblock_json.len() {
+        return Ok(false);
+    }
+    let mut preimage = bytes.to_vec();
+    let seg0_start = seg_offsets[0] as usize;
+    let seg0_end = seg0_start + seg_lens[0] as usize;
+    preimage[seg0_start..seg0_end].copy_from_slice(zeroed_seg0.as_bytes());
+    digests[0] = Sha256::digest(zeroed_seg0.as_bytes()).into();
+    let draft_root = compute_nxm_segments_root(&digests, container.encrypted_segments_mask);
+    preimage[16..48].copy_from_slice(&draft_root);
+
+    let actual_preimage = hex::encode(Sha256::digest(&preimage));
+    Ok(actual_preimage == expected_preimage)
 }
 
 fn align_page(len: u64) -> Result<u64> {
@@ -659,17 +719,18 @@ fn compute_mean_mse(slots: &[NxmTensorSlot]) -> f64 {
     slots.iter().map(|s| s.mse).sum::<f64>() / slots.len() as f64
 }
 
-fn unique_nxm_tmp_path(source: &Path) -> PathBuf {
-    let parent = source.parent().unwrap_or_else(|| Path::new("."));
-    let stem = source
+fn unique_stage_path(output: &Path, suffix: &str) -> PathBuf {
+    let parent = output.parent().unwrap_or_else(|| Path::new("."));
+    let stem = output
         .file_name()
         .and_then(|s| s.to_str())
-        .unwrap_or("model");
-    parent.join(format!(".{stem}.nxm.intermediate.nxm"))
+        .unwrap_or("model.nxm");
+    let seq = COMPILE_NXM_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    parent.join(format!(".{stem}.{}.{seq}.{suffix}", std::process::id()))
 }
 
 /// Asserts that `output` ends with `.nxm` (case-insensitive) — the only accepted
-/// target for a native `.nxm` v2 compiled file (CWE-436).
+/// target for a native `.nxm` v2 compiled file (`CWE-436`).
 pub fn assert_extension_is_nxm(output: &Path) -> Result<()> {
     let ext = output
         .extension()
@@ -686,7 +747,7 @@ pub fn assert_extension_is_nxm(output: &Path) -> Result<()> {
 }
 
 /// Refuses to compile a model into a file that is the same path as the input
-/// source (CWE-73, input/output aliasing).
+/// source (`CWE-73`, input/output aliasing).
 pub fn reject_input_output_alias(source: &Path, output: &Path) -> Result<()> {
     let src = source.canonicalize().unwrap_or_else(|_| source.to_path_buf());
     let out = output.canonicalize().unwrap_or_else(|_| output.to_path_buf());
@@ -698,81 +759,14 @@ pub fn reject_input_output_alias(source: &Path, output: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Parses a 4096-byte page-aligned `.nxm` v2 container image and returns the
-/// `NxmV2Container` descriptor. Used by the UNX-CON-13 acceptance test to
-/// verify the on-disk structure.
+/// Parses and validates a 4096-byte page-aligned `.nxm` v2 container image,
+/// returning all 8 decoded segment payloads and header fields.
 ///
-/// SECURITY: the container must first pass the page-aligned structural
-/// verifier (`NxmV2Container::from_page_aligned_bytes`), which checks the
-/// magic, every segment offset/length (bounds, alignment, overflow, and
-/// non-overlapping), and the Merkle root. A malformed or truncated file is
-/// refused here (CWE-436, CWE-190, CWE-400) rather than being converted into
-/// a container handle.
+/// # Security
+/// Delegates magic, 4096-byte page alignment, non-overlap, and bounds checks to
+/// [`NxmV2Container::from_page_aligned_bytes`] (`CWE-436`, `CWE-190`, `CWE-400`).
 pub fn parse_nxm_v2(bytes: &[u8]) -> Result<NxmV2Container> {
-    // The page-aligned verifier populates the per-segment bytes and validates
-    // all offsets/lengths. We wrap it plus materialize just the JSON fields we
-    // need here so the method is both a structural verifier and a consumer API.
-    NxmV2Container::from_page_aligned_bytes(bytes)?;
-
-    // The verifier guarantees SEG 0/1 are page-aligned, non-overlapping, and
-    // within `bytes.len()`. We re-read their JSON payloads by index from the
-    // directory and extract the UTF-8 text. SEG 0 = superblock JSON, SEG 1 =
-    // execution DAG JSON.
-    //
-    // Directory layout (from NxmV2Container::from_page_aligned_bytes):
-    //   bytes[0..8]  magic
-    //   bytes[8]     encrypted_segments_mask
-    //   bytes[16..48] global_merkle_root (32 bytes)
-    //   bytes[48..]  8 pairs of (u64 offset, u64 length), base = 48 + i*16
-    let segment_offsets: [u64; 8] = [
-        u64::from_le_bytes([bytes[48], bytes[49], bytes[50], bytes[51], bytes[52], bytes[53], bytes[54], bytes[55]]),
-        u64::from_le_bytes([bytes[64], bytes[65], bytes[66], bytes[67], bytes[68], bytes[69], bytes[70], bytes[71]]),
-        u64::from_le_bytes([bytes[80], bytes[81], bytes[82], bytes[83], bytes[84], bytes[85], bytes[86], bytes[87]]),
-        u64::from_le_bytes([bytes[96], bytes[97], bytes[98], bytes[99], bytes[100], bytes[101], bytes[102], bytes[103]]),
-        u64::from_le_bytes([bytes[112], bytes[113], bytes[114], bytes[115], bytes[116], bytes[117], bytes[118], bytes[119]]),
-        u64::from_le_bytes([bytes[128], bytes[129], bytes[130], bytes[131], bytes[132], bytes[133], bytes[134], bytes[135]]),
-        u64::from_le_bytes([bytes[144], bytes[145], bytes[146], bytes[147], bytes[148], bytes[149], bytes[150], bytes[151]]),
-        u64::from_le_bytes([bytes[160], bytes[161], bytes[162], bytes[163], bytes[164], bytes[165], bytes[166], bytes[167]]),
-    ];
-    let segment_lengths: [u64; 8] = [
-        u64::from_le_bytes([bytes[56], bytes[57], bytes[58], bytes[59], bytes[60], bytes[61], bytes[62], bytes[63]]),
-        u64::from_le_bytes([bytes[72], bytes[73], bytes[74], bytes[75], bytes[76], bytes[77], bytes[78], bytes[79]]),
-        u64::from_le_bytes([bytes[88], bytes[89], bytes[90], bytes[91], bytes[92], bytes[93], bytes[94], bytes[95]]),
-        u64::from_le_bytes([bytes[104], bytes[105], bytes[106], bytes[107], bytes[108], bytes[109], bytes[110], bytes[111]]),
-        u64::from_le_bytes([bytes[120], bytes[121], bytes[122], bytes[123], bytes[124], bytes[125], bytes[126], bytes[127]]),
-        u64::from_le_bytes([bytes[136], bytes[137], bytes[138], bytes[139], bytes[140], bytes[141], bytes[142], bytes[143]]),
-        u64::from_le_bytes([bytes[152], bytes[153], bytes[154], bytes[155], bytes[156], bytes[157], bytes[158], bytes[159]]),
-        u64::from_le_bytes([bytes[168], bytes[169], bytes[170], bytes[171], bytes[172], bytes[173], bytes[174], bytes[175]]),
-    ];
-
-    // Copy SEG 0 JSON into a Vec<u8> and decode.
-    let seg0 = bytes
-        [segment_offsets[0] as usize..((segment_offsets[0] + segment_lengths[0]) as usize)]
-        .to_vec();
-    let seg0_json = String::from_utf8_lossy(&seg0).into_owned();
-
-    // Copy SEG 1 JSON into a Vec<u8> and decode.
-    let seg1 = bytes
-        [segment_offsets[1] as usize..((segment_offsets[1] + segment_lengths[1]) as usize)]
-        .to_vec();
-    let seg1_json = String::from_utf8_lossy(&seg1).into_owned();
-
-    Ok(NxmV2Container {
-        seg0_superblock_json: seg0_json,
-        seg1_execution_dag_json: seg1_json,
-        seg2_tiled_weights: Vec::new(),
-        seg3_ssm_state_templates: Vec::new(),
-        seg4_spatial_engram_index: Vec::new(),
-        seg5_verifier_grammar_contracts: Vec::new(),
-        seg6_multimodal_codecs: Vec::new(),
-        seg7_cow_episodic_adapter_ring: Vec::new(),
-        encrypted_segments_mask: bytes[8],
-        global_merkle_root: {
-            let mut root = [0u8; 32];
-            root.copy_from_slice(&bytes[16..48]);
-            root
-        },
-    })
+    NxmV2Container::from_page_aligned_bytes(bytes)
 }
 
 #[cfg(test)]
@@ -793,7 +787,6 @@ mod tests {
 
     #[test]
     fn test_f32_to_f16_round_trip_finite() {
-        // 1.0f32 -> 0x3c00 (IEEE-754 half)
         assert_eq!(f32_to_f16(1.0f32), 0x3c00);
     }
 }

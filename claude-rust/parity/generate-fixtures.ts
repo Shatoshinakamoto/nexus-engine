@@ -400,8 +400,27 @@ const BODY_SAMPLES: unknown[] = [
   { config: { a: 1 }, prompt: "p", observed_cpu_pct: 50, model_growth_delta_b: 9 }, { tool_name: "fs:write_file", args: { path: "/tmp/x" } },
 ];
 const endpointCases: unknown[] = [];
-/** Proxy actions added after frozen-electron.json was recorded (2026-11-24); their approval wording exists only in the Rust core. */
-const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set(["metricsTokens", "sessionRootGet", "sessionRootSet", "p2pProfile"]);
+/** Proxy & runtime actions added after frozen-electron.json was recorded (2026-11-24); their approval wording exists only in the Rust core. */
+const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
+  "metricsTokens",
+  "sessionRootGet",
+  "sessionRootSet",
+  "p2pProfile",
+  "modelExplain",
+  "modelFit",
+  "modelStores",
+  "modelLabelSet",
+  "taxonomyGet",
+  "offlineGet",
+  "offlineSet",
+  "backendsGet",
+  "compositeCreate",
+  "compositeVerify",
+  "productionRecordsList",
+  "productionRecordCreate",
+  "p2pFlowValidate",
+  "p2pFlowTraces",
+]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
   null, {}, { session_id: "abc" }, { session_id: " a b/c?d " }, { session_id: 42 }, { session_id: "chat-1", root: "/home/x/project" },
@@ -467,6 +486,7 @@ for (const action of SENSITIVE_PROXY_ACTIONS) {
   }
 }
 for (const action of SENSITIVE_RUNTIME_ACTIONS) {
+  if (POST_FREEZE_ACTIONS.has(action)) continue;
   for (const body of RUNTIME_BODIES) {
     if (!chance(0.6)) continue;
     let call;

@@ -170,11 +170,26 @@ pub async fn api_show_handler(
         .to_string();
 
     if state.config.mock_ollama {
+        let low = model.to_ascii_lowercase();
+        let mut caps = Vec::new();
+        if low.contains("embed") || low.contains("bge") || low.contains("nomic") {
+            caps.push("embedding");
+        } else {
+            caps.push("completion");
+            caps.push("tools");
+            if low.contains("vl") || low.contains("vision") || low.contains("llava") {
+                caps.push("vision");
+            }
+            if low.contains("r1") || low.contains("qwq") || low.contains("think") {
+                caps.push("thinking");
+            }
+        }
         return Ok(Json(json!({
             "nexus_execution_mode": "mock",
             "modelfile": format!("# Mock NEXUS Modelfile for {model}"),
             "parameters": "temperature 0.2\nnum_ctx 8192",
             "template": "{{ .Prompt }}",
+            "capabilities": caps,
             "details": {
                 "format": "gguf",
                 "family": "llama",
@@ -202,10 +217,36 @@ pub async fn api_show_handler(
             resp.status().as_u16()
         )));
     }
-    let val = resp
+    let mut val = resp
         .json::<Value>()
         .await
         .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/show returned invalid JSON".to_string()))?;
+    // UNX-API-02: Ensure `/api/show` always surfaces derived Ollama-dialect `capabilities`
+    // when an older upstream omits the field.
+    if let Some(obj) = val.as_object_mut() {
+        if !obj.contains_key("capabilities") {
+            let mut derived = Vec::new();
+            let tpl = obj.get("template").and_then(Value::as_str).unwrap_or("");
+            let fam = obj
+                .get("details")
+                .and_then(|d| d.get("family"))
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            if fam.contains("bert") || fam.contains("nomic") || model.to_ascii_lowercase().contains("embed") {
+                derived.push("embedding");
+            } else {
+                derived.push("completion");
+                if tpl.contains(".Tools") || tpl.contains("tool_call") {
+                    derived.push("tools");
+                }
+                if obj.contains_key("projector_info") {
+                    derived.push("vision");
+                }
+            }
+            obj.insert("capabilities".to_string(), json!(derived));
+        }
+    }
     Ok(Json(val))
 }
 
