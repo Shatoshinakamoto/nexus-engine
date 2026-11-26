@@ -103,6 +103,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Run log: advisory scan verdicts with dates, targets and findings](../qa/advisory-scan-log.md)
 - [Command Reference: desktop requirements contract check (`UNX-DSK-08`)](../commands/verify-dsk08-requirements.md)
 - [Command Reference: page 05 §9 matrix, automated (`UNX-CON-08`)](../commands/verify-con08-matrix.md)
+- [Table confirmations for the four remaining fingerprint families (`UNX-DET-03`)](../qa/unx-det03-table-confirmations.md)
 - [Command Reference: build all binaries and the desktop installers (`build-all`)](../commands/build-all.md)
 - [Command reference: local HTTP inference measurements](../commands/benchmark-http.md)
 - [Command reference: native CPU measurements](../commands/benchmark-native.md)

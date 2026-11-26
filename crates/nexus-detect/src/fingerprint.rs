@@ -6,7 +6,12 @@
 //          compatibility checker needs (widths, channels, vocabulary sizes,
 //          mel bins). Every fingerprint here is confirmed against a real file
 //          header in `tests/fixtures/unx-headers/` (see
-//          `crates/nexus-detect/tests/fingerprints.rs`).
+//          `crates/nexus-detect/tests/fingerprints.rs`) or, for four further
+//          families (textual inversion, residual-dense upscalers, HiFi-GAN-style
+//          vocoders and neural audio codecs), against tensor-name tables from
+//          pinned reference code, documented in
+//          `docs/qa/unx-det03-table-confirmations.md`; their real-file fixtures
+//          are still to be generated.
 // Inputs:  `rules::Facts` built from a safetensors or GGUF header.
 // Outputs: `FingerprintHit`s; a `compat::Part` for a component; a
 //          `RuleOutcome` so the Tag Record writer can use the hits directly.
@@ -553,7 +558,186 @@ fn lora(f: &Facts) -> Option<FingerprintHit> {
 }
 
 /// Every fingerprint, in id order of evaluation.
-const ALL: [fn(&Facts) -> Option<FingerprintHit>; 11] = [
+/// Textual inversion: one or two tiny embedding tensors (page 04, section
+/// 5.3). Table-confirmed at a pinned commit — AUTOMATIC1111/stable-diffusion-webui
+/// `modules/textual_inversion/textual_inversion.py` (master
+/// `82a973c04367123ae98bd9abdf80d9eda9b910e2`) loads `.safetensors` embeddings
+/// as one data entry keyed by the token with shape `[rows, width]` — tiny,
+/// here at most 128 rows and 4096 columns; see
+/// `docs/qa/unx-det03-table-confirmations.md`. Real-file fixture still to be
+/// generated (`UNX-DET-03`).
+fn textual_inversion(f: &Facts) -> Option<FingerprintHit> {
+    if f.tensors.is_empty() || f.tensors.len() > 2 {
+        return None;
+    }
+    let mut width = None;
+    let mut rows = None;
+    for (k, t) in f.tensors.iter().take(MAX_SCANNED) {
+        // Adapter keys are refused: a two-tensor LoRA is not an embedding.
+        if k.contains("lora_") || k.contains("hada_") || k.contains("lokr_") {
+            return None;
+        }
+        if t.shape.len() > 2 {
+            return None;
+        }
+        if let Some(&r) = t.shape.first() {
+            if r > 128 {
+                return None;
+            }
+            if t.shape.len() == 2 {
+                let w = t.shape[1];
+                if w == 0 || w > 4096 {
+                    return None;
+                }
+                match width {
+                    None => width = Some(w),
+                    // SECURITY: disagreeing widths give no measurement (fail closed).
+                    Some(x) if x != w => return None,
+                    _ => {}
+                }
+                rows = Some(r);
+            }
+        }
+    }
+    let width = width?;
+    Some(
+        FingerprintHit::new("image.textual-inversion", "image", 0.8)
+            .role("textual-inversion")
+            .prop("embedding_width", Some(width))
+            .prop("tokens", rows)
+            .saw(format!(
+                "{} tiny embedding tensor(s), width {width}",
+                f.tensors.len()
+            )),
+    )
+}
+
+/// Residual-dense upscaler layouts (page 04, section 5.3). Table-confirmed at
+/// a pinned commit — xinntao/ESRGAN `RRDBNet_arch.py` (master): `RRDB_trunk.N.RDB1..3.conv1..5`
+/// plus `upconv1`/`upconv2`; the legacy checkpoint layout carries the same
+/// blocks under `model.N.sub.M.` (the repository's `transer_RRDB_models.py`
+/// converts between the two). Attention upscalers are not covered yet.
+/// Real-file fixture still to be generated (`UNX-DET-03`).
+fn upscaler(f: &Facts) -> Option<FingerprintHit> {
+    let mut groups: BTreeSet<&str> = BTreeSet::new();
+    let mut rdb_keys = 0usize;
+    let mut upconvs = 0u64;
+    for k in names(f) {
+        if !(k.starts_with("model.") || k.starts_with("RRDB_trunk.")) {
+            continue;
+        }
+        if let Some(idx) = k.find(".RDB") {
+            if k[idx..].contains(".conv") && k.ends_with(".weight") {
+                groups.insert(&k[..idx]);
+                rdb_keys += 1;
+            }
+        }
+        if k.starts_with("upconv") && k.ends_with(".weight") {
+            upconvs += 1;
+        }
+    }
+    // SECURITY: fail closed — a stray RDB name is not an upscaler; require at
+    // least four residual-dense groups and at least twelve of their convolutions.
+    if groups.len() < 4 || rdb_keys < 12 {
+        return None;
+    }
+    let scale = match upconvs {
+        0 => None,
+        1..=3 => Some(2u64.pow(upconvs as u32)),
+        _ => None,
+    };
+    Some(
+        FingerprintHit::new("image.upscaler", "image", 0.85)
+            .role("upscaler")
+            .prop("rdb_blocks", Some(groups.len() as u64))
+            .prop("upscale_factor", scale)
+            .saw(format!(
+                "residual-dense layout: {} RDB groups, {rdb_keys} RDB keys, {upconvs} upconv layers",
+                groups.len()
+            )),
+    )
+}
+
+/// HiFi-GAN-style vocoder: upsampling stacks from mel to waveform (page 04,
+/// section 5.4). Table-confirmed at pinned commits — jik876/hifi-gan
+/// `models.py` (master `4769534d45265d52a904b850da5a622601885777`): `conv_pre`,
+/// `ups`, `resblocks`, `conv_post`; the `vocoder.` prefixes are the LTX Audio
+/// form ComfyUI detects in `comfy/sd.py` (master
+/// `7c78b5641ab2d6cb7f7766a183a8a43a59de0a8b`). Real-file fixture still to be
+/// generated (`UNX-DET-03`).
+fn vocoder(f: &Facts) -> Option<FingerprintHit> {
+    for p in ["", "vocoder.", "vocoder.vocoder."] {
+        let Some(pre) = shape_of(f, &format!("{p}conv_pre.weight"), 3) else {
+            continue;
+        };
+        if shape_of(f, &format!("{p}conv_post.weight"), 3).is_none() {
+            continue;
+        }
+        let (Some(ups), Some(res)) = (
+            layer_count(f, &format!("{p}ups.")),
+            layer_count(f, &format!("{p}resblocks.")),
+        ) else {
+            continue;
+        };
+        if pre[1] > 1024 {
+            continue;
+        }
+        return Some(
+            FingerprintHit::new("speech.vocoder", "speech", 0.85)
+                .role("vocoder")
+                .prop("mel_bins", Some(pre[1]))
+                .prop("upsample_stages", Some(ups))
+                .saw(format!(
+                    "{p}conv_pre.weight {} with {ups} upsampling and {res} resblock layer(s)",
+                    dims(pre)
+                )),
+        );
+    }
+    None
+}
+
+/// Neural audio codec: encoder, residual vector quantiser and decoder (page 04,
+/// section 5.4). Table-confirmed at pinned commits — facebookresearch/encodec
+/// (main `0e2d0aed29362c8e8f52494baf3e6f99056b214f`): the SEANet encoder and
+/// decoder are `nn.Sequential` under `encoder.model.` / `decoder.model.` and
+/// the RVQ codebooks sit under `quantizer.{vq.}layers.*._codebook.embed`;
+/// descriptinc/descript-audio-codec (main
+/// `c7cfc5d2647e26471dc394f95846a0830e7bec34`): `encoder.block.` /
+/// `decoder.block.` stacks with `quantizer.codebook` tables. Real-file fixture
+/// still to be generated (`UNX-DET-03`).
+fn audio_codec(f: &Facts) -> Option<FingerprintHit> {
+    let enc = any_prefix(f, "encoder.model.") || any_prefix(f, "encoder.block.");
+    let dec = any_prefix(f, "decoder.model.") || any_prefix(f, "decoder.block.");
+    let quant = any_prefix(f, "quantizer.layers.")
+        || any_prefix(f, "quantizer.vq.layers.")
+        || any_prefix(f, "quantizer.codebook");
+    if !(enc && dec && quant) {
+        return None;
+    }
+    // The codebook table must be a real rank-2 embedding table (fail closed).
+    let codebooks = names(f)
+        .filter(|k| {
+            (k.starts_with("quantizer.layers.")
+                || k.starts_with("quantizer.vq.layers.")
+                || k.starts_with("quantizer.codebook"))
+                && (k.ends_with(".embed") || k.ends_with(".weight"))
+        })
+        .filter(|k| get(f, k).is_some_and(|t| t.shape.len() == 2))
+        .count() as u64;
+    if codebooks == 0 {
+        return None;
+    }
+    Some(
+        FingerprintHit::new("speech.audio-codec", "speech", 0.85)
+            .role("audio-codec")
+            .prop("quantiser_layers", Some(codebooks))
+            .saw(format!(
+                "encoder and decoder stacks with {codebooks} codebook table(s)"
+            )),
+    )
+}
+
+const ALL: [fn(&Facts) -> Option<FingerprintHit>; 15] = [
     gguf_decoder,
     transformers_decoder,
     mamba,
@@ -565,6 +749,10 @@ const ALL: [fn(&Facts) -> Option<FingerprintHit>; 11] = [
     vae,
     controlnet,
     lora,
+    textual_inversion,
+    upscaler,
+    vocoder,
+    audio_codec,
 ];
 
 /// Runs every fingerprint. A single file that holds a denoiser together with an
