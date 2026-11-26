@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Lockfile advisory, KEV and secret scan (`UNX-SEC-11`)
+- **Type:** hardening (new tooling; first live scan)
+- **CVE / CWE / advisory:** tooling for advisory triage; the run found GHSA-wrw7-89jp-8q8g (`glib 0.18.5`, RUSTSEC-2024-0429, already an accepted and documented risk for the Tauri pin — the unsound `VariantStrIter` function is not called in this build) and GHSA-fc5q-39xc-vjpf (`picomatch 4.0.7`, CVE-2026-112366) which is a WITHDRAWN advisory — retracted upstream, no action
+- **Severity:** none new (both findings triaged to existing dispositions)
+- **Affected:** `scripts/advisory-scan.py` (new), `scripts/data/advisory-cache.json` (new, generated), `docs/qa/advisory-scan-log.md` (new, run log), `docs/commands/advisory-scan.md` (new), `tests/test_advisory_scan.py` (new)
+- **What changed:**
+  1. Every lockfile is scanned against the GitHub Advisory Database, the KEV snapshot and secret patterns, and every run is logged with date, targets and verdicts; `--strict` fails the build on a match.
+  2. The scanner's parsers accept only strict id shapes, so lockfile content can never reach an API argument as anything but a package id (CWE-20); secret reports carry locations, never matched text (CWE-200).
+
 ## 2026-11-26 — Task-to-roles table (`UNX-TAX-11`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (unknown capability ids are errors, never a silent complete; every referenced role id is validated against the role registry at load time; duplicate capabilities, one-of groups smaller than two and dangling cross-references refuse the table), CWE-400 (id lengths capped; the table is a fixed reviewed data file compiled into the binary)
