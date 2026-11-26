@@ -357,6 +357,15 @@ pub async fn handle_v1_nexus_offline_post(
 ) -> Json<OfflinePolicyState> {
     let next = OfflinePolicyState::new(req.offline_mode, req.allow_lan_p2p);
     *state.offline_policy.write().await = next.clone();
+    crate::security_events::record(
+        crate::security_events::EventKind::ExposureChange,
+        "offline",
+        "policy-updated",
+        &format!(
+            "offline={}; allow_lan_p2p={}",
+            next.offline_mode, next.allow_lan_p2p
+        ),
+    );
     Json(next)
 }
 
@@ -441,6 +450,12 @@ pub async fn handle_v1_nexus_composites_create(
             Err(r) => return r,
         };
         if !src_file.is_file() {
+            crate::security_events::record(
+                crate::security_events::EventKind::Refusal,
+                "composites",
+                "component-missing",
+                &c.file_name,
+            );
             return err_resp(
                 StatusCode::NOT_FOUND,
                 format!("component file '{}' not found in models_dir", c.file_name),
@@ -488,7 +503,15 @@ pub async fn handle_v1_nexus_composites_create(
         None,
     ) {
         Ok(opened) => Json(json!({ "ok": true, "output": clean_out, "composite": opened })).into_response(),
-        Err(e) => err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+        Err(e) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::Refusal,
+                "composites",
+                "create-refused",
+                &e.to_string(),
+            );
+            err_resp(StatusCode::BAD_REQUEST, e.to_string())
+        }
     }
 }
 
@@ -533,7 +556,15 @@ pub async fn handle_v1_nexus_composites_verify(
             let opened = open_composite(&path).ok();
             Json(json!({ "report": rep, "composite": opened })).into_response()
         }
-        Err(e) => err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+        Err(e) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::IntegrityFailure,
+                "composites",
+                "verify-failed",
+                &e.to_string(),
+            );
+            err_resp(StatusCode::BAD_REQUEST, e.to_string())
+        }
     }
 }
 
@@ -610,7 +641,15 @@ pub async fn handle_v1_nexus_composites_mutate(
 
     match res {
         Ok(opened) => Json(json!({ "ok": true, "action": action, "composite": opened })).into_response(),
-        Err(e) => err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+        Err(e) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::Refusal,
+                "composites",
+                "mutate-refused",
+                &format!("{action}: {e}"),
+            );
+            err_resp(StatusCode::BAD_REQUEST, e.to_string())
+        }
     }
 }
 
@@ -661,7 +700,15 @@ pub async fn handle_v1_nexus_production_dataset_import(
     };
     match manifest {
         Ok(m) => Json(json!({ "ok": true, "dataset": m })).into_response(),
-        Err(e) => err_resp(StatusCode::BAD_REQUEST, e),
+        Err(e) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::Refusal,
+                "production",
+                "dataset-import-refused",
+                &e,
+            );
+            err_resp(StatusCode::BAD_REQUEST, e)
+        }
     }
 }
 

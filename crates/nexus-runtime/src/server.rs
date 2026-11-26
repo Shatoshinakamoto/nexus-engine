@@ -265,6 +265,12 @@ impl RuntimeAppState {
         let arbiter_ceiling_bytes = ram_budget_mb
             .unwrap_or_else(|| hardware.free_ram_mb.max(512))
             .saturating_mul(1024 * 1024);
+        // `UNX-SEC-10`/`UNX-SR-17`: refusals, integrity failures, policy blocks
+        // and exposure changes are logged (bounded ring + JSONL sink under the
+        // models dir). Failure to open the sink leaves the log memory-only.
+        let _ = crate::security_events::init_sink(
+            &models_dir_pb.join(".nexus-security-events.jsonl"),
+        );
         Self {
             models_dir: models_dir_pb,
             ram_budget_mb,

@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Hub tag mapping and registry conformance (`UNX-TAX-08`, `UNX-TAX-04`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (the `other` split is exact-match; unknown tag types are stored as source tags, never promoted into a layer), CWE-138 (derived ids reduced to `[a-z0-9._-]` before they become `lib:`/`lang:`/`trained-on:` values; hostile values capped, control and bidi characters dropped)
+- **Severity:** none (no vulnerability; data plus a pure mapping module)
+- **Affected:** `crates/nexus-detect/src/hub_tags.rs` (new), `registry/unx-license-flags.json` (`arch:sd1`, `arch:sdxl` added), `crates/nexus-detect/src/lib.rs`
+- **What changed:**
+  1. Every Hub tag type has an explicit, tested decision per page 03 section 10.4; only `custom_code` can change a safety class, and it does so explicitly.
+  2. The architecture registry was brought into conformance with the pinned corpus (registry-vs-corpus coverage check passes with no gaps).
+
+## 2026-11-26 — Security event log and page-09 register reconciliation (`UNX-SEC-10`, `UNX-SEC-12`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-117 (component/cause reduced to a strict `[a-z0-9._-]` id charset, detail through the audited `display_safe` - no forged lines, no direction overrides, no terminal escapes in the log), CWE-138 (non-conforming ids collapse to `unknown`), CWE-150 (control characters removed), CWE-400 (512-event ring, 16 MiB sink cap, 200-char detail), CWE-778 (events carry time and cause without sensitive content; the sink stops at the cap instead of growing unbounded), NIST AU-12
+- **Severity:** none (no vulnerability; new logging surface built fail-closed)
+- **Affected:** `crates/nexus-runtime/src/security_events.rs` (new), `crates/nexus-runtime/src/server.rs` (sink init in the state constructor), `crates/nexus-runtime/src/unx_routes.rs` (six refusal/integrity/exposure record points)
+- **What changed:**
+  1. Security events are logged with time and cause, sanitised inputs and bounded storage; recording never panics and works memory-only when the sink cannot be opened.
+  2. The page 09 task register was reconciled with the source: 13 unmarked P1 tasks (`UNX-SEC-12`, `UNX-DET-09/12/13/15/17`, `UNX-FMT-06/07/08/15`, `UNX-TAX-06`, `UNX-API-02`) now carry source-done markers naming their implementing modules; two are marked partly done with the open remainder named.
+
 ## 2026-11-26 — Licence aggregator (`UNX-SEC-09`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (malformed expressions, unknown operators-in-disguise and unbalanced parentheses fail closed with `valid: false` and the `unknown` flag, never guessed; unknown ids are listed explicitly), CWE-400 (hard caps: expression 512 bytes, 128 tokens, id 128 chars, 256 components per aggregate), CWE-138 (ids are restricted to ASCII letters, digits, `.`, `-`, `+`; anything else refuses the expression)
