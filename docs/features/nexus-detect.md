@@ -142,7 +142,13 @@ Trust: a hit from a built-in pack that tested the tensor structure is `derived`.
 
 ### Structural fingerprints (`UNX-DET-03`)
 
-`fingerprint(&facts)` runs every fingerprint over a tensor table. `to_part(digest, &hits)` turns the hits into a compatibility `Part` (roles, measured properties, base group), and `as_rule_outcome(&hits)` turns them into a rule outcome for the Tag Record writer. That outcome is digest-stamped with the SHA-256 of `fingerprint.rs`.
+`fingerprint(&facts)` runs every fingerprint over a tensor table. Fifteen
+recognisers (plus the composite `bundle.checkpoint`) cover the text, speech, vision and
+image families of page 04 §5; the last four — textual inversion, residual-dense upscalers,
+HiFi-GAN-style vocoders and neural audio codecs — are confirmed against tensor-name tables
+from reference code at pinned GitHub commits
+([`docs/qa/unx-det03-table-confirmations.md`](../qa/unx-det03-table-confirmations.md))
+until their real-file fixtures are generated. `to_part(digest, &hits)` turns the hits into a compatibility `Part` (roles, measured properties, base group), and `as_rule_outcome(&hits)` turns them into a rule outcome for the Tag Record writer. That outcome is digest-stamped with the SHA-256 of `fingerprint.rs`.
 
 | Fingerprint | Requires | Measures | Confirmed on |
 |---|---|---|---|

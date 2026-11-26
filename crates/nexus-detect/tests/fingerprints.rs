@@ -122,6 +122,49 @@ fn expected() -> BTreeMap<&'static str, Vec<&'static str>> {
     ])
 }
 
+/// Fingerprints confirmed on tensor-name tables from pinned reference code
+/// rather than on a real-file fixture. Each maps to the pinned sources it was
+/// read from; docs/qa/unx-det03-table-confirmations.md holds the full log.
+fn table_confirmed() -> BTreeMap<&'static str, &'static str> {
+    BTreeMap::from([
+        (
+            "image.textual-inversion",
+            "AUTOMATIC1111/stable-diffusion-webui@82a973c04367123ae98bd9abdf80d9eda9b910e2 modules/textual_inversion/textual_inversion.py",
+        ),
+        (
+            "image.upscaler",
+            "xinntao/ESRGAN RRDBNet_arch.py (master), legacy model.N.sub.M. layout per transer_RRDB_models.py",
+        ),
+        (
+            "speech.vocoder",
+            "jik876/hifi-gan@4769534d45265d52a904b850da5a622601885777 models.py; Comfy-Org/ComfyUI@7c78b5641ab2d6cb7f7766a183a8a43a59de0a8b comfy/sd.py",
+        ),
+        (
+            "speech.audio-codec",
+            "facebookresearch/encodec@0e2d0aed29362c8e8f52494baf3e6f99056b214f encodec/model.py; descriptinc/descript-audio-codec@c7cfc5d2647e26471dc394f95846a0830e7bec34 dac/model/dac.py",
+        ),
+    ])
+}
+
+/// Facts built from an inline table, for the table-confirmed fingerprints.
+fn table_facts(rows: &[(&str, &[u64])]) -> Facts {
+    let mut f = Facts::default();
+    for (k, shape) in rows {
+        f.tensors.insert(
+            (*k).to_string(),
+            TensorFact {
+                dtype: "F32".to_string(),
+                shape: (*shape).to_vec(),
+            },
+        );
+    }
+    f
+}
+
+fn ids_of(f: &Facts) -> Vec<String> {
+    fingerprint(f).into_iter().map(|h| h.id).collect()
+}
+
 fn prop(f: &Facts, id: &str, key: &str) -> Option<u64> {
     fingerprint(f)
         .into_iter()
@@ -141,7 +184,8 @@ fn every_fixture_gets_exactly_its_fingerprints() {
         assert_eq!(got, want, "fixture {id}");
         fired_somewhere.extend(got);
     }
-    // Every fingerprint has a passing real fixture; every other fixture is a failing one.
+    // Every fixture-confirmed fingerprint has a passing real fixture; every
+    // other fixture is a failing one.
     for fp in [
         "text.decoder.gguf",
         "text.decoder.transformers",
@@ -160,6 +204,173 @@ fn every_fixture_gets_exactly_its_fingerprints() {
     ] {
         assert!(fired_somewhere.contains(fp), "{fp} has a passing fixture");
     }
+    // Every table-confirmed fingerprint stays silent on all 28 real fixtures
+    // (they are its failing fixtures until its real-file fixture is generated).
+    for (fp, src) in table_confirmed() {
+        assert!(
+            !fired_somewhere.contains(fp),
+            "{fp} fired on a real fixture but is table-confirmed only ({src})"
+        );
+    }
+}
+
+#[test]
+fn textual_inversion_one_or_two_tiny_embeddings() {
+    let one = table_facts(&[("cat", &[4, 768])]);
+    let hits = fingerprint(&one);
+    assert_eq!(ids_of(&one), vec!["image.textual-inversion"]);
+    assert_eq!(hits[0].props["embedding_width"], 768);
+    assert_eq!(hits[0].props["tokens"], 4);
+
+    let pair = table_facts(&[("cat", &[1, 768]), ("dog", &[1, 768])]);
+    assert_eq!(ids_of(&pair), vec!["image.textual-inversion"]);
+
+    // Refusals: three tensors, a large tensor, adapter keys, a convolution
+    // table, disagreeing widths.
+    for (name, refused) in [
+        ("three tensors", vec![("a", &[1, 768]), ("b", &[1, 768]), ("c", &[1, 768])]),
+        ("large rows", vec![("big", &[2000, 768])]),
+        ("adapter keys", vec![("emb.lora_down.weight", &[4, 768]), ("emb.lora_up.weight", &[768, 4])]),
+        ("convolution table", vec![("conv.weight", &[3, 3, 3, 3])]),
+        ("disagreeing widths", vec![("a", &[1, 768]), ("b", &[1, 1024])]),
+    ] {
+        assert!(
+            ids_of(&table_facts(&refused)).is_empty(),
+            "textual-inversion must refuse {name}"
+        );
+    }
+}
+
+#[test]
+fn upscaler_residual_dense_layouts() {
+    // RRDB_trunk layout (xinntao/ESRGAN RRDBNet_arch.py): six trunk blocks of
+    // three RDBs of five convolutions, two upconv layers -> 4x.
+    let mut f = Facts::default();
+    for g in 0..6u64 {
+        for rdb in 1..=3u64 {
+            for conv in 1..=5u64 {
+                f.tensors.insert(
+                    format!("RRDB_trunk.{g}.RDB{rdb}.conv{conv}.0.weight"),
+                    TensorFact { dtype: "F32".into(), shape: vec![64, 64, 3, 3] },
+                );
+            }
+        }
+    }
+    f.tensors.insert(
+        "upconv1.weight".into(),
+        TensorFact { dtype: "F32".into(), shape: vec![64, 256, 3, 3] },
+    );
+    f.tensors.insert(
+        "upconv2.weight".into(),
+        TensorFact { dtype: "F32".into(), shape: vec![64, 256, 3, 3] },
+    );
+    assert_eq!(ids_of(&f), vec!["image.upscaler"]);
+    let hits = fingerprint(&f);
+    assert_eq!(hits[0].props["rdb_blocks"], 6);
+    assert_eq!(hits[0].props["upscale_factor"], 4);
+
+    // Legacy checkpoint layout: model.N.sub.M.RDBK.convL.J.weight, no upconv
+    // names -> no scale measured.
+    let mut legacy = Facts::default();
+    for g in 0..23u64 {
+        for rdb in 1..=3u64 {
+            for conv in 1..=5u64 {
+                legacy.tensors.insert(
+                    format!("model.1.sub.{g}.RDB{rdb}.conv{conv}.{conv}.weight"),
+                    TensorFact { dtype: "F32".into(), shape: vec![64, 64, 3, 3] },
+                );
+            }
+        }
+    }
+    assert_eq!(ids_of(&legacy), vec!["image.upscaler"]);
+    let hits = fingerprint(&legacy);
+    assert_eq!(hits[0].props["rdb_blocks"], 23);
+    assert!(!hits[0].props.contains_key("upscale_factor"));
+
+    // Refusal: fewer than four RDB groups is not an upscaler.
+    let mut few = Facts::default();
+    for g in 0..3u64 {
+        for rdb in 1..=3u64 {
+            few.tensors.insert(
+                format!("RRDB_trunk.{g}.RDB{rdb}.conv1.0.weight"),
+                TensorFact { dtype: "F32".into(), shape: vec![64, 64, 3, 3] },
+            );
+        }
+    }
+    assert!(ids_of(&few).is_empty(), "upscaler must refuse few RDB groups");
+}
+
+#[test]
+fn vocoder_hifi_gan_layouts() {
+    // Plain HiFi-GAN keys (jik876/hifi-gan models.py).
+    let plain = table_facts(&[
+        ("conv_pre.weight", &[80, 512, 7]),
+        ("conv_post.weight", &[512, 1, 7]),
+        ("ups.0.0.weight", &[512, 256, 8]),
+        ("ups.1.0.weight", &[512, 256, 8]),
+        ("resblocks.0.convs1.0.weight", &[256, 256, 3]),
+        ("resblocks.0.convs1.1.weight", &[256, 256, 3]),
+    ]);
+    assert_eq!(ids_of(&plain), vec!["speech.vocoder"]);
+    let hits = fingerprint(&plain);
+    assert_eq!(hits[0].props["mel_bins"], 80);
+    assert_eq!(hits[0].props["upsample_stages"], 2);
+
+    // The LTX Audio form ComfyUI detects: keys under vocoder. / vocoder.vocoder.
+    let prefixed = table_facts(&[
+        ("vocoder.conv_pre.weight", &[100, 512, 7]),
+        ("vocoder.conv_post.weight", &[512, 1, 7]),
+        ("vocoder.ups.0.0.weight", &[512, 256, 8]),
+        ("vocoder.resblocks.0.convs1.0.weight", &[256, 256, 3]),
+        ("vocoder.resblocks.0.convs1.1.weight", &[256, 256, 3]),
+    ]);
+    assert_eq!(ids_of(&prefixed), vec!["speech.vocoder"]);
+    assert_eq!(fingerprint(&prefixed)[0].props["mel_bins"], 100);
+
+    // Refusals: missing conv_post, or an image-style rank-4 conv_pre.
+    let no_post = table_facts(&[
+        ("conv_pre.weight", &[80, 512, 7]),
+        ("ups.0.0.weight", &[512, 256, 8]),
+        ("resblocks.0.convs1.0.weight", &[256, 256, 3]),
+    ]);
+    assert!(ids_of(&no_post).is_empty(), "vocoder must refuse without conv_post");
+    let rank4 = table_facts(&[
+        ("conv_pre.weight", &[3, 80, 3, 3]),
+        ("conv_post.weight", &[3, 1, 3, 3]),
+        ("ups.0.0.weight", &[8, 4, 3, 3]),
+        ("resblocks.0.convs1.0.weight", &[4, 4, 3, 3]),
+    ]);
+    assert!(ids_of(&rank4).is_empty(), "vocoder must refuse rank-4 convs");
+}
+
+#[test]
+fn audio_codec_encoder_quantiser_decoder() {
+    // EnCodec layout: SEANet encoder/decoder as encoder.model.*/decoder.model.*,
+    // RVQ codebooks under quantizer.{vq.}layers.*._codebook.embed.
+    let encodec = table_facts(&[
+        ("encoder.model.1.block.1.conv.weight", &[128, 128, 3, 3]),
+        ("decoder.model.1.block.1.conv.weight", &[128, 128, 3, 3]),
+        ("quantizer.vq.layers.0._codebook.embed", &[1024, 128]),
+        ("quantizer.vq.layers.1._codebook.embed", &[1024, 128]),
+    ]);
+    assert_eq!(ids_of(&encodec), vec!["speech.audio-codec"]);
+    assert_eq!(fingerprint(&encodec)[0].props["quantiser_layers"], 2);
+
+    // DAC layout: encoder.block.*/decoder.block.* with quantizer.codebook.
+    let dac = table_facts(&[
+        ("encoder.block.1.layer.1.conv.weight", &[64, 64, 3, 1]),
+        ("decoder.block.1.layer.1.conv.weight", &[64, 64, 3, 1]),
+        ("quantizer.codebook.weight", &[1024, 64]),
+    ]);
+    assert_eq!(ids_of(&dac), vec!["speech.audio-codec"]);
+    assert_eq!(fingerprint(&dac)[0].props["quantiser_layers"], 1);
+
+    // Refusal: a T5-like encoder/decoder file has no quantiser -> silent.
+    let t5 = table_facts(&[
+        ("encoder.block.0.layer.0.SelfAttention.q.weight", &[1024, 1024]),
+        ("decoder.block.0.layer.0.SelfAttention.q.weight", &[1024, 1024]),
+    ]);
+    assert!(ids_of(&t5).is_empty(), "audio-codec must refuse without a quantiser");
 }
 
 #[test]
