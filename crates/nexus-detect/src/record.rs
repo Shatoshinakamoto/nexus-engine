@@ -508,6 +508,11 @@ impl Vocabulary {
         })
     }
 
+    /// Every role id in the registry (`UNX-TAX-03`), for table validation.
+    pub fn roles(&self) -> std::collections::BTreeSet<String> {
+        self.roles.iter().cloned().collect()
+    }
+
     /// Every allow-listed id, for a taxonomy route or a user interface.
     pub fn lists(&self) -> TaxonomyLists {
         TaxonomyLists {

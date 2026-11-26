@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Task-to-roles table (`UNX-TAX-11`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (unknown capability ids are errors, never a silent complete; every referenced role id is validated against the role registry at load time; duplicate capabilities, one-of groups smaller than two and dangling cross-references refuse the table), CWE-400 (id lengths capped; the table is a fixed reviewed data file compiled into the binary)
+- **Severity:** none (no vulnerability; data plus a pure evaluation module)
+- **Affected:** `registry/unx-task-roles.json` (new), `registry/schemas/unx-task-roles.schema.json` (new), `crates/nexus-detect/src/task_roles.rs` (new), `tests/test_unx_task_roles.py` (new)
+- **What changed:**
+  1. Capability completeness is now data-driven from the page 03 section 9.2 table, with the missing parts named rather than a bare `incomplete`.
+  2. A capability that is not in the table fails closed: callers cannot accidentally declare an unknown capability complete.
+
 ## 2026-11-26 — Proxy offline enforcement (`UNX-SEC-13`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-918 / SSRF class (the offline gate is checked on the URL string before any outbound request is built), CWE-20 (the POST body carries exactly two booleans; refusals carry a fixed host-only message - no paths, no query strings), CWE-138 (loopback detection uses strict IP parsing, so lookalike domains and non-canonical encodings never pass), CWE-400 (the blocked counter saturates), CWE-200/532 (event payloads carry booleans and the sanitised reason only), NIST SP 800-53 SC-7

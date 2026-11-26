@@ -66,6 +66,7 @@ pub mod safetensors;
 pub mod sniff;
 pub mod tagger;
 mod tar;
+pub mod task_roles;
 pub mod text;
 mod zip;
 
