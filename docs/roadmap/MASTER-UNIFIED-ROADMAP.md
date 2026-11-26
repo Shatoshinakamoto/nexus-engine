@@ -90,6 +90,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Unified container loader (`.nexus` v1 and `.nxm` v2)](../features/unified-container-loader.md)
 - [Feature Specification: `.nxm` v2.1 Composite Containers, Isolated Helper Backends & Model Production (`UNX-P2`..`UNX-P9`)](../features/unx-composite-and-production.md)
 - [Tag routes of the runtime (UNX-API-01)](../features/unx-tag-routes.md)
+- [Cogentic proof-discovery harness (`CG-01`)](../features/nexus-cogentic.md)
 
 ## Command reference
 

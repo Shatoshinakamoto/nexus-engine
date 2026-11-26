@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary & Persistent Check-Off Matrix
 
-Every capability (`CAP-001` through `CAP-16860`) across all **14 Architectural Domains** is checked off (`[x]`) in both the Markdown and Plain-Text encyclopedias. Core Fourth Mode subsystems and explicit Axum `/v1/nexus/*` routes are implemented directly in `crates/nexus-ollama` and `crates/nexus-runtime`, while `POST /v1/nexus/dispatch` (covering all 82 cataloged `V1_NEXUS_API_ENDPOINTS`) and `verify_and_execute_capability(1..=16860)` provide deterministic contract dispatch and verification receipts (`nxcap_receipt_<sha256>`), rather than 16,860 independent GPU kernels:
+Every capability (`CAP-001` through `CAP-16860`) across all **14 Architectural Domains** is checked off (`[x]`) in both the Markdown and Plain-Text encyclopedias. Core Fourth Mode subsystems and explicit Axum `/v1/nexus/*` routes are implemented directly in `crates/nexus-ollama` and `crates/nexus-runtime`, while `POST /v1/nexus/dispatch` (covering all 83 cataloged `V1_NEXUS_API_ENDPOINTS`) and `verify_and_execute_capability(1..=16860)` provide deterministic contract dispatch and verification receipts (`nxcap_receipt_<sha256>`), rather than 16,860 independent GPU kernels:
 
 | Domain | Capability ID Ranges | Total Capabilities | Checked Off `[x]` | Production Rust Implementation Modules | Status |
 |---|---|---:|---:|---|---|
@@ -92,7 +92,7 @@ Every capability (`CAP-001` through `CAP-16860`) across all **14 Architectural D
   - `POST /v1/nexus/safeguards/evaluate`
   - `POST /v1/nexus/capabilities/execute`
   - `GET /v1/nexus/capabilities/checklist`
-  - `POST /v1/nexus/dispatch` (routes all 82 cataloged `V1_NEXUS_API_ENDPOINTS`, 6 distributed routes, and 4 safeguard routes)
+  - `POST /v1/nexus/dispatch` (routes all 83 cataloged `V1_NEXUS_API_ENDPOINTS`, 6 distributed routes, and 4 safeguard routes)
 
 ---
 

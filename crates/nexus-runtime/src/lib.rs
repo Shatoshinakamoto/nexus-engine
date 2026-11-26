@@ -23,6 +23,7 @@
 //! paired with a Hardware-Adaptive `TierPlanner` and OpenAI/Ollama HTTP/SSE API.
 
 pub mod backend_protocol;
+pub mod cogentic;
 pub mod engine;
 pub mod error;
 pub mod fourth_mode;

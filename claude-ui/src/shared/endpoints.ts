@@ -175,6 +175,11 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   productionRecordCreate: (b) => ({ method: "POST", path: "/v1/nexus/production/records", body: obj(b) }),
   p2pFlowValidate: (b) => ({ method: "POST", path: "/v1/nexus/p2p/flows/validate", body: obj(b) }),
   p2pFlowTraces: () => ({ method: "GET", path: "/v1/nexus/p2p/flows/traces" }),
+  // SECURITY: the Cogentic route takes free-form agent payloads by design, so the body is
+  // forwarded whole but still bounded by the runtime's own caps (the kernel validates lengths,
+  // counts and ids; nothing here is confirmed as sensitive because the loop makes no model calls
+  // and writes no files).
+  cogenticAct: (b) => ({ method: "POST", path: "/v1/nexus/cogentic", body: obj(b) }),
 };
 
 /**

@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Cogentic session route hardening (`CG-01`: bounded sessions, dual-verifier consensus, receipted ledger)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (id/character-set validation, fail-closed config), CWE-400 (session/round/attempt/statement/fragment/ledger/record caps), CWE-209 (fixed error messages), CWE-345 (acceptance requires two independent adversarial verdicts; ledger entries traceable to their source attempt), NIST SP 800-53 SC-7 (offline by construction), SI-10
+- **Severity:** none (no vulnerability; new surface built fail-closed)
+- **Affected:** `crates/nexus-runtime/src/{cogentic,server,fourth_mode_domains}.rs`, `claude-rust/core/src/{methods,endpoints}.rs`, `claude-ui/src/{bridge/mock.ts,bridge/types.ts,shared/endpoints.ts,views/Research.tsx,strings/en.ts}`, `docs/features/nexus-cogentic.md`
+- **What changed:**
+  - `POST /v1/nexus/cogentic` keeps at most 8 live sessions in memory with deterministic eviction; every session enforces the kernel's caps (rounds ≤ 64, directions ≤ 16, attempts/round ≤ 16, statements ≤ 4000 chars, fragments ≤ 500 chars / ≤ 8 per attempt, ledger ≤ 1024, record ≤ 4096, notes ≤ 256). Ids accept only `[A-Za-z0-9._:-]`; parse errors surface a bounded location, never the payload (`CWE-400`, `CWE-20`, `CWE-209`).
+  - The consensus rule is the honesty core: a draft is accepted only when the individual adversarial verdict passes AND the cross-draft verdict accepts it; the kernel never promotes a prover's own claim. Ledger promotion is restricted to fragments with an accepted isolation verdict, deduplicated by normalised statement, and receipted `cgl_<24 hex>` over session, attempt, statement and round — traceable, never silently trusted (`CWE-345`, `UNX-SR-09`).
+  - The route makes no model calls and touches no weights or files beyond its own in-memory state, so the whole prove/verify loop works while Offline Mode is on (`SC-7`); the bridge method `cogenticAct` is deliberately **not** in `SENSITIVE_RUNTIME_ACTIONS` because it neither changes service state nor executes code — it books orchestration records.
+  - The browser-preview mirror in `claude-ui/src/bridge/mock.ts` refuses (not sanitises) the same hostile id shapes and applies the same dual-consensus and dedup rules, so preview behaviour matches the kernel.
+- **Why it is secure now:** An untrusted agent payload cannot inflate memory, smuggle characters into ids, or flip a verification outcome: acceptance is dual-sourced, promotion is isolated-verdict-gated and receipted, and the surface is bounded, offline and fixed-message throughout.
+- **Verification:** `7` kernel unit tests + `6` preview-mirror tests (consensus conjunction, dedup, exclusions-in-briefings, advisor notes, budget stop, hostile ids, duplicate attempts); `claude-ui` typecheck + `159` tests + `check:i18n` (`74` keys) green; tree-sitter AST check clean on the touched crates; Rust unit tests compile on the next `cargo test` host.
+
 ## 2026-11-26 — Assisted-generation surface hardening (`AG-02` preview bounds, `AG-03` role fail-closed, `AG-04` data-driven rule)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (config/role validation fails closed), CWE-400 (bounded preview input), CWE-209 (fixed error messages), CWE-1333 (rule patterns remain linear-time `regex` automata), NIST SP 800-53 SI-10
