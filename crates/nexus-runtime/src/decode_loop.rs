@@ -12,9 +12,13 @@
 //     write, freed and re-used across a multi-request loop with preemption and
 //     recomputation, and that the page tables the reference kernel gathers
 //     through stay in sync with the cache's block tables.
+//   - The per-step decode runs through the `PA-02` lane-blocked execution
+//     kernel (`attention_lanes`), which is bit-identical to the reference for
+//     any lane width - so the rehearsal exercises the execution shape too.
 //   - It does NOT prove anything about model quality or speed: the scorer is a
 //     fixed arithmetic function of position and token id, no weights are
-//     loaded, no SIMD path runs, and no tokens/second number is claimed. The
+//     loaded, no target-specific SIMD path runs, and no tokens/second number
+//     is claimed. The
 //     `N3` exit gate (measured tok/s against llama.cpp) stays open. This is a
 //     wiring rehearsal, the engine equivalent of a integration test with a
 //     synthetic model, not a serving loop.
@@ -37,6 +41,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::batch::{BatchConfig, BatchScheduler};
 use crate::paged_attention::{PagedAttentionConfig, PagedKvPages, PageTable};
+use crate::paged_attention_kernel::attention_lanes;
 use crate::paged_kv::{PagedKvCache, PagedKvConfig, KV_MAX_ID_CHARS};
 
 /// Largest prompt the rehearsal accepts (`CWE-400`).
@@ -50,6 +55,9 @@ pub const DL_MAX_REQUESTS: usize = 32;
 pub const DL_MAX_STEPS: u32 = 4096;
 /// Vocabulary of the synthetic scorer (small on purpose).
 pub const DL_VOCAB: u32 = 256;
+/// Lane width the rehearsal's decode uses through the `PA-02` execution
+/// kernel (bit-exact to the reference for any width, by the kernel's contract).
+pub const DL_KERNEL_LANES: usize = 4;
 
 /// Rehearsal configuration. Validated fail closed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,7 +155,7 @@ fn kv_rows(pos: u32, token: u32) -> ([f64; 2], [f64; 2]) {
 fn next_token(pages: &PagedKvPages, table: &PageTable, last: u32) -> Result<u32, String> {
     let t = f64::from(last % DL_VOCAB);
     let q = [(t % 16.0 - 8.0) / 8.0, (t % 8.0) / 4.0 - 1.0];
-    let out = crate::paged_attention::attention(pages, table, &q)?;
+    let out = attention_lanes(pages, table, &q, DL_KERNEL_LANES)?;
     // Deterministic map into [0, DL_VOCAB): fixed-point of the output.
     let a = out[0].rem_euclid(1.0);
     let b = out[1].rem_euclid(1.0);

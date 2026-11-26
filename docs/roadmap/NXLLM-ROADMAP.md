@@ -197,10 +197,12 @@ benefits must not be confused with model-generation speedups.
   composed all three into the decode-loop rehearsal (`DL-01`,
   `crates/nexus-runtime/src/decode_loop.rs`: prompt rows seeded at the positions admission
   already holds, per-step decode through the reference kernel, recompute preemption whose
-  tight-pool and roomy-pool token streams are identical) - a wiring rehearsal with a
-  synthetic scorer and still no model weights behind it. What remains for this line: wiring
-  the drafter and the scheduler into the real decode path behind the engine, a SIMD/GPU
-  paged-attention kernel that matches the `PA-01` semantics, and the measured
+  tight-pool and roomy-pool token streams are identical, and the decode itself runs through
+  the lane-blocked execution kernel `crates/nexus-runtime/src/paged_attention_kernel.rs`
+  (`PA-02`, bit-identical to the `PA-01` reference for any lane width) - a wiring rehearsal
+  with a synthetic scorer and still no model weights behind it. What remains for this line:
+  wiring the drafter and the scheduler into the real decode path behind the engine, explicit
+  AVX2/NEON implementations behind the `PA-02` lane contract, and the measured
   tokens/second exit gate on real hardware.
 
 ### N4 — Swarm / cluster execution

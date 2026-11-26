@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Paged-attention execution kernel (`PA-02`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-125 (rows are gathered only through the audited `k_row`/`v_page` accessors; an unallocated page is refused, never zero-filled; positions beyond `seq_len` are never read), CWE-20 (lane width and query length validated fail closed with fixed messages), CWE-400 (lane width capped at 64; shapes capped by the reused `PagedAttentionConfig` validation), CWE-706 (the kernel reads only through the sequence's own block table)
+- **Severity:** none (no vulnerability; no new trust boundary - library slice plus tests)
+- **Affected:** `crates/nexus-runtime/src/paged_attention_kernel.rs` (new); `crates/nexus-runtime/src/decode_loop.rs` (decode switched to the kernel, bit-identical outputs)
+- **What changed:**
+  1. The lane-blocked execution shape is specified with an explicit bit-exactness contract against the `PA-01` reference: vectorization parallelizes independent accumulation chains only, so results are bit-identical for any lane width - asserted by tests and the Python differential oracle.
+  2. Masking is by non-gather: the tail beyond `seq_len` is never touched, proven by a test that rewrites only the masked tail and asserts the output does not move.
+
 ## 2026-11-26 — Decode-loop rehearsal (`DL-01`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (fail-closed validation of every id, prompt, token id and configuration value with fixed messages), CWE-400 (hard caps: prompts ≤ 512 tokens, `max_new` ≤ 64, ≤ 32 requests, ≤ 4096 steps per run, 256-token vocabulary; a run past the step cap reports `incomplete` instead of looping), CWE-125 (page ids come only from the audited `PagedKvCache.page_of` mapping and are bounds-checked again by the reference kernel before any index), CWE-706 (the kernel gathers only through the sequence's own block table)
