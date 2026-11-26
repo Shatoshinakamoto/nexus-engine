@@ -9,6 +9,7 @@ pub mod airlock;
 pub mod chat;
 pub mod embed;
 pub mod health;
+pub mod offline;
 pub mod state;
 pub mod tags;
 pub mod tools;
@@ -21,6 +22,7 @@ pub use chat::{
 };
 pub use embed::embed_handler;
 pub use health::health_handler;
+pub use offline::{offline_get_handler, offline_post_handler};
 pub use state::{
     config_get_handler, config_post_handler, config_reset_handler, failures_clear_handler,
     failures_list_handler, memories_delete_handler, memories_list_handler, memories_upsert_handler,

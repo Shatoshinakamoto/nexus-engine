@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Proxy offline enforcement (`UNX-SEC-13`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-918 / SSRF class (the offline gate is checked on the URL string before any outbound request is built), CWE-20 (the POST body carries exactly two booleans; refusals carry a fixed host-only message - no paths, no query strings), CWE-138 (loopback detection uses strict IP parsing, so lookalike domains and non-canonical encodings never pass), CWE-400 (the blocked counter saturates), CWE-200/532 (event payloads carry booleans and the sanitised reason only), NIST SP 800-53 SC-7
+- **Severity:** none (no vulnerability; enforcement added to an existing trust boundary)
+- **Affected:** `crates/nexus-proxy/src/offline.rs` (new), `crates/nexus-proxy/src/routes/offline.rs` (new), `crates/nexus-proxy/src/server.rs` (state field, gate helper, routes, startup discovery gate), `crates/nexus-proxy/src/error.rs` (`OfflineBlocked` -> 503), `crates/nexus-proxy/src/events.rs` (two event helpers), gates at the ten outbound sites in `routes/{tags,chat,embed,tools}.rs` and `p2p_profile.rs`
+- **What changed:**
+  1. With the switch on, the proxy makes no non-loopback outbound connection: every upstream request is gated before construction, refused with HTTP 503, counted and announced on the event stream.
+  2. The policy is readable and flippable through `GET`/`POST /nexus/offline` with the runtime's field names, so one owner configuration drives runtime, proxy and desktop supervisor.
+
 ## 2026-11-26 — Hub tag mapping and registry conformance (`UNX-TAX-08`, `UNX-TAX-04`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (the `other` split is exact-match; unknown tag types are stored as source tags, never promoted into a layer), CWE-138 (derived ids reduced to `[a-z0-9._-]` before they become `lib:`/`lang:`/`trained-on:` values; hostile values capped, control and bidi characters dropped)

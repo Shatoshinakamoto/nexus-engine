@@ -108,6 +108,29 @@ fn emit(kind: &str, data: Value) {
     });
 }
 
+/// The offline switch changed (`UNX-SEC-13`); booleans only, no URLs or tokens.
+pub fn offline_policy_changed(offline_mode: bool, allow_lan_p2p: bool) {
+    emit(
+        "offline.policy_changed",
+        json!({
+            "offline_mode": offline_mode,
+            "allow_lan_p2p": allow_lan_p2p,
+        }),
+    );
+}
+
+/// An outbound connection was refused by the offline switch; the reason is the
+/// fixed loopback-only message (host only, already sanitised by the policy).
+pub fn outbound_blocked(reason: &str, blocked_outbound_attempts: u64) {
+    emit(
+        "offline.blocked",
+        json!({
+            "reason": clean_label(reason),
+            "blocked_outbound_attempts": blocked_outbound_attempts,
+        }),
+    );
+}
+
 /// A tool call finished successfully (`cache_hit` true when the answer came from the tool cache).
 pub fn tool_executed(
     session_id: &str,

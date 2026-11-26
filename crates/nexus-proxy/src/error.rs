@@ -42,6 +42,10 @@ pub enum ProxyError {
     #[error("Not found: {0}")]
     NotFound(String),
 
+    /// The offline switch blocked an outbound connection (`UNX-SEC-13`).
+    #[error("Offline mode: {0}")]
+    OfflineBlocked(String),
+
     /// Tool call was blocked by Failure Memory.
     #[error("Blocked by failure memory: {0}")]
     BlockedByFailureMemory(String),
@@ -79,6 +83,7 @@ impl IntoResponse for ProxyError {
             ProxyError::PermissionDenied(msg) => (StatusCode::FORBIDDEN, msg.clone()),
             ProxyError::NotImplemented(msg) => (StatusCode::NOT_IMPLEMENTED, msg.clone()),
             ProxyError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
+            ProxyError::OfflineBlocked(msg) => (StatusCode::SERVICE_UNAVAILABLE, msg.clone()),
             ProxyError::BlockedByFailureMemory(msg) => (StatusCode::CONFLICT, msg.clone()),
             ProxyError::Upstream(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
             ProxyError::Store(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),

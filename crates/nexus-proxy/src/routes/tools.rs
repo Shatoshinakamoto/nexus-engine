@@ -209,6 +209,7 @@ pub(crate) async fn execute_gateway_tool(
         .base_url
         .join("/v1/tools/call")
         .map_err(|_| ProxyError::Internal("Invalid MCP Gateway URL".to_string()))?;
+    state.gate_upstream(url.as_str()).await?;
     let response = state
         .http_client
         .post(url)

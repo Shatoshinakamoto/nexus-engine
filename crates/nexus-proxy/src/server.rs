@@ -57,12 +57,30 @@ pub struct AppState {
     pub mcp_gateway: Option<McpGatewayConfig>,
     pub vision_cache: VisionSessionCache,
     pub runtime_tuning: Arc<RwLock<crate::ProxyRuntimeTuning>>,
+    /// The proxy's offline switch (`UNX-SEC-13`): enforced by
+    /// [`AppState::gate_upstream`] before every outbound request.
+    pub offline_policy: Arc<RwLock<crate::offline::ProxyOfflinePolicy>>,
 }
 
 impl AppState {
     /// Returns the active snapshot of live-mutable Track 1 middleware parameters.
     pub async fn current_tuning(&self) -> crate::ProxyRuntimeTuning {
         self.runtime_tuning.read().await.clone()
+    }
+
+    /// `UNX-SEC-13`/`UNX-SR-18`: refuses outbound connections while the
+    /// offline switch is on (loopback only). Every refusal increments the
+    /// policy's counter and emits a sanitised `offline.blocked` event.
+    pub async fn gate_upstream(&self, url: &str) -> Result<(), ProxyError> {
+        let mut policy = self.offline_policy.write().await;
+        if let Err(reason) = policy.check_outbound(url) {
+            policy.blocked_outbound_attempts = policy.blocked_outbound_attempts.saturating_add(1);
+            let attempts = policy.blocked_outbound_attempts;
+            drop(policy);
+            crate::events::outbound_blocked(&reason, attempts);
+            return Err(ProxyError::OfflineBlocked(reason));
+        }
+        Ok(())
     }
 }
 
@@ -220,6 +238,7 @@ impl AppState {
             mcp_gateway,
             vision_cache: Arc::new(RwLock::new(HashMap::new())),
             runtime_tuning,
+            offline_policy: Arc::new(RwLock::new(crate::offline::ProxyOfflinePolicy::default())),
         })
     }
 
@@ -237,6 +256,13 @@ impl AppState {
         let Some(gateway) = &self.mcp_gateway else {
             return Ok(());
         };
+        // `UNX-SEC-13`: with the offline switch on, the gateway (possibly
+        // remote) is not contacted at startup; discovery is skipped fail-closed.
+        if self.offline_policy.read().await.offline_mode
+            && !crate::offline::ProxyOfflinePolicy::is_loopback_url(gateway.base_url.as_str())
+        {
+            return Err("offline mode: MCP gateway discovery skipped (loopback only)".into());
+        }
         let policy_json = std::env::var("NEXUS_MCP_TOOL_POLICIES")?;
         let policies: HashMap<String, String> = serde_json::from_str(&policy_json)?;
         let url = gateway.base_url.join("/v1/tools")?;
@@ -372,6 +398,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/packer/preview", post(packer_preview_handler))
         .route("/nexus/config", get(config_get_handler).post(config_post_handler))
         .route("/nexus/config/reset", post(config_reset_handler))
+        .route(
+            "/nexus/offline",
+            get(crate::routes::offline_get_handler).post(crate::routes::offline_post_handler),
+        )
         // Live event stream and token totals (plan section 8, ideas 9 and 10); ids and counts only.
         .route("/nexus/events", get(crate::events::events_handler))
         .route("/nexus/metrics/tokens", get(crate::ledger::tokens_handler))
@@ -557,6 +587,7 @@ mod router_inspector_tests {
             mcp_gateway: None,
             vision_cache: Arc::new(RwLock::new(HashMap::new())),
             runtime_tuning: Default::default(),
+            offline_policy: Arc::new(RwLock::new(crate::offline::ProxyOfflinePolicy::default())),
         };
 
         let app = build_router(state);
