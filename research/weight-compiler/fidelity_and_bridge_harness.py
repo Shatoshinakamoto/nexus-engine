@@ -636,6 +636,23 @@ def quantise_uniform_8bit(values: List[float]) -> List[float]:
     return [float(round(v)) for v in values]
 
 
+def quantise_affine_8bit(values: List[float]) -> List[float]:
+    """Symmetric min/max affine 8-bit quantisation for signed weights (the
+    per-tensor transform a compiler would use before dequantising back)."""
+    if not values:
+        return []
+    lo, hi = min(values), max(values)
+    scale = max(abs(lo), abs(hi))
+    if scale <= 0.0:
+        return [0.0 for _ in values]
+    step = scale / 127.0
+    out: List[float] = []
+    for v in values:
+        level = int(_rne(_clamp(v / step, -127.0, 127.0)))
+        out.append(level * step)
+    return out
+
+
 def quantise_ternary_grouped(values: List[float], group: int = 256) -> List[float]:
     """Absmean RTN ternary transform, per contiguous group (weight-compiler
     transform applied to amplitudes)."""
@@ -778,7 +795,110 @@ def run_rsh01_measures() -> Dict:
         "PASS" if speech["spectral_convergence_ternary"] <= 0.35 and speech["log_spectral_distance_db_ternary"] <= 6.0 else "FAIL"
     )
     out["measures"]["speech_24x16"] = speech
+
+    # --- Recurrent state (`UNX-P7` component kind "recurrent state", AG-adjacent) ---
+    # A deterministic linear-tanh recurrent cell h[t+1] = tanh(W_rec h[t] + W_in x[t])
+    # rolled T steps from the same inputs with reference, 8-bit-affine and ternary
+    # (absmean) weights. Measures how far the quantised STATE TRAJECTORY drifts,
+    # which is the quality question for SSM/RNN-style components: small weight
+    # errors compound over time, so weight-space PSNR does not answer it.
+    out["measures"]["recurrent_state_d8_t48"] = run_recurrent_state_study()
+    out["measures_per_modality"]["recurrent_state"] = [
+        "final_state_relative_error_8bit", "final_state_cosine_8bit",
+        "mean_step_relative_error_8bit", "final_state_relative_error_ternary",
+        "final_state_cosine_ternary", "mean_step_relative_error_ternary",
+        "verdict_8bit", "verdict_ternary",
+    ]
     return out
+
+
+def _matvec(mat: List[List[float]], vec: List[float]) -> List[float]:
+    return [sum(row[i] * vec[i] for i in range(len(vec))) for row in mat]
+
+
+def _relative_error(ref: List[float], cand: List[float]) -> float:
+    denom = math.sqrt(sum(v * v for v in ref))
+    if denom <= 0.0:
+        return 0.0
+    return math.sqrt(sum((a - b) ** 2 for a, b in zip(ref, cand))) / denom
+
+
+def _cosine(a: List[float], b: List[float]) -> float:
+    na = math.sqrt(sum(v * v for v in a))
+    nb = math.sqrt(sum(v * v for v in b))
+    if na <= 0.0 or nb <= 0.0:
+        return 0.0
+    return sum(x * y for x, y in zip(a, b)) / (na * nb)
+
+
+def run_recurrent_state_study(
+    dim: int = 8, inputs_dim: int = 4, steps: int = 48
+) -> Dict:
+    """State-trajectory fidelity of a quantised linear-tanh recurrent cell
+    (`UNX-P7` recurrent-state study; the same gates style as the other
+    modalities: an aggressive transform that drifts the state fails honestly)."""
+    # Deterministic weights in a stable range (spectral behaviour kept mild so
+    # tanh neither saturates flat nor explodes for the REFERENCE rollout).
+    rec_vals = [2.0 * (v - 0.5) * 0.6 for v in _lcg(0x52524331, dim * dim)]   # seed "RRC1"
+    in_vals = [2.0 * (v - 0.5) * 0.5 for v in _lcg(0x52494E31, dim * inputs_dim)]  # seed "RIN1"
+    w_rec_ref = [rec_vals[i * dim : (i + 1) * dim] for i in range(dim)]
+    w_in_ref = [in_vals[i * inputs_dim : (i + 1) * inputs_dim] for i in range(dim)]
+
+    def rollout(w_rec, w_in):
+        h = [0.0] * dim
+        traj = []
+        for t in range(steps):
+            x = [2.0 * (v - 0.5) for v in _lcg(0x58495345 + t, inputs_dim)]  # seed "XISE"+t
+            pre = [
+                hv + wv
+                for hv, wv in zip(_matvec(w_rec, h), _matvec(w_in, x))
+            ]
+            h = [math.tanh(p) for p in pre]
+            traj.append(list(h))
+        return traj
+
+    def flatten(m):
+        return [v for row in m for v in row]
+
+    def unflatten(v, rows, cols):
+        return [v[r * cols : (r + 1) * cols] for r in range(rows)]
+
+    ref_traj = rollout(w_rec_ref, w_in_ref)
+
+    # Candidates: 8-bit affine and absmean ternary (whole-matrix groups), the
+    # two transforms the bridge study prices.
+    w_rec_8 = unflatten(quantise_affine_8bit(flatten(w_rec_ref)), dim, dim)
+    w_in_8 = unflatten(quantise_affine_8bit(flatten(w_in_ref)), dim, inputs_dim)
+    w_rec_t = unflatten(quantise_ternary_grouped(flatten(w_rec_ref), group=dim * dim), dim, dim)
+    w_in_t = unflatten(quantise_ternary_grouped(flatten(w_in_ref), group=dim * inputs_dim), dim, inputs_dim)
+
+    traj8 = rollout(w_rec_8, w_in_8)
+    trajt = rollout(w_rec_t, w_in_t)
+
+    def metrics(traj):
+        finals_ref, finals_c = ref_traj[-1], traj[-1]
+        mean_step = sum(_relative_error(r, c) for r, c in zip(ref_traj, traj)) / steps
+        return {
+            "final_state_relative_error": _relative_error(finals_ref, finals_c),
+            "final_state_cosine": _cosine(finals_c, finals_ref),
+            "mean_step_relative_error": mean_step,
+        }
+
+    m8, mt = metrics(traj8), metrics(trajt)
+    # State-fidelity gate: a component encoding keeps recurrent state when the
+    # final state stays within 1% relative error and 0.9999 cosine of the
+    # reference after the rollout.
+    def verdict(m):
+        return "PASS" if m["final_state_relative_error"] <= 0.01 and m["final_state_cosine"] >= 0.9999 else "FAIL"
+
+    out_rec = {
+        "cell": f"linear-tanh {dim}x{inputs_dim}x{steps}",
+        **{f"{k}_8bit": v for k, v in m8.items()},
+        **{f"{k}_ternary": v for k, v in mt.items()},
+    }
+    out_rec["verdict_8bit"] = verdict(m8)
+    out_rec["verdict_ternary"] = verdict(mt)
+    return out_rec
 
 
 # -----------------------------------------------------------------------------
@@ -788,9 +908,13 @@ def run_rsh01_measures() -> Dict:
 # -----------------------------------------------------------------------------
 GOLDEN: Dict = {
     "bridge": {
-        "TQ1_0": {"scale_f32": 0.75},
-        "TQ2_0": {"scale_f32": 0.75},
-        "max_dequant_abs_deviation_overall": 0.0,
+        "TQ1_0": {
+            "scale_f32": 0.75
+        },
+        "TQ2_0": {
+            "scale_f32": 0.75
+        },
+        "max_dequant_abs_deviation_overall": 0.0
     },
     "measures": {
         "image_64x64": {
@@ -799,7 +923,7 @@ GOLDEN: Dict = {
             "psnr_db_ternary": 11.16590083356185,
             "ssim_ternary": 0.5165426333558867,
             "verdict_8bit": "PASS",
-            "verdict_ternary": "FAIL",
+            "verdict_ternary": "FAIL"
         },
         "video_2x64x64": {
             "frame0_psnr_db_8bit": 58.911263567554315,
@@ -809,7 +933,7 @@ GOLDEN: Dict = {
             "frame_average_psnr_db_8bit": 58.99731726013811,
             "frame_average_psnr_db_ternary": 11.206836761583045,
             "verdict_8bit": "PASS",
-            "verdict_ternary": "FAIL",
+            "verdict_ternary": "FAIL"
         },
         "speech_24x16": {
             "spectral_convergence_8bit": 0.0075065573702943695,
@@ -817,9 +941,20 @@ GOLDEN: Dict = {
             "spectral_convergence_ternary": 0.45647962455986474,
             "log_spectral_distance_db_ternary": 75.98858512688389,
             "verdict_8bit": "PASS",
-            "verdict_ternary": "FAIL",
+            "verdict_ternary": "FAIL"
         },
-    },
+        "recurrent_state_d8_t48": {
+            "cell": "linear-tanh 8x4x48",
+            "final_state_relative_error_8bit": 0.0056216475673353675,
+            "final_state_cosine_8bit": 0.9999846146301534,
+            "mean_step_relative_error_8bit": 0.006393490245227552,
+            "final_state_relative_error_ternary": 0.4102040184006932,
+            "final_state_cosine_ternary": 0.918119682127993,
+            "mean_step_relative_error_ternary": 0.7764257487206323,
+            "verdict_8bit": "PASS",
+            "verdict_ternary": "FAIL"
+        }
+    }
 }
 GOLDEN_TOLERANCE = 1e-9
 

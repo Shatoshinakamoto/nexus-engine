@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Assisted-generation surface hardening (`AG-02` preview bounds, `AG-03` role fail-closed, `AG-04` data-driven rule)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (config/role validation fails closed), CWE-400 (bounded preview input), CWE-209 (fixed error messages), CWE-1333 (rule patterns remain linear-time `regex` automata), NIST SP 800-53 SI-10
+- **Severity:** none (no vulnerability; new surfaces built fail-closed)
+- **Affected:** `crates/nexus-runtime/src/{speculative,server,fourth_mode_domains}.rs`, `crates/nexus-ollama/src/composite_v21.rs`, `registry/unx-features-and-roles.json`, `registry/unx-rules-v1.json`, `registry/unx-formats.json` (untouched), `research/weight-compiler/fidelity_and_bridge_harness.py`, `claude-ui/src/views/Models.tsx`
+- **What changed:**
+  - `POST /v1/nexus/speculative/preview` bounds its input before any work: ≤ `8192` prompt token ids, ≤ `512` continuation ids, each id ≤ `500000`, and the drafter config (`ngram_n` 1..=16, `draft_m` 1..=64) is validated with fixed messages instead of clamped silently — an oversized or malformed request is refused (`CWE-400`, `CWE-20`), not partially served. The route is pure token arithmetic over caller-supplied ids: it never reads model weights, touches the filesystem or the network, so it works while Offline Mode is on.
+  - The composite component role vocabulary (`backbone | draft | adapter | mm-projector | tokenizer | data`) is enforced at **write** time (`create`, `add-component`) with an error naming the allowed set; **read** time treats unknown roles as named findings, never as silent trust, so pre-vocabulary containers keep verifying honestly (`UNX-INV` compat without weakening the invariant).
+  - The `draft-head` detection rule is data-only in the reviewed builtin pack (`registry/unx-rules-v1.json`, pattern `^medusa(_|head|\.)` compiled to the pack's linear-time automata, `CWE-1333`), emits into the allow-listed feature vocabulary, and the existing `builtin_pack_emits_only_registered_values` test keeps rule and vocabulary in lockstep.
+  - The harness's new recurrent-state study keeps the honesty ledger complete: a recorded golden result and verdict gates that report a ternary FAIL as a finding, not as an assumption.
+- **Why it is secure now:** The new decode-adjacent surface accepts only bounded, validated token ids and never touches weights or the network; container writers cannot invent component roles, and readers are told exactly which legacy roles they are seeing; detection remains reviewed-data-driven with vocabulary lockstep; measurement claims remain reproducible and fail honestly.
+- **Verification:** `claude-ui` typecheck + `153` tests + `check:i18n` (`24` keys) green; `python3 research/weight-compiler/test_fidelity_and_bridge_harness.py` (`20/20`) and `--self-check` reproduce the recorded goldens; both registries JSON-validate; tree-sitter `193/193` `.rs` files clean; Rust unit tests (`prompt_lookup_*`, `component_role_*`, `medusa_head_*`) compile on the next `cargo test` host.
+
 ## 2026-11-26 — Desktop Offline Mode refusals (`DR-28`), `.p2pjoin` validator parity, string-catalog markup gate (`P36`) and roadmap index governance
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-436 (duplicate JSON keys refused), CWE-79 (markup-carrying catalog values refused), CWE-918 (SSRF-shaped attach addresses refused with the node parser's rules), NIST SP 800-53 AC-3 / SC-7 / AU-2, OWASP LLM07

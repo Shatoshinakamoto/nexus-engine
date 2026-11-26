@@ -188,7 +188,29 @@ traceback or file contents.
 - `--calibrate` performs an SVD per tensor; on very large matrices prefer
   running it on a representative subset of layers.
 
-## 9. Related documentation
+## 9. Measurement harness (`UNX-RSH-01` / `UNX-FMT-13` / `UNX-P7`)
+
+`research/weight-compiler/fidelity_and_bridge_harness.py` (standard library only, no numpy
+needed) is the honest-measurement companion of this compiler:
+
+- **Bridge study**: GGML `TQ1_0`/`TQ2_0` → NEXUS `Ternary2BitGrouped` → GGML transcoding is
+  bit-exact at group sizes 128 and 256 (`0.0` dequantised deviation; the C-verified golden
+  blocks decode, re-encode and re-quantise identically).
+- **Per-modality fidelity** (`UNX-RSH-01`): image (PSNR/SSIM), video (frame PSNR) and speech
+  (spectral convergence / log-spectral distance) measures with published gates. Recorded
+  result: every 8-bit candidate passes; every ternary transform **fails** honestly, which is
+  what keeps non-text components passthrough until `UNX-P7` measures them.
+- **Recurrent-state study (2026-11-26, `UNX-P7` component kind "recurrent state")**: a
+  deterministic linear-tanh cell (8×4 inputs, 48 steps) rolled with reference, 8-bit-affine
+  and absmean-ternary weights. Measured: 8-bit keeps the final state within 0.6% relative
+  error (cosine ≥ 0.99998, verdict PASS); ternary drifts the trajectory (≈41% final-state
+  relative error, cosine ≈ 0.918, verdict FAIL) — weight-space metrics hide this compounding
+  drift, which is why the study measures state space. Small recurrent encodings are therefore
+  **"does not meet the budget"** until a measured scheme says otherwise.
+- `--self-check` reproduces the recorded golden values exactly and exits non-zero on drift;
+  `test_fidelity_and_bridge_harness.py` pins the behaviour (20 tests).
+
+## 10. Related documentation
 
 - [`docs/features/nexus-ir.md`](../features/nexus-ir.md) — manifest/IR inspector
 - [`docs/features/nexus-ternary-kernels.md`](../features/nexus-ternary-kernels.md) — execution kernels

@@ -32,6 +32,12 @@ export const EN_STRINGS = {
   "settings.privacy.offlineDescription":
     "One switch for the whole runtime: catalog search, pulls, update checks and connections are refused while it is on, and the status bar shows Offline. The shell enforces this, not just this page.",
 
+  "models.assisted.title": "Assisted generation",
+  "models.assisted.draftHeadBadge": "Draft head",
+  "models.assisted.draftHeadExplainer":
+    "This file looks like a Medusa-style draft head: extra decoding heads that propose several tokens at once, verified by the runtime's lossless speculative path (N3). Pair it with the base model it was trained for when serving.",
+  "models.assisted.ready":
+    "Prompt-lookup drafting needs no companion at all: the runtime can propose tokens from repeated n-grams in the context (zero extra memory, offline, lossless). Preview it with POST /v1/nexus/speculative/preview.",
   "connections.joinHelper.title": "Join file helper",
   "connections.joinHelper.subtitle": "Paste a .p2pjoin file a gateway gave you; the app reads it locally.",
   "connections.joinHelper.inputLabel": "Contents of the .p2pjoin file",
