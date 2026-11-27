@@ -295,6 +295,15 @@ enum Commands {
         key_hex: Option<String>,
     },
 
+    /// Report the integrity state of any container file (`UNX-CON-04`)
+    CompositeIntegrityState {
+        /// Path to the container file (composite, `.nexus` v1 or anything else)
+        path: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
     /// Begin a verified, resumable download into the store (`UNX-CMP-07`)
     CompositeDownloadBegin {
         /// Expected sha256 of the complete download (64 lowercase hex)
@@ -810,6 +819,13 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 &folder, &output, &uuid, serde_json::json!({}), &store, key_ref,
             )?;
             println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
+
+        Commands::CompositeIntegrityState { path, store } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let st = nexus_ollama::composite_v21::file_integrity_state(&path, &store)?;
+            println!("{}", serde_json::to_string_pretty(&st)?);
             Ok(())
         }
 

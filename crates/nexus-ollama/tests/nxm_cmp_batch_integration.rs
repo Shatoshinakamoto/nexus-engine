@@ -1079,3 +1079,238 @@ fn interrupted_download_resumes_and_a_wrong_byte_is_caught() {
         .join(format!("{digest}.part"))
         .exists());
 }
+
+// ----------------------------------------------------------------------------
+// `UNX-CON-04`/`UNX-CON-05`: a flipped bit anywhere in a composite is
+// detected; a range verifies without hashing the whole blob; legacy files
+// report "not covered".
+// ----------------------------------------------------------------------------
+
+#[test]
+fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
+    let root = temp_test_dir("con05");
+    let store = ComponentStore::open(root.join("store")).unwrap();
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+
+    // A three-chunk blob (default chunk size 4 MiB).
+    let chunk = DEFAULT_CHUNK_SIZE_BYTES as usize;
+    let mut blob_bytes = vec![0xaau8; chunk * 3 - 123];
+    let blob_path = ext.join("big.bin");
+    fs::write(&blob_path, &blob_bytes).unwrap();
+
+    let path = root.join("ranged.nxm");
+    create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-000000000014",
+        vec![ComponentAddInput {
+            id: "big".to_string(),
+            name: "Big".to_string(),
+            role: "backbone".to_string(),
+            format: "bin".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(blob_path.clone()),
+        }],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let opened = open_composite(&path).unwrap();
+    let identity = &opened.directory.identity.blobs[0];
+    assert_eq!(identity.byte_len, (chunk * 3 - 123).to_string());
+    let loc = &opened.directory.location.blob_locations[0];
+    assert_eq!(loc.storage_mode, "packed");
+    let blob_off: u64 = loc.offset.as_deref().unwrap().parse().unwrap();
+
+    // The ingest persisted a leaf sidecar whose leaves re-derive the
+    // recorded root; loading it succeeds.
+    let leaves = load_blob_leaves(&store, identity).unwrap();
+    assert_eq!(leaves.len(), 3);
+
+    // A mid-blob range hashes exactly one chunk, not the blob.
+    let mut container = fs::File::open(&path).unwrap();
+    let report = verify_blob_range(
+        &mut container,
+        &store,
+        identity,
+        blob_off + chunk as u64 + 100,
+        500,
+    )
+    .unwrap();
+    assert_eq!(report.chunks_checked, 1);
+    assert_eq!(report.chunks_verified, 1);
+    assert!(report.failed_chunks.is_empty());
+    assert_eq!(report.bytes_hashed, chunk as u64);
+    assert!(!report.covered_whole_blob);
+
+    // A range that spans the chunk boundary checks both chunks.
+    let report = verify_blob_range(
+        &mut container,
+        &store,
+        identity,
+        blob_off + chunk as u64 - 10,
+        20,
+    )
+    .unwrap();
+    assert_eq!(report.chunks_checked, 2);
+    assert_eq!(report.chunks_verified, 2);
+
+    // Flip one byte inside chunk 0, far from the ranges above: the mid-blob
+    // range still verifies (locality), a range covering chunk 0 names it,
+    // and the full integrity state flips to covered-failed (`UNX-CON-04`:
+    // a flipped bit anywhere is detected).
+    {
+        let mut f = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        f.seek(SeekFrom::Start(blob_off + 10)).unwrap();
+        f.write_all(&[0x00u8]).unwrap();
+        f.sync_all().unwrap();
+    }
+    let mut container = fs::File::open(&path).unwrap();
+    let report = verify_blob_range(
+        &mut container,
+        &store,
+        identity,
+        blob_off + chunk as u64 + 100,
+        500,
+    )
+    .unwrap();
+    assert_eq!(report.chunks_verified, 1, "distant corruption does not fail this range");
+    let report = verify_blob_range(
+        &mut container,
+        &store,
+        identity,
+        blob_off,
+        chunk as u64,
+    )
+    .unwrap();
+    assert_eq!(report.failed_chunks, vec![0], "the flipped chunk is named");
+    let st = file_integrity_state(&path, &store).unwrap();
+    assert_eq!(st.state, "covered-failed", "{:?}", st.detail);
+    assert_eq!(st.kind, "nexus-v2.1-composite");
+
+    // Restore the byte: covered again, whole-blob range verifies.
+    {
+        let mut f = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        f.seek(SeekFrom::Start(blob_off + 10)).unwrap();
+        f.write_all(&[0xaau8]).unwrap();
+        f.sync_all().unwrap();
+    }
+    let st = file_integrity_state(&path, &store).unwrap();
+    assert_eq!(st.state, "covered-verified");
+    assert_eq!(st.verified_blobs, 1);
+    let mut container = fs::File::open(&path).unwrap();
+    let report = verify_blob_range(
+        &mut container,
+        &store,
+        identity,
+        blob_off,
+        (chunk * 3 - 123) as u64,
+    )
+    .unwrap();
+    assert!(report.covered_whole_blob);
+    assert_eq!(report.chunks_verified, 3);
+
+    // A tampered sidecar refuses before any byte is read (fail closed).
+    let leaves_path = root
+        .join("store")
+        .join("blobs")
+        .join("sha256")
+        .join(format!("{}.leaves.json", identity.sha256));
+    let mut sidecar: serde_json::Value =
+        serde_json::from_slice(&fs::read(&leaves_path).unwrap()).unwrap();
+    sidecar["leaves"][1] = serde_json::json!(hex::encode([0xeeu8; 32]));
+    fs::write(&leaves_path, serde_json::to_vec(&sidecar).unwrap()).unwrap();
+    let err = load_blob_leaves(&store, identity).unwrap_err();
+    assert!(
+        err.to_string().contains("does not re-derive the recorded chunk tree root"),
+        "{err}"
+    );
+    let mut container = fs::File::open(&path).unwrap();
+    let err = verify_blob_range(&mut container, &store, identity, blob_off, 16).unwrap_err();
+    assert!(err.to_string().contains("does not re-derive"), "{err}");
+
+    // A range past the end is refused, not silently truncated.
+    let err = verify_blob_range(
+        &mut container,
+        &store,
+        identity,
+        blob_off,
+        (chunk * 10) as u64,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("exceeds blob length"), "{err}");
+}
+
+#[test]
+fn integrity_state_reports_covered_and_not_covered() {
+    let root = temp_test_dir("con04");
+    let store = ComponentStore::open(root.join("store")).unwrap();
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+    let src = blob_file(&root, "comp.bin", 0x31, 4096);
+
+    let path = root.join("state.nxm");
+    create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-000000000015",
+        vec![ComponentAddInput {
+            id: "c".to_string(),
+            name: "C".to_string(),
+            role: "tokenizer".to_string(),
+            format: "bin".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(src.clone()),
+        }],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let st = file_integrity_state(&path, &store).unwrap();
+    assert_eq!(st.state, "covered-verified");
+    assert_eq!(st.kind, "nexus-v2.1-composite");
+    assert_eq!(st.verified_blobs, 1);
+
+    // A legacy `.nexus` v1 file reports not-covered, never guessed.
+    let v1 = root.join("legacy.nexus");
+    let mut v1_bytes = Vec::new();
+    v1_bytes.extend_from_slice(&nexus_ollama::nexus_format::NEXUS_MAGIC);
+    v1_bytes.extend_from_slice(&vec![0x11u8; 256]);
+    fs::write(&v1, &v1_bytes).unwrap();
+    let st = file_integrity_state(&v1, &store).unwrap();
+    assert_eq!(st.state, "not-covered");
+    assert_eq!(st.kind, "nexus-v1");
+    assert!(st.detail.contains("no composite integrity root"));
+
+    // Unrecognised bytes are not-covered too.
+    let other = root.join("other.bin");
+    fs::write(&other, vec![0x00u8; 64]).unwrap();
+    let st = file_integrity_state(&other, &store).unwrap();
+    assert_eq!(st.state, "not-covered");
+    assert_eq!(st.kind, "unrecognised");
+
+    // A truncated composite (locator magic but a broken page 0) is
+    // covered-failed, not not-covered: the format is recognised, the
+    // integrity fails.
+    let broken = root.join("broken.nxm");
+    let mut broken_bytes = Vec::new();
+    broken_bytes.extend_from_slice(LOCATOR_MAGIC);
+    broken_bytes.extend_from_slice(&vec![0x00u8; 64]);
+    fs::write(&broken, &broken_bytes).unwrap();
+    let st = file_integrity_state(&broken, &store).unwrap();
+    assert_eq!(st.state, "covered-failed");
+    assert_eq!(st.kind, "nexus-v2.1-composite");
+}
