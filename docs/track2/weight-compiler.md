@@ -214,6 +214,20 @@ The `UNX-RSH-01` row is marked **Met on page 09** on the strength of that done-w
 harness reproduces its recorded reference result (`--self-check` exit 0, every golden value
 recomputed exactly; 20/20 tests), with the measures per modality listed above.
 
+### 9.1 Low-bit diffusion transformer study (`UNX-RSH-02`)
+
+`lowbit_dit_study.py` (same directory, same dependency-free discipline, sharing the harness's LCG,
+quantisers and metrics) measures a faithful small adaLN-zero DiT block at f32, 8-bit, 4-bit and
+ternary Absmean - weights-only quantisation, biases and LayerNorm in reference precision - on two
+tasks: single-call epsilon-update fidelity over a fixed batch, and the block iterated as the update
+rule of a 16-step synthetic denoising loop (the compounding measure). **Verdict (measured, declared
+gates applied): 8-bit meets the budget (cosine 0.9999, trajectory 0.75%); 4-bit affine and ternary
+Absmean do not** (cosine 0.981 / 0.393) - the adaLN modulation multiplies weight error into every
+token, the residual gates land it in the stream the trajectory compounds, and softmax
+renormalisation turns it into skewed attention. Report with the mechanisms and honest caveats:
+[`docs/research/lowbit-dit-study.md`](../research/lowbit-dit-study.md); `--self-check` exit 0,
+14/14 tests.
+
 ## 10. Related documentation
 
 - [`docs/features/nexus-ir.md`](../features/nexus-ir.md) — manifest/IR inspector
