@@ -177,6 +177,9 @@ pub struct RuntimeAppState {
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
     /// bounded, in memory only, with the withdraw / output registry.
     pub ledger_exports: RwLock<crate::dataset_ledger_export::LedgerExportRegistry>,
+    /// Produced outputs entered into the store as new components
+    /// (`UNX-CMP-12` / `UNX-SR-22`); bounded, in memory only.
+    pub produced_components: RwLock<crate::produced_component::ProducedComponentRegistry>,
     pub active_sweeps: RwLock<HashMap<String, crate::fourth_mode::Progressive600BCycler>>,
     pub distributed_clusters:
         RwLock<HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>>,
@@ -335,6 +338,7 @@ impl RuntimeAppState {
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
+            produced_components: RwLock::new(crate::produced_component::ProducedComponentRegistry::new()),
             active_sweeps: RwLock::new(active_sweeps),
             distributed_clusters: RwLock::new(distributed_clusters),
             safeguards: RwLock::new(safeguards),
@@ -1089,6 +1093,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/production/eu-ai-act-export",
             post(crate::unx_routes::handle_v1_nexus_production_eu_export),
+        )
+        .route(
+            "/v1/nexus/production/components",
+            post(crate::unx_routes::handle_v1_nexus_production_component_register),
+        )
+        .route(
+            "/v1/nexus/production/components/decision",
+            post(crate::unx_routes::handle_v1_nexus_production_component_decision),
         )
         .route(
             "/v1/nexus/p2p/flows/validate",
@@ -9903,6 +9915,172 @@ mod tests {
         assert!(is_management_request(
             &Method::POST,
             "/v1/nexus/datasets/ledger-export"
+        ));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_cmp12_produced_component_http() {
+        // `UNX-CMP-12`: a produced output enters the store as a new component
+        // with its own digest, provenance `local-production`, no inherited
+        // trust or signature, and the union of every input's restriction
+        // flags. Export is blocked while the input licences conflict or any
+        // is unknown, until the operator records a decision (`UNX-SR-22`).
+        use crate::production::{
+            EvaluationSummary, ProductionDatasetRef, ProductionParentRef, ProductionRecordV1,
+            ProductionToolRef,
+        };
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_cmp12_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        // A produced output blob whose digest we compute up front.
+        let out_bytes = b"lora-adapter-output-bytes";
+        use sha2::{Digest, Sha256};
+        let out_sha = format!("{:x}", Sha256::digest(out_bytes));
+        let out_path = base_dir.join("adapter.bin");
+        fs::write(&out_path, out_bytes).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+
+        let tool = ProductionToolRef {
+            id: "trl-peft".to_string(),
+            version: "0.15.2".to_string(),
+            spdx_license: "Apache-2.0".to_string(),
+            connection_mode: "user-installed-isolated".to_string(),
+        };
+        let eval = EvaluationSummary {
+            suite_id: "heldout-perplexity".to_string(),
+            primary_metric: "perplexity".to_string(),
+            base_score: 8.42,
+            output_score: 7.91,
+            weight_cosine_diagnostic: None,
+            passed_threshold: true,
+            user_accepted_below_threshold: None,
+            not_measured: vec!["adversarial-robustness".to_string()],
+        };
+        let record = |flags: Vec<String>| ProductionRecordV1 {
+            production_record_version: 1,
+            output_component_sha256: out_sha.clone(),
+            ledger_generation: "3".to_string(),
+            job_kind: "adapter".to_string(),
+            modality: "text".to_string(),
+            tool: tool.clone(),
+            recipe_blob_sha256: "r".repeat(64),
+            parents: vec![ProductionParentRef {
+                sha256: "a".repeat(64),
+                relation: "finetune".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+            }],
+            datasets: vec![ProductionDatasetRef {
+                sha256: "b".repeat(64),
+                role: "training-set".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                private_data: false,
+            }],
+            inherited_license_flags: flags,
+            consent_record_ids: vec![],
+            evaluation_report_blob_sha256: "e".repeat(64),
+            evaluation_summary: eval.clone(),
+            created_at: "2026-11-27T00:00:00Z".to_string(),
+        };
+
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let register = |body: serde_json::Value| {
+            let url = format!("{base_url}/v1/nexus/production/components");
+            client.post(url).json(&body).send()
+        };
+
+        // 1. A permissive output registers with its own digest, local-production
+        //    provenance, no inherited trust or signature, and export permitted.
+        let r = register(serde_json::json!({
+            "record": record(vec!["commercial-allowed"]),
+            "output_path": out_path.to_string_lossy(),
+            "component_id": "comp-ok",
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["component"]["blob_sha256"], out_sha);
+        assert_eq!(body["component"]["provenance"], "local-production");
+        assert_eq!(body["component"]["has_trust"], false);
+        assert_eq!(body["component"]["has_signature"], false);
+        assert_eq!(body["export_allowed"], true);
+
+        // 2. A LoRA on a non-commercial base stays non-commercial.
+        let r = register(serde_json::json!({
+            "record": record(vec!["non-commercial", "attribution-required"]),
+            "output_path": out_path.to_string_lossy(),
+            "component_id": "comp-nc",
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["component"]["inherited_license_flags"],
+            serde_json::json!(["non-commercial", "attribution-required"]));
+        assert_eq!(body["export_allowed"], true);
+
+        // 3. An unknown dataset licence blocks export.
+        let r = register(serde_json::json!({
+            "record": record(vec!["unknown-license"]),
+            "output_path": out_path.to_string_lossy(),
+            "component_id": "comp-unknown",
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["export_allowed"], false);
+        assert_eq!(body["export_block"], "unknown-licence");
+
+        // 4. Conflicting licences block export.
+        let r = register(serde_json::json!({
+            "record": record(vec!["commercial-allowed", "non-commercial"]),
+            "output_path": out_path.to_string_lossy(),
+            "component_id": "comp-conflict",
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["export_allowed"], false);
+        assert_eq!(body["export_block"], "licence-conflict");
+
+        // 5. The operator decision unblocks the unknown-licence export.
+        let r = client
+            .post(format!("{base_url}/v1/nexus/production/components/decision"))
+            .json(&serde_json::json!({
+                "component_id": "comp-unknown", "decision": true
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["export_allowed"], true);
+
+        // 6. A digest mismatch is refused.
+        let mut bad_record = record(vec!["commercial-allowed"]);
+        bad_record.output_component_sha256 = "f".repeat(64);
+        let r = register(serde_json::json!({
+            "record": bad_record,
+            "output_path": out_path.to_string_lossy(),
+            "component_id": "comp-bad",
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+
+        // 7. The component routes are management-guarded.
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/production/components"
         ));
 
         server_task.abort();

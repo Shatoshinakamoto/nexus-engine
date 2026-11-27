@@ -35,6 +35,7 @@ use nexus_ollama::composite_v21::{
     add_component, compact_composite, create_composite, open_composite, relink_composite,
     remove_component, rollback_composite, verify_composite, ComponentAddInput, ComponentLicense,
     ComponentSource, ComponentStore, CompositeBinding, CompositePipeline, VerifyOptions,
+    DEFAULT_CHUNK_SIZE_BYTES,
 };
 use nexus_p2p_profile::{
     toposort_flow_dag, FlowExecutionTrace, FlowSpec, FlowStageTraceEvent,
@@ -2675,6 +2676,83 @@ pub async fn handle_v1_nexus_production_eu_export(
     Json(rec): Json<ProductionRecordV1>,
 ) -> Json<Value> {
     Json(export_eu_ai_act_modification_record(&rec))
+}
+
+/// `UNX-CMP-12`: a produced output enters the store as a new component.
+#[derive(Debug, Deserialize)]
+pub struct RegisterProducedComponentRequest {
+    pub record: ProductionRecordV1,
+    pub output_path: String,
+    pub component_id: String,
+    #[serde(default = "default_chunk_size")]
+    pub chunk_size_bytes: u32,
+}
+
+fn default_chunk_size() -> u32 {
+    DEFAULT_CHUNK_SIZE_BYTES
+}
+
+pub async fn handle_v1_nexus_production_component_register(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RegisterProducedComponentRequest>,
+) -> Response {
+    use crate::produced_component::{export_block_reason, register_produced_component};
+    let store = match ComponentStore::open(state.models_dir.join(".nexus-composite-store")) {
+        Ok(s) => s,
+        Err(e) => return err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    };
+    let output_path = std::path::PathBuf::from(&req.output_path);
+    let mut registry = state.produced_components.write().await;
+    match register_produced_component(
+        &mut registry,
+        &store,
+        &req.record,
+        &output_path,
+        &req.component_id,
+        req.chunk_size_bytes,
+    ) {
+        Ok(component) => {
+            let block = export_block_reason(&component).map(|r| r.to_string());
+            Json(json!({
+                "ok": true,
+                "component": component,
+                "export_allowed": block.is_none(),
+                "export_block": block,
+            }))
+            .into_response()
+        }
+        Err(refusal) => err_resp(StatusCode::UNPROCESSABLE_ENTITY, refusal.reason),
+    }
+}
+
+/// `UNX-CMP-12` / `UNX-SR-22`: record the operator decision that unblocks (or
+/// re-blocks) export of a produced component.
+#[derive(Debug, Deserialize)]
+pub struct ProducedComponentDecisionRequest {
+    pub component_id: String,
+    pub decision: bool,
+}
+
+pub async fn handle_v1_nexus_production_component_decision(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ProducedComponentDecisionRequest>,
+) -> Response {
+    use crate::produced_component::{export_block_reason, record_export_decision};
+    let mut registry = state.produced_components.write().await;
+    match record_export_decision(&mut registry, &req.component_id, req.decision) {
+        Ok(()) => {
+            let component = registry.components.get(&req.component_id).cloned().unwrap();
+            let block = export_block_reason(&component).map(|r| r.to_string());
+            Json(json!({
+                "ok": true,
+                "component_id": req.component_id,
+                "export_allowed": block.is_none(),
+                "export_block": block,
+            }))
+            .into_response()
+        }
+        Err(refusal) => err_resp(StatusCode::NOT_FOUND, refusal.reason),
+    }
 }
 
 // =============================================================================
