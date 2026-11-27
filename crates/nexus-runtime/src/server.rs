@@ -2711,9 +2711,10 @@ fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
         crate::jobs::JobSpec::Convert(convert) => {
             tokio::spawn(crate::jobs::run_convert_job(Arc::clone(state), id, convert));
         }
-        // No fetcher in this build (`UNX-RUN-08` wires the queue later); the
-        // download route refuses before a record is created.
-        crate::jobs::JobSpec::Download => {}
+        // The download job has no runner: the caller is the transport and
+        // feeds the chunks through the composite operate `download_*` ops
+        // (offline-first; `UNX-RUN-08` wires the queue later).
+        crate::jobs::JobSpec::Download(_) => {}
     }
 }
 
@@ -2816,6 +2817,9 @@ struct CompositesOperateRequest {
     byte_len: Option<u64>,
     /// Hex-encoded chunk bytes for `download_append`.
     chunk_hex: Option<String>,
+    /// Optional job id: when present, the `download_*` ops report job
+    /// progress (`UNX-RUN-20`).
+    job_id: Option<String>,
     /// Blob sha256 for `verify_range`.
     blob_sha256: Option<String>,
     /// Byte offset for `verify_range`.
@@ -2828,6 +2832,52 @@ struct CompositesOperateRequest {
     strip_prefix: Option<String>,
     /// Legacy `.nexus` v1 file name inside `models_dir` for `add_v1_passthrough`.
     v1_file: Option<String>,
+}
+
+/// Validates the optional `job_id` of a `download_*` operate call
+/// (`UNX-RUN-20`): the job must exist, be a Download job, and its spec
+/// must name the same digest the call carries. `None` when no job is
+/// attached (the bare store-level ops stay jobless).
+fn check_download_job(
+    state: &RuntimeAppState,
+    req: &CompositesOperateRequest,
+    sha: &str,
+) -> Result<Option<String>, ApiError> {
+    let Some(id) = req.job_id.as_deref().map(str::trim).filter(|i| !i.is_empty()) else {
+        return Ok(None);
+    };
+    let record = state.jobs.get(id).ok_or_else(|| {
+        ApiError(RuntimeError::InvalidInput(format!("job-unknown:{id}")))
+    })?;
+    if record.kind != crate::jobs::JobKind::Download {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "job-kind-mismatch:{} is not a download job",
+            id
+        ))));
+    }
+    match state.jobs.spec_of(id) {
+        Some(crate::jobs::JobSpec::Download(spec)) => {
+            if !spec.expected_sha256.eq_ignore_ascii_case(sha) {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "job-digest-mismatch:job wants {} but the call carries {}",
+                    spec.expected_sha256, sha
+                ))));
+            }
+            if spec.expected_len_bytes != req.byte_len.unwrap_or(0) {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "job-length-mismatch:job wants {} but the call carries {}",
+                    spec.expected_len_bytes,
+                    req.byte_len.unwrap_or(0)
+                ))));
+            }
+        }
+        _ => {
+            return Err(ApiError(RuntimeError::InvalidInput(format!(
+                "job-spec-missing:{id}"
+            ))))
+        }
+    }
+    Ok(Some(id.to_string()))
 }
 
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
@@ -3053,7 +3103,14 @@ async fn handle_composites_operate(
             let byte_len = req.byte_len.ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("download_begin needs `byte_len`".into()))
             })?;
+            let job_id = check_download_job(&state, &req, sha)?;
             let session = store.begin_download(sha, byte_len)?;
+            if let Some(id) = job_id {
+                // Best-effort: a re-begin (adopting an existing partial)
+                // finds the job already running.
+                let _ = state.jobs.set_running(&id);
+                state.jobs.progress(&id, session.bytes_written, Some(session.expected_len));
+            }
             Ok(Json(serde_json::json!({
                 "op": "download_begin",
                 "sha256": session.expected_sha256,
@@ -3073,8 +3130,13 @@ async fn handle_composites_operate(
             let chunk = hex::decode(chunk_hex.trim()).map_err(|e| {
                 ApiError(RuntimeError::InvalidInput(format!("invalid chunk hex: {e}")))
             })?;
+            let job_id = check_download_job(&state, &req, sha)?;
             let mut session = store.begin_download(sha, byte_len)?;
             let written = store.append_download_chunk(&mut session, &chunk)?;
+            if let Some(id) = job_id {
+                let _ = state.jobs.set_running(&id);
+                state.jobs.progress(&id, written, Some(session.expected_len));
+            }
             Ok(Json(serde_json::json!({
                 "op": "download_append",
                 "bytes_written": written,
@@ -3088,8 +3150,20 @@ async fn handle_composites_operate(
             let byte_len = req.byte_len.ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("download_finish needs `byte_len`".into()))
             })?;
+            let job_id = check_download_job(&state, &req, sha)?;
             let mut session = store.begin_download(sha, byte_len)?;
-            let report = store.finish_download(&mut session)?;
+            let finish = store.finish_download(&mut session);
+            if let (Some(id), Err(_)) = (&job_id, &finish) {
+                let _ = state.jobs.finish_failed(&id, "download finished against the wrong bytes; the partial was discarded");
+            }
+            let report = finish?;
+            if let Some(id) = job_id {
+                state.jobs.progress(&id, session.expected_len, Some(session.expected_len));
+                state
+                    .jobs
+                    .finish_completed(&id, "download verified against the expected digest and ingested")
+                    .map_err(job_registry_error)?;
+            }
             Ok(Json(serde_json::json!({ "op": "download_finish", "result": report })))
         }
         "download_abort" => {
@@ -3099,8 +3173,12 @@ async fn handle_composites_operate(
             let byte_len = req.byte_len.ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("download_abort needs `byte_len`".into()))
             })?;
+            let job_id = check_download_job(&state, &req, sha)?;
             let session = store.begin_download(sha, byte_len)?;
             store.abort_download(&session)?;
+            if let Some(id) = job_id {
+                state.jobs.finish_cancelled(&id).map_err(job_registry_error)?;
+            }
             Ok(Json(serde_json::json!({ "op": "download_abort", "aborted": true })))
         }
         "integrity_state" => {
@@ -3287,10 +3365,51 @@ async fn handle_jobs_convert_post(
     )
 }
 
-async fn handle_jobs_download_post() -> ApiError {
-    ApiError(RuntimeError::InvalidInput(
-        "download jobs have no fetcher in this build yet; the kind is declared for UNX-RUN-08 and UNX-RUN-27".into(),
-    ))
+/// `POST /v1/nexus/jobs/download` body (`UNX-RUN-20`).
+#[derive(Debug, Deserialize)]
+struct DownloadJobStartRequest {
+    /// The sha256 the finished blob must have.
+    sha256: String,
+    /// The declared total length in bytes.
+    byte_len: u64,
+}
+
+/// `POST /v1/nexus/jobs/download` (`UNX-RUN-20`): start a caller-fed
+/// download job. The runtime does not fetch (offline-first) - the caller
+/// is the transport: it feeds chunks through the composite operate
+/// `download_append` calls with this `job_id`, and `download_finish`
+/// completes (or fails) the job against the expected digest and length.
+async fn handle_jobs_download_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DownloadJobStartRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let sha = req.sha256.trim();
+    if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "download needs a sha256 (64 hex chars)".into(),
+        )));
+    }
+    if req.byte_len == 0 {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "download needs a byte_len over zero".into(),
+        )));
+    }
+    let record = state
+        .jobs
+        .create(
+            crate::jobs::JobKind::Download,
+            sha,
+            crate::jobs::JobSpec::Download(crate::jobs::DownloadJobSpec {
+                expected_sha256: sha.to_string(),
+                expected_len_bytes: req.byte_len,
+            }),
+        )
+        .map_err(job_registry_error)?;
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "the runtime does not fetch (offline-first): feed chunks via POST /v1/nexus/composites/operate op=download_append with this job_id; download_finish completes the job against the expected digest and length",
+    })))
+    )
 }
 
 async fn handle_jobs_cancel(

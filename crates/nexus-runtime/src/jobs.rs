@@ -69,8 +69,10 @@ pub enum JobKind {
     Scan,
     /// A conversion to a `.nexus`/`.nxm` output container.
     Convert,
-    /// A registry/pull download. Declared for `UNX-RUN-08`/`UNX-RUN-27`;
-    /// this build has no fetcher, so the route refuses to start one.
+    /// A registry/pull download. The runtime does not fetch (offline
+    /// first): the caller is the transport and feeds the chunks through
+    /// the composite operate `download_*` ops, which report job progress
+    /// (`UNX-RUN-20`; the P2P pull route stays with `UNX-RUN-27`).
     Download,
 }
 
@@ -137,7 +139,18 @@ pub struct JobRecord {
 pub enum JobSpec {
     Scan,
     Convert(ConvertJobSpec),
-    Download,
+    Download(DownloadJobSpec),
+}
+
+/// The caller-fed download parameters: the expected digest and length
+/// the store's verified finish will enforce.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DownloadJobSpec {
+    /// The sha256 the finished blob must have (the store refuses
+    /// anything else at finish and discards the partial).
+    pub expected_sha256: String,
+    /// The declared total length in bytes.
+    pub expected_len_bytes: u64,
 }
 
 /// Conversion parameters, mirroring the synchronous convert route's request.
@@ -532,6 +545,18 @@ impl JobRegistry {
             (JobState::Queued, Some(spec)) => Ok(spec),
             _ => Err("completed or still-active jobs cannot be resumed"),
         }
+    }
+
+    /// The spec of one job, for callers that drive it externally: the
+    /// download feed validates the digest against the spec before it
+    /// appends a chunk.
+    pub fn spec_of(&self, id: &str) -> Option<JobSpec> {
+        self.inner
+            .read()
+            .expect("registry lock")
+            .jobs
+            .get(id)
+            .map(|e| e.spec.clone())
     }
 
     /// The spec + cancel flag a runner needs for `id`.
