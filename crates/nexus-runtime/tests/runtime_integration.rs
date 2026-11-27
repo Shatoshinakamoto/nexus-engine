@@ -1865,6 +1865,49 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
 }
 
 #[tokio::test]
+async fn helper_lifetime_registry_route_and_orphan_sweep() {
+    // `UNX-RUN-24`: the runtime exposes the helper lifetime registry -
+    // states, idle counters, restart history - and the orphan sweep runs
+    // against the previous run's state file at start.
+    let scratch = ScratchDir::new("run24");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    let resp = client
+        .get(format!("{base}/v1/nexus/helpers"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    // The configured budget is reported (3 restarts / 60 s window / 900 s idle).
+    assert_eq!(body["config"]["max_restarts"], 3);
+    assert_eq!(body["config"]["restart_window_secs"], 60);
+    assert_eq!(body["config"]["idle_unload_secs"], 900);
+    assert!(body["records"].as_array().unwrap().is_empty());
+
+    // The sweep answers with an empty list on a fresh state file.
+    let resp = client
+        .get(format!("{base}/v1/nexus/helpers?sweep=true"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(body["swept"].as_array().unwrap().is_empty());
+
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn handoff_plan_route_records_the_per_platform_decision() {
     // `UNX-RUN-12`: the hand-off mode is chosen per platform with the
     // reason recorded - the plan route answers the decision without
