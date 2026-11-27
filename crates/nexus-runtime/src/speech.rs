@@ -342,6 +342,312 @@ pub fn contract_json() -> serde_json::Value {
 }
 
 // =============================================================================
+// 3. The transcription and speech request shapes (`UNX-API-07`)
+// =============================================================================
+
+/// The OpenAI audio file cap (25 MiB), enforced on the extracted file part.
+pub const MAX_AUDIO_UPLOAD_BYTES: u64 = 25 * 1024 * 1024;
+/// Most parts one multipart audio upload may carry (`CWE-400`).
+pub const MAX_MULTIPART_PARTS: usize = 16;
+/// Most bytes one scalar multipart field may hold (`CWE-400`).
+pub const MAX_FIELD_BYTES: usize = 512;
+/// Most bytes a filename may hold.
+pub const MAX_FILENAME_BYTES: usize = 256;
+/// Most chunks one WAV header walk may visit.
+const MAX_WAV_CHUNKS: usize = 64;
+
+/// One parsed audio upload: the sniffed format, the file bytes, the
+/// filename and the scalar multipart fields.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AudioUpload {
+    pub format: &'static str,
+    pub filename: Option<String>,
+    pub bytes: Vec<u8>,
+    /// Scalar fields (`model`, `language`, `response_format`, ...).
+    pub fields: std::collections::BTreeMap<String, String>,
+}
+
+/// Extracts the multipart boundary from a Content-Type value.
+fn multipart_boundary(content_type: &str) -> Result<String, String> {
+    let lower = content_type.to_ascii_lowercase();
+    if !lower.starts_with("multipart/form-data") {
+        return Err("content-type-not-multipart".to_string());
+    }
+    let idx = lower.find("boundary=").ok_or("multipart-boundary-missing")?;
+    let raw = content_type[idx + "boundary=".len()..].trim();
+    let raw = raw.strip_prefix('"').unwrap_or(raw);
+    let raw = raw.split(';').next().unwrap_or("").trim().trim_end_matches('"');
+    if raw.is_empty() {
+        return Err("multipart-boundary-missing".to_string());
+    }
+    if raw.len() > 70 {
+        return Err("multipart-boundary-too-long".to_string());
+    }
+    Ok(raw.to_string())
+}
+
+/// Reads one `name="..."` or `filename="..."` attribute from a
+/// Content-Disposition header line.
+fn disposition_attr(line: &str, attr: &str) -> Option<String> {
+    let lower = line.to_ascii_lowercase();
+    let idx = lower.find(&format!("{attr}=""))?;
+    let rest = &line[idx + attr.len() + 2..];
+    let end = rest.find('"')?;
+    Some(rest[..end].to_string())
+}
+
+/// Parses a multipart audio upload (the OpenAI/whisper.cpp convention:
+/// a `file` part plus scalar fields). Bounded: part count, field sizes,
+/// filename size, and the total body size are the caller's cap.
+pub fn parse_multipart_audio(content_type: &str, body: &[u8]) -> Result<AudioUpload, String> {
+    let boundary = multipart_boundary(content_type)?;
+    let delimiter = format!("--{boundary}");
+    let delim = delimiter.as_bytes();
+    // The body is preamble, then delimiter, then parts, then a closing
+    // delimiter (`--boundary--`).
+    let start = find_sub(body, delim).ok_or("multipart-boundary-missing")?;
+    let mut pos = start + delim.len();
+    let mut fields = std::collections::BTreeMap::new();
+    let mut file: Option<(String, Vec<u8>)> = None;
+    let mut parts = 0usize;
+    loop {
+        if pos + 2 > body.len() {
+            return Err("multipart-unterminated".to_string());
+        }
+        // A closing delimiter ends the body.
+        if body[pos] == b'-' && body[pos + 1] == b'-' {
+            break;
+        }
+        // Skip the CRLF after the delimiter.
+        if body[pos] == b'\r' && body[pos + 1] == b'\n' {
+            pos += 2;
+        }
+        parts += 1;
+        if parts > MAX_MULTIPART_PARTS {
+            return Err(format!("multipart-parts-cap-hit:{}>{}", parts, MAX_MULTIPART_PARTS));
+        }
+        // Headers end at the first CRLFCRLF; every conformant part has them.
+        let (headers_end, header_block) = match find_sub(&body[pos..], b"\r\n\r\n") {
+            Some(off) => (pos + off + 4, &body[pos..pos + off]),
+            None => return Err("multipart-part-headers-missing".to_string()),
+        };
+        let header_text = String::from_utf8_lossy(header_block);
+        let name = header_text
+            .lines()
+            .find_map(|l| disposition_attr(l, "name"))
+            .unwrap_or_default();
+        let filename = header_text
+            .lines()
+            .find_map(|l| disposition_attr(l, "filename"))
+            .filter(|f| !f.is_empty());
+        // Content runs to the next delimiter (its preceding CRLF is the
+        // part terminator).
+        let next = find_sub(&body[headers_end..], delim).ok_or("multipart-unterminated")?;
+        let mut content_end = headers_end + next;
+        if content_end >= 2 && &body[content_end - 2..content_end] == b"\r\n" {
+            content_end -= 2;
+        }
+        let content = &body[headers_end..content_end];
+        match filename {
+            Some(fname) => {
+                if file.is_some() {
+                    return Err("multiple-file-parts".to_string());
+                }
+                if fname.len() > MAX_FILENAME_BYTES {
+                    return Err(format!("filename-too-long:{}>{}", fname.len(), MAX_FILENAME_BYTES));
+                }
+                file = Some((fname, content.to_vec()));
+            }
+            None => {
+                if content.len() > MAX_FIELD_BYTES {
+                    return Err(format!("field-too-long:{}>{}", name.len() + content.len(), MAX_FIELD_BYTES));
+                }
+                if !name.is_empty() {
+                    fields.insert(name, String::from_utf8_lossy(content).to_string());
+                }
+            }
+        }
+        pos = headers_end + next + delim.len();
+    }
+    let (filename, bytes) = file.ok_or("file-part-missing")?;
+    if bytes.is_empty() {
+        return Err("file-part-empty".to_string());
+    }
+    if bytes.len() as u64 > MAX_AUDIO_UPLOAD_BYTES {
+        return Err(format!("audio-too-large:{}>{}", bytes.len(), MAX_AUDIO_UPLOAD_BYTES));
+    }
+    let format = sniff_audio(&bytes)?;
+    Ok(AudioUpload {
+        format,
+        filename: Some(filename),
+        bytes,
+        fields,
+    })
+}
+
+fn find_sub(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    if needle.is_empty() || haystack.len() < needle.len() {
+        return None;
+    }
+    haystack
+        .windows(needle.len())
+        .position(|window| window == needle)
+}
+
+/// Sniffs the audio container from the bytes (magic only, no decode):
+/// WAV, MP3 (ID3 tag or frame sync), OGG, FLAC, WebM (EBML), MP4/M4A
+/// (`ftyp`).
+pub fn sniff_audio(bytes: &[u8]) -> Result<&'static str, String> {
+    if bytes.len() < 12 {
+        return Err("audio-too-short".to_string());
+    }
+    if &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE" {
+        return Ok("wav");
+    }
+    if &bytes[0..3] == b"ID3" || (bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0) {
+        return Ok("mp3");
+    }
+    if &bytes[0..4] == b"OggS" {
+        return Ok("ogg");
+    }
+    if &bytes[0..4] == b"fLaC" {
+        return Ok("flac");
+    }
+    if bytes[0..4] == [0x1A, 0x45, 0xDF, 0xA3] {
+        return Ok("webm");
+    }
+    if &bytes[4..8] == b"ftyp" {
+        return Ok("mp4");
+    }
+    Err("unknown-audio-format".to_string())
+}
+
+/// The WAV duration estimate from the header (`data` size / `fmt`
+/// byte rate). `None` when the header is incomplete or the byte rate is
+/// zero - never a guess.
+pub fn wav_duration_secs(bytes: &[u8]) -> Option<f64> {
+    if bytes.len() < 12 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+        return None;
+    }
+    let mut pos = 12usize;
+    let mut byte_rate: Option<u32> = None;
+    let mut data_size: Option<u32> = None;
+    for _ in 0..MAX_WAV_CHUNKS {
+        if pos + 8 > bytes.len() {
+            break;
+        }
+        let id = &bytes[pos..pos + 4];
+        let size = u32::from_le_bytes([bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]]) as usize;
+        let payload = pos + 8;
+        if id == b"fmt " && size >= 16 && payload + size <= bytes.len() {
+            byte_rate = Some(u32::from_le_bytes([
+                bytes[payload + 8],
+                bytes[payload + 9],
+                bytes[payload + 10],
+                bytes[payload + 11],
+            ]));
+        } else if id == b"data" {
+            // The declared size may exceed the actual payload (streamed
+            // writers); clamp to what is present.
+            let available = bytes.len().saturating_sub(payload);
+            data_size = Some(size.min(available) as u32);
+            break;
+        }
+        pos = payload.saturating_add(size);
+        if size == 0 {
+            break;
+        }
+    }
+    match (byte_rate, data_size) {
+        (Some(rate), Some(size)) if rate > 0 => Some(size as f64 / rate as f64),
+        _ => None,
+    }
+}
+
+/// The OpenAI error envelope (the shape existing clients parse).
+pub fn openai_error(message: &str, code: &str) -> serde_json::Value {
+    json!({
+        "error": {
+            "message": message,
+            "type": "invalid_request_error",
+            "param": serde_json::Value::Null,
+            "code": code,
+        }
+    })
+}
+
+/// Validates the transcription request fields carried by the multipart
+/// upload (`model` required; `language` an ISO 639-1 code or `auto`;
+/// `response_format` in the OpenAI set, default `json`).
+pub fn validate_transcription_fields(fields: &std::collections::BTreeMap<String, String>) -> Result<(String, String, String), String> {
+    let model = fields
+        .get("model")
+        .map(|m| m.trim().to_string())
+        .filter(|m| !m.is_empty())
+        .ok_or("model-required")?;
+    let language = fields
+        .get("language")
+        .map(|l| l.trim().to_ascii_lowercase())
+        .unwrap_or_else(|| "auto".to_string());
+    if language != "auto"
+        && (language.len() != 2 || !language.chars().all(|c| c.is_ascii_alphabetic()))
+    {
+        return Err(format!("language-unsupported:{language}"));
+    }
+    let response_format = fields
+        .get("response_format")
+        .map(|r| r.trim().to_ascii_lowercase())
+        .unwrap_or_else(|| "json".to_string());
+    if !["json", "text", "srt", "verbose_json", "vtt"].contains(&response_format.as_str()) {
+        return Err(format!("response-format-unsupported:{response_format}"));
+    }
+    Ok((model, language, response_format))
+}
+
+/// Validates the `POST /v1/audio/speech` body (the OpenAI speech shape).
+pub fn validate_speech_request(body: &serde_json::Value) -> Result<(String, String, String, f64), String> {
+    let obj = body.as_object().ok_or("request-must-be-an-object")?;
+    let model = obj
+        .get("model")
+        .and_then(serde_json::Value::as_str)
+        .map(|m| m.trim().to_string())
+        .filter(|m| !m.is_empty())
+        .ok_or("model-required")?;
+    let input = obj
+        .get("input")
+        .and_then(serde_json::Value::as_str)
+        .ok_or("input-required")?;
+    if input.trim().is_empty() {
+        return Err("input-empty".to_string());
+    }
+    if input.chars().count() > 4096 {
+        return Err(format!("input-too-long:{}>4096", input.chars().count()));
+    }
+    let voice = obj
+        .get("voice")
+        .and_then(serde_json::Value::as_str)
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .ok_or("voice-required")?;
+    let response_format = obj
+        .get("response_format")
+        .and_then(serde_json::Value::as_str)
+        .map(|r| r.trim().to_ascii_lowercase())
+        .unwrap_or_else(|| "mp3".to_string());
+    if !["mp3", "opus", "aac", "flac", "wav"].contains(&response_format.as_str()) {
+        return Err(format!("response-format-unsupported:{response_format}"));
+    }
+    let speed = obj
+        .get("speed")
+        .and_then(serde_json::Value::as_f64)
+        .unwrap_or(1.0);
+    if !(0.25..=4.0).contains(&speed) {
+        return Err(format!("speed-unsupported:{speed}"));
+    }
+    Ok((model, input.to_string(), voice, speed))
+}
+
+// =============================================================================
 // Tests
 // =============================================================================
 
@@ -401,6 +707,141 @@ mod tests {
             .map(|i| (format!("w{i}"), format!("w{i}")))
             .collect();
         assert!(score_pairs(&many).unwrap_err().starts_with("pairs-cap-hit"));
+    }
+
+    #[test]
+    fn multipart_audio_parses_the_file_and_fields() {
+        let wav: Vec<u8> = b"RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x80\x3e\x00\x00\x00\x7d\x00\x00\x02\x00\x10\x00data\x04\x00\x00\x00\x01\x00\x02\x00".to_vec();
+        let boundary = "testboundary42";
+        let mut body: Vec<u8> = Vec::new();
+        body.extend(format!("--{boundary}\r\n").as_bytes());
+        body.extend(b"Content-Disposition: form-data; name=\"model\"\r\n\r\n");
+        body.extend(b"whisper-1\r\n");
+        body.extend(format!("--{boundary}\r\n").as_bytes());
+        body.extend(b"Content-Disposition: form-data; name=\"language\"\r\n\r\n");
+        body.extend(b"en\r\n");
+        body.extend(format!("--{boundary}\r\n").as_bytes());
+        body.extend(b"Content-Disposition: form-data; name=\"file\"; filename=\"clip.wav\"\r\n");
+        body.extend(b"Content-Type: audio/wav\r\n\r\n");
+        body.extend(&wav);
+        body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
+
+        let upload = parse_multipart_audio(
+            &format!("multipart/form-data; boundary={boundary}"),
+            &body,
+        )
+        .expect("parses");
+        assert_eq!(upload.format, "wav");
+        assert_eq!(upload.filename.as_deref(), Some("clip.wav"));
+        assert_eq!(upload.bytes, wav);
+        assert_eq!(upload.fields.get("model").map(String::as_str), Some("whisper-1"));
+        assert_eq!(upload.fields.get("language").map(String::as_str), Some("en"));
+
+        // A missing model is the OpenAI-required refusal.
+        let mut body2: Vec<u8> = Vec::new();
+        body2.extend(format!("--{boundary}\r\n").as_bytes());
+        body2.extend(b"Content-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\n");
+        body2.extend(&wav);
+        body2.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
+        let upload2 = parse_multipart_audio(
+            &format!("multipart/form-data; boundary={boundary}"),
+            &body2,
+        )
+        .expect("parses");
+        assert!(validate_transcription_fields(&upload2.fields).unwrap_err() == "model-required");
+
+        // A missing file part is a named refusal.
+        let mut body3: Vec<u8> = Vec::new();
+        body3.extend(format!("--{boundary}\r\n").as_bytes());
+        body3.extend(b"Content-Disposition: form-data; name=\"model\"\r\n\r\n");
+        body3.extend(b"m\r\n");
+        body3.extend(format!("--{boundary}--\r\n").as_bytes());
+        assert!(
+            parse_multipart_audio(&format!("multipart/form-data; boundary={boundary}"), &body3)
+                .unwrap_err()
+                .contains("file-part-missing")
+        );
+        // Unterminated multipart is refused.
+        assert!(
+            parse_multipart_audio(&format!("multipart/form-data; boundary={boundary}"), b"--")
+                .unwrap_err()
+                .contains("multipart-boundary-missing")
+        );
+    }
+
+    #[test]
+    fn audio_sniffing_and_wav_duration_are_header_math() {
+        assert_eq!(sniff_audio(b"RIFF\x24\x00\x00\x00WAVEfmt ").unwrap(), "wav");
+        assert_eq!(sniff_audio(b"ID3\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(), "mp3");
+        assert_eq!(sniff_audio(b"OggS\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(), "ogg");
+        assert_eq!(sniff_audio(b"fLaC\x00\x00\x00\x22\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(), "flac");
+        assert_eq!(
+            sniff_audio(&[0x1A, 0x45, 0xDF, 0xA3, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+            Ok("webm")
+        );
+        assert_eq!(sniff_audio(b"\x00\x00\x00\x18ftypm4a\x00\x00\x00\x00").unwrap(), "mp4");
+        assert!(sniff_audio(b"just some text!!").is_err());
+
+        // A 1-second 16-bit mono WAV at 16 kHz: byte rate 32000, data 32000.
+        let mut wav: Vec<u8> = Vec::new();
+        wav.extend(b"RIFF");
+        wav.extend(&0x00000000u32.to_le_bytes());
+        wav.extend(b"WAVE");
+        wav.extend(b"fmt ");
+        wav.extend(&16u32.to_le_bytes());
+        wav.extend(&1u16.to_le_bytes()); // PCM
+        wav.extend(&1u16.to_le_bytes()); // mono
+        wav.extend(&16000u32.to_le_bytes()); // sample rate
+        wav.extend(&32000u32.to_le_bytes()); // byte rate
+        wav.extend(&2u16.to_le_bytes()); // block align
+        wav.extend(&16u16.to_le_bytes()); // bits
+        wav.extend(b"data");
+        wav.extend(&32000u32.to_le_bytes());
+        wav.extend(vec![0u8; 32000]);
+        let duration = wav_duration_secs(&wav).expect("duration");
+        assert!((duration - 1.0).abs() < 1e-9, "{duration}");
+        // A truncated data chunk clamps to what is present.
+        let truncated = &wav[..wav.len() - 16000];
+        let duration = wav_duration_secs(truncated).expect("duration");
+        assert!((duration - 0.5).abs() < 1e-9, "{duration}");
+        assert!(wav_duration_secs(b"not a wav at all").is_none());
+    }
+
+    #[test]
+    fn transcription_fields_and_speech_shapes_are_validated() {
+        let mut fields = std::collections::BTreeMap::new();
+        fields.insert("model".to_string(), "whisper-1".to_string());
+        fields.insert("response_format".to_string(), "vtt".to_string());
+        let (model, language, response_format) = validate_transcription_fields(&fields).expect("valid");
+        assert_eq!(model, "whisper-1");
+        assert_eq!(language, "auto");
+        assert_eq!(response_format, "vtt");
+        // A bad language code is named.
+        fields.insert("language".to_string(), "english".to_string());
+        assert!(validate_transcription_fields(&fields).unwrap_err().contains("language-unsupported:english"));
+        // A bad response format is named.
+        fields.remove("language");
+        fields.insert("response_format".to_string(), "xml".to_string());
+        assert!(validate_transcription_fields(&fields).unwrap_err().contains("response-format-unsupported:xml"));
+
+        // The speech shape: model, input, voice required; speed bounded.
+        let body = json!({ "model": "tts-1", "input": "hello", "voice": "alloy" });
+        let (model, input, voice, speed) = validate_speech_request(&body).expect("valid");
+        assert_eq!(model, "tts-1");
+        assert_eq!(input, "hello");
+        assert_eq!(voice, "alloy");
+        assert!((speed - 1.0).abs() < 1e-9);
+        assert!(validate_speech_request(&json!({ "input": "hi" })).unwrap_err() == "model-required");
+        assert!(validate_speech_request(&json!({ "model": "m", "input": "hi" })).unwrap_err() == "voice-required");
+        assert!(validate_speech_request(&json!({ "model": "m", "input": "  ", "voice": "v" })).unwrap_err() == "input-empty");
+        assert!(validate_speech_request(&json!({ "model": "m", "input": "hi", "voice": "v", "speed": 9.0 })).unwrap_err().contains("speed-unsupported:9"));
+        assert!(validate_speech_request(&json!({ "model": "m", "input": "hi", "voice": "v", "response_format": "ogg" })).unwrap_err().contains("response-format-unsupported:ogg"));
+
+        // The OpenAI error envelope has the four fields clients parse.
+        let err = openai_error("no engine", "backend-unavailable");
+        assert_eq!(err["error"]["type"], "invalid_request_error");
+        assert_eq!(err["error"]["code"], "backend-unavailable");
+        assert!(err["error"]["param"].is_null());
     }
 
     #[test]

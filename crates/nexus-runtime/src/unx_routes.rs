@@ -1521,6 +1521,209 @@ pub async fn handle_v1_nexus_speech_score(
     }
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-API-07`: the transcription and speech routes in the OpenAI shapes
+// existing clients already send (`UNX-RUN-06` owns the backend contract).
+// The shapes, the caps and the audio sniffing are real; the decode answers
+// the honest backend-unavailable refusal in the client's error envelope
+// until the isolated engine runs (`UNX-D6`).
+// -----------------------------------------------------------------------------
+
+/// Reads the request body bounded by the audio transport cap.
+async fn read_audio_body(request: axum::extract::Request) -> Result<Vec<u8>, Response> {
+    let bytes = axum::body::to_bytes(
+        request.into_body(),
+        crate::api_surface::LIMIT_MEDIA_BYTES,
+    )
+    .await
+    .map_err(|e| {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(crate::speech::openai_error(
+                &format!("the audio body could not be read: {e}"),
+                "audio-body-unreadable",
+            )),
+        )
+    })?;
+    Ok(bytes.to_vec())
+}
+
+async fn run_audio_transcription(
+    request: axum::extract::Request,
+    _mode: &str,
+) -> Response {
+    let content_type = request
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let body = match read_audio_body(request).await {
+        Ok(b) => b,
+        Err(resp) => return resp,
+    };
+    let lower = content_type.to_ascii_lowercase();
+    // The two accepted shapes: OpenAI multipart (file + model + fields)
+    // and the whisper.cpp raw audio body (model defaults, noted).
+    let (model, language, response_format, format, duration, received, raw_body) =
+        if lower.starts_with("multipart/form-data") {
+            match crate::speech::parse_multipart_audio(&content_type, &body) {
+                Ok(upload) => match crate::speech::validate_transcription_fields(&upload.fields) {
+                    Ok((m, l, r)) => {
+                        let duration = if upload.format == "wav" {
+                            crate::speech::wav_duration_secs(&upload.bytes)
+                        } else {
+                            None
+                        };
+                        (m, l, r, upload.format.to_string(), duration, upload.bytes.len(), false)
+                    }
+                    Err(reason) => {
+                        return (
+                            StatusCode::BAD_REQUEST,
+                            Json(crate::speech::openai_error(&reason, "invalid-parameter")),
+                        )
+                            .into_response()
+                    }
+                },
+                Err(reason) => {
+                    return (
+                        StatusCode::BAD_REQUEST,
+                        Json(crate::speech::openai_error(&reason, "invalid-multipart")),
+                    )
+                        .into_response()
+                }
+            }
+        } else if lower.starts_with("audio/") {
+            match crate::speech::sniff_audio(&body) {
+                Ok(fmt) => {
+                    let duration = if fmt == "wav" {
+                        crate::speech::wav_duration_secs(&body)
+                    } else {
+                        None
+                    };
+                    (
+                        "default-worker-model".to_string(),
+                        "auto".to_string(),
+                        "json".to_string(),
+                        fmt.to_string(),
+                        duration,
+                        body.len(),
+                        true,
+                    )
+                }
+                Err(reason) => {
+                    return (
+                        StatusCode::BAD_REQUEST,
+                        Json(crate::speech::openai_error(&reason, "invalid-audio")),
+                    )
+                        .into_response()
+                }
+            }
+        } else {
+            return (
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                Json(crate::speech::openai_error(
+                    "the request must be multipart/form-data with a file part, or a raw audio/* body",
+                    "content-type-unsupported",
+                )),
+            )
+                .into_response();
+        };
+    // The decode refuses honestly until an isolated STT worker serves it
+    // (`UNX-D6`); the refusal is in the client's envelope with the audio
+    // facts so a conformant client can render it.
+    let mut audio_facts = json!({
+        "format": format,
+        "received_bytes": received,
+        "model": model,
+        "language": language,
+        "response_format": response_format,
+        "raw_body": raw_body,
+        "worker_dialect": "whisper.cpp POST /inference (UNX-RUN-06)",
+    });
+    if let Some(secs) = duration {
+        audio_facts["duration_estimate_secs"] = json!(secs);
+    }
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        Json(serde_json::json!({
+            "error": {
+                "message": "no speech backend is installed; the speech-to-text worker is user-installed and isolated (UNX-D6), and the audio was validated but not transcribed",
+                "type": "server_error",
+                "param": serde_json::Value::Null,
+                "code": "backend-unavailable",
+            },
+            "nexus_audio": audio_facts,
+        })),
+    )
+        .into_response()
+}
+
+/// `POST /v1/audio/transcriptions` (`UNX-API-07`, `UNX-RUN-06`): the
+/// OpenAI transcription shape existing clients already send.
+pub async fn handle_v1_audio_transcriptions(
+    request: axum::extract::Request,
+) -> Response {
+    run_audio_transcription(request, "transcriptions").await
+}
+
+/// `POST /v1/audio/translations` (`UNX-API-07`, `UNX-RUN-06`): the same
+/// shape; the translation to English is the worker's job.
+pub async fn handle_v1_audio_translations(
+    request: axum::extract::Request,
+) -> Response {
+    run_audio_transcription(request, "translations").await
+}
+
+/// `POST /v1/audio/speech` (`UNX-API-07`, `UNX-RUN-06`): the OpenAI
+/// speech shape; the body is validated (model, input, voice, format,
+/// speed) and the decode reports the declared TTS backend honestly.
+pub async fn handle_v1_audio_speech(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(body): Json<serde_json::Value>,
+) -> Response {
+    let _ = state;
+    match crate::speech::validate_speech_request(&body) {
+        Ok((model, input, voice, speed)) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({
+                "error": {
+                    "message": "no speech backend is installed; the text-to-speech worker is user-installed and isolated (UNX-D6); the request was validated but no audio was synthesized",
+                    "type": "server_error",
+                    "param": serde_json::Value::Null,
+                    "code": "backend-unavailable",
+                },
+                "nexus_speech": {
+                    "model": model,
+                    "input_chars": input.chars().count(),
+                    "voice": voice,
+                    "speed": speed,
+                    "voice_model": "Piper ONNX + JSON sidecar (UNX-FMT-10 wave-2 reader)",
+                    "qa03_suite": "text-to-speech (declared)",
+                },
+            })),
+        )
+            .into_response(),
+        Err(reason) => {
+            let code = if reason.starts_with("response-format-unsupported")
+                || reason.starts_with("speed-unsupported")
+                || reason.starts_with("input-too-long")
+                || reason == "input-empty"
+                || reason == "input-required"
+            {
+                "invalid-parameter"
+            } else {
+                "missing-parameter"
+            };
+            (
+                StatusCode::BAD_REQUEST,
+                Json(crate::speech::openai_error(&reason, code)),
+            )
+                .into_response()
+        }
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================
