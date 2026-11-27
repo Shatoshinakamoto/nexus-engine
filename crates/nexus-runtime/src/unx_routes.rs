@@ -1821,6 +1821,133 @@ pub async fn handle_v1_nexus_av_plan(
     }
 }
 
+/// `POST /v1/nexus/media/safeguards/toggle` body (`UNX-SEC-07`).
+#[derive(Debug, Deserialize)]
+pub struct ToggleRequest {
+    /// The rule id to toggle.
+    pub rule_id: String,
+    /// The requested state; `false` on a locked rule is refused.
+    pub enabled: bool,
+}
+
+/// `POST /v1/nexus/media/safeguards/preset` body (`UNX-SEC-07`).
+#[derive(Debug, Deserialize)]
+pub struct PresetRequest {
+    /// The preset to apply.
+    pub preset: crate::media_safeguards::MediaPresetId,
+}
+
+/// `POST /v1/nexus/media/consent/revoke` body (`UNX-SEC-07`).
+#[derive(Debug, Deserialize)]
+pub struct RevokeRequest {
+    /// The consent record id to revoke.
+    pub id: String,
+    /// The revocation date, ISO 8601.
+    pub date: String,
+}
+
+// -----------------------------------------------------------------------------
+// `UNX-SEC-07`: media safeguard presets and consent records. The locked
+// core cannot be switched off (UNX-D10); the consent records carry the
+// legal bar (written, per-person, per-purpose); the job gate is the one
+// UNX-RUN-06/UNX-RUN-07 name.
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/media/safeguards` (`UNX-SEC-07`): the rules, the
+/// states, the locked core, the presets and the consent registry shape.
+pub async fn handle_v1_nexus_media_safeguards(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let ms = state.media_safety.read().await;
+    Json(crate::media_safeguards::contract_json(&ms.registry, &ms.consents)).into_response()
+}
+
+/// `POST /v1/nexus/media/safeguards/toggle` (`UNX-SEC-07`): toggle one
+/// rule; a locked rule is refused - never silently ignored.
+pub async fn handle_v1_nexus_media_toggle(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ToggleRequest>,
+) -> Response {
+    let mut ms = state.media_safety.write().await;
+    match ms.registry.set_rule_enabled(&req.rule_id, req.enabled) {
+        Ok(()) => Json(serde_json::json!({
+            "ok": true,
+            "locked_core_intact": ms.registry.locked_core_intact(),
+        })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `POST /v1/nexus/media/safeguards/preset` (`UNX-SEC-07`): apply a
+/// preset; the locked core is re-enforced first, so no preset ships a
+/// locked rule off.
+pub async fn handle_v1_nexus_media_preset(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<PresetRequest>,
+) -> Response {
+    let mut ms = state.media_safety.write().await;
+    let changed = ms.registry.apply_preset(req.preset);
+    Json(serde_json::json!({
+        "ok": true,
+        "changed": changed,
+        "locked_core_intact": ms.registry.locked_core_intact(),
+    }))
+    .into_response()
+}
+
+/// `POST /v1/nexus/media/consent` (`UNX-SEC-07`): record one written
+/// consent (per-person, per-purpose, dated).
+pub async fn handle_v1_nexus_media_consent_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(record): Json<crate::media_safeguards::ConsentRecord>,
+) -> Response {
+    let mut ms = state.media_safety.write().await;
+    match ms.consents.record(record) {
+        Ok(id) => Json(serde_json::json!({ "ok": true, "id": id })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `GET /v1/nexus/media/consent` (`UNX-SEC-07`): the stored records
+/// (local data).
+pub async fn handle_v1_nexus_media_consent_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let ms = state.media_safety.read().await;
+    Json(serde_json::json!({
+        "records": ms.consents.list(),
+        "count": ms.consents.list().len(),
+        "note": "records stay local; only ids enter production records or exports (UNX-SR-22)",
+    }))
+    .into_response()
+}
+
+/// `POST /v1/nexus/media/consent/revoke` (`UNX-SEC-07`): revoke one
+/// consent; later checks see it (quarantine is `UNX-SEC-18`).
+pub async fn handle_v1_nexus_media_consent_revoke(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RevokeRequest>,
+) -> Response {
+    let mut ms = state.media_safety.write().await;
+    match ms.consents.revoke(&req.id, &req.date) {
+        Ok(()) => Json(serde_json::json!({ "ok": true, "revoked": req.id })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `POST /v1/nexus/media/job-check` (`UNX-SEC-07`): the gate a media
+/// production job must pass; refusals name the missing consent.
+pub async fn handle_v1_nexus_media_job_check(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<crate::media_safeguards::MediaJobRequest>,
+) -> Response {
+    let ms = state.media_safety.read().await;
+    match crate::media_safeguards::evaluate_job(&ms.registry, &ms.consents, &req) {
+        Ok(applied) => Json(serde_json::json!({ "ok": true, "applied_rules": applied })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================
