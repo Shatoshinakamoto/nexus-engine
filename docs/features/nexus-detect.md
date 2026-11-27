@@ -536,7 +536,7 @@ Module tests build real-shaped and deliberately malformed files for every reader
 
 ## 8. Test evidence
 
-- Added 2026-11-26, awaiting the next `cargo test` run: two sniffer tests (`umf_composite_is_detected_from_registry_data`, `umf_zero_version_and_header_contradiction_are_refused`) and one `gguf.rs` name-table test (`ternary_and_lowbit_type_names_match_the_canonical_table`); the `.umf` entry is exercised without code changes in the sniffer beyond the refinement, as `a_format_is_added_by_data_not_code` requires. The Python bridge study `research/weight-compiler/test_fidelity_and_bridge_harness.py` (19 tests) verifies the same golden blocks and the lossless round-trip independently of cargo.
+- Added 2026-11-26, awaiting the next `cargo test` run: two sniffer tests (`umf_composite_is_detected_from_registry_data`, `umf_zero_version_and_header_contradiction_are_refused`) and one `gguf.rs` name-table test (`ternary_and_lowbit_type_names_match_the_canonical_table`); the `.umf` entry is exercised without code changes in the sniffer beyond the refinement, as `a_format_is_added_by_data_not_code` requires. The Python bridge study `research/weight-compiler/test_fidelity_and_bridge_harness.py` (20 tests) verifies the same golden blocks and the lossless round-trip independently of cargo.
 - Unit tests (18) in `crates/nexus-detect/src/*.rs` cover:
   - Traversal, escaping file and folder links, Hub-cache relative links, link loops, broken links, FIFOs and the caps.
   - Registry validation.
