@@ -221,6 +221,81 @@ Parity for repair (`compute_neural_raid_xor_parity` **[R]**) can be offered per 
 - Private keys are never stored in a model file, in the repository or in logs. Key handling is on page 08.
 - Unsigned files remain usable. They are labelled unsigned, and policy can restrict what unsigned content may do.
 
+### 6.9 Relation to external signing and packaging (`UNX-SEC-16`, 2026-11-26)
+
+The composite signature form is decided here once, against the four external
+packaging and signing conventions a model folder may carry today. The
+comparison below is the record the security plan points to.
+
+**OpenSSF Model Signing (OMS, sigstore/model-transparency).** Signs a model
+directory as one detached Sigstore bundle: a DSSE envelope holding an
+in-toto statement (predicate `https://model_signing/signature/v1.0`) over a
+manifest of per-file (or file-shard) SHA-256 digests. The same bundle format
+covers four trust models: Sigstore keyless (an OIDC identity certified by
+Fulcio and logged in Rekor), a bare public key, an X.509 certificate chain,
+and PKCS#11 hardware keys. Verification only means something when the
+expected identity and issuer (keyless) or public key (key-based) is pinned
+by the verifier, not taken from the bundle. **Decisions:** (1) an upstream
+OMS signature found beside a source folder is verified when its manifest can
+be checked against the files present and is then **kept as provenance
+evidence** on the components it covered (`UNX-SR-06` already says this for
+model folders; it is restated here as the composite-level rule); it never
+makes NEXUS trust the signer unless that key or identity is in the user's
+local trust list. (2) The **composite signature does not use the OMS/DSSE
+manifest form**: the in-file signature block (section 6.6) must verify
+offline against a local key, cover the directory root *and the generation*
+(rollback detection, section 6.5), and live inside the file; DSSE bundles
+are detached, identity-oriented and, in their default flow, depend on
+online transparency infrastructure this format cannot assume. (3) A
+composite **export may carry an additional OMS bundle** as provenance for
+consumers whose pipelines expect one; that bundle is additive, optional and
+never the integrity anchor of the composite.
+
+**DDUF (Diffusers' Diffusion Unified Format).** A single-file diffusion
+package: ZIP64, entries stored uncompressed for mmap loading, a mandatory
+`model_index.json` at the root, one directory per component with exactly one
+config JSON each, no nested directories, only `.json`/`.safetensors`/`.model`/
+`.txt` entries, immutable by design and readable over HTTP range requests.
+It has **no signature or digest-of-itself story**. **Comparison:** DDUF is
+the closest single-file analogue to a packed composite, and its
+component-directory layout maps naturally onto Option A's components and
+bindings. It lacks everything section 6 adds: no in-file digests or root, no
+ledger or generations, no rollback, no signatures, no linked-store mode.
+**Decision:** DDUF is an **import-only packing kind** (a page 02, section
+3.9 kind): import maps its component directories onto composite components
+with digests taken from the unpacked bytes, its ZIP shape is subject to the
+same end-record window rules as every ZIP-based checkpoint (section 5), and
+NEXUS never writes DDUF. Absent a signature it lands in the ordinary
+integrity states ("not covered", per section 6.5).
+
+**Kitfile / ModelKit (KitOps) and OCI model artifacts.** A ModelKit is an
+OCI 1.1 artifact whose manifest separates model weights, datasets, code and
+docs into content-addressed gzip layers described by a Kitfile (YAML);
+signing is Cosign (key or keyless OIDC) with optional Rekor logging, and the
+registry's digest addressing gives tamper evidence on pull. ORAS-built OCI
+artifacts are the same idea at a lower level. **Comparison:** this is
+*distribution* packaging: strong on transport (registry infrastructure,
+layer deduplication, existing signing) and weak as a *runtime* container -
+it has no in-file growth protocol or ledger, requires a registry (and, for
+keyless signing, online OIDC) to be useful, and gzip layers defeat the
+mmap discipline of section 6.8. **Decision:** OCI artifacts are a
+**transport source**: a ModelKit pull unpacks into the linked store with
+every blob keeping its digest (the store's digest checks then apply as to
+any source, `UNX-DET-10` order), any Cosign or OMS signature on the artifact
+is recorded as provenance evidence, and the composite itself remains one
+`.nxm`. NEXUS neither requires a registry nor produces OCI artifacts; a
+user who wants both may push an exported composite as a blob with a
+signature block that survives the round trip byte for byte.
+
+**Summary of what carries over.** From OMS: the per-file manifest idea and
+the rule that a signature is only provenance until its signer is trusted
+locally. From DDUF: the one-config-JSON-per-component discipline (already
+section 6.1's bindings) and immutability as the default. From OCI: digest
+addressing everywhere (already the store's rule) and layer-style dedup,
+which the linked store provides without a registry. What NEXUS keeps for
+itself: the in-file signature block over root and generation, because none
+of the four covers rollback detection and offline local trust in one file.
+
 ### 6.7 Confidentiality
 
 The `encrypted_segments_mask` byte exists and no encryption is implemented **[R]**. This plan does not add encryption in its first phases. When it is added, it should be authenticated encryption per chunk, not per blob (one AES-GCM message is limited to 2^39 - 256 bits, about 64 GiB, below the blob sizes this plan targets **[L]**, NIST SP 800-38D, 2026-11-24), with the chunk index, a final-chunk flag and the blob digest as associated data, and keys kept outside the file, designed as its own task with its own review. The mask is stored and returned by the inspect route, no code acts on it, and an existing unit test round-trips a non-zero mask (`0b1001_0000`) over plaintext segments **[R]**. **[P]** Until encryption exists, NEXUS writers always write zero. A plain v2 file with a non-zero mask is still parsed with the same eight segments (`UNX-INV-02`); the response gains a warning that the mask is set, encryption is not supported and the segments were read as plaintext. No capability is derived from a flagged segment without that warning. Only a file that declares the 2.1 profile is refused when its mask is non-zero, and a difference between the mask in page 0 and the mask recorded in the directory is an integrity failure.
