@@ -44,6 +44,7 @@ pub mod jobs;
 pub mod production;
 pub mod remote_records;
 pub mod sampler;
+pub mod supervisor;
 pub mod security_events;
 pub mod server;
 mod shard_buffer;
