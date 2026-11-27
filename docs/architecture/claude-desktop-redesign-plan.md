@@ -1216,6 +1216,54 @@ Settings sections) with the existing tokens; no new visual language is introduce
   changes, and the offline switch hard-stops every retrieval call that would leave the machine.
 
 
+### 11.6 Voice, read-aloud and audio or video in chat (`UNX-DSK-04`, 2026-11-26)
+
+Task `UNX-DSK-04` hands over the fourth batch of page 07, section 5 requirements: `DR-18`, `DR-19` and
+`DR-38`. The rules of sections 11.3 to 11.5 apply unchanged: everything goes to the **Chat** view (with the
+recording state in the composer), the UI never calls a service directly, untrusted text from model files,
+refusal reasons and backend answers is always shown as text (never rendered), and where a piece waits on a
+backend phase the app shows a "Planned" badge or nothing - never a made-up value (section 5.3). Per review
+F-G33 the always-visible recording state belongs to the desktop (this handover), and the backend side of the
+gate is that any runtime-driven recording reports its state on the event stream - the runtime never holds a
+hidden recording. The backend pieces these views consume already exist as runtime routes: the streamed media
+upload with digest-keyed file handles (`UNX-API-14`), the OpenAI audio shapes with their honest
+`backend-unavailable` refusals (`UNX-API-07`), the voice-cascade plan with the consent gate
+(`UNX-RUN-07`), the audio/video task vocabulary and the "cannot hear or watch" inputs
+(`UNX-RUN-17`), the media safeguards and consent records (`UNX-SEC-07`), the generation records
+(`UNX-SEC-08`) and the Jobs drawer events (`UNX-RUN-20`). Where a piece waits on a backend phase, the
+table says so and the UI reads "Planned".
+
+| Id | Requirement (page 07) | Decision | Where and how | Waits on |
+|---|---|---|---|---|
+| `DR-18` | Microphone input with an always-visible recording state; file transcription | **Accepted in part**, later phase | The chat composer gains a microphone button whose recording state (recording, elapsed time, level) is always visible while active and never collapses into the composer - moved here per review F-G33; when a recording is backed by a runtime job, progress rides the Jobs drawer (`GET /v1/nexus/jobs/events?since=<seq>`, `UNX-RUN-20`). Recordings upload through `POST /v1/nexus/media/upload` (streamed, digest-keyed, `UNX-API-14`) and file transcription calls `POST /v1/audio/transcriptions` exactly as the OpenAI shape defines (multipart `file` + `model`); the route's honest `backend-unavailable` refusal in the client error envelope renders as the chat error card - never a fake transcript | The speech backend is user-installed (`UNX-D6`): until a worker answers, transcription reads the refusal card and the button stays disabled after the first attempt; the decode lands with `UNX-RUN-06` |
+| `DR-19` | Read-aloud and a voice picker; hands-free conversation mode | **Accepted in part**, later phase | Read-aloud sends the assistant's reply to `POST /v1/audio/speech` (JSON `model` + `input` + `voice`, `UNX-API-07`) and plays the returned audio; the voice picker lists the Piper voice pairs the store scan finds (the `UNX-FMT-10` voice-pair reader supplies the names) and remembers the choice per session; hands-free mode drives `POST /v1/nexus/voice/cascade` (`UNX-RUN-07`) and renders the plan's stage table honestly - a stage that awaits a backend or a model shows as waiting, not as done. Voice cloning is not offered in the picker at all: the cascade's consent gate refuses it, and the picker links to Settings › Media safeguards (`GET /v1/nexus/media/safeguards`, `UNX-SEC-07`) where the written consent step lives | The read-aloud audio waits on the `UNX-RUN-06` Piper worker; hands-free waits on the cascade stages executing (`UNX-RUN-06` workers + a loaded model); until then both read "Planned" and the picker shows only discovered voice pairs |
+| `DR-38` | Audio and video attached in chat, with a clear indicator when the chosen model cannot hear or watch | **Accepted in part**, later phase | Audio and video attach through the same streamed upload as images (`POST /v1/nexus/media/upload`, digest-keyed handles; `UNX-API-14` passthrough keeps the bytes opaque to text stages); the request renders `input_audio` parts as `/v1/chat/completions` accepts them. The "cannot hear or watch" indicator compares the chosen model's record tasks with the attached media kind using the `UNX-RUN-17` task vocabulary from `GET /v1/nexus/av/contract` (`audio-text-to-text`, `video-text-to-text`): a model without the audio task reads "this model cannot hear audio" before send, exactly like `DR-15`'s "cannot see" rule; a video plan renders `POST /v1/nexus/av/plan`'s frame table and refusals as data (the either-fps-or-nframes rule is shown in the attach sheet, never guessed) | The decode waits on `UNX-RUN-17` (P6 half): until a conformant backend serves the binding the indicator always reads "this model cannot hear/watch" for attached media and the parts still pass through untouched |
+
+Nothing is returned. `DR-18` (the transcription decode), `DR-19` (the read-aloud audio, the hands-free loop)
+and `DR-38` (the audio/video decode) are accepted in part and wait on the named backend phases; per section
+5.3 those specific lines stay hidden or read "Planned" until the workers and models exist. Every view follows
+the established layout (the chat composer, the Jobs drawer, Settings sections) with the existing tokens; no
+new visual language is introduced.
+
+**Later phase (new): voice and chat media.**
+
+- Bridge: `chat.media.attach`, `chat.transcribe.run`, `chat.speech.run`, `chat.cascade.plan`, `chat.av.indicator`.
+  All allow-listed and size-capped like section 4.6; `chat.media.attach` passes file handles only (digest-keyed,
+  never raw paths), and every bridge method passes untrusted text as text.
+- UI: `DR-18`, `DR-19` and `DR-38` per the table above.
+- Tests: a bridge contract test per method, view tests with recorded responses from
+  `crates/nexus-runtime/tests/runtime_integration.rs` (the honest transcription refusal card, the speech
+  refusal card, the cascade plan with its awaits and consent refusal, the av contract and plan refusals), a
+  "cannot hear or watch" indicator test over records with and without the audio/video tasks, a test that the
+  voice picker never offers voice cloning and links the consent step, and a test that the recording state is
+  visible whenever a recording is active (accessibility: announced to screen readers, `DR-30`).
+- Security notes: the microphone indicator is always visible and cannot be covered by content (the user must
+  always know when audio is captured), recordings pass through the streamed upload (no raw paths, digest-keyed
+  handles only), consent ids stay local and only ids leave the machine (`UNX-SR-22`), the generated-speech
+  outputs carry generation records (`UNX-SEC-08`) with no strip option offered anywhere, and the offline
+  switch hard-stops every media call that would leave the machine.
+
+
 ## 12. What needs the owner
 
 - Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
