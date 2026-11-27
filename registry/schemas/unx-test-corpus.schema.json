@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-engine.dev/schemas/unx-test-corpus.schema.json",
+  "title": "UNX public digest test corpus v2 (UNX-QA-01)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "task_id",
+    "verified_date",
+    "source_api",
+    "weights_committed_in_git",
+    "security_note",
+    "descriptors_note",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 2 },
+    "task_id": { "type": "string", "const": "UNX-QA-01" },
+    "verified_date": { "type": "string", "format": "date" },
+    "source_api": { "type": "string", "const": "https://huggingface.co/api/models/<repo_id>?blobs=true" },
+    "weights_committed_in_git": { "type": "boolean", "const": false },
+    "security_note": { "type": "string" },
+    "descriptors_note": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "corpus_id",
+          "repo_id",
+          "revision_sha",
+          "spdx_license",
+          "license_flags",
+          "format_family",
+          "safety_class",
+          "support_tier_target",
+          "expected_tags",
+          "header_descriptors",
+          "files"
+        ],
+        "properties": {
+          "corpus_id": { "type": "string", "pattern": "^unx-corpus-[0-9]{2}-[a-z0-9-]+$" },
+          "repo_id": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+          "revision_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "spdx_license": { "type": "string", "minLength": 1 },
+          "license_flags": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+          },
+          "format_family": { "type": "string", "minLength": 1 },
+          "safety_class": { "type": "string", "minLength": 2 },
+          "support_tier_target": { "type": "string", "minLength": 2 },
+          "expected_tags": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tasks", "roles", "features", "architecture"],
+            "properties": {
+              "tasks": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "declared_hub_pipeline_tag": { "type": "string" },
+              "roles": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "features": { "type": "array", "items": { "type": "string" } },
+              "architecture": { "type": "string", "pattern": "^arch:[a-z0-9-]+$" }
+            }
+          },
+          "header_descriptors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "parser", "descriptor_fields", "source", "pending_file_record"],
+              "properties": {
+                "file": { "type": ["string", "null"] },
+                "parser": { "type": "string", "minLength": 1 },
+                "descriptor_fields": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^[a-z0-9_.]+$" }
+                },
+                "source": { "type": "string", "minLength": 1 },
+                "pending_file_record": { "type": "boolean" }
+              }
+            }
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rfilename", "size", "sha256"],
+              "properties": {
+                "rfilename": { "type": "string", "minLength": 1 },
+                "size": { "type": ["integer", "null"], "minimum": 0 },
+                "sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
