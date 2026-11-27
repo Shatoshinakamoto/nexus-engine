@@ -191,6 +191,63 @@ pub async fn handle_api_show(
 // 2. `GET /nexus/models/fit` (`DR-06` / `UNX-DET-13`) & `POST /nexus/models/label` (`DR-03`)
 // =============================================================================
 
+/// `GET /v1/nexus/backends/catalog` (`UNX-RUN-23`): the package
+/// catalogue with the one platform support table the gates and tests
+/// cite - one row per published package (digest + signature recorded)
+/// and one honest `descriptor-pending` row per declared backend without
+/// a package (`UNX-D6`).
+pub async fn handle_v1_nexus_backend_catalog(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    Json(serde_json::json!({
+        "packages": state.backend_packages.packages,
+        "declared_without_package": state.backend_packages.declared_without_package,
+        "platform_support_table": state.backend_packages.platform_support_table(),
+    }))
+    .into_response()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BackendInstallPlanRequest {
+    #[serde(flatten)]
+    pub request: crate::backend_distribution::InstallRequest,
+}
+
+/// `POST /v1/nexus/backends/install-plan` (`UNX-RUN-23`): the pure,
+/// digest-pinned plan for an approved install - no download, no
+/// execution. A refusal is `refused: {field, reason}`.
+pub async fn handle_v1_nexus_backend_install_plan(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<crate::backend_distribution::InstallRequest>,
+) -> Response {
+    let runtime_version = env!("CARGO_PKG_VERSION").to_string();
+    match crate::backend_distribution::plan_install(&state.backend_packages, &req, &runtime_version) {
+        Ok(plan) => Json(serde_json::json!({
+            "ok": true,
+            "slot": plan.slot,
+            "pinned_sha256": plan.pinned_sha256,
+            "package": plan.package,
+        }))
+        .into_response(),
+        Err(refused) => Json(serde_json::json!({
+            "ok": false,
+            "refused": { "field": refused.field, "reason": refused.reason }
+        }))
+        .into_response(),
+    }
+}
+
+/// `GET /v1/nexus/backends/installed` (`UNX-RUN-23`): the pinned install
+/// records - id, version, platform, accelerator, digest, state and the
+/// rollback pin.
+pub async fn handle_v1_nexus_backend_installed(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let records: Vec<crate::backend_distribution::InstalledRecord> =
+        state.backend_installs.read().await.records().to_vec();
+    Json(serde_json::json!({ "records": records })).into_response()
+}
+
 /// `GET /v1/nexus/helpers` (`UNX-RUN-24`): the helper lifetime
 /// registry - every helper's state, idle counter and restart history -
 /// plus the configured budget. `?sweep=true` triggers the orphan sweep.

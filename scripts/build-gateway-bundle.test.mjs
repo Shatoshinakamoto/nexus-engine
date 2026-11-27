@@ -215,7 +215,13 @@ test("the bundle runs alone outside the repository and answers like the gateway"
 
   const health = await fetch(`${base}/health`);
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { status: "ok", service: "nexus-mcp-gateway" });
+  // Protocol v1 (RUN-22): the health answer carries the API level and the
+  // gateway version (pinned by packages/mcp-gateway/tests/version.test.ts).
+  const healthBody = await health.json();
+  assert.equal(healthBody.status, "ok");
+  assert.equal(healthBody.service, "nexus-mcp-gateway");
+  assert.equal(healthBody.api_version, 1);
+  assert.ok(healthBody.version, "the health answer carries the gateway version");
   assert.equal((await fetch(`${base}/v1/tools`)).status, 401, "the tool list needs the token");
   assert.equal((await fetch(`${base}/v1/tools`, { headers: { authorization: `Bearer ${"0".repeat(64)}` } })).status, 401, "a wrong token is refused");
 

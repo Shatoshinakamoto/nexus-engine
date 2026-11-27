@@ -47,6 +47,7 @@ pub mod production;
 pub mod remote_records;
 pub mod adapters;
 pub mod handoff;
+pub mod backend_distribution;
 pub mod helper_lifetime;
 pub mod generation_schema;
 pub mod sampler;
