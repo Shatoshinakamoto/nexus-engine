@@ -1314,3 +1314,90 @@ fn integrity_state_reports_covered_and_not_covered() {
     assert_eq!(st.state, "covered-failed");
     assert_eq!(st.kind, "nexus-v2.1-composite");
 }
+
+// ----------------------------------------------------------------------------
+// `UNX-CON-09`: the directory superblock schema is versioned — additive keys
+// keep old readers working, a foreign version refuses with the version named.
+// `UNX-CON-12`: v2 warns on a non-zero mask; v2.1 refuses it.
+// ----------------------------------------------------------------------------
+
+#[test]
+fn directory_superblock_is_versioned_and_forward_compatible() {
+    let root = temp_test_dir("con09");
+    let store = ComponentStore::open(root.join("store")).unwrap();
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+    let src = blob_file(&root, "sb.bin", 0x5b, 4096);
+    let path = root.join("sb.nxm");
+    create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-000000000016",
+        vec![ComponentAddInput {
+            id: "c".to_string(),
+            name: "C".to_string(),
+            role: "backbone".to_string(),
+            format: "bin".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(src),
+        }],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let opened = open_composite(&path).unwrap();
+
+    // Round-trip the directory through JCS: identical parse.
+    let dir_val = serde_json::to_value(&opened.directory).unwrap();
+    let canonical = crate_to_jcs(&dir_val);
+    let reparsed = parse_directory_superblock(&canonical).unwrap();
+    assert_eq!(reparsed.profile.file_uuid, opened.directory.profile.file_uuid);
+
+    // An additive key from a future writer is ignored; existing keys keep
+    // their meaning (`UNX-CON-09`).
+    let mut future = dir_val.clone();
+    future["future_writer_block"] = serde_json::json!({ "anything": [1, 2, 3] });
+    let parsed = parse_directory_superblock(&crate_to_jcs(&future)).unwrap();
+    assert_eq!(parsed.profile.file_uuid, opened.directory.profile.file_uuid);
+    assert_eq!(parsed.identity.components.len(), 1);
+
+    // A version this reader does not implement refuses, naming the version.
+    let mut newer = dir_val;
+    newer["profile"]["version"] = serde_json::json!("9.0");
+    newer["profile"]["min_reader_version"] = serde_json::json!("9.0");
+    let err = parse_directory_superblock(&crate_to_jcs(&newer)).unwrap_err();
+    assert!(
+        err.to_string().contains("unsupported directory schema version '9.0'"),
+        "{err}"
+    );
+
+    // A non-numeric generation is refused.
+    let mut bad_gen = serde_json::to_value(&opened.directory).unwrap();
+    bad_gen["profile"]["generation"] = serde_json::json!("not-a-number");
+    let err = parse_directory_superblock(&crate_to_jcs(&bad_gen)).unwrap_err();
+    assert!(err.to_string().contains("invalid profile.generation"), "{err}");
+
+    // `UNX-CON-12`: flipping the mask byte in Page 0 makes a v2.1 container
+    // refuse outright.
+    let mut bytes = fs::read(&path).unwrap();
+    bytes[8] = 0x21;
+    let masked = root.join("masked.nxm");
+    fs::write(&masked, &bytes).unwrap();
+    let err = open_composite(&masked).unwrap_err();
+    assert!(
+        err.to_string().contains("UNX-CON-12"),
+        "v2.1 refuses a non-zero encrypted_segments_mask: {err}"
+    );
+}
+
+/// JCS-canonical bytes via the crate's canonicalizer (used by the versioned
+/// schema tests above).
+fn crate_to_jcs(v: &serde_json::Value) -> Vec<u8> {
+    nexus_ollama::crypto_p256_jcs::to_jcs_bytes(v).unwrap()
+}

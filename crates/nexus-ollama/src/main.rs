@@ -980,12 +980,12 @@ fn inspect_source(
                         .ok()
                         .map(|c| {
                             serde_json::json!({
-                                "schema_version": c.directory.schema_version,
+                                "schema_version": c.directory.profile.version,
                                 "file_uuid": c.directory.profile.file_uuid,
                                 "generation": c.locator.generation,
                                 "active_slot": c.active_slot,
-                                "components": c.directory.components.len(),
-                                "locations": c.directory.locations.len(),
+                                "components": c.directory.identity.components.len(),
+                                "locations": c.directory.location.blob_locations.len(),
                             })
                         });
                     return Ok(serde_json::json!({
@@ -993,6 +993,7 @@ fn inspect_source(
                         "format": if composite_v21.is_some() { "nxm-v2.1" } else { "nxm-v2" },
                         "file_size_bytes": nxm.file_size_bytes,
                         "encrypted_segments_mask": nxm.encrypted_segments_mask,
+                        "warnings": nexus_ollama::container::nxm_v2_mask_warnings(&nxm),
                         "global_merkle_root": hex::encode(nxm.global_merkle_root),
                         "has_executable_weights": nxm.embedded_nexus.is_some(),
                         "composite_v21": composite_v21,
