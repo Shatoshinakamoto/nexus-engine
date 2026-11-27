@@ -68,3 +68,21 @@
   shown through the integrity states "signed by <key name>" with the envelope's
   `signer_id`.
 
+## 2026-11-26 — UNX-SEC-06 backend review: `nexus-native-nxm` (the only bundled backend)
+
+Recorded review per `UNX-SEC-06` ("one recorded review per backend before it is
+bundled") and `UNX-D6` (only permissively licensed native engines are bundled;
+everything else is a user-installed connection, reviewed before *it* is ever
+offered).
+
+| Area | Finding |
+|---|---|
+| Backend | `nexus-native-nxm` — the in-workspace native runtime (`crates/nexus-runtime`, engine in `crates/nexus-runtime/src/engine.rs`), `connection_mode: "bundled-permissive-native"` in `builtin_backend_catalog()` |
+| Licence | Workspace licence `MIT OR Apache-2.0` (root `Cargo.toml`); permissive, satisfies `UNX-D6`; the bundled code is first-party, so no third-party runtime is bundled at all |
+| Advisories | Live UNX-SEC-11 scans of 2026-11-26 (entries above): 795-796 unique packages across the nine lockfiles; exactly two advisories workspace-wide — `cargo/glib 0.18.5` (GHSA-wrw7-89jp-8q8g, RUSTSEC-2024-0429, the documented Tauri-pin accepted risk, desktop tier) and `npm/picomatch 4.0.7` (GHSA-fc5q-39xc-vjpf, withdrawn). Neither is in the runtime backend's dependency graph (glib sits in the desktop-tier Tauri pin, picomatch in a npm lockfile) |
+| Build | Cargo workspace with committed lockfiles; the backend builds from the same pinned graph the scans cover; no `cargo add` of unpinned versions (workspace deps pinned in the root `Cargo.toml`) |
+| Bill of materials | Root `Cargo.lock` (276 packages) is the BOM for the bundled backend; the UNX-SEC-11 scan hashes and runs against it every time |
+| Pin | The backend is versioned with the workspace (`CARGO_PKG_VERSION` is what the backend manifest reports); there is no external binary pin to rotate |
+| Attack surface notes | The backend never parses S2 formats in process (the `UNX-SEC-06`-adjacent S2 gate refuses pickle/pytorch-bin/torchscript/keras-h5 unless `user-installed-isolated`, `UNX-D5`); isolated backends (`llama-cpp-isolated`, `sd-cpp-isolated`, `whisper-piper-isolated`) are **declared, not bundled** — each needs this same review before it is ever offered for install |
+| Verdict | **Approved to remain bundled.** Re-review is owed when the dependency graph changes materially or an advisory touches the runtime's graph |
+
