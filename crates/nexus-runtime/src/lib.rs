@@ -49,6 +49,7 @@ pub mod image_backend;
 pub mod realtime;
 pub mod video_audio_backend;
 pub mod jobs;
+pub mod dataset_formats;
 pub mod production;
 pub mod remote_records;
 pub mod adapters;

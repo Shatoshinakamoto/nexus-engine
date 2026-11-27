@@ -247,7 +247,7 @@ pub fn import_paired_media_dataset(
     })
 }
 
-fn scan_text_for_pii_heuristics(line: &str, out: &mut PiiScanSummary) {
+pub fn scan_text_for_pii_heuristics(line: &str, out: &mut PiiScanSummary) {
     if line.contains('@') && (line.contains(".com") || line.contains(".org") || line.contains(".net")) {
         out.email_like_hits += 1;
     }
