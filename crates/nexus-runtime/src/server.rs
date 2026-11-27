@@ -23,6 +23,9 @@
 //               `nexus_ollama`, `nexus_ternary_kernels`, `crate::{engine, error, hardware, sampler, tokenizer}`.
 // =============================================================================
 
+use crate::dataset_ledger_export::{
+    export_ledger_rows, register_output_trained_on, withdraw_exports_containing,
+};
 use crate::engine::{GenerationResult, NexusEngine};
 use crate::error::{Result, RuntimeError};
 use crate::hardware::{HardwareProfile, TierPlanner};
@@ -171,6 +174,9 @@ pub struct RuntimeAppState {
     pub(crate) engines: RwLock<HashMap<String, Arc<NexusEngine>>>,
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
+    /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
+    /// bounded, in memory only, with the withdraw / output registry.
+    pub ledger_exports: RwLock<crate::dataset_ledger_export::LedgerExportRegistry>,
     pub active_sweeps: RwLock<HashMap<String, crate::fourth_mode::Progressive600BCycler>>,
     pub distributed_clusters:
         RwLock<HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>>,
@@ -328,6 +334,7 @@ impl RuntimeAppState {
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
+            ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
             active_sweeps: RwLock::new(active_sweeps),
             distributed_clusters: RwLock::new(distributed_clusters),
             safeguards: RwLock::new(safeguards),
@@ -1119,6 +1126,18 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/datasets/ledger",
             get(handle_v1_nexus_datasets_ledger),
+        )
+        .route(
+            "/v1/nexus/datasets/ledger-export",
+            post(handle_v1_nexus_datasets_ledger_export),
+        )
+        .route(
+            "/v1/nexus/datasets/ledger-export/withdraw",
+            post(handle_v1_nexus_datasets_ledger_export_withdraw),
+        )
+        .route(
+            "/v1/nexus/datasets/ledger-export/output",
+            post(handle_v1_nexus_datasets_ledger_export_output),
         )
         .route(
             "/v1/nexus/datasets/unlearn",
@@ -4695,6 +4714,87 @@ async fn handle_v1_nexus_datasets_ledger(
         "total_rows": ledger.rows.len(),
         "rows": ledger.rows,
     }))
+}
+
+/// Ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`): exports the
+/// user-selected rows as a digest-bounded dataset, refusing rows without a
+/// known SPDX licence, with a non-accepted origin trust, or with a likely
+/// secret.
+async fn handle_v1_nexus_datasets_ledger_export(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<LedgerExportRequest>,
+) -> impl IntoResponse {
+    let ledger = state.dataset_ledger.read().await;
+    match export_ledger_rows(&ledger, &req.row_ids, &req.spdx_license, &req.role) {
+        Ok(export) => {
+            let mut registry = state.ledger_exports.write().await;
+            registry.exports.insert(export.export_id.clone(), export.clone());
+            Json(export).into_response()
+        }
+        Err(refusal) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({
+                "error": refusal.reason,
+                "detail": refusal.member,
+            })),
+        ).into_response(),
+    }
+}
+
+/// Withdraws every ledger export that contains a removed row (`UNX-FMT-19`):
+/// the export becomes inert (no new job can start from it) and its trained
+/// outputs are reported for quarantine.
+async fn handle_v1_nexus_datasets_ledger_export_withdraw(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<LedgerWithdrawRequest>,
+) -> impl IntoResponse {
+    let mut registry = state.ledger_exports.write().await;
+    let (withdrawn, quarantined) = withdraw_exports_containing(&mut registry, &req.row_id);
+    Json(serde_json::json!({
+        "withdrawn_exports": withdrawn,
+        "quarantined_outputs": quarantined,
+    }))
+}
+
+/// Records an output as trained on a ledger export (`UNX-FMT-19`), so that a
+/// later withdrawal can quarantine it.
+async fn handle_v1_nexus_datasets_ledger_export_output(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<LedgerOutputRequest>,
+) -> impl IntoResponse {
+    let mut registry = state.ledger_exports.write().await;
+    match register_output_trained_on(&mut registry, &req.export_id, &req.output_id) {
+        Ok(()) => Json(serde_json::json!({
+            "export_id": req.export_id,
+            "output_id": req.output_id,
+            "recorded": true,
+        })).into_response(),
+        Err(reason) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({"error": reason})),
+        ).into_response(),
+    }
+}
+
+/// `UNX-FMT-19`: select ledger rows and export them as a training dataset.
+#[derive(Debug, Deserialize)]
+struct LedgerExportRequest {
+    row_ids: Vec<String>,
+    spdx_license: String,
+    role: String,
+}
+
+/// `UNX-FMT-19`: a removed row id withdraws every export containing it.
+#[derive(Debug, Deserialize)]
+struct LedgerWithdrawRequest {
+    row_id: String,
+}
+
+/// `UNX-FMT-19`: mark an output as trained on an export.
+#[derive(Debug, Deserialize)]
+struct LedgerOutputRequest {
+    export_id: String,
+    output_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -9668,6 +9768,122 @@ mod tests {
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
         assert!(body.as_str().unwrap_or("").contains("untrusted-loader-script"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_fmt19_ledger_export_http() {
+        // `UNX-FMT-19`: ledger rows as a training source (`UNX-D17`). Only rows
+        // with a known SPDX licence, an accepted origin trust and no likely
+        // secret qualify; the export carries its own digest; removing a row
+        // withdraws the export, blocks new jobs from it and quarantines the
+        // outputs trained on it.
+        use crate::fourth_mode::{NxDatasetRow, OriginTrustClass};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_fmt19_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        // Seed the ledger directly (append_verified_row scrubs secrets and
+        // refuses unverified trust, so the refusal cases need a seeded row).
+        let mut ledger = state.dataset_ledger.write().await;
+        let seed = |row_id: &str, licence: &str, trust: OriginTrustClass, text: &str| NxDatasetRow {
+            row_id: row_id.to_string(),
+            domain_tags: vec!["math".to_string()],
+            problem_ast_hash: format!("ast-{row_id}"),
+            failed_attempt_dpo_negative: None,
+            verified_solution_dpo_positive: text.to_string(),
+            verifier_proof_hash: format!("proof-{row_id}"),
+            origin_trust: trust,
+            surprise_score: 0.5,
+            spdx_license: licence.to_string(),
+            merkle_lineage_hash: format!("lineage-{row_id}"),
+            origin_peer_pubkey: "pubkey".to_string(),
+        };
+        ledger.rows.insert("good".to_string(), seed("good", "Apache-2.0", OriginTrustClass::ExternalSource, "clean solution"));
+        ledger.rows.insert("nolic".to_string(), seed("nolic", "not a licence", OriginTrustClass::ExternalSource, "sol"));
+        ledger.rows.insert("secret".to_string(), seed("secret", "Apache-2.0", OriginTrustClass::ExternalSource, "use key sk-abcdef123456 here"));
+        ledger.rows.insert("unver".to_string(), seed("unver", "Apache-2.0", OriginTrustClass::UnverifiedModelHypothesis, "sol"));
+        drop(ledger);
+
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+
+        // 1. A qualifying row export succeeds with its own digest.
+        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
+            "row_ids": ["good"], "spdx_license": "Apache-2.0", "role": "training-set"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["record_count"], 1);
+        let export_id = body["export_id"].as_str().unwrap().to_string();
+        assert_eq!(body["dataset_sha256"].as_str().unwrap().len(), 64);
+
+        // 2. A row without a known licence is refused (export empty).
+        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
+            "row_ids": ["nolic"], "spdx_license": "Apache-2.0", "role": "training-set"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert!(body["error"].as_str().unwrap_or("").contains("no-qualifying-rows"));
+
+        // 3. A row with a planted secret is refused.
+        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
+            "row_ids": ["secret"], "spdx_license": "Apache-2.0", "role": "training-set"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+
+        // 4. A row with an unverified origin trust is refused.
+        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
+            "row_ids": ["unver"], "spdx_license": "Apache-2.0", "role": "training-set"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+
+        // 5. An unknown export licence is refused.
+        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
+            "row_ids": ["good"], "spdx_license": "Nope License", "role": "training-set"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert!(body["error"].as_str().unwrap_or("").contains("unknown-licence"));
+
+        // 6. An output is recorded as trained on the export.
+        let r = post("/v1/nexus/datasets/ledger-export/output", serde_json::json!({
+            "export_id": export_id, "output_id": "out-aaa"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+
+        // 7. Removing the source row withdraws the export and quarantines its output.
+        let r = post("/v1/nexus/datasets/ledger-export/withdraw", serde_json::json!({
+            "row_id": "good"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["withdrawn_exports"], serde_json::json!([export_id]));
+        assert_eq!(body["quarantined_outputs"], serde_json::json!(["out-aaa"]));
+
+        // 8. The export routes are management-guarded.
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/datasets/ledger-export"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
