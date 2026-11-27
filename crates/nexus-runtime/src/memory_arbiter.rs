@@ -504,4 +504,99 @@ mod tests {
         assert!(contract["fail_closed"].as_str().unwrap().contains("refused until a device ceiling"));
         assert!(contract["relationship"].as_str().unwrap().contains("UNX-RUN-04"));
     }
+
+    #[test]
+    fn qa06_switching_component_kinds_under_pressure_never_fails() {
+        // `UNX-QA-06`: the engine's component kinds (the page-03
+        // taxonomy) switch on the same devices while the memory is under
+        // pressure. The arbiter is kind-agnostic - a kind is an owner
+        // label and its `UNX-DET-13` estimate - so the storm reserves,
+        // touches, pins, releases and re-reserves five kinds over two
+        // devices with both policies and asserts, after every single
+        // operation, that the state stays consistent and every refusal
+        // is named. A panic is the only way this test can fail.
+        let kinds: [(&str, u64); 5] = [
+            ("transformer:q4k:qa06", 4_000_000_000),
+            ("embedding:bge:qa06", 500_000_000),
+            ("audio-encoder:whisper:qa06", 1_000_000_000),
+            ("image-diffusion:sd:qa06", 2_000_000_000),
+            ("mmproj:projector:qa06", 600_000_000),
+        ];
+        let known_prefix = ["fit-refused:", "reservations-cap-hit:", "devices-cap-hit:", "no ceiling", "the estimate"];
+        for policy in [ArbiterPolicy::Lru, ArbiterPolicy::LargestFirst] {
+            let mut arb = MemoryArbiter::new();
+            arb.set_budget("cpu", 5_000_000_000).unwrap();
+            arb.set_budget("gpu:0", 3_000_000_000).unwrap();
+            let mut oks = 0usize;
+            let mut refusals = 0usize;
+            let assert_state = |arb: &MemoryArbiter| {
+                for device in ["cpu", "gpu:0"] {
+                    let ceiling = arb.budget_of(device).unwrap();
+                    assert!(
+                        arb.reserved_bytes(device) <= ceiling,
+                        "{device} over its ceiling under pressure"
+                    );
+                    for r in arb.reservations_on(device) {
+                        assert!(r.bytes >= 1, "reservation with no bytes");
+                    }
+                }
+            };
+            // The chat transformer loads and pins on cpu.
+            match arb.reserve("transformer:q4k:qa06", "cpu", 4_000_000_000, true, policy) {
+                Ok(_) => oks += 1,
+                Err(reason) => panic!("the pinned transformer must fit: {reason}"),
+            }
+            assert_state(&arb);
+            // The embedder joins it.
+            match arb.reserve("embedding:bge:qa06", "cpu", 500_000_000, false, policy) {
+                Ok(_) => oks += 1,
+                Err(reason) => panic!("the embedder must fit next to the pin: {reason}"),
+            }
+            assert_state(&arb);
+            // The audio encoder switches in: the unpinned embedder is the
+            // only victim, the pin survives, whatever the policy.
+            let plan = arb
+                .reserve("audio-encoder:whisper:qa06", "cpu", 1_000_000_000, false, policy)
+                .expect("the audio encoder fits after evicting the embedder");
+            assert_eq!(plan.evict, vec!["embedding:bge:qa06".to_string()]);
+            assert_state(&arb);
+            assert!(arb.reservations_on("cpu").iter().any(|r| r.pinned));
+            // The image model switches onto gpu:0, then the projector.
+            arb.reserve("image-diffusion:sd:qa06", "gpu:0", 2_000_000_000, false, policy)
+                .expect("the image model fits on gpu:0");
+            arb.reserve("mmproj:projector:qa06", "gpu:0", 600_000_000, false, policy)
+                .expect("the projector fits on gpu:0");
+            assert_state(&arb);
+            // Switching the transformer to gpu:0 cannot fit even after
+            // every eviction: refused with the arithmetic, state intact.
+            match arb.reserve("transformer:q4k:qa06", "gpu:0", 4_000_000_000, false, policy) {
+                Ok(_) => panic!("a 4GB transformer must not fit a 3GB gpu under load"),
+                Err(reason) => {
+                    refusals += 1;
+                    assert!(known_prefix.iter().any(|p| reason.starts_with(p)), "{reason}");
+                }
+            }
+            assert_state(&arb);
+            // Switch back: release the audio encoder, the embedder
+            // returns, the pin still holds.
+            let freed = arb.release("audio-encoder:whisper:qa06").unwrap();
+            assert_eq!(freed, 1_000_000_000);
+            arb.reserve("embedding:bge:qa06", "cpu", 500_000_000, false, policy)
+                .expect("the embedder returns after the audio encoder left");
+            assert_state(&arb);
+            // The unknown owner releases to a named error, not a panic.
+            match arb.release("audio-encoder:whisper:qa06") {
+                Ok(_) => panic!("a double release must be refused"),
+                Err(reason) => {
+                    refusals += 1;
+                    assert!(!reason.is_empty());
+                }
+            }
+            // The storm ran real work under both policies: no failure.
+            assert!(oks >= 7, "the storm performed its reservations");
+            assert_eq!(oks + refusals, 9, "every operation answered definitely");
+            assert_eq!(arb.reserved_bytes("cpu"), 4_500_000_000);
+            assert_eq!(arb.reserved_bytes("gpu:0"), 2_600_000_000);
+        }
+    }
 }
