@@ -275,6 +275,47 @@ enum Commands {
         #[arg(long)]
         store: PathBuf,
     },
+
+    /// One-step import of a Hub / Diffusers folder as a composite (`UNX-CMP-04`)
+    CompositeImportFolder {
+        /// The model folder to import (top-level files are classified)
+        #[arg(long)]
+        folder: PathBuf,
+        /// Output `.nxm` v2.1 composite container file
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Lowercase UUID for the new composite
+        #[arg(long)]
+        uuid: String,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
+
+    /// One-step import of an Ollama model as a composite (`UNX-CMP-04`)
+    CompositeImportOllama {
+        /// The local Ollama store root (contains `manifests/` and `blobs/`)
+        #[arg(long)]
+        store_root: PathBuf,
+        /// The model reference to import, for example `llama3.2-vision:11b`
+        #[arg(long)]
+        model_ref: String,
+        /// Output `.nxm` v2.1 composite container file
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Lowercase UUID for the new composite
+        #[arg(long)]
+        uuid: String,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -697,6 +738,41 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
             let statuses = nexus_ollama::composite_v21::check_linked_components(&path, &store)?;
             println!("{}", serde_json::to_string_pretty(&statuses)?);
+            Ok(())
+        }
+
+        Commands::CompositeImportFolder {
+            folder,
+            output,
+            uuid,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let (_opened, report) = nexus_ollama::composite_v21::import_folder_as_composite(
+                &folder, &output, &uuid, serde_json::json!({}), &store, key_ref,
+            )?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
+
+        Commands::CompositeImportOllama {
+            store_root,
+            model_ref,
+            output,
+            uuid,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let (_opened, report) = nexus_ollama::composite_v21::import_ollama_model_as_composite(
+                &store_root, &model_ref, &output, &uuid, serde_json::json!({}), &store, key_ref,
+            )?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
         }
     }
