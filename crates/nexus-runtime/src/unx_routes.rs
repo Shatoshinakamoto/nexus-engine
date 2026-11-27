@@ -2923,6 +2923,13 @@ pub async fn handle_v1_nexus_datasets_import(
         return err_resp(StatusCode::BAD_REQUEST, "missing 'member' field");
     };
     let skip_pii = req.get("skip_pii").and_then(|v| v.as_bool()).unwrap_or(false);
+    // UNX-SR-21 (`UNX-SEC-17`): the Datasets library must be at the pinned
+    // minimum version before any member is read.
+    let datasets_library_version = req
+        .get("datasets_library_version")
+        .and_then(|v| v.as_str())
+        .unwrap_or(crate::dataset_intake::DATASETS_LIBRARY_MIN_VERSION);
+    let rel_member = member.to_string();
     // UNX-SR-21: the member must stay inside models_dir.
     let target = match resolve_confined_child(&state.models_dir, member) {
         Ok(p) => p,
@@ -2934,13 +2941,28 @@ pub async fn handle_v1_nexus_datasets_import(
         .parent()
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| state.models_dir.clone());
+    // The full intake gate: data formats only, no loading script, no pickle,
+    // paths confined, decompression bounded (`UNX-SEC-17`).
+    if let Err(refusal) = crate::dataset_intake::enforce_intake_rules(
+        &root,
+        &rel_member,
+        datasets_library_version,
+    ) {
+        crate::security_events::record(
+            crate::security_events::EventKind::Refusal,
+            "dataset",
+            "intake-refused",
+            &format!("{}: {}", refusal.reason, refusal.member),
+        );
+        return err_resp(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!("{}: {}", refusal.reason, refusal.member),
+        );
+    }
     let report = match crate::dataset_formats::import_dataset_member(
         &root,
         format,
-        &target
-            .strip_prefix(&root)
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_else(|| member.to_string()),
+        &rel_member,
         skip_pii,
     ) {
         Ok(report) => report,

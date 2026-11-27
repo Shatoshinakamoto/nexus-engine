@@ -9596,5 +9596,81 @@ mod tests {
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
     }
+
+    #[tokio::test]
+    async fn test_sec17_dataset_intake_rules_http() {
+        // `UNX-SEC-17`: the dataset intake rules of `UNX-SR-21` - data formats
+        // only, no loading script, no pickle member, paths confined, and the
+        // decompression bound (a compression bomb refused from its header).
+        // A Datasets-library version below 5.0.1 is refused before any read.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_sec17_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        // A valid data member and a gzip bomb.
+        fs::write(base_dir.join("rows.jsonl"), b"{\"prompt\":\"hi\"}\n").unwrap();
+        // A gzip bomb: a valid gzip header whose declared ISIZE is ~10 MiB.
+        let mut bomb = vec![0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03];
+        bomb.extend_from_slice(&[0x00, 0x00, 0x00, 0xff]); // deflate
+        bomb.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]); // CRC32
+        bomb.extend_from_slice(&(10 * 1024 * 1024).to_le_bytes()); // ISIZE
+        fs::write(base_dir.join("bomb.gz"), &bomb).unwrap();
+        fs::write(base_dir.join("load.py"), b"print('hi')").unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let import = |body: serde_json::Value| {
+            let url = format!("{base_url}/v1/nexus/datasets/import");
+            client.post(url).json(&body).send()
+        };
+
+        // 1. A valid member with the pinned library version imports.
+        let r = import(serde_json::json!({
+            "format": "preference_jsonl", "member": "rows.jsonl",
+            "skip_pii": true, "datasets_library_version": "5.0.1"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+
+        // 2. A Datasets-library version below 5.0.1 is refused.
+        let r = import(serde_json::json!({
+            "format": "preference_jsonl", "member": "rows.jsonl",
+            "skip_pii": true, "datasets_library_version": "4.9.0"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert!(body.as_str().unwrap_or("").contains("datasets-library-too-old"));
+
+        // 3. A compression bomb is refused from its declared size.
+        let r = import(serde_json::json!({
+            "format": "parquet", "member": "bomb.gz",
+            "skip_pii": true, "datasets_library_version": "5.0.1"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert!(body.as_str().unwrap_or("").contains("decompression-bomb"));
+
+        // 4. A loading script is refused by the intake gate.
+        let r = import(serde_json::json!({
+            "format": "preference_jsonl", "member": "load.py",
+            "skip_pii": true, "datasets_library_version": "5.0.1"
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert!(body.as_str().unwrap_or("").contains("untrusted-loader-script"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
 }
 
