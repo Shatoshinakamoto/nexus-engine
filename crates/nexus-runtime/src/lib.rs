@@ -52,6 +52,7 @@ pub mod jobs;
 pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
+pub mod produced_component;
 pub mod production;
 pub mod remote_records;
 pub mod adapters;
