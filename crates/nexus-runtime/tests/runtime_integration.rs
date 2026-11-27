@@ -2012,6 +2012,254 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
     server_handle.abort();
 }
 
+// ----------------------------------------------------------------------------
+// `UNX-RUN-03`: isolation profiles. The declared profiles answer on
+// `/v1/nexus/isolation`; on Linux x86_64 the self-probe proves no network
+// and no extra file access, and the supervisor spawns a hardened child.
+// ----------------------------------------------------------------------------
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod run03 {
+    /// Raw syscalls for the probe child (x86_64 numbers; no libc crate).
+    extern "C" {
+        pub fn syscall(number: i64, ...) -> i64;
+    }
+    pub const SYS_OPEN: i64 = 2;
+    pub const SYS_SOCKET: i64 = 41;
+    pub const SYS_PREAD64: i64 = 17;
+    pub const SYS_UNLINK: i64 = 87;
+    pub const SYS_EXECVE: i64 = 59;
+    pub const AF_INET: u64 = 2;
+    pub const SOCK_STREAM: u64 = 1;
+
+    /// errno of a syscall result (`0` on success).
+    pub fn errno_of(ret: i64) -> i32 {
+        if ret == -1 {
+            std::io::Error::last_os_error().raw_os_error().unwrap_or(-1)
+        } else {
+            0
+        }
+    }
+
+    pub fn cstr(s: &str) -> std::ffi::CString {
+        std::ffi::CString::new(s).unwrap()
+    }
+}
+
+#[test]
+fn isolation_self_probe() {
+    // Child mode is selected by the environment (the libtest harness
+    // refuses unknown CLI flags); the parent mode drives both probes.
+    let probe_target = std::env::var("NEXUS_PROBE_TARGET").unwrap_or_default();
+    if probe_target.is_empty() {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        run03_parent();
+        return;
+    }
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    run03_child(&probe_target);
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn run03_child(target_flag: &str) {
+    use run03::*;
+    use std::io::Write;
+    let target = if target_flag == "cpu-parser" {
+        nexus_runtime::isolation::IsolationTarget::CpuParser
+    } else {
+        nexus_runtime::isolation::IsolationTarget::GpuHelper
+    };
+    // The parser imprisons itself before touching any input (a pre-exec
+    // install would block its own execve); the GPU helper was hardened
+    // pre-exec by the parent. Every hardening failure aborts.
+    if target == nexus_runtime::isolation::IsolationTarget::CpuParser {
+        nexus_runtime::isolation::self_imprison(target);
+    }
+    let socket_errno = errno_of(unsafe { syscall(SYS_SOCKET, AF_INET, SOCK_STREAM, 0) });
+    let path = cstr("/etc/passwd");
+    let open_errno = errno_of(unsafe { syscall(SYS_OPEN, path.as_ptr() as u64, 0) });
+    let unlink_errno = match std::env::var("NEXUS_PROBE_UNLINK") {
+        Ok(p) if !p.is_empty() => {
+            let c = cstr(&p);
+            errno_of(unsafe { syscall(SYS_UNLINK, c.as_ptr() as u64) })
+        }
+        _ => -1,
+    };
+    // A path that cannot exist: the GPU helper's filter allows execve
+    // (ENOENT on the lookup); the parser's denies the call itself (EPERM).
+    let missing = cstr("/nonexistent-nexus-isolation-probe");
+    let argv: [u64; 2] = [missing.as_ptr() as u64, 0];
+    let envp: [u64; 1] = [0];
+    let exec_errno = errno_of(unsafe {
+        syscall(SYS_EXECVE, missing.as_ptr() as u64, argv.as_ptr() as u64, envp.as_ptr() as u64)
+    });
+    // The inherited stdin handle stays readable (the legitimate channel).
+    let mut buf = [0u8; 16];
+    let pread_bytes = unsafe { syscall(SYS_PREAD64, 0, buf.as_mut_ptr() as u64, 16, 0) };
+    println!(
+        "{{\"probe\":true,\"socket_errno\":{},\"open_errno\":{},\"unlink_errno\":{},\"exec_errno\":{},\"pread_bytes\":{}}}",
+        socket_errno, open_errno, unlink_errno, exec_errno, pread_bytes
+    );
+    let _ = std::io::stdout().flush();
+    std::process::exit(0);
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn run03_parent() {
+    use run03::*;
+    let dir = std::env::temp_dir().join(format!("run03-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let victim = dir.join("probe-unlink-me.bin");
+    std::fs::write(&victim, b"victim").unwrap();
+    let input = dir.join("probe-input.bin");
+    std::fs::write(&input, b"GGUF-fake-input").unwrap();
+    let exe = std::env::current_exe().unwrap();
+
+    let run_probe = |target_flag: &str| -> serde_json::Value {
+        let file = std::fs::File::open(&input).unwrap();
+        let mut cmd = std::process::Command::new(&exe);
+        cmd.args(["--exact", "isolation_self_probe", "--nocapture"])
+            .env("NEXUS_PROBE_TARGET", target_flag)
+            .env("NEXUS_PROBE_UNLINK", &victim)
+            .stdin(std::process::Stdio::from(file))
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped());
+        {
+            use std::os::unix::process::CommandExt;
+            let t = if target_flag == "cpu-parser" {
+                nexus_runtime::isolation::IsolationTarget::CpuParser
+            } else {
+                nexus_runtime::isolation::IsolationTarget::GpuHelper
+            };
+            cmd.pre_exec(move || {
+                nexus_runtime::isolation::pre_exec_hardening(t);
+                Ok(())
+            });
+        }
+        let out = cmd.output().expect("probe spawn");
+        let text = String::from_utf8_lossy(&out.stdout);
+        let line = text
+            .lines()
+            .find(|l| l.starts_with("{\"probe\":true"))
+            .unwrap_or_else(|| {
+                panic!(
+                    "the {target_flag} probe printed no report:\nstdout: {text}\nstderr: {}",
+                    String::from_utf8_lossy(&out.stderr)
+                )
+            });
+        serde_json::from_str(line).expect("probe report is JSON")
+    };
+
+    // GPU helper: network denied by the pre-exec seccomp filter; file
+    // access and exec stay allowed (the path-confinement layer owns
+    // them, and the report says so); the inherited handle reads.
+    let gpu = run_probe("gpu-helper");
+    assert_eq!(gpu["socket_errno"], 1, "socket is EPERM under the seccomp network filter");
+    assert_eq!(gpu["open_errno"], 0, "file opens stay allowed under the gpu-helper profile");
+    assert_eq!(gpu["unlink_errno"], 0);
+    assert_eq!(gpu["exec_errno"], 2, "execve is not filtered (ENOENT on the missing path)");
+    assert!(gpu["pread_bytes"].as_i64().unwrap() > 0);
+    assert!(!victim.exists(), "the gpu-helper profile honestly does not stop the unlink");
+
+    // CPU parser: the self-imprisoned filter denies the network family,
+    // extra file access and exec with EPERM; the inherited handle reads.
+    std::fs::write(&victim, b"victim").unwrap();
+    let parser = run_probe("cpu-parser");
+    assert_eq!(parser["socket_errno"], 1);
+    assert_eq!(parser["open_errno"], 1, "extra file access is EPERM under the parser filter");
+    assert_eq!(parser["unlink_errno"], 1);
+    assert_eq!(parser["exec_errno"], 1);
+    assert!(parser["pread_bytes"].as_i64().unwrap() > 0);
+    assert!(victim.exists(), "the parser cannot unlink the file");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn isolation_route_reports_profiles() {
+    let scratch = ScratchDir::new("run03");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+    let resp = client
+        .get(format!("{base}/v1/nexus/isolation"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    // Both targets are declared with their layers; the honest
+    // non-enforced layers carry the note naming the owner.
+    let targets = &body["targets"];
+    for key in ["cpu-parser", "gpu-helper"] {
+        let layers = targets[key]["layers"].as_array().unwrap();
+        assert!(!layers.is_empty());
+        let socket_layer = layers
+            .iter()
+            .find(|l| l["name"] == "no-network")
+            .expect("no-network declared for every target");
+        if body["linux_enforced"] == true {
+            assert_eq!(socket_layer["enforced"], true);
+            assert_eq!(targets["cpu-parser"]["denied_syscalls"].as_array().unwrap().len(), 13);
+            assert_eq!(targets["gpu-helper"]["denied_syscalls"].as_array().unwrap().len(), 7);
+        } else {
+            assert_eq!(socket_layer["enforced"], false);
+            assert!(socket_layer["note"].as_str().unwrap().len() > 5);
+        }
+    }
+    // The platform declarations are pure data on every build.
+    assert!(body["windows_job_object_limits"].as_array().unwrap().len() == 4);
+    assert!(body["macos_sandbox_exec_profile"]
+        .as_str()
+        .unwrap()
+        .starts_with("(version 1)(deny default)"));
+    server_handle.abort();
+}
+
+#[test]
+fn supervised_spec_with_isolation_spawns_hardened() {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        use nexus_runtime::isolation::IsolationTarget;
+        use nexus_runtime::supervisor::{SupervisedBackend, SupervisedSpec, SupervisedState};
+        use std::collections::BTreeMap;
+        let mut env = BTreeMap::new();
+        env.insert("PATH".to_string(), "/usr/bin:/bin".to_string());
+        let spec = SupervisedSpec {
+            name: "hardened-sleep".to_string(),
+            program: "/bin/sleep".to_string(),
+            args: vec!["0".to_string()],
+            policy: Default::default(),
+            memory_limit_mb: None,
+            isolation: Some(IsolationTarget::GpuHelper),
+        };
+        assert!(spec.validate().is_ok());
+        let mut backend = SupervisedBackend::start(spec, &env, 1);
+        match &backend.state {
+            SupervisedState::Running => {}
+            other => panic!("the hardened spawn did not start: {other:?}"),
+        }
+        // The child runs under the seccomp network filter and exits
+        // cleanly (sleep 0 -> 0); an abort here would mean the profile
+        // broke the child.
+        for _ in 0..100 {
+            if let Some(code) = backend.poll_exit() {
+                assert_eq!(code, Some(0), "the hardened child ran and exited cleanly");
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        panic!("the hardened child did not exit in time");
+    }
+}
+
 #[tokio::test]
 async fn backend_distribution_catalog_plan_and_installed_routes() {
     // `UNX-RUN-23`: the catalogue carries the support table (packaged rows

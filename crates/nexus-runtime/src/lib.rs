@@ -50,6 +50,7 @@ pub mod handoff;
 pub mod api_surface;
 pub mod backend_distribution;
 pub mod helper_lifetime;
+pub mod isolation;
 pub mod generation_schema;
 pub mod sampler;
 pub mod sandboxed_converter;
