@@ -46,6 +46,8 @@ pub mod hardware;
 pub mod conversion_lineage;
 pub mod hub_lookup;
 pub mod image_backend;
+pub mod realtime;
+pub mod video_audio_backend;
 pub mod jobs;
 pub mod production;
 pub mod remote_records;

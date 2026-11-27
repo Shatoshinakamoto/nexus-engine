@@ -1003,6 +1003,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // serves it, `UNX-D6`).
         .route("/v1/nexus/image/contract", get(handle_image_contract_get))
         .route("/v1/nexus/image/generate", post(handle_image_generate_post))
+        // Video and audio generation contracts (`UNX-RUN-10`; the
+        // render refuses honestly until a backend serves it, `UNX-D6`).
+        .route("/v1/nexus/video/contract", get(handle_video_contract_get))
+        .route("/v1/nexus/audio/contract", get(handle_audio_contract_get))
+        .route("/v1/nexus/video/generate", post(handle_video_generate_post))
+        .route("/v1/nexus/audio/generate", post(handle_audio_generate_post))
         .route("/v1/nexus/jobs/events", get(handle_jobs_events))
         .route("/v1/nexus/jobs/scan", post(handle_jobs_scan_post))
         .route("/v1/nexus/jobs/convert", post(handle_jobs_convert_post))
@@ -3752,6 +3758,124 @@ async fn handle_image_generate_post(
     // The render refuses honestly until a backend serves it (`UNX-D6`).
     Err(ApiError(RuntimeError::InvalidInput(
         crate::image_backend::preview_refusal().to_string(),
+    )))
+}
+
+/// `POST /v1/nexus/video/generate` | `POST /v1/nexus/audio/generate`
+/// body (`UNX-RUN-10`).
+#[derive(Debug, Deserialize)]
+struct MediaGenerationRequest {
+    task: Option<String>,
+    prompt: Option<String>,
+    #[serde(default)]
+    negative_prompt: Option<String>,
+    #[serde(default)]
+    width: Option<u32>,
+    #[serde(default)]
+    height: Option<u32>,
+    #[serde(default)]
+    frames: Option<u32>,
+    #[serde(default)]
+    fps: Option<f64>,
+    #[serde(default)]
+    motion_bucket_id: Option<u32>,
+    #[serde(default)]
+    noise_aug_strength: Option<f64>,
+    #[serde(default)]
+    steps: Option<u32>,
+    #[serde(default)]
+    cfg_scale: Option<f64>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    duration_secs: Option<f64>,
+    #[serde(default)]
+    temperature: Option<f64>,
+    #[serde(default)]
+    top_k: Option<u32>,
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    init_image_handle: Option<String>,
+}
+
+fn media_generation_refusal_response(
+    req: MediaGenerationRequest,
+) -> std::result::Result<(), ApiError> {
+    let refusals = crate::video_audio_backend::validate_generation_request(
+        &crate::video_audio_backend::GenerationRequest {
+            task: req.task,
+            prompt: req.prompt,
+            negative_prompt: req.negative_prompt,
+            width: req.width,
+            height: req.height,
+            frames: req.frames,
+            fps: req.fps,
+            motion_bucket_id: req.motion_bucket_id,
+            noise_aug_strength: req.noise_aug_strength,
+            steps: req.steps,
+            cfg_scale: req.cfg_scale,
+            seed: req.seed,
+            duration_secs: req.duration_secs,
+            temperature: req.temperature,
+            top_k: req.top_k,
+            model: req.model,
+            init_image_handle: req.init_image_handle,
+        },
+    );
+    if !refusals.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "the generation request was refused: {}",
+            refusals.join("; ")
+        ))));
+    }
+    Ok(())
+}
+
+/// `GET /v1/nexus/video/contract` (`UNX-RUN-10`): the video-generation
+/// contract - the task table, the bounded fields, the documented limits
+/// and the declared worker dialect.
+async fn handle_video_contract_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
+    let _ = state;
+    Json(crate::video_audio_backend::contract_json(false))
+}
+
+/// `GET /v1/nexus/audio/contract` (`UNX-RUN-10`): the audio-generation
+/// contract (the audio tasks only).
+async fn handle_audio_contract_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
+    let _ = state;
+    Json(crate::video_audio_backend::contract_json(true))
+}
+
+/// `POST /v1/nexus/video/generate` (`UNX-RUN-10`): validates the video
+/// request against the bounded schema (every refusal named), then
+/// refuses the render honestly until a backend serves it (`UNX-D6`) -
+/// the contract, the validation and the limits are real, never a fake
+/// video.
+async fn handle_video_generate_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MediaGenerationRequest>,
+) -> std::result::Result<StatusCode, ApiError> {
+    let _ = state;
+    media_generation_refusal_response(req)?;
+    Err(ApiError(RuntimeError::InvalidInput(
+        crate::video_audio_backend::render_refusal().to_string(),
+    )))
+}
+
+/// `POST /v1/nexus/audio/generate` (`UNX-RUN-10`): the audio twin.
+async fn handle_audio_generate_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MediaGenerationRequest>,
+) -> std::result::Result<StatusCode, ApiError> {
+    let _ = state;
+    media_generation_refusal_response(req)?;
+    Err(ApiError(RuntimeError::InvalidInput(
+        crate::video_audio_backend::render_refusal().to_string(),
     )))
 }
 
@@ -7924,6 +8048,110 @@ mod tests {
         assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_json: serde_json::Value = bad.json().await.unwrap();
         assert!(bad_json["error"].as_str().unwrap().contains("component-unknown:ghost"), "{bad_json}");
+
+        server_task.abort();
+        let _ = server_task.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run10_video_audio_generation_contracts_http() {
+        // `UNX-RUN-10`: the video and audio generation contracts serve
+        // the task table with the documented limits; a valid request is
+        // refused honestly (no backend), a broken request carries every
+        // named refusal, and the audio contract hides the video tasks.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run10_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // 1. The video contract: the tasks, the documented limits and
+        //    the worker dialect.
+        let contract: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/video/contract"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let task_names: Vec<&str> = contract["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["task"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            task_names,
+            vec!["text-to-video", "image-to-video", "image-text-to-video"]
+        );
+        assert!(contract["done_when"].as_str().unwrap().contains("limits are documented"));
+        assert!(contract["limits"]["video"]["frames"]["worker_note"].as_str().unwrap().contains("14 (SVD) or 25"));
+        assert_eq!(contract["limits"]["audio"]["sample_rate"], 32000);
+        assert!(contract["worker_dialect"]["video_worker"].as_str().unwrap().contains("Wan 2.1"));
+
+        // 2. The audio contract: only the audio task.
+        let audio: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/audio/contract"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(audio["tasks"].as_array().unwrap().len(), 1);
+        assert_eq!(audio["tasks"][0]["task"], "text-to-audio");
+
+        // 3. A valid image-to-video request: refused honestly, never a
+        //    fake video.
+        let ok = client
+            .post(format!("{base_url}/v1/nexus/video/generate"))
+            .json(&serde_json::json!({
+                "task": "image-to-video",
+                "prompt": "a slow pan over a mountain lake",
+                "width": 1024, "height": 576, "frames": 25, "fps": 7.0,
+                "motion_bucket_id": 127, "noise_aug_strength": 0.02,
+                "steps": 25, "cfg_scale": 3.0, "seed": 42,
+                "init_image_handle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(ok.status(), reqwest::StatusCode::BAD_REQUEST);
+        let ok_json: serde_json::Value = ok.json().await.unwrap();
+        assert!(ok_json["error"].as_str().unwrap().contains("generation render needs a loaded backend"), "{ok_json}");
+
+        // 4. A broken audio request: every refusal named.
+        let bad = client
+            .post(format!("{base_url}/v1/nexus/audio/generate"))
+            .json(&serde_json::json!({
+                "task": "text-to-audio",
+                "prompt": "a calm synthwave loop",
+                "duration_secs": 45.0, "temperature": 2.5, "top_k": 0,
+                "frames": 25
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
+        let bad_json: serde_json::Value = bad.json().await.unwrap();
+        let msg = bad_json["error"].as_str().unwrap().to_string();
+        assert!(msg.contains("duration-out-of-range:45"), "{msg}");
+        assert!(msg.contains("temperature-out-of-range:2.5"), "{msg}");
+        assert!(msg.contains("top-k-out-of-range:0"), "{msg}");
+        assert!(msg.contains("frames-not-allowed-for-audio:25"), "{msg}");
 
         server_task.abort();
         let _ = server_task.await;

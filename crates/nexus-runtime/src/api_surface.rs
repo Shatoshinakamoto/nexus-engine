@@ -228,6 +228,11 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     // ---- Job queue, previews and arrays (`UNX-RUN-08`, runtime only, management) ----
     // ---- Image backend contract (`UNX-RUN-09`, runtime only, management) ----
     RoutePolicy { method: "GET", path: "/v1/nexus/image/contract", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    // ---- Video/audio generation contracts (`UNX-RUN-10`, runtime only, management) ----
+    RoutePolicy { method: "GET", path: "/v1/nexus/video/contract", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "GET", path: "/v1/nexus/audio/contract", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "POST", path: "/v1/nexus/video/generate", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "POST", path: "/v1/nexus/audio/generate", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/nexus/image/generate", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     // ---- Image job route (`UNX-API-08`, runtime only, management) ----
     RoutePolicy { method: "POST", path: "/v1/nexus/jobs/image", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
