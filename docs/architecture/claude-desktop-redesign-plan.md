@@ -1164,6 +1164,58 @@ existing tokens; no new visual language is introduced.
   - The wizard never displays or passes raw paths; it passes model names, which the runtime confines (CWE-22).
   - Download and convert jobs are cancellable and their progress events are rate-limited by the bridge.
 
+### 11.5 Backends, loaded components, chat media, retrieval, exposure, adapters and the API playground (`UNX-DSK-03`, 2026-11-26)
+
+Task `UNX-DSK-03` hands over the third batch of page 07, section 5 requirements: `DR-13` to `DR-17` and
+`DR-34` to `DR-37`. The same rules as sections 11.3 and 11.4 apply: everything goes to the **Models** or
+**Settings** views, the UI never calls a service directly, untrusted text from model files, manifests and the
+Hub is always shown as text (never rendered), and where a piece is only partly built the app shows a
+"Planned" badge or nothing - never a made-up value (section 5.3). The backend pieces these views consume
+already exist as runtime routes: the backend catalog with the embedded health evaluation and per-backend
+`unlocks` (`UNX-API-04`), the installed-backends registry and its pure install plan (`UNX-RUN-23`), the
+isolation profiles report (`UNX-RUN-03`), the helper and backend process views (`UNX-RUN-02`, `UNX-RUN-24`),
+the capability router state with pin/unload and eviction plans (`UNX-RUN-04`), the chat media parts and the
+streamed media upload with file-handle outputs (`UNX-API-05`, `UNX-API-14`), the embeddings and rerank routes
+(`UNX-API-05`), the store scan (`UNX-FMT-05`/`UNX-DET-14`), the fit estimate (`UNX-DET-13`), the adapter
+validation route (`UNX-RUN-15`), the speculative preview (`AG-01..04`), the management guard and the
+P2P-AI token posture (`UNX-API-06`), the generation schema route (`UNX-API-13`) and the declared API surface
+(`UNX-API-14`). Where a piece waits on a backend phase, the table says so and the UI reads "Planned".
+
+| Id | Requirement (page 07) | Decision | Where and how | Waits on |
+|---|---|---|---|---|
+| `DR-13` | Backends page: installed engines, versions, health, isolation state, what each unlocks, and every process that is running | **Accepted**, later phase | Models › Backends lists every declared backend with its health verdicts from `GET /v1/nexus/backends` (`backend_health`: `policy-loopback`, `host-gpu`, `host-memory`, `identity-digest`, each naming subject and verdict, `unlocks` naming what the backend enables in plain words), the installed registry from `GET /v1/nexus/backends/installed` (versions, digests, `active`/`quarantined` states shown with the honesty the registry persists), the isolation layers from `GET /v1/nexus/isolation` (enforced layers ticked, declared-only layers shown with the mechanism that owns them), and running processes from `GET /v1/nexus/helpers` and the supervisor state (ids and pids only, never paths or arguments). The catalogue's descriptor-pending rows read "declared - not yet installable" exactly as `UNX-D6` records it | Nothing. The catalog, installed registry, isolation and helpers routes exist |
+| `DR-14` | Loaded-components panel: what is in GPU memory and main memory, what will be evicted next, pin and unload | **Accepted in part**, later phase | Models › Loaded shows the router's component bookkeeping from `GET /v1/nexus/router/state` (per-component resident state, priority, policy) with pin and unload calling the components route; "what will be evicted next" renders `POST /v1/nexus/router/plan` (dry-run) as an ordered list with each victim named. Byte figures carry the router's own numbers, never client-side arithmetic | The router's apply is bookkeeping-only (`UNX-RUN-04`): the panel labels resident figures "planned" until the engine wiring lands, and the eviction list is headed "plan" |
+| `DR-15` | Image attach, paste and drag in chat, with a clear indicator when the chosen model cannot see | **Accepted**, later phase | The chat composer attaches images by paste, drag or the file picker through `POST /v1/nexus/media/upload` (streamed, digest-keyed) and references them by the returned file handle; the request renders `image_url` parts exactly as `/v1/chat/completions` accepts them (data: URL or runtime file handle, never a foreign scheme - the route refuses those with a fixed reason). The "cannot see" indicator compares the chosen model's record tasks (`image-text-to-text` or a vision role) with the attached media kind and states it in words before send | The vision decode itself stays with `UNX-RUN-16`; until it lands the indicator reads "this model cannot see images" and the parts still pass through untouched (`UNX-API-14` passthrough) |
+| `DR-16` | Embedding and rerank model choice in retrieval settings; sources shown under answers | **Accepted in part**, later phase | Settings › Retrieval lists embedding and rerank candidates from the store scan and the tag records (`/nexus/models/stores`, the records' task labels), sends the choice with `/v1/embeddings` and `/v1/rerank`, and remembers it per session. "Sources under answers" is the retrieval view of `UNX-RUN-14` and reads "Planned" until that lands | The sources-under-answers rendering waits on `UNX-RUN-14` (documents, chunking, the vector index and citations) |
+| `DR-17` | Exposure settings for the local API: keys, hosts, off by default, with a warning when leaving loopback | **Accepted**, later phase | Settings › Exposure shows the runtime's actual posture as `GET /v1/nexus/offline` reports it (policy state, blocked-attempt count): management routes behind the `UNX-API-06` guard (token set or unset, constant-time compared, cross-origin refused), the P2P-AI profile's bearer token and allow-listed routes when on, and the bind host. Exposure is off by default; turning it beyond loopback requires the explicit warning dialog (naming what loopback means and what changes), and the shell never stores a key it was not given | Nothing. The guard, the token posture and the loopback default exist |
+| `DR-34` | Per model: the adapters that fit it, a draft-model choice and a concurrency setting | **Accepted in part**, later phase | A model card's "Adapters" pane runs `POST /v1/nexus/adapters/validate` for the paired safetensors in the store and lists each with the route's named refusal (rank, target, width, vocabulary) or its fit; a chosen adapter is attached per the hot-swap plan. The draft-model choice shows the draft vocabulary check result before it is used; concurrency is a plain three-word choice backed by the runtime config | The decode-loop wiring of adapters lands with the `N3` speculative integration (`UNX-RUN-15` stays Partial); until then the pane labels applied adapters "validated, not yet wired" |
+| `DR-35` | Documents dropped into a chat, with extraction progress and a plain note for pages that could not be read | **Accepted in part**, later phase | Dropping documents uses the same streamed upload as images (`POST /v1/nexus/media/upload`, `UNX-API-14`) and lands in the composer as a file handle with its digest; progress uses the Jobs drawer (`UNX-RUN-20`). Extraction, chunking, recognition of scanned pages via `nx:ocr` and citations are the `UNX-RUN-14` surface and read "Planned" | `UNX-RUN-14` (extraction, chunking, the vector index, citations) and the `nx:ocr` capability |
+| `DR-36` | Search images by text | **Accepted in part**, later phase | The Retrieval settings gain an image-search switch beside `DR-16`'s model choices; the switch reads `GET /v1/nexus/api/surface` and the records' task labels to know when a backend serves `image-feature-extraction`, and until then it reads "Planned" - the search itself is the image-embedding surface of `UNX-RUN-16` | `UNX-RUN-16` (vision encoder backend). The switch reads "Planned" until a backend serves `image-feature-extraction` |
+| `DR-37` | A schema field for constrained output, and the API playground kept in step with new routes and dialects | **Accepted**, later phase | The chat composer's advanced pane exposes the schema field as a JSON text box validated against `GET /nexus/generation/schema` (the neutral schema, the refused-list and the `?resolve=` aliases render beside it as help), and the request shows the route's named refusal when a parameter is outside the supported subset. The API playground reads `GET /v1/nexus/api/surface` (the declared route table: placement per modality, per-route body limits, streaming and output kind) so a new route or dialect appears without a client release | Nothing. The schema route and the declared surface exist |
+
+Nothing is returned. `DR-14` (resident figures), `DR-16` (sources under answers), `DR-34` (wired adapters),
+`DR-35` (extraction and citations) and `DR-36` (the search itself) are accepted in part and wait on named
+backend phases; per section 5.3 those specific lines stay hidden or read "Planned" until the fields and
+routes exist. Every view follows the established layout (library cards, drawers, the Jobs drawer, the
+Settings sections) with the existing tokens; no new visual language is introduced.
+
+**Later phase (new): backends, retrieval and the playground in the Models and Settings views.**
+
+- Bridge: `models.backends.watch`, `models.components.watch`, `models.adapters.validate`, `models.retrieval.configure`,
+  `models.exposure.configure`, `models.playground.surface` and `models.playground.schema`. All allow-listed and
+  size-capped like section 4.6; `models.exposure.configure` (any change beyond loopback) requires approval, and
+  every bridge method passes untrusted text as text.
+- UI: `DR-13` to `DR-17`, `DR-34` to `DR-37` per the table above.
+- Tests: a bridge contract test per method, view tests with recorded responses from
+  `crates/nexus-runtime/tests/runtime_integration.rs` (the backends catalog with health, the installed registry,
+  the isolation report, the router plan, an adapter refusal, the generation schema, the declared surface), a
+  "cannot see" indicator test over records with and without vision tasks, and a test that the playground never
+  offers a route the declared surface does not carry.
+- Security notes: untrusted text as text (manifests, health reasons, refusal reasons, isolation notes), no raw
+  paths anywhere (the registries and routes report relative handles only, `CWE-200`), approval-gated exposure
+  changes, and the offline switch hard-stops every retrieval call that would leave the machine.
+
+
 ## 12. What needs the owner
 
 - Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
