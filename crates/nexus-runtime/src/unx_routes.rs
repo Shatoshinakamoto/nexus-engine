@@ -1948,6 +1948,56 @@ pub async fn handle_v1_nexus_media_job_check(
     }
 }
 
+/// `POST /v1/nexus/media/generation-record/verify` body (`UNX-SEC-08`).
+#[derive(Debug, Deserialize)]
+pub struct VerifyGenerationRecordRequest {
+    /// The record to verify.
+    pub record: crate::generation_record::GenerationRecord,
+    /// The sha256 of the actual produced bytes.
+    pub actual_output_digest: String,
+}
+
+// -----------------------------------------------------------------------------
+// `UNX-SEC-08` (P4 split per F-G33): the generation record format and
+// the recorded provenance-marking decision - speech here, image and
+// video specifics in P5. No strip feature ships.
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/media/generation-record` (`UNX-SEC-08`): the record
+/// format, the marking decision, the layered-marking rule and the store
+/// state.
+pub async fn handle_v1_nexus_generation_record_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let store = state.generation_records.read().await;
+    Json(crate::generation_record::contract_json(&store)).into_response()
+}
+
+/// `POST /v1/nexus/media/generation-record` (`UNX-SEC-08`): record one
+/// produced output; one record per output digest.
+pub async fn handle_v1_nexus_generation_record_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(rec): Json<crate::generation_record::GenerationRecord>,
+) -> Response {
+    let mut store = state.generation_records.write().await;
+    match store.record(rec) {
+        Ok(count) => Json(serde_json::json!({ "ok": true, "count": count })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `POST /v1/nexus/media/generation-record/verify` (`UNX-SEC-08`): bind
+/// the record to the actual bytes; a mismatch names both digests.
+pub async fn handle_v1_nexus_generation_record_verify(
+    State(_state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VerifyGenerationRecordRequest>,
+) -> Response {
+    match req.record.verify_against_output(&req.actual_output_digest) {
+        Ok(()) => Json(serde_json::json!({ "ok": true, "verified": req.record.output_digest })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================
