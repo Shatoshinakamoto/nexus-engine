@@ -37,6 +37,10 @@ pub(crate) struct ZipListing {
     pub problems: Vec<String>,
     /// Offset of the first local header, when known.
     pub first_local_header: Option<u64>,
+    /// Per-entry names with the central-directory compression method
+    /// (0 = stored). Carries the archive's declared truth for format rules
+    /// like DDUF's stored-only requirement.
+    pub entries: Vec<(String, u16)>,
 }
 
 fn u16le(b: &[u8], at: usize) -> u16 {
@@ -188,6 +192,7 @@ pub(crate) fn read_listing<R: Read + Seek>(
                 .push("data before the first local header".into());
         }
     }
+    out.entries = entries.iter().map(|e| (e.0.clone(), e.2)).collect();
     out.names = entries.into_iter().map(|e| e.0).collect();
     Ok(out)
 }
@@ -264,10 +269,86 @@ pub(crate) mod build {
     }
 }
 
+/// Builds a stored ZIP for sibling-module tests. Test-only: never in a
+/// production path. Writes real CRC-32 values so the archive is byte-honest.
+#[cfg(test)]
+pub(crate) fn test_zip(members: &[(&str, &[u8])]) -> Vec<u8> {
+    fn crc32(data: &[u8]) -> u32 {
+        let mut crc = 0xFFFF_FFFFu32;
+        for &b in data {
+            crc ^= u32::from(b);
+            for _ in 0..8 {
+                crc = if crc & 1 != 0 {
+                    (crc >> 1) ^ 0xEDB8_8320
+                } else {
+                    crc >> 1
+                };
+            }
+        }
+        !crc
+    }
+    let mut out = Vec::new();
+    let mut cd = Vec::new();
+    for (name, data) in members {
+        let off = out.len() as u32;
+        let crc = crc32(data);
+        out.extend_from_slice(b"PK\x03\x04");
+        out.extend_from_slice(&[20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        out.extend_from_slice(&crc.to_le_bytes());
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(name.as_bytes());
+        out.extend_from_slice(data);
+        cd.extend_from_slice(b"PK\x01\x02");
+        cd.extend_from_slice(&[20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        cd.extend_from_slice(&crc.to_le_bytes());
+        cd.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        cd.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        cd.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        cd.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        cd.extend_from_slice(&off.to_le_bytes());
+        cd.extend_from_slice(name.as_bytes());
+    }
+    let cd_off = out.len() as u32;
+    out.extend_from_slice(&cd);
+    out.extend_from_slice(b"PK\x05\x06");
+    out.extend_from_slice(&[0, 0, 0, 0]);
+    out.extend_from_slice(&(members.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(members.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(cd.len() as u32).to_le_bytes());
+    out.extend_from_slice(&cd_off.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::io::Cursor;
+
+    struct Crc32(std::collections::hash_map::DefaultHasher);
+    impl Crc32 {
+        fn new() -> Self {
+            Self(std::collections::hash_map::DefaultHasher::new())
+        }
+        fn finish(&mut self) -> u32 {
+            use std::hash::Hasher;
+            let h = self.0.finish() as u32;
+            h
+        }
+    }
+    impl std::io::Write for Crc32 {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            use std::hash::Hasher;
+            self.0.write(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
 
     fn list(bytes: &[u8]) -> ZipListing {
         let len = bytes.len() as u64;

@@ -510,6 +510,12 @@ quantisation input, never a model). Committed fixtures with their sources live a
 [`tests/fixtures/unx-production/SOURCES.json`](../../tests/fixtures/unx-production/SOURCES.json);
 they are synthetic name-shape files, not real weights.
 
+## 7.7 DDUF format rules (`UNX-FMT-14`, 2026-11-26)
+
+The `dduf-archive` registry kind was already recognised by its `model_index.json` marker; the DDUF format rules are now validated as well. `nexus_detect::dduf::validate_rules` works over the central-directory listing the sniffer already parsed (no member payload is read, nothing is decompressed) and checks: every entry stored uncompressed, the mandatory root `model_index.json`, only `.json`/`.safetensors`/`.model`/`.txt` members, one top-level directory per component carrying exactly one config JSON (`config.json`, `tokenizer_config.json`, `preprocessor_config.json` or `scheduler_config.json`), no nested directories and no duplicate members. Every violation is named with a stable `dduf-` prefix and the sniffer reports them as `dduf-rule` findings (plus `dduf-conforms` when the archive satisfies the rules), so a `.dduf` file is never shown as merely "a zip" or unknown. The rules were verified against the published DDUF specification during `UNX-SEC-16` (2026-11-26). Three unit tests, a sniffer-level test and a Python mirror that re-implements the rules over a real `zipfile`-built archive pin the behavior (mirror 9/9).
+
+---
+
 ## 8. Test evidence
 
 - Added 2026-11-26, awaiting the next `cargo test` run: two sniffer tests (`umf_composite_is_detected_from_registry_data`, `umf_zero_version_and_header_contradiction_are_refused`) and one `gguf.rs` name-table test (`ternary_and_lowbit_type_names_match_the_canonical_table`); the `.umf` entry is exercised without code changes in the sniffer beyond the refinement, as `a_format_is_added_by_data_not_code` requires. The Python bridge study `research/weight-compiler/test_fidelity_and_bridge_harness.py` (19 tests) verifies the same golden blocks and the lossless round-trip independently of cargo.
