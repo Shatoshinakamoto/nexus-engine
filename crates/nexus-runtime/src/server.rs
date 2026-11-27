@@ -2210,7 +2210,8 @@ struct CompositesOperateRequest {
     /// `import_pipelines` | `import_folder` | `import_ollama` |
     /// `download_begin` | `download_append` | `download_finish` | `download_abort` |
     /// `integrity_state` | `verify_range` | `view_blob` | `encoding_registry` |
-    /// `passthrough_report` | `add_v1_passthrough`
+    /// `passthrough_report` | `add_v1_passthrough` | `parity_enable` |
+    /// `parity_check` | `parity_repair`
     op: String,
     /// Model name of the `.nxm` composite, resolved inside `models_dir` (`CWE-22`).
     model: Option<String>,
@@ -2630,6 +2631,26 @@ async fn handle_composites_operate(
             let path = resolve(&req.model)?;
             let report = cv21::container_passthrough_report(&path)?;
             Ok(Json(serde_json::json!({ "op": "passthrough_report", "result": report })))
+        }
+        op @ ("parity_enable" | "parity_check" | "parity_repair") => {
+            let path = resolve(&req.model)?;
+            let sha = req.blob_sha256.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput(format!(
+                    "{op} needs `blob_sha256`"
+                )))
+            })?;
+            let result = match op {
+                "parity_enable" => {
+                    let opened = cv21::enable_blob_parity(&path, sha, &store)?;
+                    serde_json::to_value(opened.directory.ledger.entries.last().unwrap())
+                        .map_err(RuntimeError::Serialization)?
+                }
+                "parity_check" => serde_json::to_value(cv21::check_blob_parity(&path, sha, &store)?)
+                    .map_err(RuntimeError::Serialization)?,
+                _ => serde_json::to_value(cv21::repair_blob_from_parity(&path, sha, &store)?)
+                    .map_err(RuntimeError::Serialization)?,
+            };
+            Ok(Json(serde_json::json!({ "op": op, "result": result })))
         }
         "add_v1_passthrough" => {
             let path = resolve(&req.model)?;

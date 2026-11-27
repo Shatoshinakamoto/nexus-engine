@@ -1991,3 +1991,187 @@ fn views_honest_removals_v1_passthrough_and_registry() {
         .to_string();
     assert!(err.contains("missing the NEXUS magic"), "{err}");
 }
+
+// ----------------------------------------------------------------------------
+// `UNX-CON-11`: an optional parity section per packed blob; accidental damage
+// in one extent is repaired.
+// ----------------------------------------------------------------------------
+
+#[test]
+fn parity_section_repairs_a_damaged_extent() {
+    let root = temp_test_dir("con11");
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+    for n in ["vision.gguf", "proj.gguf", "llm.gguf"] {
+        fs::write(ext.join(n), vec![0x42u8; 2048]).unwrap();
+    }
+    let mut store = ComponentStore::open(root.join("store")).unwrap();
+    store.register_approved_root("models", &ext).unwrap();
+
+    // A packed composite with a multi-chunk blob (ingest chunk size is the
+    // store default, so 2048 bytes stay one chunk; build a bigger blob for
+    // several chunks by filling a larger file).
+    let big = ext.join("big.gguf");
+    // 20 MiB = 5 chunks at the 4 MiB default chunk size: two parity stripes.
+    fs::write(&big, vec![0x5au8; 20 * 1024 * 1024]).unwrap();
+    let base = vec![ComponentAddInput {
+        id: "big".to_string(),
+        name: "Big".to_string(),
+        role: "data".to_string(),
+        format: "gguf".to_string(),
+        required: false,
+        view: None,
+        props: BTreeMap::new(),
+        tag_record: None,
+        license: None,
+        source: ComponentSource::PackedFile(big),
+    }];
+    let path = root.join("parity.nxm");
+    create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-00000000001e",
+        base,
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let pre_enable = open_composite(&path).unwrap();
+    let pre_eof = pre_enable.locator.logical_eof;
+    let opened = pre_enable;
+    let sha = opened.directory.identity.blobs[0].sha256.clone();
+    let chunk_size = opened.directory.identity.blobs[0].chunk_size_bytes as u64;
+    assert_eq!(chunk_size, 4_194_304, "default chunk size");
+    let loc = opened
+        .directory
+        .location
+        .blob_locations
+        .iter()
+        .find(|l| l.sha256 == sha)
+        .unwrap()
+        .clone();
+    assert!(loc.parity_offset.is_none(), "no parity before enabling");
+    let blob_off: u64 = loc.offset.as_deref().unwrap().parse().unwrap();
+
+    // Enable parity: a new generation records the section on the location.
+    let opened = enable_blob_parity(&path, &sha, &store).unwrap();
+    assert_eq!(
+        opened.locator.generation.to_string(),
+        opened.directory.profile.generation
+    );
+    let last = opened.directory.ledger.entries.last().unwrap();
+    assert_eq!(last.action, "enable-parity");
+    assert!(last.summary.contains("one XOR parity chunk each"), "{}", last.summary);
+    let diff = last.capability_diff.as_ref().unwrap();
+    assert!(diff.added.is_empty() && diff.removed.is_empty(), "parity is not a capability change");
+    let loc = opened
+        .directory
+        .location
+        .blob_locations
+        .iter()
+        .find(|l| l.sha256 == sha)
+        .unwrap()
+        .clone();
+    let parity_off: u64 = loc.parity_offset.as_deref().unwrap().parse().unwrap();
+    let parity_len: u64 = loc.parity_len.as_deref().unwrap().parse().unwrap();
+    let per: u64 = loc.stripe_chunks.as_deref().unwrap().parse().unwrap();
+    assert_eq!(per, 4);
+    let byte_len: u64 = opened.directory.identity.blobs[0].byte_len.parse().unwrap();
+    let n_chunks = byte_len.div_ceil(chunk_size) as u64;
+    let stripes = n_chunks.div_ceil(per);
+    assert_eq!(parity_len, stripes * chunk_size, "one chunk-sized parity chunk per stripe");
+    assert!(parity_off >= pre_eof, "parity is appended past the previous logical EOF");
+    assert_eq!(parity_off % 4096, 0, "parity extent is page-aligned");
+
+    // The composite still verifies end to end.
+    let opts = VerifyOptions {
+        verify_all_blobs: true,
+        trusted_pubkeys_hex: None,
+        require_signature: false,
+        allow_explicit_rollback: false,
+    };
+    let report = verify_composite(&path, &store, &opts).unwrap();
+    assert!(report.valid, "container verifies right after enabling parity");
+
+    // A clean check reports no damage; a no-op repair advances nothing.
+    let check = check_blob_parity(&path, &sha, &store).unwrap();
+    assert!(check.damaged_chunks.is_empty() && check.repairable);
+    let noop = repair_blob_from_parity(&path, &sha, &store).unwrap();
+    assert!(!noop.generation_advanced);
+    assert_eq!(noop.generation, opened.locator.generation.to_string());
+
+    // Damage exactly one chunk inside the packed extent, in the middle of
+    // the first stripe.
+    let damaged_byte = blob_off + 3;
+    {
+        let mut f = fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
+        f.seek(SeekFrom::Start(damaged_byte)).unwrap();
+        f.write_all(&[0x5au8 ^ 0xFF]).unwrap();
+    }
+    let check = check_blob_parity(&path, &sha, &store).unwrap();
+    assert_eq!(check.damaged_chunks, vec![0]);
+    assert!(check.repairable);
+    // The container no longer verifies (the packed blob digest is broken).
+    let broken = verify_composite(&path, &store, &opts).unwrap();
+    assert!(!broken.valid, "damaged extent must fail verification");
+
+    // Repair from parity and confirm the container verifies again.
+    let repaired = repair_blob_from_parity(&path, &sha, &store).unwrap();
+    assert_eq!(repaired.repaired_chunks, vec![0]);
+    assert!(repaired.generation_advanced);
+    let mut restored = vec![0x5au8; 20 * 1024 * 1024];
+    restored[3] = 0x5au8;
+    let mut f = fs::File::open(&path).unwrap();
+    f.seek(SeekFrom::Start(blob_off)).unwrap();
+    let mut blob_bytes = vec![0u8; byte_len as usize];
+    f.read_exact(&mut blob_bytes).unwrap();
+    assert_eq!(blob_bytes, restored, "repair restored the exact bytes");
+    let report = verify_composite(&path, &store, &opts).unwrap();
+    assert!(report.valid, "container verifies again after repair");
+    let opened = open_composite(&path).unwrap();
+    let last = opened.directory.ledger.entries.last().unwrap();
+    assert_eq!(last.action, "repair-blob");
+    assert!(last.summary.contains("Repaired damaged chunk(s) [0]"), "{}", last.summary);
+    let diff = last.capability_diff.as_ref().unwrap();
+    assert!(diff.added.is_empty() && diff.removed.is_empty());
+
+    // Two damaged chunks in one stripe exceed what XOR parity can fix.
+    let second_stripe_start = blob_off + chunk_size;
+    {
+        let mut f = fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
+        f.seek(SeekFrom::Start(second_stripe_start)).unwrap();
+        f.write_all(&[0x5Bu8]).unwrap();
+        f.seek(SeekFrom::Start(second_stripe_start + 1)).unwrap();
+        f.write_all(&[0x5Cu8]).unwrap();
+    }
+    let check = check_blob_parity(&path, &sha, &store).unwrap();
+    assert!(!check.repairable, "two damaged chunks in one stripe are not repairable");
+    let err = repair_blob_from_parity(&path, &sha, &store)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("restore from a verified copy"), "{err}");
+    // Parity enable is refused twice and over damage.
+    let err = enable_blob_parity(&path, &sha, &store).unwrap_err().to_string();
+    assert!(err.contains("already has a parity section"), "{err}");
+    // A linked blob is refused for parity.
+    let linked_path = root.join("linked.nxm");
+    create_composite(
+        &linked_path,
+        "01234567-89ab-4cde-8f01-00000000001f",
+        chain_components(),
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let linked = open_composite(&linked_path).unwrap();
+    let linked_sha = linked.directory.identity.blobs[0].sha256.clone();
+    let err = enable_blob_parity(&linked_path, &linked_sha, &store)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("packed blobs only"), "{err}");
+}

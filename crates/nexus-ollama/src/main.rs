@@ -304,6 +304,42 @@ enum Commands {
         store: PathBuf,
     },
 
+    /// Enable the parity section for one packed blob (`UNX-CON-11`)
+    CompositeParityEnable {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// sha256 of the packed blob
+        #[arg(long)]
+        blob_sha256: String,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
+    /// Check the parity of one packed blob and report damage (`UNX-CON-11`)
+    CompositeParityCheck {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// sha256 of the packed blob
+        #[arg(long)]
+        blob_sha256: String,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
+    /// Repair damaged chunks of one packed blob from its parity (`UNX-CON-11`)
+    CompositeParityRepair {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// sha256 of the packed blob
+        #[arg(long)]
+        blob_sha256: String,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
     /// Add a legacy `.nexus` v1 file as a bit-for-bit passthrough component (`UNX-CON-10`)
     CompositeAddV1Passthrough {
         /// Path to the `.nxm` v2.1 composite container file
@@ -861,6 +897,39 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
             let st = nexus_ollama::composite_v21::file_integrity_state(&path, &store)?;
             println!("{}", serde_json::to_string_pretty(&st)?);
+            Ok(())
+        }
+
+        Commands::CompositeParityEnable {
+            path,
+            blob_sha256,
+            store,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let opened = nexus_ollama::composite_v21::enable_blob_parity(&path, &blob_sha256, &store)?;
+            println!("{}", serde_json::to_string_pretty(&opened.directory.ledger.entries.last().unwrap())?);
+            Ok(())
+        }
+
+        Commands::CompositeParityCheck {
+            path,
+            blob_sha256,
+            store,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let report = nexus_ollama::composite_v21::check_blob_parity(&path, &blob_sha256, &store)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
+
+        Commands::CompositeParityRepair {
+            path,
+            blob_sha256,
+            store,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let report = nexus_ollama::composite_v21::repair_blob_from_parity(&path, &blob_sha256, &store)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
         }
 
