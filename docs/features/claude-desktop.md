@@ -38,8 +38,25 @@ change settings with a review step. It is made of two folders:
 
 | Folder | What it is | State |
 |---|---|---|
-| `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 122 unit tests, a 167-check browser smoke test (every view and the setup wizard in both themes, with axe) |
-| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 34 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 134 core, 12 parity and 11 app unit tests and a 30-check end-to-end test of the real window on Linux with the MCP gateway and a fresh install; on Windows (owner's PC, PR 4 at 6daaa21 and 2678caa) the release build, 141 unit and parity tests including real junctions, clippy and the fixtures check pass |
+| `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 152 unit tests (1 skipped), `check:i18n` (20 keys), `contrast`, live Chromium verification across all 16 nav views + `?first-run` wizard (0 console/network errors) |
+| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 34 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 147 core, 13 parity, and 12 app unit tests (172/172 total) + 27 script tests + Windows release binary (`cargo build --release`) verified on 2026-11-27 |
+
+### Live Screenshots (`1312×816`, captured 2026-11-27)
+
+Captured from the live built `claude-ui` bundle (`vite preview`, zero console errors, zero failed requests):
+
+| View | Screenshot |
+|---|---|
+| Home (Service Cards, Savings & Getting Started) | ![NEXUS Desktop Home](../screenshots/nexus_desktop_01_home.png) |
+| Chat (Live Streamed Turn & Composer) | ![NEXUS Desktop Chat](../screenshots/nexus_desktop_02_chat.png) |
+| Models (Installed, Linked & Convert Panel) | ![NEXUS Desktop Models](../screenshots/nexus_desktop_03_models.png) |
+| Tools & Approvals Inbox | ![NEXUS Desktop Tools](../screenshots/nexus_desktop_04_tools.png) |
+| Runtime (`.nexus` / `.nxm` Controls & Arbiter) | ![NEXUS Desktop Runtime](../screenshots/nexus_desktop_05_runtime.png) |
+| Settings (Appearance, Draft Diff & Management Token) | ![NEXUS Desktop Settings](../screenshots/nexus_desktop_06_settings.png) |
+| API Playground | ![NEXUS Desktop API Playground](../screenshots/nexus_desktop_07_api.png) |
+| Swarm & Graph | ![NEXUS Desktop Swarm and Graph](../screenshots/nexus_desktop_08_swarm_graph.png) |
+| Activity (Hash-Chained Audit Log) | ![NEXUS Desktop Activity](../screenshots/nexus_desktop_09_activity.png) |
+| First-Run Setup Wizard (`/?first-run`) | ![NEXUS Desktop First-Run Wizard](../screenshots/nexus_desktop_10_first_run.png) |
 
 ## 2. How it works
 

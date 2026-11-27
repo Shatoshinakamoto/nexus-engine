@@ -485,7 +485,7 @@ impl JobRegistry {
             state: JobState::Queued,
             progress_unit: kind.unit().to_string(),
             progress_done: 0,
-            progress_total: None,
+            progress_total: if kind == JobKind::Image { Some(3) } else { None },
             cancel_accepted: false,
             created_at: now.clone(),
             updated_at: now,
@@ -573,15 +573,42 @@ impl JobRegistry {
     /// Accepts a cancel request. Refused on terminal jobs: the caller gets a
     /// fixed refusal, never a state change (`CWE-20` shape).
     pub fn request_cancel(&self, id: &str) -> Result<JobRecord, &'static str> {
-        match self.get(id) {
-            Some(record) if record.state.is_terminal() => Err("this job already finished"),
-            Some(_) => self.mutate(id, |e| {
+        let mut drained_from_queue = false;
+        {
+            let mut inner = self
+                .inner
+                .write()
+                .map_err(|_| "job registry is unavailable")?;
+            match inner.jobs.get(id) {
+                Some(e) if e.record.state.is_terminal() => {
+                    return Err("this job already finished");
+                }
+                None => return Err("no such job"),
+                Some(_) => {}
+            }
+            for queue in inner.device_queues.values_mut() {
+                let before = queue.queued.len();
+                queue.queued.retain(|x| x != id);
+                if queue.queued.len() < before {
+                    drained_from_queue = true;
+                }
+            }
+        }
+        if drained_from_queue {
+            self.mutate(id, |e| {
+                e.record.state = JobState::Cancelled;
+                e.record.cancel_accepted = true;
+                e.record.finished_at = Some(utc_now());
+                e.cancel.store(true, Ordering::Relaxed);
+                Some("cancelled".into())
+            })
+        } else {
+            self.mutate(id, |e| {
                 e.record.state = JobState::CancelRequested;
                 e.record.cancel_accepted = true;
                 e.cancel.store(true, Ordering::Relaxed);
                 Some("cancel-requested".into())
-            }),
-            None => Err("no such job"),
+            })
         }
     }
 
@@ -757,11 +784,18 @@ impl JobRegistry {
         subject: &str,
         spec: JobSpec,
     ) -> Result<JobRecord, &'static str> {
-        let child = self.create(kind, subject, spec)?;
+        let mut child = self.create(kind, subject, spec)?;
         let mut inner = self
             .inner
             .write()
             .map_err(|_| "job registry is unavailable")?;
+        if !inner.jobs.contains_key(parent_id) {
+            return Err("array parent vanished");
+        }
+        if let Some(child_entry) = inner.jobs.get_mut(&child.id) {
+            child_entry.record.parent = Some(parent_id.to_string());
+            child.parent = Some(parent_id.to_string());
+        }
         let Some(parent) = inner.jobs.get_mut(parent_id) else {
             return Err("array parent vanished");
         };
@@ -770,12 +804,11 @@ impl JobRegistry {
         let record = parent.record.clone();
         drop(inner);
         self.emit_for(&record, "progress");
-        self.persist(
-            &self
-                .inner
-                .read()
-                .map_err(|_| "job registry is unavailable")?,
-        );
+        let inner = self
+            .inner
+            .read()
+            .map_err(|_| "job registry is unavailable")?;
+        self.persist(&inner);
         Ok(child)
     }
 
@@ -791,13 +824,22 @@ impl JobRegistry {
         child_ok: bool,
     ) -> Option<JobRecord> {
         let mut inner = self.inner.write().ok()?;
-        let parent_entry = inner.jobs.get_mut(parent_id)?;
-        parent_entry.record.progress_done += 1;
-        let all_terminal = parent_entry
-            .record
-            .children
-            .iter()
-            .all(|cid| {
+        let (child_ids, progress_done, prior_error) = {
+            let parent_entry = inner.jobs.get_mut(parent_id)?;
+            parent_entry.record.progress_done += 1;
+            if !child_ok && parent_entry.record.error.is_none() {
+                parent_entry.record.error = Some(
+                    "one or more child jobs failed; each child carries its own reason".to_string(),
+                );
+            }
+            (
+                parent_entry.record.children.clone(),
+                parent_entry.record.progress_done,
+                parent_entry.record.error.is_some(),
+            )
+        };
+        let all_terminal = progress_done >= child_ids.len() as u64
+            || child_ids.iter().all(|cid| {
                 inner
                     .jobs
                     .get(cid)
@@ -805,15 +847,24 @@ impl JobRegistry {
                     .unwrap_or(true)
             });
         if !all_terminal {
-            let record = parent_entry.record.clone();
+            let record = inner.jobs.get(parent_id)?.record.clone();
             drop(inner);
             self.emit_for(&record, "progress");
             return None;
         }
+        let any_failed = !child_ok
+            || prior_error
+            || child_ids.iter().any(|cid| {
+                matches!(
+                    inner.jobs.get(cid).map(|e| e.record.state),
+                    Some(JobState::Failed | JobState::Cancelled)
+                )
+            });
+        let parent_entry = inner.jobs.get_mut(parent_id)?;
         let parent = &mut parent_entry.record;
         parent.state = if parent.cancel_accepted {
             JobState::Cancelled
-        } else if child_ok {
+        } else if !any_failed {
             JobState::Completed
         } else {
             JobState::Failed
@@ -1001,7 +1052,7 @@ pub async fn run_convert_job(
 
     if state.jobs.is_cancelled(&id) {
         let _ = state.jobs.finish_cancelled(&id);
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
 
@@ -1011,13 +1062,13 @@ pub async fn run_convert_job(
         Ok(v) => v,
         Err(_) => {
             let _ = state.jobs.finish_failed(&id, "the conversion output name was refused");
-            on_job_terminal(&state, &id, false).await;
+            on_job_terminal(&state, &id, false);
             return;
         }
     };
     if crate::server::validate_convert_source(&spec.source).is_err() {
         let _ = state.jobs.finish_failed(&id, "the conversion source was refused");
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
 
@@ -1026,7 +1077,7 @@ pub async fn run_convert_job(
             Ok(v) => v,
             Err(_) => {
                 let _ = state.jobs.finish_failed(&id, "the conversion policy was refused");
-                on_job_terminal(&state, &id, false).await;
+                on_job_terminal(&state, &id, false);
                 return;
             }
         },
@@ -1037,7 +1088,7 @@ pub async fn run_convert_job(
             Ok(v) => v,
             Err(_) => {
                 let _ = state.jobs.finish_failed(&id, "the conversion format was refused");
-                on_job_terminal(&state, &id, false).await;
+                on_job_terminal(&state, &id, false);
                 return;
             }
         },
@@ -1059,7 +1110,7 @@ pub async fn run_convert_job(
     };
     if !state.models_dir.exists() && fs::create_dir_all(&state.models_dir).is_err() {
         let _ = state.jobs.finish_failed(&id, "the models folder could not be opened");
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
     let output_path = state.models_dir.join(format!("{clean_out}.{ext}"));
@@ -1134,7 +1185,7 @@ pub async fn run_convert_job(
     if state.jobs.is_cancelled(&id) {
         let _ = fs::remove_file(&output_path);
         let _ = state.jobs.finish_cancelled(&id);
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
     match result {
@@ -1145,7 +1196,7 @@ pub async fn run_convert_job(
             state.engines.write().await.remove(&clean_out);
             state.jobs.progress(&id, 2, Some(2));
             let _ = state.jobs.finish_completed(&id, 2, 2);
-            on_job_terminal(&state, &id, true).await;
+            on_job_terminal(&state, &id, true);
         }
         Ok(Err(lineage_err)) => {
             let _ = fs::remove_file(&output_path);
@@ -1154,14 +1205,14 @@ pub async fn run_convert_job(
                 _ => "the conversion failed; no output was kept".to_string(),
             };
             let _ = state.jobs.finish_failed(&id, &detail);
-            on_job_terminal(&state, &id, false).await;
+            on_job_terminal(&state, &id, false);
         }
         Err(_) => {
             let _ = fs::remove_file(&output_path);
             let _ = state
                 .jobs
                 .finish_failed(&id, "the conversion worker stopped unexpectedly");
-            on_job_terminal(&state, &id, false).await;
+            on_job_terminal(&state, &id, false);
         }
     }
 }
@@ -1169,7 +1220,7 @@ pub async fn run_convert_job(
 /// The terminal bookkeeping every runner shares (`UNX-RUN-08`): release
 /// the device lease, promote the next queued job on that device (spawning
 /// its runner) and, when the job is an array child, drive the parent.
-pub async fn on_job_terminal(
+pub fn on_job_terminal(
     state: &Arc<crate::server::RuntimeAppState>,
     id: &str,
     ok: bool,
@@ -1208,7 +1259,7 @@ pub async fn run_preview_job(
     state.jobs.progress(&id, 0, Some(2));
     if state.jobs.is_cancelled(&id) {
         let _ = state.jobs.finish_cancelled(&id);
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
     state.jobs.progress(&id, 1, Some(2));
@@ -1217,7 +1268,7 @@ pub async fn run_preview_job(
     // (`UNX-D6`) - the queue, the scheduling and the record are real.
     let refusal = crate::image_backend::preview_refusal();
     let _ = state.jobs.finish_failed(&id, refusal);
-    on_job_terminal(&state, &id, false).await;
+    on_job_terminal(&state, &id, false);
 }
 
 /// Runs an image generation or edit job (`UNX-API-08`): long work that
@@ -1235,7 +1286,7 @@ pub async fn run_image_job(
     state.jobs.progress(&id, 0, Some(3));
     if state.jobs.is_cancelled(&id) {
         let _ = state.jobs.finish_cancelled(&id);
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
     // Stage 1: validate through the `UNX-RUN-09` contract (the route
@@ -1259,26 +1310,26 @@ pub async fn run_image_job(
         let _ = state
             .jobs
             .finish_failed(&id, &format!("the image request was refused: {}", refusals.join("; ")));
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
     state.jobs.progress(&id, 1, Some(3));
     if state.jobs.is_cancelled(&id) {
         let _ = state.jobs.finish_cancelled(&id);
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
     // Stage 2: the render - refused honestly until a backend serves it.
     state.jobs.progress(&id, 2, Some(3));
     if state.jobs.is_cancelled(&id) {
         let _ = state.jobs.finish_cancelled(&id);
-        on_job_terminal(&state, &id, false).await;
+        on_job_terminal(&state, &id, false);
         return;
     }
     let _ = state
         .jobs
         .finish_failed(&id, crate::image_backend::preview_refusal());
-    on_job_terminal(&state, &id, false).await;
+    on_job_terminal(&state, &id, false);
 }
 
 /// Atomic, owner-only snapshot write (`CWE-377`, NIST AC-3); a failure is

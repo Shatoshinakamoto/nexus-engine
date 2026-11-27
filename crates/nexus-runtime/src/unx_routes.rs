@@ -945,7 +945,7 @@ pub async fn handle_v1_nexus_offline_post(
 pub async fn handle_v1_nexus_backends_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<Value> {
-    let arbiter = state.memory_arbiter.read().await.clone();
+    let arbiter = state.backend_memory_arbiter.read().await.clone();
     // `UNX-API-04`: the report shows what each backend unlocks and which
     // policy or host checks stand between it and being usable.
     let offline = state.offline_policy.read().await.clone();

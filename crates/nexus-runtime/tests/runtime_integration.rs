@@ -5368,7 +5368,7 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
     assert_eq!(plan["fits_without_eviction"], false);
     assert_eq!(plan["evict"].as_array().unwrap().len(), 1);
     assert_eq!(plan["evict"][0], "llm-a");
-    assert_eq!(plan["freed_bytes"], 4000000000);
+    assert_eq!(plan["freed_bytes"], 4_000_000_000u64);
     assert!(plan["explain"].as_str().unwrap().contains("after evicting 1 reservation(s)"));
 
     // Applying the reservation evicts the victim.
@@ -5385,18 +5385,18 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
     // A pinned reservation blocks eviction and the refusal carries the
     // arithmetic (the desktop is told why).
     let resp = client
-        .post(format!("{base}/v1/nexus/memory/reserve"))
+        .post(format!("{base}/v1/nexus/memory/policy"))
         .header("Content-Type", "application/json")
-        .body(r#"{"owner":"pinned-llm","device":"cpu","bytes":6000000000,"pinned":true}"#)
+        .body(r#"{"device":"cpu","ceiling_bytes":8000000000}"#)
         .send()
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], true);
     let resp = client
-        .post(format!("{base}/v1/nexus/memory/policy"))
+        .post(format!("{base}/v1/nexus/memory/reserve"))
         .header("Content-Type", "application/json")
-        .body(r#"{"device":"cpu","ceiling_bytes":8000000000}"#)
+        .body(r#"{"owner":"pinned-llm","device":"cpu","bytes":6000000000,"pinned":true}"#)
         .send()
         .await
         .unwrap();
@@ -5424,7 +5424,7 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert!(body["note"].as_str().unwrap().contains("labelled an estimate"));
     assert!(body["contract"]["fit_check"].as_str().unwrap().contains("the desktop is told why"));
-    assert_eq!(body["reservations"].as_array().unwrap().len(), 2);
+    assert_eq!(body["reservations"].as_array().unwrap().len(), 3);
 
     // Release frees the bytes.
     let resp = client
@@ -5436,7 +5436,7 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], true);
-    assert_eq!(body["freed_bytes"], 4000000000);
+    assert_eq!(body["freed_bytes"], 4_000_000_000u64);
 
     // The declared surface carries the routes.
     let resp = client
