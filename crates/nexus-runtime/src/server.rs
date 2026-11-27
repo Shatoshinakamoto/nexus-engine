@@ -193,6 +193,10 @@ pub struct RuntimeAppState {
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
     pub memory_arbiter: RwLock<crate::backend_protocol::MemoryArbiter>,
+    /// Capability router and load policy across component kinds
+    /// (`UNX-RUN-04`): routes requests to the right component and plans
+    /// loads/evictions under the configured policy; bookkeeping only.
+    pub capability_router: RwLock<crate::capability_router::CapabilityRouter>,
     /// Verified `.nxm` v1 production provenance records (`UNX-P9`).
     pub production_records: RwLock<Vec<crate::production::ProductionRecordV1>>,
     /// Bounded ring of read-only P2P flow execution traces (`NX-P9`).
@@ -313,6 +317,7 @@ impl RuntimeAppState {
             cogentic_sessions: RwLock::new(std::collections::BTreeMap::new()),
             management_token: None,
             hub_fetcher: RwLock::new(std::sync::Arc::new(crate::hub_lookup::NoTransport)),
+            capability_router: RwLock::new(crate::capability_router::CapabilityRouter::default()),
         }
     }
 
@@ -539,6 +544,7 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         "/v1/nexus/offline",
         "/v1/nexus/records/remote",
         "/v1/nexus/hub/",
+        "/v1/nexus/router/",
         "/v1/nexus/growth/unlearn",
         "/v1/nexus/quorums",
         "/v1/nexus/runtime/config",
@@ -812,6 +818,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // Provider-declared remote records + offline hiding (`UNX-DET-16`, `DR-28`).
         // Optional Hub lookup with consent, allow-list and cache (`UNX-DET-10`).
         .route("/v1/nexus/hub/lookup", post(crate::unx_routes::handle_v1_nexus_hub_lookup))
+        // Capability router and load policy (`UNX-RUN-04`).
+        .route("/v1/nexus/router/components", post(crate::unx_routes::handle_v1_nexus_router_components))
+        .route("/v1/nexus/router/policy", post(crate::unx_routes::handle_v1_nexus_router_policy))
+        .route("/v1/nexus/router/plan", post(crate::unx_routes::handle_v1_nexus_router_plan))
+        .route("/v1/nexus/router/state", get(crate::unx_routes::handle_v1_nexus_router_state))
         .route(
             "/v1/nexus/records/remote",
             get(crate::remote_records::handle_v1_nexus_records_remote_get)
