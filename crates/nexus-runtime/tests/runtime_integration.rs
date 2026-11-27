@@ -1818,6 +1818,53 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
 
 #[tokio::test]
 #[tokio::test]
+async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
+    let scratch = ScratchDir::new("api04");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+    let resp = client
+        .get(format!("{base}/v1/nexus/backends"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let catalog = body["backends"].as_array().expect("the catalog is listed");
+    let health = body["backend_health"].as_array().expect("backend_health is reported");
+    assert_eq!(catalog.len(), health.len(), "every backend has a health record");
+    for (manifest, h) in catalog.iter().zip(health.iter()) {
+        assert_eq!(manifest["id"], h["backend_id"]);
+        // The report shows what each backend unlocks.
+        assert!(h["unlocks"].as_array().unwrap().len() == manifest["supported_capabilities"].as_array().unwrap().len());
+        assert!(h["healthy"].is_boolean());
+        assert!(!h["checks"].as_array().unwrap().is_empty());
+        for c in h["checks"].as_array().unwrap() {
+            let verdict = c["verdict"].as_str().unwrap();
+            assert!(verdict == "pass" || verdict == "fail" || verdict == "unknown");
+        }
+        // Consistency: healthy means every check passed (fail closed).
+        let all_pass = h["checks"].as_array().unwrap().iter().all(|c| c["verdict"] == "pass");
+        assert_eq!(h["healthy"].as_bool().unwrap(), all_pass, "{}", h["backend_id"]);
+    }
+    // The native backend is ready and its health echoes readiness.
+    let native = health
+        .iter()
+        .find(|h| h["backend_id"] == "nexus-native-nxm")
+        .expect("the native backend is listed");
+    assert_eq!(native["status"], "ready");
+    assert_eq!(native["healthy"], serde_json::Value::Bool(true));
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
     let scratch = ScratchDir::new("sec03");
     let models_dir = scratch.path().join("models");

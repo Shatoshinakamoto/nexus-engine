@@ -405,10 +405,24 @@ pub async fn handle_v1_nexus_backends_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<Value> {
     let arbiter = state.memory_arbiter.read().await.clone();
+    // `UNX-API-04`: the report shows what each backend unlocks and which
+    // policy or host checks stand between it and being usable.
+    let offline = state.offline_policy.read().await.clone();
+    // The runtime does not probe VRAM: a GPU-requiring backend with an
+    // adapter present reports `unknown` for the VRAM figure, which fails
+    // closed (the `UNX-RUN-22` preflight is the authoritative gate).
+    let health = crate::backend_health::evaluate_backend_health(
+        &builtin_backend_catalog(),
+        &offline,
+        state.hardware.wgpu_available,
+        None,
+        arbiter.ceiling_bytes,
+    );
     Json(json!({
         "backends": builtin_backend_catalog(),
+        "backend_health": health,
         "memory_arbiter": arbiter,
-        "offline_policy": state.offline_policy.read().await.clone(),
+        "offline_policy": offline,
     }))
 }
 
