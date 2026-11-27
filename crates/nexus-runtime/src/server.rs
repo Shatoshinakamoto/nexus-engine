@@ -189,6 +189,9 @@ pub struct RuntimeAppState {
     /// Long-running work as records with progress, cancel and resume
     /// (`UNX-RUN-20`); bounded registry + bounded event ring + snapshot.
     pub jobs: crate::jobs::JobRegistry,
+    /// Documents, chunking, the vector index and memories (`UNX-RUN-14`);
+    /// bounded, in memory only.
+    pub documents: RwLock<crate::documents::DocumentIndex>,
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
@@ -301,6 +304,7 @@ impl RuntimeAppState {
             ram_budget_mb,
             hardware,
             engines: RwLock::new(HashMap::new()),
+            documents: RwLock::new(crate::documents::DocumentIndex::default()),
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
             active_sweeps: RwLock::new(active_sweeps),
@@ -888,6 +892,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/backends/installed", get(crate::unx_routes::handle_v1_nexus_backend_installed))
         .route("/v1/nexus/backends/conformance", get(crate::unx_routes::handle_v1_nexus_backend_conformance_get))
         .route("/v1/nexus/backends/load-plan", post(crate::unx_routes::handle_v1_nexus_backend_load_plan_post))
+        .route("/v1/nexus/documents/ingest", post(crate::unx_routes::handle_v1_nexus_documents_ingest))
+        .route("/v1/nexus/documents/search", get(crate::unx_routes::handle_v1_nexus_documents_search))
+        .route("/v1/nexus/documents/vector-search", post(crate::unx_routes::handle_v1_nexus_documents_vector_search))
+        .route("/v1/nexus/documents/attach", post(crate::unx_routes::handle_v1_nexus_documents_attach))
+        .route("/v1/nexus/documents/remember", post(crate::unx_routes::handle_v1_nexus_documents_remember))
+        .route("/v1/nexus/documents/stats", get(crate::unx_routes::handle_v1_nexus_documents_stats))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",

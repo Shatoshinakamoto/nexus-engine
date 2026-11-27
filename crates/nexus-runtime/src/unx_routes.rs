@@ -1028,6 +1028,139 @@ pub async fn handle_v1_nexus_backend_load_plan_post(
     }
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-RUN-14`: documents, chunking, the vector index beside full-text
+// search, citations, memory recall and the `nx:ocr` gate. Bounded, in
+// memory only; vectors arrive as data from the caller's embedding backend.
+// -----------------------------------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+pub struct DocumentIngestRequest {
+    /// File name (extension decides the extraction path).
+    pub name: String,
+    /// Extracted text for native formats; bytes-as-text for `.txt`/`.md`.
+    pub text: String,
+}
+
+/// `POST /v1/nexus/documents/ingest` (`UNX-RUN-14`): extract, chunk and
+/// index one document. Binary formats answer the `helper-required` refusal
+/// (`UNX-SR-07`); an image page is refused `image-page-unreadable` until an
+/// `nx:ocr` backend exists (`BR-40`).
+pub async fn handle_v1_nexus_documents_ingest(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DocumentIngestRequest>,
+) -> Response {
+    // `ocr_available` is false until a backend serving `nx:ocr` is wired;
+    // the gate is honest, not optimistic.
+    let ocr_available = false;
+    let mut index = state.documents.write().await;
+    match index.ingest(&req.name, req.text.as_bytes(), ocr_available) {
+        Ok(outcome) => Json(serde_json::json!({ "ok": true, "outcome": outcome })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `GET /v1/nexus/documents/search?q=&k=&scope=` (`UNX-RUN-14`): bounded
+/// full-text search with citations (chunk id, character range, snippet).
+pub async fn handle_v1_nexus_documents_search(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(params): Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    let q = params.get("q").cloned().unwrap_or_default();
+    let k: usize = params
+        .get("k")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5)
+        .min(crate::documents::MAX_SEARCH_RESULTS);
+    let scope = params.get("scope").cloned().unwrap_or_else(|| "documents".to_string());
+    let index = state.documents.read().await;
+    let citations = index.search_text(&q, k, &scope);
+    Json(serde_json::json!({ "query": q, "scope": scope, "citations": citations })).into_response()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct VectorSearchRequest {
+    /// The query embedding, as supplied by the caller's embedding backend.
+    pub vector: Vec<f32>,
+    #[serde(default = "default_k")]
+    pub k: usize,
+    /// `documents` (default) or `memories`.
+    #[serde(default)]
+    pub scope: String,
+}
+
+fn default_k() -> usize {
+    5
+}
+
+/// `POST /v1/nexus/documents/vector-search` (`UNX-RUN-14`): cosine top-k
+/// over the attached vectors; the dimension gate and the zero-vector gate
+/// refuse with named reasons.
+pub async fn handle_v1_nexus_documents_vector_search(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VectorSearchRequest>,
+) -> Response {
+    let index = state.documents.read().await;
+    match index.search_vector(req.vector, req.k, &req.scope) {
+        Ok(citations) => {
+            Json(serde_json::json!({ "ok": true, "scope": req.scope, "citations": citations }))
+                .into_response()
+        }
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct VectorAttachRequest {
+    /// The document id from the ingest outcome.
+    pub doc_id: String,
+    /// The chunk index within the document.
+    pub chunk: usize,
+    /// The chunk embedding from the caller's embedding backend.
+    pub vector: Vec<f32>,
+}
+
+/// `POST /v1/nexus/documents/attach` (`UNX-RUN-14`): attach one chunk
+/// embedding (index-time; the index never computes a vector itself).
+pub async fn handle_v1_nexus_documents_attach(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VectorAttachRequest>,
+) -> Response {
+    let mut index = state.documents.write().await;
+    match index.attach_vector(&req.doc_id, req.chunk, req.vector) {
+        Ok(()) => Json(serde_json::json!({ "ok": true })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RememberRequest {
+    pub text: String,
+}
+
+/// `POST /v1/nexus/documents/remember` (`UNX-RUN-14`, `BR-41`): store one
+/// memory item; recall runs through the same search surfaces with
+/// `scope=memories`.
+pub async fn handle_v1_nexus_documents_remember(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RememberRequest>,
+) -> Response {
+    let mut index = state.documents.write().await;
+    match index.remember(&req.text) {
+        Ok(outcome) => Json(serde_json::json!({ "ok": true, "outcome": outcome })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `GET /v1/nexus/documents/stats` (`UNX-RUN-14`): the bounded registry's
+/// counters and caps.
+pub async fn handle_v1_nexus_documents_stats(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let index = state.documents.read().await;
+    Json(index.stats()).into_response()
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================
