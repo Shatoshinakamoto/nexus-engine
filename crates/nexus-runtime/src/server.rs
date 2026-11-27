@@ -383,6 +383,13 @@ impl RuntimeAppState {
                     "llama-cpp-isolated".into(),
                     "sd-cpp-isolated".into(),
                     "whisper-piper-isolated".into(),
+                    // `UNX-RUN-28`: the text production backends, declared with
+                    // their hardware rows in the `UNX-RUN-23` platform table.
+                    "trl-peft".into(),
+                    "unsloth".into(),
+                    "axolotl".into(),
+                    "llama-factory".into(),
+                    "mlx-lm".into(),
                 ],
             },
             management_token: None,
@@ -1049,6 +1056,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/jobs/production",
             post(handle_jobs_production_post),
+        )
+        .route(
+            "/v1/nexus/jobs/text-adapter",
+            post(handle_jobs_text_adapter_post),
         )
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
@@ -3621,6 +3632,58 @@ async fn handle_jobs_production_post(
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
         "job": record,
         "note": "a production job runs under the supervisor with the UNX-SR-24 isolation and bounds; poll GET /v1/nexus/jobs/:job_id for progress",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/text-adapter` body (`UNX-RUN-28`).
+#[derive(Debug, Deserialize)]
+struct TextAdapterJobStartRequest {
+    pub backend: crate::text_production_backend::TextBackendId,
+    pub base_model_digest: String,
+    pub dataset_digest: String,
+    pub adapter_kind: crate::text_production_backend::AdapterKind,
+    pub recipe_blob_sha256: String,
+    pub output_name: String,
+    #[serde(default = "default_cpu_device")]
+    pub device: String,
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+/// `POST /v1/nexus/jobs/text-adapter` (`UNX-RUN-28`): start a text adapter
+/// production job - a LoRA or a preference-tuned adapter of a small public
+/// model, produced by a text production backend (TRL + PEFT reference or an
+/// optional user-installed connection) under the `UNX-SR-24` rules with
+/// `trust_remote_code` off and telemetry off.
+async fn handle_jobs_text_adapter_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<TextAdapterJobStartRequest>,
+) -> std::result::Result<impl IntoResponse, ApiError> {
+    let submit = crate::text_production_backend::TextAdapterJobRequest {
+        backend: req.backend,
+        base_model_digest: req.base_model_digest,
+        dataset_digest: req.dataset_digest,
+        adapter_kind: req.adapter_kind,
+        recipe_blob_sha256: req.recipe_blob_sha256,
+        output_name: req.output_name,
+        device: req.device,
+        confirmed: req.confirmed,
+    };
+    let record = crate::text_production_backend::submit_text_adapter_job(
+        &state.jobs,
+        &state.models_dir,
+        &submit,
+    )
+    .map_err(|reason| {
+        ApiError(RuntimeError::InvalidInput(format!(
+            "the text adapter job was refused: {reason}"
+        )))
+    })?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "a text adapter job runs under the supervisor with trust_remote_code off and telemetry off; poll GET /v1/nexus/jobs/:job_id for progress",
     })))
     )
 }
@@ -6600,6 +6663,7 @@ mod tests {
             "/v1/nexus/jobs/scan",
             "/v1/nexus/jobs/convert",
             "/v1/nexus/jobs/production",
+            "/v1/nexus/jobs/text-adapter",
             "/v1/nexus/jobs/x/cancel",
             "/v1/nexus/production/datasets/import",
             "/v1/nexus/offline",
@@ -10411,6 +10475,87 @@ mod tests {
 
         // 6. The production route is management-guarded.
         assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/production"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run28_text_adapter_job_http() {
+        // `UNX-RUN-28`: a text adapter job (LoRA, TRL + PEFT reference) is
+        // submitted with confirmation and digests, refused without
+        // confirmation; the backend catalog serves a hardware row per text
+        // production tool with trust_remote_code off and telemetry off.
+        use sha2::{Digest, Sha256};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run28_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let recipe_sha = format!("{:x}", Sha256::digest(b"recipe"));
+        let base_sha = format!("{:x}", Sha256::digest(b"base-model"));
+        let dataset_sha = format!("{:x}", Sha256::digest(b"dataset"));
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+        let get = |path: &str| {
+            let url = format!("{base_url}{path}");
+            client.get(url).send()
+        };
+
+        // 1. The backend catalog serves a hardware row per text tool.
+        let r = get("/v1/nexus/backends/catalog").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        let rows = body["text_production_hardware_rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 5);
+        for row in rows {
+            assert_eq!(row["trust_remote_code"], serde_json::json!(false));
+            assert_eq!(row["telemetry_off"], serde_json::json!(true));
+        }
+        // The reference is TRL + PEFT.
+        let trl = rows.iter().find(|r| r["backend_id"] == "trl-peft").unwrap();
+        assert_eq!(trl["reference"], serde_json::json!(true));
+
+        // 2. A text adapter job submitted without confirmation is refused.
+        let r = post("/v1/nexus/jobs/text-adapter", serde_json::json!({
+            "backend": "trl-peft", "base_model_digest": base_sha,
+            "dataset_digest": dataset_sha, "adapter_kind": "lora",
+            "recipe_blob_sha256": recipe_sha, "output_name": "my-lora",
+            "confirmed": false,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["error"], "the text adapter job was refused: confirmation-required");
+
+        // 3. A confirmed LoRA job starts (fine-tune).
+        let r = post("/v1/nexus/jobs/text-adapter", serde_json::json!({
+            "backend": "trl-peft", "base_model_digest": base_sha,
+            "dataset_digest": dataset_sha, "adapter_kind": "lora",
+            "recipe_blob_sha256": recipe_sha, "output_name": "my-lora",
+            "device": "cpu", "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["job"]["kind"], "fine-tune");
+        assert_eq!(body["job"]["state"], "queued");
+
+        // 4. The text-adapter route is management-guarded.
+        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/text-adapter"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
