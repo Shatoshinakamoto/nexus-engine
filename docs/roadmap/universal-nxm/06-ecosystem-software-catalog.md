@@ -427,6 +427,30 @@ Sources: each project's own README, licence file and package record (PyPI, npm, 
 
 ---
 
+### 5.3 Speech backend comparison and the recorded choice (`UNX-RUN-19`, 2026-11-26)
+
+The task asked for a recorded choice before `UNX-RUN-06` (the incremental ASR backend) starts, with licence, platform and model-coverage columns and the phonemizer recorded as a required auxiliary with its licence. This subsection is the record; every cell is `**[L]**` from the sources read 2026-11-26 (the September-October 2026 comparison round-ups listed in the row's CHANGELOG entry) unless it restates a cell already carried by sections 5.1 and 5.2 above, which were read 2026-11-24 with a second reader.
+
+**The comparison columns.**
+
+| Runtime | Licence (code · weights) | Streaming | Platforms **[L]** | Model coverage | Notes for `UNX-RUN-06` |
+|---|---|---|---|---|---|
+| whisper.cpp | MIT · MIT (OpenAI Whisper weights) | Not native: batch model, sliding-window stream example | Linux, macOS, Windows, iOS, Android, Web; CPU, Metal, CUDA, ROCm, Vulkan | 99 languages through the multilingual Whisper family; word timestamps and tinydiarize experimental | The permissive baseline: bundlable under `UNX-D6` end to end; the weakness is live latency |
+| sherpa-onnx | Apache-2.0 · per model (must check each) | Native for Zipformer and Paraformer | Linux, macOS, Windows, iOS, Android, HarmonyOS, embedded (ARM, RISC-V), WASM | Zipformer, Paraformer, SenseVoice, Whisper, Moonshine, Parakeet; ASR + TTS + VAD + diarisation + keyword spotting in one runtime | The streaming alternative and the widest platform matrix; sections 5.1/5.2 carry the same Apache-2.0 verdict |
+| Piper (`piper1-gpl`) | GPL-3.0-or-later (engine) · voices their own | No (one-shot synthesis) | Wide, CPU-first, the SBC classic | Per-voice ONNX plus JSON | **Not bundlable**: the engine moved to GPL and the phonemizer chain carries espeak-ng (below) |
+| Kokoro-82M | Apache-2.0 weights · inference library Apache-2.0 | No | Runs through sherpa-onnx (ONNX) | One 82M model, multilingual | The permissive TTS candidate to verify at `UNX-RUN-06`; its examples install espeak-ng separately, so the phonemizer question applies here too |
+| llama.cpp server | MIT | - | - | - | **No speech or realtime routes found in the sources read**: llama.cpp's OpenAI-compatible server surface names no first-party audio endpoints, and the same organisation's audio runtime is whisper.cpp; recorded as not-found rather than assumed (`**[K]**` for anything newer) |
+
+**The phonemizer is a required auxiliary, and its licence is the deciding fact.** Piper runs espeak-ng for phonemisation; espeak-ng is GPL-3.0-or-later and travels inside the Piper release archives unmodified, so any Piper redistribution ships GPL code even where the Piper code itself was permissive - the clispeak packaging review documents exactly this (the archive carries espeak-ng with no licence text until a NOTICE installs the GPL-3.0 text for espeak-ng beside the MIT texts for Piper, piper-phonemize and ONNX Runtime) `**[L]**`. The piper-phonemize forks restate it: "GPL-3.0-or-later (due to espeak-ng dependency)" `**[L]**`. Kokoro's examples install espeak-ng separately, which puts the same question one layer out `**[L]**` (section 5.1 already carried this).
+
+**The recorded choice (the owner confirms at `UNX-RUN-06`'s gate):**
+
+1. *ASR first backend candidate:* **whisper.cpp** - the only ASR runtime in the comparison whose code and weights are permissive end to end (MIT · MIT), so it is bundlable under `UNX-D6`; its non-native streaming is recorded as the accepted weakness for the first incremental backend.
+2. *Streaming ASR alternative:* **sherpa-onnx** - Apache-2.0 code, native streaming, the widest platform matrix; adopted when live conversation latency matters, with each model's own licence checked per model (`UNX-D6` discipline, sections 5.1/5.2).
+3. *TTS:* **nothing in the comparison is bundlable end to end today.** Piper is GPL and carries espeak-ng; Kokoro's weights are permissive but its phonemizer path installs espeak-ng. The TTS backends stay **user-installed connections** per `UNX-D13`/`UNX-D6` until a phonemizer-free or permissively-licensed phonemizer path is verified at `UNX-RUN-06` - Kokoro-82M and Kitten TTS (both Apache-2.0 weights, served through sherpa-onnx) are the named candidates for that verification.
+4. *The phonemizer's licence is recorded:* espeak-ng, GPL-3.0-or-later, reaching NEXUS transitively through piper-phonemize (MIT in origin, GPL in distribution because it links espeak-ng); any package that ships it must install the licence text beside its own, as the clispeak review practices. This is `UNX-D13`'s copyleft rule applied to a transitive dependency - the phonemizer is a required auxiliary, and it is the reason the Piper stack cannot be bundled.
+5. *llama.cpp speech routes:* not found in the fetched sources - the comparison stands on whisper.cpp and sherpa-onnx, and the row's comparison question is answered with the llama.cpp column marked not-found instead of guessed.
+
 ## 6. Libraries, runtimes and hubs
 
 ### 6.1 Libraries and runtimes
