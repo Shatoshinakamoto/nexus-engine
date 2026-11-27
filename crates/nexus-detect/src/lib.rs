@@ -56,6 +56,7 @@ pub mod folders;
 pub mod production_artifacts;
 pub mod gguf;
 pub mod grouping;
+pub mod dduf;
 pub mod hub_tags;
 pub mod image_ecosystem;
 pub mod image_stores;

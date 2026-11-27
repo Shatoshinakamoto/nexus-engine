@@ -360,6 +360,27 @@ pub fn sniff_reader<R: Read + Seek>(
             });
             structures.insert("zip".into());
         }
+        // `UNX-FMT-14`: when the match is the DDUF archive kind, its format
+        // rules are checked over the listing and every violation is named -
+        // the file is never shown as merely "a zip".
+        if matches.iter().any(|m| m.id == "dduf-archive") {
+            let report = crate::dduf::validate_rules(&listing);
+            for v in &report.violations {
+                findings.push(Finding {
+                    code: "dduf-rule".into(),
+                    detail: v.clone(),
+                });
+            }
+            if !report.components.is_empty() && report.violations.is_empty() {
+                findings.push(Finding {
+                    code: "dduf-conforms".into(),
+                    detail: format!(
+                        "DDUF rules hold for {} component(s)",
+                        report.components.len()
+                    ),
+                });
+            }
+        }
         if !listing.problems.is_empty() {
             inconsistent_archive = true;
             findings.push(Finding {
@@ -771,6 +792,42 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    fn dduf_rules_are_reported_by_the_sniffer() {
+        // A conforming DDUF: the marker plus one component with its config.
+        let members: Vec<(&str, &[u8])> = vec![
+            ("model_index.json", b"{}".as_slice()),
+            ("vae/config.json", b"{}".as_slice()),
+            ("vae/model.safetensors", b"\x00\x00".as_slice()),
+        ];
+        let bytes = crate::zip::test_zip(&members);
+        let report = sniff(&bytes, "pipeline.dduf");
+        assert!(has(&report, "dduf-archive"), "{:?}", report.findings);
+        assert!(
+            report.findings.iter().any(|f| f.code == "dduf-conforms"),
+            "{:?}",
+            report.findings
+        );
+        // A violating DDUF: a deflated-looking layout is still stored here;
+        // use a nested directory to trip the rules.
+        let members: Vec<(&str, &[u8])> = vec![
+            ("model_index.json", b"{}".as_slice()),
+            ("vae/sub/config.json", b"{}".as_slice()),
+            ("vae/sub/model.safetensors", b"\x00\x00".as_slice()),
+        ];
+        let bytes = crate::zip::test_zip(&members);
+        let report = sniff(&bytes, "pipeline.dduf");
+        assert!(has(&report, "dduf-archive"));
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.code == "dduf-rule" && f.detail.contains("dduf-nested-directory")),
+            "{:?}",
+            report.findings
+        );
+    }
+
     fn inconsistent_archives_get_no_format() {
         let z = zip::build::zip(&[("../../outside/data.pkl", b"x")], None);
         let r = sniff(&z, "evil.pt");
