@@ -1009,6 +1009,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/audio/contract", get(handle_audio_contract_get))
         .route("/v1/nexus/video/generate", post(handle_video_generate_post))
         .route("/v1/nexus/audio/generate", post(handle_audio_generate_post))
+        // Realtime voice transport (`UNX-RUN-11`; the channel refuses
+        // honestly until a speech backend serves it, `UNX-D6`).
+        .route("/v1/nexus/realtime/contract", get(handle_realtime_contract_get))
+        .route("/v1/nexus/realtime/channel", post(handle_realtime_channel_post))
         .route("/v1/nexus/jobs/events", get(handle_jobs_events))
         .route("/v1/nexus/jobs/scan", post(handle_jobs_scan_post))
         .route("/v1/nexus/jobs/convert", post(handle_jobs_convert_post))
@@ -3876,6 +3880,29 @@ async fn handle_audio_generate_post(
     media_generation_refusal_response(req)?;
     Err(ApiError(RuntimeError::InvalidInput(
         crate::video_audio_backend::render_refusal().to_string(),
+    )))
+}
+
+/// `GET /v1/nexus/realtime/contract` (`UNX-RUN-11`): the realtime voice
+/// transport contract - the event vocabulary, the server-VAD settings,
+/// the barge-in rule with its flush budget, and the measured delay fields.
+async fn handle_realtime_contract_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
+    let _ = state;
+    Json(crate::realtime::contract_json())
+}
+
+/// `POST /v1/nexus/realtime/channel` (`UNX-RUN-11`): open a realtime
+/// voice channel. Refused honestly until a conformant speech backend
+/// serves it (`UNX-D6`) - never a fake conversation; the event
+/// contract, the barge-in semantics and the delay measurement are real.
+async fn handle_realtime_channel_post(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> std::result::Result<StatusCode, ApiError> {
+    let _ = state;
+    Err(ApiError(RuntimeError::InvalidInput(
+        crate::realtime::channel_refusal().to_string(),
     )))
 }
 
@@ -8152,6 +8179,77 @@ mod tests {
         assert!(msg.contains("temperature-out-of-range:2.5"), "{msg}");
         assert!(msg.contains("top-k-out-of-range:0"), "{msg}");
         assert!(msg.contains("frames-not-allowed-for-audio:25"), "{msg}");
+
+        server_task.abort();
+        let _ = server_task.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run11_realtime_contract_and_channel_http() {
+        // `UNX-RUN-11`: the realtime voice transport contract serves the
+        // event vocabulary, the server-VAD settings, the barge-in rule
+        // with its flush budget and the measured delay fields; the
+        // channel refuses honestly until a speech backend serves it.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run11_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // 1. The contract: the events, the VAD settings, the barge-in
+        //    budget, the delays and the honest boundary.
+        let contract: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/realtime/contract"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let events: Vec<&str> = contract["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e.as_str().unwrap())
+            .collect();
+        assert!(events.contains(&"input_audio_buffer.speech_started"), "{contract}");
+        assert!(events.contains(&"response.cancel"), "{contract}");
+        assert!(events.contains(&"response.audio.delta"), "{contract}");
+        assert_eq!(contract["vad"]["type"], "server_vad");
+        assert_eq!(contract["vad"]["threshold"], 0.5);
+        assert_eq!(contract["barge_in"]["flush_budget_ms"], 50);
+        assert!(contract["delays"]["first_audio_latency_ms"].as_str().unwrap().contains("speech_stopped"));
+        assert!(contract["honest_boundary"].as_str().unwrap().contains("UNX-D6"));
+        assert!(contract["done_when"].as_str().unwrap().contains("interruptible two-way speech"));
+
+        // 2. The channel: refused honestly (no speech backend).
+        let refused = client
+            .post(format!("{base_url}/v1/nexus/realtime/channel"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(refused.status(), reqwest::StatusCode::BAD_REQUEST);
+        let refused_json: serde_json::Value = refused.json().await.unwrap();
+        assert!(
+            refused_json["error"]
+                .as_str()
+                .unwrap()
+                .contains("the realtime channel needs a loaded speech backend"),
+            "{refused_json}"
+        );
+        assert!(refused_json["error"].as_str().unwrap().contains("never a fake conversation"));
 
         server_task.abort();
         let _ = server_task.await;
