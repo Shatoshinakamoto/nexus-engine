@@ -1020,6 +1020,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/format/verify",
             post(handle_v1_nexus_format_verify),
         )
+        // Conversion lineage (`UNX-CMP-11`): every conversion's record.
+        .route("/v1/nexus/conversions/lineage", get(handle_conversions_lineage))
         .layer(DefaultBodyLimit::max(max_body_bytes))
         .layer(middleware::from_fn_with_state(
             Arc::clone(&state),
@@ -2174,6 +2176,30 @@ struct ConvertRequest {
     format: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+struct LineageQuery {
+    /// Maximum entries to return (most recent last; default 100, cap 500).
+    #[serde(default)]
+    limit: Option<usize>,
+}
+
+/// `GET /v1/nexus/conversions/lineage` (`UNX-CMP-11`): the conversion ledger,
+/// oldest last - every conversion the runtime performed records a lineage
+/// entry and an honest fidelity summary here.
+async fn handle_conversions_lineage(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(query): Query<LineageQuery>,
+) -> Json<serde_json::Value> {
+    let limit = query.limit.unwrap_or(100).clamp(1, 500);
+    let entries = tokio::task::spawn_blocking(move || {
+        crate::conversion_lineage::read_lineage(&state.models_dir, limit)
+    })
+    .await
+    .unwrap_or_default();
+    let count = entries.len();
+    Json(serde_json::json!({ "count": count, "entries": entries }))
+}
+
 async fn handle_nexus_models_convert(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ConvertRequest>,
@@ -2215,14 +2241,34 @@ async fn handle_nexus_models_convert(
         _ => "nexus",
     };
     let output_path = state.models_dir.join(format!("{clean_out}.{ext}"));
+    let models_dir = state.models_dir.clone();
     let source = req.source.clone();
 
-    let manifest = tokio::task::spawn_blocking(move || {
-        compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)
+    // `UNX-CMP-11`: no conversion finishes without its lineage entry and
+    // fidelity report; a ledger failure removes the output and fails.
+    let outcome = tokio::task::spawn_blocking(move || {
+        let manifest = compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)?;
+        let source_path = std::path::PathBuf::from(&source);
+        let entry = crate::conversion_lineage::build_entry(
+            &source_path,
+            &output_path,
+            &manifest,
+            resolved_fmt,
+            &opts,
+            None,
+        )
+        .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+        crate::conversion_lineage::append_lineage(&models_dir, &entry)
+            .map_err(|e| RuntimeError::Format(format!("the lineage ledger could not be written: {e}")))?;
+        Ok((manifest, entry))
     })
     .await
     .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
-    .map_err(RuntimeError::from)?;
+    .map_err(|runtime_err| {
+        let _ = fs::remove_file(&output_path);
+        runtime_err
+    })?;
+    let (manifest, lineage) = outcome;
 
     // Invalidate any cached engine under the same name so reloads pick up the fresh file.
     state.engines.write().await.remove(&clean_out);
@@ -2237,6 +2283,8 @@ async fn handle_nexus_models_convert(
         "compression_ratio": manifest.conversion_report.compression_ratio,
         "mean_cosine_similarity": manifest.conversion_report.mean_cosine_similarity,
         "layers": manifest.layers.len(),
+        "lineage_id": lineage.conversion_id,
+        "fidelity_report": lineage.fidelity,
     })))
 }
 
