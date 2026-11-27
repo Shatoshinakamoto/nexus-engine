@@ -1865,6 +1865,54 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
 }
 
 #[tokio::test]
+async fn handoff_plan_route_records_the_per_platform_decision() {
+    // `UNX-RUN-12`: the hand-off mode is chosen per platform with the
+    // reason recorded - the plan route answers the decision without
+    // copying anything.
+    let scratch = ScratchDir::new("run12");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    fs::write(models_dir.join("packed.nexus"), vec![1u8; 2048]).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // Default host plan: the mode and reason are recorded, the size honest.
+    let resp = client
+        .get(format!(
+            "{base}/v1/nexus/handoff/plan?path=packed.nexus&backend_can_read_store=true"
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let plan: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(plan["component_bytes"], 2048);
+    let mode = plan["mode"].as_str().unwrap();
+    assert!(
+        mode == "ranged-handle" || mode == "clone-to-temp" || mode == "cached-copy",
+        "{mode}"
+    );
+    assert!(!plan["reason"].as_str().unwrap().is_empty());
+    assert!(!plan["platform"].as_str().unwrap().is_empty());
+
+    // A missing component is refused with a structured error.
+    let resp = client
+        .get(format!("{base}/v1/nexus/handoff/plan?path=no-such.nexus"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn adapter_fit_and_draft_vocabulary_validation_routes() {
     // `UNX-RUN-15`: an adapter that does not fit its base is refused with a
     // named reason; a draft model with a different vocabulary is refused.
