@@ -186,12 +186,17 @@ pub fn parse_npy<R: Read + Seek>(r: &mut R) -> Result<NpyHeader> {
     if !(1..=3).contains(&version) {
         return Err(DetectError::Record(format!("unsupported .npy version {version}")));
     }
-    let (hlen, prologue_len): (u64, u64) = if version == 1 {
+    let (hlen, _prologue_len): (u64, u64) = if version == 1 {
         (u64::from(u16::from_le_bytes([prologue[8], prologue[9]])), 10)
     } else {
-        let mut b = [0u8; 4];
+        // The 10-byte prologue already consumed bytes 8..10 (the low 2 bytes of
+        // the v2/v3 u32 header length); read only the remaining 2 bytes.
+        let mut b = [0u8; 2];
         r.read_exact(&mut b)?;
-        (u64::from(u32::from_le_bytes(b)), 12)
+        (
+            u64::from(u32::from_le_bytes([prologue[8], prologue[9], b[0], b[1]])),
+            12,
+        )
     };
     if hlen > MAX_NPY_HEADER_BYTES {
         return Err(DetectError::Limit(format!(
@@ -263,8 +268,20 @@ pub struct NpzListing {
 pub fn list_npz<R: Read + Seek>(r: &mut R) -> Result<NpzListing> {
     r.seek(SeekFrom::Start(0))?;
     let len = r.seek(SeekFrom::End(0))?;
-    r.seek(SeekFrom::Start(0))?;
-    let listing = crate::zip::read_listing(r, len)?;
+    let tail_start = len.saturating_sub(crate::zip::EOCD_SEARCH_WINDOW);
+    let tail_len = (len - tail_start) as usize;
+    let mut tail = vec![0u8; tail_len];
+    r.seek(SeekFrom::Start(tail_start))?;
+    r.read_exact(&mut tail)?;
+    let eocd = crate::zip::find_eocd(&tail, len);
+    // SECURITY: fail closed when no ZIP EOCD record is present so non-archive inputs are refused (CWE-20).
+    if eocd.is_empty() {
+        return Err(DetectError::Record(
+            "not a ZIP/.npz archive (no EOCD record)".into(),
+        ));
+    }
+    // SECURITY: header-only central-directory listing capped at MAX_NPZ_MEMBERS (CWE-400).
+    let listing = crate::zip::read_listing(r, len, &eocd, MAX_NPZ_MEMBERS)?;
     let mut members = Vec::new();
     let mut non_npy = Vec::new();
     for name in listing.names.iter().take(MAX_NPZ_MEMBERS) {
@@ -331,7 +348,7 @@ pub fn read_mlx(root: &ApprovedRoot, folder: &Path, limits: &Limits) -> Result<M
         return Err(DetectError::Limit("the MLX config.json exceeds the 256 KiB cap".into()));
     }
     let mut buf = Vec::new();
-    let mut f = config.file;
+    let f = config.file;
     let n = f.take(MAX_MLX_CONFIG_BYTES).read_to_end(&mut buf)?;
     let _ = n;
     let val: serde_json::Value = serde_json::from_slice(&buf)
@@ -376,7 +393,7 @@ pub fn read_voice_pair(
     relative: &Path,
     limits: &Limits,
 ) -> Result<VoicePairReport> {
-    let onnx = root.open(relative, limits)?;
+    let mut onnx = root.open(relative, limits)?;
     let header = crate::onnx::read_onnx_reader(&mut onnx.file, onnx.len, limits)?;
     let config_rel = {
         let s = relative
@@ -389,8 +406,9 @@ pub fn read_voice_pair(
     let config = match root.open(&config_rel, limits) {
         Ok(sidecar) if sidecar.len <= crate::onnx::MAX_PIPER_JSON_BYTES as u64 => {
             let mut buf = Vec::new();
-            let mut f = sidecar.file;
-            f.take(crate::onnx::MAX_PIPER_JSON_BYTES).read_to_end(&mut buf)?;
+            let f = sidecar.file;
+            f.take(crate::onnx::MAX_PIPER_JSON_BYTES as u64)
+                .read_to_end(&mut buf)?;
             Some(parse_piper_onnx_json(&buf)?)
         }
         _ => None,
@@ -422,7 +440,7 @@ pub fn read_openvino(root: &ApprovedRoot, xml_relative: &Path, limits: &Limits) 
     let xml = root.open(xml_relative, limits)?;
     let scan = xml.len.min(MAX_OPENVINO_SCAN_BYTES);
     let mut buf = Vec::new();
-    let mut f = xml.file;
+    let f = xml.file;
     f.take(scan).read_to_end(&mut buf)?;
     let text = String::from_utf8_lossy(&buf);
     let net_start = text
@@ -549,7 +567,7 @@ pub fn read_coreml(root: &ApprovedRoot, package_relative: &Path, limits: &Limits
         return Err(DetectError::Limit("the Core ML Manifest.json exceeds the 64 KiB cap".into()));
     }
     let mut buf = Vec::new();
-    let mut f = manifest.file;
+    let f = manifest.file;
     f.take(MAX_COREML_MANIFEST_BYTES).read_to_end(&mut buf)?;
     let val: serde_json::Value = serde_json::from_slice(&buf)
         .map_err(|e| DetectError::Record(format!("the Core ML Manifest.json is invalid: {e}")))?;
@@ -642,7 +660,7 @@ mod tests {
         // An over-cap header is refused (CWE-400).
         let big = " ".repeat((MAX_NPY_HEADER_BYTES as usize + 1) as usize);
         let over = npy_bytes(1, &format!("{{'descr': '{}', }}", &big[..64]));
-        let mut r = std::io::Cursor::new(over);
+        let r = std::io::Cursor::new(over);
         // Rewrite the declared length to exceed the cap: use version 2.
         let mut v2 = vec![0x93u8, b'N', b'U', b'M', b'P', b'Y', 2, 0];
         v2.extend_from_slice(&(MAX_NPY_HEADER_BYTES + 1).to_le_bytes());
@@ -750,7 +768,7 @@ mod tests {
         for i in 0..4u32 {
             file.extend_from_slice(&i.to_le_bytes());
         }
-        let h = parse_ggml_legacy(&mut std::io::Cursor::new(file)).unwrap();
+        let h = parse_ggml_legacy(&mut std::io::Cursor::new(&file)).unwrap();
         assert_eq!(h.magic, "ggmf");
         assert_eq!(h.version, 1);
         assert_eq!(h.declared_hparams, 4);
@@ -918,7 +936,7 @@ mod tests {
         tfl[44..48].copy_from_slice(b"TFL3");
         tfl[48..52].copy_from_slice(&3u32.to_le_bytes()); // version
         tfl[52..56].copy_from_slice(&2u32.to_le_bytes()); // subgraph count
-        let h = parse_tflite(&mut std::io::Cursor::new(tfl)).unwrap();
+        let h = parse_tflite(&mut std::io::Cursor::new(&tfl)).unwrap();
         assert_eq!(h.identifier, "TFL3");
         assert_eq!(h.version, 3);
         assert_eq!(h.subgraph_count, Some(2));

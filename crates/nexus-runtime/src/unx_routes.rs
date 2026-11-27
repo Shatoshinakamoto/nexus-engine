@@ -24,14 +24,12 @@
 //               `crate::{backend_protocol, production, server, tags}`.
 // =============================================================================
 
-use std::path::PathBuf;
-
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_detect::acquire::{scan_root, ApprovedRoot, Limits};
-use nexus_detect::grouping::{group_shards_and_sidecars, group_variant_family};
+use nexus_detect::grouping::{group_variant_sets, pair_directory_sidecars};
 use nexus_detect::ollama_store::scan_ollama_store;
 use nexus_ollama::composite_v21::{
     add_component, compact_composite, create_composite, open_composite, relink_composite,
@@ -55,7 +53,6 @@ use crate::production::{
     ProductionRecordV1, ProductionToolRef,
 };
 use crate::server::{resolve_model_path, validate_model_name, RuntimeAppState};
-use crate::tags::UserModelLabel;
 
 fn err_resp(status: StatusCode, msg: impl Into<String>) -> Response {
     (status, Json(json!({ "error": msg.into() }))).into_response()
@@ -133,8 +130,8 @@ pub async fn handle_api_show(
         .and_then(|s| s.to_str())
         .unwrap_or(&clean)
         .to_string();
-    let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
-    let ram_bytes = state.hardware.free_ram_mb.saturating_mul(1024 * 1024);
+    let vram_bytes: Option<u64> = None;
+    let ram_bytes = state.hardware.available_ram_bytes;
 
     let explained = match crate::tags::explain_with_budget(
         &state.tag_cache,
@@ -144,23 +141,29 @@ pub async fn handle_api_show(
         vram_bytes,
     ) {
         Ok(ex) => ex,
-        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.message()),
     };
 
-    let primary_fmt = explained.record.format.primary.clone();
+    let primary_fmt = explained.record.format.container.clone();
     let family = explained
         .record
-        .features
-        .iter()
-        .find_map(|f| f.id.strip_prefix("arch:"))
-        .unwrap_or("nexus")
+        .architecture
+        .arch
+        .strip_prefix("arch:")
+        .unwrap_or(&explained.record.architecture.arch)
         .to_string();
-    let quant = explained
+    let quant = if explained.record.format.encoding.is_empty() {
+        "unknown".to_string()
+    } else {
+        explained.record.format.encoding.clone()
+    };
+    let parent_model = explained
         .record
-        .quantization
-        .as_ref()
-        .map(|q| q.primary_scheme.clone())
-        .unwrap_or_else(|| "unknown".to_string());
+        .architecture
+        .derived_from
+        .first()
+        .map(|p| p.target.clone())
+        .unwrap_or_default();
 
     Json(json!({
         "modelfile": format!("# NEXUS Universal Model Card for {rel_name}\nFROM {rel_name}"),
@@ -168,7 +171,7 @@ pub async fn handle_api_show(
         "template": "{{ .Prompt }}",
         "capabilities": explained.ollama_capabilities,
         "details": {
-            "parent_model": explained.record.lineage.as_ref().and_then(|l| l.parents.first()).map(|p| p.hint.clone()).unwrap_or_default(),
+            "parent_model": parent_model,
             "format": primary_fmt,
             "family": family,
             "families": [family],
@@ -176,10 +179,10 @@ pub async fn handle_api_show(
         },
         "model_info": {
             "general.architecture": family,
-            "nexus.safety_class": explained.record.safety.class,
-            "nexus.fit_level": explained.fit.level,
-            "nexus.fit_headline": explained.fit.headline,
-            "nexus.local_support": explained.local_support.status,
+            "nexus.safety_class": explained.record.format.safety_class,
+            "nexus.fit_level": explained.fit.verdict,
+            "nexus.fit_headline": explained.fit.badge_label,
+            "nexus.local_support": explained.local_status,
             "nexus.store_layout": explained.store.kind,
         },
         "nexus_tag_record": explained.record,
@@ -582,7 +585,7 @@ pub async fn handle_v1_nexus_handoff_plan(
     let component = state.models_dir.join(&q.path);
     let meta = match std::fs::metadata(&component) {
         Ok(m) if m.is_file() => m,
-        Ok(_) => return err_resp(StatusCode::BAD_REQUEST, "not a regular file".into()),
+        Ok(_) => return err_resp(StatusCode::BAD_REQUEST, "not a regular file"),
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
     };
     let platform = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
@@ -685,9 +688,9 @@ pub async fn handle_nexus_models_fit(
     State(state): State<Arc<RuntimeAppState>>,
     Query(q): Query<FitQuery>,
 ) -> Response {
-    let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
-    let ram_bytes = state.hardware.free_ram_mb.saturating_mul(1024 * 1024);
-    let mut ex = match crate::tags::explain_with_budget(
+    let vram_bytes: Option<u64> = None;
+    let ram_bytes = state.hardware.available_ram_bytes;
+    let ex = match crate::tags::explain_with_budget(
         &state.tag_cache,
         &state.models_dir,
         q.path.trim(),
@@ -695,26 +698,28 @@ pub async fn handle_nexus_models_fit(
         vram_bytes,
     ) {
         Ok(ex) => ex,
-        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.message()),
     };
-    if let Some(ctx) = q.context_len {
-        ex.fit = nexus_detect::lineage_and_fit::estimate_model_fit(
+    let fit = if let Some(ctx) = q.context_len {
+        nexus_detect::lineage_and_fit::estimate_model_fit(
             &ex.record,
             ram_bytes,
             vram_bytes,
             Some(ctx),
-        );
-    }
+        )
+    } else {
+        ex.fit.clone()
+    };
     Json(json!({
         "path": q.path,
         "hardware": {
-            "gpu_vram_mb": state.hardware.gpu_vram_mb,
-            "free_ram_mb": state.hardware.free_ram_mb,
-            "total_ram_mb": state.hardware.total_ram_mb,
+            "gpu_vram_mb": Value::Null,
+            "free_ram_mb": state.hardware.available_ram_bytes / (1024 * 1024),
+            "total_ram_mb": state.hardware.total_ram_bytes / (1024 * 1024),
         },
-        "fit": ex.fit,
-        "local_support": ex.local_support,
-        "refusal": ex.refusal,
+        "fit": fit,
+        "local_support": ex.local_status,
+        "refusal": ex.refusal_guidance,
     }))
     .into_response()
 }
@@ -729,7 +734,13 @@ pub struct SetUserLabelRequest {
     #[serde(default)]
     pub capabilities: Vec<String>,
     #[serde(default)]
+    pub tasks: Vec<String>,
+    #[serde(default)]
+    pub roles: Vec<String>,
+    #[serde(default)]
     pub notes: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
 }
 
 pub async fn handle_nexus_models_label(
@@ -743,15 +754,17 @@ pub async fn handle_nexus_models_label(
             "model_sha256 must be a 64-character lowercase hex digest",
         );
     }
-    let label = UserModelLabel {
-        display_name: req.display_name.map(|s| s.chars().take(128).collect()),
-        primary_kind: req.primary_kind.map(|s| s.chars().take(64).collect()),
-        capabilities: req.capabilities.into_iter().take(32).collect(),
-        notes: req.notes.map(|s| s.chars().take(512).collect()),
-        trust: "user_label".to_string(),
-        verified: false,
+    let mut tasks = req.tasks;
+    tasks.extend(req.capabilities);
+    let mut roles = req.roles;
+    if let Some(kind) = req.primary_kind {
+        roles.push(kind);
+    }
+    let note = req.note.or(req.notes);
+    let label = match state.tag_cache.set_user_label(&sha, tasks, roles, note) {
+        Ok(l) => l,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.message()),
     };
-    state.tag_cache.set_user_label(&sha, label.clone());
     Json(json!({
         "ok": true,
         "model_sha256": sha,
@@ -759,6 +772,39 @@ pub async fn handle_nexus_models_label(
         "user_label": label,
     }))
     .into_response()
+}
+
+/// `POST /v1/nexus/hub/lookup` (`UNX-DET-10`, `UNX-D7`, `DR-28`): optional
+/// Hub metadata lookup gated on Offline Mode, explicit per-repo consent,
+/// owner allow-list and bounded local cache.
+#[derive(Debug, Deserialize)]
+pub struct HubLookupRequest {
+    pub repo_id: String,
+    #[serde(default)]
+    pub revision: Option<String>,
+    pub consent: crate::hub_lookup::HubConsent,
+}
+
+pub async fn handle_v1_nexus_hub_lookup(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<HubLookupRequest>,
+) -> Response {
+    let cfg = match crate::hub_lookup::HubLookupConfig::load_allowlist(&state.models_dir) {
+        Ok(c) => c,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
+    };
+    let offline_mode = state.offline_policy.read().await.offline_mode;
+    match crate::hub_lookup::run_lookup(
+        &cfg,
+        offline_mode,
+        &crate::hub_lookup::NoTransport,
+        &req.repo_id,
+        req.revision.as_deref(),
+        &req.consent,
+    ) {
+        Ok(report) => Json(report).into_response(),
+        Err(e) => err_resp(StatusCode::BAD_REQUEST, e),
+    }
 }
 
 // =============================================================================
@@ -780,9 +826,9 @@ pub async fn handle_nexus_models_stores(
     let rel_paths: Vec<String> = scan
         .files
         .iter()
-        .map(|f| f.rel_path.to_string_lossy().replace('\\', "/"))
+        .map(|f| f.relative.to_string_lossy().replace('\\', "/"))
         .collect();
-    let shard_groups = group_shards_and_sidecars(&rel_paths);
+    let shard_groups = pair_directory_sidecars(&rel_paths);
 
     // Check if `models_dir` (or `models_dir/ollama`) contains an Ollama manifest layout.
     let ollama_entries = scan_ollama_store(&root, &limits).unwrap_or_default();
@@ -800,8 +846,8 @@ pub async fn handle_nexus_models_stores(
 
     // Variant grouping across discovered models.
     let mut variant_inputs = Vec::new();
-    let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
-    let ram_bytes = Some(state.hardware.free_ram_mb.saturating_mul(1024 * 1024));
+    let vram_bytes: Option<u64> = None;
+    let ram_bytes = state.hardware.available_ram_bytes;
     for (name, path) in state.discover_models() {
         let fname = path
             .file_name()
@@ -815,10 +861,10 @@ pub async fn handle_nexus_models_stores(
             ram_bytes,
             vram_bytes,
         ) {
-            variant_inputs.push((fname, ex.record));
+            variant_inputs.push(ex.record.clone());
         }
     }
-    let variant_families = group_variant_family(&variant_inputs);
+    let variant_families = group_variant_sets(&variant_inputs);
 
     // Image-tool store layouts (`UNX-DET-14`): read-only folder-to-role
     // detection at trust `guessed`; no file is moved or opened.
@@ -1243,7 +1289,8 @@ fn dialect_disabled_response(id: &str) -> Response {
 /// Maps the neutral handler's HTTP status into the Anthropic error kind.
 fn anthropic_error_kind(status: StatusCode) -> &'static str {
     match status.as_u16() {
-        400 | 404 | 413 | 422 => "invalid_request_error",
+        404 => "not_found_error",
+        400 | 413 | 422 => "invalid_request_error",
         401 | 403 => "permission_error",
         429 => "rate_limit_error",
         _ => "api_error",
@@ -1275,7 +1322,10 @@ async fn run_chat_dialect(
     match crate::server::handle_v1_chat_completions(State(state), Json(req)).await {
         Ok(response) => {
             let status = response.status();
-            let body_bytes = axum::body::to_bytes(response.into_body(), crate::api_surface::LIMIT_TEXT_BYTES)
+            let body_bytes = axum::body::to_bytes(
+                response.into_body(),
+                crate::api_surface::LIMIT_TEXT_BYTES as usize,
+            )
                 .await
                 .unwrap_or_default();
             let parsed: serde_json::Value = serde_json::from_slice(&body_bytes)
@@ -1533,7 +1583,7 @@ pub async fn handle_v1_nexus_speech_score(
 async fn read_audio_body(request: axum::extract::Request) -> Result<Vec<u8>, Response> {
     let bytes = axum::body::to_bytes(
         request.into_body(),
-        crate::api_surface::LIMIT_MEDIA_BYTES,
+        crate::api_surface::LIMIT_MEDIA_BYTES as usize,
     )
     .await
     .map_err(|e| {
@@ -1544,6 +1594,7 @@ async fn read_audio_body(request: axum::extract::Request) -> Result<Vec<u8>, Res
                 "audio-body-unreadable",
             )),
         )
+            .into_response()
     })?;
     Ok(bytes.to_vec())
 }
@@ -2599,10 +2650,23 @@ pub async fn handle_v1_nexus_converter_sandboxed(
     Json(req): Json<SandboxedConvertRequest>,
 ) -> Response {
     use crate::sandboxed_converter::{SandboxedConverter, SandboxRefusal};
-    let source = match resolve_model_path(&state.models_dir, &req.source) {
-        Ok(p) => p,
-        Err(e) => return err_resp(StatusCode::NOT_FOUND, e.to_string()),
-    };
+    // SECURITY (`CWE-22`, `CWE-59`): S2 source must be a single regular filename
+    // inside `models_dir` (no path separators, traversal, NULs, or symlinks).
+    let raw_src = req.source.trim();
+    if raw_src.is_empty()
+        || raw_src.contains('/')
+        || raw_src.contains('\\')
+        || raw_src.contains("..")
+        || raw_src.contains('\0')
+    {
+        return err_resp(StatusCode::BAD_REQUEST, "invalid source filename (must stay inside models_dir)");
+    }
+    let source = state.models_dir.join(raw_src);
+    match std::fs::symlink_metadata(&source) {
+        Ok(meta) if meta.file_type().is_file() => {}
+        Ok(_) => return err_resp(StatusCode::BAD_REQUEST, "source must be a regular file (no symlinks)"),
+        Err(_) => return err_resp(StatusCode::NOT_FOUND, format!("source '{raw_src}' not found in models_dir")),
+    }
     let clean_out = match validate_model_name(&req.output_name) {
         Ok(v) => v,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),

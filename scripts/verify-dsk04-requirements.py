@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path("/home/user/nexus-engine")
+ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "docs/architecture/claude-desktop-redesign-plan.md"
 SERVER = ROOT / "crates/nexus-runtime/src/server.rs"
 

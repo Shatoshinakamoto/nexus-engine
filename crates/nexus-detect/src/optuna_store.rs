@@ -195,23 +195,27 @@ pub fn read_optuna_store(
             let mut st = conn
                 .prepare("SELECT direction FROM study_directions WHERE study_id = ?1 ORDER BY objective")
                 .map_err(sqlite_err)?;
-            st.query_map([study_id], |r| r.get::<_, String>(0))
+            let rows = st
+                .query_map([study_id], |r| r.get::<_, String>(0))
                 .map_err(sqlite_err)?
                 .filter_map(std::result::Result::ok)
                 .map(|d| cap_text(&d, &mut notes))
-                .collect()
+                .collect();
+            rows
         };
         let trial_states: BTreeMap<String, u64> = {
             let mut st = conn
                 .prepare("SELECT state, COUNT(*) FROM trials WHERE study_id = ?1 GROUP BY state")
                 .map_err(sqlite_err)?;
-            st.query_map([study_id], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
-            })
-            .map_err(sqlite_err)?
-            .filter_map(std::result::Result::ok)
-            .map(|(s, n)| (cap_text(&s, &mut notes), n))
-            .collect()
+            let rows = st
+                .query_map([study_id], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
+                })
+                .map_err(sqlite_err)?
+                .filter_map(std::result::Result::ok)
+                .map(|(s, n)| (cap_text(&s, &mut notes), n))
+                .collect();
+            rows
         };
         let param_names: Vec<String> = {
             let mut st = conn
@@ -266,11 +270,13 @@ pub fn read_optuna_store(
             let mut st = conn
                 .prepare("SELECT DISTINCT key FROM study_user_attributes WHERE study_id = ?1 ORDER BY key LIMIT 64")
                 .map_err(sqlite_err)?;
-            st.query_map([study_id], |r| r.get::<_, String>(0))
+            let rows = st
+                .query_map([study_id], |r| r.get::<_, String>(0))
                 .map_err(sqlite_err)?
                 .filter_map(std::result::Result::ok)
                 .map(|k| cap_text(&k, &mut notes))
-                .collect()
+                .collect();
+            rows
         };
         studies.push(OptunaStudySummary {
             study_id,

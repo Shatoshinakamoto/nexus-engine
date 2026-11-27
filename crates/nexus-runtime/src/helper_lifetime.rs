@@ -1,5 +1,7 @@
 //! Helper lifetime (`UNX-RUN-24`).
 //!
+//! Security: NIST SP 800-53 SC-4, SI-10, CWE-200, CWE-400 (path-free helper state file, bounded orphan sweeps and restarts).
+//!
 //! Purpose: helper processes (isolated backends, sandboxed converters,
 //! document-parsing helpers) are managed so that
 //!
@@ -108,7 +110,7 @@ impl HelperRecord {
 
 /// The stop signal a registration holds. Thread-backed helpers poll the
 /// flag; the registry drop sets every flag and joins what it can.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct StopHandle {
     stop: Arc<std::sync::atomic::AtomicBool>,
 }
@@ -141,6 +143,7 @@ pub struct HelperLifetime {
     state_file: Option<PathBuf>,
 }
 
+#[derive(Debug)]
 struct RegisteredHelper {
     record: HelperRecord,
     stop: StopHandle,
@@ -391,11 +394,13 @@ pub fn health_tick(lifetime: &HelperLifetime, tick_secs: u64) -> Vec<String> {
 
 /// Waits for a thread-backed helper to observe its stop flag, bounded by
 /// `limit`. Returns `true` when the helper stopped in time.
-pub fn join_bounded(handle: &mut std::thread::JoinHandle<()>, limit: Duration) -> bool {
+pub fn join_bounded(handle: &mut Option<std::thread::JoinHandle<()>>, limit: Duration) -> bool {
     let deadline = Instant::now() + limit;
     while Instant::now() < deadline {
-        if handle.is_finished() {
-            let _ = handle.join();
+        if handle.as_ref().is_some_and(|h| h.is_finished()) {
+            if let Some(h) = handle.take() {
+                let _ = h.join();
+            }
             return true;
         }
         std::thread::sleep(Duration::from_millis(10));
@@ -439,7 +444,7 @@ mod tests {
             None,
         );
         let stop = lifetime.register("asr-helper", None);
-        let mut thread = spawn_helper_thread(stop.flag());
+        let mut thread = Some(spawn_helper_thread(stop.flag()));
         std::thread::sleep(Duration::from_millis(20));
         // The registry drop path fires every stop handle.
         lifetime.stop_all();
@@ -487,7 +492,7 @@ mod tests {
             None,
         );
         let stop = lifetime.register("tts-helper", None);
-        let mut thread = spawn_helper_thread(stop.flag());
+        let mut thread = Some(spawn_helper_thread(stop.flag()));
         lifetime.record_health_ok("tts-helper");
         // Ten ticks of one second: the helper crosses the 10-second idle bound.
         let mut unloaded = Vec::new();

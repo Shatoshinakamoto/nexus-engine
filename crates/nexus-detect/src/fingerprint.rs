@@ -623,6 +623,10 @@ fn upscaler(f: &Facts) -> Option<FingerprintHit> {
     let mut rdb_keys = 0usize;
     let mut upconvs = 0u64;
     for k in names(f) {
+        if k.starts_with("upconv") && k.ends_with(".weight") {
+            upconvs += 1;
+            continue;
+        }
         if !(k.starts_with("model.") || k.starts_with("RRDB_trunk.")) {
             continue;
         }
@@ -631,9 +635,6 @@ fn upscaler(f: &Facts) -> Option<FingerprintHit> {
                 groups.insert(&k[..idx]);
                 rdb_keys += 1;
             }
-        }
-        if k.starts_with("upconv") && k.ends_with(".weight") {
-            upconvs += 1;
         }
     }
     // SECURITY: fail closed — a stray RDB name is not an upscaler; require at

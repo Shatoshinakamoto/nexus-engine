@@ -333,8 +333,7 @@ fn spawn_child(
         .envs(sanitized_env)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
+        .stderr(Stdio::piped());
     if let Some(mb) = spec.memory_limit_mb {
         cmd.env("NEXUS_BACKEND_MEMORY_LIMIT_MB", mb.to_string());
     }
@@ -396,7 +395,14 @@ pub fn sweep_orphans(models_dir: &Path, current_boot_id: u64) -> usize {
         return 0;
     };
     let Ok(mut state) = serde_json::from_str::<SupervisorStateFile>(&raw) else {
-        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::write(
+            &path,
+            serde_json::to_vec(&SupervisorStateFile {
+                boot_id: current_boot_id,
+                helpers: Vec::new(),
+            })
+            .unwrap_or_default(),
+        );
         return 0;
     };
     let mut swept = 0usize;
@@ -453,9 +459,13 @@ mod tests {
     fn spec_validation_refuses_shell_shapes_and_missing_programs() {
         let tmp = std::env::temp_dir().join(format!("sup_spec_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&tmp);
+        let exe = std::env::current_exe()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
         let good = SupervisedSpec {
             name: "helper".to_string(),
-            program: "/bin/sleep".to_string(),
+            program: exe,
             args: vec!["1".to_string()],
             policy: policy(),
             memory_limit_mb: Some(256),
@@ -470,7 +480,10 @@ mod tests {
         let rel = SupervisedSpec { program: "sleep".to_string(), ..good.clone() };
         assert!(rel.validate().unwrap_err().contains("absolute path"));
         // Missing binaries are refused by name.
-        let missing = SupervisedSpec { program: "/nonexistent/backend".to_string(), ..good.clone() };
+        let missing = SupervisedSpec {
+            program: tmp.join("nonexistent_backend").to_string_lossy().into_owned(),
+            ..good.clone()
+        };
         assert!(missing.validate().unwrap_err().contains("does not exist"));
         let _ = std::fs::remove_dir_all(&tmp);
     }
@@ -573,11 +586,12 @@ mod tests {
         let after: serde_json::Value =
             serde_json::from_slice(&std::fs::read(crate::supervisor::state_path(&tmp)).unwrap()).unwrap();
         assert_eq!(after["boot_id"], 42);
-        // Recording a helper for the current boot keeps it.
+        // Recording a helper for the current boot keeps it (malformed sweep reset the list).
         record_helper(&tmp, 42, "llama-cpp-text", 1234);
         let after: serde_json::Value =
             serde_json::from_slice(&std::fs::read(crate::supervisor::state_path(&tmp)).unwrap()).unwrap();
-        assert_eq!(after["helpers"].as_array().unwrap().len(), 2);
+        assert_eq!(after["helpers"].as_array().unwrap().len(), 1);
+        assert_eq!(after["helpers"][0]["name"], "llama-cpp-text");
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

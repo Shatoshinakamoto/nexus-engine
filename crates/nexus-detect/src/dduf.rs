@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-detect/src/dduf.rs
+// Security: NIST SP 800-53 SI-10, CWE-22, CWE-400 (central-dir rule checks, no payload decompression).
 // Purpose: DDUF rule validation (`UNX-FMT-14`, page 02 section 3.9, page 05
 //          section 6.9): the archive is recognised in the registry
 //          (`dduf-archive`, marker `model_index.json`); this module checks the
@@ -55,7 +56,7 @@ pub struct DdufReport {
 }
 
 /// True when this listing names a DDUF archive: the marker member is present.
-pub fn is_dduf(listing: &ZipListing) -> bool {
+pub(crate) fn is_dduf(listing: &ZipListing) -> bool {
     listing
         .names
         .iter()
@@ -66,7 +67,7 @@ pub fn is_dduf(listing: &ZipListing) -> bool {
 /// Validates the DDUF rules over the listing. Returns the components seen and
 /// every violation. Empty names (a truncated or unreadable listing) are not a
 /// rule violation here - the ZIP reader already recorded its own problems.
-pub fn validate_rules(listing: &ZipListing) -> DdufReport {
+pub(crate) fn validate_rules(listing: &ZipListing) -> DdufReport {
     let mut out = DdufReport::default();
     let names = &listing.names;
     if names.is_empty() {
@@ -177,6 +178,7 @@ mod tests {
             names: names.iter().map(|s| s.to_string()).collect(),
             problems: Vec::new(),
             first_local_header: Some(0),
+            entries: names.iter().map(|s| (s.to_string(), 0)).collect(),
         }
     }
 

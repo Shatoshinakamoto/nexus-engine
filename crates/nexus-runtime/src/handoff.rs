@@ -94,6 +94,7 @@ pub struct HandoffArtifact {
 
 /// Removes a temp handoff folder when dropped (best effort; a failed
 /// removal is left to the orphan sweep of `UNX-RUN-24`, never panics).
+#[derive(Debug)]
 pub struct TempCloneGuard {
     folder: PathBuf,
 }
@@ -206,6 +207,7 @@ pub fn digest_file(path: &Path) -> std::io::Result<(String, u64)> {
     Ok((hex::encode(hasher.finalize()), len))
 }
 
+#[derive(Debug)]
 struct CopyOutcome {
     path: PathBuf,
     sha256: String,

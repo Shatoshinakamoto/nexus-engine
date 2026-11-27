@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/sandboxed_converter.rs
+// Security: NIST SP 800-53 AC-3, SC-7, CWE-22, CWE-78, CWE-502 (seccomp/rlimit/env_clear isolation, fixed argv, fd-only S2 flow).
 // Purpose: The sandboxed S2 converter runner (`UNX-SEC-03`, `UNX-D5`): the
 //          process that turns unsafe formats (PyTorch pickle archives and
 //          friends) into safe formats while the trusted runtime never parses
@@ -347,9 +348,9 @@ impl SandboxedConverter {
         match path.canonicalize() {
             Ok(canon) => canon.starts_with(&models_canon),
             // The output path may not exist yet: confine its parent.
-            Err(_) => match path.parent().and_then(|p| p.canonicalize()) {
-                Ok(parent) => parent.starts_with(&models_canon),
-                Err(_) => false,
+            Err(_) => match path.parent().and_then(|p| p.canonicalize().ok()) {
+                Some(parent) => parent.starts_with(&models_canon),
+                None => false,
             },
         }
     }
@@ -479,8 +480,7 @@ impl SandboxedConverter {
             .envs(Self::child_env(&scratch))
             .stdin(Stdio::from(input_file))
             .stdout(Stdio::from(output_file))
-            .stderr(Stdio::piped())
-            .kill_on_drop(true);
+            .stderr(Stdio::piped());
 
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         {
@@ -767,11 +767,20 @@ mod tests {
         std::fs::write(&src, b"PK\x03\x04data.pkl").unwrap();
         let out = models.join("voice.safetensors");
         let converter = if Path::new("/bin/cat").exists() {
-            "/bin/cat"
+            PathBuf::from("/bin/cat")
         } else {
-            "/bin/true"
+            std::env::current_exe().unwrap()
         };
-        let runner = SandboxedConverter::new(vec![PathBuf::from(converter)]).unwrap();
+        let runner = SandboxedConverter::new(vec![converter]).unwrap();
+
+        if matches!(platform_profile(), PlatformProfile::Unsupported { .. }) {
+            let err = runner
+                .run(&src, &out, "safetensors", &models, &scratch_dir)
+                .unwrap_err();
+            assert_eq!(err.outcome, "unsupported-platform");
+            let _ = std::fs::remove_dir_all(&models);
+            return;
+        }
 
         // A safe format is refused: the sandbox is for S2 only.
         let err = runner

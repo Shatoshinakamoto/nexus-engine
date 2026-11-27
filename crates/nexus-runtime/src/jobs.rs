@@ -39,6 +39,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -164,9 +165,11 @@ pub struct ConvertJobSpec {
     pub verify_digest: bool,
     /// Accept a conversion the fidelity gate held (`UNX-QA-12`); recorded in
     /// the lineage entry.
+    #[serde(default)]
     pub accept_low_fidelity: bool,
     /// Optional caller-requested stricter threshold (0.0..=1.0); it can only
     /// tighten the registry gate.
+    #[serde(default)]
     pub min_mean_cosine_similarity: Option<f64>,
 }
 
@@ -283,8 +286,9 @@ impl JobRegistry {
             Err(_) => return,
         };
         ring.next_seq += 1;
+        let seq = ring.next_seq;
         ring.deque.push_back(JobEvent {
-            seq: ring.next_seq,
+            seq,
             at: utc_now(),
             job_id: record.id.clone(),
             event: event.to_string(),
@@ -449,6 +453,7 @@ impl JobRegistry {
                 e.record.progress_total = total;
             }
             let emit = done % PROGRESS_EVERY == 0
+                || e.record.kind == JobKind::Download
                 || e.record.progress_total.map(|t| done >= t).unwrap_or(false);
             if emit {
                 Some("progress".to_string())
@@ -513,7 +518,7 @@ impl JobRegistry {
     }
 
     /// Finishes a job as failed with a fixed, path-free message.
-    pub fn finish_failed(&self, id: &str, message: &'static str) -> Result<JobRecord, &'static str> {
+    pub fn finish_failed(&self, id: &str, message: &str) -> Result<JobRecord, &'static str> {
         self.mutate(id, |e| {
             e.record.state = JobState::Failed;
             e.record.error = Some(message.to_string());
@@ -762,18 +767,26 @@ pub async fn run_convert_job(
         verify_digest: spec.verify_digest,
     };
 
-    let source = spec.source.clone();
+    let source = {
+        let p = std::path::Path::new(&spec.source);
+        if !p.is_absolute() && !p.exists() && state.models_dir.join(p).is_file() {
+            state.models_dir.join(p).to_string_lossy().into_owned()
+        } else {
+            spec.source.clone()
+        }
+    };
     let models_dir = state.models_dir.clone();
     let job_id = id.clone();
     // `UNX-CMP-11`: the lineage entry and fidelity report are recorded in the
     // same task as the conversion; no conversion finishes without both.
     let accept_low_fidelity = spec.accept_low_fidelity;
     let requested_min = spec.min_mean_cosine_similarity;
+    let output_path_bg = output_path.clone();
     let result = tokio::task::spawn_blocking(move || {
-        let manifest = compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)?;
+        let manifest = compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?;
         let mut entry = crate::conversion_lineage::build_entry(
             std::path::Path::new(&source),
-            &output_path,
+            &output_path_bg,
             &manifest,
             resolved_fmt,
             &opts,

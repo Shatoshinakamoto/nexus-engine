@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-detect/src/task_roles.rs
+// Security: NIST SP 800-53 SI-10, CWE-20, CWE-400 (role-id validation against registry, bounded table).
 // Purpose: The task-to-roles table (`UNX-TAX-11`, page 03 section 9.2) as
 //          data plus the check that turns an unsatisfied capability into an
 //          `incomplete` verdict that NAMES the missing parts.
@@ -152,7 +153,7 @@ impl TaskRoleTable {
                 .and_then(|x| x.as_str())
                 .unwrap_or_default()
                 .to_string();
-            let mut check = |role: &str, where_: &str| -> Result<(), String> {
+            let check = |role: &str, where_: &str| -> Result<(), String> {
                 if role.is_empty() || role.chars().count() > MAX_ID_CHARS {
                     return Err(bad(&format!("role id length in {capability} ({where_})")));
                 }
@@ -413,7 +414,8 @@ mod tests {
     #[test]
     fn tables_with_unknown_roles_or_bad_cross_refs_are_refused() {
         let known = known_roles();
-        let mut table_json = TASK_ROLES_JSON.to_string();
+        let src = TASK_ROLES_JSON.replace("\r\n", "\n");
+        let mut table_json = src.clone();
         // Inject an unknown role into text-generation's required list.
         table_json = table_json.replace(
             "\"capability\": \"text-generation\",\n   \"required\": [\"llm\", \"tokenizer\"],",
@@ -421,14 +423,14 @@ mod tests {
         );
         assert!(TaskRoleTable::from_json(&table_json, &known).is_err());
         // A requires_capability pointing outside the table is refused.
-        let bad_ref = TASK_ROLES_JSON.replace(
+        let bad_ref = src.replace(
             "\"requires_capability\": [\"text-to-speech\"],",
             "\"requires_capability\": [\"capability-not-in-table\"],",
         );
         assert!(TaskRoleTable::from_json(&bad_ref, &known).is_err());
         // A one-of group smaller than two is refused (it would be a silent
         // plain requirement).
-        let small_group = TASK_ROLES_JSON.replace(
+        let small_group = src.replace(
             "\"capability\": \"text-to-image\",\n   \"required\": [\"text-encoder\", \"tokenizer\", \"vae\"],\n   \"required_one_of\": [[\"denoiser-unet\", \"denoiser-dit\"]]",
             "\"capability\": \"text-to-image\",\n   \"required\": [\"text-encoder\", \"tokenizer\", \"vae\"],\n   \"required_one_of\": [[\"denoiser-unet\"]]",
         );

@@ -1,5 +1,7 @@
 //! `UNX-RUN-03`: isolation profiles for Windows, Linux and macOS.
 //!
+//! Security: NIST SP 800-53 AC-3, SC-7, CWE-250, CWE-200 (seccomp/rlimit/no-new-privs hardening, fail-closed on enforce errors).
+//!
 //! The spec (`docs/specs/unx-backend-protocol-and-isolation.md` §3.2, measured
 //! by the `UNX-RUN-21` spike) fixes two profile targets - the **CPU parser**
 //! (read-only, single inherited handle, no network, no extra file access, no
@@ -246,10 +248,22 @@ pub fn declared_layers(
                     false,
                     "declared for windows; enforced by the windows build's spawn path",
                 ));
+                layers.push(layer(
+                    "no-network",
+                    "AppContainer SID omits internetClient/privateNetworkClientServer capabilities (UNX-SEC-13)",
+                    false,
+                    "declared for windows; enforced by the windows build's spawn path",
+                ));
             } else {
                 layers.push(layer(
                     "no-network-token",
                     "Windows Filtering Platform / AppContainer no-network token; GPU DXGI/Vulkan adapter access verified compatible with the Restricted Token (UNX-RUN-21)",
+                    false,
+                    "declared for windows; enforced by the windows build's spawn path",
+                ));
+                layers.push(layer(
+                    "no-network",
+                    "Windows Filtering Platform / AppContainer no-network token blocks outbound sockets (UNX-SEC-13)",
                     false,
                     "declared for windows; enforced by the windows build's spawn path",
                 ));
@@ -326,8 +340,11 @@ pub fn profile(target: IsolationTarget) -> Vec<IsolationLayer> {
 pub fn denied_syscalls(target: IsolationTarget) -> &'static [u32] {
     const NETWORK: &[u32] = &[41, 53, 42, 43, 288, 49, 50]; // socket, socketpair, connect, accept, accept4, bind, listen
     const PARSER_EXTRA: &[u32] = &[2, 257, 87, 263, 59, 322]; // open, openat, unlink, unlinkat, execve, execveat
+    static PARSER_DENIED: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
     match target {
-        IsolationTarget::CpuParser => concat_sorted(NETWORK, PARSER_EXTRA),
+        IsolationTarget::CpuParser => PARSER_DENIED
+            .get_or_init(|| concat_sorted(NETWORK, PARSER_EXTRA))
+            .as_slice(),
         IsolationTarget::GpuHelper => NETWORK,
     }
 }

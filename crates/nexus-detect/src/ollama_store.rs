@@ -263,7 +263,7 @@ fn inspect_single_ollama_manifest(
     let raw: RawOciManifest = serde_json::from_slice(&mf_bytes)
         .map_err(|e| DetectError::Record(format!("invalid Ollama manifest JSON: {e}")))?;
 
-    let manifest_sha = format!("sha256:{}", hex::encode(Sha256::digest(&mf_bytes)));
+    let manifest_sha = format!("sha256:{}", crate::record::hex(&Sha256::digest(&mf_bytes)));
     let mut bindings = Vec::new();
     let mut total_bytes = 0u64;
     let mut template_features: Vec<&'static str> = Vec::new();

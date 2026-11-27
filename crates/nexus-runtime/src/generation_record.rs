@@ -1,6 +1,7 @@
 //! `UNX-SEC-08` (P4 split, review F-G33): the generation record format
 //! and the recorded choice of provenance marking - speech here; the
 //! image and video specifics stay with P5.
+//! Security: NIST SP 800-53 AU-10/SI-7, CWE-20, CWE-345, CWE-400.
 //!
 //! Page-08: every generated-media output carries a generation record
 //! (model digests, pipeline, settings, time), machine-readable

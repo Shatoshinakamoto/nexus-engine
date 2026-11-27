@@ -328,7 +328,7 @@ pub fn run_lookup(
     if let Some(entry) = read_cache(&config.cache_dir, &key) {
         if entry.repo_id == repo_id && entry.revision == revision {
             let age = epoch_secs().saturating_sub(entry.fetched_at_epoch_secs);
-            if age <= config.cache_ttl_secs {
+            if age < config.cache_ttl_secs {
                 return Ok(HubLookupReport {
                     repo_id: repo_id.to_string(),
                     revision: revision.clone(),
@@ -523,8 +523,10 @@ mod tests {
         assert_eq!(fetcher.calls.load(Ordering::Relaxed), 1);
         assert!(r.fetched_at_utc.is_some());
 
-        // A failing transport serves the stale entry, clearly marked.
-        let r = run_lookup(&cfg, false, &FailingFetcher, "owner-a/model-x", None, &consented("owner-a/model-x")).unwrap();
+        // A failing transport serves the stale entry when expired, clearly marked.
+        let mut stale_cfg = cfg.clone();
+        stale_cfg.cache_ttl_secs = 0;
+        let r = run_lookup(&stale_cfg, false, &FailingFetcher, "owner-a/model-x", None, &consented("owner-a/model-x")).unwrap();
         assert_eq!(r.outcome, "stale");
         assert!(r.summary.is_some());
 

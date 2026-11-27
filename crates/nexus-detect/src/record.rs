@@ -571,6 +571,11 @@ impl Vocabulary {
         self.roles.iter().cloned().collect()
     }
 
+    /// Every `base:` group id in the registry (`UNX-TAX-04`), for table validation.
+    pub fn base_groups(&self) -> std::collections::BTreeSet<String> {
+        self.base_groups.iter().cloned().collect()
+    }
+
     /// Every allow-listed id, for a taxonomy route or a user interface.
     pub fn lists(&self) -> TaxonomyLists {
         TaxonomyLists {
@@ -682,7 +687,7 @@ fn clean(raw: &str, max: usize) -> Option<String> {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     const H: &[u8; 16] = b"0123456789abcdef";
     let mut s = String::with_capacity(bytes.len() * 2);
     for b in bytes {
@@ -987,15 +992,23 @@ pub fn build_record(
         .unwrap_or_else(|| "unnamed model".to_string());
 
     // --- tags from rules -----------------------------------------------------
+    let is_remote = input.location == Some("remote");
     // Pack-level trust: `guessed` for a user pack or a polyglot, else `derived`.
+    // SECURITY: UNX-DET-16 — remote records have no inspected bytes on this
+    // machine, so facts are provider-declared and never `derived` (CWE-345).
     let pack_trust: Trust = input
         .rules
         .and_then(|o| o.tags.first().map(|t| Trust::from(t.trust)))
         .unwrap_or(Trust::Guessed);
+    let pack_trust = if is_remote {
+        pack_trust.min(Trust::Declared)
+    } else {
+        pack_trust
+    };
     // SECURITY: a rule that read only declared metadata gives at most `declared`
     // (UNX-SR-09, CWE-345): metadata is a claim, not structure.
     let hit_trust = |metadata_only: bool| {
-        if metadata_only {
+        if metadata_only || is_remote {
             pack_trust.min(Trust::Declared)
         } else {
             pack_trust
@@ -1363,6 +1376,11 @@ pub fn build_record(
             })
         }
     });
+    let usage = eco.as_ref().and_then(|e| {
+        input
+            .safetensors
+            .and_then(|h| e.usage_from_metadata(&h.metadata, Some(display_name.as_str())))
+    });
     let record = TagRecord {
         tag_record_version: 1,
         taxonomy: Taxonomy {
@@ -1417,11 +1435,7 @@ pub fn build_record(
             total_bytes: Some(n),
             ..Resources::default()
         }),
-        usage: eco.as_ref().and_then(|e| {
-            input
-                .safetensors
-                .and_then(|h| e.usage_from_metadata(&h.metadata, Some(display_name.as_str())))
-        }),
+        usage,
         disagreements,
         unknowns,
         generated_at: utc_timestamp(input.generated_at),

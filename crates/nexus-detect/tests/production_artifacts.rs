@@ -1,5 +1,6 @@
 // =============================================================================
 // Test: crates/nexus-detect/tests/production_artifacts.rs
+// Security: NIST SP 800-53 SI-10, CWE-502, CWE-22 (metadata-only fixture scan; S2 pickle files never opened).
 // Purpose: `UNX-FMT-18` — the production-artefact recogniser over the
 //          committed fixtures in `tests/fixtures/unx-production/`. Every
 //          kind gets a test file, a role and a safety class; the pickle

@@ -168,7 +168,7 @@ pub struct RuntimeAppState {
     pub models_dir: PathBuf,
     pub ram_budget_mb: Option<u64>,
     pub hardware: HardwareProfile,
-    engines: RwLock<HashMap<String, Arc<NexusEngine>>>,
+    pub(crate) engines: RwLock<HashMap<String, Arc<NexusEngine>>>,
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     pub active_sweeps: RwLock<HashMap<String, crate::fourth_mode::Progressive600BCycler>>,
@@ -303,7 +303,7 @@ impl RuntimeAppState {
             }
         };
         let arbiter_ceiling_bytes = ram_budget_mb
-            .unwrap_or_else(|| hardware.free_ram_mb.max(512))
+            .unwrap_or_else(|| (hardware.available_ram_bytes / (1024 * 1024)).max(512))
             .saturating_mul(1024 * 1024);
         // `UNX-SEC-10`/`UNX-SR-17`: refusals, integrity failures, policy blocks
         // and exposure changes are logged (bounded ring + JSONL sink under the
@@ -311,8 +311,9 @@ impl RuntimeAppState {
         let _ = crate::security_events::init_sink(
             &models_dir_pb.join(".nexus-security-events.jsonl"),
         );
+        let jobs_snapshot = models_dir_pb.join(".nexus-jobs-snapshot.json");
         Self {
-            models_dir: models_dir_pb,
+            models_dir: models_dir_pb.clone(),
             ram_budget_mb,
             hardware,
             engines: RwLock::new(HashMap::new()),
@@ -334,9 +335,7 @@ impl RuntimeAppState {
             persist_lock: tokio::sync::Mutex::new(()),
             tag_cache: crate::tags::TagCache::new(),
             remote_records: crate::remote_records::RemoteRecordStore::new(),
-            jobs: crate::jobs::JobRegistry::new(Some(
-                models_dir_pb.join(".nexus-jobs-snapshot.json"),
-            )),
+            jobs: crate::jobs::JobRegistry::new(Some(jobs_snapshot)),
             offline_policy: RwLock::new(crate::backend_protocol::OfflinePolicyState::default()),
             memory_arbiter: RwLock::new(crate::backend_protocol::MemoryArbiter::new(
                 arbiter_ceiling_bytes,
@@ -631,9 +630,23 @@ pub async fn body_limit_middleware(request: Request, next: Next) -> Response {
             .and_then(|v| v.parse::<u64>().ok());
         if let Some(len) = declared_len {
             if len > limit {
+                // RFC 9112 §9.6: for moderately oversized requests (`<= 2 MiB`),
+                // drain bounded bytes before sending 413 + Connection: close so
+                // Windows Winsock HTTP/1.1 clients receive the 413 response
+                // instead of WSAECONNABORTED (10053); huge payloads (> 2 MiB)
+                // still fail immediately with zero reads (`CWE-400`).
+                const MAX_GRACEFUL_DRAIN_BYTES: u64 = 2 * 1024 * 1024;
+                if len <= MAX_GRACEFUL_DRAIN_BYTES {
+                    let _ = axum::body::to_bytes(
+                        request.into_body(),
+                        MAX_GRACEFUL_DRAIN_BYTES as usize,
+                    )
+                    .await;
+                }
                 return (
                     StatusCode::PAYLOAD_TOO_LARGE,
-                    Json(json!({
+                    [(header::CONNECTION, "close")],
+                    Json(serde_json::json!({
                         "error": format!(
                             "the request body is {} B, over the route's {} B cap (UNX-API-14)",
                             len, limit
@@ -807,6 +820,12 @@ pub(crate) struct ApiError(pub(crate) RuntimeError);
 impl From<RuntimeError> for ApiError {
     fn from(e: RuntimeError) -> Self {
         Self(e)
+    }
+}
+
+impl From<nexus_ollama::Error> for ApiError {
+    fn from(e: nexus_ollama::Error) -> Self {
+        Self(RuntimeError::from(e))
     }
 }
 
@@ -1414,7 +1433,6 @@ pub(crate) async fn handle_v1_chat_completions(
         req.seed,
         req.stop.map(StopInput::into_vec),
     )?;
-    let mut messages = req.messages;
     let tools = req.tools.unwrap_or_default();
     crate::tool_calls::validate_tool_definitions(&tools)
         .map_err(RuntimeError::InvalidInput)?;
@@ -1713,7 +1731,7 @@ async fn handle_v1_rerank(
     let query = req.query;
     let top_n = req.top_n;
     let ranked = tokio::task::spawn_blocking(move || {
-        let q = crate::embed_rerank::mean_pool_embed(&engine, std::slice::from_ref(&query), "query")?
+        let q = crate::embed_rerank::mean_pool_embed(&engine, &[query.as_str()], "query")?
             .pop()
             .ok_or_else(|| RuntimeError::Format("the query embedded to nothing".into()))?;
         let doc_refs: Vec<&str> = docs.iter().map(String::as_str).collect();
@@ -1731,11 +1749,11 @@ async fn handle_v1_rerank(
         let take = top_n.unwrap_or(scored.len()).min(scored.len());
         scored.truncate(take);
         let tokens: usize = std::iter::once(q.tokens).chain(ds.iter().map(|d| d.tokens)).sum();
-        Ok::<_, RuntimeError>((scored, tokens))
+        Ok::<_, RuntimeError>((docs, scored, tokens))
     })
     .await
     .map_err(|e| RuntimeError::InvalidInput(format!("rerank task failed: {e}")))??;
-    let (scored, tokens) = ranked;
+    let (docs, scored, tokens) = ranked;
     let results: Vec<serde_json::Value> = scored
         .into_iter()
         .map(|(i, s)| {
@@ -2617,12 +2635,13 @@ async fn handle_nexus_models_convert(
     // `UNX-QA-12`: the fidelity gate decides *before* the lineage is written
     // and before anything commits - a hold without acceptance removes the
     // output and fails the conversion, so no lineage entry is recorded for it.
+    let output_path_bg = output_path.clone();
     let outcome = tokio::task::spawn_blocking(move || {
-        let manifest = compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)?;
+        let manifest = compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?;
         let source_path = std::path::PathBuf::from(&source);
         let mut entry = crate::conversion_lineage::build_entry(
             &source_path,
-            &output_path,
+            &output_path_bg,
             &manifest,
             resolved_fmt,
             &opts,
@@ -2662,7 +2681,7 @@ async fn handle_nexus_models_convert(
         entry.fidelity_gate = Some(gate_record.clone());
         crate::conversion_lineage::append_lineage(&models_dir, &entry)
             .map_err(|e| RuntimeError::Format(format!("the lineage ledger could not be written: {e}")))?;
-        Ok((manifest, entry.fidelity_gate.unwrap_or(gate_record)))
+        Ok((manifest, entry, gate_record))
     })
     .await
     .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
@@ -2670,7 +2689,7 @@ async fn handle_nexus_models_convert(
         let _ = fs::remove_file(&output_path);
         runtime_err
     })?;
-    let (manifest, gate_record) = outcome;
+    let (manifest, lineage, gate_record) = outcome;
 
     // Invalidate any cached engine under the same name so reloads pick up the fresh file.
     state.engines.write().await.remove(&clean_out);
@@ -2842,7 +2861,7 @@ fn check_download_job(
     state: &RuntimeAppState,
     req: &CompositesOperateRequest,
     sha: &str,
-) -> Result<Option<String>, ApiError> {
+) -> std::result::Result<Option<String>, ApiError> {
     let Some(id) = req.job_id.as_deref().map(str::trim).filter(|i| !i.is_empty()) else {
         return Ok(None);
     };
@@ -3161,7 +3180,7 @@ async fn handle_composites_operate(
                 state.jobs.progress(&id, session.expected_len, Some(session.expected_len));
                 state
                     .jobs
-                    .finish_completed(&id, "download verified against the expected digest and ingested")
+                    .finish_completed(&id, session.expected_len, session.expected_len)
                     .map_err(job_registry_error)?;
             }
             Ok(Json(serde_json::json!({ "op": "download_finish", "result": report })))
@@ -3236,7 +3255,9 @@ async fn handle_composites_operate(
                 .map_err(|_| ApiError(RuntimeError::InvalidInput("packed blob offset is not numeric".into())))?;
             let mut container = std::fs::File::open(&path)
                 .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("composite unreadable: {e}"))))?;
-            let report = cv21::verify_blob_range(&mut container, &store, identity, off + offset, len)?;
+            std::io::Seek::seek(&mut container, std::io::SeekFrom::Start(off))
+                .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("composite seek failed: {e}"))))?;
+            let report = cv21::verify_blob_range(&mut container, &store, identity, offset, len)?;
             Ok(Json(serde_json::json!({ "op": "verify_range", "result": report })))
         }
         "view_blob" => {
@@ -4199,7 +4220,7 @@ async fn handle_v1_nexus_cogentic(
     }
 }
 
-fn session_id_of(req: &CogenticRouteRequest) -> Result<String, ApiError> {
+fn session_id_of(req: &CogenticRouteRequest) -> std::result::Result<String, ApiError> {
     req.session_id
         .clone()
         .filter(|s| !s.is_empty())
@@ -4216,12 +4237,10 @@ struct CogenticCreatePayload {
 /// Maps a serde error on the create payload to a fixed message (`CWE-209`):
 /// only the missing/invalid field name is surfaced, never the payload.
 fn fixed_create_error(e: &serde_json::Error) -> String {
-    match e {
-        serde_json::Error::Io(_) => "create payload is not a JSON object".to_string(),
-        _ => e
-            .get_ref()
-            .map(|_| format!("create payload rejected at line {}", e.line()))
-            .unwrap_or_else(|| "create payload rejected".to_string()),
+    if e.is_io() {
+        "create payload is not a JSON object".to_string()
+    } else {
+        format!("create payload rejected at line {}", e.line())
     }
 }
 
@@ -5368,14 +5387,14 @@ async fn handle_v1_nexus_format_verify(
             .and_then(|s| s.to_str())
             .unwrap_or(&clean)
             .to_string();
-        let explained_opt = crate::tags::explain(&state.models_dir, &rel_fname, &state.tag_cache).ok();
+        let explained_opt = crate::tags::explain(&state.tag_cache, &state.models_dir, &rel_fname).ok();
 
         if is_nxm {
             // Check if this is a `.nxm` v2.1 composite container (`NXM21LOC` active slot) first.
             if let Ok(comp) = nexus_ollama::composite_v21::open_composite(&path) {
                 let derived = explained_opt
                     .as_ref()
-                    .map(|ex| ex.derived_legacy_capabilities.clone())
+                    .map(|ex| ex.derived_capabilities.clone())
                     .unwrap_or_else(|| vec!["nxm-v2.1-composite".to_string()]);
                 return Ok(Json(serde_json::json!({
                     "ok": true,
@@ -5398,7 +5417,7 @@ async fn handle_v1_nexus_format_verify(
             // instead of returning a hardcoded static list!
             let derived = explained_opt
                 .as_ref()
-                .map(|ex| ex.derived_legacy_capabilities.clone())
+                .map(|ex| ex.derived_capabilities.clone())
                 .unwrap_or_else(|| vec!["nxm-v2".to_string(), "page-aligned-4k".to_string()]);
             return Ok(Json(serde_json::json!({
                 "ok": true,
@@ -5415,26 +5434,7 @@ async fn handle_v1_nexus_format_verify(
         let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
         let derived = explained_opt
             .as_ref()
-            .map(|ex| {
-                let has_ternary = nf
-                    .manifest()
-                    .source
-                    .quant_policy
-                    .to_ascii_lowercase()
-                    .contains("ternary");
-                let has_ssm = nf
-                    .manifest()
-                    .architecture
-                    .family
-                    .to_ascii_lowercase()
-                    .contains("mamba");
-                nexus_detect::lineage_and_fit::derive_legacy_nexus_capabilities(
-                    &ex.record,
-                    has_ternary,
-                    has_ssm,
-                    false,
-                )
-            })
+            .map(|ex| nexus_detect::lineage_and_fit::derive_legacy_nexus_capabilities(&ex.record))
             .unwrap_or_else(|| vec!["native-nexus".to_string(), "mmap-streaming".to_string()]);
         return Ok(Json(serde_json::json!({
             "ok": true,
@@ -6430,8 +6430,8 @@ mod tests {
     fn provider_remote_record_json(tail: u64) -> serde_json::Value {
         let sniff = nexus_detect::sniff::SniffReport {
             format: Some("safetensors".into()),
-            trust: Some(nexus_detect::record::Trust::Derived),
-            safety_class: Some(nexus_detect::sniff::SafetyClass::S0),
+            trust: Some(nexus_detect::sniff::Trust::Derived),
+            safety_class: Some(nexus_detect::registry::SafetyClass::S0),
             default_action: None,
             guidance: None,
             matches: Vec::new(),
@@ -6637,9 +6637,10 @@ mod tests {
         assert_eq!(resumed["state"], "completed", "{resumed}");
         assert_eq!(resumed["id"], serde_json::Value::String(cancelled_id.clone()));
 
-        // 5. Downloads are declared but refused with a fixed message.
+        // 5. Downloads (`UNX-RUN-20`) validate digest and byte_len fail-closed.
         let dl = client
             .post(format!("{base_url}/v1/nexus/jobs/download"))
+            .json(&serde_json::json!({ "sha256": "not-hex", "byte_len": 10 }))
             .send()
             .await
             .unwrap();
@@ -6648,7 +6649,7 @@ mod tests {
         assert!(dl_json["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("no fetcher"));
+            .contains("sha256 (64 hex chars)"));
 
         server_task.abort();
         let _ = server_task.await;
@@ -6680,7 +6681,11 @@ mod tests {
         build_synthetic_transformer_gguf(&gguf_path).map_err(RuntimeError::from).unwrap();
         let start = client
             .post(format!("{base_url}/v1/nexus/jobs/convert"))
-            .json(&serde_json::json!({ "source": "job-src.gguf", "output_name": "job-out" }))
+            .json(&serde_json::json!({
+                "source": "job-src.gguf",
+                "output_name": "job-out",
+                "accept_low_fidelity": true
+            }))
             .send()
             .await
             .unwrap();
@@ -6818,6 +6823,14 @@ mod tests {
         assert_eq!(refused.status(), reqwest::StatusCode::BAD_REQUEST);
 
         // 3. While online, the registry and every list route show the entry.
+        // (`OfflinePolicyState::default()` starts fail-safe offline; switch online explicitly.)
+        let on = client
+            .post(format!("{base_url}/v1/nexus/offline"))
+            .json(&serde_json::json!({ "offline_mode": false, "allow_lan_p2p": false }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(on.status(), reqwest::StatusCode::OK);
         let reg = client
             .get(format!("{base_url}/v1/nexus/records/remote"))
             .send()

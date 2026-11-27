@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/remote_records.rs
+// Security: NIST SP 800-53 SC-7, SI-10, CWE-20, CWE-200, CWE-400 (schema-validated remote records, fail-safe offline hiding).
 // Purpose: Provider-declared Tag Records for models whose bytes are not on
 //          disk (`UNX-DET-16`), and their hiding on the runtime list routes
 //          when Offline Mode is on (`DR-28`, `UNX-SEC-13`).
@@ -175,7 +176,7 @@ pub async fn handle_v1_nexus_records_remote_get(
 ) -> Json<serde_json::Value> {
     let offline = offline_mode(&state).await;
     let entries = state.remote_records.list();
-    let hidden = entries.len();
+    let hidden = if offline { entries.len() } else { 0 };
     let records: Vec<_> = if offline {
         Vec::new()
     } else {
@@ -230,7 +231,7 @@ fn safety_label(record: &TagRecord) -> String {
 }
 
 /// One item for `/nexus/models/list` (`provider_declared_models`).
-fn list_item(entry: &ProviderRemoteEntry) -> serde_json::Value {
+pub fn list_item(entry: &ProviderRemoteEntry) -> serde_json::Value {
     let r = &entry.record;
     serde_json::json!({
         "name": r.subject.display_name,
@@ -242,7 +243,7 @@ fn list_item(entry: &ProviderRemoteEntry) -> serde_json::Value {
         "tasks": r.tasks.iter().map(|t| t.id.clone()).collect::<Vec<_>>(),
         "safety_class": safety_label(r),
         "license": r.governance.license,
-        "size_bytes": r.resources.total_bytes,
+        "size_bytes": r.resources.as_ref().and_then(|res| res.total_bytes),
         "source": entry.source,
         "registered_at": entry.registered_at,
     })
@@ -271,7 +272,7 @@ pub fn api_tags_item(entry: &ProviderRemoteEntry) -> serde_json::Value {
     serde_json::json!({
         "name": r.subject.display_name,
         "model": r.subject.display_name,
-        "size": r.resources.total_bytes.unwrap_or(0),
+        "size": r.resources.as_ref().and_then(|res| res.total_bytes).unwrap_or(0),
         "digest": r.subject.id,
         "details": {
             "format": r.format.container,
@@ -311,8 +312,9 @@ mod tests {
     use nexus_detect::record::{
         build_record, Provenance, RecordInput, SubjectKind, Trust,
     };
+    use nexus_detect::registry::SafetyClass;
     use nexus_detect::safetensors::{SafetensorsDeclared, SafetensorsHeader, TensorDesc};
-    use nexus_detect::sniff::{SafetyClass, SniffReport};
+    use nexus_detect::sniff::SniffReport;
     use std::collections::BTreeMap;
 
     const ID: &str = "sha256:2222222222222222222222222222222222222222222222222222222222222222";
@@ -320,7 +322,7 @@ mod tests {
     fn sniff_report() -> SniffReport {
         SniffReport {
             format: Some("safetensors".into()),
-            trust: Some(Trust::Derived),
+            trust: Some(nexus_detect::sniff::Trust::Derived),
             safety_class: Some(SafetyClass::S0),
             default_action: None,
             guidance: None,

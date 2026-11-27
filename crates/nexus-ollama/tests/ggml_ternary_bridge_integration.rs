@@ -34,7 +34,8 @@ fn tq1_0_and_tq2_0_bridge_executes_identical_matvec_as_dequantized_ggml() {
         let (nx, rep) = transcode_ggml_ternary_to_nexus(ty, &raw, rows, cols, 128).unwrap();
         assert!(rep.is_exact_lossless);
 
-        let y_nx = nx.matmul_vec(&input).unwrap();
+        let mut y_nx = vec![0.0f32; rows];
+        nx.matmul(&input, &mut y_nx).unwrap();
         for (r, &actual) in y_nx.iter().enumerate() {
             let expected: f32 = deq[r * cols..(r + 1) * cols]
                 .iter()

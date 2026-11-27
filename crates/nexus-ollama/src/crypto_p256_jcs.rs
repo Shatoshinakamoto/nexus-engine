@@ -743,6 +743,7 @@ fn point_add(p1: &JacobianPoint, p2: &JacobianPoint) -> JacobianPoint {
     let y3 = mod_sub(
         &mod_mul(&r, &mod_sub(&u1hh, &x3, &P256_P), &P256_P),
         &mod_mul(&s1, &hhh, &P256_P),
+        &P256_P,
     );
     let z3 = mod_mul(&h, &mod_mul(&p1.z, &p2.z, &P256_P), &P256_P);
 

@@ -41,9 +41,10 @@ describe('gateway version and default port', () => {
 
   it('answers --version with one line, without a token or any MCP server', () => {
     const service = fileURLToPath(new URL('../src/host/service.ts', import.meta.url));
-    const tsx = fileURLToPath(new URL('../../../node_modules/.bin/tsx', import.meta.url));
-    // SECURITY: an empty environment proves --version reads no configuration (no token, no servers).
-    const r = spawnSync(tsx, [service, '--version'], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '' }, timeout: 30_000 });
+    const tsxCli = fileURLToPath(new URL('../../../node_modules/tsx/dist/cli.mjs', import.meta.url));
+    // SECURITY: an empty environment proves --version reads no configuration (no token, no servers);
+    // invoking Node with tsx's JS entrypoint directly avoids shell invocation (CWE-78) on Windows.
+    const r = spawnSync(process.execPath, [tsxCli, service, '--version'], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '' }, timeout: 30_000 });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, `${versionLine()}\n`);
   });

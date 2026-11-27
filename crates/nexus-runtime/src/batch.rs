@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/batch.rs
+// Security: NIST SP 800-53 SI-10, CWE-20, CWE-190, CWE-400 (bounded running/queue caps, checked page math).
 // Purpose: Continuous batching scheduler over the paged KV cache (`CB-01`, the
 //          next `N3` slice after `PKV-01`): a deterministic scheduler that
 //          admits queued requests into a bounded running set under a free-page
@@ -194,7 +195,7 @@ impl BatchScheduler {
     /// cache's real page count here, not just against the type bound (`CWE-20`).
     pub fn new(cfg: BatchConfig, cache: PagedKvCache) -> Result<Self, String> {
         cfg.validate()?;
-        if u64::from(cfg.watermark_pages) >= cache.stats().pages_total {
+        if cfg.watermark_pages >= cache.stats().pages_total {
             return Err("watermark_pages must be smaller than the cache page count".to_string());
         }
         Ok(Self {
@@ -547,7 +548,7 @@ mod tests {
     fn admission_is_fifo_under_the_running_cap() {
         let mut s = sched(16, 0, VictimPolicy::Fifo);
         for (i, id) in ["a", "b", "c"].iter().enumerate() {
-            s.enqueue(req(id, 8, 2 + i as u32)).expect("enqueue");
+            s.enqueue(req(id, 8, 3 + i as u32)).expect("enqueue");
         }
         let r = s.step().expect("step");
         assert_eq!(r.admitted, vec!["a", "b", "c"]);
@@ -643,8 +644,7 @@ mod tests {
             for rec in s.finished_records() {
                 if rec.id == "first" {
                     first_rec = Some(rec);
-                }
-                if rec.id == "second" {
+                } else if rec.id == "second" {
                     second_rec = Some(rec);
                 }
             }

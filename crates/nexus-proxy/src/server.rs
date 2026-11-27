@@ -32,7 +32,7 @@ use crate::cache::ToolCache;
 use crate::failure_memory::FailureMemory;
 use crate::routes::*;
 use crate::verifier::Verifier;
-use crate::ProxyConfig;
+use crate::{ProxyConfig, ProxyError};
 
 /// Bounded per-session SHA-256 registry of previously deduplicated multimodal images (`CWE-400`).
 pub type VisionSessionCache = Arc<RwLock<HashMap<String, VecDeque<String>>>>;

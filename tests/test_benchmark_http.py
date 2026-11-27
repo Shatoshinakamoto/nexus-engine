@@ -510,10 +510,11 @@ class HttpBenchmarkTests(unittest.TestCase):
     def test_prompt_stdin_sends_text_without_saving_it(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / 'report.json'
+            # Send exact UTF-8 bytes so Windows text-mode pipe translation does not turn LF into CRLF.
             p = subprocess.run([sys.executable, str(SCRIPT), '--endpoint', 'fixture', self.url, 'test',
                                 '--prompt-stdin', '--warmups', '0', '--repetitions', '1', '--output', str(output)],
-                               input='private multiline\nprompt ☺', capture_output=True, text=True, timeout=20)
-            self.assertEqual(p.returncode, 0, p.stderr)
+                               input='private multiline\nprompt ☺'.encode('utf-8'), capture_output=True, timeout=20)
+            self.assertEqual(p.returncode, 0, p.stderr.decode('utf-8', 'replace'))
             self.assertEqual(Handler.requests[0][1]['messages'][0]['content'], 'private multiline\nprompt ☺')
             self.assertNotIn('private multiline', output.read_text())
 

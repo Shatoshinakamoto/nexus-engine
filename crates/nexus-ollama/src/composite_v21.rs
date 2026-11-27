@@ -50,7 +50,8 @@ use crate::crypto_p256_jcs::{
     p256_ecdsa_verify_sha256, p256_public_key_from_private, parse_strict_jcs_bytes, to_jcs_bytes,
 };
 use crate::error::{fmt_err, Error, Result};
-use crate::universal::{compute_nxm_segments_root, NXM_MAGIC_V2};
+use crate::safetensors_nx::NXM_V2_MAGIC;
+use crate::universal::compute_nxm_segments_root;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -735,7 +736,7 @@ impl ComponentStore {
     pub fn ingest_file(&self, src_file: &Path, chunk_size_bytes: u32) -> Result<BlobIdentity> {
         let mut f = File::open(src_file)?;
         let byte_len = f.metadata()?.len();
-        let (full_sha, tree_root, _leaves) =
+        let (full_sha, tree_root, leaves) =
             hash_blob_and_rfc6962_tree(&mut f, chunk_size_bytes as usize)?;
         let sha_hex = hex::encode(full_sha);
         let dst = self.blob_path(&sha_hex)?;
@@ -829,7 +830,7 @@ impl ComponentStore {
         });
         let mut members: Vec<FileSetMember> = Vec::new();
         let mut seen = BTreeSet::new();
-        for f in ordered {
+        for f in &ordered {
             let name = f
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
@@ -851,7 +852,7 @@ impl ComponentStore {
                 offset: None,
             });
         }
-        // Concatenate in member order into the store, hashing as we go.
+        // Concatenate in canonical member order into the store, hashing as we go.
         let mut hasher = Sha256::new();
         let mut total: u64 = 0;
         let dst_parent = self.store_root.join("blobs").join("sha256");
@@ -859,7 +860,7 @@ impl ComponentStore {
         let tmp = dst_parent.join(format!(".fileset-tmp.{}", std::process::id()));
         {
             let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
-            for f in files {
+            for f in &ordered {
                 let mut file = File::open(f)?;
                 let mut buf = vec![0u8; 256 * 1024];
                 loop {
@@ -886,7 +887,8 @@ impl ComponentStore {
         }
         // Chunk tree over the concatenated bytes.
         let mut concat = File::open(&dst)?;
-        let (_, tree_root, _) = hash_blob_and_rfc6962_tree(&mut concat, chunk_size_bytes as usize)?;
+        let (_, tree_root, leaves) =
+            hash_blob_and_rfc6962_tree(&mut concat, chunk_size_bytes as usize)?;
         let identity = BlobIdentity {
             sha256: set_sha,
             byte_len: total.to_string(),
@@ -896,7 +898,6 @@ impl ComponentStore {
             members: Some(members),
         };
         // Persist the leaf sidecar like any other blob (`UNX-CON-05`).
-        let (_, _, leaves) = hash_blob_and_rfc6962_tree(&mut concat, chunk_size_bytes as usize)?;
         self.persist_blob_leaves(&identity, &leaves)?;
         Ok(identity)
     }
@@ -917,7 +918,7 @@ impl ComponentStore {
             let declared: u64 = m
                 .byte_len
                 .parse()
-                .map_err(|_| fmt_err(format!("member '{}' has a non-numeric byte_len", m.rel_name)))?;
+                .map_err(|_| Error::Format(format!("member '{}' has a non-numeric byte_len", m.rel_name)))?;
             if actual_len != declared {
                 return fmt_err(format!(
                     "file-set member '{}' is {actual_len} bytes, the directory declares {declared}",
@@ -1229,6 +1230,8 @@ pub struct RoleContract {
 /// read-legacy page-03 roles for older containers) are meaningful here; roles
 /// outside this table have no contract and are refused on bindings.
 pub const ROLE_CONTRACTS: &[(&str, RoleContract)] = &[
+    ("backbone", RoleContract { gives: &["text"], takes: &["embeddings", "tokens"] }),
+    ("draft", RoleContract { gives: &["tokens"], takes: &["tokens"] }),
     ("llm", RoleContract { gives: &["text"], takes: &["embeddings", "tokens"] }),
     ("draft-model", RoleContract { gives: &["tokens"], takes: &["tokens"] }),
     ("tokenizer", RoleContract { gives: &["tokens"], takes: &["text"] }),
@@ -1842,7 +1845,7 @@ pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
 
     let mut page0 = [0u8; PAGE_SIZE as usize];
     file.read_exact(&mut page0)?;
-    if &page0[0..8] != NXM_MAGIC_V2 {
+    if page0[0..8] != NXM_V2_MAGIC {
         return fmt_err("missing NXM v2 magic in Page 0");
     }
     // SECURITY (UNX-CON-12): v2.1 forbids legacy per-segment encryption.
@@ -1931,7 +1934,7 @@ pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
             seg_sha[idx] = sha256_bounded(&mut file, len)?;
         }
     }
-    if compute_nxm_segments_root(&seg_sha) != expected_legacy_merkle {
+    if compute_nxm_segments_root(&seg_sha, page0[8]) != expected_legacy_merkle {
         return fmt_err("legacy Page 0 global_merkle_root mismatch");
     }
 
@@ -1966,9 +1969,12 @@ pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
         file.seek(SeekFrom::Start(locator.signature_offset))?;
         let mut sig_bytes = vec![0u8; locator.signature_len as usize];
         file.read_exact(&mut sig_bytes)?;
-        let sig_val = parse_strict_jcs_bytes(&sig_bytes)?;
-        let env: SignatureEnvelope = serde_json::from_value(sig_val)?;
-        Some(env)
+        // SECURITY (`UNX-SEC-05`): an altered or unparseable signature block
+        // presents as unsigned (`None`), so signature-required policies fail
+        // closed without trusting corrupted bytes.
+        parse_strict_jcs_bytes(&sig_bytes)
+            .ok()
+            .and_then(|v| serde_json::from_value::<SignatureEnvelope>(v).ok())
     } else {
         None
     };
@@ -2029,6 +2035,7 @@ pub fn verify_composite(
     }
 
     let mut verified_blobs = 0usize;
+    let mut all_blobs_valid = true;
     if opts.verify_all_blobs {
         let mut container_file = File::open(path)?;
         for blob in &opened.directory.identity.blobs {
@@ -2055,14 +2062,11 @@ pub fn verify_composite(
                     let mut take = (&mut container_file).take(expected_len);
                     let (sha, tree_root, _) =
                         hash_blob_and_rfc6962_tree(&mut take, blob.chunk_size_bytes as usize)?;
-                    if hex::encode(sha) != blob.sha256 {
-                        return fmt_err(format!("packed blob sha256 mismatch for {}", blob.sha256));
-                    }
-                    if hex::encode(tree_root) != blob.chunk_tree_root_sha256 {
-                        return fmt_err(format!(
-                            "packed blob RFC 6962 Merkle root mismatch for {}",
-                            blob.sha256
-                        ));
+                    if hex::encode(sha) != blob.sha256
+                        || hex::encode(tree_root) != blob.chunk_tree_root_sha256
+                    {
+                        all_blobs_valid = false;
+                        continue;
                     }
                 }
                 "linked" => {
@@ -2070,21 +2074,31 @@ pub fn verify_composite(
                         .root_alias
                         .as_deref()
                         .ok_or_else(|| Error::Format("linked blob missing root_alias".into()))?;
-                    let rel = loc
-                        .rel_path_hint
-                        .as_deref()
-                        .ok_or_else(|| Error::Format("linked blob missing rel_path_hint".into()))?;
-                    let linked_path = store.resolve_confined_link(alias, rel)?;
-                    let mut lf = File::open(&linked_path)?;
-                    if lf.metadata()?.len() != expected_len {
-                        return fmt_err("linked blob length mismatch");
-                    }
-                    let (sha, tree_root, _) =
-                        hash_blob_and_rfc6962_tree(&mut lf, blob.chunk_size_bytes as usize)?;
-                    if hex::encode(sha) != blob.sha256
-                        || hex::encode(tree_root) != blob.chunk_tree_root_sha256
-                    {
-                        return fmt_err("linked blob digest mismatch");
+                    if blob.kind == "file-set" {
+                        let members = blob.members.as_deref().ok_or_else(|| {
+                            Error::Format("linked file-set blob missing members".into())
+                        })?;
+                        let actual_sha = store.hash_linked_file_set(alias, members)?;
+                        if actual_sha != blob.sha256 {
+                            return fmt_err("linked file-set digest mismatch");
+                        }
+                    } else {
+                        let rel = loc
+                            .rel_path_hint
+                            .as_deref()
+                            .ok_or_else(|| Error::Format("linked blob missing rel_path_hint".into()))?;
+                        let linked_path = store.resolve_confined_link(alias, rel)?;
+                        let mut lf = File::open(&linked_path)?;
+                        if lf.metadata()?.len() != expected_len {
+                            return fmt_err("linked blob length mismatch");
+                        }
+                        let (sha, tree_root, _) =
+                            hash_blob_and_rfc6962_tree(&mut lf, blob.chunk_size_bytes as usize)?;
+                        if hex::encode(sha) != blob.sha256
+                            || hex::encode(tree_root) != blob.chunk_tree_root_sha256
+                        {
+                            return fmt_err("linked blob digest mismatch");
+                        }
                     }
                 }
                 other => return fmt_err(format!("unsupported storage_mode '{other}'")),
@@ -2100,7 +2114,7 @@ pub fn verify_composite(
     license_flags.extend(component_role_findings(&opened.directory.identity.components));
 
     Ok(CompositeVerifyReport {
-        valid: true,
+        valid: all_blobs_valid,
         file_uuid: opened.directory.profile.file_uuid,
         generation: opened.locator.generation,
         active_slot: opened.active_slot,
@@ -2618,7 +2632,7 @@ impl ComponentStore {
         fs::create_dir_all(self.downloads_dir())?;
         if part.exists() && state_path.exists() {
             let state: DownloadSession = serde_json::from_slice(&fs::read(&state_path)?)
-                .map_err(|e| fmt_err(format!("corrupt download state: {e}")))?;
+                .map_err(|e| Error::Format(format!("corrupt download state: {e}")))?;
             if state.expected_sha256 != expected_sha256 || state.expected_len != expected_len {
                 // Contradictory manifest: discard and start over.
                 let _ = fs::remove_file(&part);
@@ -3014,7 +3028,7 @@ pub fn enable_blob_parity(
         ));
     }
     if loc.parity_offset.is_some() {
-        return fmt_err_us("blob already has a parity section");
+        return Err(fmt_err_us("blob already has a parity section"));
     }
     let chunk_size = identity.chunk_size_bytes as u64;
     let byte_len: u64 = identity
@@ -3029,11 +3043,11 @@ pub fn enable_blob_parity(
     let (sha, _, leaves) =
         hash_blob_and_rfc6962_tree(&mut std::io::Cursor::new(&bytes), chunk_size as usize)?;
     if hex::encode(sha) != blob_sha256 {
-        return fmt_err_us("refusing to write parity over a damaged blob");
+        return Err(fmt_err_us("refusing to write parity over a damaged blob"));
     }
     let recorded = load_blob_leaves(store, identity)?;
     if recorded != leaves {
-        return fmt_err_us("leaf sidecar does not match the blob bytes; refusing");
+        return Err(fmt_err_us("leaf sidecar does not match the blob bytes; refusing"));
     }
 
     let chunks = split_chunks(&bytes, chunk_size);
@@ -3047,7 +3061,7 @@ pub fn enable_blob_parity(
     let mut new_dir = opened.directory.clone();
     let next_gen = opened.locator.generation + 1;
     new_dir.profile.generation = next_gen.to_string();
-    let parity_off = align_up(opened.locator.logical_eof, PAGE_SIZE);
+    let parity_off = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
     let parity_len = parity_bytes.len() as u64;
     for l in &mut new_dir.location.blob_locations {
         if l.sha256 == blob_sha256 {
@@ -3064,7 +3078,7 @@ pub fn enable_blob_parity(
     let prev_id_root = new_dir.identity_root_sha256.clone();
     let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?);
     if recomputed != prev_id_root {
-        return fmt_err_us("internal invariant failure: parity enable mutated identity_root_sha256");
+        return Err(fmt_err_us("internal invariant failure: parity enable mutated identity_root_sha256"));
     }
 
     let id_root = new_dir.refresh_identity_root()?;
@@ -3079,7 +3093,10 @@ pub fn enable_blob_parity(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
-        capability_diff: None,
+        capability_diff: Some(CapabilityDiff {
+            added: Vec::new(),
+            removed: Vec::new(),
+        }),
         license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
 
@@ -3099,11 +3116,11 @@ fn append_parity_generation(
 ) -> Result<()> {
     let next_gen: u64 = new_dir.profile.generation.parse().unwrap();
     let mut f = OpenOptions::new().read(true).write(true).open(container_path)?;
-    let mut cursor = align_up(opened.locator.logical_eof, PAGE_SIZE);
+    let mut cursor = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
 
     let parity_off = cursor;
     write_at_padded(&mut f, parity_off, parity_bytes)?;
-    cursor = align_up(parity_off + parity_bytes.len() as u64, PAGE_SIZE);
+    cursor = align_up(parity_off + parity_bytes.len() as u64, PAGE_SIZE)?;
 
     let dir_bytes = new_dir.to_canonical_jcs_bytes()?;
     let dir_sha: [u8; 32] = Sha256::digest(&dir_bytes).into();
@@ -3205,7 +3222,7 @@ pub fn check_blob_parity(
     let leaves = load_blob_leaves(store, identity)?;
     let chunks = split_chunks(&bytes, chunk_size);
     if chunks.len() > leaves.len() {
-        return fmt_err_us("leaf sidecar has fewer leaves than the blob has chunks");
+        return Err(fmt_err_us("leaf sidecar has fewer leaves than the blob has chunks"));
     }
     // Parity layout sanity: the section must cover exactly one parity chunk
     // per stripe, each chunk-sized.
@@ -3345,7 +3362,7 @@ pub fn repair_blob_from_parity(
     let (sha, _, _) =
         hash_blob_and_rfc6962_tree(&mut std::io::Cursor::new(&bytes), chunk_size as usize)?;
     if hex::encode(sha) != blob_sha256 {
-        return fmt_err_us("post-repair digest mismatch; refusing");
+        return Err(fmt_err_us("post-repair digest mismatch; refusing"));
     }
 
     // The repair is a real event: record it in the ledger. The capability
@@ -3356,7 +3373,7 @@ pub fn repair_blob_from_parity(
     let prev_id_root = new_dir.identity_root_sha256.clone();
     let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?);
     if recomputed != prev_id_root {
-        return fmt_err_us("internal invariant failure: repair mutated identity_root_sha256");
+        return Err(fmt_err_us("internal invariant failure: repair mutated identity_root_sha256"));
     }
     let id_root = new_dir.refresh_identity_root()?;
     let joined = repaired
@@ -3375,7 +3392,10 @@ pub fn repair_blob_from_parity(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
-        capability_diff: None,
+        capability_diff: Some(CapabilityDiff {
+            added: Vec::new(),
+            removed: Vec::new(),
+        }),
         license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
     append_generation_preserved_sig(container_path, &opened, &mut new_dir)?;
@@ -3461,9 +3481,9 @@ pub struct FileIntegrityState {
 pub fn load_blob_leaves(store: &ComponentStore, identity: &BlobIdentity) -> Result<Vec<[u8; 32]>> {
     let raw = store.read_blob_leaves(&identity.sha256)?;
     let file: BlobLeavesFile = serde_json::from_slice(raw.as_slice())
-        .map_err(|e| fmt_err(format!("corrupt leaf sidecar for {}: {e}", identity.sha256)))?;
+        .map_err(|e| Error::Format(format!("corrupt leaf sidecar for {}: {e}", identity.sha256)))?;
     if file.sha256 != identity.sha256
-        || file.chunk_size_bytes.to_string() != identity.chunk_size_bytes
+        || file.chunk_size_bytes != identity.chunk_size_bytes
         || file.chunk_tree_root_sha256 != identity.chunk_tree_root_sha256
     {
         return fmt_err(format!(
@@ -3474,10 +3494,10 @@ pub fn load_blob_leaves(store: &ComponentStore, identity: &BlobIdentity) -> Resu
     let mut leaves = Vec::with_capacity(file.leaves.len());
     for l in &file.leaves {
         let bytes = hex::decode(l)
-            .map_err(|_| fmt_err(format!("leaf sidecar for {} has non-hex leaves", identity.sha256)))?;
+            .map_err(|_| Error::Format(format!("leaf sidecar for {} has non-hex leaves", identity.sha256)))?;
         let arr: [u8; 32] = bytes
             .try_into()
-            .map_err(|_| fmt_err(format!("leaf sidecar for {} has a wrong leaf length", identity.sha256)))?;
+            .map_err(|_| Error::Format(format!("leaf sidecar for {} has a wrong leaf length", identity.sha256)))?;
         leaves.push(arr);
     }
     let recomputed = crate::crypto_p256_jcs::rfc6962_root_from_leaf_hashes(&leaves);
@@ -3510,7 +3530,7 @@ pub fn verify_blob_range<R: Read + Seek>(
     let total: u64 = identity
         .byte_len
         .parse()
-        .map_err(|_| fmt_err(format!("blob {} has a non-numeric byte_len", identity.sha256)))?;
+        .map_err(|_| Error::Format(format!("blob {} has a non-numeric byte_len", identity.sha256)))?;
     if range_len == 0 {
         return fmt_err("range_len must be positive");
     }
@@ -3527,10 +3547,13 @@ pub fn verify_blob_range<R: Read + Seek>(
     let first = (range_offset / chunk) as usize;
     let last = ((range_offset + range_len - 1) / chunk) as usize;
     let root = hex::decode(&identity.chunk_tree_root_sha256)
-        .map_err(|_| fmt_err("non-hex chunk tree root"))?
+        .map_err(|_| Error::Format("non-hex chunk tree root".into()))?
         .try_into()
-        .map_err(|_| fmt_err("chunk tree root must be 32 bytes"))?;
+        .map_err(|_| Error::Format("chunk tree root must be 32 bytes".into()))?;
 
+    let blob_base = reader
+        .stream_position()
+        .map_err(|e| Error::Format(format!("blob position failed: {e}")))?;
     let mut report = RangeVerifyReport {
         sha256: identity.sha256.clone(),
         range_offset,
@@ -3545,13 +3568,16 @@ pub fn verify_blob_range<R: Read + Seek>(
     for idx in first..=last {
         let start = idx as u64 * chunk;
         let take = ((idx as u64 + 1) * chunk).min(total) - start;
+        let abs_start = blob_base
+            .checked_add(start)
+            .ok_or_else(|| Error::Format("blob range offset overflow".into()))?;
         reader
-            .seek(SeekFrom::Start(start))
-            .map_err(|e| fmt_err(format!("blob seek failed: {e}")))?;
+            .seek(SeekFrom::Start(abs_start))
+            .map_err(|e| Error::Format(format!("blob seek failed: {e}")))?;
         let mut buf = vec![0u8; take as usize];
         reader
             .read_exact(&mut buf)
-            .map_err(|e| fmt_err(format!("blob read failed: {e}")))?;
+            .map_err(|e| Error::Format(format!("blob read failed: {e}")))?;
         report.bytes_hashed += take;
         let proof = crate::crypto_p256_jcs::rfc6962_build_inclusion_proof(&leaves, idx)?;
         if crate::crypto_p256_jcs::rfc6962_verify_inclusion_proof(&buf, &proof, &root) {
@@ -3560,6 +3586,7 @@ pub fn verify_blob_range<R: Read + Seek>(
             report.failed_chunks.push(idx);
         }
     }
+    let _ = reader.seek(SeekFrom::Start(blob_base));
     Ok(report)
 }
 
@@ -3587,7 +3614,7 @@ pub fn container_passthrough_report(path: &Path) -> Result<ContainerPassthroughR
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "unnamed".to_string());
     let first8 = read_first8(path)?;
-    if first8 == *LOCATOR_MAGIC {
+    if first8 == NXM_V2_MAGIC || first8 == *LOCATOR_MAGIC {
         return Ok(ContainerPassthroughReport {
             file_name,
             format: "nexus-v2.1-composite".to_string(),
@@ -3662,7 +3689,7 @@ pub fn file_integrity_state(path: &Path, store: &ComponentStore) -> Result<FileI
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "unnamed".to_string());
     let first8 = read_first8(path)?;
-    if first8 == *LOCATOR_MAGIC {
+    if first8 == NXM_V2_MAGIC || first8 == *LOCATOR_MAGIC {
         let opts = VerifyOptions {
             verify_all_blobs: true,
             trusted_pubkeys_hex: None,
@@ -3811,9 +3838,9 @@ pub fn import_folder_as_composite(
     // registry's model, not import evidence).
     let mut entries: Vec<(PathBuf, u64)> = Vec::new();
     let mut dir = fs::read_dir(folder)
-        .map_err(|e| fmt_err(format!("folder '{}' is not readable: {e}", folder.display())))?;
+        .map_err(|e| Error::Format(format!("folder '{}' is not readable: {e}", folder.display())))?;
     for e in dir.by_ref() {
-        let e = e.map_err(|e| fmt_err(format!("folder read failed: {e}")))?;
+        let e = e.map_err(|e| Error::Format(format!("folder read failed: {e}")))?;
         if entries.len() >= MAX_IMPORT_ENTRIES {
             return fmt_err(format!(
                 "folder import refused: more than {MAX_IMPORT_ENTRIES} top-level entries"
@@ -3821,7 +3848,7 @@ pub fn import_folder_as_composite(
         }
         let meta = e
             .metadata()
-            .map_err(|e| fmt_err(format!("folder metadata failed: {e}")))?;
+            .map_err(|e| Error::Format(format!("folder metadata failed: {e}")))?;
         if !meta.is_file() {
             continue;
         }
@@ -3834,7 +3861,7 @@ pub fn import_folder_as_composite(
     // `auto_map` is custom-code evidence but lives inside the config JSON, so
     // the declared metadata is read through the confined root first.
     let root = ApprovedRoot::new(folder)
-        .map_err(|e| fmt_err(format!("folder '{}' is not an approvable root: {e}", folder.display())))?;
+        .map_err(|e| Error::Format(format!("folder '{}' is not an approvable root: {e}", folder.display())))?;
     let limits = Limits::default();
     let mut json_facts: BTreeMap<String, JsonDeclared> = BTreeMap::new();
     for f in files.iter().filter(|f| f.class == NameClass::ConfigJson) {
@@ -3985,13 +4012,14 @@ pub fn import_ollama_model_as_composite(
     use nexus_detect::ollama_store::scan_ollama_store;
 
     let root = ApprovedRoot::new(store_root)
-        .map_err(|e| fmt_err(format!("'{}' is not an approvable Ollama store root: {e}", store_root.display())))?;
-    let detected = scan_ollama_store(&root, &Limits::default())?;
+        .map_err(|e| Error::Format(format!("'{}' is not an approvable Ollama store root: {e}", store_root.display())))?;
+    let detected = scan_ollama_store(&root, &Limits::default())
+        .map_err(|e| Error::Format(format!("ollama store scan failed: {e}")))?;
     let model = detected
         .iter()
         .find(|m| m.model_ref == model_ref)
         .ok_or_else(|| {
-            fmt_err(format!("ollama import refused: model '{model_ref}' not found in the store"))
+            Error::Format(format!("ollama import refused: model '{model_ref}' not found in the store"))
         })?
         .clone();
 
@@ -4034,7 +4062,7 @@ pub fn import_ollama_model_as_composite(
         let blob = root.canonical().join(&layer.relative_blob);
         // Fail closed on size or digest mismatch with the manifest.
         let actual_len = fs::metadata(&blob)
-            .map_err(|e| fmt_err(format!("ollama blob '{}' unreadable: {e}", layer.relative_blob.display())))?
+            .map_err(|e| Error::Format(format!("ollama blob '{}' unreadable: {e}", layer.relative_blob.display())))?
             .len();
         if actual_len != layer.declared_size {
             return fmt_err(format!(
@@ -4044,13 +4072,13 @@ pub fn import_ollama_model_as_composite(
             ));
         }
         let mut file = File::open(&blob)
-            .map_err(|e| fmt_err(format!("ollama blob '{}' unreadable: {e}", layer.relative_blob.display())))?;
+            .map_err(|e| Error::Format(format!("ollama blob '{}' unreadable: {e}", layer.relative_blob.display())))?;
         let mut hasher = Sha256::new();
         let mut buf = vec![0u8; 64 * 1024];
         loop {
             let n = file
                 .read(&mut buf)
-                .map_err(|e| fmt_err(format!("ollama blob '{}' read failed: {e}", layer.relative_blob.display())))?;
+                .map_err(|e| Error::Format(format!("ollama blob '{}' read failed: {e}", layer.relative_blob.display())))?;
             if n == 0 {
                 break;
             }
@@ -4247,7 +4275,10 @@ pub fn relink_composite(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
-        capability_diff: None,
+        capability_diff: Some(CapabilityDiff {
+            added: Vec::new(),
+            removed: Vec::new(),
+        }),
         license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
 
@@ -4456,7 +4487,7 @@ fn resolve_component_source(
             }
             let mut members = Vec::new();
             for rel in ordered {
-                let canon = store.resolve_confined_link(root_alias, rel)?;
+                let canon = store.resolve_confined_link(root_alias, &rel)?;
                 let mut f = File::open(&canon)?;
                 let byte_len = f.metadata()?.len();
                 let (full_sha, _, _) =
@@ -4574,6 +4605,7 @@ fn write_compacted_file(
 
     // 2. Place packed blobs (`4096`-aligned, avoiding HDF5 `512 * 2^k` superblock offsets).
     let mut planned_blobs: Vec<(u64, PathBuf)> = Vec::new();
+    let mut updated_member_offsets = false;
     for loc in &mut dir.location.blob_locations {
         if loc.storage_mode == "packed" {
             let src = packed_sources
@@ -4595,6 +4627,7 @@ fn write_compacted_file(
                 if let Some(members) = identity.members.as_mut() {
                     for m in members.iter_mut() {
                         m.offset = Some(member_cursor.to_string());
+                        updated_member_offsets = true;
                         member_cursor = member_cursor
                             .checked_add(m.byte_len.parse().unwrap_or(0))
                             .ok_or_else(|| Error::Format("member offset overflow".into()))?;
@@ -4603,6 +4636,12 @@ fn write_compacted_file(
             }
             planned_blobs.push((cursor, src.clone()));
             cursor = align_up(cursor + blen.max(1), PAGE_SIZE)?;
+        }
+    }
+    if updated_member_offsets {
+        let new_root = dir.refresh_identity_root()?;
+        if let Some(last) = dir.ledger.entries.last_mut() {
+            last.identity_root_sha256 = hex::encode(new_root);
         }
     }
 
@@ -4631,7 +4670,13 @@ fn write_compacted_file(
         }
     }
     let tmp = output_path.with_extension(format!("nxm.tmp.{}", std::process::id()));
-    let mut f = File::create(&tmp)?;
+    // Open read+write so `enforce_zip_tail_guard` can read back the tail before rename on Windows (OS error 5 on write-only).
+    let mut f = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(&tmp)?;
     f.write_all(&[0u8; PAGE_SIZE as usize])?; // Page 0 placeholder
 
     write_at_padded(&mut f, seg0_off, seg0_bytes)?;
@@ -4655,7 +4700,7 @@ fn write_compacted_file(
         seg_sha[idx] = Sha256::digest(b"").into();
     }
     seg_sha[0] = Sha256::digest(seg0_bytes).into();
-    let legacy_merkle = compute_nxm_segments_root(&seg_sha);
+    let legacy_merkle = compute_nxm_segments_root(&seg_sha, 0);
 
     let mut flags = 0u16;
     if sig_len > 0 {
@@ -4680,7 +4725,7 @@ fn write_compacted_file(
     let encoded_slot = slot.encode();
 
     let mut page0 = [0u8; PAGE_SIZE as usize];
-    page0[0..8].copy_from_slice(NXM_MAGIC_V2);
+    page0[0..8].copy_from_slice(&NXM_V2_MAGIC);
     page0[8] = 0;
     page0[16..48].copy_from_slice(&legacy_merkle);
     page0[48..56].copy_from_slice(&seg0_off.to_le_bytes());

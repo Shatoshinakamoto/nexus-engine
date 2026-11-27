@@ -94,7 +94,13 @@ def test_t2_f01_02_cargo_dag_and_edition_check(ctx: E2ETestContext) -> None:
     adj: Dict[str, Set[str]] = {}
     for name, pkg in packages.items():
         assert pkg.get("edition") in ("2021", "2024"), f"Invalid Rust edition for {name}: {pkg.get('edition')}"
-        adj[name] = {d["name"] for d in pkg.get("dependencies", []) if d["name"] in packages}
+        # Cargo enforces acyclicity across normal/build dependencies; dev-dependencies
+        # (used for cross-crate integration/differential tests) are permitted to point back.
+        adj[name] = {
+            d["name"]
+            for d in pkg.get("dependencies", [])
+            if d["name"] in packages and d.get("kind") != "dev"
+        }
 
     visited: Dict[str, int] = {}
 

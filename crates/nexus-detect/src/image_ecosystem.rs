@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-detect/src/image_ecosystem.rs
+// Security: NIST SP 800-53 SI-10, CWE-20, CWE-200, CWE-400 (validated table ids, path-free bounded usage hints).
 // Purpose: The image-ecosystem mapping tables (`UNX-TAX-09`, page 03 section
 //          10.3) as data, and the usage block they feed.
 //
@@ -93,7 +94,7 @@ fn is_hint(s: &str, max: usize) -> bool {
     !s.is_empty()
         && s.len() <= max
         && s.bytes()
-            .all(|c| matches!(c, b'a'..=b'z' | b'0'..=b'9' | b' ' | b'.' | b'_' | b'-' | b'x' | b'(' | b')'))
+            .all(|c| matches!(c, b'a'..=b'z' | b'0'..=b'9' | b' ' | b'.' | b'_' | b'-' | b'(' | b')'))
         && !crate::record::looks_local(s)
 }
 
@@ -303,7 +304,12 @@ impl ImageEcosystem {
         // Trigger words: the site declares them, or the file name is the
         // trigger for a textual inversion (ComfyUI `load_embed` matches the
         // prompt name against the embeddings directory).
-        if let Some(w) = metadata.get("nx:trigger-words").filter(|w| is_hint(w, 256)) {
+        // SECURITY: cap raw length and reject local paths before splitting on
+        // commas, then validate each individual trigger word with `is_hint` (CWE-200, CWE-400).
+        if let Some(w) = metadata
+            .get("nx:trigger-words")
+            .filter(|w| w.len() <= 1024 && !crate::record::looks_local(w))
+        {
             for word in w.split(',').map(str::trim).filter(|w| !w.is_empty()) {
                 if is_hint(word, MAX_HINT_CHARS) && usage.trigger_words.len() < 16 {
                     usage.trigger_words.push(word.to_string());

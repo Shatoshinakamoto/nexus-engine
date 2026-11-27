@@ -49,6 +49,9 @@ pub struct ArchFacts {
     pub hidden_size: usize,
     /// FFN / SwiGLU intermediate dimension.
     pub intermediate_size: usize,
+    /// Number of transformer layers (optional in external JSON payloads).
+    #[serde(default)]
+    pub num_layers: usize,
 }
 
 impl From<&ArchitectureConfig> for ArchFacts {
@@ -57,6 +60,7 @@ impl From<&ArchitectureConfig> for ArchFacts {
             vocab_size: a.vocab_size,
             hidden_size: a.hidden_size,
             intermediate_size: a.intermediate_size,
+            num_layers: a.num_layers,
         }
     }
 }
@@ -437,6 +441,7 @@ mod tests {
             vocab_size: 32000,
             hidden_size: 2048,
             intermediate_size: 5632,
+            num_layers: 32,
         }
     }
 
@@ -534,7 +539,7 @@ mod tests {
         plan.vocab_size = Some(128256);
         let err = validate_adapter_fit(&plan, &base, &names).unwrap_err();
         assert_eq!(err.field, "vocabulary");
-        assert!(err.reason.contains("does not share the token space"));
+        assert!(err.reason.contains("do not share the token space"));
 
         // The declared hidden width must match.
         let mut plan = good_plan();

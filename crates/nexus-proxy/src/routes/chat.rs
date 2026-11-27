@@ -1530,6 +1530,7 @@ mod tests {
             mcp_gateway: None,
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),
+            offline_policy: Default::default(),
         }
     }
 

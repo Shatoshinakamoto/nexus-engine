@@ -1302,6 +1302,7 @@ pub fn derive_onnx_structural_outcome(
             explain: "ONNX graph inputs (input/input_lengths/scales) match VITS/Piper TTS waveform synthesis".into(),
             confidence: 0.95,
             metadata_only: false,
+            evidence: vec!["onnx inputs match VITS/Piper TTS signature".into()],
             emit,
         });
     }
@@ -1319,6 +1320,7 @@ pub fn derive_onnx_structural_outcome(
             explain: "ONNX graph accepts 80/128-bin log-mel spectrogram input_features characteristic of Whisper ASR".into(),
             confidence: 0.94,
             metadata_only: false,
+            evidence: vec!["onnx input accepts 80/128-bin log-mel spectrogram".into()],
             emit: vec![
                 Emit {
                     layer: "task".into(),
@@ -1357,6 +1359,7 @@ pub fn derive_onnx_structural_outcome(
             explain: "ONNX recurrent LSTM graph with sample_rate and recurrent state inputs matches Voice Activity Detection".into(),
             confidence: 0.92,
             metadata_only: false,
+            evidence: vec!["onnx LSTM graph with sample_rate and recurrent state inputs".into()],
             emit: vec![
                 Emit {
                     layer: "role".into(),
@@ -1392,6 +1395,7 @@ pub fn derive_onnx_structural_outcome(
                 explain: "ONNX encoder graph maps (input_ids, attention_mask) to scalar relevance logits [batch, 1]".into(),
                 confidence: 0.91,
                 metadata_only: false,
+                evidence: vec!["onnx inputs (input_ids, attention_mask) -> scalar logits [batch, 1]".into()],
                 emit: vec![
                     Emit {
                         layer: "task".into(),
@@ -1428,6 +1432,7 @@ pub fn derive_onnx_structural_outcome(
                 explain: "ONNX encoder graph maps (input_ids, attention_mask) to dense vector embeddings".into(),
                 confidence: 0.92,
                 metadata_only: false,
+                evidence: vec!["onnx inputs (input_ids, attention_mask) -> dense vector embeddings".into()],
                 emit: vec![
                     Emit {
                         layer: "task".into(),
@@ -1474,6 +1479,7 @@ pub fn derive_onnx_structural_outcome(
                 explain: "ONNX convolutional 4D RGB-to-RGB tensor signature [N,3,H,W] -> [N,3,H',W'] matches image upscaler/restorer".into(),
                 confidence: 0.88,
                 metadata_only: false,
+                evidence: vec!["onnx 4D RGB-to-RGB Conv signature [N,3,H,W] -> [N,3,H',W']".into()],
                 emit: vec![
                     Emit {
                         layer: "task".into(),
@@ -1505,8 +1511,7 @@ pub fn derive_onnx_structural_outcome(
                 confidence: h.confidence,
                 trust: SniffTrust::Derived,
                 rule_id: h.rule_id.clone(),
-                explain: h.explain.clone(),
-                metadata_only: false,
+                alternatives: Vec::new(),
             });
         }
     }

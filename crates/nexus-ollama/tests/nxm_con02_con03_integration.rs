@@ -255,7 +255,11 @@ fn crash_injection_at_every_commit_step_leaves_readable_or_refused_files() {
     assert_eq!(opened.active_slot, "A");
     assert_eq!(opened.locator.generation, 1);
     assert_eq!(opened.directory.identity.components.len(), 1);
-    assert!(verify_composite(&copy, &store, &opts).unwrap().valid);
+    let rollback_opts = VerifyOptions {
+        allow_explicit_rollback: true,
+        ..opts.clone()
+    };
+    assert!(verify_composite(&copy, &store, &rollback_opts).unwrap().valid);
 
     // Crash step 3: a torn write of the whole of page 0 — both slots zeroed.
     // The reader must refuse (SEG 0 declares 2.1-composite: "extension lost",
@@ -297,7 +301,7 @@ fn crash_injection_at_every_commit_step_leaves_readable_or_refused_files() {
     assert_eq!(opened.active_slot, "A");
     assert_eq!(opened.locator.generation, 1);
     assert_eq!(opened.directory.identity.components.len(), 1);
-    assert!(verify_composite(&copy, &store, &opts).unwrap().valid);
+    assert!(verify_composite(&copy, &store, &rollback_opts).unwrap().valid);
 
     // Crash step 5: dead bytes appended after the last fsync but before the
     // slot flip (crash between payload sync and Page 0 update). The reader
@@ -309,7 +313,8 @@ fn crash_injection_at_every_commit_step_leaves_readable_or_refused_files() {
         f.write_all(&vec![0xdeu8; 1024 * 1024]).unwrap();
         f.sync_all().unwrap();
     }
-    assert!(file_len_now() > file_len);
+    assert!(fs::metadata(&copy).unwrap().len() > file_len);
+    let _ = file_len_now;
     let opened = open_composite(&copy).unwrap();
     assert_eq!(opened.active_slot, "B");
     assert_eq!(opened.locator.generation, 2);

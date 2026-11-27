@@ -477,14 +477,24 @@ pub fn replay_prompt_lookup(
                 // Exhausted mid-proposal: no bonus token exists.
                 advanced = matched;
             }
-            totals.proposed += proposal.len();
+            let proposed_count = if mismatch_at.is_none() {
+                matched
+            } else {
+                proposal.len()
+            };
+            totals.proposed += proposed_count;
             totals.matched += matched;
         }
         pos += advanced;
         totals.steps += 1;
         if steps_out.len() < ASSISTED_PREVIEW_LISTED_STEPS {
+            let proposed_step = if mismatch_at.is_none() {
+                matched
+            } else {
+                proposal.len()
+            };
             steps_out.push(AssistedPreviewStep {
-                proposed: proposal.len(),
+                proposed: proposed_step,
                 matched,
                 mismatch_at,
             });
@@ -554,18 +564,18 @@ mod tests {
 
     #[test]
     fn prompt_lookup_drafter_proposes_the_most_recent_match_continuation() {
-        // The key (last 3 tokens = [1,2,3]) appears at 0 and 5; the most
-        // recent earlier occurrence at 5 is followed by [1,2,3] (the tokens
-        // at 8..11), so the proposal is that follow-up.
+        // The key (last 3 tokens = [1,2,3]) appears at 0 and 4; the most
+        // recent earlier occurrence at 4 is followed by [4,1,2,3] (the tokens
+        // at 7..11), so the proposal is that follow-up.
         let drafter = PromptLookupDrafter::new(PromptLookupConfig { ngram_n: 3, draft_m: 10 }).unwrap();
         let ctx = [1, 2, 3, 7, 1, 2, 3, 4, 1, 2, 3];
-        assert_eq!(drafter.draft(&ctx), vec![1, 2, 3]);
+        assert_eq!(drafter.draft(&ctx), vec![4, 1, 2, 3]);
 
-        // A longer follow-up is truncated to draft_m: the occurrence at 5 is
-        // followed by [5,1] within the two-token budget.
+        // A longer follow-up is truncated to draft_m: the occurrence at 4 is
+        // followed by [4,5] within the two-token budget.
         let drafter2 = PromptLookupDrafter::new(PromptLookupConfig { ngram_n: 3, draft_m: 2 }).unwrap();
         let ctx2 = [1, 2, 3, 7, 1, 2, 3, 4, 5, 1, 2, 3];
-        assert_eq!(drafter2.draft(&ctx2), vec![5, 1]);
+        assert_eq!(drafter2.draft(&ctx2), vec![4, 5]);
     }
 
     #[test]

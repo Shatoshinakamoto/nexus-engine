@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/decode_loop.rs
+// Security: NIST SP 800-53 SI-10, CWE-20, CWE-400 (bounded steps/requests/prompts, fail-closed config validation).
 // Purpose: Decode-loop rehearsal (`DL-01`, `N3`): compose the shipped paged-KV
 //          stack end to end - `BatchScheduler` (`CB-01`) for admission,
 //          preemption and finish, `PagedKvCache` (`PKV-01`) for page
@@ -363,8 +364,9 @@ pub fn run(cfg: DecodeLoopConfig, requests: Vec<DecodeLoopRequest>) -> Result<De
                 Some(t) => *t,
                 None => continue,
             };
-            let mut entries = Vec::with_capacity(pos as usize);
-            for p in 0..pos {
+            let page_size = sched.cache_mut().page_size();
+            let mut entries = Vec::with_capacity((pos as usize).div_ceil(page_size as usize));
+            for p in (0..pos).step_by(page_size as usize) {
                 let (pg, _) = sched.cache_mut().page_of(id, p)?;
                 entries.push(pg);
             }

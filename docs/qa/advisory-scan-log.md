@@ -86,3 +86,11 @@ offered).
 | Attack surface notes | The backend never parses S2 formats in process (the `UNX-SEC-06`-adjacent S2 gate refuses pickle/pytorch-bin/torchscript/keras-h5 unless `user-installed-isolated`, `UNX-D5`); isolated backends (`llama-cpp-isolated`, `sd-cpp-isolated`, `whisper-piper-isolated`) are **declared, not bundled** — each needs this same review before it is ever offered for install |
 | Verdict | **Approved to remain bundled.** Re-review is owed when the dependency graph changes materially or an advisory touches the runtime's graph |
 
+## 2026-11-27T08:59:18Z — UNX-SEC-11 scan (mode: live (gh api + cache))
+
+- Targets (9 lockfiles): Cargo.lock (276 packages); claude-rust\Cargo.lock (565 packages); claude-rust\package-lock.json (2 packages); claude-rust\scripts\requirements-fido-signing.txt (0 packages); claude-ui\package-lock.json (32 packages); deprecated\desktop-rust\Cargo.lock (425 packages); deprecated\nexus-desktop\src-tauri\Cargo.lock (425 packages); package-lock.json (100 packages); research\weight-compiler\requirements.txt (0 packages)
+- Packages scanned: 795 unique; queried live: 795; cache-only or failed: 0
+- Advisory verdict: 2 package(s) with advisories; cargo|glib|0.18.5 (1: GHSA-wrw7-89jp-8q8g); npm|picomatch|4.0.7 (1: GHSA-fc5q-39xc-vjpf WITHDRAWN)
+- KEV verdict: skipped (no KEV snapshot; run --refresh-kev online)
+- Secret verdict: 0 finding(s)
+- Query errors: none
