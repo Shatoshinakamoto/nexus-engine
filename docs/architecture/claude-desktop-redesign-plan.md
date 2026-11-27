@@ -1264,6 +1264,57 @@ new visual language is introduced.
   switch hard-stops every media call that would leave the machine.
 
 
+### 11.7 Create, jobs, gallery, inline media, safeguards and prompt help (`UNX-DSK-05`, 2026-11-26)
+
+Task `UNX-DSK-05` hands over the fifth batch of page 07, section 5 requirements: `DR-20` to `DR-25` and
+`DR-39`. The rules of sections 11.3 to 11.6 apply unchanged: everything follows the established views
+(the Create view, the Jobs drawer, the Gallery, the chat composer, Settings sections), the UI never calls
+a service directly, untrusted text from model files, refusal reasons and backend answers is always shown
+as text (never rendered), and where a piece waits on a backend phase the app shows a "Planned" badge or
+nothing - never a made-up value (section 5.3). The backend pieces these views consume already exist as
+runtime routes: the image backend contract with its bounded schema, named refusals and the G4
+"only parts that fit" rule (`UNX-RUN-09`), the image jobs with per-stage progress and the queue
+(`UNX-API-08`, `UNX-RUN-08`), the job records and events (`UNX-RUN-20`), the streamed media upload with
+digest-keyed handles (`UNX-API-14`), the generation records (`UNX-SEC-08`), the media safeguards and
+consent records (`UNX-SEC-07`, with the page-08 §8.1 legal read fixing the gates), the media tools
+through the gateway (`UNX-API-11`) and the prompt-help offer as pipeline data (`UNX-CMP-10`). Where a
+piece waits on a backend phase, the table says so and the UI reads "Planned".
+
+| Id | Requirement (page 07) | Decision | Where and how | Waits on |
+|---|---|---|---|---|
+| `DR-20` | A create surface for images: prompt, negative prompt, size, steps, seed, sampler, with only compatible adapters and control models offered | **Accepted**, render waits on the backend | The Create view reads `GET /v1/nexus/image/contract` (`UNX-RUN-09`) and renders the task table, the bounded fields (prompt at most 4096 chars, sides multiples of 64 in 64..=2048, steps 1..=150, cfg 1.0..=30.0, the A1111-compatible samplers) and the worker note as data; the send posts `POST /v1/nexus/jobs/image` (`UNX-API-08`) - a real queued job whose progress rides the Jobs drawer; a preflight can call `POST /v1/nexus/image/generate` (validate + plan, the same named refusals); a refused request renders the route's named refusals (for example `width-not-multiple-of-64:500`, `sampler-unknown:Magic (allowed: ...)`) as the refusal card - never a fake image. The adapters and control models are offered strictly by the contract's G4 rule: only parts whose declared fits include the chosen base are listed, a part that does not fit is shown with its `part-does-not-fit-base:` reason | The render waits on a conformant image backend (`UNX-D6`): until one answers, the job's honest refusal renders as "Planned"; the create surface itself needs nothing |
+| `DR-21` | Canvas with mask brush for inpainting and outpainting | **Accepted in part**, later phase | The canvas is a desktop piece over the same `image-to-image` task: the init image uploads through `POST /v1/nexus/media/upload` (digest-keyed handle, `UNX-API-14`) and the mask brush produces a mask with the same bounded rules as the rest of the schema. The runtime's job schema does not yet carry the mask field, so the attach sheet says exactly that and keeps the mask brush disabled rather than sending a guessed request | The mask field and the img2img decode (`UNX-D6`): until both land the brush reads "Planned" and inpainting sends nothing |
+| `DR-22` | Job list with progress, previews, cancel and retry | **Accepted** | The Jobs drawer lists `GET /v1/nexus/jobs`, polls `GET /v1/nexus/jobs/events?since=<seq>` (`UNX-RUN-20`) and renders per-stage progress with each kind's own unit (stages, jobs, renders, bytes, files). Previews start with `POST /v1/nexus/jobs/preview`, arrays appear as a parent with each child reported individually (`UNX-RUN-08`), cancel is `POST /v1/nexus/jobs/:job_id/cancel` (a cancel of a queued job drains it immediately; cancelling an array parent cascades to its children), retry is `POST /v1/nexus/jobs/:job_id/resume` for the `interrupted` jobs a restart leaves behind | Nothing - every cited route is mounted today |
+| `DR-23` | Gallery: outputs with their full settings, "reuse settings", compare, export with or without embedded record | **Accepted in part**, later phase | The full settings ride the generation records (`UNX-SEC-08`): the gallery reads `GET /v1/nexus/media/generation-record` and verifies through `POST /v1/nexus/media/generation-record/verify`; "reuse settings" prefills the Create view from the record's settings; export without the embedded record is the plain media file, export with it bundles the record - the record itself is always kept (the no-strip rule) | The gallery index (a listing route over the store's outputs) is the later-phase piece; until it lands the drawer shows only per-job outputs |
+| `DR-24` | Media results inline in chat when a tool produces them | **Accepted**, render waits on the backend | Tool answers from the gateway's media tools (`UNX-API-11`) render inline as text: the job id, its state, its progress and the note; the chat links to the Jobs drawer instead of duplicating it, and a tool's `isError` answer (the honest refusal) renders as the same refusal card as everywhere else - untrusted text is shown as text, never rendered | The render waits on `UNX-D6`; the inline rendering itself needs nothing |
+| `DR-25` | Safeguard toggles for generated media with plain explanations; consent step for voice cloning that cannot be skipped | **Accepted** | Settings › Media safeguards reads `GET /v1/nexus/media/safeguards` and renders every rule with its plain explanation; a toggle posts `POST /v1/nexus/media/safeguards/toggle` and the route's refusal for a locked rule (`locked-core:<id> cannot be switched off (UNX-D10)`) renders as the row's explanation; presets apply through `POST /v1/nexus/media/safeguards/preset`. The voice-cloning consent step uses `POST /v1/nexus/media/consent` with `POST /v1/nexus/media/consent/revoke` and cannot be skipped: the gate refuses the job with `consent-required:<scope>` until the record exists | Nothing - every cited route is mounted today |
+| `DR-39` | "Edit this image" with a text field; a sweep builder for batches and grids; "improve my prompt" and "describe this image" | **Accepted**, render waits on the backend | "Edit this image" posts the `instruction-editing` task of the same contract (`UNX-RUN-09`) through `POST /v1/nexus/jobs/image`; the sweep builder builds a job array with `POST /v1/nexus/jobs/array` (1..=64 items, each child a real conversion reported individually, `UNX-RUN-08`) and sets the device width with `POST /v1/nexus/jobs/queue/policy`; "improve my prompt" and "describe this image" read the composite's offer from `POST /v1/nexus/composites/prompt-help/plan` (`UNX-CMP-10`) - the offered pipelines arrive as pipeline data and a missing component arrives as the honest `not-offered:` reason, which the view renders as "this composite cannot do that yet because it holds no ..." | The render waits on `UNX-D6`; "describe this image" additionally waits on a composite that holds the complete vision path |
+
+Nothing is returned. `DR-21` (the mask field and the decode), `DR-23` (the gallery index) and the renders
+behind `DR-20`, `DR-24` and `DR-39` are accepted in part and wait on the named backend phases; per
+section 5.3 those specific lines stay hidden or read "Planned" until the workers, the mask field, the
+index and the models exist. Every view follows the established layout (the Create view, the Jobs drawer,
+the Gallery, Settings sections) with the existing tokens; no new visual language is introduced.
+
+**Later phase (new): create, sweeps and gallery.**
+
+- Bridge: `create.submit`, `create.sweep.run`, `create.promptHelp.plan`, `gallery.settings.read`,
+  `jobs.watch`, `safeguards.read`. All allow-listed and size-capped like section 4.6; the bridge passes
+  file handles only (digest-keyed, never raw paths), and every bridge method passes untrusted text as text.
+- UI: `DR-20`, `DR-21`, `DR-22`, `DR-23`, `DR-24`, `DR-25` and `DR-39` per the table above.
+- Tests: a bridge contract test per method, view tests with recorded responses from
+  `crates/nexus-runtime/tests/runtime_integration.rs` (the image contract fields, the generate named
+  refusals, the queued image job that reports progress and cancels while queued, the array children
+  reported individually, the prompt-help offer and its honest refusal, the safeguards toggle refusals
+  and the consent gate), a "Planned" test that no render is ever drawn from a refusal, and a test that
+  the G4 picker lists only fitting parts for every chosen base.
+- Security notes: outputs and masks pass through the streamed upload (no raw paths, digest-keyed
+  handles only, `UNX-API-14`), generated images carry generation records (`UNX-SEC-08`) with no strip
+  option offered anywhere, the consent ids stay local and only ids leave the machine (`UNX-SR-22`), the
+  safeguard toggles and the consent gate are enforced by the runtime routes (the desktop only renders
+  their answers - never a local override), and the offline switch hard-stops every media call that
+  would leave the machine.
+
 ## 12. What needs the owner
 
 - Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
