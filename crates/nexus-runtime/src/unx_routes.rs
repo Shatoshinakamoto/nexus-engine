@@ -2230,6 +2230,82 @@ fn open_models_component_store(models_dir: &Path) -> Result<ComponentStore, Resp
     Ok(store)
 }
 
+/// `POST /v1/nexus/composites/prompt-help/plan` body (`UNX-CMP-10`).
+#[derive(Debug, Deserialize)]
+pub struct PromptHelpPlanRequest {
+    /// The composite's component table (id + role pairs as declared).
+    pub components: Vec<PromptHelpComponentRef>,
+}
+
+/// One component reference of the prompt-help plan body.
+#[derive(Debug, Deserialize)]
+pub struct PromptHelpComponentRef {
+    /// Display-safe component id.
+    pub id: String,
+    /// The component's declared role (the page-03 role vocabulary).
+    pub role: String,
+}
+
+/// `POST /v1/nexus/composites/prompt-help/plan` (`UNX-CMP-10`): the
+/// prompt-help pipelines the composite OFFERS as pipeline data - improve
+/// a prompt when it holds a language model, describe an image when it
+/// holds the complete vision path - with an honest refusal naming the
+/// missing component for every pipeline it does not offer. The offered
+/// rows are the same `CompositePipeline` data the export/import
+/// machinery carries and pass the same table validation.
+pub async fn handle_v1_nexus_composites_prompt_help_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<PromptHelpPlanRequest>,
+) -> Response {
+    let _ = state;
+    if req.components.len() > 256 {
+        return err_resp(
+            StatusCode::BAD_REQUEST,
+            "the component table exceeds 256 entries",
+        );
+    }
+    let mut components = Vec::with_capacity(req.components.len());
+    for c in &req.components {
+        let id = c.id.trim();
+        let role = c.role.trim();
+        if id.is_empty()
+            || id.chars().count() > 128
+            || id.chars().any(|ch| ch.is_control())
+            || role.is_empty()
+            || role.chars().count() > 64
+            || role.chars().any(|ch| ch.is_control())
+        {
+            return err_resp(
+                StatusCode::BAD_REQUEST,
+                "component id and role must be non-empty, display-safe, and bounded",
+            );
+        }
+        components.push(nexus_ollama::composite_v21::CompositeComponent {
+            id: id.to_string(),
+            name: id.to_string(),
+            role: role.to_string(),
+            format: "declared".to_string(),
+            blob_sha256: "0".repeat(64),
+            required: true,
+            view: None,
+            props: Default::default(),
+            tag_record: None,
+        });
+    }
+    let offered = nexus_ollama::composite_v21::offer_prompt_help(&components);
+    let not_offered: Vec<serde_json::Value> =
+        nexus_ollama::composite_v21::prompt_help_refusals(&components)
+            .into_iter()
+            .map(|(id, reason)| serde_json::json!({ "pipeline": id, "reason": reason }))
+            .collect();
+    Json(serde_json::json!({
+        "offered": offered,
+        "not_offered": not_offered,
+        "note": "the offered rows are pipeline data (UNX-CMP-03): they pass the same table validation the write path enforces and can ride the export/import machinery (UNX-CMP-08)",
+    }))
+    .into_response()
+}
+
 pub async fn handle_v1_nexus_composites_create(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<CreateCompositeApiRequest>,

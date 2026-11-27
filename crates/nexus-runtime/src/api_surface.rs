@@ -140,6 +140,8 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     RoutePolicy { method: "ANY", path: "/nexus/workflows/", placement: RoutePlacement::Proxy, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "ANY", path: "/api/pull", placement: RoutePlacement::Proxy, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     // ---- Control: runtime-native (`UNX-API-06` management families) ----
+    // ---- Prompt-help pipelines as pipeline data (`UNX-CMP-10`, runtime only, management) ----
+    RoutePolicy { method: "POST", path: "/v1/nexus/composites/prompt-help/plan", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "ANY", path: "/v1/nexus/composites/", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "ANY", path: "/v1/nexus/jobs/", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "ANY", path: "/v1/nexus/production/", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
