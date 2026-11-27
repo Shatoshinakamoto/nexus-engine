@@ -1122,6 +1122,48 @@ exist yet. Per section 5.3, the app shows nothing for them, or a "Planned" badge
   - The file path goes only to the runtime, which confines it (CWE-22).
   - The offline switch is enforced in the shell, not only in the UI (NIST SC-7).
 
+### 11.4 Universal composite and hub requirements handed over (`UNX-DSK-02`, 2026-11-26)
+
+Task `UNX-DSK-02` hands over the second batch of page 07, section 5 requirements: `DR-09` to `DR-12`
+(composition) and `DR-31` to `DR-33` (hub, size choice, conversion). The same rules as section 11.3 apply:
+everything goes to the **Models** view, the UI never calls a service directly, and untrusted text from model
+files and the Hub is always shown as text, never rendered. The backend pieces these views consume already
+exist as runtime routes: the composite operate route with its ledger and rollback (`UNX-CMP-04`, `UNX-CMP-06`),
+the capability-diff grammar (`UNX-DET-08`), the taxonomy route (`UNX-API-01`), the offline-gated Hub lookup
+(`UNX-DET-10`), the fit estimate (`UNX-DET-13`, source done), the convert route with `fidelity_report` and the
+`UNX-QA-12` fidelity gate, the job registry with progress and resume (`UNX-RUN-20`), and the conversion lineage
+ledger. Where a piece is only partly built, the app shows a "Planned" badge or nothing, never a made-up value
+(section 5.3).
+
+| Id | Requirement (page 07) | Decision | Where and how | Waits on |
+|---|---|---|---|---|
+| `DR-09` | A composition view: parts of a composite, their roles, what is bound, what is missing to unlock a capability | **Accepted**, later phase (after phase 11) | Models › a composite card opens the composition view. Parts and roles come from the composite inspect payload; the bindings table renders the `component:<id>:<role>` records; "missing to unlock" is computed from the diff grammar (`binding:`/`pipeline:` records) and shown as plain-language gaps ("add a speech recogniser to unlock voice conversation") | Nothing. The composite routes and the diff grammar exist |
+| `DR-10` | An "add to this model" flow that shows the capability diff before the change, and a history with roll back | **Accepted**, later phase | The flow calls the composite operate route in a dry-run shape first where the route offers one, and always renders the returned diff records before the confirm button. History is the ledger (`ledger.entries`), one row per generation with its diff and rollback action; roll back calls the operate route's rollback and is disabled while a job holds the composite | Nothing. Ledger, rollback and the diff grammar exist |
+| `DR-11` | Linked versus packed shown in plain words with the disk cost | **Accepted**, later phase | The composition view footer states the storage mode in words ("linked: uses the files where they are" / "packed: copies everything into one file") with the byte figures for both options before the person chooses. Figures come from the composite inspect payload; if the route cannot produce them the choice stays at its default and the words say so | A storage-figure field in the composite inspect payload; until then the cost line is omitted rather than estimated |
+| `DR-12` | Deleting a shared part warns which pipelines lose a capability | **Accepted**, later phase | Before the delete is confirmed, the client lists from the composite's pipelines the ones whose steps reference the component (`pipeline:<id>:<capability>:<stages>` records) and shows each with the capability it would lose. The confirm button names the count ("remove and break 2 pipelines?") | Nothing. The pipeline records exist in the directory |
+| `DR-31` | Hub search with the same task filters; licence, size and safety class shown before a download starts; downloads show progress and can resume | **Accepted in part**, later phase | Search reuses the phase 11 filter chips (`/v1/nexus/taxonomy`) and the result card shows licence (`governance.license`), size and the safety class with the registry guidance text before any download. Downloads run as jobs (`UNX-RUN-20`) with progress events and resume after restart, shown in the Jobs drawer. The offline switch (section 11.3, `DR-28`) hard-stops search and download at the shell, and the lookup follows the runtime's offline-gate order (`UNX-DET-10`) | Hub metadata for the pre-download card needs the runtime Hub lookup route to return licence and safety class; until it does, the card shows "licence unknown" instead of a blank |
+| `DR-32` | A size choice in plain words (small, balanced, large) with the numbers on demand | **Accepted**, later phase | Model cards and the run dialog offer the three-word choice; "show numbers" expands the exact figures (bytes, parameter counts) from the fit route. The words map to fixed byte bands from the fit estimate, never to a hard-coded per-model table | The fit route (`UNX-DET-13`) exists in source; until its measured-load comparison lands the numbers panel is labelled "estimate" in the same terms the route uses |
+| `DR-33` | A conversion wizard that shows the lineage and the fidelity report before the result is used | **Accepted**, later phase | The wizard walks: source (safety class shown, S2 sources only via the sandboxed converter, `UNX-SEC-03`), settings (policy and group size with plain words), then a review page rendering `fidelity_report` (compression, mean cosine similarity, per-layer metrics) and the `fidelity_gate` verdict before the result is usable. A held conversion shows the gate reason and requires the explicit "accept low fidelity" choice. The wizard links the lineage entry id and offers to open the history (DR-10) | Nothing. The convert route, the gate, the lineage ledger and the sandboxed converter route exist |
+
+Nothing is returned. `DR-11` and the hub-metadata part of `DR-31` are accepted but wait on small backend fields;
+per section 5.3 those specific lines stay hidden or read "Planned" until the fields exist. The composition view,
+the wizard and the hub card follow the established layout (library cards, drawers, the Jobs drawer) with the
+existing tokens; no new visual language is introduced.
+
+**Later phase (new): composites, hub and conversion in the Models view.**
+
+- Bridge: `models.compose.operate`, `models.compose.history`, `models.convert`, `models.jobs.watch` and
+  `models.hub.search`. All allow-listed and size-capped like section 4.6; `models.convert` and any operate call
+  that changes a composite require approval.
+- UI: `DR-09` to `DR-12`, `DR-31` to `DR-33` per the table above.
+- Tests: a bridge contract test per method, a view test with recorded composite/convert responses from
+  `crates/nexus-runtime/tests/runtime_integration.rs`, a resume test for the download job (state file round trip),
+  and an axe pass on the wizard steps.
+- Security:
+  - Hub titles, model-card text and licence fields are untrusted and shown as text (CWE-79).
+  - The wizard never displays or passes raw paths; it passes model names, which the runtime confines (CWE-22).
+  - Download and convert jobs are cancellable and their progress events are rate-limited by the bridge.
+
 ## 12. What needs the owner
 
 - Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
