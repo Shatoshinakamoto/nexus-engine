@@ -3497,3 +3497,197 @@ async fn load_plan_route_reports_shards_mmproj_and_refusals() {
     assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-RUN-14`: documents, chunking, the vector index, citations, memories.
+// =============================================================================
+
+#[tokio::test]
+async fn documents_ingest_search_cite_and_recall() {
+    // `UNX-RUN-14`: a document ingests, chunks and searches with
+    // citations; binary formats are helper-required (`UNX-SR-07`); an
+    // image page is refused unreadable without an `nx:ocr` backend
+    // (`BR-40`); vectors attach and rank by cosine; memories recall.
+    let scratch = ScratchDir::new("run14");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // Ingest a text document: chunked, digest-keyed.
+    let doc = "The quiet llama grazes by the river. A qwen model answered the question. The llama slept in the warm sun all afternoon.".repeat(20);
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/ingest"))
+        .header("Content-Type", "application/json")
+        .body(serde_json::json!({ "name": "notes.md", "text": doc }).to_string())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let doc_id = body["outcome"]["doc_id"].as_str().unwrap().to_string();
+    assert!(doc_id.starts_with("doc:"));
+    assert!(body["outcome"]["chunk_count"].as_u64().unwrap() >= 2);
+    let ingest_stats = body["outcome"]["chars"].as_u64().unwrap();
+    assert!(ingest_stats > 100);
+
+    // Full-text search: the citation names the passage it used.
+    let resp = client
+        .get(format!("{base}/v1/nexus/documents/search?q=llama&k=3"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let citations = body["citations"].as_array().unwrap();
+    assert!(!citations.is_empty());
+    let top = &citations[0];
+    assert_eq!(top["source"], "document");
+    assert_eq!(top["name"], "notes.md");
+    assert!(top["snippet"].as_str().unwrap().to_lowercase().contains("llama"));
+    assert!(top["start"].as_u64().unwrap() < top["end"].as_u64().unwrap());
+
+    // A binary format is helper-required, never parsed inline (`UNX-SR-07`).
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/ingest"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"name":"paper.pdf","text":"%PDF-1.7 not parsed here"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert!(body["refused"].as_str().unwrap().starts_with("helper-required:pdf"));
+
+    // An image page without an nx:ocr backend is reported unreadable (`BR-40`).
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/ingest"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"name":"scan.png","text":"\u0000"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert!(body["refused"].as_str().unwrap().contains("image-page-unreadable"));
+
+    // Vectors attach to chunks and rank by cosine; a mismatch is refused.
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/attach"))
+        .header("Content-Type", "application/json")
+        .body(serde_json::json!({ "doc_id": doc_id, "chunk": 0, "vector": [1.0, 0.0, 0.0] }).to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/attach"))
+        .header("Content-Type", "application/json")
+        .body(serde_json::json!({ "doc_id": doc_id, "chunk": 1, "vector": [0.0, 1.0, 0.0] }).to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/attach"))
+        .header("Content-Type", "application/json")
+        .body(serde_json::json!({ "doc_id": doc_id, "chunk": 0, "vector": [1.0, 2.0] }).to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert!(body["refused"].as_str().unwrap().starts_with("dimension-mismatch"));
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/vector-search"))
+        .header("Content-Type", "application/json")
+        .body(serde_json::json!({ "vector": [0.95, 0.05, 0.0], "k": 2 }).to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let citations = body["citations"].as_array().unwrap();
+    assert!(!citations.is_empty());
+    assert!(citations[0]["score"].as_f64().unwrap() > 0.9);
+
+    // Memories: remember two items, attach vectors, recall (`BR-41`).
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/remember"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"text":"Prefers concise answers about rust."}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/remember"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"text":"Birthday is in March."}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/nexus/documents/vector-search"))
+        .header("Content-Type", "application/json")
+        .body(serde_json::json!({ "vector": [0.9, 0.1, 0.0], "k": 2, "scope": "memories" }).to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true, "no memory vectors attached yet: empty, not an error");
+    assert_eq!(body["citations"].as_array().unwrap().len(), 0);
+
+    // Full-text memory recall works without vectors.
+    let resp = client
+        .get(format!("{base}/v1/nexus/documents/search?q=birthday&scope=memories"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let citations = body["citations"].as_array().unwrap();
+    assert_eq!(citations.len(), 1);
+    assert_eq!(citations[0]["source"], "memory");
+
+    // Stats report the counters and the caps.
+    let resp = client
+        .get(format!("{base}/v1/nexus/documents/stats"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(body["documents"].as_u64().unwrap() >= 1);
+    assert!(body["document_chunks"].as_u64().unwrap() >= 2);
+    assert_eq!(body["memories"].as_u64().unwrap(), 2);
+    assert_eq!(body["caps"]["max_chunk_chars"], 2048);
+
+    // The declared surface carries the documents rows (runtime only).
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    let ingest = routes
+        .iter()
+        .find(|r| r["path"] == "/v1/nexus/documents/ingest")
+        .expect("the ingest route is declared");
+    assert_eq!(ingest["placement"], "runtime");
+    assert_eq!(ingest["modality"], "text");
+    server_handle.abort();
+}

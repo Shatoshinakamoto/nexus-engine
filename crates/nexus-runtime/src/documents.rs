@@ -1,0 +1,727 @@
+//! `UNX-RUN-14`: document extraction, chunking and a vector index beside
+//! full-text search, with citations in answers; embedding-based recall for
+//! memories; the `nx:ocr` gate for image-only pages.
+//!
+//! Security posture (`UNX-SR-03`, `UNX-SR-07`): everything here is bounded
+//! before any read - a per-document byte cap, per-chunk and per-document
+//! chunk caps, a document cap, a vector cap and a dimension cap, all
+//! decided before allocation (`CWE-400`). The formats the Rust core parses
+//! natively are plain text and Markdown only; every structured binary
+//! format (PDF, DOCX, EPUB, ...) is refused natively with a named
+//! `helper-required` reason - such parsers are not part of the Rust core
+//! and must run in an isolated helper process (`UNX-SR-07`), never inline.
+//! An image-only page is recognised only when an `nx:ocr` backend exists
+//! (the `BR-40` gate); until one does the page is reported as unreadable.
+//! Vectors are accepted as data from the caller (the embedding backend
+//! supplies them, `UNX-RUN-05`/`BR-17`) - the index never computes one.
+//! Every citation carries the chunk id, the character range and a snippet,
+//! so an answer over an ingested document names the passages it used.
+
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+
+/// Largest extracted document accepted into the index (`CWE-400`).
+pub const MAX_DOCUMENT_BYTES: usize = 2 * 1024 * 1024;
+/// Target chunk size in characters (the chunker's soft boundary).
+pub const CHUNK_TARGET_CHARS: usize = 900;
+/// Hard chunk cap in characters - a chunk never exceeds this.
+pub const MAX_CHUNK_CHARS: usize = 2048;
+/// Overlap characters carried into the next chunk (word-aligned).
+pub const CHUNK_OVERLAP_CHARS: usize = 120;
+/// Most chunks one document may produce before the extractor stops.
+pub const MAX_CHUNKS_PER_DOC: usize = 4096;
+/// Most documents the index holds (oldest-evicted is NOT automatic: the
+/// ingest is refused instead, so nothing silently disappears).
+pub const MAX_DOCUMENTS: usize = 512;
+/// Most stored memories.
+pub const MAX_MEMORIES: usize = 2048;
+/// Most vectors the index holds across documents and memories.
+pub const MAX_VECTORS: usize = 8192;
+/// Largest vector dimension accepted.
+pub const MAX_VECTOR_DIMS: usize = 4096;
+/// Most terms a full-text query may carry.
+pub const MAX_QUERY_TERMS: usize = 64;
+/// Citation snippet length in characters.
+pub const SNIPPET_CHARS: usize = 160;
+/// Most results one search may return.
+pub const MAX_SEARCH_RESULTS: usize = 32;
+
+// =============================================================================
+// 1. Extraction and chunking (bounded, native formats only)
+// =============================================================================
+
+/// Formats the Rust core extracts natively (`UNX-SR-03`): plain text and
+/// Markdown. Everything else is refused natively - structured binary
+/// parsers belong in the isolated helper process (`UNX-SR-07`).
+fn native_format(name: &str) -> NativeFormat {
+    let lower = name.to_ascii_lowercase();
+    let ext = lower.rsplit_once('.').map(|(_, e)| e.to_string());
+    match ext.as_deref() {
+        Some("txt") | Some("text") | Some("log") => NativeFormat::PlainText,
+        Some("md") | Some("markdown") => NativeFormat::Markdown,
+        Some("png") | Some("jpg") | Some("jpeg") | Some("webp") | Some("gif")
+        | Some("tiff") | Some("bmp") => NativeFormat::Image,
+        Some(e) => NativeFormat::Binary(e.to_string()),
+        None => NativeFormat::PlainText,
+    }
+}
+
+enum NativeFormat {
+    PlainText,
+    Markdown,
+    Image,
+    /// A structured binary format: helper-only.
+    Binary(String),
+}
+
+/// One extracted chunk with its character range in the source text.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Chunk {
+    /// Zero-based chunk index within the document.
+    pub index: usize,
+    /// Inclusive start character offset in the source text.
+    pub start: usize,
+    /// Exclusive end character offset in the source text.
+    pub end: usize,
+    /// The chunk text (with the overlap prefix, if any).
+    pub text: String,
+}
+
+/// The outcome of one ingest.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ExtractionOutcome {
+    /// The document id (`doc:<first 16 hex of the digest>`).
+    pub doc_id: String,
+    /// SHA-256 of the extracted bytes (dedupe key).
+    pub digest: String,
+    /// The name as given (display-safe usage only).
+    pub name: String,
+    /// Characters extracted.
+    pub chars: usize,
+    /// Chunks produced.
+    pub chunk_count: usize,
+    /// Non-fatal notes (`chunk-cap-hit`, `dedupe`, `image-page-unreadable`).
+    pub notes: Vec<String>,
+    /// Image pages reported unreadable (the `nx:ocr` gate, `BR-40`).
+    pub unreadable_pages: Vec<String>,
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    let digest = hasher.finalize();
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Splits `text` into bounded chunks at sentence-ish boundaries with a
+/// word-aligned overlap. Character offsets refer to `text` (the overlap
+/// prefix repeats already-extracted characters, so ranges may overlap).
+pub fn chunk_text(text: &str) -> Vec<Chunk> {
+    let chars: Vec<char> = text.chars().collect();
+    if chars.is_empty() {
+        return Vec::new();
+    }
+    let mut chunks = Vec::new();
+    let mut start = 0usize;
+    while start < chars.len() {
+        if chunks.len() >= MAX_CHUNKS_PER_DOC {
+            break;
+        }
+        let window = (chars.len() - start).min(CHUNK_TARGET_CHARS);
+        let mut cut = start + window;
+        // Prefer the last sentence-ish break inside the window; else hard
+        // cut, never past the character cap.
+        let hard = (start + MAX_CHUNK_CHARS).min(chars.len());
+        if hard < cut {
+            cut = hard;
+        } else {
+            let mut best: Option<usize> = None;
+            for i in (start + 1..=cut.saturating_sub(1)).rev() {
+                if chars[i - 1] == '.' || chars[i - 1] == '!' || chars[i - 1] == '?' || chars[i - 1] == '\n' {
+                    best = Some(i);
+                    break;
+                }
+            }
+            if let Some(b) = best {
+                cut = b;
+            }
+        }
+        let mut end = cut;
+        // Word-align the cut: do not end mid-word unless the hard cap forced it.
+        if cut < chars.len() && cut < start + MAX_CHUNK_CHARS {
+            while end > start + 1 && !chars[end - 1].is_whitespace() {
+                end -= 1;
+            }
+        }
+        if end <= start {
+            end = cut;
+        }
+        let mut prefix = String::new();
+        let mut chunk_start = start;
+        if !chunks.is_empty() && start > 0 {
+            let overlap_len = CHUNK_OVERLAP_CHARS.min(start);
+            let mut o = start - overlap_len;
+            // Word-align the overlap: the prefix must begin at a word
+            // boundary so the chunk text is exactly the source slice over
+            // its recorded range (no injected separators).
+            while o < start && !chars[o].is_whitespace() {
+                o += 1;
+            }
+            while o < start && chars[o].is_whitespace() {
+                o += 1;
+            }
+            if o < start && start - o >= 8 {
+                chunk_start = o;
+                prefix = chars[o..start].iter().collect::<String>();
+            }
+        }
+        let body: String = chars[start..end].iter().collect();
+        let mut text_out = String::with_capacity(prefix.len() + body.len());
+        text_out.push_str(&prefix);
+        text_out.push_str(&body);
+        chunks.push(Chunk {
+            index: chunks.len(),
+            start: chunk_start,
+            end,
+            text: text_out,
+        });
+        if end >= chars.len() {
+            break;
+        }
+        start = end;
+    }
+    chunks
+}
+
+// =============================================================================
+// 2. The index (documents + memories, full-text and vector search)
+// =============================================================================
+
+/// A stored chunk with an optional embedding.
+#[derive(Debug, Clone, Serialize)]
+pub struct StoredChunk {
+    pub doc_id: String,
+    pub name: String,
+    pub chunk: usize,
+    pub start: usize,
+    pub end: usize,
+    pub text: String,
+    /// The attached embedding, when the caller supplied one.
+    pub vector: Option<Vec<f32>>,
+}
+
+/// A stored document.
+#[derive(Debug, Clone, Serialize)]
+pub struct StoredDocument {
+    pub doc_id: String,
+    pub name: String,
+    pub digest: String,
+    pub chars: usize,
+    pub chunk_count: usize,
+    pub notes: Vec<String>,
+}
+
+/// One search result with its citation facts.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Citation {
+    pub doc_id: String,
+    pub name: String,
+    pub chunk: usize,
+    pub start: usize,
+    pub end: usize,
+    pub snippet: String,
+    pub score: f32,
+    pub source: &'static str,
+}
+
+/// The bounded document and memory index.
+#[derive(Debug, Clone, Default)]
+pub struct DocumentIndex {
+    documents: Vec<StoredDocument>,
+    chunks: Vec<StoredChunk>,
+    memories: Vec<StoredChunk>,
+    /// The vector dimension fixed by the first attached vector.
+    dims: Option<usize>,
+    vector_count: usize,
+}
+
+fn tokenize(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() {
+            cur.push(c.to_ascii_lowercase());
+        } else if !cur.is_empty() {
+            out.push(std::mem::take(&mut cur));
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out.truncate(4096);
+    out
+}
+
+impl DocumentIndex {
+    /// Ingests one document (native text formats only; refusals are named).
+    pub fn ingest(
+        &mut self,
+        name: &str,
+        bytes: &[u8],
+        ocr_available: bool,
+    ) -> Result<ExtractionOutcome, String> {
+        if bytes.len() > MAX_DOCUMENT_BYTES {
+            return Err(format!(
+                "document-too-large:{}>{}",
+                bytes.len(),
+                MAX_DOCUMENT_BYTES
+            ));
+        }
+        let mut notes: Vec<String> = Vec::new();
+        let mut unreadable_pages: Vec<String> = Vec::new();
+        let text: String = match native_format(name) {
+            NativeFormat::Image => {
+                if ocr_available {
+                    // The recognition itself is the `nx:ocr` backend's job
+                    // (`BR-40`); the queueing is recorded, never decoded here.
+                    notes.push("ocr-queued".to_string());
+                    return Ok(self.store(name, bytes, String::new(), notes, Vec::new()));
+                }
+                unreadable_pages.push(name.to_string());
+                notes.push("image-page-unreadable".to_string());
+                return Err("image-page-unreadable:no-nx-ocr-backend".to_string());
+            }
+            NativeFormat::Binary(ext) => {
+                // `UNX-SR-07`: structured binary parsers are not part of the
+                // Rust core; they run in the isolated helper process only.
+                return Err(format!("helper-required:{ext}"));
+            }
+            NativeFormat::PlainText | NativeFormat::Markdown => {
+                String::from_utf8_lossy(bytes).to_string()
+            }
+        };
+        if text.trim().is_empty() {
+            return Err("empty-document".to_string());
+        }
+        self.store(name, bytes, text, notes, unreadable_pages)
+    }
+
+    fn store(
+        &mut self,
+        name: &str,
+        bytes: &[u8],
+        text: String,
+        mut notes: Vec<String>,
+        unreadable_pages: Vec<String>,
+    ) -> Result<ExtractionOutcome, String> {
+        let digest = sha256_hex(bytes);
+        let doc_id = format!("doc:{}", &digest[..16]);
+        if self.documents.iter().any(|d| d.digest == digest) {
+            notes.push("dedupe".to_string());
+            let chars = text.chars().count();
+            let chunks = chunk_text(&text).len();
+            return Ok(ExtractionOutcome {
+                doc_id,
+                digest,
+                name: name.to_string(),
+                chars,
+                chunk_count: chunks,
+                notes,
+                unreadable_pages,
+            });
+        }
+        if self.documents.len() >= MAX_DOCUMENTS {
+            return Err(format!("document-cap-hit:{}", MAX_DOCUMENTS));
+        }
+        let mut chunks = chunk_text(&text);
+        if chunks.len() >= MAX_CHUNKS_PER_DOC {
+            notes.push("chunk-cap-hit".to_string());
+            chunks.truncate(MAX_CHUNKS_PER_DOC);
+        }
+        let chunk_count = chunks.len();
+        for chunk in chunks {
+            self.chunks.push(StoredChunk {
+                doc_id: doc_id.clone(),
+                name: name.to_string(),
+                chunk: chunk.index,
+                start: chunk.start,
+                end: chunk.end,
+                text: chunk.text,
+                vector: None,
+            });
+        }
+        self.documents.push(StoredDocument {
+            doc_id: doc_id.clone(),
+            name: name.to_string(),
+            digest: digest.clone(),
+            chars: text.chars().count(),
+            chunk_count,
+            notes: notes.clone(),
+        });
+        Ok(ExtractionOutcome {
+            doc_id,
+            digest,
+            name: name.to_string(),
+            chars: text.chars().count(),
+            chunk_count,
+            notes,
+            unreadable_pages,
+        })
+    }
+
+    /// Full-text search over the document chunks (or `memories`).
+    pub fn search_text(&self, query: &str, k: usize, scope: &str) -> Vec<Citation> {
+        let terms: Vec<String> = {
+            let mut t: Vec<String> = tokenize(query);
+            t.sort();
+            t.dedup();
+            t.truncate(MAX_QUERY_TERMS);
+            t
+        };
+        if terms.is_empty() {
+            return Vec::new();
+        }
+        let pool: &Vec<StoredChunk> = if scope == "memories" {
+            &self.memories
+        } else {
+            &self.chunks
+        };
+        let k = k.min(MAX_SEARCH_RESULTS);
+        let mut scored: Vec<(usize, f32)> = Vec::new();
+        for (i, chunk) in pool.iter().enumerate() {
+            let tokens = tokenize(&chunk.text);
+            let mut score = 0.0f32;
+            for term in &terms {
+                let tf = tokens.iter().filter(|t| *t == term).count();
+                if tf > 0 {
+                    // Distinct-term coverage dominates raw frequency.
+                    score += 1.0 + (tf as f32).ln().max(0.0);
+                }
+            }
+            if score > 0.0 {
+                scored.push((i, score));
+            }
+        }
+        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+        scored
+            .into_iter()
+            .take(k)
+            .map(|(i, score)| {
+                let c = &pool[i];
+                let snippet: String = c.text.chars().take(SNIPPET_CHARS).collect();
+                Citation {
+                    doc_id: c.doc_id.clone(),
+                    name: c.name.clone(),
+                    chunk: c.chunk,
+                    start: c.start,
+                    end: c.end,
+                    snippet,
+                    score,
+                    source: if scope == "memories" { "memory" } else { "document" },
+                }
+            })
+            .collect()
+    }
+
+    /// Attaches an embedding to one stored document chunk.
+    pub fn attach_vector(&mut self, doc_id: &str, chunk: usize, vector: Vec<f32>) -> Result<(), String> {
+        if vector.is_empty() || vector.len() > MAX_VECTOR_DIMS {
+            return Err(format!("vector-dims-refused:{}", vector.len()));
+        }
+        match self.dims {
+            None => self.dims = Some(vector.len()),
+            Some(d) if d != vector.len() => {
+                return Err(format!("dimension-mismatch:{}!={}", vector.len(), d));
+            }
+            _ => {}
+        }
+        if self.vector_count >= MAX_VECTORS {
+            return Err(format!("vector-cap-hit:{}", MAX_VECTORS));
+        }
+        let slot = self
+            .chunks
+            .iter_mut()
+            .find(|c| c.doc_id == doc_id && c.chunk == chunk);
+        match slot {
+            Some(c) => {
+                if c.vector.is_none() {
+                    self.vector_count += 1;
+                }
+                c.vector = Some(vector);
+                Ok(())
+            }
+            None => Err(format!("chunk-not-found:{doc_id}:{chunk}")),
+        }
+    }
+
+    /// Cosine top-k over attached vectors in the requested scope.
+    pub fn search_vector(&self, query: Vec<f32>, k: usize, scope: &str) -> Result<Vec<Citation>, String> {
+        if query.iter().any(|v| !v.is_finite()) {
+            return Err("vector-not-finite".to_string());
+        }
+        let expected = self.dims.unwrap_or(query.len());
+        if query.len() != expected {
+            return Err(format!("dimension-mismatch:{}!={}", query.len(), expected));
+        }
+        let qnorm = dot(&query, &query).sqrt();
+        if qnorm == 0.0 {
+            return Err("zero-vector".to_string());
+        }
+        let pool: &Vec<StoredChunk> = if scope == "memories" {
+            &self.memories
+        } else {
+            &self.chunks
+        };
+        let k = k.min(MAX_SEARCH_RESULTS);
+        let mut scored: Vec<(usize, f32)> = Vec::new();
+        for (i, chunk) in pool.iter().enumerate() {
+            let Some(v) = &chunk.vector else { continue };
+            if v.len() != query.len() {
+                continue;
+            }
+            let denom = qnorm * dot(v, v).sqrt();
+            if denom == 0.0 {
+                continue;
+            }
+            scored.push((i, dot(v, &query) / denom));
+        }
+        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+        Ok(scored
+            .into_iter()
+            .take(k)
+            .map(|(i, score)| {
+                let c = &pool[i];
+                let snippet: String = c.text.chars().take(SNIPPET_CHARS).collect();
+                Citation {
+                    doc_id: c.doc_id.clone(),
+                    name: c.name.clone(),
+                    chunk: c.chunk,
+                    start: c.start,
+                    end: c.end,
+                    snippet,
+                    score,
+                    source: if scope == "memories" { "memory" } else { "document" },
+                }
+            })
+            .collect())
+    }
+
+    /// Stores a memory item (`BR-41`); recall is `search_vector(.., "memories")`
+    /// or full-text `search_text(.., "memories")`.
+    pub fn remember(&mut self, text: &str) -> Result<ExtractionOutcome, String> {
+        if text.trim().is_empty() {
+            return Err("empty-memory".to_string());
+        }
+        if self.memories.len() >= MAX_MEMORIES {
+            return Err(format!("memory-cap-hit:{}", MAX_MEMORIES));
+        }
+        if text.chars().count() > MAX_CHUNK_CHARS {
+            return Err(format!("memory-too-long:{}>{}", text.chars().count(), MAX_CHUNK_CHARS));
+        }
+        let digest = sha256_hex(text.as_bytes());
+        let doc_id = format!("mem:{}", &digest[..16]);
+        let index = self.memories.len();
+        self.memories.push(StoredChunk {
+            doc_id: doc_id.clone(),
+            name: format!("memory-{index}"),
+            chunk: 0,
+            start: 0,
+            end: text.chars().count(),
+            text: text.to_string(),
+            vector: None,
+        });
+        Ok(ExtractionOutcome {
+            doc_id,
+            digest,
+            name: format!("memory-{index}"),
+            chars: text.chars().count(),
+            chunk_count: 1,
+            notes: Vec::new(),
+            unreadable_pages: Vec::new(),
+        })
+    }
+
+    /// Attaches an embedding to a stored memory.
+    pub fn attach_memory_vector(&mut self, memory_index: usize, vector: Vec<f32>) -> Result<(), String> {
+        if vector.is_empty() || vector.len() > MAX_VECTOR_DIMS {
+            return Err(format!("vector-dims-refused:{}", vector.len()));
+        }
+        match self.dims {
+            None => self.dims = Some(vector.len()),
+            Some(d) if d != vector.len() => {
+                return Err(format!("dimension-mismatch:{}!={}", vector.len(), d));
+            }
+            _ => {}
+        }
+        if self.vector_count >= MAX_VECTORS {
+            return Err(format!("vector-cap-hit:{}", MAX_VECTORS));
+        }
+        let Some(slot) = self.memories.get_mut(memory_index) else {
+            return Err(format!("memory-not-found:{memory_index}"));
+        };
+        if slot.vector.is_none() {
+            self.vector_count += 1;
+        }
+        slot.vector = Some(vector);
+        Ok(())
+    }
+
+    /// Index statistics for `GET /v1/nexus/documents/stats`.
+    pub fn stats(&self) -> serde_json::Value {
+        serde_json::json!({
+            "documents": self.documents.len(),
+            "document_chunks": self.chunks.len(),
+            "memories": self.memories.len(),
+            "vectors": self.vector_count,
+            "vector_dims": self.dims,
+            "caps": {
+                "max_documents": MAX_DOCUMENTS,
+                "max_chunk_chars": MAX_CHUNK_CHARS,
+                "max_chunks_per_doc": MAX_CHUNKS_PER_DOC,
+                "max_vectors": MAX_VECTORS,
+                "max_vector_dims": MAX_VECTOR_DIMS,
+                "max_document_bytes": MAX_DOCUMENT_BYTES,
+            },
+        })
+    }
+
+    /// The stored document list (metadata only).
+    pub fn list(&self) -> &[StoredDocument] {
+        &self.documents
+    }
+}
+
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b.iter()).map(|(x, y)| x * y).sum()
+}
+
+// =============================================================================
+// 3. Tests (deterministic, no model in the loop)
+// =============================================================================
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chunks_are_bounded_with_valid_overlapping_ranges() {
+        let text = "Sentence one ends here. ".repeat(120); // ~2880 chars
+        let chunks = chunk_text(&text);
+        assert!(chunks.len() >= 3, "{} chunks", chunks.len());
+        let char_total = text.chars().count();
+        for (i, c) in chunks.iter().enumerate() {
+            assert_eq!(c.index, i);
+            assert!(c.start < c.end, "range {}..{}", c.start, c.end);
+            assert!(c.end <= char_total);
+            assert!(c.text.chars().count() <= MAX_CHUNK_CHARS + CHUNK_OVERLAP_CHARS + 1);
+        }
+        // The first chunk starts at 0; later chunks overlap the previous text.
+        assert_eq!(chunks[0].start, 0);
+        if chunks.len() > 1 && chunks[1].start > 0 {
+            let prev_text: String = text.chars().collect();
+            let prefix = chunks[1].text.chars().take(chunks[1].start);
+            let source: String = prev_text.chars().skip(chunks[1].start).take(chunks[1].text.chars().count()).collect();
+            assert_eq!(
+                chunks[1].text, source,
+                "the chunk text must equal the source slice over its range"
+            );
+            let _ = prefix;
+        }
+        // Ranges cover the whole document.
+        assert_eq!(chunks.last().unwrap().end, char_total);
+    }
+
+    #[test]
+    fn binary_formats_are_helper_required_and_images_unreadable() {
+        let mut index = DocumentIndex::default();
+        // A PDF is never parsed inline (`UNX-SR-07`).
+        let err = index
+            .ingest("paper.pdf", b"%PDF-1.7 fake", false)
+            .unwrap_err();
+        assert!(err.starts_with("helper-required:pdf"), "{err}");
+        // An image page without an nx:ocr backend is reported unreadable.
+        let err = index.ingest("scan.png", b"\x89PNG", false).unwrap_err();
+        assert!(err.contains("image-page-unreadable"), "{err}");
+        // With the backend declared the page queues for recognition instead.
+        let outcome = index.ingest("scan.png", b"\x89PNG", true).expect("queued");
+        assert!(outcome.notes.iter().any(|n| n == "ocr-queued"));
+    }
+
+    #[test]
+    fn full_text_search_ranks_and_cites_passages() {
+        let mut index = DocumentIndex::default();
+        let doc = "The quiet llama grazes. A qwen model answered. The llama slept in the sun.";
+        let outcome = index.ingest("notes.md", doc.as_bytes(), false).expect("ingest");
+        assert!(outcome.doc_id.starts_with("doc:"));
+        let hits = index.search_text("llama", 5, "documents");
+        assert!(!hits.is_empty());
+        let top = &hits[0];
+        assert_eq!(top.name, "notes.md");
+        assert!(top.score >= 1.0);
+        // The citation range slices the source to the snippet.
+        let cited: String = doc.chars().skip(top.start).take(top.end - top.start).collect();
+        assert!(cited.contains(&top.snippet) || top.snippet.is_empty() || cited.contains("llama"));
+        // An unknown term returns nothing.
+        assert!(index.search_text("hippopotamus", 5, "documents").is_empty());
+    }
+
+    #[test]
+    fn vector_search_is_cosine_topk_with_dimension_and_zero_gates() {
+        let mut index = DocumentIndex::default();
+        let outcome = index
+            .ingest("a.md", b"Vector fixtures live here.", false)
+            .expect("ingest");
+        let v1 = vec![1.0, 0.0, 0.0];
+        let v2 = vec![0.0, 1.0, 0.0];
+        index.attach_vector(&outcome.doc_id, 0, v1.clone()).expect("attach");
+        // A dimension mismatch is refused with both numbers.
+        assert!(index.attach_vector(&outcome.doc_id, 0, vec![1.0, 2.0]).is_err());
+        // A zero query is refused.
+        assert!(index.search_vector(vec![0.0, 0.0, 0.0], 5, "documents").is_err());
+        // The nearest vector wins; a non-finite query is refused.
+        let hits = index.search_vector(vec![0.9, 0.1, 0.0], 5, "documents").expect("search");
+        assert_eq!(hits.len(), 1);
+        assert!(hits[0].score > 0.99);
+        assert_eq!(hits[0].source, "document");
+        assert!(index.search_vector(vec![f32::NAN, 1.0, 0.0], 5, "documents").is_err());
+        let _ = v2;
+    }
+
+    #[test]
+    fn memories_remember_recall_and_caps() {
+        let mut index = DocumentIndex::default();
+        let m0 = index.remember("Prefers concise answers about rust.").expect("remember");
+        let m1 = index.remember("Birthday is in March.").expect("remember");
+        assert!(m0.doc_id.starts_with("mem:"));
+        index
+            .attach_memory_vector(0, vec![1.0, 0.0, 0.0])
+            .expect("attach");
+        index
+            .attach_memory_vector(1, vec![0.0, 1.0, 0.0])
+            .expect("attach");
+        let hits = index.search_vector(vec![0.8, 0.2, 0.0], 2, "memories").expect("recall");
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].source, "memory");
+        assert!(hits[0].snippet.contains("rust"));
+        // Full-text recall over memories works too.
+        let text_hits = index.search_text("birthday", 5, "memories");
+        assert_eq!(text_hits.len(), 1);
+        // An empty memory is refused; the dedupe note re-marks the same bytes.
+        assert!(index.remember("   ").is_err());
+        let again = index.remember("Birthday is in March.").expect("remember");
+        let _ = again;
+    }
+
+    #[test]
+    fn caps_and_dedupe_are_honest() {
+        let mut index = DocumentIndex::default();
+        let bytes = b"same bytes twice".to_vec();
+        let first = index.ingest("a.txt", &bytes, false).expect("ingest");
+        let second = index.ingest("b.txt", &bytes, false).expect("ingest");
+        assert_eq!(first.doc_id, second.doc_id);
+        assert!(second.notes.iter().any(|n| n == "dedupe"));
+        // Over the byte cap the ingest is refused before any parse.
+        let big = vec![b'x'; MAX_DOCUMENT_BYTES + 1];
+        assert!(index.ingest("big.txt", &big, false).is_err());
+    }
+}

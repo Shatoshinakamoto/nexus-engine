@@ -170,6 +170,13 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     RoutePolicy { method: "ANY", path: "/nexus/offline", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     // ---- Media: runtime only, streamed, file-handle outputs ----
     RoutePolicy { method: "POST", path: "/v1/nexus/media/upload", placement: RoutePlacement::Runtime, modality: RouteModality::Media, body_limit_bytes: Some(LIMIT_MEDIA_BYTES), streamed_upload: true, output: RouteOutput::FileHandle, media_passthrough: false },
+    // ---- Retrieval: documents and memories (`UNX-RUN-14`, runtime only) ----
+    RoutePolicy { method: "POST", path: "/v1/nexus/documents/ingest", placement: RoutePlacement::Runtime, modality: RouteModality::Text, body_limit_bytes: Some(LIMIT_TEXT_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "GET", path: "/v1/nexus/documents/search", placement: RoutePlacement::Runtime, modality: RouteModality::Text, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "POST", path: "/v1/nexus/documents/vector-search", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "POST", path: "/v1/nexus/documents/attach", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "POST", path: "/v1/nexus/documents/remember", placement: RoutePlacement::Runtime, modality: RouteModality::Text, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "GET", path: "/v1/nexus/documents/stats", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "GET", path: "/v1/nexus/media/fetch", placement: RoutePlacement::Runtime, modality: RouteModality::Media, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::FileHandle, media_passthrough: false },
     // ---- The declared-surface route itself ----
     RoutePolicy { method: "GET", path: "/v1/nexus/api/surface", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
