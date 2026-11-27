@@ -1818,6 +1818,81 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
 
 #[tokio::test]
 #[tokio::test]
+async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
+    let scratch = ScratchDir::new("sec03");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    // The S2 source (bytes are synthetic; the runtime only ever digests them).
+    fs::write(models_dir.join("voice.pth"), b"PK\x03\x04data.pkl\x80\x02synthetic").unwrap();
+
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The route is management: a foreign Origin is refused before it runs.
+    let resp = client
+        .post(format!("{base}/v1/nexus/converter/sandboxed"))
+        .header("Origin", "https://evil.example.com")
+        .header("Content-Type", "application/json")
+        .body(r#"{"source":"voice.pth","output_name":"voice-converted","format":"pickle"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["code"], "cross_origin_refused");
+
+    // Without a pinned converter binary the route refuses honestly.
+    std::env::remove_var("NEXUS_SANDBOXED_CONVERTER_BIN");
+    let resp = client
+        .post(format!("{base}/v1/nexus/converter/sandboxed"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"source":"voice.pth","output_name":"voice-converted","format":"pickle"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(body["error"].as_str().unwrap().contains("NEXUS_SANDBOXED_CONVERTER_BIN"));
+
+    // A safe format is refused: the sandbox is for S2 formats only.
+    if Path::new("/bin/cat").exists() {
+        std::env::set_var("NEXUS_SANDBOXED_CONVERTER_BIN", "/bin/cat");
+        let resp = client
+            .post(format!("{base}/v1/nexus/converter/sandboxed"))
+            .header("Content-Type", "application/json")
+            .body(r#"{"source":"voice.pth","output_name":"voice-converted","format":"safetensors"}"#)
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = resp.json().await.unwrap();
+        assert_eq!(body["outcome"], "format-not-s2");
+        // With the stub pinned, the real spawn runs under the full Linux
+        // profile; the post-verification gate then refuses the stub's
+        // output (not a safetensors/GGUF) and the output is cleaned up.
+        let resp = client
+            .post(format!("{base}/v1/nexus/converter/sandboxed"))
+            .header("Content-Type", "application/json")
+            .body(r#"{"source":"voice.pth","output_name":"voice-converted","format":"pickle"}"#)
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = resp.json().await.unwrap();
+        assert_eq!(body["outcome"], "output-not-a-safe-format");
+        assert!(body["reason"].as_str().unwrap().contains("not a safe format"));
+        assert!(!models_dir.join("voice-converted.safetensors").is_file());
+        std::env::remove_var("NEXUS_SANDBOXED_CONVERTER_BIN");
+    }
+
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn capability_router_routes_plans_and_applies_bookkeeping() {
     let scratch = ScratchDir::new("run04");
     let models_dir = scratch.path().join("models");
