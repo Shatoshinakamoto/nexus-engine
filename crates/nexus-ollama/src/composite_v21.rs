@@ -720,7 +720,9 @@ pub fn union_component_licenses(licenses: &[ComponentLicense]) -> (String, Vec<S
 // =============================================================================
 
 /// Input specification for adding a component into a `.nxm` v2.1 composite.
-#[derive(Debug, Clone)]
+/// Deserializable so the CLI and the API can take component inputs as JSON.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub struct ComponentAddInput {
     pub id: String,
     pub name: String,
@@ -734,7 +736,8 @@ pub struct ComponentAddInput {
     pub source: ComponentSource,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum ComponentSource {
     /// Pack bytes directly inside the `.nxm` v2.1 container (`storage_mode = "packed"`).
     PackedFile(PathBuf),
@@ -1856,6 +1859,238 @@ pub fn remove_component(
     append_generation_in_place(container_path, &opened, &new_dir, None, signing_key)?;
     store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
     open_composite(container_path)
+}
+
+/// Replaces a component with a removal plus an addition in **one** generation
+/// (`UNX-CMP-02`, page 05 §6.4: "Replacing is a removal plus an addition in one
+/// generation"). The old component, its bindings and its licence leave the
+/// tables; the replacement enters through the same checks as
+/// [`add_component`]; the resulting binding and pipeline tables are validated
+/// against the role contracts (`UNX-CMP-03`) and refused with a reason when the
+/// replacement breaks an existing binding. Dead packed bytes stay on disk for
+/// rollback until [`compact_composite`].
+pub fn replace_component(
+    container_path: &Path,
+    component_id: &str,
+    replacement: ComponentAddInput,
+    updated_composite_tag_record: Option<serde_json::Value>,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<OpenedComposite> {
+    validate_component_role(&replacement.role)?;
+    let opened = open_composite(container_path)?;
+    if !opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .any(|c| c.id == component_id)
+    {
+        return fmt_err(format!("component '{component_id}' not found"));
+    }
+    let next_gen = opened.locator.generation + 1;
+    let mut new_dir = opened.directory.clone();
+    new_dir.profile.generation = next_gen.to_string();
+    if let Some(tr) = updated_composite_tag_record {
+        new_dir.identity.tag_record = tr;
+    }
+
+    // The removal half (one generation): drop the component, its bindings and
+    // its licence, then prune blobs the remaining components no longer name.
+    new_dir.identity.components.retain(|c| c.id != component_id);
+    new_dir
+        .identity
+        .bindings
+        .retain(|b| b.from_component != component_id && b.to_component != component_id);
+    new_dir.identity.licenses.retain(|l| l.component_id != component_id);
+    let still_referenced: BTreeSet<String> = new_dir
+        .identity
+        .components
+        .iter()
+        .map(|c| c.blob_sha256.clone())
+        .collect();
+    new_dir.identity.blobs.retain(|b| still_referenced.contains(&b.sha256));
+    new_dir
+        .location
+        .blob_locations
+        .retain(|l| still_referenced.contains(&l.sha256));
+
+    // The addition half: same checks and layout rules as `add_component`.
+    let mut packed_to_append: Option<(String, PathBuf)> = None;
+    let mut packed_map = BTreeMap::new();
+    let (blob_id, mut blob_loc) =
+        resolve_component_source(&replacement.source, store, &mut packed_map)?;
+    let already_present = new_dir.identity.blobs.iter().any(|b| b.sha256 == blob_id.sha256);
+    let mut append_cursor = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
+    if !already_present {
+        if blob_loc.storage_mode == "packed" {
+            let src = packed_map.remove(&blob_id.sha256).unwrap();
+            let first8 = read_first8(&src)?;
+            if &first8 == HDF5_MAGIC && is_hdf5_power_of_two_offset(append_cursor) {
+                append_cursor = append_cursor.checked_add(PAGE_SIZE).unwrap();
+            }
+            blob_loc.offset = Some(append_cursor.to_string());
+            let blen: u64 = blob_id.byte_len.parse().unwrap();
+            append_cursor = align_up(append_cursor.checked_add(blen).unwrap(), PAGE_SIZE)?;
+            packed_to_append = Some((blob_id.sha256.clone(), src));
+        }
+        new_dir.identity.blobs.push(blob_id.clone());
+        new_dir.location.blob_locations.push(blob_loc);
+    }
+    if let Some(lic) = replacement.license {
+        new_dir.identity.licenses.push(lic);
+    }
+    new_dir.identity.components.push(CompositeComponent {
+        id: replacement.id.clone(),
+        name: replacement.name,
+        role: replacement.role,
+        format: replacement.format,
+        blob_sha256: blob_id.sha256,
+        required: replacement.required,
+        view: replacement.view,
+        props: replacement.props,
+        tag_record: replacement.tag_record,
+    });
+
+    // `UNX-CMP-03`: the resulting tables must satisfy the role contracts; a
+    // replacement that breaks an existing binding is refused with a reason.
+    validate_composite_tables(
+        &new_dir.identity.components,
+        &new_dir.identity.bindings,
+        &new_dir.identity.pipelines,
+    )?;
+
+    new_dir.profile.features =
+        infer_features(&new_dir.location.blob_locations, signing_key.is_some());
+    let id_root = new_dir.refresh_identity_root()?;
+    new_dir.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "replace-component".to_string(),
+        summary: format!(
+            "Replaced component '{component_id}' with '{}'",
+            replacement.id
+        ),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
+        prev_directory_len: Some(opened.locator.directory_len.to_string()),
+        prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+    });
+    append_generation_in_place(
+        container_path,
+        &opened,
+        &new_dir,
+        packed_to_append,
+        signing_key,
+    )?;
+    store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
+    open_composite(container_path)
+}
+
+/// One component written back out by [`unpack_composite`].
+#[derive(Debug, Clone, Serialize)]
+pub struct UnpackedComponent {
+    pub component_id: String,
+    pub path: String,
+    pub sha256: String,
+    pub byte_len: u64,
+}
+
+/// Report of [`unpack_composite`] (`UNX-CMP-02`, the no-lock-in commitment of
+/// page 05 §9: "unpack writes any packed passthrough component back out with
+/// its original digest").
+#[derive(Debug, Clone, Serialize)]
+pub struct UnpackReport {
+    /// Packed passthrough components written back out, digest-verified.
+    pub written: Vec<UnpackedComponent>,
+    /// Components whose bytes were never taken in (linked); there is nothing
+    /// to unpack for them.
+    pub skipped_linked: Vec<String>,
+}
+
+/// Writes every packed passthrough component of the composite back out with
+/// its original bytes and verifies each written file against the directory
+/// digest (`UNX-CMP-02`). A mismatch aborts the unpack and removes the bad
+/// file. Linked components are skipped: a linked component was never taken
+/// in (page 05 §9).
+pub fn unpack_composite(
+    container_path: &Path,
+    output_dir: &Path,
+    store: &ComponentStore,
+) -> Result<UnpackReport> {
+    let _ = store;
+    let opened = open_composite(container_path)?;
+    fs::create_dir_all(output_dir)?;
+    let mut container = File::open(container_path)?;
+    let mut written = Vec::new();
+    let mut skipped_linked = Vec::new();
+    for component in &opened.directory.identity.components {
+        let Some(loc) = opened
+            .directory
+            .location
+            .blob_locations
+            .iter()
+            .find(|l| l.sha256 == component.blob_sha256)
+        else {
+            continue;
+        };
+        if loc.storage_mode != "packed" {
+            skipped_linked.push(component.id.clone());
+            continue;
+        }
+        let off: u64 = loc
+            .offset
+            .as_deref()
+            .ok_or_else(|| Error::Format("packed blob missing offset".into()))?
+            .parse()
+            .map_err(|_| Error::Format("invalid packed blob offset".into()))?;
+        let len: u64 = loc
+            .byte_len
+            .as_deref()
+            .ok_or_else(|| Error::Format("packed blob missing byte_len".into()))?
+            .parse()
+            .map_err(|_| Error::Format("invalid packed blob byte_len".into()))?;
+        let ext = match component.format.as_str() {
+            "gguf" => "gguf",
+            "safetensors" => "safetensors",
+            _ => "bin",
+        };
+        let out_path = output_dir.join(format!("{}.{}", component.id, ext));
+        let tmp = output_dir.join(format!(
+            ".{}.unpack-tmp.{}",
+            component.id,
+            std::process::id()
+        ));
+        {
+            let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            container.seek(SeekFrom::Start(off))?;
+            let mut take = (&mut container).take(len);
+            std::io::copy(&mut take, &mut out)?;
+            out.sync_all()?;
+        }
+        // Verify the written bytes against the digest the (signed) directory
+        // records; a mismatch aborts the unpack (fail closed).
+        let mut rf = File::open(&tmp)?;
+        let (sha, _, _) = hash_blob_and_rfc6962_tree(&mut rf, DEFAULT_CHUNK_SIZE_BYTES as usize)?;
+        let sha_hex = hex::encode(sha);
+        if sha_hex != component.blob_sha256 {
+            fs::remove_file(&tmp)?;
+            return fmt_err(format!(
+                "unpacked bytes for component '{}' do not match the directory digest; unpack aborted",
+                component.id
+            ));
+        }
+        fs::rename(&tmp, &out_path)?;
+        written.push(UnpackedComponent {
+            component_id: component.id.clone(),
+            path: out_path.display().to_string(),
+            sha256: sha_hex,
+            byte_len: len,
+        });
+    }
+    Ok(UnpackReport {
+        written,
+        skipped_linked,
+    })
 }
 
 /// Relinks a `"linked"` blob (or converts `"linked"` <-> `"packed"`) WITHOUT
