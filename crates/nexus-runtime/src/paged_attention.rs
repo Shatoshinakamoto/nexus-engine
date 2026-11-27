@@ -84,7 +84,7 @@ impl PagedAttentionConfig {
 /// One physical K or V page: `page_size * head_dim` f64 rows in sequence order.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KvPage {
-    values: Vec<f64>,
+    pub(crate) values: Vec<f64>,
 }
 
 /// The physical K/V pages. Pages are allocated lazily by id, so the id space

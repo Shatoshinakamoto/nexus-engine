@@ -197,7 +197,7 @@ pub fn valid_public_https_url(raw: &str, allow_private: bool) -> Option<String> 
         return if forbidden_public_ipv4(o) { None } else { Some(raw.to_string()) };
     }
     // A dotted-quad-shaped host that failed the strict IPv4 parse is refused, not guessed.
-    if h.bytes().all(|b| b.is_ascii_digit() || b == '.') {
+    if h.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
         return None;
     }
     Some(raw.to_string())
@@ -313,7 +313,7 @@ mod tests {
         assert!(doc.ca_sha256.is_none());
         let d = describe_p2p_join(&doc, NOW);
         assert!(!d.expired);
-        assert!(d.token_chars.starts_with("38 characters"));
+        assert!(d.token_chars.starts_with("43 characters"));
     }
 
     #[test]

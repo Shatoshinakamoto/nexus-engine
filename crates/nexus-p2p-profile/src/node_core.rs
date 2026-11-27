@@ -290,6 +290,7 @@ impl Fe {
             self.0[3] += c2;
             let c3 = self.0[3] >> 51;
             self.0[3] &= MASK51;
+            self.0[4] += c3;
             let c4 = self.0[4] >> 51;
             self.0[4] &= MASK51;
             self.0[0] += c4 * 19;

@@ -56,7 +56,11 @@ fn store_deduplicates_and_prune_keeps_shared_blobs() {
     let blobs_dir = root.join("store").join("blobs").join("sha256");
     let mut on_disk = 0usize;
     for shard in fs::read_dir(&blobs_dir).unwrap() {
-        for blob in fs::read_dir(shard.unwrap().path()).unwrap() {
+        let shard_path = shard.unwrap().path();
+        if !shard_path.is_dir() {
+            continue;
+        }
+        for blob in fs::read_dir(shard_path).unwrap() {
             let name = blob.unwrap().file_name().to_string_lossy().to_string();
             if name.len() == 64 {
                 on_disk += 1;
@@ -493,7 +497,7 @@ fn replace_component_is_one_generation_and_refuses_breaking_replacements() {
     let root = temp_test_dir("cmp02a");
     let ext = root.join("models");
     fs::create_dir_all(&ext).unwrap();
-    for n in ["vision.gguf", "proj.gguf", "proj_v2.gguf", "vae.gguf", "draft.gguf"] {
+    for n in ["vision.gguf", "proj.gguf", "llm.gguf", "proj_v2.gguf", "vae.gguf", "draft.gguf"] {
         fs::write(ext.join(n), vec![0x42u8; 2048]).unwrap();
     }
     let mut store = ComponentStore::open(root.join("store")).unwrap();
@@ -744,13 +748,17 @@ fn unpack_writes_packed_components_back_out_with_original_digests() {
 /// Minimal well-formed `.safetensors` bytes (8-byte LE header length + JSON
 /// header + data), so the Ollama primary-layer sniff resolves cleanly.
 fn tiny_safetensors(fill: u8, data_len: usize) -> Vec<u8> {
-    let header = br#"{"t": {"dtype": "F32", "shape": [1], "data_offsets": [0, 4]}}"#;
-    let mut out = Vec::new();
-    out.extend_from_slice(&(header.len() as u64).to_le_bytes());
-    out.extend_from_slice(header);
-    while out.len() < 8 + header.len() + data_len.max(4) {
-        out.push(fill);
-    }
+    // Tile the full data buffer with no trailing bytes (`CWE-436` strict safetensors parser).
+    let elems = data_len.max(4).div_ceil(4);
+    let bytes = elems * 4;
+    let header = format!(
+        r#"{{"t": {{"dtype": "F32", "shape": [{elems}], "data_offsets": [0, {bytes}]}}}}"#
+    );
+    let header_bytes = header.as_bytes();
+    let mut out = Vec::with_capacity(8 + header_bytes.len() + bytes);
+    out.extend_from_slice(&(header_bytes.len() as u64).to_le_bytes());
+    out.extend_from_slice(header_bytes);
+    out.resize(8 + header_bytes.len() + bytes, fill);
     out
 }
 
@@ -1070,7 +1078,7 @@ fn interrupted_download_resumes_and_a_wrong_byte_is_caught() {
     // A chunk that overruns the expected length is refused.
     let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
     let err = store
-        .append_download_chunk(&mut session, &[0u8; (all.len() + 1) as usize])
+        .append_download_chunk(&mut session, &vec![0u8; all.len() + 1])
         .unwrap_err();
     assert!(err.to_string().contains("overruns the expected length"), "{err}");
     store.abort_download(&session).unwrap();
@@ -1136,11 +1144,12 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
 
     // A mid-blob range hashes exactly one chunk, not the blob.
     let mut container = fs::File::open(&path).unwrap();
+    container.seek(SeekFrom::Start(blob_off)).unwrap();
     let report = verify_blob_range(
         &mut container,
         &store,
         identity,
-        blob_off + chunk as u64 + 100,
+        chunk as u64 + 100,
         500,
     )
     .unwrap();
@@ -1155,7 +1164,7 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
         &mut container,
         &store,
         identity,
-        blob_off + chunk as u64 - 10,
+        chunk as u64 - 10,
         20,
     )
     .unwrap();
@@ -1173,11 +1182,12 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
         f.sync_all().unwrap();
     }
     let mut container = fs::File::open(&path).unwrap();
+    container.seek(SeekFrom::Start(blob_off)).unwrap();
     let report = verify_blob_range(
         &mut container,
         &store,
         identity,
-        blob_off + chunk as u64 + 100,
+        chunk as u64 + 100,
         500,
     )
     .unwrap();
@@ -1186,7 +1196,7 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
         &mut container,
         &store,
         identity,
-        blob_off,
+        0,
         chunk as u64,
     )
     .unwrap();
@@ -1206,11 +1216,12 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
     assert_eq!(st.state, "covered-verified");
     assert_eq!(st.verified_blobs, 1);
     let mut container = fs::File::open(&path).unwrap();
+    container.seek(SeekFrom::Start(blob_off)).unwrap();
     let report = verify_blob_range(
         &mut container,
         &store,
         identity,
-        blob_off,
+        0,
         (chunk * 3 - 123) as u64,
     )
     .unwrap();
@@ -1233,7 +1244,8 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
         "{err}"
     );
     let mut container = fs::File::open(&path).unwrap();
-    let err = verify_blob_range(&mut container, &store, identity, blob_off, 16).unwrap_err();
+    container.seek(SeekFrom::Start(blob_off)).unwrap();
+    let err = verify_blob_range(&mut container, &store, identity, 0, 16).unwrap_err();
     assert!(err.to_string().contains("does not re-derive"), "{err}");
 
     // A range past the end is refused, not silently truncated.
@@ -1241,7 +1253,7 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
         &mut container,
         &store,
         identity,
-        blob_off,
+        0,
         (chunk * 10) as u64,
     )
     .unwrap_err();
@@ -1415,6 +1427,7 @@ fn file_set_components_work_in_both_storage_modes() {
     let ext = root.join("models");
     let onnx_dir = ext.join("onnx");
     fs::create_dir_all(&onnx_dir).unwrap();
+    store.register_approved_root("models", &ext).unwrap();
 
     // Sharded model: two shard files packed as ONE component.
     let shard1_bytes = vec![0xa1u8; 4096];
@@ -1610,7 +1623,6 @@ fn file_set_components_work_in_both_storage_modes() {
 // records a diff on its ledger entry.
 // ----------------------------------------------------------------------------
 
-#[test]
 /// `UNX-CMP-06`: every ledger entry carries the composite licence union -
 /// the strictest-wins summary plus the full flag set - so the ledger itself
 /// displays the aggregate after every generation change.
@@ -1707,6 +1719,7 @@ fn every_ledger_entry_carries_the_licence_aggregate() {
     }
 }
 
+#[test]
 fn every_composite_change_records_a_capability_diff() {
     let root = temp_test_dir("det08");
     let mut store = ComponentStore::open(root.join("store")).unwrap();
@@ -1963,7 +1976,7 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     assert_eq!(report.parts[2].tensors, vec!["dec.head.weight"]);
     let base = hdr_len as u64;
     assert_eq!(report.parts[0].byte_offset, base);
-    assert_eq!(report.parts[0].byte_len, 24);
+    assert_eq!(report.parts[0].byte_len, 16);
     assert_eq!(report.parts[1].byte_offset, base + 16);
     assert_eq!(report.parts[1].byte_len, 8);
     assert_eq!(report.parts[2].byte_offset, base + 24);
@@ -2009,7 +2022,7 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     let v1 = root.join("legacy.nexus");
     let mut v1_bytes = v1_magic();
     v1_bytes.extend_from_slice(b"legacy-payload");
-    fs::write(&v1, v1_bytes).unwrap();
+    fs::write(&v1, &v1_bytes).unwrap();
     let report = container_passthrough_report(&v1).unwrap();
     assert_eq!(report.format, "nexus-v1");
     assert!(report.stored_bit_for_bit);
@@ -2078,7 +2091,12 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     assert!(!comp.required, "a passthrough component is optional by default");
     let out = root.join("unpacked");
     let report = unpack_composite(&pt_container, &out, &store).unwrap();
-    assert!(report.written.contains(&"legacy-model".to_string()));
+    assert!(
+        report
+            .written
+            .iter()
+            .any(|c| c.component_id == "legacy-model")
+    );
     let restored = out.join("legacy-model.nexus");
     assert_eq!(fs::read(&restored).unwrap(), v1_bytes, "v1 bytes survive the round trip unchanged");
     // A non-v1 file is refused by name.
@@ -2234,12 +2252,13 @@ fn parity_section_repairs_a_damaged_extent() {
     assert!(diff.added.is_empty() && diff.removed.is_empty());
 
     // Two damaged chunks in one stripe exceed what XOR parity can fix.
-    let second_stripe_start = blob_off + chunk_size;
+    let chunk1_start = blob_off + chunk_size;
+    let chunk2_start = blob_off + chunk_size * 2;
     {
         let mut f = fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
-        f.seek(SeekFrom::Start(second_stripe_start)).unwrap();
+        f.seek(SeekFrom::Start(chunk1_start)).unwrap();
         f.write_all(&[0x5Bu8]).unwrap();
-        f.seek(SeekFrom::Start(second_stripe_start + 1)).unwrap();
+        f.seek(SeekFrom::Start(chunk2_start)).unwrap();
         f.write_all(&[0x5Cu8]).unwrap();
     }
     let check = check_blob_parity(&path, &sha, &store).unwrap();

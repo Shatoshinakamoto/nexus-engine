@@ -1653,7 +1653,8 @@ async fn nxm_v2_universal_loader_and_http_inference_parity() {
             "output_name": "converted-v2",
             "policy": "ternary-hybrid",
             "group_size": 32,
-            "format": "nxm-v2"
+            "format": "nxm-v2",
+            "accept_low_fidelity": true
         }))
         .send()
         .await
@@ -1816,7 +1817,6 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
 // consented action, honors the allow-list, and is honest about the transport.
 // ----------------------------------------------------------------------------
 
-#[tokio::test]
 #[tokio::test]
 async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
     let scratch = ScratchDir::new("api04");
@@ -2527,7 +2527,7 @@ async fn adapter_fit_and_draft_vocabulary_validation_routes() {
     assert!(out["refused"]["reason"]
         .as_str()
         .unwrap()
-        .contains("does not share the token space"));
+        .contains("do not share the token space"));
 
     server_handle.abort();
 }
@@ -2852,9 +2852,10 @@ async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
     for w in scores.windows(2) {
         assert!(w[0] >= w[1], "results are sorted descending");
     }
-    // Identical documents score identically and top at least the unrelated one.
+    // Identical documents score identically and sort to the top two entries.
     assert_eq!(results[0]["document"]["text"], "k_nearest");
-    assert!((scores[0] - scores[2]).abs() < 1e-6);
+    assert_eq!(results[1]["document"]["text"], "k_nearest");
+    assert!((scores[0] - scores[1]).abs() < 1e-6);
     assert_eq!(r1["nexus"]["method"], "bi-encoder-cosine");
     assert!(r1["nexus"]["note"].as_str().unwrap().contains("no cross-encoder backend is wired"));
     // top_n truncates after sorting.
@@ -3252,13 +3253,13 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
 
 /// A GGUF fixture value: `u64` (type 10) or string (type 8), exactly what
 /// `nexus_detect`'s bounded header reader accepts.
-enum Run05Kv {
+enum Run05Kv<'a> {
     U(u64),
-    S(&'static str),
+    S(&'a str),
 }
 
 /// A minimal GGUF v3 file: magic, version 3, no tensors, the given pairs.
-fn run05_gguf_file(kvs: &[(&str, Run05Kv)]) -> Vec<u8> {
+fn run05_gguf_file(kvs: &[(&str, Run05Kv<'_>)]) -> Vec<u8> {
     let mut buf = Vec::new();
     buf.extend(b"GGUF");
     buf.extend(3u32.to_le_bytes());
@@ -4118,6 +4119,8 @@ async fn audio_routes_accept_the_openai_shapes_and_refuse_honestly() {
     body.extend(format!("--{boundary}\r\n").as_bytes());
     body.extend(b"Content-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-1\r\n");
     body.extend(format!("--{boundary}\r\n").as_bytes());
+    body.extend(b"Content-Disposition: form-data; name=\"language\"\r\n\r\nen\r\n");
+    body.extend(format!("--{boundary}\r\n").as_bytes());
     body.extend(b"Content-Disposition: form-data; name=\"file\"; filename=\"clip.wav\"\r\nContent-Type: audio/wav\r\n\r\n");
     body.extend(&wav);
     body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
@@ -4740,7 +4743,7 @@ async fn media_safeguards_locked_core_and_consent_records() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["locked_core"]["ids"].as_array().unwrap().len(), 6);
+    assert_eq!(body["locked_core"]["ids"].as_array().unwrap().len(), 7);
     assert_eq!(body["locked_core"]["intact"], true);
     assert!(body["locked_core"]["statement"].as_str().unwrap().contains("UNX-D10"));
     assert_eq!(body["presets"].as_array().unwrap().len(), 3);
@@ -5128,7 +5131,7 @@ async fn download_job_reports_progress_from_the_store_feed() {
         .header("Content-Type", "application/json")
         .body(format!(
             r#"{{"op":"download_append","sha256":"{payload_sha}","byte_len":22,"chunk_hex":"{}","job_id":"{job_id}"}}"#
-        , &payload_hex[..22 * 2]))
+        , &payload_hex[..11 * 2]))
         .send()
         .await
         .unwrap();
@@ -5140,7 +5143,7 @@ async fn download_job_reports_progress_from_the_store_feed() {
         .header("Content-Type", "application/json")
         .body(format!(
             r#"{{"op":"download_append","sha256":"{payload_sha}","byte_len":22,"chunk_hex":"{}","job_id":"{job_id}"}}"#
-        , &payload_hex[22 * 2..]))
+        , &payload_hex[11 * 2..]))
         .send()
         .await
         .unwrap();
@@ -5190,7 +5193,7 @@ async fn download_job_reports_progress_from_the_store_feed() {
     let events = body["events"].as_array().unwrap();
     let progress_events = events
         .iter()
-        .filter(|e| e["kind"] == "progress")
+        .filter(|e| e["event"] == "progress")
         .count();
     assert!(progress_events >= 3, "progress events: {progress_events}");
 

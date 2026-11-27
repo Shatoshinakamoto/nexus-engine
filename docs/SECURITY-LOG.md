@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-27 — Host build/debug security & cryptographic hardening sweep (PRs #92–#130)
+- **Type:** bugfix + hardening
+- **CVE / CWE / advisory:** CWE-347 (improper verification of cryptographic signature — dropped Ed25519 carry bit `c3` in `Fe::carry()` and missing P-256 field modulus in `point_add`), CWE-918 (SSRF loopback bypass via WHATWG URL hex/octal/integer IPv4 normalization such as `http://0x7f000001`), CWE-22 / CWE-59 (strict single-filename, no-traversal, no-symlink S2 source confinement on `/v1/nexus/converter/sandboxed`), CWE-345 (`UNX-DET-16` provider-declared trust ceiling on remote `TagRecord`s; `UNX-SEC-05` altered signature blocks fail closed as unsigned; `UNX-CON-14` canonical sorted `file-set` concatenation and linked `file-set` digest verification), CWE-400 (RFC 9112 bounded `<= 2 MiB` graceful `413` drain preserving instant zero-read abort on large DoS payloads), NIST SP 800-53 SC-7 / SI-10 / IA-5 / SA-11
+- **Severity:** high (Ed25519 signature verification bug & CWE-918 loopback normalization bypass caught and fixed before release)
+- **Affected:** `crates/nexus-p2p-profile/src/node_core.rs`, `crates/nexus-proxy/src/offline.rs`, `crates/nexus-ollama/src/crypto_p256_jcs.rs`, `crates/nexus-ollama/src/composite_v21.rs`, `crates/nexus-detect/src/record.rs`, `crates/nexus-detect/src/image_ecosystem.rs`, `crates/nexus-detect/src/wave2.rs`, `crates/nexus-runtime/src/server.rs`, `crates/nexus-runtime/src/unx_routes.rs`, `crates/nexus-runtime/src/media_safeguards.rs`, plus 26 modules updated with `CLAUDE.md` security standard headers (`T1-F20-04`)
+- **What changed:**
+  1. Restored `self.0[4] += c3;` in `Fe::carry()` so RFC 8032 Ed25519 discovery vectors verify cleanly (`3/3`) and tampered signatures remain rejected (`bad_signature`).
+  2. Added raw authority host inspection in `ProxyOfflinePolicy::is_loopback_url` before `reqwest::Url::parse` so non-canonical IP encodings (`0x7f000001`, octal, integer, shorthand) are rejected under Offline Mode.
+  3. Enforced `Trust::Declared` ceiling for `location == Some("remote")` in `build_record`, fail-closed non-ZIP `.npz` parsing, altered-signature `None` fallback, canonical file-set ordering/verification, and strict `models_dir` confinement for S2 converter inputs.
+  4. Verified full local host security gates: Tier 5 adversarial (`run_tier5.py`), live Rust↔Gateway integration (`run_gateway_proxy_integration.mjs`), Opaque-Box E2E (`234/234`), live advisory/secret scan (`scripts/advisory-scan.py`: 795 packages, 0 secrets), and live release binary CSRF/locked-core safeguard probes (`21/21`).
+
 ## 2026-11-26 — Lockfile advisory, KEV and secret scan (`UNX-SEC-11`)
 - **Type:** hardening (new tooling; first live scan)
 - **CVE / CWE / advisory:** tooling for advisory triage; the run found GHSA-wrw7-89jp-8q8g (`glib 0.18.5`, RUSTSEC-2024-0429, already an accepted and documented risk for the Tauri pin — the unsound `VariantStrIter` function is not called in this build) and GHSA-fc5q-39xc-vjpf (`picomatch 4.0.7`, CVE-2026-112366) which is a WITHDRAWN advisory — retracted upstream, no action

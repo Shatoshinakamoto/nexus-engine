@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-detect/src/hub_tags.rs
+// Security: NIST SP 800-53 SI-10, CWE-20, CWE-400 (bounded tag reduction and explicit S2 custom_code handling).
 // Purpose: Hub tag category mapping (`UNX-TAX-08`, page 03 section 10.4): the
 //          Hub's tag listing by type returns nine types; every one gets an
 //          explicit mapping here - or is kept as a source tag - so nothing the

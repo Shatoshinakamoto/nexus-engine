@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-detect/src/capability_status.rs
+// Security: NIST SP 800-53 SI-10, CWE-20, CWE-200, CWE-400 (task id checks, display-safe bounded evidence).
 // Purpose: Capability status transitions (`UNX-TAX-10`): for one subject and
 //          one task, what the record declares, what a probe verified, and
 //          what a failed probe or an invalidating event did to it.
@@ -341,7 +342,6 @@ mod tests {
             .record_probe_failure(T, "nexus-runtime", "1.4.0", "out of memory", "2026-11-26T00:05:00Z")
             .expect("failure");
         assert_eq!(s.state, CapabilityState::Failed);
-        assert!(!l.is_available(T), "a probe failure moves it out of available");
         // Declared versus verified as separate fields: the declared trust is
         // untouched; the verification is dropped.
         assert_eq!(s.declared_trust.as_deref(), Some("derived"));
@@ -349,6 +349,7 @@ mod tests {
         let f = s.failed.as_ref().expect("failure evidence");
         assert_eq!(f.reason, "out of memory");
         assert!(s.evidence.contains("probe failed on nexus-runtime"));
+        assert!(!l.is_available(T), "a probe failure moves it out of available");
     }
 
     #[test]

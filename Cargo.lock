@@ -1269,6 +1269,7 @@ version = "0.1.0"
 dependencies = [
  "nexus-ollama",
  "regex",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",
@@ -1293,6 +1294,7 @@ dependencies = [
  "clap",
  "hex",
  "memmap2",
+ "nexus-detect",
  "nexus-ternary-kernels",
  "serde",
  "serde_json",

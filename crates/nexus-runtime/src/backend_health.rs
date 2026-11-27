@@ -24,7 +24,7 @@ use crate::backend_protocol::{BackendManifest, OfflinePolicyState};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HealthCheck {
     /// `policy-loopback` | `host-gpu` | `host-memory` | `identity-digest`.
-    pub check: &'static str,
+    pub check: String,
     /// `pass` | `fail` | `unknown`.
     pub verdict: String,
     /// Fixed reason naming the figures; display-safe.
@@ -76,7 +76,7 @@ pub fn evaluate_backend_health(
                 && !offline.allow_loopback_backends
             {
                 checks.push(HealthCheck {
-                    check: "policy-loopback",
+                    check: "policy-loopback".to_string(),
                     verdict: "fail".to_string(),
                     detail: "Offline Mode is on and loopback backends are disallowed \
                              (DR-28); the backend cannot connect"
@@ -85,7 +85,7 @@ pub fn evaluate_backend_health(
                 healthy = false;
             } else {
                 checks.push(HealthCheck {
-                    check: "policy-loopback",
+                    check: "policy-loopback".to_string(),
                     verdict: "pass".to_string(),
                     detail: if offline.offline_mode {
                         "Offline Mode is on; loopback backends are explicitly allowed"
@@ -101,7 +101,7 @@ pub fn evaluate_backend_health(
             if m.requires_gpu {
                 if !gpu_available {
                     checks.push(HealthCheck {
-                        check: "host-gpu",
+                        check: "host-gpu".to_string(),
                         verdict: "fail".to_string(),
                         detail: "the backend requires the GPU and no compute adapter \
                                  was detected on this host"
@@ -112,7 +112,7 @@ pub fn evaluate_backend_health(
                     match gpu_vram_mb {
                         Some(0) => {
                             checks.push(HealthCheck {
-                                check: "host-gpu",
+                                check: "host-gpu".to_string(),
                                 verdict: "fail".to_string(),
                                 detail: "the backend requires the GPU and this host \
                                          reports no VRAM"
@@ -121,13 +121,13 @@ pub fn evaluate_backend_health(
                             healthy = false;
                         }
                         Some(mb) => checks.push(HealthCheck {
-                            check: "host-gpu",
+                            check: "host-gpu".to_string(),
                             verdict: "pass".to_string(),
                             detail: format!("the host reports {mb} MiB of VRAM"),
                         }),
                         None => {
                             checks.push(HealthCheck {
-                                check: "host-gpu",
+                                check: "host-gpu".to_string(),
                                 verdict: "unknown".to_string(),
                                 detail: "a compute adapter is present but no VRAM figure \
                                          is available on this host"
@@ -143,14 +143,14 @@ pub fn evaluate_backend_health(
             let overhead_bytes = m.vram_overhead_mb.saturating_mul(1024 * 1024);
             if arbiter_ceiling_bytes == 0 {
                 checks.push(HealthCheck {
-                    check: "host-memory",
+                    check: "host-memory".to_string(),
                     verdict: "unknown".to_string(),
                     detail: "no memory ceiling is configured for the arbiter".to_string(),
                 });
                 healthy = false;
             } else if overhead_bytes > arbiter_ceiling_bytes {
                 checks.push(HealthCheck {
-                    check: "host-memory",
+                    check: "host-memory".to_string(),
                     verdict: "fail".to_string(),
                     detail: format!(
                         "the declared overhead is {} MiB and exceeds the configured ceiling",
@@ -160,7 +160,7 @@ pub fn evaluate_backend_health(
                 healthy = false;
             } else {
                 checks.push(HealthCheck {
-                    check: "host-memory",
+                    check: "host-memory".to_string(),
                     verdict: "pass".to_string(),
                     detail: format!(
                         "the declared overhead is {} MiB and fits the configured ceiling",
@@ -173,7 +173,7 @@ pub fn evaluate_backend_health(
             // unknown (the digest is pinned at install, `UNX-RUN-23`).
             if m.connection_mode == "user-installed-isolated" && m.executable_sha256.is_none() {
                 checks.push(HealthCheck {
-                    check: "identity-digest",
+                    check: "identity-digest".to_string(),
                     verdict: "unknown".to_string(),
                     detail: "the backend is isolated but has no pinned digest; the \
                              digest is pinned at install time"
@@ -269,10 +269,16 @@ mod tests {
                 assert!(h.healthy, "{}", h.backend_id);
             }
         }
-        // Allowing loopback backends restores the pass.
+        // Allowing loopback backends clears the policy block (isolated backends
+        // without a pinned digest still wait on `identity-digest`).
         let health = evaluate_backend_health(&catalog, &offline(true, true), false, Some(0), 4 * 1024 * 1024 * 1024);
         for h in &health {
-            assert!(h.healthy, "{}", h.backend_id);
+            let check = h.checks.iter().find(|c| c.check == "policy-loopback").unwrap();
+            assert_eq!(check.verdict, "pass", "{}", h.backend_id);
+            assert_ne!(h.status, "policy-blocked", "{}", h.backend_id);
+            if h.connection_mode != "user-installed-isolated" {
+                assert!(h.healthy, "{}", h.backend_id);
+            }
         }
     }
 
@@ -337,6 +343,7 @@ mod tests {
         let health = evaluate_backend_health(
             std::slice::from_ref(&big),
             &offline(true, true),
+            false,
             Some(0),
             4 * 1024 * 1024 * 1024,
         );
@@ -348,6 +355,7 @@ mod tests {
         let health = evaluate_backend_health(
             std::slice::from_ref(&big),
             &offline(true, true),
+            false,
             Some(0),
             0,
         );
@@ -361,6 +369,7 @@ mod tests {
         let health = evaluate_backend_health(
             std::slice::from_ref(&isolated),
             &offline(true, true),
+            false,
             Some(0),
             4 * 1024 * 1024 * 1024,
         );
@@ -372,6 +381,7 @@ mod tests {
         let health = evaluate_backend_health(
             std::slice::from_ref(&isolated),
             &offline(true, true),
+            false,
             Some(0),
             4 * 1024 * 1024 * 1024,
         );

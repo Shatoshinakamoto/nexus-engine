@@ -454,6 +454,19 @@ enum Commands {
 }
 
 fn main() -> ExitCode {
+    // Windows defaults to a 1 MiB main-thread stack, which clap's 25+ subcommand
+    // parser exceeds in debug builds. Run CLI parsing and dispatch on an 8 MiB
+    // stack so behavior matches Linux/macOS across debug and release builds.
+    std::thread::Builder::new()
+        .name("nexus-ollama-cli".to_string())
+        .stack_size(8 * 1024 * 1024)
+        .spawn(cli_main)
+        .expect("spawn CLI thread")
+        .join()
+        .unwrap_or(ExitCode::FAILURE)
+}
+
+fn cli_main() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(c) => c,
         Err(e) => {
@@ -1140,7 +1153,9 @@ fn inspect_source(
                         "format": if composite_v21.is_some() { "nxm-v2.1" } else { "nxm-v2" },
                         "file_size_bytes": nxm.file_size_bytes,
                         "encrypted_segments_mask": nxm.encrypted_segments_mask,
-                        "warnings": nexus_ollama::container::nxm_v2_mask_warnings(&nxm),
+                        "warnings": nexus_ollama::container::nxm_v2_mask_warnings_for_mask(
+                            nxm.encrypted_segments_mask,
+                        ),
                         "global_merkle_root": hex::encode(nxm.global_merkle_root),
                         "has_executable_weights": nxm.embedded_nexus.is_some(),
                         "composite_v21": composite_v21,

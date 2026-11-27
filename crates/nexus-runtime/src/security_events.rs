@@ -331,7 +331,11 @@ mod tests {
         assert_eq!(log.len(), SECURITY_EVENT_RING);
         let snap = log.snapshot();
         assert!(snap[0].detail.ends_with("100"), "oldest dropped");
-        assert!(snap.last().expect("last").detail.ends_with("599"));
+        assert!(snap
+            .last()
+            .expect("last")
+            .detail
+            .ends_with(&format!("{}", SECURITY_EVENT_RING + 99)));
     }
 
     #[test]
@@ -385,7 +389,8 @@ mod tests {
         let mut log = SecurityLog::default();
         let long = "a".repeat(MAX_DETAIL_CHARS + 500);
         log.record(EventKind::BackendCrash, "helpers", "exit", &long);
-        let ev = log.snapshot().last().expect("capped event");
+        let snap = log.snapshot();
+        let ev = snap.last().expect("capped event");
         assert_eq!(ev.detail.chars().count(), MAX_DETAIL_CHARS);
     }
 }

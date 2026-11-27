@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/paged_attention_kernel.rs
+// Security: NIST SP 800-53 SI-10, CWE-20, CWE-125, CWE-400 (bounds-checked page/offset reads, capped lane width).
 // Purpose: Paged-attention execution kernel (`PA-02`, `N3`): the lane-blocked
 //          execution shape that a vectorized (SIMD) path must reproduce, with
 //          a bit-exactness contract against the `paged_attention` reference

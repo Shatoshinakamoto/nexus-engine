@@ -285,7 +285,7 @@ impl DocumentIndex {
                     // The recognition itself is the `nx:ocr` backend's job
                     // (`BR-40`); the queueing is recorded, never decoded here.
                     notes.push("ocr-queued".to_string());
-                    return Ok(self.store(name, bytes, String::new(), notes, Vec::new()));
+                    return self.store(name, bytes, String::new(), notes, Vec::new());
                 }
                 unreadable_pages.push(name.to_string());
                 notes.push("image-page-unreadable".to_string());

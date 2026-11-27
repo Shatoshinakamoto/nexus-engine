@@ -205,6 +205,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 The ten-page universal model format roadmap with its README, the UNX-CON-13 container addendum, the independent review pages and the review data register. Task ids `UNX-*` used across the repository are defined here.
 
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
+- [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)
 - [01. Current state and gaps](universal-nxm/01-current-state-and-gaps.md)
 - [02. Model format landscape and support plan](universal-nxm/02-model-format-landscape.md)

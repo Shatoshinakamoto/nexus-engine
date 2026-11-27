@@ -1,5 +1,7 @@
 //! Backend distribution (`UNX-RUN-23`).
 //!
+//! Security: NIST SP 800-53 CM-14, SI-7, CWE-345, CWE-200 (explicit install approval, SHA-256 pinning, quarantine on mismatch).
+//!
 //! Purpose: the catalogue of installable backend packages with version,
 //! platform, accelerator, digest and signature; install on demand **with
 //! approval**; pinning and rollback; one platform support table that

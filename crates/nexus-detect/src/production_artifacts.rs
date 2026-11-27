@@ -93,7 +93,6 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
         if rel.len() > MAX_PATH_LEN || rel.is_empty() {
             continue;
         }
-        let lower = rel.to_ascii_lowercase();
         let parent = path
             .parent()
             .map(|p| p.to_path_buf())
@@ -102,6 +101,7 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
+        let lower = file_name.to_ascii_lowercase();
         by_dir
             .entry(parent)
             .or_default()
@@ -206,7 +206,7 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
                     members,
                     guidance: "An RVC .pth is a PyTorch pickle archive (S2) and its faiss \
                                .index stays S2 until its parser is reviewed (UNX-SR-03). \
-                               Neither is ever opened in a trusted process; the store accepts \
+                               They are never opened in a trusted process; the store accepts \
                                them only after sandbox conversion to safetensors \
                                (page 08, section 6).",
                 });

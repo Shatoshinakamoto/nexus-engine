@@ -866,6 +866,7 @@ mod tests {
         assert_eq!(plan.slots[1].1, "dir-counter");
         assert_eq!(plan.slots[2].1, "dir-repair");
         // Budget stop: 4 rounds of plan+advance then refuse.
+        let mut s = CogenticSession::new("sess-budget", problem(), directions()).unwrap();
         for i in 0..4 {
             s.plan_round().unwrap();
             s.submit_attempt(attempt(&format!("r{i}"), "dir-bound", vec![])).unwrap();

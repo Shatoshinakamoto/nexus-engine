@@ -467,6 +467,7 @@ impl CapabilityRouter {
                 "pinned": e.descriptor.pinned,
                 "loaded": e.loaded,
                 "last_used_op": e.last_used_op,
+                "load_op": e.load_op,
             })).collect::<Vec<_>>(),
         })
     }
@@ -501,14 +502,14 @@ mod tests {
     fn route_reaches_the_right_component_and_prefers_loaded() {
         let mut r = seeded();
         // The highest-priority embedder wins the first route.
-        let d1 = r.route("embedding", &["text"], false).unwrap();
+        let d1 = r.route("embedding", &["text".to_string()], false).unwrap();
         assert_eq!(d1.outcome, "routed");
         assert_eq!(d1.component_id, "embed-b");
         assert!(!d1.already_loaded);
         // Applying the plan makes it loaded; the next route keeps it despite
         // the lower-priority alternative.
         r.apply_plan(d1.load_plan.as_ref().unwrap()).unwrap();
-        let d2 = r.route("embedding", &["text"], false).unwrap();
+        let d2 = r.route("embedding", &["text".to_string()], false).unwrap();
         assert_eq!(d2.component_id, "embed-b");
         assert!(d2.already_loaded);
         assert!(d2.load_plan.is_none());
@@ -517,22 +518,22 @@ mod tests {
         r2.set_policy(EvictionPolicy::Lru, 2_000, 4).unwrap();
         r2.register(desc("zeta", "rerank", &["text"], 100, 7)).unwrap();
         r2.register(desc("alpha", "rerank", &["text"], 100, 7)).unwrap();
-        assert_eq!(r2.route("rerank", &["text"], false).unwrap().component_id, "alpha");
+        assert_eq!(r2.route("rerank", &["text".to_string()], false).unwrap().component_id, "alpha");
     }
 
     #[test]
     fn unknown_tasks_and_media_mismatches_are_named_refusals() {
         let mut r = seeded();
-        let d = r.route("ocr", &["text"], false).unwrap();
+        let d = r.route("ocr", &["text".to_string()], false).unwrap();
         assert_eq!(d.outcome, "no-route");
         assert!(d.reason.contains("no component declares task 'ocr'"), "{}", d.reason);
         // A task that exists but does not take the requested media.
-        let d = r.route("embedding", &["image"], false).unwrap();
+        let d = r.route("embedding", &["image".to_string()], false).unwrap();
         assert_eq!(d.outcome, "no-route");
         assert!(d.reason.contains("takes the requested media kinds"), "{}", d.reason);
         // Invalid media kind and an invalid task label are refused outright.
-        assert!(r.route("embedding", &["hologram"], false).is_err());
-        assert!(r.route("BAD TASK", &["text"], false).is_err());
+        assert!(r.route("embedding", &["hologram".to_string()], false).is_err());
+        assert!(r.route("BAD TASK", &["text".to_string()], false).is_err());
     }
 
     #[test]
@@ -548,35 +549,35 @@ mod tests {
         r.register(desc("llm-text", "text-generation", &["text"], 400, 2)).unwrap();
         r.register(desc("vision-enc", "image-encoding", &["image"], 600, 3)).unwrap();
         r.register(desc("audio-enc", "audio-encoding", &["audio"], 500, 4)).unwrap();
-        r.route("audio-encoding", &["audio"], true).unwrap();
-        r.route("image-encoding", &["image"], true).unwrap();
-        r.route("text-generation", &["text"], true).unwrap();
+        r.route("audio-encoding", &["audio".to_string()], true).unwrap();
+        r.route("image-encoding", &["image".to_string()], true).unwrap();
+        r.route("text-generation", &["text".to_string()], true).unwrap();
         // LRU: the oldest stamp goes first.
-        let plan = r.route("embedding", &["text"], false).unwrap().load_plan.unwrap();
+        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
         assert_eq!(plan.to_evict, vec!["audio-enc".to_string()]);
         assert_eq!(plan.evicted_bytes, 500);
         // Largest-first: the largest resident goes first.
         let mut r = seeded_three();
         r.set_policy(EvictionPolicy::LargestFirst, 1500, 4).unwrap();
-        let plan = r.route("embedding", &["text"], false).unwrap().load_plan.unwrap();
+        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
         assert_eq!(plan.to_evict, vec!["vision-enc".to_string()]);
         assert_eq!(plan.evicted_bytes, 600);
         // Priority-then-lru: the lowest priority goes first.
         let mut r = seeded_three();
         r.set_policy(EvictionPolicy::PriorityThenLru, 1500, 4).unwrap();
-        let plan = r.route("embedding", &["text"], false).unwrap().load_plan.unwrap();
+        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
         assert_eq!(plan.to_evict, vec!["llm-text".to_string()]);
         assert_eq!(plan.evicted_bytes, 400);
         // Pinned residents are never victims, whatever the policy prefers.
         let mut r = seeded_three();
         r.set_policy(EvictionPolicy::Lru, 1500, 4).unwrap();
         r.pin("audio-enc", true).unwrap();
-        let plan = r.route("embedding", &["text"], false).unwrap().load_plan.unwrap();
+        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
         assert_eq!(plan.to_evict, vec!["vision-enc".to_string()], "next oldest when the LRU victim is pinned");
         let mut r = seeded_three();
         r.set_policy(EvictionPolicy::PriorityThenLru, 1500, 4).unwrap();
         r.pin("llm-text", true).unwrap();
-        let plan = r.route("embedding", &["text"], false).unwrap().load_plan.unwrap();
+        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
         assert_eq!(plan.to_evict, vec!["vision-enc".to_string()], "next lowest priority when it is pinned");
     }
 
@@ -590,9 +591,9 @@ mod tests {
         r.register(desc("llm-text", "text-generation", &["text"], 400, 2)).unwrap();
         r.register(desc("vision-enc", "image-encoding", &["image"], 600, 3)).unwrap();
         r.register(desc("audio-enc", "audio-encoding", &["audio"], 500, 4)).unwrap();
-        r.route("audio-encoding", &["audio"], true).unwrap();
-        r.route("image-encoding", &["image"], true).unwrap();
-        r.route("text-generation", &["text"], true).unwrap();
+        r.route("audio-encoding", &["audio".to_string()], true).unwrap();
+        r.route("image-encoding", &["image".to_string()], true).unwrap();
+        r.route("text-generation", &["text".to_string()], true).unwrap();
         r
     }
 
@@ -601,19 +602,19 @@ mod tests {
         let mut r = seeded();
         // Without a configured budget nothing is planned.
         r.set_policy(EvictionPolicy::Lru, 0, 4).unwrap();
-        assert!(r.route("embedding", &["text"], false).unwrap_err().contains("budget is not configured"));
+        assert!(r.route("embedding", &["text".to_string()], false).unwrap_err().contains("budget is not configured"));
         // A component bigger than the whole budget is refused by name.
         r.set_policy(EvictionPolicy::Lru, 100, 4).unwrap();
         r.register(desc("huge", "embedding", &["text"], 150, 20)).unwrap();
-        let err = r.route("embedding", &["text"], false).unwrap_err();
+        let err = r.route("embedding", &["text".to_string()], false).unwrap_err();
         assert!(err.contains("exceeds the configured budget"), "{err}");
         assert!(err.contains("huge"), "{err}");
         // max_loaded is respected: loading a third needs a victim.
         let mut r = seeded();
         r.set_policy(EvictionPolicy::Lru, 5_000, 2).unwrap();
-        r.route("text-generation", &["text"], true).unwrap();
-        r.route("image-encoding", &["image"], true).unwrap();
-        let plan = r.route("embedding", &["text"], false).unwrap().load_plan.unwrap();
+        r.route("text-generation", &["text".to_string()], true).unwrap();
+        r.route("image-encoding", &["image".to_string()], true).unwrap();
+        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
         assert_eq!(plan.to_evict, vec!["llm-text".to_string()], "the cap forces one eviction, LRU victim");
         r.apply_plan(&plan).unwrap();
         let loaded = r.components.values().filter(|e| e.loaded).count();
@@ -649,7 +650,7 @@ mod tests {
     #[test]
     fn apply_records_bookkeeping_only_and_state_stays_display_safe() {
         let mut r = seeded();
-        let d = r.route("embedding", &["text"], true).unwrap();
+        let d = r.route("embedding", &["text".to_string()], true).unwrap();
         assert!(!d.already_loaded);
         let s = r.state_summary();
         assert_eq!(s["loaded_count"], 1);

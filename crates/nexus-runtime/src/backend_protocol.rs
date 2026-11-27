@@ -988,6 +988,7 @@ mod tests {
         assert_eq!(available_status_for(&v), "unavailable", "available requires can-load");
     }
 
+    #[test]
     fn embedding_space_identity_refuses_mixing_and_flags_reindex() {
         let a = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "cls", "passage");
         let same = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "cls", "passage");
@@ -1011,6 +1012,7 @@ mod tests {
         assert_ne!(a.space_id, e.space_id, "prompt variant is part of the identity");
     }
 
+    #[test]
     fn rpc_framing_enforces_bounds_and_roundtrips() {
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),

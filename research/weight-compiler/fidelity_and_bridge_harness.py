@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File: research/weight-compiler/fidelity_and_bridge_harness.py
+# Security: NIST SP 800-53 SI-10, CWE-20, CWE-1333 (constant embedded signals, fail-closed TQ2_0 reserved code rejection).
 # Purpose: Research harness for two roadmap deliverables that must be measured,
 #          not asserted:
 #          1. `UNX-FMT-13` — a study of the lossless bridge between the upstream

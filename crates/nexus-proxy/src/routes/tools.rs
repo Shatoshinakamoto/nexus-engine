@@ -501,6 +501,7 @@ mod approval_tests {
             mcp_gateway: Some(crate::server::McpGatewayConfig { base_url: url, token: "t".repeat(32) }),
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),
+            offline_policy: Default::default(),
         }
     }
 

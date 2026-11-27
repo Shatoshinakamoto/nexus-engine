@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-detect/tests/perf_budgets.rs
+// Security: NIST SP 800-53 SI-10, CWE-400 (verifies bounded header/scan budgets on synthetic inputs).
 // Purpose: The measurement harness of `UNX-QA-07`: it reads the recorded
 //          budgets from `registry/unx-perf-budgets.json`, measures each scan
 //          and inspect operation on synthetic inputs of the recorded size,

@@ -792,7 +792,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn dduf_rules_are_reported_by_the_sniffer() {
         // A conforming DDUF: the marker plus one component with its config.
         let members: Vec<(&str, &[u8])> = vec![
@@ -802,7 +801,7 @@ mod tests {
         ];
         let bytes = crate::zip::test_zip(&members);
         let report = sniff(&bytes, "pipeline.dduf");
-        assert!(has(&report, "dduf-archive"), "{:?}", report.findings);
+        assert_eq!(report.format.as_deref(), Some("dduf-archive"), "{:?}", report.findings);
         assert!(
             report.findings.iter().any(|f| f.code == "dduf-conforms"),
             "{:?}",
@@ -817,7 +816,7 @@ mod tests {
         ];
         let bytes = crate::zip::test_zip(&members);
         let report = sniff(&bytes, "pipeline.dduf");
-        assert!(has(&report, "dduf-archive"));
+        assert_eq!(report.format.as_deref(), Some("dduf-archive"), "{:?}", report.findings);
         assert!(
             report
                 .findings
@@ -828,6 +827,7 @@ mod tests {
         );
     }
 
+    #[test]
     fn inconsistent_archives_get_no_format() {
         let z = zip::build::zip(&[("../../outside/data.pkl", b"x")], None);
         let r = sniff(&z, "evil.pt");

@@ -1,5 +1,7 @@
 //! Neutral generation-parameter schema per task (`UNX-API-13`).
 //!
+//! Security: NIST SP 800-53 SI-10, CWE-20 (strict allow-listed OpenAI dialect mapping and fail-closed field refusals).
+//!
 //! Purpose: one data file ([`registry/unx-generation-params.json`](../../../registry/unx-generation-params.json))
 //! carries the neutral parameter names per task, the sampler and scheduler
 //! name registry with aliases, the per-backend support statement and the
@@ -19,7 +21,7 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The compiled-in registry (`UNX-API-13`).
 pub const REGISTRY_JSON: &str = include_str!("../../../registry/unx-generation-params.json");

@@ -380,7 +380,7 @@ fn forged_and_altered_files_are_refused_unx_sec05() {
     {
         let mut f = fs::OpenOptions::new().write(true).open(&altered).unwrap();
         f.seek(SeekFrom::Start(sig_off)).unwrap();
-        f.write_all(&[0x7bu8]).unwrap();
+        f.write_all(&[0x5au8]).unwrap();
         f.sync_all().unwrap();
     }
     let opened = open_composite(&altered).unwrap();

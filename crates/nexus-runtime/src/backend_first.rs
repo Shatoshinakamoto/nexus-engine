@@ -1,6 +1,8 @@
 //! `UNX-RUN-05`: the first external backend's contract - GGUF text with a
 //! projector, embeddings, reranking and schema-constrained output.
 //!
+//! Security: NIST SP 800-53 SI-10, CWE-345, CWE-400 (bounded GGUF header reads, proven mmproj lineage).
+//!
 //! The backend itself is `llama-cpp-isolated` from the catalog
 //! ([`crate::backend_protocol`]): a user-installed isolated worker per
 //! `UNX-D6`, so the decode loop stays outside the bundled runtime. What
@@ -583,12 +585,12 @@ mod tests {
     use super::*;
 
     /// One GGUF key-value pair; `u64` (type 10) or string (type 8).
-    enum Kv {
+    enum Kv<'a> {
         U(u64),
-        S(&'static str),
+        S(&'a str),
     }
 
-    fn push_kv(out: &mut Vec<u8>, key: &str, value: &Kv) {
+    fn push_kv(out: &mut Vec<u8>, key: &str, value: &Kv<'_>) {
         out.extend((key.len() as u64).to_le_bytes());
         out.extend(key.as_bytes());
         match value {
@@ -605,7 +607,7 @@ mod tests {
     }
 
     /// A minimal GGUF v3 file: magic, version, no tensors, the given pairs.
-    fn gguf_file(kvs: &[(&str, Kv)]) -> Vec<u8> {
+    fn gguf_file(kvs: &[(&str, Kv<'_>)]) -> Vec<u8> {
         let mut buf = Vec::new();
         buf.extend(b"GGUF");
         buf.extend(3u32.to_le_bytes());
@@ -617,7 +619,7 @@ mod tests {
         buf
     }
 
-    fn text_model_kvs(basename: &str, shard: Option<(u64, u64)>) -> Vec<(&'static str, Kv)> {
+    fn text_model_kvs<'a>(basename: &'a str, shard: Option<(u64, u64)>) -> Vec<(&'static str, Kv<'a>)> {
         let mut kvs = vec![
             ("general.architecture", Kv::S("llama")),
             ("general.name", Kv::S("First Backend Model")),

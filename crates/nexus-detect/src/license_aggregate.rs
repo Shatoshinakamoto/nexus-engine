@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-detect/src/license_aggregate.rs
+// Security: NIST SP 800-53 SI-10, CWE-20, CWE-400 (bounded SPDX parsing, fail-closed unknown license flags).
 // Purpose: Licence aggregation (`UNX-SEC-09`, page 09; the `BR-07`
 //          "most-restrictive rule"): parse an SPDX licence expression, map
 //          every licence id through `registry/unx-license-flags.json`, keep

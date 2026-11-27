@@ -269,17 +269,30 @@ impl OpenedContainer {
 /// Legacy per-segment encryption warnings for a plain `.nxm` v2 container
 /// (`UNX-CON-12`): a non-zero `encrypted_segments_mask` stays legal in v2 but
 /// is always reported; a `.nxm` v2.1 composite refuses it outright.
+/// Legacy per-segment encryption warnings for a plain `.nxm` v2 container
+/// (`UNX-CON-12`): a non-zero `encrypted_segments_mask` stays legal in v2 but
+/// is always reported; a `.nxm` v2.1 composite refuses it outright.
 pub fn nxm_v2_mask_warnings(container: &NxmV2Container) -> Vec<String> {
-    if container.encrypted_segments_mask == 0 {
+    nxm_v2_mask_warnings_for_mask(container.encrypted_segments_mask)
+}
+
+/// Formats legacy per-segment encryption warnings for a raw `.nxm` v2
+/// `encrypted_segments_mask` byte (`UNX-CON-12`).
+///
+/// # Security
+/// Read-only inspection of the 8-bit segment mask; never suppresses warnings
+/// for non-zero legacy encryption flags (`CWE-693`).
+pub fn nxm_v2_mask_warnings_for_mask(encrypted_segments_mask: u8) -> Vec<String> {
+    if encrypted_segments_mask == 0 {
         return Vec::new();
     }
     let masked: Vec<String> = (0..8)
-        .filter(|i| container.encrypted_segments_mask & (1 << i) != 0)
+        .filter(|i| encrypted_segments_mask & (1 << i) != 0)
         .map(|i| i.to_string())
         .collect();
     vec![format!(
         "encrypted_segments_mask is non-zero (0x{:02x}): legacy per-segment encryption flags set on segments {}",
-        container.encrypted_segments_mask,
+        encrypted_segments_mask,
         masked.join(", ")
     )]
 }

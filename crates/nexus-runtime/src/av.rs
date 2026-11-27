@@ -1,6 +1,8 @@
 //! `UNX-RUN-17`: audio encoders and video frame sampling as inputs to a
 //! language model.
 //!
+//! Security: NIST SP 800-53 SI-10, CWE-20, CWE-400 (bounded media clips/frames/question length, digest-keyed handles).
+//!
 //! Like `UNX-RUN-16`, the decode half stays behind the engine boundary
 //! (`UNX-D6`); what lands here is the **contract and the pure half**:
 //!

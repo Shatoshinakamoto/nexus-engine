@@ -149,14 +149,25 @@ impl PagedKvCache {
         cfg.validate()?;
         // Issue every page id up front; the free list is ascending, so first-fit
         // allocation is `pop(0)`-stable and `stats()` counts are exact.
-        let free: Vec<u32> = (0..cfg.max_pages).collect();
+        let max_pages = cfg.max_pages;
+        let free: Vec<u32> = (0..max_pages).collect();
         Ok(Self {
-            refcounts: vec![0; cfg.max_pages as usize],
+            refcounts: vec![0; max_pages as usize],
             cfg,
             seqs: BTreeMap::new(),
             free,
-            issued: cfg.max_pages,
+            issued: max_pages,
         })
+    }
+
+    /// Page size in tokens, for callers that plan page needs (CB-01).
+    pub fn page_size(&self) -> u32 {
+        self.cfg.page_size()
+    }
+
+    /// Longest sequence (in tokens) the cache can ever hold.
+    pub fn max_sequence_tokens(&self) -> u64 {
+        self.cfg.max_sequence_tokens()
     }
 
     /// Longest sequence id this cache accepts.
@@ -329,12 +340,17 @@ impl PagedKvCache {
         }
         let page_size = u64::from(self.cfg.page_size);
         let pages_needed = (u64::from(new_len).div_ceil(page_size)) as usize;
-        let seq = self.seqs.get_mut(seq_id).unwrap();
-        while seq.pages.len() > pages_needed {
-            let page = seq.pages.pop().unwrap();
+        let mut released = Vec::new();
+        {
+            let seq = self.seqs.get_mut(seq_id).unwrap();
+            while seq.pages.len() > pages_needed {
+                released.push(seq.pages.pop().unwrap());
+            }
+            seq.len = new_len;
+        }
+        for page in released {
             self.release_page(page);
         }
-        seq.len = new_len;
         Ok(new_len)
     }
 
@@ -394,7 +410,7 @@ impl PagedKvCache {
             utilization_permille: if total == 0 {
                 0
             } else {
-                (used * 1000) / total
+                (pages_used * 1000) / total
             },
             seqs: seq_stats,
         }

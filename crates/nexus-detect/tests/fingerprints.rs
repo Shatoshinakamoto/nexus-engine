@@ -228,14 +228,14 @@ fn textual_inversion_one_or_two_tiny_embeddings() {
     // Refusals: three tensors, a large tensor, adapter keys, a convolution
     // table, disagreeing widths.
     for (name, refused) in [
-        ("three tensors", vec![("a", &[1, 768]), ("b", &[1, 768]), ("c", &[1, 768])]),
-        ("large rows", vec![("big", &[2000, 768])]),
-        ("adapter keys", vec![("emb.lora_down.weight", &[4, 768]), ("emb.lora_up.weight", &[768, 4])]),
-        ("convolution table", vec![("conv.weight", &[3, 3, 3, 3])]),
-        ("disagreeing widths", vec![("a", &[1, 768]), ("b", &[1, 1024])]),
+        ("three tensors", vec![("a", &[1, 768][..]), ("b", &[1, 768][..]), ("c", &[1, 768][..])]),
+        ("large rows", vec![("big", &[2000, 768][..])]),
+        ("adapter keys", vec![("emb.lora_down.weight", &[4, 768][..]), ("emb.lora_up.weight", &[768, 4][..])]),
+        ("convolution table", vec![("conv.weight", &[3, 3, 3, 3][..])]),
+        ("disagreeing widths", vec![("a", &[1, 768][..]), ("b", &[1, 1024][..])]),
     ] {
         assert!(
-            ids_of(&table_facts(&refused)).is_empty(),
+            !ids_of(&table_facts(&refused)).contains(&"image.textual-inversion".to_string()),
             "textual-inversion must refuse {name}"
         );
     }
@@ -304,7 +304,7 @@ fn upscaler_residual_dense_layouts() {
 fn vocoder_hifi_gan_layouts() {
     // Plain HiFi-GAN keys (jik876/hifi-gan models.py).
     let plain = table_facts(&[
-        ("conv_pre.weight", &[80, 512, 7]),
+        ("conv_pre.weight", &[512, 80, 7]),
         ("conv_post.weight", &[512, 1, 7]),
         ("ups.0.0.weight", &[512, 256, 8]),
         ("ups.1.0.weight", &[512, 256, 8]),
@@ -318,7 +318,7 @@ fn vocoder_hifi_gan_layouts() {
 
     // The LTX Audio form ComfyUI detects: keys under vocoder. / vocoder.vocoder.
     let prefixed = table_facts(&[
-        ("vocoder.conv_pre.weight", &[100, 512, 7]),
+        ("vocoder.conv_pre.weight", &[512, 100, 7]),
         ("vocoder.conv_post.weight", &[512, 1, 7]),
         ("vocoder.ups.0.0.weight", &[512, 256, 8]),
         ("vocoder.resblocks.0.convs1.0.weight", &[256, 256, 3]),

@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-proxy/src/offline.rs
+// Security: NIST SP 800-53 SC-7, CWE-918, CWE-20, CWE-400 (loopback-only offline gate before outbound requests).
 // Purpose: The proxy side of the one offline switch (`UNX-SEC-13`,
 //          `UNX-SR-18`): the same switch the runtime enforces
 //          (`backend_protocol::OfflinePolicyState`, `POST /v1/nexus/offline`)
@@ -62,10 +63,45 @@ impl Default for ProxyOfflinePolicy {
 
 impl ProxyOfflinePolicy {
     /// True when the host part of `url` is loopback: `localhost`, any
-    /// `127.0.0.0/8` address, or `::1`. Uses `host_str` plus strict IP
-    /// parsing, so a lookalike domain (`127.0.0.1.evil.com`, `localhosty`,
-    /// `0x7f000001`) is never treated as loopback.
+    /// `127.0.0.0/8` address, or `::1`. Checks both the raw authority host
+    /// (before WHATWG URL IP normalization) and the parsed host, so
+    /// lookalike domains (`127.0.0.1.evil.com`, `localhosty`) and
+    /// non-canonical IPv4 spellings (`0x7f000001`, `0177.0.0.1`, `2130706433`)
+    /// are never treated as loopback (`CWE-918`, `UNX-SEC-13`).
     pub fn is_loopback_url(url: &str) -> bool {
+        // SECURITY (`CWE-918`): inspect the raw authority before `Url::parse`
+        // so WHATWG hex/octal/integer IPv4 normalization (e.g. `0x7f000001` ->
+        // `127.0.0.1`) cannot smuggle non-canonical hosts through loopback checks.
+        let Some((_, rest)) = url.split_once("://") else {
+            return false;
+        };
+        let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+        let host_port = authority.rsplit('@').next().unwrap_or("");
+        let raw_host = if host_port.starts_with('[') {
+            let Some(end) = host_port.find(']') else {
+                return false;
+            };
+            &host_port[..=end]
+        } else {
+            host_port.split(':').next().unwrap_or("")
+        };
+        let raw_ok = if raw_host.eq_ignore_ascii_case("localhost") || raw_host == "[::1]" {
+            true
+        } else {
+            let mut octets = raw_host.split('.');
+            let parts: Vec<&str> = octets.by_ref().collect();
+            parts.len() == 4
+                && parts.iter().all(|p| {
+                    !p.is_empty()
+                        && p.bytes().all(|b| b.is_ascii_digit())
+                        && (p.len() == 1 || !p.starts_with('0'))
+                        && p.parse::<u8>().is_ok()
+                })
+                && parts[0] == "127"
+        };
+        if !raw_ok {
+            return false;
+        }
         let Ok(parsed) = reqwest::Url::parse(url) else {
             return false;
         };

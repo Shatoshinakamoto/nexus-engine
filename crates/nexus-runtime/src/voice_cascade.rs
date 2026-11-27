@@ -17,7 +17,7 @@
 //! stages; the orchestration, the record shape and every refusal are
 //! testable today with supplied artifacts.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 /// Most characters one supplied transcript may carry (`CWE-400`).

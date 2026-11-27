@@ -1,6 +1,8 @@
 //! `UNX-API-10`: optional dialect adapters (page 07 `BR-32`; `PAR-B3`,
 //! `PAR-B4`, and the image-UI dialects `J1`).
 //!
+//! Security: NIST SP 800-53 CM-7, SI-10, CWE-20, CWE-400 (off by default, fail-closed field/param validation).
+//!
 //! The runtime natively speaks the Ollama dialect and the stated OpenAI
 //! subset (`UNX-API-13` owns the mapping tables). The dialect adapters are
 //! **optional** translations in front of those surfaces, each carried by

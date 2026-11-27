@@ -202,7 +202,7 @@ export function runGenerator(argv = process.argv.slice(2)) {
     if (!fs.existsSync(README_PATH)) {
       throw new Error('registry/README.md missing; run node scripts/generate-registry.mjs');
     }
-    const current = fs.readFileSync(README_PATH, 'utf8');
+    const current = fs.readFileSync(README_PATH, 'utf8').replace(/\r\n/g, '\n');
     if (current !== markdown) {
       throw new Error('registry/README.md is out of date; run node scripts/generate-registry.mjs');
     }

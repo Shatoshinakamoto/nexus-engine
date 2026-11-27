@@ -293,13 +293,20 @@ mod tests {
                 "quant_policy": "TernaryHybrid"
             },
             "architecture": {
-                "kind": "dense-transformer",
+                "kind": "dense_transformer",
                 "family": "tiny",
+                "vocab_size": 16,
                 "hidden_size": 8,
                 "num_layers": 1,
-                "num_heads": 1,
-                "vocab_size": 16,
-                "context_length": 16
+                "num_attention_heads": 1,
+                "num_kv_heads": 1,
+                "head_dim": 8,
+                "intermediate_size": 16,
+                "max_seq_len": 16,
+                "rms_norm_eps": 1e-5,
+                "rope_theta": 10000.0,
+                "rope_interleaved": false,
+                "tie_word_embeddings": false
             },
             "layers": [],
             "tokenizer": {"kind": "bpe", "vocab": [], "merges": [], "scores": [], "chat_template": "<s>"},
@@ -380,7 +387,7 @@ mod tests {
         assert_eq!(read.len(), 1);
         assert_eq!(read[0], entry);
         // Rotation: a legacy oversized ledger rotates instead of failing.
-        std::fs::write(lineage_path(&tmp), vec![b'x'; LINEAGE_MAX_BYTES]).unwrap();
+        std::fs::write(lineage_path(&tmp), vec![b'x'; LINEAGE_MAX_BYTES as usize]).unwrap();
         append_lineage(&tmp, &entry).unwrap();
         let read = read_lineage(&tmp, 10);
         assert_eq!(read.len(), 1, "rotation preserved the fresh ledger");

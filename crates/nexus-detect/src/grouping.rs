@@ -577,7 +577,7 @@ pub fn compute_tensor_payload_digest<R: Read + Seek>(
         outer.update(inner.finalize());
     }
 
-    Ok(format!("sha256:{}", hex::encode(outer.finalize())))
+    Ok(format!("sha256:{}", crate::record::hex(&outer.finalize())))
 }
 
 /// Quantization / format variant set grouping models that share the same base
@@ -684,8 +684,9 @@ mod tests {
 
         let s1 = parse_gguf_shard_filename("Qwen2.5-72B-00001-of-00002.gguf").unwrap();
         let s2 = parse_gguf_shard_filename("Qwen2.5-72B-00002-of-00002.gguf").unwrap();
+        let stem = s1.stem.clone();
         let group = evaluate_gguf_shard_group(
-            &s1.stem,
+            &stem,
             &[
                 (
                     s1,

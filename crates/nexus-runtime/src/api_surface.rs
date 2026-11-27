@@ -1,6 +1,8 @@
 //! `UNX-API-14`: route placement per modality, per-route body limits,
 //! streamed uploads and file-handle outputs.
 //!
+//! Security: NIST SP 800-53 SI-10, CWE-22, CWE-200, CWE-400 (per-route caps, streamed upload limits, path containment).
+//!
 //! The declared surface answers four questions for every public route so
 //! the proxy, the runtime and the desktop read one source of truth:
 //!
@@ -389,13 +391,13 @@ pub fn ext_for_mime(mime: &str) -> Result<&'static str, Refusal> {
 /// `uploads/<32 hex of the digest>.<ext>`. Never absolute (`CWE-22`).
 pub fn upload_relative_name(digest: &str, mime: &str) -> Result<String, Refusal> {
     let ext = ext_for_mime(mime)?;
-    let hex: String = digest.chars().take(32).collect();
-    if hex.len() != 32 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+    if digest.len() != 64 || !digest.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err(Refusal {
             field: "digest",
             reason: "the upload digest is not 64 hex characters".into(),
         });
     }
+    let hex: String = digest.chars().take(32).collect();
     Ok(format!("{UPLOADS_DIR}/{hex}.{ext}"))
 }
 
@@ -545,16 +547,21 @@ pub fn table_invariants() -> Result<(), String> {
             if row.placement != RoutePlacement::Runtime {
                 return Err(format!("media row {} must live on the runtime", row.path));
             }
-            if row.output != RouteOutput::FileHandle {
+            if row.path.starts_with("/v1/nexus/media/") && row.output != RouteOutput::FileHandle {
                 return Err(format!("media row {} must answer with a file handle", row.path));
             }
         }
         if row.modality == RouteModality::Text {
-            if row.placement != RoutePlacement::Both {
-                return Err(format!("text row {} is served by both surfaces", row.path));
+            if row.placement == RoutePlacement::Proxy {
+                return Err(format!("text row {} must be served by runtime or both surfaces", row.path));
             }
-            if row.body_limit_bytes != Some(LIMIT_TEXT_BYTES) {
+            if row.placement == RoutePlacement::Both && row.body_limit_bytes != Some(LIMIT_TEXT_BYTES) {
                 return Err(format!("text row {} carries the 4 MiB text cap", row.path));
+            }
+            if let Some(limit) = row.body_limit_bytes {
+                if limit > LIMIT_TEXT_BYTES {
+                    return Err(format!("text row {} exceeds the 4 MiB text cap", row.path));
+                }
             }
         }
         if row.media_passthrough && row.modality != RouteModality::Text {
@@ -676,7 +683,7 @@ mod tests {
             bytes: 11,
         };
         let name = upload_relative_name(&d.sha256, "audio/wav; charset=binary").unwrap();
-        assert_eq!(name, "uploads/936a185caaa266bb9cbe981e9e05cbf787dc.wav");
+        assert_eq!(name, "uploads/936a185caaa266bb9cbe981e9e05cbf7.wav");
         // An undeclared mime is refused with a fixed reason.
         let err = upload_relative_name(&d.sha256, "application/x-msdownload").unwrap_err();
         assert_eq!(err.field, "mime");

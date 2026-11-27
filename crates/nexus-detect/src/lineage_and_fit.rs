@@ -97,7 +97,7 @@ where
             total_bytes,
         });
     }
-    Ok(format!("sha256:{}", hex::encode(hasher.finalize())))
+    Ok(format!("sha256:{}", crate::record::hex(&hasher.finalize())))
 }
 
 // ----------------------------------------------------------------------------
@@ -1007,6 +1007,7 @@ mod tests {
                 encoding: "q4_k_m".into(),
                 safety_class: SafetyClass::S0,
             },
+            declared: None,
             governance: Governance {
                 license: "apache-2.0".into(),
                 license_flags: vec!["permissive".into()],

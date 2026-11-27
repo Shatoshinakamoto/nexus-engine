@@ -1,5 +1,7 @@
 //! `UNX-SEC-07`: media safeguard presets and consent records.
 //!
+//! Security: NIST SP 800-53 AC-3, SI-10, CWE-20, CWE-400 (immutable locked core rules, bounded consent records).
+//!
 //! Page-08: "The existing safeguards registry is extended to image,
 //! voice and video. Rules that must never be switchable belong in its
 //! locked core." Owner decision `UNX-D10` (2026-11-24): safe defaults
@@ -65,7 +67,7 @@ impl MediaKind {
 
 /// The consent scope a job needs and a record carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "kebab-case")]
 pub enum ConsentScope {
     VoiceCloning,
     FaceIdentity,
@@ -185,7 +187,7 @@ pub fn locked_core_ids() -> Vec<&'static str> {
 
 /// Media safeguard preset identifiers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "kebab-case")]
 pub enum MediaPresetId {
     /// The `UNX-D10` answer: safe defaults on, consent required.
     SafeDefault,
@@ -627,7 +629,7 @@ mod tests {
         // The contract names the locked core, the presets and the gates.
         let consents = ConsentRegistry::default();
         let contract = contract_json(&registry, &consents);
-        assert_eq!(contract["locked_core"]["ids"].as_array().unwrap().len(), 6);
+        assert_eq!(contract["locked_core"]["ids"].as_array().unwrap().len(), 7);
         assert_eq!(contract["locked_core"]["intact"], true);
         assert!(contract["locked_core"]["statement"].as_str().unwrap().contains("UNX-D10"));
         assert_eq!(contract["presets"].as_array().unwrap().len(), 3);

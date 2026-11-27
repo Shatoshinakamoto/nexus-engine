@@ -1053,6 +1053,7 @@ mod tests {
                 encoding: "unknown".into(),
                 safety_class: SafetyClass::S0,
             },
+            declared: None,
             governance: Governance {
                 license: "unknown".into(),
                 license_flags: vec!["unknown".into()],

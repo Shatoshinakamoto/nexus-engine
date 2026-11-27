@@ -250,7 +250,7 @@ mod tests {
         assert_eq!(v.verdict, "hold");
         assert_eq!(v.threshold, Some(0.98));
         assert_eq!(v.measured, Some(0.95));
-        let reason = v.reason.unwrap();
+        let reason = v.reason.clone().unwrap();
         assert!(reason.contains("0.9500"), "{reason}");
         assert!(reason.contains("0.9800"), "{reason}");
         assert!(reason.contains("accept_low_fidelity=true"), "{reason}");

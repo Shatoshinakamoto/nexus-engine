@@ -1,6 +1,8 @@
 //! `UNX-RUN-06`: the speech backend contract - transcription, translation,
 //! synthesis, voice activity, and the published metrics.
 //!
+//! Security: NIST SP 800-53 AC-3, SI-10, CWE-20, CWE-400 (consent-gated voice cloning, bounded WER/CER comparisons).
+//!
 //! The speech backend is the catalog's `whisper-piper-isolated` worker
 //! (`UNX-D6`: user-installed, isolated), so the decode stays outside the
 //! bundled runtime like `UNX-RUN-05`. This module owns the contract as
@@ -189,8 +191,8 @@ pub struct ScoredPair {
     pub substitutions: usize,
     pub insertions: usize,
     pub deletions: usize,
-    pub wer: f32,
-    pub cer: f32,
+    pub wer: f64,
+    pub cer: f64,
 }
 
 /// Normalizes text for comparison: lowercase, split on non-alphanumeric,
@@ -293,8 +295,8 @@ pub fn score_pair(reference: &str, hypothesis: &str) -> Result<ScoredPair, Strin
         substitutions: subs,
         insertions: ins,
         deletions: dels,
-        wer: wer_dist as f32 / ref_words.len() as f32,
-        cer: cer_dist as f32 / ref_chars.len() as f32,
+        wer: wer_dist as f64 / ref_words.len() as f64,
+        cer: cer_dist as f64 / ref_chars.len() as f64,
     })
 }
 
@@ -311,8 +313,8 @@ pub fn score_pairs(pairs: &[(String, String)]) -> Result<serde_json::Value, Stri
     for (reference, hypothesis) in pairs {
         scored.push(score_pair(reference, hypothesis)?);
     }
-    let mean_wer = scored.iter().map(|s| s.wer).sum::<f32>() / scored.len() as f32;
-    let mean_cer = scored.iter().map(|s| s.cer).sum::<f32>() / scored.len() as f32;
+    let mean_wer = scored.iter().map(|s| s.wer).sum::<f64>() / scored.len() as f64;
+    let mean_cer = scored.iter().map(|s| s.cer).sum::<f64>() / scored.len() as f64;
     Ok(json!({
         "pairs": scored,
         "aggregate": {
@@ -390,7 +392,7 @@ fn multipart_boundary(content_type: &str) -> Result<String, String> {
 /// Content-Disposition header line.
 fn disposition_attr(line: &str, attr: &str) -> Option<String> {
     let lower = line.to_ascii_lowercase();
-    let idx = lower.find(&format!("{attr}=""))?;
+    let idx = lower.find(&format!("{attr}=\""))?;
     let rest = &line[idx + attr.len() + 2..];
     let end = rest.find('"')?;
     Some(rest[..end].to_string())
@@ -674,10 +676,10 @@ mod tests {
         let s = score_pair("hello world again", "hello big world again").expect("score");
         assert_eq!(s.insertions, 1);
         assert!((s.wer - 1.0 / 3.0).abs() < 1e-6);
-        // A deletion: 1/3.
+        // A deletion in four words: 1/4.
         let s = score_pair("hello big world again", "hello world again").expect("score");
         assert_eq!(s.deletions, 1);
-        assert!((s.wer - 1.0 / 3.0).abs() < 1e-6);
+        assert!((s.wer - 1.0 / 4.0).abs() < 1e-6);
         // An empty reference is a named refusal.
         assert_eq!(score_pair("", "hello").unwrap_err(), "empty-reference");
     }
