@@ -82,6 +82,12 @@ pub struct ConversionLineageEntry {
     pub recipe: Recipe,
     /// What was measured and what was not.
     pub fidelity: FidelitySummary,
+    /// The fidelity-threshold gate decision (`UNX-QA-12`): pass, an accepted
+    /// hold, or not-configured. A refused hold records no lineage entry at
+    /// all - the output was removed and the conversion failed. `None` on
+    /// entries written before the field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fidelity_gate: Option<crate::fidelity_gate::FidelityGateRecord>,
 }
 
 /// The recorded recipe of a conversion (`UNX-P9` heritage: outputs traceable
@@ -218,6 +224,9 @@ pub fn build_entry(
             container: container_label(container).to_string(),
         },
         fidelity: fidelity_summary(&manifest.conversion_report),
+        // The gate record is stamped by the conversion path after it runs
+        // (`UNX-QA-12`); the builder leaves it unset.
+        fidelity_gate: None,
     })
 }
 

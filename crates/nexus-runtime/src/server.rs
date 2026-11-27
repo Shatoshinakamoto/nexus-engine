@@ -2185,6 +2185,14 @@ struct ConvertRequest {
     verify_digest: bool,
     #[serde(default)]
     format: Option<String>,
+    /// Accept a conversion the fidelity gate held (`UNX-QA-12`); the
+    /// acceptance is recorded in the lineage entry.
+    #[serde(default)]
+    accept_low_fidelity: bool,
+    /// An optional caller-requested *stricter* fidelity threshold
+    /// (0.0..=1.0). It can only tighten the registry gate, never loosen it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    min_mean_cosine_similarity: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -2254,13 +2262,18 @@ async fn handle_nexus_models_convert(
     let output_path = state.models_dir.join(format!("{clean_out}.{ext}"));
     let models_dir = state.models_dir.clone();
     let source = req.source.clone();
+    let accept_low_fidelity = req.accept_low_fidelity;
+    let min_mean_cosine_similarity = req.min_mean_cosine_similarity;
 
     // `UNX-CMP-11`: no conversion finishes without its lineage entry and
     // fidelity report; a ledger failure removes the output and fails.
+    // `UNX-QA-12`: the fidelity gate decides *before* the lineage is written
+    // and before anything commits - a hold without acceptance removes the
+    // output and fails the conversion, so no lineage entry is recorded for it.
     let outcome = tokio::task::spawn_blocking(move || {
         let manifest = compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)?;
         let source_path = std::path::PathBuf::from(&source);
-        let entry = crate::conversion_lineage::build_entry(
+        let mut entry = crate::conversion_lineage::build_entry(
             &source_path,
             &output_path,
             &manifest,
@@ -2269,9 +2282,40 @@ async fn handle_nexus_models_convert(
             None,
         )
         .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+        let gate = crate::fidelity_gate::evaluate(
+            &manifest.source.quant_policy,
+            entry.fidelity.mean_cosine_similarity,
+            min_mean_cosine_similarity,
+        )
+        .map_err(RuntimeError::InvalidInput)?;
+        let gate_record = match gate.verdict.as_str() {
+            "hold" if accept_low_fidelity => crate::fidelity_gate::FidelityGateRecord {
+                verdict: "hold-accepted".to_string(),
+                basis: gate.basis,
+                threshold: gate.threshold,
+                measured: gate.measured,
+                accepted_by_user: true,
+            },
+            "hold" => {
+                // A policy refusal: the request needs the explicit
+                // acceptance, it is not a malformed model.
+                return Err(RuntimeError::InvalidInput(
+                    gate.reason
+                        .unwrap_or_else(|| "the fidelity gate held the conversion".to_string()),
+                ));
+            }
+            other => crate::fidelity_gate::FidelityGateRecord {
+                verdict: other.to_string(),
+                basis: gate.basis,
+                threshold: gate.threshold,
+                measured: gate.measured,
+                accepted_by_user: false,
+            },
+        };
+        entry.fidelity_gate = Some(gate_record.clone());
         crate::conversion_lineage::append_lineage(&models_dir, &entry)
             .map_err(|e| RuntimeError::Format(format!("the lineage ledger could not be written: {e}")))?;
-        Ok((manifest, entry))
+        Ok((manifest, entry.fidelity_gate.unwrap_or(gate_record)))
     })
     .await
     .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
@@ -2279,7 +2323,7 @@ async fn handle_nexus_models_convert(
         let _ = fs::remove_file(&output_path);
         runtime_err
     })?;
-    let (manifest, lineage) = outcome;
+    let (manifest, gate_record) = outcome;
 
     // Invalidate any cached engine under the same name so reloads pick up the fresh file.
     state.engines.write().await.remove(&clean_out);
@@ -2296,6 +2340,7 @@ async fn handle_nexus_models_convert(
         "layers": manifest.layers.len(),
         "lineage_id": lineage.conversion_id,
         "fidelity_report": lineage.fidelity,
+        "fidelity_gate": gate_record,
     })))
 }
 
@@ -2882,6 +2927,8 @@ async fn handle_jobs_convert_post(
                 format: req.format,
                 group_size: req.group_size,
                 verify_digest: req.verify_digest,
+                accept_low_fidelity: req.accept_low_fidelity,
+                min_mean_cosine_similarity: req.min_mean_cosine_similarity,
             }),
         )
         .map_err(job_registry_error)?;

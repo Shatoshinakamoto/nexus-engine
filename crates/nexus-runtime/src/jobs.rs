@@ -149,6 +149,12 @@ pub struct ConvertJobSpec {
     pub format: Option<String>,
     pub group_size: Option<usize>,
     pub verify_digest: bool,
+    /// Accept a conversion the fidelity gate held (`UNX-QA-12`); recorded in
+    /// the lineage entry.
+    pub accept_low_fidelity: bool,
+    /// Optional caller-requested stricter threshold (0.0..=1.0); it can only
+    /// tighten the registry gate.
+    pub min_mean_cosine_similarity: Option<f64>,
 }
 
 /// One event on the shared stream. `seq` is monotonic for the process;
@@ -736,9 +742,11 @@ pub async fn run_convert_job(
     let job_id = id.clone();
     // `UNX-CMP-11`: the lineage entry and fidelity report are recorded in the
     // same task as the conversion; no conversion finishes without both.
+    let accept_low_fidelity = spec.accept_low_fidelity;
+    let requested_min = spec.min_mean_cosine_similarity;
     let result = tokio::task::spawn_blocking(move || {
         let manifest = compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)?;
-        let entry = crate::conversion_lineage::build_entry(
+        let mut entry = crate::conversion_lineage::build_entry(
             std::path::Path::new(&source),
             &output_path,
             &manifest,
@@ -747,6 +755,35 @@ pub async fn run_convert_job(
             Some(job_id),
         )
         .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+        // `UNX-QA-12`: the gate decides before the lineage is written - a
+        // hold without acceptance removes the output and fails the job.
+        let gate = crate::fidelity_gate::evaluate(
+            &manifest.source.quant_policy,
+            entry.fidelity.mean_cosine_similarity,
+            requested_min,
+        )
+        .map_err(RuntimeError::Format)?;
+        entry.fidelity_gate = Some(match gate.verdict.as_str() {
+            "hold" if accept_low_fidelity => crate::fidelity_gate::FidelityGateRecord {
+                verdict: "hold-accepted".to_string(),
+                basis: gate.basis,
+                threshold: gate.threshold,
+                measured: gate.measured,
+                accepted_by_user: true,
+            },
+            "hold" => {
+                return Err(RuntimeError::Format(
+                    gate.reason.unwrap_or_else(|| "the fidelity gate held the conversion".to_string()),
+                ));
+            }
+            other => crate::fidelity_gate::FidelityGateRecord {
+                verdict: other.to_string(),
+                basis: gate.basis,
+                threshold: gate.threshold,
+                measured: gate.measured,
+                accepted_by_user: false,
+            },
+        });
         crate::conversion_lineage::append_lineage(&models_dir, &entry)
             .map_err(|e| RuntimeError::Format(format!("the lineage ledger could not be written: {e}")))?;
         Ok(manifest)
@@ -770,7 +807,7 @@ pub async fn run_convert_job(
         Ok(Err(lineage_err)) => {
             let _ = fs::remove_file(&output_path);
             let detail = match lineage_err {
-                RuntimeError::Format(msg) if msg.contains("lineage") => msg,
+                RuntimeError::Format(msg) if msg.contains("lineage") || msg.contains("fidelity") => msg,
                 _ => "the conversion failed; no output was kept".to_string(),
             };
             let _ = state.jobs.finish_failed(&id, &detail);
