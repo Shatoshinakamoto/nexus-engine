@@ -201,6 +201,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware](../research/n10-feasibility-notebook.md)
 - [Study: the lossless GGML-ternary to Nexus-ternary bridge (`UNX-FMT-13`)](../research/ggml-ternary-bridge-study.md)
 - [Study: low-bit quantisation of diffusion transformer blocks (`UNX-RSH-02`)](../research/lowbit-dit-study.md)
+- [Study: low-bit quantisation of a speech recogniser (`UNX-RSH-03`)](../research/lowbit-asr-study.md)
 
 ## Universal NXM roadmap (this roadmap's backbone)
 
