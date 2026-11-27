@@ -79,6 +79,7 @@ pub mod vision;
 pub mod av;
 pub mod generation_record;
 pub mod media_safeguards;
+pub mod memory_arbiter;
 pub mod voice_cascade;
 
 pub use engine::{

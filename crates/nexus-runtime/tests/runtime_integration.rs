@@ -5288,3 +5288,167 @@ async fn download_job_reports_progress_from_the_store_feed() {
     assert_eq!(body["state"], "cancelled");
     server_handle.abort();
 }
+
+// =============================================================================
+// `UNX-RUN-25`: the memory arbiter across several loaded backends.
+// =============================================================================
+
+#[tokio::test]
+async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
+    // `UNX-RUN-25`: a load that would not fit is refused or evicts by
+    // policy, and the desktop is told why - the answer carries the
+    // numbers. Fail closed until a ceiling is configured.
+    let scratch = ScratchDir::new("run25");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // Fail closed: the fit check on an unconfigured device is refused.
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"owner":"chat-llm","device":"cpu","bytes":4000000000}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert!(body["refused"].as_str().unwrap().contains("no ceiling is configured"));
+
+    // Set the ceiling and reserve two residents.
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/policy"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"device":"gpu:0","ceiling_bytes":10000000000}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/reserve"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"owner":"llm-a","device":"gpu:0","bytes":4000000000}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert_eq!(body["plan"]["fits_without_eviction"], true);
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/reserve"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"owner":"llm-b","device":"gpu:0","bytes":3000000000}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+
+    // Touch llm-b so llm-a is the LRU victim for the next check.
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"owner":"vision","device":"gpu:0","bytes":4000000000}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let plan = &body["plan"];
+    assert_eq!(plan["fits_without_eviction"], false);
+    assert_eq!(plan["evict"].as_array().unwrap().len(), 1);
+    assert_eq!(plan["evict"][0], "llm-a");
+    assert_eq!(plan["freed_bytes"], 4000000000);
+    assert!(plan["explain"].as_str().unwrap().contains("after evicting 1 reservation(s)"));
+
+    // Applying the reservation evicts the victim.
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/reserve"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"owner":"vision","device":"gpu:0","bytes":4000000000}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+
+    // A pinned reservation blocks eviction and the refusal carries the
+    // arithmetic (the desktop is told why).
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/reserve"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"owner":"pinned-llm","device":"cpu","bytes":6000000000,"pinned":true}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/policy"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"device":"cpu","ceiling_bytes":8000000000}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/reserve"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"owner":"next","device":"cpu","bytes":4000000000}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    let refused = body["refused"].as_str().unwrap();
+    assert!(refused.starts_with("fit-refused:device 'cpu' has"), "{refused}");
+    assert!(refused.contains("6000000000 pinned bytes cannot be evicted"), "{refused}");
+
+    // The state summary carries the estimate disclaimer and the contract.
+    let resp = client
+        .get(format!("{base}/v1/nexus/memory/state"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(body["note"].as_str().unwrap().contains("labelled an estimate"));
+    assert!(body["contract"]["fit_check"].as_str().unwrap().contains("the desktop is told why"));
+    assert_eq!(body["reservations"].as_array().unwrap().len(), 2);
+
+    // Release frees the bytes.
+    let resp = client
+        .post(format!("{base}/v1/nexus/memory/release"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"owner":"vision"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert_eq!(body["freed_bytes"], 4000000000);
+
+    // The declared surface carries the routes.
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    assert!(
+        routes.iter().any(|r| r["path"] == "/v1/nexus/memory/reserve"),
+        "the reserve route is declared"
+    );
+    server_handle.abort();
+}
