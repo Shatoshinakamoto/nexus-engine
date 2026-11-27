@@ -426,7 +426,7 @@ Add a format without code. Add an entry with `"method": "magic-bytes"`, an `offs
 | `regex` | workspace pin (`1.13.2`) | Linear-time patterns in rules | Already in the workspace and used by other crates. Not changed, so no new lookup |
 | `sha2` | workspace pin (`0.10`) | Rule pack digest and record subject digest (SHA-256) | As above |
 
-No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-detect` package entry and its use of `regex` and `sha2`.
+No crate outside the workspace pins was added. `Cargo.lock` gains the `nexus-detect` package entry and its use of `regex`, `sha2` and (2026-11-26, `UNX-FMT-05`) the workspace-pinned `rusqlite` bundle for the read-only Optuna store reader - the dependency decision is recorded in `crates/nexus-detect/Cargo.toml`.
 
 ## 6. Limitations and known risks
 
@@ -515,6 +515,16 @@ they are synthetic name-shape files, not real weights.
 The `dduf-archive` registry kind was already recognised by its `model_index.json` marker; the DDUF format rules are now validated as well. `nexus_detect::dduf::validate_rules` works over the central-directory listing the sniffer already parsed (no member payload is read, nothing is decompressed) and checks: every entry stored uncompressed, the mandatory root `model_index.json`, only `.json`/`.safetensors`/`.model`/`.txt` members, one top-level directory per component carrying exactly one config JSON (`config.json`, `tokenizer_config.json`, `preprocessor_config.json` or `scheduler_config.json`), no nested directories and no duplicate members. Every violation is named with a stable `dduf-` prefix and the sniffer reports them as `dduf-rule` findings (plus `dduf-conforms` when the archive satisfies the rules), so a `.dduf` file is never shown as merely "a zip" or unknown. The rules were verified against the published DDUF specification during `UNX-SEC-16` (2026-11-26). Three unit tests, a sniffer-level test and a Python mirror that re-implements the rules over a real `zipfile`-built archive pin the behavior (mirror 9/9).
 
 ---
+
+## 7.8 Optuna study-store reader (`UNX-FMT-05`, 2026-11-26)
+
+`nexus_detect::optuna_store` reads an [Optuna](https://optuna.org) relational study store - the SQLite file behind `RDBStorage` (`optuna.db` by default) - as declared metadata for the folder-layout pipeline. The store's schema is the one `optuna/storages/_rdb/models.py` defines (schema version 12): `version_info`, `studies`, `study_directions`, `trials` (states `RUNNING`/`COMPLETE`/`PRUNED`/`FAIL`/`WAITING`), `trial_params`, `trial_values` and `study_user_attributes`.
+
+The reader reports, per study: name, directions, trial counts by state (aggregate `GROUP BY` only), distinct parameter names (capped at 64), the best objective value among `COMPLETE` trials (min for `MINIMIZE`, max for `MAXIMIZE`) and user-attribute **keys**. `value_json` and `distribution_json` are never read or parsed - they are attacker-controlled text with no information the tagger needs.
+
+Security posture: the connection opens `SQLITE_OPEN_READ_ONLY` through the workspace-pinned rusqlite bundle (the same mitigated reader `nexus-store` pins; the dependency decision is recorded in `crates/nexus-detect/Cargo.toml` against the `UNX-SEC-06` review); every query is constant or parameterized (CWE-89); the path must resolve inside the approved root before the connection (CWE-22, CWE-59); row caps (64 studies, 64 parameter names) and string caps (256 bytes, control characters replaced with U+FFFD) are recorded in the report's notes (CWE-400). A SQLite file without the Optuna tables is refused, so the stores route feeds every `.db` candidate and only real study stores come back. `sqlite-database` itself joined the format registry as data (`UNX-DOC-09` discipline: magic `SQLite format 3\0`, S0, inspect-only).
+
+`GET /nexus/stores` reports `optuna_store_entries` next to the Ollama store scan; the four module unit tests build Optuna-shaped stores with the exact table names and assert the aggregates.
 
 ## 8. Test evidence
 
