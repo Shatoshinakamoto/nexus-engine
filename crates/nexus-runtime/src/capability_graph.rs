@@ -776,6 +776,9 @@ mod tests {
     #[test]
     fn run18_a_valid_graph_runs_through_conformant_backends_only() {
         let mut router = CapabilityRouter::default();
+        router
+            .set_policy(crate::capability_router::EvictionPolicy::Lru, 8 * 1024 * 1024 * 1024, 8)
+            .unwrap();
         router.register(desc("sdxl", "text-to-image", &["text", "image"])).unwrap();
         let graph = simple_graph();
         let report = run_graph(&graph, &mut router, true).unwrap();
@@ -793,6 +796,9 @@ mod tests {
     #[test]
     fn run18_an_unresolvable_node_refuses_the_whole_run_with_every_reason_named() {
         let mut router = CapabilityRouter::default();
+        router
+            .set_policy(crate::capability_router::EvictionPolicy::Lru, 8 * 1024 * 1024 * 1024, 8)
+            .unwrap();
         router.register(desc("sdxl", "text-to-image", &["text", "image"])).unwrap();
         let mut graph = simple_graph();
         graph.nodes.push(capability_node("speak", "text-to-speech", &["text", "audio"]));

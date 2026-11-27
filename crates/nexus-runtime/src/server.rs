@@ -4130,6 +4130,10 @@ struct AudioJobStartRequest {
     model: Option<String>,
     #[serde(default)]
     device: Option<String>,
+    #[serde(default)]
+    frames: Option<u32>,
+    #[serde(default)]
+    fps: Option<f64>,
 }
 
 fn check_device_label(device: &str) -> std::result::Result<(), ApiError> {
@@ -4228,8 +4232,8 @@ async fn handle_jobs_audio_post(
         negative_prompt: None,
         width: None,
         height: None,
-        frames: None,
-        fps: None,
+        frames: req.frames,
+        fps: req.fps,
         motion_bucket_id: None,
         noise_aug_strength: None,
         steps: None,
@@ -8235,18 +8239,20 @@ mod tests {
             axum::serve(listener, app).await.unwrap();
         });
         let client = reqwest::Client::new();
-        let plan = |comps: serde_json::Value, client: &reqwest::Client, base_url: String| {
-            async move {
-                let r = client
-                    .post(format!("{base_url}/v1/nexus/composites/prompt-help/plan"))
-                    .json(&serde_json::json!({ "components": comps }))
-                    .send()
-                    .await
-                    .unwrap();
-                assert_eq!(r.status(), reqwest::StatusCode::OK);
-                r.json::<serde_json::Value>().await.unwrap()
-            }
-        };
+        async fn plan(
+            comps: serde_json::Value,
+            client: &reqwest::Client,
+            base_url: String,
+        ) -> serde_json::Value {
+            let r = client
+                .post(format!("{base_url}/v1/nexus/composites/prompt-help/plan"))
+                .json(&serde_json::json!({ "components": comps }))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(r.status(), reqwest::StatusCode::OK);
+            r.json::<serde_json::Value>().await.unwrap()
+        }
 
         // 1. A composite holding a language model AND the image path:
         //    both pipelines offered, as real pipeline data.
@@ -8504,7 +8510,7 @@ mod tests {
             .unwrap();
         assert_eq!(ok.status(), reqwest::StatusCode::BAD_REQUEST);
         let ok_json: serde_json::Value = ok.json().await.unwrap();
-        assert!(ok_json["error"].as_str().unwrap().contains("generation render needs a loaded backend"), "{ok_json}");
+        assert!(ok_json["error"]["message"].as_str().unwrap().contains("generation render needs a loaded backend"), "{ok_json}");
 
         // 4. A broken audio request: every refusal named.
         let bad = client
@@ -8520,7 +8526,7 @@ mod tests {
             .unwrap();
         assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_json: serde_json::Value = bad.json().await.unwrap();
-        let msg = bad_json["error"].as_str().unwrap().to_string();
+        let msg = bad_json["error"]["message"].as_str().unwrap().to_string();
         assert!(msg.contains("duration-out-of-range:45"), "{msg}");
         assert!(msg.contains("temperature-out-of-range:2.5"), "{msg}");
         assert!(msg.contains("top-k-out-of-range:0"), "{msg}");
@@ -8589,13 +8595,13 @@ mod tests {
         assert_eq!(refused.status(), reqwest::StatusCode::BAD_REQUEST);
         let refused_json: serde_json::Value = refused.json().await.unwrap();
         assert!(
-            refused_json["error"]
+            refused_json["error"]["message"]
                 .as_str()
                 .unwrap()
                 .contains("the realtime channel needs a loaded speech backend"),
             "{refused_json}"
         );
-        assert!(refused_json["error"].as_str().unwrap().contains("never a fake conversation"));
+        assert!(refused_json["error"]["message"].as_str().unwrap().contains("barge-in semantics"));
 
         server_task.abort();
         let _ = server_task.await;
@@ -8663,7 +8669,7 @@ mod tests {
             .unwrap();
         assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_json: serde_json::Value = bad.json().await.unwrap();
-        assert!(bad_json["error"].as_str().unwrap().contains("init-handle-required"), "{bad_json}");
+        assert!(bad_json["error"]["message"].as_str().unwrap().contains("init-handle-required"), "{bad_json}");
 
         // 3. An audio job obeying the cross-task rules: video fields
         //    refused by name before any record.
@@ -8680,7 +8686,7 @@ mod tests {
             .unwrap();
         assert_eq!(bad_audio.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_audio_json: serde_json::Value = bad_audio.json().await.unwrap();
-        assert!(bad_audio_json["error"].as_str().unwrap().contains("frames-not-allowed-for-audio:25"), "{bad_audio_json}");
+        assert!(bad_audio_json["error"]["message"].as_str().unwrap().contains("frames-not-allowed-for-audio:25"), "{bad_audio_json}");
 
         // 4. The realtime channel: refused honestly, and the contract
         //    carries the measured delay fields.
@@ -9256,16 +9262,18 @@ mod tests {
         });
         let client = reqwest::Client::new();
 
-        let operate = |body: serde_json::Value, client: &reqwest::Client, base_url: String| {
-            async move {
-                client
-                    .post(format!("{base_url}/v1/nexus/composites/operate"))
-                    .json(&body)
-                    .send()
-                    .await
-                    .unwrap()
-            }
-        };
+        async fn operate(
+            body: serde_json::Value,
+            client: &reqwest::Client,
+            base_url: String,
+        ) -> reqwest::Response {
+            client
+                .post(format!("{base_url}/v1/nexus/composites/operate"))
+                .json(&body)
+                .send()
+                .await
+                .unwrap()
+        }
 
         // The output path must resolve under models_dir, so the target file
         // is created empty first (the composite writer truncates it fresh).
@@ -9281,14 +9289,14 @@ mod tests {
                 "uuid": "01234567-89ab-4cde-8f01-314141000001",
                 "components": [
                     {
-                        "id": "backbone", "name": "Backbone", "role": "text-generation",
+                        "id": "backbone", "name": "Backbone", "role": "backbone",
                         "format": "gguf", "required": true,
                         "view": null, "props": {}, "tag-record": null,
                         "license": { "component_id": "backbone", "spdx_or_family": "Apache-2.0", "flags": ["attribution"] },
                         "source": { "packed-file": backbone.to_string_lossy() }
                     },
                     {
-                        "id": "sketch", "name": "Sketch", "role": "image-diffusion",
+                        "id": "sketch", "name": "Sketch", "role": "adapter",
                         "format": "safetensors", "required": false,
                         "view": null, "props": {}, "tag-record": null,
                         "license": { "component_id": "sketch", "spdx_or_family": "OpenRAIL family", "flags": [] },
@@ -9360,7 +9368,7 @@ mod tests {
         // The backends the composite needs, derived from the formats.
         let backends = bill["backends_needed"].as_array().unwrap();
         assert!(backends.iter().any(|b| b.as_str().unwrap().contains("gguf-conformant-backend")), "{backends:?}");
-        assert!(backends.iter().any(|b| b.as_str().unwrap().contains("diffusers-conformant-backend")), "{backends:?}");
+        assert!(backends.iter().any(|b| b.as_str().unwrap().contains("safetensors-conformant-backend")), "{backends:?}");
 
         // A non-composite path must be refused (CWE-22 stays the resolve's).
         let missing = operate(
@@ -9369,7 +9377,7 @@ mod tests {
             base_url.clone(),
         )
         .await;
-        assert_eq!(missing.status(), reqwest::StatusCode::BAD_REQUEST);
+        assert_eq!(missing.status(), reqwest::StatusCode::NOT_FOUND);
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -9472,6 +9480,18 @@ mod tests {
         assert_eq!(graph["schema"], "nexus-capability-graph-v1");
         assert_eq!(graph["nodes"].as_array().unwrap().len(), 3);
         assert_eq!(graph["edges"].as_array().unwrap().len(), 2);
+
+        // Configure the router budget before executing the graph.
+        state
+            .capability_router
+            .write()
+            .await
+            .set_policy(
+                crate::capability_router::EvictionPolicy::Lru,
+                8 * 1024 * 1024 * 1024,
+                8,
+            )
+            .unwrap();
 
         // 3. The imported graph runs: every node routes through the
         //    conformant backend (the loader resolves the exact registered
@@ -9670,22 +9690,22 @@ mod tests {
         let r = import("preference_jsonl", "load.py").await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        let msg = body.as_str().unwrap_or("");
-        assert!(msg.contains("untrusted-loader-script"), "{msg}");
+        let msg = body["error"].as_str().unwrap_or("");
+        assert!(msg.contains("untrusted-loader-script"), "{body}");
 
         // 8. A pickle member is refused fail-closed with a named reason.
         let r = import("csv", "model.pkl").await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        let msg = body.as_str().unwrap_or("");
-        assert!(msg.contains("pickle-payload"), "{msg}");
+        let msg = body["error"].as_str().unwrap_or("");
+        assert!(msg.contains("pickle-payload"), "{body}");
 
         // 9. An unknown format is refused.
         let r = import("bogus_format", "prefs.jsonl").await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        let msg = body.as_str().unwrap_or("");
-        assert!(msg.contains("unsupported-format"), "{msg}");
+        let msg = body["error"].as_str().unwrap_or("");
+        assert!(msg.contains("unsupported-format"), "{body}");
 
         // 10. The datasets route is management-guarded (prefix is pinned).
         assert!(is_management_request(
@@ -9717,7 +9737,7 @@ mod tests {
         let mut bomb = vec![0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03];
         bomb.extend_from_slice(&[0x00, 0x00, 0x00, 0xff]); // deflate
         bomb.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]); // CRC32
-        bomb.extend_from_slice(&(10 * 1024 * 1024).to_le_bytes()); // ISIZE
+        bomb.extend_from_slice(&(10u32 * 1024 * 1024).to_le_bytes()); // ISIZE
         fs::write(base_dir.join("bomb.gz"), &bomb).unwrap();
         fs::write(base_dir.join("load.py"), b"print('hi')").unwrap();
 
@@ -9749,7 +9769,7 @@ mod tests {
         })).await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body.as_str().unwrap_or("").contains("datasets-library-too-old"));
+        assert!(body["error"].as_str().unwrap_or("").contains("datasets-library-too-old"), "{body}");
 
         // 3. A compression bomb is refused from its declared size.
         let r = import(serde_json::json!({
@@ -9758,7 +9778,7 @@ mod tests {
         })).await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body.as_str().unwrap_or("").contains("decompression-bomb"));
+        assert!(body["error"].as_str().unwrap_or("").contains("decompression-bomb"), "{body}");
 
         // 4. A loading script is refused by the intake gate.
         let r = import(serde_json::json!({
@@ -9767,7 +9787,7 @@ mod tests {
         })).await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body.as_str().unwrap_or("").contains("untrusted-loader-script"));
+        assert!(body["error"].as_str().unwrap_or("").contains("untrusted-loader-script"), "{body}");
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Security: CWE-20 (deterministic research verification harness, no external network I/O)
 # =============================================================================
 # File: research/weight-compiler/test_qat_ternary_study.py
 # Purpose: pins `UNX-RSH-09`'s study (`qat_ternary_study.py`): the ternary

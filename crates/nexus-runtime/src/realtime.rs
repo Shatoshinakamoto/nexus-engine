@@ -55,10 +55,11 @@ pub const EVENTS: &[&str] = &[
 ];
 
 /// The session states the state machine moves through.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SessionState {
     /// The channel is open; nobody has spoken.
+    #[default]
     Idle,
     /// The caller's speech is being detected (or their turn is open).
     Listening,

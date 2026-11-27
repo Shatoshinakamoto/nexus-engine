@@ -572,7 +572,7 @@ mod tests {
     fn a_consistent_export_verifies_empty() {
         let opened = opened_fixture();
         let bundle = build_sbom(&opened);
-        assert_eq!(verify_sbom_against_directory(&opened, &bundle), vec![]);
+        assert!(verify_sbom_against_directory(&opened, &bundle).is_empty());
     }
 
     #[test]

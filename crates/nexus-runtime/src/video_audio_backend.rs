@@ -70,13 +70,13 @@ pub fn generation_tasks() -> &'static [GenerationTask] {
             task: "image-to-video",
             summary: "an init image (and optionally text) to video: a video denoiser, a video vae with its encoder half, and a conditioning vision-encoder (Stable Video Diffusion has no text encoder) or a text-encoder with a vision-encoder (Wan 2.1 image-to-video) (page-03 section 9.2)",
             decider: "UNX-QA-03 suite image-to-video (declared)",
-            when_it_passes: "a conformant backend accepts the digest-keyed init image and the suite passes against it",
+            when_it_passes: "a conformant backend (per UNX-D6) accepts the digest-keyed init image and the suite passes against it",
         },
         GenerationTask {
             task: "image-text-to-video",
             summary: "image and text to video (page-03 section 4.1): the image-to-video kit with its text path bound",
             decider: "UNX-QA-03 suite image-text-to-video (declared)",
-            when_it_passes: "a conformant backend serves the bound kit and the suite passes against it",
+            when_it_passes: "a conformant backend (per UNX-D6) serves the bound kit and the suite passes against it",
         },
         GenerationTask {
             task: "text-to-audio",

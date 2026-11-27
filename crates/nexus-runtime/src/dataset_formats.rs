@@ -1,4 +1,5 @@
 //! FMT-17 — additional training-dataset format importers.
+//! Security: CWE-22 (path confinement), CWE-400 (bounded rows/bytes), CWE-502 (pickle/script refusal).
 //!
 //! Extends the `.nxdataset` v1 pipeline (`production::import_jsonl_dataset`,
 //! `production::import_paired_media_dataset`,
@@ -59,7 +60,7 @@ pub struct FormatRefusal {
 }
 
 impl FormatRefusal {
-    fn new(reason: impl Into<String>, member: impl Into<String>) -> Self {
+    pub(crate) fn new(reason: impl Into<String>, member: impl Into<String>) -> Self {
         FormatRefusal {
             reason: reason.into(),
             member: member.into(),
@@ -96,7 +97,7 @@ pub fn confine_path(root: &Path, relative: &str) -> Result<std::path::PathBuf, F
     let abs = std::fs::canonicalize(&joined)
         .map_err(|_| FormatRefusal::new("path-missing", relative))?;
     let root_abs = std::fs::canonicalize(root)
-        .map_err(|_| FormatRefusal::new("root-missing", root.to_string_lossy().into()))?;
+        .map_err(|_| FormatRefusal::new("root-missing", root.to_string_lossy()))?;
     if !abs.starts_with(&root_abs) {
         return Err(FormatRefusal::new("path-escape", relative));
     }
@@ -449,7 +450,7 @@ pub fn import_csv_table(
         }
         rows.push(serde_json::json!({ "content": content }));
     }
-    let mut report = finish_rows("csv", member, rows, skip_pii, &["columns"]);
+    let mut report = finish_rows("csv", member, rows, skip_pii, &["columns"])?;
     report.columns = header;
     Ok(report)
 }
@@ -482,7 +483,7 @@ fn finish_rows(
             crate::production::scan_text_for_pii_heuristics(text, &mut summary);
         }
     }
-    summary.row_count = rows.len();
+    summary.scanned_records = rows.len();
     Ok(FormatImportReport {
         format: format.to_string(),
         schema: DATASET_FORMAT_SCHEMA.to_string(),
@@ -630,7 +631,7 @@ impl<'a> Thrift<'a> {
             let ftype = h & 0x0F;
             let delta = (h >> 4) as i32;
             let fid = if delta == 0 {
-                self.zigzag(self.varint()?)
+                Self::zigzag(self.varint()?) as i32
             } else {
                 last_fid + delta
             };
@@ -639,9 +640,9 @@ impl<'a> Thrift<'a> {
                 1 => TValue::Bool(true),
                 2 => TValue::Bool(false),
                 3 => TValue::I8(self.i8_()?),
-                4 => TValue::I32(self.zigzag(self.varint()?)),
-                5 => TValue::I32(self.zigzag(self.varint()?)),
-                6 => TValue::I64(self.zigzag(self.varint()?)),
+                4 => TValue::I32(Self::zigzag(self.varint()?) as i32),
+                5 => TValue::I32(Self::zigzag(self.varint()?) as i32),
+                6 => TValue::I64(Self::zigzag(self.varint()?)),
                 7 => TValue::F64(self.f64()?),
                 8 => TValue::Bytes(self.bytes()?),
                 9 => {
@@ -655,8 +656,8 @@ impl<'a> Thrift<'a> {
                     for _ in 0..size {
                         items.push(match elem_type {
                             12 => TValue::Struct(self.struct_map()?),
-                            4 | 5 => TValue::I32(self.zigzag(self.varint()?)),
-                            6 => TValue::I64(self.zigzag(self.varint()?)),
+                            4 | 5 => TValue::I32(Self::zigzag(self.varint()?) as i32),
+                            6 => TValue::I64(Self::zigzag(self.varint()?)),
                             8 => TValue::Bytes(self.bytes()?),
                             _ => return Err(FormatRefusal::new("thrift-list-type", "parquet")),
                         });
@@ -780,7 +781,7 @@ pub fn decode_parquet_subset(raw: &[u8]) -> Result<ParquetDecode, FormatRefusal>
     let column_names: Vec<String> = schema
         .iter()
         .skip(1)
-        .filter_map(|se| se.get(4).and_then(|v| v.as_str()).cloned())
+        .filter_map(|se| se.get(4).and_then(|v| v.as_str()))
         .collect();
 
     let row_groups = meta
@@ -833,7 +834,7 @@ pub fn decode_parquet_subset(raw: &[u8]) -> Result<ParquetDecode, FormatRefusal>
             }
             let def_len = t_i64(dph.get(5).ok_or_else(|| FormatRefusal::new("missing-def-levels", "parquet"))?)?;
             let rep_len = t_i64(dph.get(6).ok_or_else(|| FormatRefusal::new("missing-rep-levels", "parquet"))?)?;
-            let body_start = pt.i as usize + def_len as usize + rep_len as usize;
+            let body_start = offset as usize + pt.i + def_len as usize + rep_len as usize;
             if body_start >= raw.len() {
                 return Err(FormatRefusal::new("page-body-offset", "parquet"));
             }
@@ -843,7 +844,6 @@ pub fn decode_parquet_subset(raw: &[u8]) -> Result<ParquetDecode, FormatRefusal>
                 .and_then(|v| v.as_list())
                 .and_then(|l| l.first())
                 .and_then(|v| v.as_str())
-                .cloned()
                 .unwrap_or_else(|| "column".to_string());
             decoded.push((name, vals));
         }
@@ -966,9 +966,9 @@ pub fn import_parquet(
             }
         }
     }
-    summary.row_count = decode.rows.len();
+    summary.scanned_records = decode.rows.len();
     Ok(FormatImportReport {
-        format: "parquet",
+        format: "parquet".to_string(),
         schema: DATASET_FORMAT_SCHEMA.to_string(),
         rows: decode.rows.len(),
         columns: decode.columns.clone(),
