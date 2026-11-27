@@ -1865,6 +1865,107 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
 }
 
 #[tokio::test]
+async fn adapter_fit_and_draft_vocabulary_validation_routes() {
+    // `UNX-RUN-15`: an adapter that does not fit its base is refused with a
+    // named reason; a draft model with a different vocabulary is refused.
+    // The validate route is pure - nothing is loaded - so the refusals are
+    // exercised against the runtime directly.
+    let scratch = ScratchDir::new("run15");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    let engine_tensors = serde_json::json!([
+        "model.embed_tokens.weight",
+        "model.layers.0.self_attn.q_proj.weight",
+        "model.layers.0.mlp.gate_proj.weight"
+    ]);
+    let base_arch = serde_json::json!({
+        "vocab_size": 32000, "hidden_size": 2048, "intermediate_size": 5632
+    });
+
+    // A fitting adapter: rank 8 on a real q_proj, matching widths.
+    let body = serde_json::json!({
+        "name": "style-lora", "rank": 8, "alpha": 16.0,
+        "targets": [{"module": "model.layers.0.self_attn.q_proj", "in_dim": 2048, "out_dim": 2048}],
+        "base": base_arch, "engine_tensor_names": engine_tensors
+    });
+    let resp = client
+        .post(format!("{base}/v1/nexus/adapters/validate"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let out: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(out["ok"], serde_json::Value::Bool(true));
+
+    // Refusal 1: the target module does not exist in the engine.
+    let body = serde_json::json!({
+        "name": "wrong-target", "rank": 8,
+        "targets": [{"module": "model.layers.31.self_attn.v_proj", "in_dim": 2048, "out_dim": 2048}],
+        "base": base_arch, "engine_tensor_names": engine_tensors
+    });
+    let resp = client
+        .post(format!("{base}/v1/nexus/adapters/validate"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    let out: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(out["ok"], serde_json::Value::Bool(false));
+    assert_eq!(out["refused"]["field"], "target");
+    assert!(out["refused"]["reason"]
+        .as_str()
+        .unwrap()
+        .contains("does not exist in the loaded engine"));
+
+    // Refusal 2: the width does not fit the base.
+    let body = serde_json::json!({
+        "name": "narrow-lora", "rank": 8,
+        "targets": [{"module": "model.layers.0.self_attn.q_proj", "in_dim": 1024, "out_dim": 2048}],
+        "base": base_arch, "engine_tensor_names": engine_tensors
+    });
+    let resp = client
+        .post(format!("{base}/v1/nexus/adapters/validate"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    let out: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(out["refused"]["field"], "width");
+
+    // Refusal 3: a declared vocabulary that differs from the base.
+    let body = serde_json::json!({
+        "name": "other-vocab", "rank": 8,
+        "targets": [{"module": "model.layers.0.self_attn.q_proj", "in_dim": 2048, "out_dim": 2048}],
+        "vocab_size": 128256,
+        "base": base_arch, "engine_tensor_names": engine_tensors
+    });
+    let resp = client
+        .post(format!("{base}/v1/nexus/adapters/validate"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    let out: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(out["refused"]["field"], "vocabulary");
+    assert!(out["refused"]["reason"]
+        .as_str()
+        .unwrap()
+        .contains("does not share the token space"));
+
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn generation_schema_route_and_openai_subset_refusals() {
     // `UNX-API-13`: the neutral schema is served, alias resolution works
     // over HTTP, and the OpenAI dialect refuses unmapped output-affecting

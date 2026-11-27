@@ -191,6 +191,47 @@ pub async fn handle_api_show(
 // 2. `GET /nexus/models/fit` (`DR-06` / `UNX-DET-13`) & `POST /nexus/models/label` (`DR-03`)
 // =============================================================================
 
+/// `POST /v1/nexus/adapters/validate` (`UNX-RUN-15`): validates an
+/// adapter component against a base architecture without loading
+/// anything. A refusal is a successful validation with `refused` set -
+/// the named reason the row's acceptance demands; a fit returns `ok`.
+#[derive(Debug, Deserialize)]
+pub struct AdapterValidateRequest {
+    pub name: String,
+    pub rank: usize,
+    #[serde(default)]
+    pub alpha: Option<f32>,
+    pub targets: Vec<crate::adapters::AdapterTarget>,
+    #[serde(default)]
+    pub vocab_size: Option<usize>,
+    #[serde(default)]
+    pub hidden_size: Option<usize>,
+    pub base: crate::adapters::ArchFacts,
+    pub engine_tensor_names: Vec<String>,
+}
+
+pub async fn handle_v1_nexus_adapters_validate(
+    Json(req): Json<AdapterValidateRequest>,
+) -> Response {
+    let plan = crate::adapters::AdapterPlan {
+        name: req.name,
+        rank: req.rank,
+        alpha: req.alpha.unwrap_or(req.rank as f32),
+        targets: req.targets,
+        vocab_size: req.vocab_size,
+        hidden_size: req.hidden_size,
+    };
+    match crate::adapters::validate_adapter_fit(&plan, &req.base, &req.engine_tensor_names) {
+        Ok(()) => Json(serde_json::json!({ "ok": true, "rank": plan.rank, "targets": plan.targets.len() }))
+            .into_response(),
+        Err(refused) => Json(serde_json::json!({
+            "ok": false,
+            "refused": { "field": refused.field, "reason": refused.reason }
+        }))
+        .into_response(),
+    }
+}
+
 /// `GET /nexus/generation/schema` (`UNX-API-13`): the neutral
 /// generation-parameter schema per task, the sampler/scheduler registry
 /// with aliases, per-backend support and the stated OpenAI dialect
