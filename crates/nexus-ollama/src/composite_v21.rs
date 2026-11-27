@@ -353,6 +353,17 @@ pub struct BlobLocation {
     pub root_alias: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rel_path_hint: Option<String>,
+    /// Optional parity section for this packed blob (`UNX-CON-11`): absolute
+    /// container offset of the parity bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parity_offset: Option<String>,
+    /// Optional parity section length in bytes (`UNX-CON-11`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parity_len: Option<String>,
+    /// Data chunks per XOR stripe (`UNX-CON-11`); one damaged chunk per
+    /// stripe is repairable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stripe_chunks: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -782,6 +793,9 @@ impl ComponentStore {
                 byte_len: Some(byte_len.to_string()),
                 root_alias: Some(root_alias.to_string()),
                 rel_path_hint: Some(rel_path.to_string()),
+                parity_offset: None,
+                parity_len: None,
+                stripe_chunks: None,
             },
         ))
     }
@@ -2829,6 +2843,520 @@ pub fn derive_blob_views(blob_path: &Path, view: &ViewSpec) -> Result<BlobViewRe
 }
 
 // ============================================================================
+// `UNX-CON-11`: an optional parity section per packed blob. Chunks are
+// grouped into stripes of `PARITY_STRIPE_CHUNKS` with one XOR parity chunk
+// per stripe, written once into the container and recorded on the blob's
+// location. Any single damaged chunk per stripe can be repaired from the
+// parity and the intact neighbours; more damage is refused, never guessed.
+// ============================================================================
+
+/// Data chunks per XOR parity stripe (`UNX-CON-11`).
+pub const PARITY_STRIPE_CHUNKS: u64 = 4;
+
+/// Result of a parity check over one packed blob (`UNX-CON-11`).
+#[derive(Debug, Clone, Serialize)]
+pub struct ParityCheckReport {
+    /// sha256 of the checked blob.
+    pub blob_sha256: String,
+    /// Number of stripes the blob is grouped into.
+    pub stripes: usize,
+    /// Data chunks per stripe.
+    pub stripe_chunks: usize,
+    /// Global indexes of chunks whose bytes no longer match the recorded
+    /// RFC 6962 leaf digest.
+    pub damaged_chunks: Vec<usize>,
+    /// True when every stripe holds at most one damaged chunk - the XOR
+    /// parity can restore each of them.
+    pub repairable: bool,
+}
+
+/// Result of a parity repair (`UNX-CON-11`).
+#[derive(Debug, Clone, Serialize)]
+pub struct ParityRepairReport {
+    /// sha256 of the repaired blob.
+    pub blob_sha256: String,
+    /// Chunk indexes that were rewritten from parity.
+    pub repaired_chunks: Vec<usize>,
+    /// True when a new generation was appended (damage existed and was
+    /// repaired); false for an honest no-op on an intact blob.
+    pub generation_advanced: bool,
+    /// Ledger generation after the repair (unchanged for the no-op).
+    pub generation: String,
+}
+
+fn parity_fields(loc: &BlobLocation) -> Result<(u64, u64, u64)> {
+    let off = loc
+        .parity_offset
+        .as_deref()
+        .ok_or_else(|| fmt_err_us("blob has no parity section"))?;
+    let len = loc
+        .parity_len
+        .as_deref()
+        .ok_or_else(|| fmt_err_us("blob has no parity section"))?;
+    let stripes_per = loc
+        .stripe_chunks
+        .as_deref()
+        .ok_or_else(|| fmt_err_us("blob has no parity section"))?;
+    let off: u64 = off
+        .parse()
+        .map_err(|_| fmt_err_us("parity offset is not numeric"))?;
+    let len: u64 = len
+        .parse()
+        .map_err(|_| fmt_err_us("parity length is not numeric"))?;
+    let per: u64 = stripes_per
+        .parse()
+        .map_err(|_| fmt_err_us("stripe chunk count is not numeric"))?;
+    Ok((off, len, per))
+}
+
+fn fmt_err_us(msg: &str) -> Error {
+    Error::Format(msg.to_string())
+}
+
+/// Reads the packed bytes of `identity` out of the container (`UNX-CON-11`).
+fn read_packed_extent(f: &mut File, loc: &BlobLocation, byte_len: u64) -> Result<Vec<u8>> {
+    let off: u64 = loc
+        .offset
+        .as_deref()
+        .ok_or_else(|| fmt_err_us("packed blob missing offset"))?
+        .parse()
+        .map_err(|_| fmt_err_us("invalid packed blob offset"))?;
+    f.seek(SeekFrom::Start(off))?;
+    let mut buf = vec![0u8; byte_len as usize];
+    f.read_exact(&mut buf)?;
+    Ok(buf)
+}
+
+/// Chunks `bytes` at `chunk_size` (the last chunk may be shorter).
+fn split_chunks(bytes: &[u8], chunk_size: u64) -> Vec<&[u8]> {
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let end = (i + chunk_size as usize).min(bytes.len());
+        out.push(&bytes[i..end]);
+        i = end;
+    }
+    out
+}
+
+/// XOR-parity bytes for one stripe of `chunks`, zero-padded to `chunk_size`.
+fn stripe_parity(chunks: &[&[u8]], chunk_size: usize) -> Vec<u8> {
+    let mut parity = vec![0u8; chunk_size];
+    for c in chunks {
+        for (i, b) in c.iter().enumerate() {
+            parity[i] ^= b;
+        }
+    }
+    parity
+}
+
+/// Enables the parity section for one packed blob (`UNX-CON-11`): verifies
+/// the blob is intact first (every chunk must match its recorded leaf
+/// digest), then appends one XOR parity chunk per stripe of
+/// `PARITY_STRIPE_CHUNKS` chunks as a new extent and records
+/// `parity_offset`/`parity_len`/`stripe_chunks` on the blob location in a new
+/// generation. The capability surface is unchanged, so the ledger entry
+/// records an empty diff; the signature, when present, is preserved.
+pub fn enable_blob_parity(
+    container_path: &Path,
+    blob_sha256: &str,
+    store: &ComponentStore,
+) -> Result<OpenedComposite> {
+    let opened = open_composite(container_path)?;
+    let identity = opened
+        .directory
+        .identity
+        .blobs
+        .iter()
+        .find(|b| b.sha256 == blob_sha256)
+        .ok_or_else(|| fmt_err_us("blob not found in composite"))?;
+    let loc = opened
+        .directory
+        .location
+        .blob_locations
+        .iter()
+        .find(|l| l.sha256 == blob_sha256)
+        .ok_or_else(|| fmt_err_us("blob has no location record"))?;
+    if loc.storage_mode != "packed" {
+        return fmt_err(format!(
+            "parity applies to packed blobs only (this one is '{}')",
+            loc.storage_mode
+        ));
+    }
+    if loc.parity_offset.is_some() {
+        return fmt_err_us("blob already has a parity section");
+    }
+    let chunk_size = identity.chunk_size_bytes as u64;
+    let byte_len: u64 = identity
+        .byte_len
+        .parse()
+        .map_err(|_| fmt_err_us("blob byte_len is not numeric"))?;
+
+    // Refuse to write parity over damage: the blob must be intact right now.
+    let mut container = File::open(container_path)?;
+    let bytes = read_packed_extent(&mut container, loc, byte_len)?;
+    drop(container);
+    let (sha, _, leaves) =
+        hash_blob_and_rfc6962_tree(&mut std::io::Cursor::new(&bytes), chunk_size as usize)?;
+    if hex::encode(sha) != blob_sha256 {
+        return fmt_err_us("refusing to write parity over a damaged blob");
+    }
+    let recorded = load_blob_leaves(store, identity)?;
+    if recorded != leaves {
+        return fmt_err_us("leaf sidecar does not match the blob bytes; refusing");
+    }
+
+    let chunks = split_chunks(&bytes, chunk_size);
+    let stripes = chunks.chunks(PARITY_STRIPE_CHUNKS as usize);
+    let mut parity_bytes = Vec::new();
+    let stripe_count = stripes.len();
+    for stripe in chunks.chunks(PARITY_STRIPE_CHUNKS as usize) {
+        parity_bytes.extend_from_slice(&stripe_parity(stripe, chunk_size as usize));
+    }
+
+    let mut new_dir = opened.directory.clone();
+    let next_gen = opened.locator.generation + 1;
+    new_dir.profile.generation = next_gen.to_string();
+    let parity_off = align_up(opened.locator.logical_eof, PAGE_SIZE);
+    let parity_len = parity_bytes.len() as u64;
+    for l in &mut new_dir.location.blob_locations {
+        if l.sha256 == blob_sha256 {
+            l.parity_offset = Some(parity_off.to_string());
+            l.parity_len = Some(parity_len.to_string());
+            l.stripe_chunks = Some(PARITY_STRIPE_CHUNKS.to_string());
+        }
+    }
+    new_dir.profile.features =
+        infer_features(&new_dir.location.blob_locations, opened.signature.is_some());
+
+    // Parity never touches the capability surface: assert the identity root
+    // is strictly unchanged (`UNX-CON-16`), like relink.
+    let prev_id_root = new_dir.identity_root_sha256.clone();
+    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?);
+    if recomputed != prev_id_root {
+        return fmt_err_us("internal invariant failure: parity enable mutated identity_root_sha256");
+    }
+
+    let id_root = new_dir.refresh_identity_root()?;
+    new_dir.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "enable-parity".to_string(),
+        summary: format!(
+            "Parity enabled for blob {}..: {stripe_count} stripe(s) of {PARITY_STRIPE_CHUNKS} chunks, one XOR parity chunk each (repairs any single damaged chunk per stripe)",
+            &blob_sha256[..12.min(blob_sha256.len())]
+        ),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
+        prev_directory_len: Some(opened.locator.directory_len.to_string()),
+        prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+        capability_diff: None,
+    });
+
+    append_parity_generation(container_path, &opened, &new_dir, &parity_bytes)?;
+    store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
+    open_composite(container_path)
+}
+
+/// Appends a generation that carries the parity extent before the new
+/// directory (`UNX-CON-11`); modeled on `append_generation_raw` with the
+/// existing signature preserved.
+fn append_parity_generation(
+    container_path: &Path,
+    opened: &OpenedComposite,
+    new_dir: &NxmV21Directory,
+    parity_bytes: &[u8],
+) -> Result<()> {
+    let next_gen: u64 = new_dir.profile.generation.parse().unwrap();
+    let mut f = OpenOptions::new().read(true).write(true).open(container_path)?;
+    let mut cursor = align_up(opened.locator.logical_eof, PAGE_SIZE);
+
+    let parity_off = cursor;
+    write_at_padded(&mut f, parity_off, parity_bytes)?;
+    cursor = align_up(parity_off + parity_bytes.len() as u64, PAGE_SIZE);
+
+    let dir_bytes = new_dir.to_canonical_jcs_bytes()?;
+    let dir_sha: [u8; 32] = Sha256::digest(&dir_bytes).into();
+    let dir_off = cursor;
+    let dir_len = dir_bytes.len() as u64;
+    write_at_padded(&mut f, dir_off, &dir_bytes)?;
+    cursor = align_up(dir_off + dir_len, PAGE_SIZE)?;
+
+    let (sig_off, sig_len) = if let Some(env) = opened.signature.as_ref() {
+        let sb = to_jcs_bytes(&serde_json::to_value(env)?)?;
+        let so = cursor;
+        let sl = sb.len() as u64;
+        write_at_padded(&mut f, so, &sb)?;
+        cursor = align_up(so + sl, PAGE_SIZE)?;
+        (so, sl)
+    } else {
+        (0u64, 0u64)
+    };
+
+    pad_file_to(&mut f, cursor)?;
+    cursor = enforce_zip_tail_guard(&mut f, cursor)?;
+    f.sync_all()?; // fsync appended payload BEFORE updating Page 0 ping-pong slot (`UNX-CON-02`)!
+
+    let mut flags = 0u16;
+    if sig_len > 0 {
+        flags |= LOCATOR_FLAG_HAS_SIGNATURE;
+    }
+    if new_dir
+        .location
+        .blob_locations
+        .iter()
+        .any(|l| l.storage_mode == "packed")
+    {
+        flags |= LOCATOR_FLAG_HAS_PACKED_BLOBS;
+    }
+
+    let slot = ExtensionLocatorSlot {
+        minor_version: 1,
+        flags,
+        generation: next_gen,
+        directory_offset: dir_off,
+        directory_len: dir_len,
+        directory_sha256: dir_sha,
+        signature_offset: sig_off,
+        signature_len: sig_len,
+        logical_eof: cursor,
+        slot_sha256: [0u8; 32],
+    };
+    let encoded = slot.encode();
+    let target_slot_off = if next_gen % 2 == 1 {
+        SLOT_A_OFFSET as u64
+    } else {
+        SLOT_B_OFFSET as u64
+    };
+    f.seek(SeekFrom::Start(target_slot_off))?;
+    f.write_all(&encoded)?;
+    f.sync_all()?;
+    Ok(())
+}
+
+/// Checks the parity of one packed blob against the recorded leaf digests
+/// (`UNX-CON-11`) without changing anything: reports which chunks are
+/// damaged and whether the XOR parity can repair them (at most one damaged
+/// chunk per stripe).
+pub fn check_blob_parity(
+    container_path: &Path,
+    blob_sha256: &str,
+    store: &ComponentStore,
+) -> Result<ParityCheckReport> {
+    let opened = open_composite(container_path)?;
+    let identity = opened
+        .directory
+        .identity
+        .blobs
+        .iter()
+        .find(|b| b.sha256 == blob_sha256)
+        .ok_or_else(|| fmt_err_us("blob not found in composite"))?;
+    let loc = opened
+        .directory
+        .location
+        .blob_locations
+        .iter()
+        .find(|l| l.sha256 == blob_sha256)
+        .ok_or_else(|| fmt_err_us("blob has no location record"))?;
+    let (parity_off, parity_len, per) = parity_fields(loc)?;
+    let chunk_size = identity.chunk_size_bytes as u64;
+    let byte_len: u64 = identity
+        .byte_len
+        .parse()
+        .map_err(|_| fmt_err_us("blob byte_len is not numeric"))?;
+
+    let mut container = File::open(container_path)?;
+    let bytes = read_packed_extent(&mut container, loc, byte_len)?;
+    container.seek(SeekFrom::Start(parity_off))?;
+    let mut parity_buf = vec![0u8; parity_len as usize];
+    container.read_exact(&mut parity_buf)?;
+    drop(container);
+
+    let leaves = load_blob_leaves(store, identity)?;
+    let chunks = split_chunks(&bytes, chunk_size);
+    if chunks.len() > leaves.len() {
+        return fmt_err_us("leaf sidecar has fewer leaves than the blob has chunks");
+    }
+    // Parity layout sanity: the section must cover exactly one parity chunk
+    // per stripe, each chunk-sized.
+    let stripe_count = (chunks.len() + per as usize - 1) / per as usize;
+    let expected_parity_len = stripe_count as u64 * chunk_size;
+    if parity_len != expected_parity_len {
+        return fmt_err(format!(
+            "parity section length {parity_len} does not match {stripe_count} stripes of chunk size {chunk_size}"
+        ));
+    }
+
+    let mut damaged = Vec::new();
+    let mut damaged_per_stripe: Vec<usize> = vec![0; stripe_count];
+    for (idx, chunk) in chunks.iter().enumerate() {
+        let leaf = crate::crypto_p256_jcs::rfc6962_leaf_hash(chunk);
+        if leaf != leaves[idx] {
+            damaged.push(idx);
+            damaged_per_stripe[idx / per as usize] += 1;
+        }
+    }
+    let repairable = damaged_per_stripe.iter().all(|&n| n <= 1);
+    Ok(ParityCheckReport {
+        blob_sha256: blob_sha256.to_string(),
+        stripes: stripe_count,
+        stripe_chunks: per as usize,
+        damaged_chunks: damaged,
+        repairable,
+    })
+}
+
+/// Repairs the damaged chunks of one packed blob from its parity section
+/// (`UNX-CON-11`): at most one damaged chunk per stripe is allowed, each is
+/// rewritten in place (same offsets, same lengths), the rewritten chunk must
+/// re-derive its recorded leaf digest, and the whole blob must re-derive its
+/// full sha256 before the repair is accepted. A repair advances the
+/// generation with a ledger entry; repairing an intact blob is an honest
+/// no-op.
+pub fn repair_blob_from_parity(
+    container_path: &Path,
+    blob_sha256: &str,
+    store: &ComponentStore,
+) -> Result<ParityRepairReport> {
+    let report = check_blob_parity(container_path, blob_sha256, store)?;
+    if report.damaged_chunks.is_empty() {
+        let opened = open_composite(container_path)?;
+        return Ok(ParityRepairReport {
+            blob_sha256: blob_sha256.to_string(),
+            repaired_chunks: Vec::new(),
+            generation_advanced: false,
+            generation: opened.locator.generation.to_string(),
+        });
+    }
+    if !report.repairable {
+        return fmt_err(format!(
+            "parity cannot repair blob {blob_sha256}: stripes hold more than one damaged chunk (damaged: {:?}); restore from a verified copy instead",
+            report.damaged_chunks
+        ));
+    }
+
+    let opened = open_composite(container_path)?;
+    let identity = opened
+        .directory
+        .identity
+        .blobs
+        .iter()
+        .find(|b| b.sha256 == blob_sha256)
+        .ok_or_else(|| fmt_err_us("blob not found in composite"))?;
+    let loc = opened
+        .directory
+        .location
+        .blob_locations
+        .iter()
+        .find(|l| l.sha256 == blob_sha256)
+        .ok_or_else(|| fmt_err_us("blob has no location record"))?;
+    let (parity_off, _parity_len, per) = parity_fields(loc)?;
+    let chunk_size = identity.chunk_size_bytes as u64;
+    let byte_len: u64 = identity
+        .byte_len
+        .parse()
+        .map_err(|_| fmt_err_us("blob byte_len is not numeric"))?;
+
+    let mut container = OpenOptions::new().read(true).write(true).open(container_path)?;
+    let bytes = read_packed_extent(&mut container, loc, byte_len)?;
+    container.seek(SeekFrom::Start(parity_off))?;
+    let mut parity_buf = vec![0u8; parity_fields(loc)?.1 as usize];
+    container.read_exact(&mut parity_buf)?;
+
+    let chunks = split_chunks(&bytes, chunk_size);
+    let blob_off: u64 = loc
+        .offset
+        .as_deref()
+        .ok_or_else(|| fmt_err_us("packed blob missing offset"))?
+        .parse()
+        .map_err(|_| fmt_err_us("invalid packed blob offset"))?;
+    let leaves = load_blob_leaves(store, identity)?;
+
+    let mut repaired = Vec::new();
+    for &idx in &report.damaged_chunks {
+        let stripe_idx = idx / per as usize;
+        let stripe_start = stripe_idx * per as usize;
+        let stripe_end = (stripe_start + per as usize).min(chunks.len());
+        // Recompute the damaged chunk from the parity and the intact
+        // neighbours; the parity chunk is zero-padded to the full chunk size.
+        let mut parity = vec![0u8; chunk_size as usize];
+        parity.copy_from_slice(
+            &parity_buf[stripe_idx * chunk_size as usize..(stripe_idx + 1) * chunk_size as usize],
+        );
+        let mut recovered = parity;
+        for (k, chunk) in chunks.iter().enumerate().skip(stripe_start).take(stripe_end - stripe_start) {
+            if k == idx {
+                continue;
+            }
+            for (i, b) in chunk.iter().enumerate() {
+                recovered[i] ^= b;
+            }
+        }
+        // Trim to this chunk's actual length and demand the recorded leaf.
+        let chunk_len = chunks[idx].len();
+        let candidate = &recovered[..chunk_len];
+        if crate::crypto_p256_jcs::rfc6962_leaf_hash(candidate) != leaves[idx] {
+            return fmt_err(format!(
+                "repair of chunk {idx} did not restore its recorded leaf digest; refusing to write"
+            ));
+        }
+        let write_off = blob_off + idx as u64 * chunk_size;
+        container.seek(SeekFrom::Start(write_off))?;
+        container.write_all(candidate)?;
+        repaired.push(idx);
+    }
+    container.sync_all()?;
+    drop(container);
+
+    // Final gate: the whole blob must re-derive its full sha256.
+    let mut verify = File::open(container_path)?;
+    let bytes = read_packed_extent(&mut verify, loc, byte_len)?;
+    drop(verify);
+    let (sha, _, _) =
+        hash_blob_and_rfc6962_tree(&mut std::io::Cursor::new(&bytes), chunk_size as usize)?;
+    if hex::encode(sha) != blob_sha256 {
+        return fmt_err_us("post-repair digest mismatch; refusing");
+    }
+
+    // The repair is a real event: record it in the ledger. The capability
+    // surface is unchanged, so the diff is empty and honest.
+    let mut new_dir = opened.directory.clone();
+    let next_gen = opened.locator.generation + 1;
+    new_dir.profile.generation = next_gen.to_string();
+    let prev_id_root = new_dir.identity_root_sha256.clone();
+    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?);
+    if recomputed != prev_id_root {
+        return fmt_err_us("internal invariant failure: repair mutated identity_root_sha256");
+    }
+    let id_root = new_dir.refresh_identity_root()?;
+    let joined = repaired
+        .iter()
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+    new_dir.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "repair-blob".to_string(),
+        summary: format!(
+            "Repaired damaged chunk(s) [{joined}] of blob {}.. from parity",
+            &blob_sha256[..12.min(blob_sha256.len())]
+        ),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
+        prev_directory_len: Some(opened.locator.directory_len.to_string()),
+        prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+        capability_diff: None,
+    });
+    append_generation_preserved_sig(container_path, &opened, &mut new_dir)?;
+    store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
+    Ok(ParityRepairReport {
+        blob_sha256: blob_sha256.to_string(),
+        repaired_chunks: repaired,
+        generation_advanced: true,
+        generation: next_gen.to_string(),
+    })
+}
+
+// ============================================================================
 // `UNX-CON-04` / `UNX-CON-05`: integrity state for every container kind and
 // ranged verification over a blob's RFC 6962 chunk tree. A flipped bit
 // anywhere inside a composite is detected by the full verify; a range
@@ -3869,6 +4397,9 @@ fn resolve_component_source(
                 byte_len: Some(blob_id.byte_len.clone()),
                 root_alias: None,
                 rel_path_hint: None,
+                parity_offset: None,
+                parity_len: None,
+                stripe_chunks: None,
             };
             Ok((blob_id, loc))
         }
@@ -3923,6 +4454,9 @@ fn resolve_component_source(
                     byte_len: Some(total.to_string()),
                     root_alias: Some(root_alias.clone()),
                     rel_path_hint: None,
+                    parity_offset: None,
+                    parity_len: None,
+                    stripe_chunks: None,
                 },
             ))
         }
@@ -3935,6 +4469,9 @@ fn resolve_component_source(
                 byte_len: Some(identity.byte_len.clone()),
                 root_alias: None,
                 rel_path_hint: None,
+                parity_offset: None,
+                parity_len: None,
+                stripe_chunks: None,
             };
             let store_path = store.blob_path(&identity.sha256)?;
             packed_sources.insert(identity.sha256.clone(), store_path);
