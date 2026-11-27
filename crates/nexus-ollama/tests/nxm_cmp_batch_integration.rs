@@ -12,7 +12,7 @@ use nexus_ollama::composite_v21::*;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::{Seek, SeekFrom, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 
 fn temp_test_dir(tag: &str) -> PathBuf {
@@ -1400,4 +1400,207 @@ fn directory_superblock_is_versioned_and_forward_compatible() {
 /// schema tests above).
 fn crate_to_jcs(v: &serde_json::Value) -> Vec<u8> {
     nexus_ollama::crypto_p256_jcs::to_jcs_bytes(v).unwrap()
+}
+
+// ----------------------------------------------------------------------------
+// `UNX-CON-14`: a sharded model and an ONNX model with external data are one
+// component each, in both storage modes, with member offsets in packed mode
+// and a folder view in linked mode.
+// ----------------------------------------------------------------------------
+
+#[test]
+fn file_set_components_work_in_both_storage_modes() {
+    let root = temp_test_dir("con14");
+    let mut store = ComponentStore::open(root.join("store")).unwrap();
+    let ext = root.join("models");
+    let onnx_dir = ext.join("onnx");
+    fs::create_dir_all(&onnx_dir).unwrap();
+
+    // Sharded model: two shard files packed as ONE component.
+    let shard1_bytes = vec![0xa1u8; 4096];
+    let shard2_bytes = vec![0xb2u8; 8192];
+    let shard1 = root.join("model-00001-of-00002.safetensors");
+    let shard2 = root.join("model-00002-of-00002.safetensors");
+    fs::write(&shard1, &shard1_bytes).unwrap();
+    fs::write(&shard2, &shard2_bytes).unwrap();
+    let mut set_hasher = Sha256::new();
+    set_hasher.update(&shard1_bytes);
+    set_hasher.update(&shard2_bytes);
+    let expected_set_sha = hex::encode(set_hasher.finalize());
+
+    // ONNX model with external data: two files under a folder, linked.
+    let onnx_bytes = vec![0xc3u8; 2048];
+    let onnx_data_bytes = vec![0xd4u8; 6144];
+    fs::write(onnx_dir.join("model.onnx"), &onnx_bytes).unwrap();
+    fs::write(onnx_dir.join("model.onnx.data"), &onnx_data_bytes).unwrap();
+    let mut onnx_hasher = Sha256::new();
+    onnx_hasher.update(&onnx_bytes);
+    onnx_hasher.update(&onnx_data_bytes);
+    let expected_onnx_sha = hex::encode(onnx_hasher.finalize());
+
+    let path = root.join("sets.nxm");
+    create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-000000000017",
+        vec![
+            ComponentAddInput {
+                id: "sharded".to_string(),
+                name: "Sharded".to_string(),
+                role: "backbone".to_string(),
+                format: "safetensors".to_string(),
+                required: true,
+                view: None,
+                props: BTreeMap::new(),
+                tag_record: None,
+                license: None,
+                source: ComponentSource::PackedFileSet(vec![shard2.clone(), shard1.clone()]),
+            },
+            ComponentAddInput {
+                id: "onnx".to_string(),
+                name: "Onnx".to_string(),
+                role: "tokenizer".to_string(),
+                format: "onnx".to_string(),
+                required: true,
+                view: None,
+                props: BTreeMap::new(),
+                tag_record: None,
+                license: None,
+                source: ComponentSource::LinkedFileSet {
+                    root_alias: "models".to_string(),
+                    rel_paths: vec![
+                        "onnx/model.onnx.data".to_string(),
+                        "onnx/model.onnx".to_string(),
+                    ],
+                },
+            },
+        ],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let opened = open_composite(&path).unwrap();
+
+    // Two components, two file-set blobs, member lists preserved.
+    assert_eq!(opened.directory.identity.components.len(), 2);
+    assert_eq!(opened.directory.identity.blobs.len(), 2);
+    let packed = opened
+        .directory
+        .identity
+        .blobs
+        .iter()
+        .find(|b| b.sha256 == expected_set_sha)
+        .expect("the packed shard set is one blob addressed by its concat digest");
+    assert_eq!(packed.kind, "file-set");
+    let members = packed.members.as_ref().unwrap();
+    assert_eq!(
+        members.iter().map(|m| m.rel_name.as_str()).collect::<Vec<_>>(),
+        ["model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"],
+        "canonical name-sorted member order"
+    );
+
+    // The linked set keeps the folder view and its own concat digest.
+    let linked = opened
+        .directory
+        .identity
+        .blobs
+        .iter()
+        .find(|b| b.sha256 == expected_onnx_sha)
+        .expect("the linked ONNX set is one blob addressed by its concat digest");
+    assert_eq!(linked.kind, "file-set");
+    assert_eq!(
+        linked.members.as_ref().unwrap().iter().map(|m| m.rel_name.as_str()).collect::<Vec<_>>(),
+        ["onnx/model.onnx", "onnx/model.onnx.data"],
+        "folder-preserving member view"
+    );
+
+    // Packed mode: every member records its absolute offset, and the bytes
+    // at those offsets are the member bytes.
+    let loc = opened
+        .directory
+        .location
+        .blob_locations
+        .iter()
+        .find(|l| l.sha256 == expected_set_sha)
+        .unwrap();
+    let set_off: u64 = loc.offset.as_deref().unwrap().parse().unwrap();
+    assert_eq!(members[0].offset.as_deref().unwrap(), set_off.to_string());
+    assert_eq!(
+        members[1].offset.as_deref().unwrap(),
+        (set_off + shard1_bytes.len() as u64).to_string()
+    );
+    {
+        let mut f = fs::File::open(&path).unwrap();
+        let mut buf = vec![0u8; shard1_bytes.len()];
+        f.seek(SeekFrom::Start(members[0].offset.as_deref().unwrap().parse().unwrap()))
+            .unwrap();
+        f.read_exact(&mut buf).unwrap();
+        assert_eq!(buf, shard1_bytes, "member 0 bytes live at its recorded offset");
+    }
+
+    // The full machinery stays intact: verification passes with both sets.
+    let opts = VerifyOptions {
+        verify_all_blobs: true,
+        trusted_pubkeys_hex: None,
+        require_signature: false,
+        allow_explicit_rollback: false,
+    };
+    let report = verify_composite(&path, &store, &opts).unwrap();
+    assert!(report.valid, "the packed file-set verifies as one blob");
+
+    // Linked mode: verified, then a changed member changes the whole set and
+    // blocks until accepted, then restores.
+    let st = check_linked_components(&path, &store).unwrap();
+    let onnx_status = st.iter().find(|s| s.component_id == "onnx").unwrap();
+    assert_eq!(onnx_status.state, "verified");
+
+    fs::write(onnx_dir.join("model.onnx.data"), &vec![0xd5u8; 6144]).unwrap();
+    let st = check_linked_components(&path, &store).unwrap();
+    let onnx_status = st.iter().find(|s| s.component_id == "onnx").unwrap();
+    assert_eq!(onnx_status.state, "changed", "one changed member changes the set");
+    assert!(onnx_status.capabilities_blocked);
+    let actual = onnx_status.actual_sha256.clone().unwrap();
+    store
+        .accept_changed_component("01234567-89ab-4cde-8f01-000000000017", "onnx", &actual)
+        .unwrap();
+    let st = check_linked_components(&path, &store).unwrap();
+    let onnx_status = st.iter().find(|s| s.component_id == "onnx").unwrap();
+    assert_eq!(onnx_status.state, "changed");
+    assert!(onnx_status.accepted);
+    assert!(!onnx_status.capabilities_blocked);
+
+    // A missing member reports missing and blocks.
+    fs::remove_file(onnx_dir.join("model.onnx.data")).unwrap();
+    let st = check_linked_components(&path, &store).unwrap();
+    let onnx_status = st.iter().find(|s| s.component_id == "onnx").unwrap();
+    assert_eq!(onnx_status.state, "missing");
+    assert!(onnx_status.capabilities_blocked);
+
+    // Duplicate members are refused.
+    let dup = root.join("dup.nxm");
+    let err = create_composite(
+        &dup,
+        "01234567-89ab-4cde-8f01-000000000018",
+        vec![ComponentAddInput {
+            id: "d".to_string(),
+            name: "D".to_string(),
+            role: "backbone".to_string(),
+            format: "bin".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFileSet(vec![shard1.clone(), shard1.clone()]),
+        }],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("duplicate file-set member"), "{err}");
 }

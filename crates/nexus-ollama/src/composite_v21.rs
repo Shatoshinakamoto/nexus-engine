@@ -242,9 +242,16 @@ pub struct LegacyDigests {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileSetMember {
+    /// Folder-preserving member path for linked sets (`onnx/model.onnx.data`);
+    /// the file name for packed sets.
     pub rel_name: String,
     pub byte_len: String,
     pub sha256: String,
+    /// Absolute container offset of this member's bytes in packed mode
+    /// (`UNX-CON-14`); `None` in linked mode and until layout assigns it.
+    /// Skipped when absent so older identity roots are unchanged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -703,6 +710,135 @@ impl ComponentStore {
         ))
     }
 
+    /// Ingests several files as one file-set blob (`UNX-CON-14` packed mode):
+    /// members are digested individually, then concatenated in canonical
+    /// (file-name-sorted) order into a single store blob whose sha256 is the
+    /// digest of that concatenation — every existing consumer (verify, prune,
+    /// unpack) keeps working unchanged. Duplicate member file names are
+    /// refused.
+    pub fn ingest_file_set(
+        &self,
+        files: &[PathBuf],
+        chunk_size_bytes: u32,
+    ) -> Result<BlobIdentity> {
+        if files.is_empty() {
+            return fmt_err("file set needs at least one member");
+        }
+        let mut ordered: Vec<&PathBuf> = files.iter().collect();
+        ordered.sort_by(|a, b| {
+            let na = a.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let nb = b.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            na.cmp(&nb)
+        });
+        let mut members: Vec<FileSetMember> = Vec::new();
+        let mut seen = BTreeSet::new();
+        for f in ordered {
+            let name = f
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            if name.is_empty() || name == "." || name == ".." || name.contains('/') {
+                return fmt_err(format!("file-set member name '{name}' is not display-safe"));
+            }
+            if !seen.insert(name.clone()) {
+                return fmt_err(format!("duplicate file-set member name '{name}'"));
+            }
+            let mut file = File::open(f)?;
+            let byte_len = file.metadata()?.len();
+            let (full_sha, _, _) =
+                hash_blob_and_rfc6962_tree(&mut file, chunk_size_bytes as usize)?;
+            members.push(FileSetMember {
+                rel_name: name,
+                byte_len: byte_len.to_string(),
+                sha256: hex::encode(full_sha),
+                offset: None,
+            });
+        }
+        // Concatenate in member order into the store, hashing as we go.
+        let mut hasher = Sha256::new();
+        let mut total: u64 = 0;
+        let dst_parent = self.store_root.join("blobs").join("sha256");
+        fs::create_dir_all(&dst_parent)?;
+        let tmp = dst_parent.join(format!(".fileset-tmp.{}", std::process::id()));
+        {
+            let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            for f in files {
+                let mut file = File::open(f)?;
+                let mut buf = vec![0u8; 256 * 1024];
+                loop {
+                    let n = file.read(&mut buf)?;
+                    if n == 0 {
+                        break;
+                    }
+                    hasher.update(&buf[..n]);
+                    out.write_all(&buf[..n])?;
+                    total += n as u64;
+                }
+            }
+            out.sync_all()?;
+        }
+        let set_sha = hex::encode(hasher.finalize());
+        let dst = self.blob_path(&set_sha)?;
+        if !dst.exists() {
+            if let Some(parent) = dst.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::rename(&tmp, &dst)?;
+        } else {
+            let _ = fs::remove_file(&tmp);
+        }
+        // Chunk tree over the concatenated bytes.
+        let mut concat = File::open(&dst)?;
+        let (_, tree_root, _) = hash_blob_and_rfc6962_tree(&mut concat, chunk_size_bytes as usize)?;
+        let identity = BlobIdentity {
+            sha256: set_sha,
+            byte_len: total.to_string(),
+            chunk_size_bytes,
+            chunk_tree_root_sha256: hex::encode(tree_root),
+            kind: "file-set".to_string(),
+            members: Some(members),
+        };
+        // Persist the leaf sidecar like any other blob (`UNX-CON-05`).
+        let (_, _, leaves) = hash_blob_and_rfc6962_tree(&mut concat, chunk_size_bytes as usize)?;
+        self.persist_blob_leaves(&identity, &leaves)?;
+        Ok(identity)
+    }
+
+    /// Streams the linked members of a file-set blob and returns the digest
+    /// of their concatenation (`UNX-CON-14` linked mode). Refuses when a
+    /// member file is missing.
+    pub fn hash_linked_file_set(
+        &self,
+        root_alias: &str,
+        members: &[FileSetMember],
+    ) -> Result<String> {
+        let mut hasher = Sha256::new();
+        for m in members {
+            let canon = self.resolve_confined_link(root_alias, &m.rel_name)?;
+            let mut f = File::open(&canon)?;
+            let actual_len = f.metadata()?.len();
+            let declared: u64 = m
+                .byte_len
+                .parse()
+                .map_err(|_| fmt_err(format!("member '{}' has a non-numeric byte_len", m.rel_name)))?;
+            if actual_len != declared {
+                return fmt_err(format!(
+                    "file-set member '{}' is {actual_len} bytes, the directory declares {declared}",
+                    m.rel_name
+                ));
+            }
+            let mut buf = vec![0u8; 256 * 1024];
+            loop {
+                let n = f.read(&mut buf)?;
+                if n == 0 {
+                    break;
+                }
+                hasher.update(&buf[..n]);
+            }
+        }
+        Ok(hex::encode(hasher.finalize()))
+    }
+
     /// Records and enforces monotonic generation high-water marks per `file_uuid`
     /// (`UNX-SEC-05` anti-rollback protection).
     pub fn check_and_record_generation(
@@ -805,6 +941,19 @@ pub enum ComponentSource {
         root_alias: String,
         rel_path: String,
     },
+    /// Several external files inside one approved root become ONE component
+    /// with a folder-preserving member list (`UNX-CON-14` linked mode): a
+    /// sharded `model-0000X.safetensors` pair or an ONNX model with its
+    /// external-data sidecar.
+    LinkedFileSet {
+        root_alias: String,
+        rel_paths: Vec<String>,
+    },
+    /// Several local files packed into the container as ONE component
+    /// (`UNX-CON-14` packed mode): members are concatenated in canonical
+    /// (name-sorted) order and the set digest is the digest of that
+    /// concatenation, so verification and the store machinery stay uniform.
+    PackedFileSet(Vec<PathBuf>),
 }
 
 /// Verified `.nxm` v2.1 composite handle returned by [`open_composite`].
@@ -1235,6 +1384,68 @@ pub fn check_linked_components(
             continue;
         }
         let expected = component.blob_sha256.clone();
+        // `UNX-CON-14`: a linked file-set is verified member by member; a
+        // missing or changed member changes the whole set's state.
+        let identity = opened
+            .directory
+            .identity
+            .blobs
+            .iter()
+            .find(|b| b.sha256 == expected);
+        if let (Some(alias), Some(members), Some(id)) = (
+            loc.root_alias.as_deref(),
+            identity.and_then(|b| b.members.as_deref()),
+            identity,
+        ) {
+            if id.kind == "file-set" {
+                let mut missing = false;
+                let mut changed = false;
+                for m in members {
+                    match store.resolve_confined_link(alias, &m.rel_name) {
+                        Err(_) => missing = true,
+                        Ok(mp) => match File::open(&mp) {
+                            Err(_) => missing = true,
+                            Ok(mut mf) => {
+                                let (sha, _, _) = hash_blob_and_rfc6962_tree(
+                                    &mut mf,
+                                    DEFAULT_CHUNK_SIZE_BYTES as usize,
+                                )?;
+                                if hex::encode(sha) != m.sha256 {
+                                    changed = true;
+                                }
+                            }
+                        },
+                    }
+                }
+                let actual = store.hash_linked_file_set(alias, members).ok();
+                let state = if missing {
+                    "missing"
+                } else if changed {
+                    "changed"
+                } else {
+                    "verified"
+                };
+                let accepted = state == "changed"
+                    && actual
+                        .as_deref()
+                        .map(|a| store.is_accepted(&file_uuid, &component.id, a))
+                        .unwrap_or(false);
+                let capabilities_blocked = match state {
+                    "verified" => false,
+                    "missing" => component.required,
+                    _ => !accepted,
+                };
+                statuses.push(LinkedComponentStatus {
+                    component_id: component.id.clone(),
+                    expected_sha256: expected,
+                    state: state.to_string(),
+                    actual_sha256: actual,
+                    capabilities_blocked,
+                    accepted,
+                });
+                continue;
+            }
+        }
         let linked = match (
             loc.root_alias.as_deref(),
             loc.rel_path_hint.as_deref(),
@@ -1394,7 +1605,14 @@ pub fn create_composite(
 
     for item in components {
         validate_component_role(&item.role)?;
-        let (blob_id, blob_loc) = resolve_component_source(&item.source, store, &mut packed_sources)?;
+        let (mut blob_id, mut blob_loc) =
+            resolve_component_source(&item.source, store, &mut packed_sources)?;
+        blob_loc.sha256 = blob_id.sha256.clone();
+        if blob_id.kind == "file-set" && blob_loc.storage_mode == "linked" {
+            // Linked file-sets have no whole-blob chunk tree (members are
+            // verified individually); keep the record honest.
+            blob_id.chunk_tree_root_sha256 = String::new();
+        }
         if !blobs.iter().any(|b| b.sha256 == blob_id.sha256) {
             blobs.push(blob_id.clone());
             blob_locs.push(blob_loc);
@@ -3353,6 +3571,70 @@ fn resolve_component_source(
             root_alias,
             rel_path,
         } => store.describe_linked_file(root_alias, rel_path, DEFAULT_CHUNK_SIZE_BYTES),
+        ComponentSource::LinkedFileSet {
+            root_alias,
+            rel_paths,
+        } => {
+            if rel_paths.is_empty() {
+                return fmt_err("linked file set needs at least one member");
+            }
+            let mut ordered = rel_paths.clone();
+            ordered.sort();
+            if ordered.windows(2).any(|w| w[0] == w[1]) {
+                return fmt_err("linked file set has duplicate member paths");
+            }
+            let mut members = Vec::new();
+            for rel in ordered {
+                let canon = store.resolve_confined_link(root_alias, rel)?;
+                let mut f = File::open(&canon)?;
+                let byte_len = f.metadata()?.len();
+                let (full_sha, _, _) =
+                    hash_blob_and_rfc6962_tree(&mut f, DEFAULT_CHUNK_SIZE_BYTES as usize)?;
+                members.push(FileSetMember {
+                    rel_name: rel.clone(),
+                    byte_len: byte_len.to_string(),
+                    sha256: hex::encode(full_sha),
+                    offset: None,
+                });
+            }
+            let set_sha = store.hash_linked_file_set(root_alias, &members)?;
+            let total: u64 = members
+                .iter()
+                .map(|m| m.byte_len.parse::<u64>().unwrap_or(0))
+                .sum();
+            Ok((
+                BlobIdentity {
+                    sha256: set_sha,
+                    byte_len: total.to_string(),
+                    chunk_size_bytes: DEFAULT_CHUNK_SIZE_BYTES,
+                    chunk_tree_root_sha256: String::new(),
+                    kind: "file-set".to_string(),
+                    members: Some(members),
+                },
+                BlobLocation {
+                    sha256: String::new(),
+                    storage_mode: "linked".to_string(),
+                    offset: None,
+                    byte_len: Some(total.to_string()),
+                    root_alias: Some(root_alias.clone()),
+                    rel_path_hint: None,
+                },
+            ))
+        }
+        ComponentSource::PackedFileSet(files) => {
+            let identity = store.ingest_file_set(files, DEFAULT_CHUNK_SIZE_BYTES)?;
+            let loc = BlobLocation {
+                sha256: String::new(),
+                storage_mode: "packed".to_string(),
+                offset: Some("0".to_string()), // filled during file layout
+                byte_len: Some(identity.byte_len.clone()),
+                root_alias: None,
+                rel_path_hint: None,
+            };
+            let store_path = store.blob_path(&identity.sha256)?;
+            packed_sources.insert(identity.sha256.clone(), store_path);
+            Ok((identity, loc))
+        }
     }
 }
 
@@ -3427,6 +3709,21 @@ fn write_compacted_file(
             let blen = fs::metadata(src)?.len();
             loc.offset = Some(cursor.to_string());
             loc.byte_len = Some(blen.to_string());
+            // `UNX-CON-14`: record each member's absolute offset in packed
+            // mode so a set's parts are addressable without copying.
+            if let Some(identity) =
+                dir.identity.blobs.iter_mut().find(|b| b.sha256 == loc.sha256 && b.kind == "file-set")
+            {
+                let mut member_cursor = cursor;
+                if let Some(members) = identity.members.as_mut() {
+                    for m in members.iter_mut() {
+                        m.offset = Some(member_cursor.to_string());
+                        member_cursor = member_cursor
+                            .checked_add(m.byte_len.parse().unwrap_or(0))
+                            .ok_or_else(|| Error::Format("member offset overflow".into()))?;
+                    }
+                }
+            }
             planned_blobs.push((cursor, src.clone()));
             cursor = align_up(cursor + blen.max(1), PAGE_SIZE)?;
         }
