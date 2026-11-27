@@ -56,6 +56,7 @@ pub mod produced_component;
 pub mod adapter_lifecycle;
 pub mod production_job;
 pub mod text_production_backend;
+pub mod image_video_production_backend;
 pub mod production;
 pub mod remote_records;
 pub mod adapters;
