@@ -51,6 +51,11 @@ use nexus_detect::acquire::{scan_root_with, ApprovedRoot, Limits};
 use crate::error::RuntimeError;
 use nexus_ollama::{compile_auto_format, CompileOptions, OutputContainerFormat, QuantPolicy};
 
+// `UNX-RUN-27`: the production job runner is defined in
+// `production_job.rs` and re-exported here so the shared dispatch
+// (`spawn_job_runner`, `on_job_terminal`) calls it through one path.
+pub use crate::production_job::run_production_job;
+
 /// Most job records kept at once (`CWE-400`).
 pub const MAX_QUEUE_DEVICES: usize = 16;
 /// Most devices one registry schedules (`CWE-400`).
@@ -98,6 +103,15 @@ pub enum JobKind {
     Video,
     /// An audio generation job (`UNX-API-09`): the text-to-audio twin.
     AudioGen,
+    /// A production job: train (`UNX-RUN-27`). Runs under the supervisor
+    /// with the `UNX-SR-24` isolation and bounds rules.
+    Train,
+    /// A production job: fine-tune (`UNX-RUN-27`).
+    FineTune,
+    /// A production job: merge (`UNX-RUN-27`).
+    Merge,
+    /// A production job: quantise (`UNX-RUN-27`).
+    Quantize,
 }
 
 impl JobKind {
@@ -112,6 +126,10 @@ impl JobKind {
             JobKind::Image => "renders",
             JobKind::Video => "renders",
             JobKind::AudioGen => "renders",
+            JobKind::Train => "stages",
+            JobKind::FineTune => "stages",
+            JobKind::Merge => "stages",
+            JobKind::Quantize => "stages",
         }
     }
 }
@@ -184,6 +202,11 @@ pub enum JobSpec {
     Image(ImageJobSpec),
     Video(VideoJobSpec),
     AudioGen(AudioJobSpec),
+    /// A production job (`UNX-RUN-27`): train, fine-tune, merge, quantise or
+    /// convert, run by a production backend under the supervisor with the
+    /// `UNX-SR-24` isolation and bounds rules; resume strictly from
+    /// `.safetensors` state this install wrote (`UNX-D18`).
+    Production(crate::production_job::ProductionJobSpec),
 }
 
 /// Video generation parameters (`UNX-API-09`): the same bounded fields
@@ -1337,6 +1360,13 @@ pub fn on_job_terminal(
                 }
                 JobSpec::AudioGen(audio) => {
                     tokio::spawn(run_audio_job(Arc::clone(state), promoted, audio));
+                }
+                JobSpec::Production(production) => {
+                    tokio::spawn(crate::production_job::run_production_job(
+                        Arc::clone(state),
+                        promoted,
+                        production,
+                    ));
                 }
                 _ => {}
             }
