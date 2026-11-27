@@ -63,6 +63,7 @@ pub mod speech;
 pub mod speech_measure;
 pub mod sandboxed_converter;
 pub mod capability_router;
+pub mod capability_graph;
 pub mod fidelity_gate;
 pub mod supervisor;
 pub mod security_events;

@@ -312,6 +312,12 @@ impl CapabilityRouter {
     }
 
     /// Removes a component; the id must exist.
+    /// Whether an exact component id is registered (`UNX-RUN-18`'s graph
+    /// executor resolves `component` nodes through this exact-id check).
+    pub fn has_component(&self, id: &str) -> bool {
+        self.components.contains_key(id)
+    }
+
     pub fn remove(&mut self, id: &str) -> std::result::Result<(), String> {
         if self.components.remove(id).is_none() {
             return Err(format!("unknown component '{id}'"));

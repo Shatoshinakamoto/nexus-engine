@@ -599,6 +599,7 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         "/v1/nexus/records/remote",
         "/v1/nexus/hub/",
         "/v1/nexus/router/",
+        "/v1/nexus/graphs/",
         "/v1/nexus/converter/",
         "/v1/nexus/growth/unlearn",
         "/v1/nexus/quorums",
@@ -990,6 +991,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::unx_routes::handle_v1_nexus_router_surface),
         )
         .route("/v1/nexus/router/state", get(crate::unx_routes::handle_v1_nexus_router_state))
+        .route(
+            "/v1/nexus/graphs/import",
+            post(crate::unx_routes::handle_v1_nexus_graphs_import),
+        )
+        .route(
+            "/v1/nexus/graphs/run",
+            post(crate::unx_routes::handle_v1_nexus_graphs_run),
+        )
         .route("/v1/nexus/converter/sandboxed", post(crate::unx_routes::handle_v1_nexus_converter_sandboxed))
         .route(
             "/v1/nexus/records/remote",
@@ -9256,6 +9265,191 @@ mod tests {
         )
         .await;
         assert_eq!(missing.status(), reqwest::StatusCode::BAD_REQUEST);
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run18_capability_graph_executor_http() {
+        // `UNX-RUN-18`: the capability-graph executor without custom code
+        // nodes, plus the workflow importer for a documented subset of
+        // ComfyUI's API-format workflow JSON. Live: a saved graph runs
+        // through conformant backends only (every node resolves through the
+        // router or refuses with every node named and nothing applied); an
+        // imported workflow comes with a report of every step that could
+        // not be mapped; nothing imported is executed as code (the graph
+        // vocabulary has no code nodes, so a custom Python node can only be
+        // an unmapped step).
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run18_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // Register the one conformant backend the graph needs.
+        let registered = client
+            .post(format!("{base_url}/v1/nexus/router/components"))
+            .json(&serde_json::json!({
+                "action": "register",
+                "component": {
+                    "id": "v1-5-pruned-emaonly.safetensors",
+                    "task": "text-to-image",
+                    "media_takes": ["text", "image"],
+                    "memory_estimate_bytes": 4096,
+                    "priority": 1
+                }
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(registered.status(), reqwest::StatusCode::OK, "{}", registered.text().await.unwrap());
+
+        // 1. Import a foreign workflow whose custom Python node is outside
+        //    the documented subset: every unmapped step is named, and no
+        //    graph is produced for a partial import.
+        let partial = client
+            .post(format!("{base_url}/v1/nexus/graphs/import"))
+            .json(&serde_json::json!({
+                "workflow": { "nodes": [
+                    { "id": 4, "class_type": "CheckpointLoaderSimple",
+                      "inputs": { "ckpt_name": "v1-5-pruned-emaonly.safetensors" } },
+                    { "id": 6, "class_type": "KSampler", "inputs": { "model": [4, 0] } },
+                    { "id": 7, "class_type": "SomeCustomPythonNode", "inputs": {} }
+                ] }
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(partial.status(), reqwest::StatusCode::OK, "{}", partial.text().await.unwrap());
+        let partial_json: serde_json::Value = partial.json().await.unwrap();
+        let report = &partial_json["import"];
+        assert_eq!(report["workflow_nodes"], 3, "{partial_json}");
+        assert_eq!(report["mapped_count"], 2, "{partial_json}");
+        assert!(report["graph"].is_null(), "a partial import yields no graph: {partial_json}");
+        let unmapped = report["unmapped"].as_array().unwrap();
+        assert_eq!(unmapped.len(), 1, "{partial_json}");
+        assert_eq!(unmapped[0]["node_id"], "n7");
+        assert_eq!(unmapped[0]["class_type"], "SomeCustomPythonNode");
+        assert!(unmapped[0]["reason"].as_str().unwrap().contains("outside the documented subset"));
+
+        // 2. A fully mappable workflow imports as a graph with the loader's
+        //    checkpoint name as the exact component id and the KSampler's
+        //    documented task; its edges ride the node references.
+        let full = client
+            .post(format!("{base_url}/v1/nexus/graphs/import"))
+            .json(&serde_json::json!({
+                "workflow": { "nodes": [
+                    { "id": 4, "class_type": "CheckpointLoaderSimple",
+                      "inputs": { "ckpt_name": "v1-5-pruned-emaonly.safetensors" } },
+                    { "id": 6, "class_type": "KSampler", "inputs": { "model": [4, 0] } },
+                    { "id": 9, "class_type": "SaveImage", "inputs": { "images": [6, 0] } }
+                ] }
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(full.status(), reqwest::StatusCode::OK, "{}", full.text().await.unwrap());
+        let full_json: serde_json::Value = full.json().await.unwrap();
+        let graph = full_json["import"]["graph"].clone();
+        assert!(!graph.is_null(), "{full_json}");
+        assert_eq!(graph["schema"], "nexus-capability-graph-v1");
+        assert_eq!(graph["nodes"].as_array().unwrap().len(), 3);
+        assert_eq!(graph["edges"].as_array().unwrap().len(), 2);
+
+        // 3. The imported graph runs: every node routes through the
+        //    conformant backend (the loader resolves the exact registered
+        //    id; the sampler routes the documented task).
+        let run = client
+            .post(format!("{base_url}/v1/nexus/graphs/run"))
+            .json(&serde_json::json!({ "graph": graph, "apply": true }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(run.status(), reqwest::StatusCode::OK, "{}", run.text().await.unwrap());
+        let run_json: serde_json::Value = run.json().await.unwrap();
+        let executed = &run_json["run"];
+        assert_eq!(executed["executed"], true, "{run_json}");
+        assert_eq!(executed["order"].as_array().unwrap(), &["n4", "n6", "n9"]);
+        let nodes = executed["nodes"].as_array().unwrap();
+        let loader = nodes.iter().find(|n| n["node_id"] == "n4").unwrap();
+        assert_eq!(loader["status"], "routed");
+        assert_eq!(loader["component_id"], "v1-5-pruned-emaonly.safetensors");
+        let sampler = nodes.iter().find(|n| n["node_id"] == "n6").unwrap();
+        assert_eq!(sampler["status"], "routed");
+        assert_eq!(sampler["component_id"], "v1-5-pruned-emaonly.safetensors");
+        assert_eq!(sampler["to_load"], "v1-5-pruned-emaonly.safetensors");
+        let save = nodes.iter().find(|n| n["node_id"] == "n9").unwrap();
+        assert_eq!(save["status"], "recorded");
+
+        // 4. A graph with one unresolvable node refuses the whole run,
+        //    naming the node, with nothing applied (422).
+        let mut bad_graph = graph.clone();
+        bad_graph["nodes"].as_array_mut().unwrap().push(serde_json::json!({
+            "id": "speak", "kind": "capability", "task": "text-to-speech",
+            "media": ["text", "audio"]
+        }));
+        bad_graph["edges"].as_array_mut().unwrap().push(
+            serde_json::json!({ "from": "n6", "to": "speak" }),
+        );
+        let refused = client
+            .post(format!("{base_url}/v1/nexus/graphs/run"))
+            .json(&serde_json::json!({ "graph": bad_graph, "apply": true }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(refused.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY, "{}", refused.text().await.unwrap());
+        let refused_json: serde_json::Value = refused.json().await.unwrap();
+        assert_eq!(refused_json["outcome"], "refused");
+        assert_eq!(refused_json["run"]["executed"], false);
+        let refusals = refused_json["run"]["refusals"].as_array().unwrap();
+        assert_eq!(refusals.len(), 1, "{refused_json}");
+        assert!(refusals[0].as_str().unwrap().contains("node 'speak'"), "{refused_json}");
+
+        // 5. A graph with a code-shaped task name (never mangled) is
+        //    refused at validation with the offending value named.
+        let hostile = client
+            .post(format!("{base_url}/v1/nexus/graphs/run"))
+            .json(&serde_json::json!({
+                "graph": {
+                    "schema": "nexus-capability-graph-v1",
+                    "name": "hostile",
+                    "nodes": [ { "id": "x", "kind": "capability",
+                                 "task": "DROP TABLE components; --",
+                                 "media": ["text"] } ],
+                    "edges": []
+                }
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(hostile.status(), reqwest::StatusCode::BAD_REQUEST, "{}", hostile.text().await.unwrap());
+        let hostile_text = hostile.text().await.unwrap();
+        assert!(hostile_text.contains("task may only contain"), "{hostile_text}");
+
+        // 6. The graphs routes are management-guarded (a GET is never
+        //    management, but the POST prefix is: this test's state has no
+        //    token, so the guard passes - the prefix is pinned by the unit
+        //    assertion below).
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/graphs/run"
+        ));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/graphs/import"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
