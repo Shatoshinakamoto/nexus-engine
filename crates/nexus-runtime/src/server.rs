@@ -1020,6 +1020,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
         .route("/v1/nexus/jobs/preview", post(handle_jobs_preview_post))
         .route("/v1/nexus/jobs/image", post(handle_jobs_image_post))
+        .route("/v1/nexus/jobs/video", post(handle_jobs_video_post))
+        .route("/v1/nexus/jobs/audio", post(handle_jobs_audio_post))
         .route("/v1/nexus/jobs/array", post(handle_jobs_array_post))
         .route("/v1/nexus/jobs/queue/policy", post(handle_jobs_queue_policy_post))
         .route("/v1/nexus/jobs/:job_id", get(handle_jobs_get))
@@ -2785,6 +2787,18 @@ fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
                 tokio::spawn(crate::jobs::run_image_job(Arc::clone(state), id, image));
             }
         }
+        crate::jobs::JobSpec::Video(video) => {
+            let device = video.device.clone();
+            if state.jobs.acquire(&id, &device).unwrap_or(false) {
+                tokio::spawn(crate::jobs::run_video_job(Arc::clone(state), id, video));
+            }
+        }
+        crate::jobs::JobSpec::AudioGen(audio) => {
+            let device = audio.device.clone();
+            if state.jobs.acquire(&id, &device).unwrap_or(false) {
+                tokio::spawn(crate::jobs::run_audio_job(Arc::clone(state), id, audio));
+            }
+        }
         // The download job has no runner: the caller is the transport and
         // feeds the chunks through the composite operate `download_*` ops
         // (offline-first; the caller-fed transport needs no lease).
@@ -4001,6 +4015,198 @@ async fn handle_jobs_image_post(
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
         "job": record,
         "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); the render refuses honestly until a backend serves it (UNX-D6)",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/video` | `POST /v1/nexus/jobs/audio` bodies
+/// (`UNX-API-09`): the video and audio generation job requests.
+#[derive(Debug, Deserialize)]
+struct VideoJobStartRequest {
+    task: String,
+    prompt: String,
+    #[serde(default)]
+    negative_prompt: Option<String>,
+    #[serde(default)]
+    width: Option<u32>,
+    #[serde(default)]
+    height: Option<u32>,
+    #[serde(default)]
+    frames: Option<u32>,
+    #[serde(default)]
+    fps: Option<f64>,
+    #[serde(default)]
+    motion_bucket_id: Option<u32>,
+    #[serde(default)]
+    noise_aug_strength: Option<f64>,
+    #[serde(default)]
+    steps: Option<u32>,
+    #[serde(default)]
+    cfg_scale: Option<f64>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    init_image_handle: Option<String>,
+    #[serde(default)]
+    device: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AudioJobStartRequest {
+    task: String,
+    prompt: String,
+    #[serde(default)]
+    duration_secs: Option<f64>,
+    #[serde(default)]
+    temperature: Option<f64>,
+    #[serde(default)]
+    top_k: Option<u32>,
+    #[serde(default)]
+    cfg_scale: Option<f64>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    device: Option<String>,
+}
+
+fn check_device_label(device: &str) -> std::result::Result<(), ApiError> {
+    if device.is_empty() || device.len() > 64 {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "device label is empty or longer than 64 characters".into(),
+        )));
+    }
+    Ok(())
+}
+
+fn media_generation_route_refusals(
+    request: crate::video_audio_backend::GenerationRequest,
+) -> std::result::Result<(), ApiError> {
+    let refusals = crate::video_audio_backend::validate_generation_request(&request);
+    if !refusals.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "the generation request was refused: {}",
+            refusals.join("; ")
+        ))));
+    }
+    Ok(())
+}
+
+/// `POST /v1/nexus/jobs/video` (`UNX-API-09`): start a video generation
+/// **job** - long work that reports progress per stage and can be
+/// cancelled on the `UNX-RUN-08` queue; the completed artifact is a
+/// digest-keyed file handle with its generation record (`UNX-SEC-08`);
+/// the render refuses honestly until a backend serves it (`UNX-D6`).
+async fn handle_jobs_video_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VideoJobStartRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    media_generation_route_refusals(crate::video_audio_backend::GenerationRequest {
+        task: Some(req.task.clone()),
+        prompt: Some(req.prompt.clone()),
+        negative_prompt: req.negative_prompt.clone(),
+        width: req.width,
+        height: req.height,
+        frames: req.frames,
+        fps: req.fps,
+        motion_bucket_id: req.motion_bucket_id,
+        noise_aug_strength: req.noise_aug_strength,
+        steps: req.steps,
+        cfg_scale: req.cfg_scale,
+        seed: req.seed,
+        duration_secs: None,
+        temperature: None,
+        top_k: None,
+        model: req.model.clone(),
+        init_image_handle: req.init_image_handle.clone(),
+    })?;
+    let device = req.device.as_deref().unwrap_or("cpu").trim().to_string();
+    check_device_label(&device)?;
+    let label = req.model.clone().unwrap_or_else(|| req.task.clone());
+    let record = state
+        .jobs
+        .create(
+            crate::jobs::JobKind::Video,
+            &label,
+            crate::jobs::JobSpec::Video(crate::jobs::VideoJobSpec {
+                task: req.task.clone(),
+                prompt: req.prompt.clone(),
+                negative_prompt: req.negative_prompt.clone(),
+                width: req.width,
+                height: req.height,
+                frames: req.frames,
+                fps: req.fps,
+                motion_bucket_id: req.motion_bucket_id,
+                noise_aug_strength: req.noise_aug_strength,
+                steps: req.steps,
+                cfg_scale: req.cfg_scale,
+                seed: req.seed,
+                model: req.model.clone(),
+                init_image_handle: req.init_image_handle.clone(),
+                device: device.clone(),
+            }),
+        )
+        .map_err(job_registry_error)?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "the video job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/audio` (`UNX-API-09`): the text-to-audio twin.
+async fn handle_jobs_audio_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<AudioJobStartRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    media_generation_route_refusals(crate::video_audio_backend::GenerationRequest {
+        task: Some(req.task.clone()),
+        prompt: Some(req.prompt.clone()),
+        negative_prompt: None,
+        width: None,
+        height: None,
+        frames: None,
+        fps: None,
+        motion_bucket_id: None,
+        noise_aug_strength: None,
+        steps: None,
+        cfg_scale: req.cfg_scale,
+        seed: req.seed,
+        duration_secs: req.duration_secs,
+        temperature: req.temperature,
+        top_k: req.top_k,
+        model: req.model.clone(),
+        init_image_handle: None,
+    })?;
+    let device = req.device.as_deref().unwrap_or("cpu").trim().to_string();
+    check_device_label(&device)?;
+    let label = req.model.clone().unwrap_or_else(|| req.task.clone());
+    let record = state
+        .jobs
+        .create(
+            crate::jobs::JobKind::AudioGen,
+            &label,
+            crate::jobs::JobSpec::AudioGen(crate::jobs::AudioJobSpec {
+                task: req.task.clone(),
+                prompt: req.prompt.clone(),
+                duration_secs: req.duration_secs,
+                temperature: req.temperature,
+                top_k: req.top_k,
+                cfg_scale: req.cfg_scale,
+                seed: req.seed,
+                model: req.model.clone(),
+                device: device.clone(),
+            }),
+        )
+        .map_err(job_registry_error)?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "the audio job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
     })))
     )
 }
@@ -8250,6 +8456,111 @@ mod tests {
             "{refused_json}"
         );
         assert!(refused_json["error"].as_str().unwrap().contains("never a fake conversation"));
+
+        server_task.abort();
+        let _ = server_task.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_api09_video_audio_jobs_and_realtime_http() {
+        // `UNX-API-09`: a video job runs the queue with per-stage
+        // progress and cancel and refuses the render honestly (the
+        // completed artifact will be a digest-keyed file handle with its
+        // generation record); the realtime channel carries the measured
+        // delay contract and refuses when no conformant backend is
+        // present; an audio job obeys the cross-task field rules.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_api09_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // 1. A video job: accepted, queued, runs the stages, refuses
+        //    the render honestly with progress_total 3.
+        let start = client
+            .post(format!("{base_url}/v1/nexus/jobs/video"))
+            .json(&serde_json::json!({
+                "task": "text-to-video",
+                "prompt": "a slow pan over a mountain lake",
+                "width": 1024, "height": 576, "frames": 25, "fps": 7.0,
+                "motion_bucket_id": 127, "noise_aug_strength": 0.02,
+                "steps": 25, "cfg_scale": 3.0, "seed": 42
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(start.status(), reqwest::StatusCode::ACCEPTED);
+        let start_json: serde_json::Value = start.json().await.unwrap();
+        let video_id = start_json["job"]["id"].as_str().unwrap().to_string();
+        assert!(start_json["note"].as_str().unwrap().contains("generation record (UNX-SEC-08)"), "{start_json}");
+        let done = wait_job_terminal(&client, &base_url, &video_id).await;
+        assert_eq!(done["state"], "failed", "{done}");
+        assert!(done["error"].as_str().unwrap().contains("generation render needs a loaded backend"), "{done}");
+        assert_eq!(done["progress_total"], 3, "{done}");
+
+        // 2. A video job broken before any record: the init image is a
+        //    required digest key for image-to-video (UNX-API-14).
+        let bad = client
+            .post(format!("{base_url}/v1/nexus/jobs/video"))
+            .json(&serde_json::json!({
+                "task": "image-to-video",
+                "prompt": "the lake, but stormy"
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
+        let bad_json: serde_json::Value = bad.json().await.unwrap();
+        assert!(bad_json["error"].as_str().unwrap().contains("init-handle-required"), "{bad_json}");
+
+        // 3. An audio job obeying the cross-task rules: video fields
+        //    refused by name before any record.
+        let bad_audio = client
+            .post(format!("{base_url}/v1/nexus/jobs/audio"))
+            .json(&serde_json::json!({
+                "task": "text-to-audio",
+                "prompt": "a calm synthwave loop",
+                "duration_secs": 10.0,
+                "frames": 25
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad_audio.status(), reqwest::StatusCode::BAD_REQUEST);
+        let bad_audio_json: serde_json::Value = bad_audio.json().await.unwrap();
+        assert!(bad_audio_json["error"].as_str().unwrap().contains("frames-not-allowed-for-audio:25"), "{bad_audio_json}");
+
+        // 4. The realtime channel: refused honestly, and the contract
+        //    carries the measured delay fields.
+        let refused = client
+            .post(format!("{base_url}/v1/nexus/realtime/channel"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(refused.status(), reqwest::StatusCode::BAD_REQUEST);
+        let contract: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/realtime/contract"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert!(contract["delays"]["first_audio_latency_ms"].as_str().unwrap().contains("speech_stopped"));
+        assert!(contract["delays"]["measured"].as_str().unwrap().contains("timestamps"));
+        assert!(contract["honest_boundary"].as_str().unwrap().contains("never a fake conversation"));
 
         server_task.abort();
         let _ = server_task.await;
