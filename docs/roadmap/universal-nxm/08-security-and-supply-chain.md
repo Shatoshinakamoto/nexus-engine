@@ -229,6 +229,7 @@ Repositories that require custom code (`auto_map`, `trust_remote_code`) are tagg
 | Session secrets between runtime and backends | Operating-system random source | Never a general-purpose random function |
 | Downloads | TLS 1.2 or later, 1.3 preferred, certificate verification always on | |
 | Prohibited | MD5 and SHA-1 for any integrity purpose, home-made constructions, hard-coded keys or nonces | Matches the project standards |
+| External signature interop | OpenSSF model signatures are verified when checkable and kept as provenance evidence, never as trust anchors; the composite signature stays ECDSA P-256 over the JCS directory root and generation (section 6.6), not the OMS/DSSE manifest form; an export may carry an extra OMS bundle additively | Recorded for `UNX-SEC-16` on 2026-11-26; the full comparison (OMS, DDUF, Kitfile/ModelKit and OCI artifacts against Option A) is page 05, section 6.9. A keyless Sigstore identity is an OIDC fact about a publisher, not a local trust anchor: it enters the picture only when the user adds it to the trust list (`UNX-SR-06`) |
 
 Where a deployment requires validated cryptography, the library that verifies signatures must be a validated module. This plan does not choose a library; that is task `UNX-SEC-04`, and it includes an advisory check of the candidate.
 
