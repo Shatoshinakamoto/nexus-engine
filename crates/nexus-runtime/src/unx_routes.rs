@@ -1476,6 +1476,51 @@ pub async fn handle_v1_nexus_vision_zero_shot(
     }
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-RUN-06`: the speech backend contract and the published metrics.
+// The decode stays with the user-installed isolated worker (`UNX-D6`);
+// the WER/CER scorer is real arithmetic over supplied pairs.
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/speech/contract` (`UNX-RUN-06`): the declared speech
+/// tasks with their conformance deciders, the worker dialect and the
+/// published metrics registry.
+pub async fn handle_v1_nexus_speech_contract(
+    State(_state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    Json(crate::speech::contract_json()).into_response()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SpeechScoreRequest {
+    /// Reference/hypothesis text pairs (a transcription run to score).
+    pub pairs: Vec<SpeechScorePair>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SpeechScorePair {
+    pub reference: String,
+    pub hypothesis: String,
+}
+
+/// `POST /v1/nexus/speech/score` (`UNX-RUN-06`, shared with `QA-04`):
+/// WER/CER over supplied pairs with the operation counts and the
+/// publication fields (sample set, hardware, settings).
+pub async fn handle_v1_nexus_speech_score(
+    State(_state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SpeechScoreRequest>,
+) -> Response {
+    let pairs: Vec<(String, String)> = req
+        .pairs
+        .into_iter()
+        .map(|p| (p.reference, p.hypothesis))
+        .collect();
+    match crate::speech::score_pairs(&pairs) {
+        Ok(report) => Json(serde_json::json!({ "ok": true, "report": report })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================

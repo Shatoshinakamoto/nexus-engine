@@ -56,6 +56,7 @@ pub mod helper_lifetime;
 pub mod isolation;
 pub mod generation_schema;
 pub mod sampler;
+pub mod speech;
 pub mod sandboxed_converter;
 pub mod capability_router;
 pub mod fidelity_gate;
