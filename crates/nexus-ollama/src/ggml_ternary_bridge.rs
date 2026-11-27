@@ -152,6 +152,19 @@ pub fn describe_encoding(codec: &str) -> EncodingDescriptor {
     }
 }
 
+/// Every named codec a `.nxm` v2.1 container can declare (`UNX-FMT-12`): the
+/// NEXUS native ternary encoding plus each classified GGML layout, each with
+/// its size class and passthrough rule. A foreign name not listed here
+/// classifies as `PassthroughForeign` through `describe_encoding` and is
+/// stored bit-for-bit.
+pub fn encoding_registry() -> Vec<EncodingDescriptor> {
+    let mut out = vec![describe_encoding("nexus:ternary-2bit-grouped")];
+    for t in crate::quant::ALL_TYPES {
+        out.push(describe_encoding(t.name()));
+    }
+    out
+}
+
 /// Measured fidelity report for a `GGML <-> NEXUS` ternary transcode (`UNX-FMT-13`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BridgeFidelityReport {

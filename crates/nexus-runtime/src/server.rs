@@ -2209,7 +2209,8 @@ struct CompositesOperateRequest {
     /// `rollback` | `compact` | `unpack` | `check_links` | `export_pipelines` |
     /// `import_pipelines` | `import_folder` | `import_ollama` |
     /// `download_begin` | `download_append` | `download_finish` | `download_abort` |
-    /// `integrity_state` | `verify_range`
+    /// `integrity_state` | `verify_range` | `view_blob` | `encoding_registry` |
+    /// `passthrough_report` | `add_v1_passthrough`
     op: String,
     /// Model name of the `.nxm` composite, resolved inside `models_dir` (`CWE-22`).
     model: Option<String>,
@@ -2243,6 +2244,12 @@ struct CompositesOperateRequest {
     range_offset: Option<u64>,
     /// Byte length for `verify_range`.
     range_len: Option<u64>,
+    /// Tensor prefixes for `view_blob` (`UNX-CON-06`).
+    tensor_prefixes: Option<Vec<String>>,
+    /// Optional prefix stripped from part/tensor names for `view_blob`.
+    strip_prefix: Option<String>,
+    /// Legacy `.nexus` v1 file name inside `models_dir` for `add_v1_passthrough`.
+    v1_file: Option<String>,
 }
 
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
@@ -2575,6 +2582,69 @@ async fn handle_composites_operate(
                 .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("composite unreadable: {e}"))))?;
             let report = cv21::verify_blob_range(&mut container, &store, identity, off + offset, len)?;
             Ok(Json(serde_json::json!({ "op": "verify_range", "result": report })))
+        }
+        "view_blob" => {
+            let path = resolve(&req.model)?;
+            let sha = req.blob_sha256.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("view_blob needs `blob_sha256`".into()))
+            })?;
+            let opened = cv21::open_composite(&path)?;
+            let loc = opened
+                .directory
+                .location
+                .blob_locations
+                .iter()
+                .find(|l| l.sha256 == sha)
+                .ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput(format!(
+                        "blob '{sha}' is not part of this composite"
+                    )))
+                })?;
+            if loc.storage_mode != "linked" {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "view_blob supports linked blobs only (this one is '{}'); unpack the composite to view packed blobs",
+                    loc.storage_mode
+                ))));
+            }
+            let root_alias = loc.root_alias.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("linked blob has no root_alias".into()))
+            })?;
+            let rel = loc.rel_path_hint.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("linked blob has no rel_path_hint".into()))
+            })?;
+            let blob_path = store.resolve_confined_link(root_alias, rel)?;
+            let spec = cv21::ViewSpec {
+                tensor_prefixes: req.tensor_prefixes.clone().ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput("view_blob needs `tensor_prefixes`".into()))
+                })?,
+                strip_prefix: req.strip_prefix.clone(),
+            };
+            let report = cv21::derive_blob_views(&blob_path, &spec)?;
+            Ok(Json(serde_json::json!({ "op": "view_blob", "result": report })))
+        }
+        "encoding_registry" => {
+            let reg = nexus_ollama::ggml_ternary_bridge::encoding_registry();
+            Ok(Json(serde_json::json!({ "op": "encoding_registry", "result": reg })))
+        }
+        "passthrough_report" => {
+            let path = resolve(&req.model)?;
+            let report = cv21::container_passthrough_report(&path)?;
+            Ok(Json(serde_json::json!({ "op": "passthrough_report", "result": report })))
+        }
+        "add_v1_passthrough" => {
+            let path = resolve(&req.model)?;
+            let v1_name = req.v1_file.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput(
+                    "add_v1_passthrough needs `v1_file` (a name inside models_dir)".into(),
+                ))
+            })?;
+            let v1_file = resolve_subdir(&state.models_dir, v1_name)?;
+            let component_id = req.component_id.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("add_v1_passthrough needs `component_id`".into()))
+            })?;
+            let opened = cv21::add_v1_passthrough(&path, &v1_file, component_id, &store, None)?;
+            let last = opened.directory.ledger.entries.last().unwrap();
+            Ok(Json(serde_json::json!({ "op": "add_v1_passthrough", "result": last })))
         }
         other => Err(ApiError(RuntimeError::InvalidInput(format!(
             "unknown composite op '{other}'"
