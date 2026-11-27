@@ -438,4 +438,36 @@ mod tests {
         let sse = build_openai_tool_call_sse_chunks("chatcmpl-1", 100, "test", None, &calls);
         assert_eq!(sse.last().unwrap()["choices"][0]["finish_reason"], "tool_calls");
     }
+
+    /// `UNX-API-15` containment: template text is untrusted input. The
+    /// scanner is a fixed linear parser - a hostile template is never
+    /// evaluated, tool names stay on the declared allowlist, and template
+    /// text that survives does so verbatim as data, never as rendered output.
+    #[test]
+    fn hostile_template_text_is_contained_by_the_tool_scanner() {
+        let tools = sample_tools();
+        // A template payload inside a tool-call block is not valid JSON, so
+        // no call is emitted and the text passes through untouched - it is
+        // never interpreted, evaluated or re-rendered (`UNX-API-15`).
+        let hostile =
+            "Answer: {{ ''.__class__.__mro__[1].__subclasses__() }}\n<tool_call>{{ 7*7 }}</tool_call>";
+        let (content, calls) = extract_tool_calls(hostile, &tools, &NormalizedToolChoice::Auto);
+        assert!(calls.is_empty(), "template text must not become a tool call");
+        assert_eq!(content.as_deref(), Some(hostile), "hostile text passes through verbatim");
+        // Template text naming a declared tool with non-object arguments is
+        // dropped: arguments must be a JSON object, never a template string.
+        let sneaky = r#"<tool_call>{"name":"get_weather","arguments":"{{ 7*7 }}"}</tool_call>"#;
+        let (_, calls) = extract_tool_calls(sneaky, &tools, &NormalizedToolChoice::Auto);
+        assert!(calls.is_empty(), "template string arguments are refused");
+        // Template text inside a *valid* argument travels as data: the
+        // canonical JSON arguments carry it verbatim - nothing is evaluated.
+        let templated = r#"<tool_call>{"name":"get_weather","arguments":{"city":"{{ 7*7 }}"}}</tool_call>"#;
+        let (_, calls) = extract_tool_calls(templated, &tools, &NormalizedToolChoice::Auto);
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].function.arguments, r#"{"city":"{{ 7*7 }}"}"#);
+        // With no tools declared the raw text is returned untouched.
+        let (content, calls) = extract_tool_calls(hostile, &[], &NormalizedToolChoice::Auto);
+        assert!(calls.is_empty());
+        assert_eq!(content.as_deref(), Some(hostile));
+    }
 }
