@@ -4908,3 +4908,136 @@ async fn media_safeguards_locked_core_and_consent_records() {
     );
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-SEC-08`: the generation record format and the marking decision.
+// =============================================================================
+
+#[tokio::test]
+async fn generation_record_format_and_marking_decision() {
+    // `UNX-SEC-08` (P4 split per F-G33): the record format validates,
+    // the marking decision is recorded data (C2PA profile, layered
+    // marking, no strip feature, separate from the modification
+    // record), and verification binds the record to the bytes.
+    let scratch = ScratchDir::new("sec08");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+    let digest = "aa".repeat(32);
+
+    // The contract carries the decision and the honest store state.
+    let resp = client
+        .get(format!("{base}/v1/nexus/media/generation-record"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["record_version"], "gen-record-1");
+    assert!(body["provenance_decision"]["profile"].as_str().unwrap().contains("c2pa"));
+    assert!(body["provenance_decision"]["strip_feature"].as_str().unwrap().contains("none ships"));
+    assert!(body["provenance_decision"]["merge_with_modification_record"].as_str().unwrap().contains("separate"));
+    assert!(body["p5_boundary"].as_str().unwrap().contains("P5"));
+    assert_eq!(body["store"]["count"], 0);
+
+    // A synthetic-speech record stores (the F-G33 speech connection).
+    let record = serde_json::json!({
+        "record_version": "gen-record-1",
+        "output_digest": digest,
+        "media_kind": "voice",
+        "task": "text-to-speech",
+        "producer": "whisper-piper-isolated",
+        "model_digests": ["bb".repeat(32)],
+        "pipeline": ["normalize-text", "piper-synthesize"],
+        "settings": "piper 1.4.0, voice en_US-amy-medium, length_scale 1.0",
+        "generated_at": "2026-11-27T09:30:00Z",
+        "explicit_label": { "required": true, "surface": "audible", "reason": "synthetic speech: deployer default on" },
+        "edit_assist": false,
+        "consent_ids": ["consent-0123456789abcdef0123456789abcdef"]
+    });
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/generation-record"))
+        .header("Content-Type", "application/json")
+        .body(record.to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert_eq!(body["count"], 1);
+
+    // The edit-assist contradiction is refused over the wire.
+    let mut contradictory = record.clone();
+    contradictory["edit_assist"] = serde_json::json!(true);
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/generation-record"))
+        .header("Content-Type", "application/json")
+        .body(contradictory.to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["refused"], "marking-contradiction:edit-assist-not-generated");
+
+    // Verification binds the record to the actual bytes.
+    let mut verify_body = serde_json::json!({ "record": record, "actual_output_digest": digest });
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/generation-record/verify"))
+        .header("Content-Type", "application/json")
+        .body(verify_body.to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+
+    // A mismatch names both digests, never silently accepted.
+    verify_body["actual_output_digest"] = serde_json::json!("cc".repeat(32));
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/generation-record/verify"))
+        .header("Content-Type", "application/json")
+        .body(verify_body.to_string())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(
+        body["refused"].as_str().unwrap().starts_with("record-mismatch:aaaa"),
+        "{}",
+        body["refused"]
+    );
+
+    // The store serves the record; the surface declares the routes and
+    // ships no strip feature.
+    let resp = client
+        .get(format!("{base}/v1/nexus/media/generation-record"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["store"]["count"], 1);
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    assert!(
+        routes.iter().any(|r| r["path"] == "/v1/nexus/media/generation-record/verify"),
+        "the verify route is declared"
+    );
+    assert!(
+        !routes.iter().any(|r| r["path"].as_str().unwrap_or("").contains("strip")),
+        "no strip feature ships"
+    );
+    server_handle.abort();
+}
