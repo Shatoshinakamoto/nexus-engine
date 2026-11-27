@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **ID** | UNX-CON-13 |
-| **Status** | In-progress (implementation written; build + tests pending) |
+| **Status** | **Source done on 2026-11-26:** the eight-segment writer landed as `crates/nexus-ollama/src/compile_nxm_v2.rs` (`compile_gguf_to_nxm_v2`, `compile_safetensors_to_nxm_v2`, SEG 2 dual storage with F16 companions, SEG 0 `NxMCompileReport` with `file_sha256`/`seg2_sha256`/`global_merkle_root`, atomic temp-write + on-disk SHA-256 verify + rename, 64 MiB cap). `tests/nxm_compile_integration.rs` proves the round trip with the fidelity report and the caps compliance. The runtime convert route additionally surfaces `fidelity_report` with the `UNX-QA-12` fidelity gate and the conversion lineage. The measured-load comparison on a running host stays open with `UNX-DET-13`. |
 | **Target file** | `docs/roadmap/universal-nxm/09_UNX-CON-13.md` |
 | **Related** | UNX-CON-01 (v2.1 composite layout), UNX-CON-03 (extension locator slots), UNX-SEC-01 (digital signatures), UNX-CON-10 (fidelity audit), P2-NATIVE-EXEC (native executor), P2-STREAMING (streaming load) |
 | **Documented cap** | 64 MiB `open_container` reader cap unchanged (do not bump in this PR) |
@@ -170,5 +170,7 @@ The round-trip test re-parses SEG 0 JSON, asserts the on-disk SHA-256 equals `fi
 ---
 
 ## Change log
+
+- 2026-11-26: status corrected from "In-progress" to "Source done" - the writer, its integration tests and the runtime fidelity surface are all in the tree and verified by the static mirror `mirror_con13.py` (8/8).
 
 See `docs/CHANGELOG.md` for the cross-cutting history of this PR. This file records the feature-specific contract; high-level additions, removals, and breaking changes live in the changelog.
