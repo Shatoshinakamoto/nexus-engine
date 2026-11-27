@@ -1,0 +1,212 @@
+{
+  "task": "UNX-QA-09",
+  "updated": "2026-11-26",
+  "source_page": "docs/roadmap/universal-nxm/05-composite-nxm-container.md#11-which-existing-nxm-mechanisms-apply-to-which-components",
+  "legend": "A applies as it is; M plausible, must be measured before it is offered; R research; N not applicable. Only A and M cells need a link (test or study result).",
+  "columns": [
+    "language-models",
+    "text-vision-audio-encoders",
+    "projectors-and-adapters",
+    "diffusion-transformers",
+    "convolutional-denoisers",
+    "autoencoders-vocoders-upscalers",
+    "speech-recognisers"
+  ],
+  "rows": [
+    {
+      "mechanism": "page-alignment-memory-mapping",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/tests/universal_container_integration.rs: \"{label}.nxm must be 4096-byte page aligned\""},
+        {"column": "text-vision-audio-encoders", "state": "A", "kind": "mechanism", "note": "byte-level: same page-alignment test"},
+        {"column": "projectors-and-adapters", "state": "A", "kind": "mechanism", "note": "byte-level: same page-alignment test"},
+        {"column": "diffusion-transformers", "state": "A", "kind": "mechanism", "note": "byte-level: same page-alignment test"},
+        {"column": "convolutional-denoisers", "state": "A", "kind": "mechanism", "note": "byte-level: same page-alignment test"},
+        {"column": "autoencoders-vocoders-upscalers", "state": "A", "kind": "mechanism", "note": "byte-level: same page-alignment test"},
+        {"column": "speech-recognisers", "state": "A", "kind": "mechanism", "note": "byte-level: same page-alignment test"}
+      ]
+    },
+    {
+      "mechanism": "per-cell-digests-merkle-hash-tree",
+      "page_note": "A once built: the digests and the tree are tested; the reader-checked verified root is the 'once built' part and stays recorded as pending.",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/tests/nxm_cmp_batch_integration.rs: file_set_components_work_in_both_storage_modes (file-set digest)", "qualification": "once built"},
+        {"column": "text-vision-audio-encoders", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/tests/golden_container_corpus.rs: global_merkle_root built and verified in the golden corpus"},
+        {"column": "projectors-and-adapters", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/src/universal.rs: compute_nxm_segments_root exercised by the container tests"},
+        {"column": "diffusion-transformers", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/src/universal.rs: verify_nxm_v2_preimage_sha256 (digest agreement)"},
+        {"column": "convolutional-denoisers", "state": "A", "kind": "mechanism", "note": "byte-level: same digest and Merkle tests"},
+        {"column": "autoencoders-vocoders-upscalers", "state": "A", "kind": "mechanism", "note": "byte-level: same digest and Merkle tests"},
+        {"column": "speech-recognisers", "state": "A", "kind": "mechanism", "note": "byte-level: same digest and Merkle tests"}
+      ]
+    },
+    {
+      "mechanism": "xor-parity-repair",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/tests/nxm_cmp_batch_integration.rs: repair_blob_from_parity noop and repaired paths"},
+        {"column": "text-vision-audio-encoders", "state": "A", "kind": "mechanism", "note": "byte-level: same parity test"},
+        {"column": "projectors-and-adapters", "state": "A", "kind": "mechanism", "note": "byte-level: same parity test"},
+        {"column": "diffusion-transformers", "state": "A", "kind": "mechanism", "note": "byte-level: same parity test"},
+        {"column": "convolutional-denoisers", "state": "A", "kind": "mechanism", "note": "byte-level: same parity test"},
+        {"column": "autoencoders-vocoders-upscalers", "state": "A", "kind": "mechanism", "note": "byte-level: same parity test"},
+        {"column": "speech-recognisers", "state": "A", "kind": "mechanism", "note": "byte-level: same parity test"}
+      ]
+    },
+    {
+      "mechanism": "growth-log-ledger-rollback",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/tests/nxm_composite_v21_integration.rs: composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards + nxm_cmp_batch_integration.rs: replace_component_is_one_generation_and_refuses_breaking_replacements"},
+        {"column": "text-vision-audio-encoders", "state": "A", "kind": "mechanism", "note": "component-level ledger works on bytes: same ledger/rollback tests"},
+        {"column": "projectors-and-adapters", "state": "A", "kind": "mechanism", "note": "component-level ledger works on bytes: same ledger/rollback tests"},
+        {"column": "diffusion-transformers", "state": "A", "kind": "mechanism", "note": "component-level ledger works on bytes: same ledger/rollback tests"},
+        {"column": "convolutional-denoisers", "state": "A", "kind": "mechanism", "note": "component-level ledger works on bytes: same ledger/rollback tests"},
+        {"column": "autoencoders-vocoders-upscalers", "state": "A", "kind": "mechanism", "note": "component-level ledger works on bytes: same ledger/rollback tests"},
+        {"column": "speech-recognisers", "state": "A", "kind": "mechanism", "note": "component-level ledger works on bytes: same ledger/rollback tests"}
+      ]
+    },
+    {
+      "mechanism": "three-tier-placement",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/tests/runtime_integration.rs: test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion (tier_plan_is_advisory) and tier_plan().pinned_layers"},
+        {"column": "text-vision-audio-encoders", "state": "A", "kind": "mechanism", "note": "placement plans components by bytes: same TierPlanner tests"},
+        {"column": "projectors-and-adapters", "state": "A", "kind": "mechanism", "note": "placement plans components by bytes: same TierPlanner tests"},
+        {"column": "diffusion-transformers", "state": "A", "kind": "mechanism", "note": "placement plans components by bytes: same TierPlanner tests"},
+        {"column": "convolutional-denoisers", "state": "A", "kind": "mechanism", "note": "placement plans components by bytes: same TierPlanner tests"},
+        {"column": "autoencoders-vocoders-upscalers", "state": "A", "kind": "mechanism", "note": "placement plans components by bytes: same TierPlanner tests"},
+        {"column": "speech-recognisers", "state": "A", "kind": "mechanism", "note": "placement plans components by bytes: same TierPlanner tests"}
+      ]
+    },
+    {
+      "mechanism": "copy-on-write-adapter-ring",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/tests/runtime_integration.rs: q8_model_tensor_runs_on_two_selected_adapters (adapters selected and run)"},
+        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7 (must be measured before it is offered)"},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"},
+        {"column": "convolutional-denoisers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"}
+      ]
+    },
+    {
+      "mechanism": "cell-major-tiling-feed-forward",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/tests/runtime_integration.rs: selected_ffn_all_shards_match_existing_synthetic_model_block; crates/nexus-ollama/tests/golden_container_corpus.rs: seg2_tiled_weights golden bytes", "qualification": "for native ternary models"},
+        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"},
+        {"column": "convolutional-denoisers", "state": "N", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"}
+      ]
+    },
+    {
+      "mechanism": "cell-mitosis-unlearning-by-lineage",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/src/safetensors_nx.rs: test_cell_major_compilation_merkle_routing_mitosis_and_surgical_unlearning (trigger_expert_mitosis + surgical unlearn)", "qualification": "for native cell-major models"},
+        {"column": "text-vision-audio-encoders", "state": "R", "kind": null},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "R", "kind": null},
+        {"column": "convolutional-denoisers", "state": "N", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "R", "kind": null}
+      ]
+    },
+    {
+      "mechanism": "ternary-encoding",
+      "page_note": "All A/M-less: R without training-aware quantisation (UNX-RSH-09 studies), N for vocoders for now. Context tests exist (ggml_ternary_bridge_integration.rs, registry/unx-fidelity-thresholds.json) but the row has no A or M cell to link.",
+      "cells": [
+        {"column": "language-models", "state": "R", "kind": null},
+        {"column": "text-vision-audio-encoders", "state": "R", "kind": null},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "R", "kind": null},
+        {"column": "convolutional-denoisers", "state": "R", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "R", "kind": null}
+      ]
+    },
+    {
+      "mechanism": "sparse-ternary-blocks-walsh-hadamard",
+      "page_note": "'As ternary' in the language-model column: same R status as the ternary row; no A or M cell.",
+      "cells": [
+        {"column": "language-models", "state": "R", "kind": null},
+        {"column": "text-vision-audio-encoders", "state": "R", "kind": null},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "R", "kind": null},
+        {"column": "convolutional-denoisers", "state": "R", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "R", "kind": null}
+      ]
+    },
+    {
+      "mechanism": "sliced-execution",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/tests/runtime_integration.rs: selected_ffn_all_shards_match_existing_synthetic_model_block (shard-sliced FFN execution)", "qualification": "for native components"},
+        {"column": "text-vision-audio-encoders", "state": "R", "kind": null},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "R", "kind": null},
+        {"column": "convolutional-denoisers", "state": "N", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "R", "kind": null}
+      ]
+    },
+    {
+      "mechanism": "matryoshka-fractional-cells",
+      "cells": [
+        {"column": "language-models", "state": "R", "kind": null},
+        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study pending: only embedders trained for truncation qualify; measured study owed before offer"},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "R", "kind": null},
+        {"column": "convolutional-denoisers", "state": "N", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "R", "kind": null}
+      ]
+    },
+    {
+      "mechanism": "state-templates",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/tests/runtime_integration.rs: test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_lengths (plus the mamba/jamba compile-and-run tests)", "qualification": "state-space models only"},
+        {"column": "text-vision-audio-encoders", "state": "N", "kind": null},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "N", "kind": null},
+        {"column": "convolutional-denoisers", "state": "N", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "N", "kind": null}
+      ]
+    },
+    {
+      "mechanism": "engram-index",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-ollama/tests/golden_container_corpus.rs: seg4_spatial_engram_index golden bytes round-trip (accessor-level coverage; the retrieval engine is the P2 native executor's open work)", "qualification": "accessor-level today"},
+        {"column": "text-vision-audio-encoders", "state": "N", "kind": null},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "N", "kind": null},
+        {"column": "convolutional-denoisers", "state": "N", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "N", "kind": null}
+      ]
+    },
+    {
+      "mechanism": "verifier-and-grammar-contracts",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "scripts/verify-api15-decision.py 13/13 + crates/nexus-runtime/src/task_contract.rs unit tests (contract verify)", "qualification": "for text output"},
+        {"column": "text-vision-audio-encoders", "state": "N", "kind": null},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "N", "kind": null},
+        {"column": "convolutional-denoisers", "state": "N", "kind": null, "note": "inherits the diffusion column: an equivalent output contract (size, duration, safety checker) is named but not applicable as-is"},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/src/task_contract.rs unit tests cover transcript-shaped contracts", "qualification": "for transcripts"}
+      ]
+    },
+    {
+      "mechanism": "four-execution-modes",
+      "cells": [
+        {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/src/fourth_mode.rs unit tests (shared-trunk, model cycler, live growth) + fourth_mode_domains.rs test_domains_2_through_13_algorithms"},
+        {"column": "text-vision-audio-encoders", "state": "N", "kind": null},
+        {"column": "projectors-and-adapters", "state": "N", "kind": null},
+        {"column": "diffusion-transformers", "state": "N", "kind": null},
+        {"column": "convolutional-denoisers", "state": "N", "kind": null},
+        {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
+        {"column": "speech-recognisers", "state": "N", "kind": null}
+      ]
+    }
+  ]
+}
