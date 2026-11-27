@@ -194,5 +194,51 @@
     "base:flux.1-schnell",
     "base:wan2.1",
     "base:unknown"
+  ],
+  "flag_definitions": [
+    {
+      "id": "permissive",
+      "meaning": "allows use, redistribution and modification with minimal conditions"
+    },
+    {
+      "id": "commercial-allowed",
+      "meaning": "commercial use is allowed by the licence text"
+    },
+    {
+      "id": "attribution",
+      "meaning": "redistribution requires attributing the authors"
+    },
+    {
+      "id": "copyleft",
+      "meaning": "derived works must be licensed under the same licence"
+    },
+    {
+      "id": "share-alike",
+      "meaning": "adaptations must be distributed under the same or a compatible licence"
+    },
+    {
+      "id": "non-commercial",
+      "meaning": "commercial use is restricted or forbidden"
+    },
+    {
+      "id": "use-restrictions",
+      "meaning": "the licence restricts specific uses beyond copyright (conduct or field-of-use terms)"
+    },
+    {
+      "id": "rail",
+      "meaning": "a Responsible AI Licence with use restrictions attached to model behaviour"
+    },
+    {
+      "id": "unknown",
+      "meaning": "the licence could not be identified; treated as unusable until reviewed"
+    },
+    {
+      "id": "test-fixture",
+      "meaning": "repository exists to exercise tooling; the weights are synthetic or trivial and the corpus uses it as a fixture, not as a production base"
+    },
+    {
+      "id": "per-voice-dataset-license-varies",
+      "meaning": "the model licence is uniform but each bundled dataset or voice carries its own licence, which must be checked per item before use"
+    }
   ]
 }

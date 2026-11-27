@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "task_id": "UNX-QA-01",
-  "verified_date": "2026-11-24",
+  "verified_date": "2026-11-26",
   "source_api": "https://huggingface.co/api/models/<repo_id>?blobs=true",
   "weights_committed_in_git": false,
   "security_note": "Contains public Hub metadata, commit revisions, and LFS SHA-256 digests only; zero model weights or local paths (UNX-SR-04, UNX-SR-11).",
@@ -52,6 +52,31 @@
           "rfilename": "tokenizer_config.json",
           "size": 1289,
           "sha256": null
+        }
+      ],
+      "header_descriptors": [
+        {
+          "file": "model.safetensors",
+          "parser": "safetensors",
+          "descriptor_fields": [
+            "dtype_set",
+            "tensor_count",
+            "metadata.format"
+          ],
+          "source": "parser binding from format_family transformers-safetensors; fields filled at fetch time from the pinned revision fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+          "pending_file_record": false
+        },
+        {
+          "file": "config.json",
+          "parser": "transformers-repo",
+          "descriptor_fields": [
+            "architectures",
+            "model_type",
+            "vocab_size",
+            "hidden_size"
+          ],
+          "source": "repo-level config descriptor; filled at fetch time from the pinned revision",
+          "pending_file_record": false
         }
       ]
     },
@@ -106,6 +131,32 @@
           "size": 415182688,
           "sha256": null
         }
+      ],
+      "header_descriptors": [
+        {
+          "file": null,
+          "parser": "gguf",
+          "descriptor_fields": [
+            "gguf_version",
+            "declared_arch",
+            "tensor_count",
+            "kv_keys"
+          ],
+          "source": "parser binding from format_family gguf; fields filled at fetch time from the pinned revision 9217f5db79a29953eb74d5343926648285ec7e67",
+          "pending_file_record": false
+        },
+        {
+          "file": "config.json",
+          "parser": "transformers-repo",
+          "descriptor_fields": [
+            "architectures",
+            "model_type",
+            "vocab_size",
+            "hidden_size"
+          ],
+          "source": "repo-level config descriptor; filled at fetch time from the pinned revision",
+          "pending_file_record": true
+        }
       ]
     },
     {
@@ -126,7 +177,7 @@
           "feature-extraction"
         ],
         "roles": [
-          "text-embedder",
+          "embedder",
           "tokenizer"
         ],
         "features": [
@@ -159,6 +210,30 @@
           "rfilename": "config_sentence_transformers.json",
           "size": 116,
           "sha256": null
+        }
+      ],
+      "header_descriptors": [
+        {
+          "file": null,
+          "parser": "sentence-transformers",
+          "descriptor_fields": [
+            "module_stack",
+            "pooling_config"
+          ],
+          "source": "parser binding from format_family sentence-transformers; fields filled at fetch time from the pinned revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+          "pending_file_record": false
+        },
+        {
+          "file": "config.json",
+          "parser": "transformers-repo",
+          "descriptor_fields": [
+            "architectures",
+            "model_type",
+            "vocab_size",
+            "hidden_size"
+          ],
+          "source": "repo-level config descriptor; filled at fetch time from the pinned revision",
+          "pending_file_record": false
         }
       ]
     },
@@ -214,6 +289,31 @@
           "size": 1112459588,
           "sha256": null
         }
+      ],
+      "header_descriptors": [
+        {
+          "file": "model.safetensors",
+          "parser": "safetensors",
+          "descriptor_fields": [
+            "dtype_set",
+            "tensor_count",
+            "metadata.format"
+          ],
+          "source": "parser binding from format_family transformers-safetensors; fields filled at fetch time from the pinned revision 2cfc18c9415c912f9d8155881c133215df768a70",
+          "pending_file_record": false
+        },
+        {
+          "file": "config.json",
+          "parser": "transformers-repo",
+          "descriptor_fields": [
+            "architectures",
+            "model_type",
+            "vocab_size",
+            "hidden_size"
+          ],
+          "source": "repo-level config descriptor; filled at fetch time from the pinned revision",
+          "pending_file_record": false
+        }
       ]
     },
     {
@@ -267,6 +367,31 @@
           "size": 151048591,
           "sha256": null
         }
+      ],
+      "header_descriptors": [
+        {
+          "file": "model.safetensors",
+          "parser": "safetensors",
+          "descriptor_fields": [
+            "dtype_set",
+            "tensor_count",
+            "metadata.format"
+          ],
+          "source": "parser binding from format_family transformers-safetensors; fields filled at fetch time from the pinned revision 169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+          "pending_file_record": true
+        },
+        {
+          "file": "config.json",
+          "parser": "transformers-repo",
+          "descriptor_fields": [
+            "architectures",
+            "model_type",
+            "vocab_size",
+            "hidden_size"
+          ],
+          "source": "repo-level config descriptor; filled at fetch time from the pinned revision",
+          "pending_file_record": false
+        }
       ]
     },
     {
@@ -318,6 +443,31 @@
           "rfilename": "merges.txt",
           "size": 524657,
           "sha256": null
+        }
+      ],
+      "header_descriptors": [
+        {
+          "file": "model.safetensors",
+          "parser": "safetensors",
+          "descriptor_fields": [
+            "dtype_set",
+            "tensor_count",
+            "metadata.format"
+          ],
+          "source": "parser binding from format_family transformers-safetensors; fields filled at fetch time from the pinned revision 3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+          "pending_file_record": true
+        },
+        {
+          "file": "config.json",
+          "parser": "transformers-repo",
+          "descriptor_fields": [
+            "architectures",
+            "model_type",
+            "vocab_size",
+            "hidden_size"
+          ],
+          "source": "repo-level config descriptor; filled at fetch time from the pinned revision",
+          "pending_file_record": false
         }
       ]
     },
@@ -371,6 +521,30 @@
           "size": 534777,
           "sha256": null
         }
+      ],
+      "header_descriptors": [
+        {
+          "file": null,
+          "parser": "diffusers-folder",
+          "descriptor_fields": [
+            "model_index_components",
+            "component_config_keys"
+          ],
+          "source": "parser binding from format_family diffusers-folder; fields filled at fetch time from the pinned revision cad0bd7495fa6c4bcca01b19a723dc91627fe84f",
+          "pending_file_record": false
+        },
+        {
+          "file": "config.json",
+          "parser": "transformers-repo",
+          "descriptor_fields": [
+            "architectures",
+            "model_type",
+            "vocab_size",
+            "hidden_size"
+          ],
+          "source": "repo-level config descriptor; filled at fetch time from the pinned revision",
+          "pending_file_record": true
+        }
       ]
     },
     {
@@ -423,6 +597,19 @@
           "size": 6644,
           "sha256": null
         }
+      ],
+      "header_descriptors": [
+        {
+          "file": null,
+          "parser": "safetensors",
+          "descriptor_fields": [
+            "dtype_set",
+            "tensor_count",
+            "metadata.format"
+          ],
+          "source": "parser binding from format_family single-file-safetensors-and-lora; fields filled at fetch time from the pinned revision c9a24f48e1c025556787b0c58dd67a091ece2e44",
+          "pending_file_record": false
+        }
       ]
     },
     {
@@ -468,6 +655,19 @@
           "size": 23200,
           "sha256": null
         }
+      ],
+      "header_descriptors": [
+        {
+          "file": "adapter_model.safetensors",
+          "parser": "peft-adapter-safe",
+          "descriptor_fields": [
+            "adapter_type",
+            "target_modules",
+            "rank"
+          ],
+          "source": "parser binding from format_family peft-adapter; fields filled at fetch time from the pinned revision 725b8056ecf78182ad5b8fae7e2e4aa0a614da95",
+          "pending_file_record": false
+        }
       ]
     },
     {
@@ -487,7 +687,7 @@
           "feature-extraction"
         ],
         "roles": [
-          "text-embedder",
+          "embedder",
           "tokenizer"
         ],
         "features": [
@@ -520,6 +720,19 @@
           "rfilename": "onnx/model_bnb4.onnx",
           "size": 53915448,
           "sha256": null
+        }
+      ],
+      "header_descriptors": [
+        {
+          "file": "onnx/model.onnx",
+          "parser": "onnx",
+          "descriptor_fields": [
+            "ir_version",
+            "opset",
+            "producer_name"
+          ],
+          "source": "parser binding from format_family transformers-js-onnx; fields filled at fetch time from the pinned revision 751bff37182d3f1213fa05d7196b954e230abad9",
+          "pending_file_record": false
         }
       ]
     },
@@ -571,6 +784,19 @@
           "size": 13558,
           "sha256": null
         }
+      ],
+      "header_descriptors": [
+        {
+          "file": null,
+          "parser": "onnx",
+          "descriptor_fields": [
+            "ir_version",
+            "opset",
+            "producer_name"
+          ],
+          "source": "parser binding from format_family piper-onnx-sidecar; fields filled at fetch time from the pinned revision e5349433ed883a32f893a434dc43a6c66b95ef7c",
+          "pending_file_record": false
+        }
       ]
     },
     {
@@ -617,7 +843,43 @@
           "size": 466062,
           "sha256": null
         }
+      ],
+      "header_descriptors": [
+        {
+          "file": "model.safetensors",
+          "parser": "safetensors",
+          "descriptor_fields": [
+            "dtype_set",
+            "tensor_count",
+            "metadata.format"
+          ],
+          "source": "parser binding from format_family legacy-pytorch-pickle-vs-safetensors; fields filled at fetch time from the pinned revision 86b5e0934494bd15c9632b12f734a8a67f723594",
+          "pending_file_record": false
+        },
+        {
+          "file": "pytorch_model.bin",
+          "parser": "pytorch-zip-pickle",
+          "descriptor_fields": [
+            "pickle_opcodes",
+            "persistent_ids"
+          ],
+          "source": "parser binding from format_family legacy-pytorch-pickle-vs-safetensors; fields filled at fetch time from the pinned revision 86b5e0934494bd15c9632b12f734a8a67f723594",
+          "pending_file_record": false
+        },
+        {
+          "file": "config.json",
+          "parser": "transformers-repo",
+          "descriptor_fields": [
+            "architectures",
+            "model_type",
+            "vocab_size",
+            "hidden_size"
+          ],
+          "source": "repo-level config descriptor; filled at fetch time from the pinned revision",
+          "pending_file_record": false
+        }
       ]
     }
-  ]
+  ],
+  "descriptors_note": "header_descriptors name, per entry, which parser the verify-time fetch must feed and which header fields the tagger must then compare with these expectations; the values are filled at fetch time and are deliberately not recorded here, because no weights or header bytes are committed (UNX-SR-04, UNX-SR-11). A descriptor whose file is not in the recorded files list (the 2026-11-24 fetch kept at most five files per entry) carries pending_file_record: true - the fetch-time harness records the file row before filling the descriptor, and the verifier enforces that pairing."
 }

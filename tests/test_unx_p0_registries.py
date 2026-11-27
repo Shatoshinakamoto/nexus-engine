@@ -74,14 +74,53 @@ class TestUnxP0Registries(unittest.TestCase):
         corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
 
         self.assertIs(corpus["weights_committed_in_git"], False)
+        self.assertEqual(corpus["schema_version"], 2)
         entries = corpus["entries"]
         self.assertGreaterEqual(len(entries), 10)
+
+        # `UNX-QA-01` P1: the corpus tags may only name ids the runtime
+        # vocabulary can emit, from the same registry files the tagger reads.
+        fr_data = json.loads(
+            (REPO_ROOT / "registry" / "unx-features-and-roles.json").read_text(encoding="utf-8")
+        )
+        valid_roles = {r["id"] for r in fr_data["roles"]}
+        valid_features = {f["id"] for f in fr_data["intrinsic_features"]} | {
+            f["id"] for f in fr_data["environmental_features"]
+        }
+        lf_data = json.loads(
+            (REPO_ROOT / "registry" / "unx-license-flags.json").read_text(encoding="utf-8")
+        )
+        valid_arch = set(lf_data["architectures"])
+        valid_flags = {f["id"] for f in lf_data["flag_definitions"]}
+        lic_flags_by_key = {}
+        for lic in lf_data["licenses"]:
+            lic_flags_by_key[lic["id"].lower()] = lic["flags"]
+            if lic.get("spdx"):
+                lic_flags_by_key[lic["spdx"].lower()] = lic["flags"]
 
         for entry in entries:
             self.assertRegex(entry["revision_sha"], GIT_SHA_RE)
             self.assertTrue(entry["spdx_license"])
             for task_id in entry["expected_tags"]["tasks"]:
                 self.assertIn(task_id, valid_tasks)
+            for role_id in entry["expected_tags"]["roles"]:
+                self.assertIn(role_id, valid_roles, entry["corpus_id"])
+            for feat_id in entry["expected_tags"]["features"]:
+                self.assertIn(feat_id, valid_features, entry["corpus_id"])
+            self.assertIn(entry["expected_tags"]["architecture"], valid_arch)
+            self.assertGreaterEqual(len(entry["license_flags"]), 1)
+            for flag in entry["license_flags"]:
+                self.assertIn(flag, valid_flags, entry["corpus_id"])
+            lic_flags = lic_flags_by_key.get(entry["spdx_license"].lower(), [])
+            self.assertTrue(
+                any(flag in lic_flags for flag in entry["license_flags"]),
+                f"{entry['corpus_id']}: no flag anchors to the licence record",
+            )
+            self.assertGreaterEqual(len(entry["header_descriptors"]), 1)
+            names = {f["rfilename"] for f in entry["files"]}
+            for d in entry["header_descriptors"]:
+                self.assertTrue(d["parser"], entry["corpus_id"])
+                self.assertEqual(d["pending_file_record"], bool(d["file"]) and d["file"] not in names)
             self.assertGreaterEqual(len(entry["files"]), 1)
             for f in entry["files"]:
                 rfn = f["rfilename"]

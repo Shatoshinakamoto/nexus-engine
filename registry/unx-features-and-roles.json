@@ -212,6 +212,20 @@
       "pipeline_bindable": true
     },
     {
+      "id": "masked-lm",
+      "group": "text",
+      "inputs": [
+        "token_ids"
+      ],
+      "outputs": [
+        "logits"
+      ],
+      "must_match": [
+        "vocab_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
       "id": "guard",
       "group": "text",
       "inputs": [
