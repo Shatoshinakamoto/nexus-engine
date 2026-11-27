@@ -4551,3 +4551,161 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
     assert_eq!(body["reports"][0]["metric"], "WER");
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-RUN-17`: audio encoders and video frame sampling as LM inputs.
+// =============================================================================
+
+#[tokio::test]
+async fn av_plan_binds_encoders_and_names_the_refusals() {
+    // `UNX-RUN-17`: the contract names the tasks and the binding
+    // vocabulary, the audio/video plans carry stages with honest awaits,
+    // and every missing piece is a named refusal.
+    let scratch = ScratchDir::new("run17");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The contract names the tasks, the either-or sampling rule and the
+    // page-05 binding vocabulary.
+    let resp = client
+        .get(format!("{base}/v1/nexus/av/contract"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["tasks"].as_array().unwrap().len(), 4);
+    assert!(body["sampling"]["either_fps_or_nframes"].as_str().unwrap().contains("never both"));
+    assert!(body["bindings"]["video_text_to_text"]["steps"].as_array().unwrap().len() == 3);
+
+    // An audio plan: encode awaits the worker, generate awaits a model.
+    let resp = client
+        .post(format!("{base}/v1/nexus/av/plan"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "task": "audio-text-to-text",
+                "audioHandles": null,
+                "audio_handles": ["media/uploads/0123456789abcdef0123456789abcdef.wav"],
+                "question": "What does the speaker say about the deadline?"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let plan = &body["plan"];
+    assert_eq!(plan["stages"][0]["awaits"], "awaiting-backend");
+    assert_eq!(plan["stages"][1]["awaits"], "awaiting-model");
+    assert_eq!(plan["bindings"][0]["checks"][0], "width-equal");
+    assert_eq!(plan["complete"], false);
+
+    // A video plan carries the frame table (default fps 2 over 8 s).
+    let resp = client
+        .post(format!("{base}/v1/nexus/av/plan"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "task": "video-text-to-text",
+                "video_handle": "media/uploads/0123456789abcdef0123456789abcdef.mp4",
+                "video_duration_secs": 8.0,
+                "question": "What happens?"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert_eq!(body["plan"]["frame_table"]["nframes"], 16);
+    assert_eq!(body["plan"]["steps"].as_array().unwrap().len(), 3);
+
+    // An unknown task is refused with its id.
+    let resp = client
+        .post(format!("{base}/v1/nexus/av/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"task":"smell-video"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["refused"], "task-unknown:smell-video");
+
+    // Both media kinds at once: the ambiguous-input refusal.
+    let resp = client
+        .post(format!("{base}/v1/nexus/av/plan"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "task": "audio-text-to-text",
+                "audio_handles": ["media/uploads/0123456789abcdef0123456789abcdef.wav"],
+                "video_handle": "media/uploads/0123456789abcdef0123456789abcdef.mp4",
+                "question": "q"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["refused"], "input-ambiguous:audio-and-video");
+
+    // A malformed handle is refused with its value, never normalized.
+    let resp = client
+        .post(format!("{base}/v1/nexus/av/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"task":"audio-text-to-text","audio_handles":["../escape.wav"],"question":"q"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(
+        body["plan"]["refusals"].as_array().unwrap().iter().any(|r| r == "audio-handle-invalid:../escape.wav")
+    );
+
+    // Video without a duration: sampling is refused, never guessed.
+    let resp = client
+        .post(format!("{base}/v1/nexus/av/plan"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "task": "video-text-to-text",
+                "video_handle": "media/uploads/0123456789abcdef0123456789abcdef.mp4",
+                "question": "What happens?"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(
+        body["plan"]["refusals"].as_array().unwrap().iter().any(|r| r == "duration-required-for-sampling")
+    );
+
+    // The declared surface carries both routes.
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    assert!(
+        routes.iter().any(|r| r["path"] == "/v1/nexus/av/plan"),
+        "the av plan route is declared"
+    );
+    server_handle.abort();
+}

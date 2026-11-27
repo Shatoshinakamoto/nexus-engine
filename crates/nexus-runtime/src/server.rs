@@ -923,6 +923,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/speech/protocol", get(crate::unx_routes::handle_v1_nexus_speech_protocol))
         .route("/v1/nexus/speech/reports", get(crate::unx_routes::handle_v1_nexus_speech_reports_get))
         .route("/v1/nexus/speech/reports", post(crate::unx_routes::handle_v1_nexus_speech_reports_post))
+        .route("/v1/nexus/av/contract", get(crate::unx_routes::handle_v1_nexus_av_contract))
+        .route("/v1/nexus/av/plan", post(crate::unx_routes::handle_v1_nexus_av_plan))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",

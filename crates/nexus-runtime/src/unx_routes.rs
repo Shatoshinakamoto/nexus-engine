@@ -1794,6 +1794,33 @@ pub async fn handle_v1_nexus_speech_reports_post(
     }
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-RUN-17`: audio encoders and video frame sampling as inputs to a
+// language model. The binding plan, the sampling math and the request
+// planner are pure; the decode stays behind the engine boundary.
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/av/contract` (`UNX-RUN-17`): the tasks, the binding
+/// vocabulary (page-05 section 7.1), the sampling policy and the
+/// done-when.
+pub async fn handle_v1_nexus_av_contract(
+    State(_state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    Json(crate::av::contract_json()).into_response()
+}
+
+/// `POST /v1/nexus/av/plan` (`UNX-RUN-17`): plan one audio/video run -
+/// stages, bindings, frame table, named refusals.
+pub async fn handle_v1_nexus_av_plan(
+    State(_state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<crate::av::AvRequest>,
+) -> Response {
+    match crate::av::plan_av_request(&req) {
+        Ok(plan) => Json(serde_json::json!({ "ok": plan.loadable(), "plan": plan })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================
