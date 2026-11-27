@@ -1409,6 +1409,90 @@ pub fn validate_composite_tables(
 }
 
 // ============================================================================
+// `UNX-CMP-10`: prompt-help pipelines as pipeline data. A composite that
+// holds the components a pipeline needs OFFERS that pipeline - as real
+// pipeline data (the same `CompositePipeline` rows the export/import
+// machinery of `UNX-CMP-03`/`UNX-CMP-08` carries), never as prose. One
+// that lacks a component does not offer the pipeline that needs it.
+// The offered stages are component ids in a chain that passes the same
+// `validate_composite_tables` rules the write path enforces.
+// ============================================================================
+
+/// The pipeline id of the improve-a-prompt offer.
+pub const PROMPT_HELP_IMPROVE: &str = "prompt-help-improve-a-prompt";
+/// The pipeline id of the describe-an-image offer.
+pub const PROMPT_HELP_DESCRIBE: &str = "prompt-help-describe-an-image";
+/// The capability every prompt-help pipeline carries.
+pub const PROMPT_HELP_CAPABILITY: &str = "prompt-help";
+
+/// The prompt-help pipelines the composite offers (`UNX-CMP-10`):
+///
+/// - `prompt-help-improve-a-prompt` - offered when the composite holds a
+///   language model (role `llm`); the tokenizer joins the head of the
+///   chain when the composite holds one.
+/// - `prompt-help-describe-an-image` - offered when the composite holds
+///   the vision path: a `vision-encoder` (takes pixels), an
+///   `mm-projector` (vision-features to embeddings) and the `llm` that
+///   answers with text.
+///
+/// Every offered pipeline passes [`validate_composite_tables`] against
+/// the same components (contract-connected stages, non-empty id,
+/// capability and stages), so the offer can be written straight into a
+/// composite generation or exported and imported as data.
+pub fn offer_prompt_help(components: &[CompositeComponent]) -> Vec<CompositePipeline> {
+    let find = |role: &str| {
+        components
+            .iter()
+            .find(|c| c.role == role)
+            .map(|c| c.id.clone())
+    };
+    let llm = find("llm");
+    let mut offered = Vec::new();
+    if let Some(llm) = llm.clone() {
+        let mut stages = Vec::new();
+        if let Some(tokenizer) = find("tokenizer") {
+            stages.push(tokenizer);
+        }
+        stages.push(llm);
+        offered.push(CompositePipeline {
+            id: PROMPT_HELP_IMPROVE.to_string(),
+            capability: PROMPT_HELP_CAPABILITY.to_string(),
+            stages,
+        });
+    }
+    if let (Some(vision), Some(projector), Some(llm)) =
+        (find("vision-encoder"), find("mm-projector"), llm)
+    {
+        offered.push(CompositePipeline {
+            id: PROMPT_HELP_DESCRIBE.to_string(),
+            capability: PROMPT_HELP_CAPABILITY.to_string(),
+            stages: vec![vision, projector, llm],
+        });
+    }
+    offered
+}
+
+/// Why a prompt-help pipeline is not offered, for the honest answer
+/// (`UNX-CMP-10`): the composite lacks a component the pipeline needs.
+pub fn prompt_help_refusals(components: &[CompositeComponent]) -> Vec<(String, String)> {
+    let has = |role: &str| components.iter().any(|c| c.role == role);
+    let mut refusals = Vec::new();
+    if !has("llm") {
+        refusals.push((
+            PROMPT_HELP_IMPROVE.to_string(),
+            "not-offered:the composite holds no component with role 'llm' (a language model is required)".to_string(),
+        ));
+    }
+    if !has("vision-encoder") || !has("mm-projector") || !has("llm") {
+        refusals.push((
+            PROMPT_HELP_DESCRIBE.to_string(),
+            "not-offered:the composite holds no complete vision path (a 'vision-encoder', an 'mm-projector' and the 'llm' are required)".to_string(),
+        ));
+    }
+    refusals
+}
+
+// ============================================================================
 // `UNX-CMP-05`: detection of changed linked files and a user acceptance step.
 // A swapped file reports `changed` and blocks its capabilities until the user
 // records acceptance in the store; the directory still holds the old digest,
@@ -5051,7 +5135,67 @@ fn validate_uuid(u: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    #[test]
+    fn cmp10_a_composite_offers_exactly_the_prompt_help_it_can_serve() {
+        let comp = |id: &str, role: &str| CompositeComponent {
+            id: id.to_string(),
+            name: id.to_string(),
+            role: role.to_string(),
+            format: "gguf".to_string(),
+            blob_sha256: "0".repeat(64),
+            required: true,
+            view: None,
+            props: Default::default(),
+            tag_record: None,
+        };
+        // Both the language model and the vision path: both offers.
+        let both = vec![
+            comp("chat", "llm"),
+            comp("tok", "tokenizer"),
+            comp("eye", "vision-encoder"),
+            comp("bridge", "mm-projector"),
+        ];
+        let offered = offer_prompt_help(&both);
+        assert_eq!(offered.len(), 2, "{offered:?}");
+        assert_eq!(offered[0].id, PROMPT_HELP_IMPROVE);
+        assert_eq!(offered[0].stages, vec!["tok".to_string(), "chat".to_string()]);
+        assert_eq!(offered[1].id, PROMPT_HELP_DESCRIBE);
+        assert_eq!(offered[1].stages, vec!["eye".to_string(), "bridge".to_string(), "chat".to_string()]);
+        for p in &offered {
+            assert_eq!(p.capability, PROMPT_HELP_CAPABILITY);
+        }
+        // Every offer passes the same table validation the write path
+        // enforces (contract-connected stages).
+        validate_composite_tables(&both, &[], &offered).expect("the offers validate");
+        // Only the language model: no describe offer, honest refusal.
+        let lm_only = vec![comp("chat", "llm")];
+        let offered = offer_prompt_help(&lm_only);
+        assert_eq!(offered.len(), 1);
+        assert_eq!(offered[0].id, PROMPT_HELP_IMPROVE);
+        assert!(prompt_help_refusals(&lm_only)
+            .iter()
+            .any(|(id, r)| id == PROMPT_HELP_DESCRIBE && r.contains("no complete vision path")));
+        // The vision path without the llm: neither offer (describe needs
+        // the llm for the text; improve needs the llm).
+        let vision_only = vec![comp("eye", "vision-encoder"), comp("bridge", "mm-projector")];
+        assert!(offer_prompt_help(&vision_only).is_empty());
+        assert_eq!(prompt_help_refusals(&vision_only).len(), 2);
+        // Neither: nothing offered, both refusals named.
+        let none = vec![comp("embed", "embedder")];
+        assert!(offer_prompt_help(&none).is_empty());
+        assert_eq!(prompt_help_refusals(&none).len(), 2);
+        // The offers ride the export shape as data (the CMP-03 rows).
+        let export = PipelineExport {
+            schema: "nexus-pipeline-export-v1".to_string(),
+            file_uuid: "u".to_string(),
+            generation: "1".to_string(),
+            bindings: vec![],
+            pipelines: offer_prompt_help(&both),
+        };
+        assert_eq!(export.pipelines.len(), 2);
+    }
+
+   use super::*;
 
     #[test]
     fn component_role_write_validation_accepts_only_the_vocabulary() {

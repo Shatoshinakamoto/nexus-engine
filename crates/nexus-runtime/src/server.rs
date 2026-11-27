@@ -1013,6 +1013,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/:job_id/resume", post(handle_jobs_resume))
         .route("/v1/nexus/backends", get(crate::unx_routes::handle_v1_nexus_backends_get))
         // `.nxm` v2.1 Composite Lifecycle (`UNX-P2`)
+        .route(
+            "/v1/nexus/composites/prompt-help/plan",
+            post(crate::unx_routes::handle_v1_nexus_composites_prompt_help_post),
+        )
         .route("/v1/nexus/composites/create", post(crate::unx_routes::handle_v1_nexus_composites_create))
         .route("/v1/nexus/composites/verify", post(crate::unx_routes::handle_v1_nexus_composites_verify))
         .route(
@@ -7698,6 +7702,111 @@ mod tests {
         assert_eq!(after["state"], "cancelled", "{after}");
         assert_eq!(after["progress_done"], 0, "{after}");
         assert_eq!(after["progress_total"], 3, "{after}");
+
+        server_task.abort();
+        let _ = server_task.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_cmp10_prompt_help_pipeline_offer_http() {
+        // `UNX-CMP-10`: prompt-help pipelines as pipeline data - a
+        // composite that holds a language model and an image model (the
+        // vision path) offers both pipelines; one that lacks either
+        // does not, and the answer names the missing component.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_cmp10_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let plan = |comps: serde_json::Value, client: &reqwest::Client, base_url: String| {
+            async move {
+                let r = client
+                    .post(format!("{base_url}/v1/nexus/composites/prompt-help/plan"))
+                    .json(&serde_json::json!({ "components": comps }))
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(r.status(), reqwest::StatusCode::OK);
+                r.json::<serde_json::Value>().await.unwrap()
+            }
+        };
+
+        // 1. A composite holding a language model AND the image path:
+        //    both pipelines offered, as real pipeline data.
+        let both = plan(
+            serde_json::json!([
+                { "id": "chat", "role": "llm" },
+                { "id": "tok", "role": "tokenizer" },
+                { "id": "eye", "role": "vision-encoder" },
+                { "id": "bridge", "role": "mm-projector" }
+            ]),
+            &client,
+            base_url.clone(),
+        )
+        .await;
+        let offered = both["offered"].as_array().unwrap();
+        assert_eq!(offered.len(), 2, "{both}");
+        assert_eq!(offered[0]["id"], "prompt-help-improve-a-prompt");
+        assert_eq!(offered[0]["stages"].as_array().unwrap(), &["tok", "chat"]);
+        assert_eq!(offered[1]["id"], "prompt-help-describe-an-image");
+        assert_eq!(
+            offered[1]["stages"].as_array().unwrap(),
+            &["eye", "bridge", "chat"]
+        );
+        assert_eq!(offered[0]["capability"], "prompt-help");
+        assert!(both["not_offered"].as_array().unwrap().is_empty(), "{both}");
+
+        // 2. Only the language model: improve-a-prompt offered,
+        //    describe-an-image refused with the missing components named.
+        let lm_only = plan(
+            serde_json::json!([{ "id": "chat", "role": "llm" }]),
+            &client,
+            base_url.clone(),
+        )
+        .await;
+        let offered = lm_only["offered"].as_array().unwrap();
+        assert_eq!(offered.len(), 1);
+        assert_eq!(offered[0]["id"], "prompt-help-improve-a-prompt");
+        let not_offered = lm_only["not_offered"].as_array().unwrap();
+        assert!(not_offered.iter().any(|r| r["pipeline"] == "prompt-help-describe-an-image"
+            && r["reason"].as_str().unwrap().contains("no complete vision path")));
+
+        // 3. The vision path without the llm: neither offer.
+        let vision_only = plan(
+            serde_json::json!([
+                { "id": "eye", "role": "vision-encoder" },
+                { "id": "bridge", "role": "mm-projector" }
+            ]),
+            &client,
+            base_url.clone(),
+        )
+        .await;
+        assert_eq!(vision_only["offered"].as_array().unwrap().len(), 0);
+        assert_eq!(vision_only["not_offered"].as_array().unwrap().len(), 2);
+
+        // 4. A hostile component table: refused before any planning.
+        let bad = client
+            .post(format!("{base_url}/v1/nexus/composites/prompt-help/plan"))
+            .json(&serde_json::json!({ "components": [
+                { "id": "ok", "role": "llm" },
+                { "id": "bad\u{0007}id", "role": "embedder" }
+            ] }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
 
         server_task.abort();
         let _ = server_task.await;
