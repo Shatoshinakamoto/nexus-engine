@@ -304,6 +304,41 @@ enum Commands {
         store: PathBuf,
     },
 
+    /// Add a legacy `.nexus` v1 file as a bit-for-bit passthrough component (`UNX-CON-10`)
+    CompositeAddV1Passthrough {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// Path to the legacy `.nexus` v1 file
+        v1_file: PathBuf,
+        /// Id for the passthrough component
+        #[arg(long)]
+        component_id: String,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
+
+    /// Derive views onto parts of a safetensors blob (`UNX-CON-06`)
+    CompositeView {
+        /// Path to the `.safetensors` blob file (single or sharded)
+        path: PathBuf,
+        /// JSON ViewSpec, e.g. {"tensor_prefixes":["model.layers"],"strip_prefix":"model."}
+        #[arg(long)]
+        view: String,
+    },
+
+    /// List the named encoding registry with size classes and passthrough rules (`UNX-FMT-12`)
+    CompositeEncodingRegistry,
+
+    /// Report how a container format is stored (`UNX-CON-10`)
+    CompositePassthrough {
+        /// Path to the container file (composite, `.nexus` v1 or anything else)
+        path: PathBuf,
+    },
+
     /// Begin a verified, resumable download into the store (`UNX-CMP-07`)
     CompositeDownloadBegin {
         /// Expected sha256 of the complete download (64 lowercase hex)
@@ -826,6 +861,49 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
             let st = nexus_ollama::composite_v21::file_integrity_state(&path, &store)?;
             println!("{}", serde_json::to_string_pretty(&st)?);
+            Ok(())
+        }
+
+        Commands::CompositeAddV1Passthrough {
+            path,
+            v1_file,
+            component_id,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let opened = nexus_ollama::composite_v21::add_v1_passthrough(
+                &path,
+                &v1_file,
+                &component_id,
+                &store,
+                key_ref,
+            )?;
+            println!("{}", serde_json::to_string_pretty(&opened.directory.ledger.entries.last().unwrap())?);
+            Ok(())
+        }
+
+        Commands::CompositeView { path, view } => {
+            let spec: nexus_ollama::composite_v21::ViewSpec =
+                serde_json::from_str(&view).map_err(|e| {
+                    nexus_ollama::Error::Format(format!("invalid view JSON: {e}"))
+                })?;
+            let report = nexus_ollama::composite_v21::derive_blob_views(&path, &spec)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
+
+        Commands::CompositeEncodingRegistry => {
+            let reg = nexus_ollama::ggml_ternary_bridge::encoding_registry();
+            println!("{}", serde_json::to_string_pretty(&reg)?);
+            Ok(())
+        }
+
+        Commands::CompositePassthrough { path } => {
+            let report = nexus_ollama::composite_v21::container_passthrough_report(&path)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
         }
 

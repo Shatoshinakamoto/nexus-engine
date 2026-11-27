@@ -1734,3 +1734,260 @@ fn every_composite_change_records_a_capability_diff() {
     let parsed: LedgerEntry = serde_json::from_value(old_entry_json).unwrap();
     assert!(parsed.capability_diff.is_none());
 }
+
+// ----------------------------------------------------------------------------
+// `UNX-CON-06`: views onto parts of a blob; `UNX-CON-07`: honest removal
+// wording; `UNX-CON-10`: v1 passthrough; `UNX-FMT-12`: the named encoding
+// registry surfaced.
+// ----------------------------------------------------------------------------
+
+/// The legacy `.nexus` v1 container magic (`NEXUS\x00\x01\x00`).
+fn v1_magic() -> Vec<u8> {
+    vec![b'N', b'E', b'X', b'U', b'S', 0x00, 0x01, 0x00]
+}
+
+/// Builds a minimal single-shard `.safetensors` file with the given tensor
+/// table (payload bytes follow the header).
+fn write_safetensors(path: &PathBuf, tensors: serde_json::Value, payload_len: usize) {
+    let mut bytes = Vec::new();
+    let hdr = serde_json::to_vec(&tensors).unwrap();
+    bytes.extend_from_slice(&(hdr.len() as u64).to_le_bytes());
+    bytes.extend_from_slice(&hdr);
+    bytes.extend(vec![0u8; payload_len]);
+    fs::write(path, bytes).unwrap();
+}
+
+#[test]
+fn views_honest_removals_v1_passthrough_and_registry() {
+    let root = temp_test_dir("con06");
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+    for n in ["vision.gguf", "proj.gguf", "llm.gguf"] {
+        fs::write(ext.join(n), vec![0x42u8; 2048]).unwrap();
+    }
+    let mut store = ComponentStore::open(root.join("store")).unwrap();
+    store.register_approved_root("models", &ext).unwrap();
+
+    // ---- CON-07: packed removal says the bytes stay until pruned/compacted.
+    let packed_path = root.join("packed.nxm");
+    let packed_components: Vec<ComponentAddInput> = chain_components()
+        .into_iter()
+        .enumerate()
+        .map(|(i, mut c)| {
+            c.source = ComponentSource::PackedFile(ext.join(format!(
+                "{}.gguf",
+                ["vision", "proj", "llm"][i]
+            )));
+            c
+        })
+        .collect();
+    create_composite(
+        &packed_path,
+        "01234567-89ab-4cde-8f01-00000000001b",
+        packed_components,
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let opened = open_composite(&packed_path).unwrap();
+    let proj_sha = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .find(|c| c.id == "proj")
+        .unwrap()
+        .blob_sha256
+        .clone();
+    let blob_file_path = store.blob_path(&proj_sha).unwrap();
+    assert!(blob_file_path.exists(), "packed blob is on disk before removal");
+    let opened = remove_component(&packed_path, "proj", None, &store, None).unwrap();
+    let summary = opened.directory.ledger.entries.last().unwrap().summary.clone();
+    assert!(
+        summary.contains("remains in the store until pruned or compacted"),
+        "packed removal must be honest: {summary}"
+    );
+    assert!(blob_file_path.exists(), "removal must not delete packed bytes");
+
+    // ---- CON-07: linked removal says the file is untouched.
+    let linked_path = root.join("linked.nxm");
+    create_composite(
+        &linked_path,
+        "01234567-89ab-4cde-8f01-00000000001c",
+        chain_components(),
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let opened = remove_component(&linked_path, "vision", None, &store, None).unwrap();
+    let summary = opened.directory.ledger.entries.last().unwrap().summary.clone();
+    assert!(
+        summary.contains("linked file left untouched on disk"),
+        "linked removal must be honest: {summary}"
+    );
+    assert!(ext.join("vision.gguf").exists(), "linked file still on disk");
+
+    // ---- CON-06: views onto parts of an all-in-one checkpoint.
+    let payload_len = 32usize;
+    let tensors = serde_json::json!({
+        "enc.embed.weight": {"dtype": "F32", "shape": [2, 2], "data_offsets": [0, 16]},
+        "enc.layers.0.weight": {"dtype": "F32", "shape": [1, 2], "data_offsets": [16, 24]},
+        "dec.head.weight": {"dtype": "F32", "shape": [2, 1], "data_offsets": [24, 32]},
+        "__metadata__": {"format": "pt"}
+    });
+    let hdr_len = 8usize + serde_json::to_vec(&tensors).unwrap().len();
+    let aio = ext.join("all-in-one.safetensors");
+    write_safetensors(&aio, tensors, payload_len);
+
+    // Longest-prefix match: "enc.layers" wins over "enc" for the layer tensor.
+    let report = derive_blob_views(
+        &aio,
+        &ViewSpec {
+            tensor_prefixes: vec!["enc".to_string(), "enc.layers".to_string(), "dec.".to_string()],
+            strip_prefix: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(report.storage, "shared-blob-no-copy");
+    assert_eq!(report.blob_sha256, {
+        let mut hasher = Sha256::new();
+        std::io::copy(&mut fs::File::open(&aio).unwrap(), &mut hasher).unwrap();
+        hex::encode(hasher.finalize())
+    });
+    let names: Vec<&str> = report.parts.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, vec!["enc", "enc.layers", "dec."], "parts keep caller order");
+    assert_eq!(report.parts[0].tensors, vec!["enc.embed.weight"]);
+    assert_eq!(report.parts[1].tensors, vec!["enc.layers.0.weight"]);
+    assert_eq!(report.parts[2].tensors, vec!["dec.head.weight"]);
+    let base = hdr_len as u64;
+    assert_eq!(report.parts[0].byte_offset, base);
+    assert_eq!(report.parts[0].byte_len, 24);
+    assert_eq!(report.parts[1].byte_offset, base + 16);
+    assert_eq!(report.parts[1].byte_len, 8);
+    assert_eq!(report.parts[2].byte_offset, base + 24);
+    assert_eq!(report.parts[2].byte_len, 8);
+
+    // strip_prefix applies to part names and tensor names.
+    let report = derive_blob_views(
+        &aio,
+        &ViewSpec {
+            tensor_prefixes: vec!["enc.".to_string(), "dec.".to_string()],
+            strip_prefix: Some("enc.".to_string()),
+        },
+    )
+    .unwrap();
+    assert_eq!(report.parts[0].name, "");
+    assert_eq!(report.parts[0].tensors, vec!["embed.weight", "layers.0.weight"]);
+    assert_eq!(report.parts[1].name, "dec.");
+    assert_eq!(
+        report.parts[0].byte_offset, base,
+        "parts are ranges of the same file, not copies"
+    );
+
+    // Refusals: empty prefixes, and a prefix matching nothing.
+    let err = derive_blob_views(
+        &aio,
+        &ViewSpec { tensor_prefixes: vec![], strip_prefix: None },
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(err.contains("at least one tensor prefix"), "{err}");
+    let err = derive_blob_views(
+        &aio,
+        &ViewSpec {
+            tensor_prefixes: vec!["nope.".to_string()],
+            strip_prefix: None,
+        },
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(err.contains("'nope.' matches no tensor"), "{err}");
+
+    // ---- CON-10: v1 passthrough reporting.
+    let v1 = root.join("legacy.nexus");
+    let mut v1_bytes = v1_magic();
+    v1_bytes.extend_from_slice(b"legacy-payload");
+    fs::write(&v1, v1_bytes).unwrap();
+    let report = container_passthrough_report(&v1).unwrap();
+    assert_eq!(report.format, "nexus-v1");
+    assert!(report.stored_bit_for_bit);
+    assert!(report.detail.contains("never rewritten in place"), "{:?}", report.detail);
+    let report = container_passthrough_report(&linked_path).unwrap();
+    assert_eq!(report.format, "nexus-v2.1-composite");
+    assert!(!report.stored_bit_for_bit);
+    let junk = root.join("junk.bin");
+    fs::write(&junk, b"not a container at all").unwrap();
+    let report = container_passthrough_report(&junk).unwrap();
+    assert_eq!(report.format, "unrecognised");
+
+    // ---- FMT-12: the registry is surfaced.
+    let reg = nexus_ollama::ggml_ternary_bridge::encoding_registry();
+    let native = reg.iter().find(|d| d.codec == "nexus:ternary-2bit-grouped").unwrap();
+    assert!(native.native_executable);
+    assert!(!native.passthrough_bit_exact);
+    let f32 = reg.iter().find(|d| d.codec == "F32").unwrap();
+    assert!(f32.passthrough_bit_exact);
+    let mut classes: BTreeSet<String> = BTreeSet::new();
+    for d in &reg {
+        classes.insert(format!("{:?}", d.size_class));
+    }
+    assert!(classes.len() >= 6, "every size class represented: {classes:?}");
+    let foreign = nexus_ollama::ggml_ternary_bridge::describe_encoding("custom-weird-codec");
+    assert!(foreign.passthrough_bit_exact);
+    assert!(foreign.bits_per_weight.is_none());
+
+    // ---- CON-10: a v1 file rides inside a composite bit-for-bit and unpacks
+    // unchanged with the `.nexus` extension.
+    let anchor_file = blob_file(&root, "anchor.gguf", 0x77, 1024);
+    let base = vec![ComponentAddInput {
+        id: "anchor".to_string(),
+        name: "Anchor".to_string(),
+        role: "data".to_string(),
+        format: "gguf".to_string(),
+        required: false,
+        view: None,
+        props: BTreeMap::new(),
+        tag_record: None,
+        license: None,
+        source: ComponentSource::PackedFile(anchor_file),
+    }];
+    let pt_container = root.join("pt.nxm");
+    create_composite(
+        &pt_container,
+        "01234567-89ab-4cde-8f01-00000000001d",
+        base,
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let opened = add_v1_passthrough(&pt_container, &v1, "legacy-model", &store, None).unwrap();
+    let comp = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .find(|c| c.id == "legacy-model")
+        .unwrap();
+    assert_eq!(comp.format, "nexus-v1");
+    assert_eq!(comp.props.get("passthrough"), Some(&serde_json::json!("nexus-v1")));
+    assert!(!comp.required, "a passthrough component is optional by default");
+    let out = root.join("unpacked");
+    let report = unpack_composite(&pt_container, &out, &store).unwrap();
+    assert!(report.written.contains(&"legacy-model".to_string()));
+    let restored = out.join("legacy-model.nexus");
+    assert_eq!(fs::read(&restored).unwrap(), v1_bytes, "v1 bytes survive the round trip unchanged");
+    // A non-v1 file is refused by name.
+    let err = add_v1_passthrough(&pt_container, &junk, "bad", &store, None)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("missing the NEXUS magic"), "{err}");
+}

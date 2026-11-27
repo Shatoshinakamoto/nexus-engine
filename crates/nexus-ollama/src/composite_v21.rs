@@ -2230,11 +2230,46 @@ pub fn remove_component(
     new_dir.profile.features =
         infer_features(&new_dir.location.blob_locations, signing_key.is_some());
 
+    // `UNX-CON-07`: the removal wording says what actually happens to the
+    // bytes - a packed blob remains in the deduplicating store until a prune
+    // or compact reclaims it, a linked file is never touched.
+    let removed_component = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .find(|c| c.id == component_id);
+    let blob_note = match removed_component {
+        Some(c) => {
+            let mode = opened
+                .directory
+                .location
+                .blob_locations
+                .iter()
+                .find(|l| l.sha256 == c.blob_sha256)
+                .map(|l| l.storage_mode.as_str());
+            match mode {
+                Some("linked") => "linked file left untouched on disk".to_string(),
+                _ => {
+                    let kept = store.blob_path(&c.blob_sha256).map(|p| p.exists()).unwrap_or(false);
+                    if kept {
+                        format!(
+                            "packed blob {}.. remains in the store until pruned or compacted",
+                            &c.blob_sha256[..12.min(c.blob_sha256.len())]
+                        )
+                    } else {
+                        "packed blob no longer in the store".to_string()
+                    }
+                }
+            }
+        }
+        None => "component had no blob".to_string(),
+    };
     let id_root = new_dir.refresh_identity_root()?;
     new_dir.ledger.entries.push(LedgerEntry {
         generation: next_gen.to_string(),
         action: "remove-component".to_string(),
-        summary: format!("Removed component '{component_id}'"),
+        summary: format!("Removed component '{component_id}' ({blob_note})"),
         identity_root_sha256: hex::encode(id_root),
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
@@ -2439,6 +2474,7 @@ pub fn unpack_composite(
         let ext = match component.format.as_str() {
             "gguf" => "gguf",
             "safetensors" => "safetensors",
+            "nexus-v1" => "nexus",
             _ => "bin",
         };
         let out_path = output_dir.join(format!("{}.{}", component.id, ext));
@@ -2695,6 +2731,104 @@ impl ComponentStore {
 }
 
 // ============================================================================
+// `UNX-CON-06`: views onto parts of a blob. A ViewSpec names tensor prefixes
+// inside a `.safetensors` blob; the parts are derived from the blob's own
+// header as byte ranges of the SAME file - an all-in-one checkpoint appears
+// as its parts with no copy.
+// ============================================================================
+
+/// One derived part of a blob view (`UNX-CON-06`): a byte range of the blob,
+/// never a copy.
+#[derive(Debug, Clone, Serialize)]
+pub struct BlobViewPart {
+    /// The prefix that selected this part (stripped when `strip_prefix` set).
+    pub name: String,
+    /// Tensors in this part, in header order (names stripped when set).
+    pub tensors: Vec<String>,
+    /// First byte of the part inside the blob (absolute blob offset).
+    pub byte_offset: u64,
+    /// Contiguous span from the first to the last matching tensor byte.
+    pub byte_len: u64,
+}
+
+/// The derived views of one blob (`UNX-CON-06`).
+#[derive(Debug, Clone, Serialize)]
+pub struct BlobViewReport {
+    /// sha256 of the viewed blob file.
+    pub blob_sha256: String,
+    /// Always `shared-blob-no-copy`: parts are ranges of the same file.
+    pub storage: String,
+    /// One entry per tensor prefix, in the order the prefixes were given.
+    pub parts: Vec<BlobViewPart>,
+}
+
+/// Derives the parts of an all-in-one checkpoint named by a `ViewSpec`
+/// (`UNX-CON-06`). The blob must be a `.safetensors` file (single or
+/// sharded); its header is the only thing read beyond the digest. Every
+/// tensor joins the longest matching prefix; a prefix matching no tensor is
+/// refused with the prefix named, and nothing is copied - parts are byte
+/// ranges of the blob itself.
+pub fn derive_blob_views(blob_path: &Path, view: &ViewSpec) -> Result<BlobViewReport> {
+    if view.tensor_prefixes.is_empty() {
+        return fmt_err("view needs at least one tensor prefix");
+    }
+    let model = crate::safetensors::SafetensorsModel::open(blob_path)?;
+    let mut file = File::open(blob_path)?;
+    let (full_sha, _, _) = hash_blob_and_rfc6962_tree(&mut file, DEFAULT_CHUNK_SIZE_BYTES as usize)?;
+    let mut prefixes: Vec<&String> = view.tensor_prefixes.iter().collect();
+    prefixes.sort_by(|a, b| b.len().cmp(&a.len()));
+    let mut parts: Vec<BlobViewPart> = Vec::new();
+    for prefix in view.tensor_prefixes.iter() {
+        let mut tensors: Vec<(u64, u64, &crate::safetensors::SafetensorsTensorInfo)> = Vec::new();
+        for t in &model.tensors {
+            // Longest-prefix match, ties broken by the caller's order (the
+            // sort is stable): a tensor joins exactly one part.
+            let chosen = prefixes.iter().find(|p| t.name.starts_with(p.as_str()));
+            if chosen
+                .map(|cp| std::ptr::eq(*cp, prefix))
+                .unwrap_or(false)
+            {
+                tensors.push((t.abs_offset as u64, (t.abs_offset + t.byte_len) as u64, t));
+            }
+        }
+        if tensors.is_empty() {
+            return fmt_err(format!(
+                "view prefix '{prefix}' matches no tensor in the blob"
+            ));
+        }
+        let start = tensors.iter().map(|t| t.0).min().unwrap();
+        let end = tensors.iter().map(|t| t.1).max().unwrap();
+        let names = tensors
+            .iter()
+            .map(|t| {
+                let name = &t.2.name;
+                match &view.strip_prefix {
+                    Some(sp) => name
+                        .strip_prefix(sp.as_str())
+                        .unwrap_or(name)
+                        .to_string(),
+                    None => name.clone(),
+                }
+            })
+            .collect();
+        parts.push(BlobViewPart {
+            name: match &view.strip_prefix {
+                Some(sp) => prefix.strip_prefix(sp.as_str()).unwrap_or(prefix).to_string(),
+                None => prefix.clone(),
+            },
+            tensors: names,
+            byte_offset: start,
+            byte_len: end - start,
+        });
+    }
+    Ok(BlobViewReport {
+        blob_sha256: hex::encode(full_sha),
+        storage: "shared-blob-no-copy".to_string(),
+        parts,
+    })
+}
+
+// ============================================================================
 // `UNX-CON-04` / `UNX-CON-05`: integrity state for every container kind and
 // ranged verification over a blob's RFC 6962 chunk tree. A flipped bit
 // anywhere inside a composite is detected by the full verify; a range
@@ -2867,6 +3001,93 @@ pub fn verify_blob_range<R: Read + Seek>(
         }
     }
     Ok(report)
+}
+
+/// Container passthrough report (`UNX-CON-10`): how a recognized container
+/// format is stored, with no in-place rewriting ever implied.
+#[derive(Debug, Clone, Serialize)]
+pub struct ContainerPassthroughReport {
+    /// Display-safe file name (never the full local path).
+    pub file_name: String,
+    /// `nexus-v2.1-composite` | `nexus-v1` | `unrecognised`.
+    pub format: String,
+    /// True when every byte of the file is stored unchanged (v1 passthrough).
+    pub stored_bit_for_bit: bool,
+    /// Plain-language storage rule for this format.
+    pub detail: String,
+}
+
+/// Reports how a container format is stored (`UNX-CON-10`). Legacy `.nexus`
+/// v1 files pass through unchanged - stored bit-for-bit, openable by the v1
+/// reader, never rewritten in place; composites are structured containers
+/// whose packed blobs are themselves stored bit-for-bit.
+pub fn container_passthrough_report(path: &Path) -> Result<ContainerPassthroughReport> {
+    let file_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "unnamed".to_string());
+    let first8 = read_first8(path)?;
+    if first8 == *LOCATOR_MAGIC {
+        return Ok(ContainerPassthroughReport {
+            file_name,
+            format: "nexus-v2.1-composite".to_string(),
+            stored_bit_for_bit: false,
+            detail: "structured composite container; packed blobs are stored bit-for-bit inside it"
+                .to_string(),
+        });
+    }
+    if first8 == crate::nexus_format::NEXUS_MAGIC {
+        return Ok(ContainerPassthroughReport {
+            file_name,
+            format: "nexus-v1".to_string(),
+            stored_bit_for_bit: true,
+            detail: "legacy v1 passthrough: every byte stored unchanged, openable by the v1 reader, never rewritten in place"
+                .to_string(),
+        });
+    }
+    Ok(ContainerPassthroughReport {
+        file_name,
+        format: "unrecognised".to_string(),
+        stored_bit_for_bit: false,
+        detail: "no container magic recognized; bytes treated as an opaque foreign artifact"
+            .to_string(),
+    })
+}
+
+/// Adds a legacy `.nexus` v1 file to a composite as a **passthrough**
+/// component (`UNX-CON-10`): the bytes are stored bit-for-bit inside the
+/// composite, never transcoded or rewritten, and unpack writes them back out
+/// unchanged with the `.nexus` extension so the v1 reader opens the result
+/// exactly as before. A file without the v1 magic is refused by name.
+pub fn add_v1_passthrough(
+    container_path: &Path,
+    v1_file: &Path,
+    component_id: &str,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<OpenedComposite> {
+    let first8 = read_first8(v1_file)?;
+    if first8 != crate::nexus_format::NEXUS_MAGIC {
+        return fmt_err(format!(
+            "'{}' is not a `.nexus` v1 file (missing the NEXUS magic); refusing to wrap it as a v1 passthrough component",
+            v1_file.display()
+        ));
+    }
+    let mut props = BTreeMap::new();
+    props.insert("passthrough".to_string(), serde_json::json!("nexus-v1"));
+    let component = ComponentAddInput {
+        id: component_id.to_string(),
+        name: component_id.to_string(),
+        role: "data".to_string(),
+        format: "nexus-v1".to_string(),
+        required: false,
+        view: None,
+        props,
+        tag_record: None,
+        license: None,
+        source: ComponentSource::PackedFile(v1_file.to_path_buf()),
+    };
+    add_component(container_path, component, None, store, signing_key)
 }
 
 /// Reports the integrity state of any container file (`UNX-CON-04`).
