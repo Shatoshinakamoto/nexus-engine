@@ -199,6 +199,9 @@ pub struct RuntimeAppState {
     pub p2p_flow_traces: RwLock<Vec<nexus_p2p_profile::FlowExecutionTrace>>,
     /// Cogentic-style proof-discovery sessions (`CG-01`); bounded, in memory only.
     pub cogentic_sessions: RwLock<std::collections::BTreeMap<String, crate::cogentic::CogenticSession>>,
+    /// Optional management token (`UNX-API-06`): when set, management routes
+    /// require it and refuse unauthorised calls; none = local-only mode.
+    pub management_token: Option<String>,
 }
 
 impl RuntimeAppState {
@@ -305,6 +308,7 @@ impl RuntimeAppState {
             production_records: RwLock::new(Vec::new()),
             p2p_flow_traces: RwLock::new(Vec::new()),
             cogentic_sessions: RwLock::new(std::collections::BTreeMap::new()),
+            management_token: None,
         }
     }
 
@@ -511,6 +515,109 @@ pub fn validate_convert_source(source: &str) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Management-route predicate (`UNX-API-06`): mutating, state-changing
+/// endpoints - the compose lifecycle, job control, production, policy and
+/// runtime configuration. OpenAI/Ollama-compatible inference routes
+/// (`/v1/chat/completions`, `/v1/completions`, `/api/*`) are never
+/// management: clients keep working unchanged.
+pub fn is_management_request(method: &Method, path: &str) -> bool {
+    if method != Method::POST {
+        return false;
+    }
+    const MANAGEMENT_PREFIXES: &[&str] = &[
+        "/v1/nexus/composites/",
+        "/v1/nexus/jobs/",
+        "/v1/nexus/production/",
+        "/v1/nexus/p2p/",
+        "/v1/nexus/distributed/",
+        "/v1/nexus/offline",
+        "/v1/nexus/records/remote",
+        "/v1/nexus/growth/unlearn",
+        "/v1/nexus/quorums",
+        "/v1/nexus/runtime/config",
+        "/v1/nexus/safeguards/toggle",
+        "/v1/nexus/speculative/preview",
+        "/v1/nexus/state/",
+        "/v1/nexus/sweeps/step",
+        "/v1/nexus/tune-for-device",
+        "/v1/nexus/format/verify",
+        "/nexus/models/label",
+        "/nexus/models/fit",
+        "/nexus/models/convert",
+    ];
+    MANAGEMENT_PREFIXES.iter().any(|p| path.starts_with(p))
+}
+
+/// Constant-time comparison for token checks (`UNX-API-06`).
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+/// Management-route guard (`UNX-API-06`): management requests are refused
+/// with 403 when they carry a foreign `Origin`, and with 401 when a
+/// management token is configured and the call does not present it
+/// (`Authorization: Bearer <token>` or `X-Nexus-Management-Token`).
+/// Without a token the routes stay reachable for the local desktop - the
+/// server is loopback-bound and cross-origin calls are still refused.
+async fn management_guard_middleware(
+    State(state): State<Arc<RuntimeAppState>>,
+    req: Request,
+    next: Next,
+) -> Response {
+    if !is_management_request(req.method(), req.uri().path()) {
+        return next.run(req).await;
+    }
+    if let Some(origin) = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+    {
+        if !is_allowed_localhost_origin(origin) {
+            return (
+                StatusCode::FORBIDDEN,
+                axum::Json(serde_json::json!({
+                    "error": "cross-origin management call refused",
+                    "code": "cross_origin_refused"
+                })),
+            )
+                .into_response();
+        }
+    }
+    if let Some(expected) = state.management_token.as_deref() {
+        let provided = req
+            .headers()
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .or_else(|| {
+                req.headers()
+                    .get("x-nexus-management-token")
+                    .and_then(|v| v.to_str().ok())
+            });
+        let ok = provided
+            .map(|t| constant_time_eq(t.as_bytes(), expected.as_bytes()))
+            .unwrap_or(false);
+        if !ok {
+            return (
+                StatusCode::UNAUTHORIZED,
+                axum::Json(serde_json::json!({
+                    "error": "management token missing or invalid",
+                    "code": "unauthorized"
+                })),
+            )
+                .into_response();
+        }
+    }
+    next.run(req).await
 }
 
 /// Checks whether an HTTP `Origin` header belongs to a safe local origin (`NIST SC-7`).
@@ -912,6 +1019,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             runtime_telemetry_headers_middleware,
         ))
         .layer(middleware::from_fn(localhost_cors_middleware))
+        // `UNX-API-06`: management routes refuse unauthorised and cross-origin calls.
+        .layer(middleware::from_fn_with_state(
+            Arc::clone(&state),
+            management_guard_middleware,
+        ))
         // SECURITY: the P2P-AI profile's gate (token, allow-listed routes, limits); a no-op when it is off.
         .layer(middleware::from_fn(nexus_p2p_profile::profile_middleware))
         .with_state(state)
@@ -929,11 +1041,18 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| config.models_dir.join(".nexus-fourth-mode-state.json"));
-    let state = Arc::new(RuntimeAppState::with_persistence(
+    let mut app_state = RuntimeAppState::with_persistence(
         config.models_dir.clone(),
         config.ram_budget_mb,
         Some(state_path),
-    ));
+    );
+    // `UNX-API-06`: an optional management token from the environment; when
+    // set, management routes refuse unauthorised calls.
+    app_state.management_token = std::env::var("NEXUS_MANAGEMENT_TOKEN")
+        .ok()
+        .filter(|t| !t.trim().is_empty())
+        .map(|t| t.trim().to_string());
+    let state = Arc::new(app_state);
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
@@ -4886,6 +5005,44 @@ async fn handle_v1_nexus_format_verify(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_management_request_predicate_scope() {
+        let post = Method::POST;
+        let get = Method::GET;
+        // Compose lifecycle and job control are management.
+        for path in [
+            "/v1/nexus/composites/operate",
+            "/v1/nexus/composites/create",
+            "/v1/nexus/composites/remove-component",
+            "/v1/nexus/jobs/scan",
+            "/v1/nexus/jobs/convert",
+            "/v1/nexus/jobs/x/cancel",
+            "/v1/nexus/production/datasets/import",
+            "/v1/nexus/offline",
+            "/v1/nexus/records/remote",
+            "/nexus/models/label",
+            "/v1/nexus/format/verify",
+            "/v1/nexus/safeguards/toggle",
+        ] {
+            assert!(is_management_request(&post, path), "{path} is management");
+        }
+        // Inference and dialect routes are never management.
+        for path in ["/api/chat", "/api/generate", "/v1/chat/completions", "/v1/completions", "/v1/models"] {
+            assert!(!is_management_request(&post, path), "{path} is not management");
+        }
+        // Reads are never management.
+        assert!(!is_management_request(&get, "/v1/nexus/composites/operate"));
+        assert!(!is_management_request(&get, "/health"));
+    }
+
+    #[test]
+    fn test_constant_time_eq() {
+        assert!(constant_time_eq(b"abc", b"abc"));
+        assert!(!constant_time_eq(b"abc", b"abd"));
+        assert!(!constant_time_eq(b"abc", b"abcd"));
+        assert!(constant_time_eq(b"", b""));
+    }
 
     #[test]
     fn test_validate_model_name_rejects_path_traversal_and_nul() {
