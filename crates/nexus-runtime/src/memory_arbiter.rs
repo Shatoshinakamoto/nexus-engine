@@ -1,5 +1,6 @@
 //! `UNX-RUN-25`: the memory arbiter - the memory budget across several
 //! loaded backends.
+//! Security: CWE-400 (bounded reservations, 1..=2^62 byte budgets, named refusals).
 //!
 //! `UNX-RUN-04`'s capability router plans loads and evictions over its
 //! own byte budget (bookkeeping only). This module is the arbiter the
@@ -558,14 +559,17 @@ mod tests {
             let plan = arb
                 .reserve("audio-encoder:whisper:qa06", "cpu", 1_000_000_000, false, policy)
                 .expect("the audio encoder fits after evicting the embedder");
+            oks += 1;
             assert_eq!(plan.evict, vec!["embedding:bge:qa06".to_string()]);
             assert_state(&arb);
             assert!(arb.reservations_on("cpu").iter().any(|r| r.pinned));
             // The image model switches onto gpu:0, then the projector.
             arb.reserve("image-diffusion:sd:qa06", "gpu:0", 2_000_000_000, false, policy)
                 .expect("the image model fits on gpu:0");
+            oks += 1;
             arb.reserve("mmproj:projector:qa06", "gpu:0", 600_000_000, false, policy)
                 .expect("the projector fits on gpu:0");
+            oks += 1;
             assert_state(&arb);
             // Switching the transformer to gpu:0 cannot fit even after
             // every eviction: refused with the arithmetic, state intact.
@@ -580,9 +584,11 @@ mod tests {
             // Switch back: release the audio encoder, the embedder
             // returns, the pin still holds.
             let freed = arb.release("audio-encoder:whisper:qa06").unwrap();
+            oks += 1;
             assert_eq!(freed, 1_000_000_000);
             arb.reserve("embedding:bge:qa06", "cpu", 500_000_000, false, policy)
                 .expect("the embedder returns after the audio encoder left");
+            oks += 1;
             assert_state(&arb);
             // The unknown owner releases to a named error, not a panic.
             match arb.release("audio-encoder:whisper:qa06") {

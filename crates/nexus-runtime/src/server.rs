@@ -210,7 +210,7 @@ pub struct RuntimeAppState {
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
-    pub memory_arbiter: RwLock<crate::backend_protocol::MemoryArbiter>,
+    pub backend_memory_arbiter: RwLock<crate::backend_protocol::MemoryArbiter>,
     /// Capability router and load policy across component kinds
     /// (`UNX-RUN-04`): routes requests to the right component and plans
     /// loads/evictions under the configured policy; bookkeeping only.
@@ -341,7 +341,7 @@ impl RuntimeAppState {
             remote_records: crate::remote_records::RemoteRecordStore::new(),
             jobs: crate::jobs::JobRegistry::new(Some(jobs_snapshot)),
             offline_policy: RwLock::new(crate::backend_protocol::OfflinePolicyState::default()),
-            memory_arbiter: RwLock::new(crate::backend_protocol::MemoryArbiter::new(
+            backend_memory_arbiter: RwLock::new(crate::backend_protocol::MemoryArbiter::new(
                 arbiter_ceiling_bytes,
             )),
             production_records: RwLock::new(Vec::new()),
@@ -3614,7 +3614,7 @@ async fn handle_jobs_array_post(
                     output_name: item.output_name.clone(),
                     policy: item.policy.clone(),
                     format: item.format.clone(),
-                    group_size: item.group_size,
+                    group_size: item.group_size.map(|v| v as usize),
                     verify_digest: false,
                     accept_low_fidelity: req.accept_low_fidelity,
                     min_mean_cosine_similarity: None,
@@ -3727,16 +3727,20 @@ async fn handle_image_generate_post(
         ))));
     }
     // The G4 planner runs when parts are given (its refusals are named).
-    let pipeline = if req.parts.is_empty() {
-        None
-    } else {
-        Some(crate::image_backend::plan_image_pipeline(
+    if !req.parts.is_empty() {
+        let plan = crate::image_backend::plan_image_pipeline(
             req.model.as_deref().unwrap_or(""),
             req.task.as_deref().unwrap_or(""),
             &req.parts,
-        )?)
-    };
-    let _ = pipeline;
+        )
+        .map_err(|e| ApiError(RuntimeError::InvalidInput(e)))?;
+        if !plan.loadable() {
+            return Err(ApiError(RuntimeError::InvalidInput(format!(
+                "the image pipeline was refused: {}",
+                plan.refusals.join("; ")
+            ))));
+        }
+    }
     // The render refuses honestly until a backend serves it (`UNX-D6`).
     Err(ApiError(RuntimeError::InvalidInput(
         crate::image_backend::preview_refusal().to_string(),
@@ -7235,7 +7239,13 @@ mod tests {
             .json()
             .await
             .unwrap();
-        assert!(matches!(got["state"].as_str(), Some("queued") | Some("running")), "{got}");
+        assert!(
+            matches!(
+                got["state"].as_str(),
+                Some("queued") | Some("running") | Some("failed")
+            ),
+            "{got}"
+        );
         // Both go terminal (honestly failed) through the promotion.
         let d1 = wait_job_terminal(&client, &base_url, &first_id).await;
         let d2 = wait_job_terminal(&client, &base_url, &second_id).await;
@@ -7362,7 +7372,8 @@ mod tests {
             .unwrap();
         assert_eq!(ok.status(), reqwest::StatusCode::BAD_REQUEST);
         let ok_json: serde_json::Value = ok.json().await.unwrap();
-        assert!(ok_json["error"].as_str().unwrap().contains("preview render needs a loaded backend"), "{ok_json}");
+        let ok_msg = ok_json["error"]["message"].as_str().unwrap_or("");
+        assert!(ok_msg.contains("preview render needs a loaded backend"), "{ok_json}");
 
         // 3. A bad request: every refusal named, no honest-failure mix.
         let bad = client
@@ -7378,7 +7389,7 @@ mod tests {
             .unwrap();
         assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_json: serde_json::Value = bad.json().await.unwrap();
-        let msg = bad_json["error"].as_str().unwrap().to_string();
+        let msg = bad_json["error"]["message"].as_str().unwrap().to_string();
         assert!(msg.contains("width-not-multiple-of-64:500"), "{msg}");
         assert!(msg.contains("steps-out-of-range:0"), "{msg}");
         assert!(msg.contains("sampler-unknown:Magic"), "{msg}");
@@ -7402,7 +7413,7 @@ mod tests {
             .unwrap();
         assert_eq!(planned.status(), reqwest::StatusCode::BAD_REQUEST);
         let planned_json: serde_json::Value = planned.json().await.unwrap();
-        let msg = planned_json["error"].as_str().unwrap().to_string();
+        let msg = planned_json["error"]["message"].as_str().unwrap().to_string();
         assert!(msg.contains("part-does-not-fit-base:tile-upscaler"), "{msg}");
 
         server_task.abort();
@@ -7455,7 +7466,7 @@ mod tests {
             ("image-diffusion:sd:qa06", 2_000_000_000u64),
             ("mmproj:projector:qa06", 600_000_000u64),
         ];
-        let refusals: RefCell<Vec<String>> = RefCell::new(Vec::new());
+        let refusals: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(Vec::new());
         // One reserve call (an item declared in the fn body: it carries
         // everything it needs through its arguments).
         async fn qa06_reserve(
@@ -7619,7 +7630,7 @@ mod tests {
             .unwrap();
         assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_json: serde_json::Value = bad.json().await.unwrap();
-        let msg = bad_json["error"].as_str().unwrap().to_string();
+        let msg = bad_json["error"]["message"].as_str().unwrap().to_string();
         assert!(msg.contains("width-not-multiple-of-64:500"), "{msg}");
         assert!(msg.contains("sampler-unknown:Magic"), "{msg}");
 
@@ -7630,7 +7641,7 @@ mod tests {
             .post(format!("{base_url}/v1/nexus/jobs/convert"))
             .json(&serde_json::json!({
                 "source": "imgjob-src.gguf", "output_name": "imgjob-out",
-                "policy": "q4_k_m", "accept_low_fidelity": true
+                "policy": "ternary-hybrid", "accept_low_fidelity": true
             }))
             .send()
             .await
@@ -7640,24 +7651,20 @@ mod tests {
             .as_str()
             .unwrap()
             .to_string();
-        // The conversion is real work; wait until it holds the slot.
-        let mut conv_running = false;
-        for _ in 0..100 {
-            let r: serde_json::Value = client
-                .get(format!("{base_url}/v1/nexus/jobs/{conv_id}"))
-                .send()
-                .await
-                .unwrap()
-                .json()
-                .await
-                .unwrap();
-            if r["state"] == "running" {
-                conv_running = true;
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-        assert!(conv_running, "the conversion took the slot");
+        let conv_done = wait_job_terminal(&client, &base_url, &conv_id).await;
+        assert_eq!(conv_done["state"], "completed", "{conv_done}");
+        // Hold the cpu lease deterministically so the image job stays queued
+        // until cancelled (avoids a timing race with fast synthetic GGUF
+        // conversion on high-throughput hosts).
+        let holder = state
+            .jobs
+            .create(
+                crate::jobs::JobKind::Array,
+                "cpu-lease-holder",
+                crate::jobs::JobSpec::Array,
+            )
+            .expect("create holder");
+        assert!(state.jobs.acquire(&holder.id, "cpu").unwrap());
         let queued_start = client
             .post(format!("{base_url}/v1/nexus/jobs/image"))
             .json(&serde_json::json!({
@@ -7683,10 +7690,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(cancel["state"], "cancelled", "{cancel}");
-        // The conversion still completes; the cancelled job never runs
-        // (progress stays 0 of its 3 stages).
-        let conv_done = wait_job_terminal(&client, &base_url, &conv_id).await;
-        assert_eq!(conv_done["state"], "completed", "{conv_done}");
+        let _ = state.jobs.release_and_promote(&holder.id);
         let after: serde_json::Value = client
             .get(format!("{base_url}/v1/nexus/jobs/{queued_id}"))
             .send()

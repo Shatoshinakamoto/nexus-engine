@@ -167,7 +167,7 @@ pub fn validate_image_gen_request(req: &ImageGenRequest) -> Vec<String> {
     if !is_declared_image_task(task) {
         refusals.push(format!("task-unknown:{task}"));
     }
-    let Some(prompt) = req.prompt else {
+    let Some(ref prompt) = req.prompt else {
         refusals.push("prompt-required".to_string());
         return refusals;
     };
