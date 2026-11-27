@@ -26,6 +26,7 @@ pub mod arch;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_v21;
+pub mod composite_sbom;
 pub mod container;
 pub mod crypto_p256_jcs;
 pub mod error;
