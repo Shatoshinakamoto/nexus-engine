@@ -191,6 +191,36 @@ pub async fn handle_api_show(
 // 2. `GET /nexus/models/fit` (`DR-06` / `UNX-DET-13`) & `POST /nexus/models/label` (`DR-03`)
 // =============================================================================
 
+/// `GET /v1/nexus/helpers` (`UNX-RUN-24`): the helper lifetime
+/// registry - every helper's state, idle counter and restart history -
+/// plus the configured budget. `?sweep=true` triggers the orphan sweep.
+pub async fn handle_v1_nexus_helpers(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(q): Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    if q.get("sweep").map(String::as_str) == Some("true") {
+        let swept = state.helper_lifetime.sweep_orphans();
+        return Json(serde_json::json!({
+            "swept": swept.iter()
+                .map(|(id, pid, attempted)| serde_json::json!({
+                    "helper_id": id, "pid": pid, "termination_attempted": attempted
+                }))
+                .collect::<Vec<_>>(),
+            "records": state.helper_lifetime.records(),
+        }))
+        .into_response();
+    }
+    Json(serde_json::json!({
+        "records": state.helper_lifetime.records(),
+        "config": {
+            "max_restarts": crate::helper_lifetime::HelperLifetimeConfig::default().max_restarts,
+            "restart_window_secs": crate::helper_lifetime::HelperLifetimeConfig::default().restart_window_secs,
+            "idle_unload_secs": crate::helper_lifetime::HelperLifetimeConfig::default().idle_unload_secs,
+        },
+    }))
+    .into_response()
+}
+
 /// `GET /v1/nexus/handoff/plan` (`UNX-RUN-12`): the recorded hand-off
 /// decision for a packed component on this host's platform - the mode,
 /// the reason, the size and whether a cached copy would be reused. Pure

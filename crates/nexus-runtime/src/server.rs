@@ -203,6 +203,10 @@ pub struct RuntimeAppState {
     pub p2p_flow_traces: RwLock<Vec<nexus_p2p_profile::FlowExecutionTrace>>,
     /// Cogentic-style proof-discovery sessions (`CG-01`); bounded, in memory only.
     pub cogentic_sessions: RwLock<std::collections::BTreeMap<String, crate::cogentic::CogenticSession>>,
+    /// Helper lifetime registry (`UNX-RUN-24`): helpers end with their
+    /// parent, health checks feed the restart budget, idlers unload, the
+    /// orphan sweep runs at start against the previous run's state file.
+    pub helper_lifetime: Arc<crate::helper_lifetime::HelperLifetime>,
     /// Optional management token (`UNX-API-06`): when set, management routes
     /// require it and refuse unauthorised calls; none = local-only mode.
     pub management_token: Option<String>,
@@ -315,6 +319,17 @@ impl RuntimeAppState {
             production_records: RwLock::new(Vec::new()),
             p2p_flow_traces: RwLock::new(Vec::new()),
             cogentic_sessions: RwLock::new(std::collections::BTreeMap::new()),
+            helper_lifetime: {
+                // The orphan sweep at start (`UNX-RUN-24`): best-effort
+                // termination of the previous run's recorded pids, then
+                // this run owns the state file.
+                let lifetime = crate::helper_lifetime::HelperLifetime::new(
+                    crate::helper_lifetime::HelperLifetimeConfig::default(),
+                    Some(models_dir_pb.join("helpers-state.json")),
+                );
+                let _swept = lifetime.sweep_orphans();
+                Arc::new(lifetime)
+            },
             management_token: None,
             hub_fetcher: RwLock::new(std::sync::Arc::new(crate::hub_lookup::NoTransport)),
             capability_router: RwLock::new(crate::capability_router::CapabilityRouter::default()),
@@ -817,6 +832,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/generation/schema", get(crate::unx_routes::handle_nexus_generation_schema))
         .route("/v1/nexus/adapters/validate", post(crate::unx_routes::handle_v1_nexus_adapters_validate))
         .route("/v1/nexus/handoff/plan", get(crate::unx_routes::handle_v1_nexus_handoff_plan))
+        .route("/v1/nexus/helpers", get(crate::unx_routes::handle_v1_nexus_helpers))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",
