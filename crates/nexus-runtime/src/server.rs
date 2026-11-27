@@ -195,6 +195,9 @@ pub struct RuntimeAppState {
     /// The enabled optional dialect adapters (`UNX-API-10`); empty = all
     /// off, a dialect answers a refusal rather than a silent translation.
     pub dialect_adapters: RwLock<std::collections::BTreeSet<String>>,
+    /// Published speech measurement reports (`UNX-QA-04`); bounded, in
+    /// memory only, validated to carry hardware and settings.
+    pub speech_reports: RwLock<crate::speech_measure::ReportStore>,
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
@@ -309,6 +312,7 @@ impl RuntimeAppState {
             engines: RwLock::new(HashMap::new()),
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
+            speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
             active_sweeps: RwLock::new(active_sweeps),
@@ -916,6 +920,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/vision/zero-shot", post(crate::unx_routes::handle_v1_nexus_vision_zero_shot))
         .route("/v1/nexus/speech/contract", get(crate::unx_routes::handle_v1_nexus_speech_contract))
         .route("/v1/nexus/speech/score", post(crate::unx_routes::handle_v1_nexus_speech_score))
+        .route("/v1/nexus/speech/protocol", get(crate::unx_routes::handle_v1_nexus_speech_protocol))
+        .route("/v1/nexus/speech/reports", get(crate::unx_routes::handle_v1_nexus_speech_reports_get))
+        .route("/v1/nexus/speech/reports", post(crate::unx_routes::handle_v1_nexus_speech_reports_post))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",

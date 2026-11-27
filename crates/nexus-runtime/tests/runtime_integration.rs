@@ -4399,3 +4399,155 @@ async fn voice_cascade_plans_stages_and_gates_cloning() {
     );
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-QA-04`: the speech measurement protocol and publication records.
+// =============================================================================
+
+#[tokio::test]
+async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
+    // `UNX-QA-04`: the protocol names the public sample sets, the record
+    // validation enforces hardware + settings (the acceptance is the
+    // shape, not discipline), and the reports store starts honestly empty.
+    let scratch = ScratchDir::new("qa04");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The protocol serves the declared sets and the record fields.
+    let resp = client
+        .get(format!("{base}/v1/nexus/speech/protocol"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let sets = body["sample_sets"].as_array().unwrap();
+    assert_eq!(sets.len(), 2);
+    assert_eq!(sets[0]["id"], "librispeech-test-clean");
+    assert_eq!(sets[1]["licence"], "CC-BY-4.0");
+    assert!(body["status"].as_str().unwrap().contains("starts empty"));
+    assert!(body["record_fields"]["hardware"].as_str().unwrap().contains("required"));
+    assert!(body["scorer"].as_str().unwrap().contains("UNX-RUN-06"));
+
+    // The reports list starts empty with the honest meaning attached.
+    let resp = client
+        .get(format!("{base}/v1/nexus/speech/reports"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["count"], 0);
+    assert!(body["empty_means"].as_str().unwrap().contains("no measurement run"));
+
+    // A valid record stores.
+    let resp = client
+        .post(format!("{base}/v1/nexus/speech/reports"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "sample_set": "librispeech-test-clean",
+                "metric": "WER",
+                "value": 0.062,
+                "hardware": "AMD Ryzen 7 5800X, 32 GiB RAM, no accelerator",
+                "settings": "whisper.cpp b4500, ggml-base.en-q5_1, language en, threads 8, beam 5",
+                "run_date": "2026-11-27"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert_eq!(body["count"], 1);
+
+    // A record without hardware is refused - never stored.
+    let resp = client
+        .post(format!("{base}/v1/nexus/speech/reports"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "sample_set": "librispeech-test-clean",
+                "metric": "WER",
+                "value": 0.05,
+                "hardware": "  ",
+                "settings": "engine x",
+                "run_date": "2026-11-27"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert_eq!(body["refused"], "hardware-required");
+
+    // An undeclared sample set is refused (numbers must be comparable).
+    let resp = client
+        .post(format!("{base}/v1/nexus/speech/reports"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "sample_set": "my-private-reads",
+                "metric": "WER",
+                "value": 0.05,
+                "hardware": "cpu",
+                "settings": "engine x",
+                "run_date": "2026-11-27"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(
+        body["refused"].as_str().unwrap().contains("sample-set-undeclared:my-private-reads"),
+        "{}",
+        body["refused"]
+    );
+
+    // A metric that does not match the set's task is refused.
+    let resp = client
+        .post(format!("{base}/v1/nexus/speech/reports"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "sample_set": "librispeech-test-clean",
+                "metric": "RTF",
+                "value": 0.4,
+                "hardware": "cpu",
+                "settings": "engine x",
+                "run_date": "2026-11-27"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(
+        body["refused"].as_str().unwrap().contains("metric-mismatch:RTF not scored on librispeech-test-clean")
+    );
+
+    // The stored report lists.
+    let resp = client
+        .get(format!("{base}/v1/nexus/speech/reports"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["count"], 1);
+    assert_eq!(body["reports"][0]["metric"], "WER");
+    server_handle.abort();
+}

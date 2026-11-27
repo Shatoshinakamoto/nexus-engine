@@ -1751,6 +1751,49 @@ pub async fn handle_v1_nexus_voice_cascade_post(
     }
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-QA-04`: speech measures on a public sample set, published with
+// hardware and settings. The protocol and the record shape are real; no
+// measurement runs exist until a backend and hardware run it.
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/speech/protocol` (`UNX-QA-04`): the public sample sets,
+/// the record fields (hardware and settings required) and the honest
+/// status.
+pub async fn handle_v1_nexus_speech_protocol(
+    State(_state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    Json(crate::speech_measure::protocol_json()).into_response()
+}
+
+/// `GET /v1/nexus/speech/reports` (`UNX-QA-04`): the published records,
+/// oldest first.
+pub async fn handle_v1_nexus_speech_reports_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let store = state.speech_reports.read().await;
+    Json(serde_json::json!({
+        "reports": store.list(),
+        "count": store.len(),
+        "empty_means": "no measurement run has been published yet (UNX-D6: the backend is user-installed; no target hardware has run the protocol)",
+    }))
+    .into_response()
+}
+
+/// `POST /v1/nexus/speech/reports` (`UNX-QA-04`): record one publication.
+/// The record validation enforces the acceptance - a record without
+/// hardware or settings is refused, never stored.
+pub async fn handle_v1_nexus_speech_reports_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<crate::speech_measure::SpeechReport>,
+) -> Response {
+    let mut store = state.speech_reports.write().await;
+    match store.record(req) {
+        Ok(count) => Json(serde_json::json!({ "ok": true, "count": count })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================
