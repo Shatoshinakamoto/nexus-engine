@@ -328,6 +328,18 @@ pub async fn handle_nexus_models_stores(
     // detection at trust `guessed`; no file is moved or opened.
     let image_tool_layouts = nexus_detect::image_stores::ImageStoreRegistry::builtin().detect(&scan);
 
+    // Production artefacts (`UNX-FMT-18`): RVC `.pth`+`.index` pairs and
+    // trainer checkpoint folders, recognised by name and folder shape only -
+    // no file is opened, and pickle members stay S2.
+    let production_artefacts = {
+        let pairs: Vec<(std::path::PathBuf, u64)> = scan
+            .files
+            .iter()
+            .map(|f| (f.relative.clone(), f.len))
+            .collect();
+        nexus_detect::production_artifacts::recognize_artefacts(&pairs)
+    };
+
     // Provider-declared remote records (`UNX-DET-16`): listed while online,
     // hidden while Offline Mode is on. Local scan results are never filtered.
     let offline = crate::remote_records::offline_mode(&state).await;
@@ -344,6 +356,7 @@ pub async fn handle_nexus_models_stores(
         "ollama_store_entries": ollama_entries,
         "variant_families": variant_families,
         "image_tool_layouts": image_tool_layouts,
+        "production_artefacts": production_artefacts,
         "provider_declared_records": remote_records,
         "offline": offline,
         "provider_declared_hidden_offline": if offline { remote_entries.len() } else { 0 },

@@ -480,6 +480,36 @@ prompt-lookup drafter needs no companion at all (see
 [`nexus-runtime.md`](./nexus-runtime.md)). EAGLE-style feature-space drafters have no reliable
 local marker yet and are deliberately **not** claimed to be detected.
 
+## 7.6 Production-artefact recognition (`UNX-FMT-18`, 2026-11-26)
+
+`nexus_detect::production_artifacts` recognises the remaining page 02 §3.9 production kinds by
+**name and folder shape only** — the module has no file I/O at all, so no byte of a pickle is
+ever read:
+
+- **RVC voice pair**: a `.pth` with a same-stem `.index` sibling is the Retrieval-based Voice
+  Conversion artefact (weights pickle + faiss index), role `voice-conversion`, `S2`. Neither file
+  is ever opened in a trusted process; the store accepts them only after sandbox conversion to
+  safetensors (page 08, section 6), and the `.index` stays S2 until its parser is reviewed under
+  `UNX-SR-03`.
+- **Trainer checkpoint folder**: a `checkpoint-<digits>` folder holding at least two trainer
+  markers (`optimizer.pt`, `scheduler.pt`, `trainer_state.json`, `rng_state.pth`,
+  `training_args.bin`, matched case-insensitively), role `training-checkpoint`, `S2` — the
+  optimizer and RNG pickles are recognised by name and never opened; resume uses them only in
+  the sandboxed converter (`UNX-SEC-03`).
+
+The recogniser takes the `(relative path, len)` pairs the bounded scan already produces and is
+wired into `GET /nexus/models/stores` as `production_artefacts` (members listed as bounded,
+display-safe relative paths; `MAX_SCAN_ENTRIES` 10,000, `MAX_MEMBERS` 64). A `.pth` inside a
+recognised checkpoint folder belongs to that folder and is never additionally paired as RVC.
+The earlier kinds of the row were already recognised: kohya/ModelSpec LoRA keys, mergekit and
+llm-compressor recipes (`nexus_detect::lineage_and_fit`), PEFT/Diffusers adapter folders
+(`nexus_detect::folders`), Piper voice configs (`nexus_detect::onnx` + the `piper-onnx-json`
+pairing in `nexus_detect::grouping`), and importance-matrix GGUF files
+(`classify_gguf_kind` answers `ImportanceMatrix` with the `importance-matrix` role — a
+quantisation input, never a model). Committed fixtures with their sources live at
+[`tests/fixtures/unx-production/SOURCES.json`](../../tests/fixtures/unx-production/SOURCES.json);
+they are synthetic name-shape files, not real weights.
+
 ## 8. Test evidence
 
 - Added 2026-11-26, awaiting the next `cargo test` run: two sniffer tests (`umf_composite_is_detected_from_registry_data`, `umf_zero_version_and_header_contradiction_are_refused`) and one `gguf.rs` name-table test (`ternary_and_lowbit_type_names_match_the_canonical_table`); the `.umf` entry is exercised without code changes in the sniffer beyond the refinement, as `a_format_is_added_by_data_not_code` requires. The Python bridge study `research/weight-compiler/test_fidelity_and_bridge_harness.py` (19 tests) verifies the same golden blocks and the lossless round-trip independently of cargo.

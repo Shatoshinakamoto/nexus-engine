@@ -53,6 +53,7 @@ pub mod capability_status;
 pub mod compat;
 pub mod fingerprint;
 pub mod folders;
+pub mod production_artifacts;
 pub mod gguf;
 pub mod grouping;
 pub mod hub_tags;
