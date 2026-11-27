@@ -228,6 +228,20 @@ renormalisation turns it into skewed attention. Report with the mechanisms and h
 [`docs/research/lowbit-dit-study.md`](../research/lowbit-dit-study.md); `--self-check` exit 0,
 14/14 tests.
 
+### 9.2 Low-bit speech recogniser study (`UNX-RSH-03`)
+
+`lowbit_asr_study.py` measures a constructed Whisper-style **CTC recogniser** (orthonormal letter
+embeddings, a sharp CTC head with the blank biased, the blank-frame interleaving that lets repeated
+letters survive the collapse, a residual-dominant 2-layer attention+MLP encoder) at the task level:
+greedy CTC decode of three synthetic utterances, then **WER/CER** by bounded Levenshtein - the
+`UNX-RUN-06` metric family, never weight cosine alone. The f32 reference must decode exactly (WER
+0, CER 0) - a broken construction is a broken study. **Verdict (measured): 8-bit and 4-bit meet the
+budget (0/0); ternary Absmean does not (WER 1.0, CER 0.667).** The cross-study finding for
+`UNX-RSH-07`: low-bit tolerance is **architecture-dependent** - the recogniser's wide-margin argmax
+survives 4-bit where the DiT block's adaLN modulation did not; ternary RTN has failed every
+component kind measured so far. Report: [`docs/research/lowbit-asr-study.md`](../research/lowbit-asr-study.md);
+`--self-check` exit 0, 12/12 tests.
+
 ## 10. Related documentation
 
 - [`docs/features/nexus-ir.md`](../features/nexus-ir.md) — manifest/IR inspector
