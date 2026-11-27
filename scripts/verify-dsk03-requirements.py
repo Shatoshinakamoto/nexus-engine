@@ -61,8 +61,8 @@ def parse_section(text: str) -> str:
         raise AssertionError("section 11.5 is missing from the redesign plan")
     after = text[text.index(marker):]
     # The section ends at the next heading (11.6 exists since UNX-DSK-04,
-    # 11.7 since UNX-DSK-05).
-    return re.split(r"\n### 11\.6|\n### 11\.7|\n## 12\.", after, 1)[0]
+    # 11.7 since UNX-DSK-05, 11.8 since UNX-DSK-06).
+    return re.split(r"\n### 11\.6|\n### 11\.7|\n### 11\.8|\n## 12\.", after, 1)[0]
 
 
 def parse_rows(section: str):

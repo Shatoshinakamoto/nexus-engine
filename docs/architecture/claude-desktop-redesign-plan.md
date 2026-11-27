@@ -1315,6 +1315,52 @@ the Gallery, Settings sections) with the existing tokens; no new visual language
   their answers - never a local override), and the offline switch hard-stops every media call that
   would leave the machine.
 
+### 11.8 Video, audio, workflows and workflow import (`UNX-DSK-06`, 2026-11-26)
+
+Task `UNX-DSK-06` hands over the sixth batch of page 07, section 5 requirements: `DR-26`, `DR-27` and
+`DR-40` (the batch spans `UNX-P6` and `UNX-P8`). The rules of sections 11.3 to 11.7 apply unchanged:
+everything follows the established views, the UI never calls a service directly, untrusted text from
+model files, refusal reasons and backend answers is always shown as text (never rendered), and where a
+piece waits on a backend phase the app shows a "Planned" badge or nothing - never a made-up value
+(section 5.3). The backend pieces these views consume already exist as runtime routes: the
+video/audio-generation contracts with their documented limits (`UNX-RUN-10`), the video and audio
+**jobs** with per-stage progress and cancel (`UNX-API-09`, `UNX-RUN-08`), the previews (`UNX-RUN-08`),
+the image contract's G4 planner for the post-processing parts (`UNX-RUN-09`), the composite pipeline
+rows as data (`UNX-CMP-03`, read through the operate `inspect` action) and the prompt-help offer
+(`UNX-CMP-10`), and the pipeline table validation with its named per-stage refusals (the write path's
+rules - `UNX-CMP-08`'s import machinery reuses it). Where a piece waits on a backend phase, the table
+says so and the UI reads "Planned".
+
+| Id | Requirement (page 07) | Decision | Where and how | Waits on |
+|---|---|---|---|---|
+| `DR-26` | Video and audio generation views with duration, frame rate and preview, and post-processing steps such as frame interpolation and upscaling | **Accepted in part**, render waits on the backend | The Create view's video and audio panels read `GET /v1/nexus/video/contract` and `GET /v1/nexus/audio/contract` (`UNX-RUN-10`) and render the documented limits as data (the duration cap 0.5..=30.0 seconds, the frame rate 1.0..=30.0 fps, the SVD frame counts 14/25, the motion and noise sliders' bounds); the send posts `POST /v1/nexus/jobs/video` / `POST /v1/nexus/jobs/audio` (`UNX-API-09`) - real jobs whose progress rides the Jobs drawer and whose cancel drains a queued job immediately; the preview rides `POST /v1/nexus/jobs/preview` like every other render; the completed artifact is named as a digest-keyed file handle with its generation record (`UNX-SEC-08`). Post-processing lists the parts the `UNX-RUN-09` G4 planner offers for the chosen base (upscalers and adapters that fit) and shows every non-fitting part with its `part-does-not-fit-base:` reason | The render waits on a conformant video/audio backend (`UNX-D6`); frame interpolation has no runtime contract yet and reads "Planned"; the views themselves need nothing |
+| `DR-27` | Pipeline shown as a simple read-only graph; later a node editor | **Accepted in part**, node editor later | The read-only graph renders the composite's pipeline rows **as data**: `POST /v1/nexus/composites/operate` with the `inspect` action returns the identity tables (`UNX-CMP-03`), and the view draws one node per component id, one edge per stage step, and the pipeline's capability as the graph's label - never re-fetched prose. The prompt-help offer (`POST /v1/nexus/composites/prompt-help/plan`, `UNX-CMP-10`) renders as a second lane: the pipelines the composite **offers**, with an honest `not-offered:` reason for the ones it cannot serve | The node editor (editing, drag, connect) is the later-phase piece; the graph is read-only today |
+| `DR-40` | Workflow import dialog with a compatibility report that names every step that cannot be mapped | **Accepted in part**, import lands with `UNX-P8` | The import dialog's compatibility report is real today as **named refusals**: importing a pipeline table rides the same validation the write path enforces (every stage must be a component id and consecutive stages must connect under the role contracts), and every failing stage arrives as the reason naming it (`pipeline '<id>' references unknown component '<id>'`, the role-contract refusal naming the two roles); the dialog renders each reason as one report line. The file-format half (reading ComfyUI workflow graphs into pipeline rows) lands with `UNX-P8` and reads "Planned" until then | The workflow-file reader (`UNX-P8`); the report machinery needs nothing |
+
+Nothing is returned. `DR-26` (the render and frame interpolation), `DR-27` (the node editor) and `DR-40`
+(the workflow-file reader) are accepted in part and wait on the named pieces; per section 5.3 those
+specific lines stay hidden or read "Planned" until the workers and the reader exist. Every view follows
+the established layout (the Create view, the Jobs drawer, the composite views) with the existing tokens;
+no new visual language is introduced.
+
+**Later phase (new): video views and workflow import.**
+
+- Bridge: `create.video.submit`, `create.audio.submit`, `create.preview.run`, `workflow.graph.read`,
+  `workflow.import.plan`. All allow-listed and size-capped like section 4.6; the bridge passes file
+  handles only (digest-keyed, never raw paths), and every bridge method passes untrusted text as text.
+- UI: `DR-26`, `DR-27` and `DR-40` per the table above.
+- Tests: a bridge contract test per method, view tests with recorded responses from
+  `crates/nexus-runtime/tests/runtime_integration.rs` (the video and audio contracts' documented limits,
+  the video job's per-stage progress and queued-cancel, the honest render refusal card, the read-only
+  graph over recorded pipeline rows, the prompt-help offer with its honest refusal, the compatibility
+  report lines from the named stage refusals), a "Planned" test that no render or frame interpolation is
+  ever drawn from a refusal, and a test that the post-processing list shows only fitting parts for the
+  chosen base.
+- Security notes: init images pass through the streamed upload (no raw paths, digest-keyed handles
+  only, `UNX-API-14`), generated videos and audio carry generation records (`UNX-SEC-08`) with no strip
+  option offered anywhere, the import report renders refusal text as text (never executed or rendered),
+  and the offline switch hard-stops every media call that would leave the machine.
+
 ## 12. What needs the owner
 
 - Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
