@@ -1005,6 +1005,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
         .route("/v1/nexus/jobs/preview", post(handle_jobs_preview_post))
+        .route("/v1/nexus/jobs/image", post(handle_jobs_image_post))
         .route("/v1/nexus/jobs/array", post(handle_jobs_array_post))
         .route("/v1/nexus/jobs/queue/policy", post(handle_jobs_queue_policy_post))
         .route("/v1/nexus/jobs/:job_id", get(handle_jobs_get))
@@ -2760,6 +2761,12 @@ fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
                 tokio::spawn(crate::jobs::run_preview_job(Arc::clone(state), id, preview));
             }
         }
+        crate::jobs::JobSpec::Image(image) => {
+            let device = image.device.clone();
+            if state.jobs.acquire(&id, &device).unwrap_or(false) {
+                tokio::spawn(crate::jobs::run_image_job(Arc::clone(state), id, image));
+            }
+        }
         // The download job has no runner: the caller is the transport and
         // feeds the chunks through the composite operate `download_*` ops
         // (offline-first; the caller-fed transport needs no lease).
@@ -3734,6 +3741,105 @@ async fn handle_image_generate_post(
     Err(ApiError(RuntimeError::InvalidInput(
         crate::image_backend::preview_refusal().to_string(),
     )))
+}
+
+/// `POST /v1/nexus/jobs/image` body (`UNX-API-08`).
+#[derive(Debug, Deserialize)]
+struct ImageJobStartRequest {
+    /// The declared task id (`text-to-image`, `image-to-image`,
+    /// `instruction-editing`, `image-adapters`).
+    task: String,
+    /// The prompt (display-safe).
+    prompt: String,
+    #[serde(default)]
+    negative_prompt: Option<String>,
+    #[serde(default)]
+    width: Option<u32>,
+    #[serde(default)]
+    height: Option<u32>,
+    #[serde(default)]
+    steps: Option<u32>,
+    #[serde(default)]
+    cfg_scale: Option<f64>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    sampler_name: Option<String>,
+    #[serde(default)]
+    denoising_strength: Option<f64>,
+    /// Display-safe base model name.
+    #[serde(default)]
+    model: Option<String>,
+    /// The device lease (`cpu` or `gpu:<n>`); default `cpu`.
+    #[serde(default)]
+    device: Option<String>,
+}
+
+/// `POST /v1/nexus/jobs/image` (`UNX-API-08`): start an image
+/// generation or edit **job** - long work that reports progress (plan,
+/// validate, render) and can be cancelled on the `UNX-RUN-08` queue.
+/// The request is validated against the `UNX-RUN-09` contract first
+/// (every refusal named, before any record); the render refuses
+/// honestly until a backend serves it (`UNX-D6`).
+async fn handle_jobs_image_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ImageJobStartRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let refusals = crate::image_backend::validate_image_gen_request(
+        &crate::image_backend::ImageGenRequest {
+            task: Some(req.task.clone()),
+            prompt: Some(req.prompt.clone()),
+            negative_prompt: req.negative_prompt.clone(),
+            width: req.width,
+            height: req.height,
+            steps: req.steps,
+            cfg_scale: req.cfg_scale,
+            seed: req.seed,
+            sampler_name: req.sampler_name.clone(),
+            denoising_strength: req.denoising_strength,
+            model: req.model.clone(),
+        },
+    );
+    if !refusals.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "the image request was refused: {}",
+            refusals.join("; ")
+        ))));
+    }
+    let device = req.device.as_deref().unwrap_or("cpu").trim().to_string();
+    if device.is_empty() || device.len() > 64 {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "device label is empty or longer than 64 characters".into(),
+        )));
+    }
+    let label = req.model.clone().unwrap_or_else(|| req.task.clone());
+    let record = state
+        .jobs
+        .create(
+            crate::jobs::JobKind::Image,
+            &label,
+            crate::jobs::JobSpec::Image(crate::jobs::ImageJobSpec {
+                task: req.task.clone(),
+                prompt: req.prompt.clone(),
+                negative_prompt: req.negative_prompt.clone(),
+                width: req.width,
+                height: req.height,
+                steps: req.steps,
+                cfg_scale: req.cfg_scale,
+                seed: req.seed,
+                sampler_name: req.sampler_name.clone(),
+                denoising_strength: req.denoising_strength,
+                model: req.model.clone(),
+                device: device.clone(),
+            }),
+        )
+        .map_err(job_registry_error)?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); the render refuses honestly until a backend serves it (UNX-D6)",
+    })))
+    )
 }
 
 /// Fixed-refusal mapping for registry errors (they are already path-free).
@@ -7446,6 +7552,152 @@ mod tests {
             assert!(!reason.is_empty(), "every refusal is named");
         }
         assert!(refusals.len() >= 2);
+
+        server_task.abort();
+        let _ = server_task.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_jobs_image_job_progress_and_cancel_http() {
+        // `UNX-API-08`: image generation and edit routes as JOBS - long
+        // work that reports progress per stage and can be cancelled,
+        // including while it waits in the `UNX-RUN-08` queue.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_jobs_image_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let gguf_path = base_dir.join("imgjob-src.gguf");
+        build_synthetic_transformer_gguf(&gguf_path).map_err(RuntimeError::from).unwrap();
+
+        // 1. A free-slot image job: it runs through the stages (plan,
+        //    validate, render) and reports progress_total 3; the render
+        //    refuses honestly until a backend serves it (UNX-D6).
+        let start = client
+            .post(format!("{base_url}/v1/nexus/jobs/image"))
+            .json(&serde_json::json!({
+                "task": "text-to-image",
+                "prompt": "a lighthouse at dusk, film grain",
+                "width": 512, "height": 512, "steps": 20,
+                "seed": 42, "sampler_name": "Euler a",
+                "model": "sd-base"
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(start.status(), reqwest::StatusCode::ACCEPTED);
+        let start_json: serde_json::Value = start.json().await.unwrap();
+        let image_id = start_json["job"]["id"].as_str().unwrap().to_string();
+        let done = wait_job_terminal(&client, &base_url, &image_id).await;
+        assert_eq!(done["state"], "failed", "{done}");
+        assert!(done["error"].as_str().unwrap().contains("preview render needs a loaded backend"), "{done}");
+        assert_eq!(done["progress_total"], 3, "{done}");
+
+        // 2. A bad image request: every refusal named BEFORE any record
+        //    is created (the registry stays empty of it).
+        let bad = client
+            .post(format!("{base_url}/v1/nexus/jobs/image"))
+            .json(&serde_json::json!({
+                "task": "text-to-image", "prompt": "x",
+                "width": 500, "sampler_name": "Magic"
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
+        let bad_json: serde_json::Value = bad.json().await.unwrap();
+        let msg = bad_json["error"].as_str().unwrap().to_string();
+        assert!(msg.contains("width-not-multiple-of-64:500"), "{msg}");
+        assert!(msg.contains("sampler-unknown:Magic"), "{msg}");
+
+        // 3. Cancel while queued: a real conversion holds the cpu lease,
+        //    the image job waits in the queue, the cancel drains it -
+        //    it goes cancelled without ever running.
+        let conv = client
+            .post(format!("{base_url}/v1/nexus/jobs/convert"))
+            .json(&serde_json::json!({
+                "source": "imgjob-src.gguf", "output_name": "imgjob-out",
+                "policy": "q4_k_m", "accept_low_fidelity": true
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(conv.status(), reqwest::StatusCode::ACCEPTED);
+        let conv_id = conv.json::<serde_json::Value>().await.unwrap()["job"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        // The conversion is real work; wait until it holds the slot.
+        let mut conv_running = false;
+        for _ in 0..100 {
+            let r: serde_json::Value = client
+                .get(format!("{base_url}/v1/nexus/jobs/{conv_id}"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            if r["state"] == "running" {
+                conv_running = true;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        assert!(conv_running, "the conversion took the slot");
+        let queued_start = client
+            .post(format!("{base_url}/v1/nexus/jobs/image"))
+            .json(&serde_json::json!({
+                "task": "instruction-editing",
+                "prompt": "make the sky stormy",
+                "width": 256, "height": 256, "steps": 10, "seed": 7,
+                "device": "cpu"
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(queued_start.status(), reqwest::StatusCode::ACCEPTED);
+        let queued_json: serde_json::Value = queued_start.json().await.unwrap();
+        let queued_id = queued_json["job"]["id"].as_str().unwrap().to_string();
+        assert_eq!(queued_json["job"]["state"], "queued", "{queued_json}");
+        // The cancel lands while the job is still queued.
+        let cancel: serde_json::Value = client
+            .post(format!("{base_url}/v1/nexus/jobs/{queued_id}/cancel"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(cancel["state"], "cancelled", "{cancel}");
+        // The conversion still completes; the cancelled job never runs
+        // (progress stays 0 of its 3 stages).
+        let conv_done = wait_job_terminal(&client, &base_url, &conv_id).await;
+        assert_eq!(conv_done["state"], "completed", "{conv_done}");
+        let after: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/jobs/{queued_id}"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(after["state"], "cancelled", "{after}");
+        assert_eq!(after["progress_done"], 0, "{after}");
+        assert_eq!(after["progress_total"], 3, "{after}");
 
         server_task.abort();
         let _ = server_task.await;
