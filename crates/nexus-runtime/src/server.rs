@@ -686,6 +686,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/events", get(handle_jobs_events))
         .route("/v1/nexus/jobs/scan", post(handle_jobs_scan_post))
         .route("/v1/nexus/jobs/convert", post(handle_jobs_convert_post))
+        .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
         .route("/v1/nexus/jobs/:job_id", get(handle_jobs_get))
         .route("/v1/nexus/jobs/:job_id/cancel", post(handle_jobs_cancel))
@@ -2177,6 +2178,204 @@ async fn handle_jobs_scan_post(
         .map_err(job_registry_error)?;
     spawn_job_runner(&state, &record.id);
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "job": record }))))
+}
+
+/// One compose operation on a `.nxm` v2.1 composite (`UNX-CMP-02`).
+#[derive(Debug, Deserialize)]
+struct CompositesOperateRequest {
+    /// `inspect` | `verify` | `create` | `add` | `remove` | `replace` |
+    /// `rollback` | `compact` | `unpack` | `check_links` | `export_pipelines` |
+    /// `import_pipelines`
+    op: String,
+    /// Model name of the `.nxm` composite, resolved inside `models_dir` (`CWE-22`).
+    model: Option<String>,
+    /// Output name for `create` (must end in `.nxm`).
+    output_name: Option<String>,
+    /// File UUID for `create` (v4 shape).
+    uuid: Option<String>,
+    /// Component inputs: an array for `create`, one object for `add` / `replace`.
+    components: Option<serde_json::Value>,
+    /// Component id for `remove` / `replace`.
+    component_id: Option<String>,
+    /// Pipeline export (`nexus-pipeline-export-v1`) for `import_pipelines`.
+    export: Option<serde_json::Value>,
+    /// Also verify linked blob bytes for `verify` (default true).
+    verify_linked: Option<bool>,
+}
+
+/// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
+/// a `.nxm` v2.1 composite. The composite is resolved inside `models_dir`
+/// (`CWE-22`); the component store lives at `models_dir/.nexus-composite-store`
+/// and is created on first use. Every operation is the library call — the same
+/// generation protocol, contract validation and digest checks as the CLI.
+async fn handle_composites_operate(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CompositesOperateRequest>,
+) -> std::result::Result<impl IntoResponse, ApiError> {
+    use nexus_ollama::composite_v21 as cv21;
+    let store = cv21::ComponentStore::open(state.models_dir.join(".nexus-composite-store"))?;
+    let resolve = |name: &Option<String>| -> std::result::Result<PathBuf, ApiError> {
+        let name = name.as_deref().ok_or_else(|| {
+            ApiError(RuntimeError::InvalidInput(
+                "this op needs a `model` name resolved under models_dir".into(),
+            ))
+        })?;
+        resolve_model_path(&state.models_dir, name).map_err(ApiError)
+    };
+    match req.op.as_str() {
+        "inspect" => {
+            let path = resolve(&req.model)?;
+            let opened = cv21::open_composite(&path)?;
+            Ok(Json(serde_json::json!({
+                "op": "inspect",
+                "file_uuid": opened.directory.profile.file_uuid,
+                "generation": opened.locator.generation,
+                "active_slot": opened.active_slot,
+                "components": opened.directory.identity.components,
+                "bindings": opened.directory.identity.bindings,
+                "pipelines": opened.directory.identity.pipelines,
+                "signature_present": opened.signature.is_some(),
+            })))
+        }
+        "verify" => {
+            let path = resolve(&req.model)?;
+            let opts = cv21::VerifyOptions {
+                verify_all_blobs: req.verify_linked.unwrap_or(true),
+                trusted_pubkeys_hex: None,
+                require_signature: false,
+                allow_explicit_rollback: false,
+            };
+            let report = cv21::verify_composite(&path, &store, &opts)?;
+            let value = serde_json::to_value(&report)
+                .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("report serialization failed: {e}"))))?;
+            Ok(Json(serde_json::json!({ "op": "verify", "result": value })))
+        }
+        "create" => {
+            let out_name = req.output_name.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("create needs `output_name`".into()))
+            })?;
+            if !out_name.trim().ends_with(".nxm") {
+                return Err(ApiError(RuntimeError::InvalidInput(
+                    "composite output must end in `.nxm`".into(),
+                )));
+            }
+            let path = resolve(&req.output_name)?;
+            let uuid = req.uuid.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("create needs `uuid`".into()))
+            })?;
+            let inputs: Vec<cv21::ComponentAddInput> = serde_json::from_value(req.components.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("create needs a `components` array".into()))
+            }).map_err(ApiError)?)
+            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
+            let opened = cv21::create_composite(
+                &path,
+                uuid,
+                inputs,
+                vec![],
+                vec![],
+                serde_json::json!({ "schema_version": 1 }),
+                &store,
+                None,
+            )?;
+            Ok(Json(serde_json::json!({
+                "op": "create",
+                "file_uuid": opened.directory.profile.file_uuid,
+                "generation": opened.locator.generation,
+                "components": opened.directory.identity.components.len(),
+            })))
+        }
+        "add" => {
+            let path = resolve(&req.model)?;
+            let input: cv21::ComponentAddInput = serde_json::from_value(req.components.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("add needs a `components` object".into()))
+            }).map_err(ApiError)?)
+            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
+            let opened = cv21::add_component(&path, input, None, &store, None)?;
+            Ok(Json(serde_json::json!({
+                "op": "add",
+                "generation": opened.locator.generation,
+                "components": opened.directory.identity.components.len(),
+            })))
+        }
+        "remove" => {
+            let path = resolve(&req.model)?;
+            let id = req.component_id.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("remove needs `component_id`".into()))
+            })?;
+            let opened = cv21::remove_component(&path, id, None, &store, None)?;
+            Ok(Json(serde_json::json!({
+                "op": "remove",
+                "generation": opened.locator.generation,
+                "components": opened.directory.identity.components.len(),
+            })))
+        }
+        "replace" => {
+            let path = resolve(&req.model)?;
+            let id = req.component_id.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("replace needs `component_id`".into()))
+            })?;
+            let input: cv21::ComponentAddInput = serde_json::from_value(req.components.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("replace needs a `components` object".into()))
+            }).map_err(ApiError)?)
+            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
+            let opened = cv21::replace_component(&path, id, input, None, &store, None)?;
+            Ok(Json(serde_json::json!({
+                "op": "replace",
+                "generation": opened.locator.generation,
+                "components": opened.directory.identity.components.len(),
+            })))
+        }
+        "rollback" => {
+            let path = resolve(&req.model)?;
+            let opened = cv21::rollback_composite(&path, &store, None)?;
+            Ok(Json(serde_json::json!({
+                "op": "rollback",
+                "generation": opened.locator.generation,
+                "components": opened.directory.identity.components.len(),
+            })))
+        }
+        "compact" => {
+            let path = resolve(&req.model)?;
+            let opened = cv21::compact_composite(&path, &store)?;
+            Ok(Json(serde_json::json!({
+                "op": "compact",
+                "generation": opened.locator.generation,
+                "components": opened.directory.identity.components.len(),
+            })))
+        }
+        "unpack" => {
+            let path = resolve(&req.model)?;
+            let report = cv21::unpack_composite(&path, &state.models_dir.join(".nexus-unpacked"), &store)?;
+            Ok(Json(serde_json::json!({ "op": "unpack", "result": report })))
+        }
+        "check_links" => {
+            let path = resolve(&req.model)?;
+            let statuses = cv21::check_linked_components(&path, &store)?;
+            Ok(Json(serde_json::json!({ "op": "check_links", "result": statuses })))
+        }
+        "export_pipelines" => {
+            let path = resolve(&req.model)?;
+            let export = cv21::export_pipelines(&path)?;
+            Ok(Json(serde_json::json!({ "op": "export_pipelines", "result": export })))
+        }
+        "import_pipelines" => {
+            let path = resolve(&req.model)?;
+            let export: cv21::PipelineExport = serde_json::from_value(req.export.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("import_pipelines needs `export`".into()))
+            }).map_err(ApiError)?)
+            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid pipeline export: {e}"))))?;
+            let opened = cv21::import_pipelines(&path, &export, &store, None)?;
+            Ok(Json(serde_json::json!({
+                "op": "import_pipelines",
+                "generation": opened.locator.generation,
+                "pipelines": opened.directory.identity.pipelines.len(),
+                "bindings": opened.directory.identity.bindings.len(),
+            })))
+        }
+        other => Err(ApiError(RuntimeError::InvalidInput(format!(
+            "unknown composite op '{other}'"
+        )))),
+    }
 }
 
 async fn handle_jobs_convert_post(

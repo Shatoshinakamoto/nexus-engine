@@ -10,6 +10,7 @@
 use nexus_ollama::composite_v21::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::{Seek, SeekFrom, Write};
 use std::path::PathBuf;
 
 fn temp_test_dir(tag: &str) -> PathBuf {
@@ -477,4 +478,228 @@ fn pipelines_export_and_import_between_composites() {
     let after = open_composite(&target).unwrap();
     assert_eq!(after.locator.generation, before + 1, "nothing was appended");
     assert_eq!(after.directory.identity.pipelines[0].stages.len(), 3);
+}
+
+// ----------------------------------------------------------------------------
+// `UNX-CMP-02`: replace is a removal plus an addition in one generation;
+// unpack writes packed passthrough components back out with their original
+// digests.
+// ----------------------------------------------------------------------------
+
+#[test]
+fn replace_component_is_one_generation_and_refuses_breaking_replacements() {
+    let root = temp_test_dir("cmp02a");
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+    for n in ["vision.gguf", "proj.gguf", "proj_v2.gguf", "vae.gguf"] {
+        fs::write(ext.join(n), vec![0x42u8; 2048]).unwrap();
+    }
+    let mut store = ComponentStore::open(root.join("store")).unwrap();
+    store.register_approved_root("models", &ext).unwrap();
+
+    let path = root.join("chain.nxm");
+    create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-00000000000b",
+        chain_components(),
+        vec![],
+        vec![CompositePipeline {
+            id: "vlm-chat".to_string(),
+            capability: "image-question-answering".to_string(),
+            stages: vec!["vision".to_string(), "proj".to_string(), "llm".to_string()],
+        }],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let before = open_composite(&path).unwrap();
+
+    // A replacement that reuses the id with an incompatible role breaks the
+    // pipeline (vision -> vae has no connecting medium): refused with a
+    // reason, nothing appended.
+    let err = replace_component(
+        &path,
+        "proj",
+        ComponentAddInput {
+            id: "proj".to_string(),
+            name: "VAE".to_string(),
+            role: "vae".to_string(),
+            format: "gguf".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::LinkedFile {
+                root_alias: "models".to_string(),
+                rel_path: "vae.gguf".to_string(),
+            },
+        },
+        None,
+        &store,
+        None,
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("no medium connects"),
+        "the reason names the broken pipeline: {err}"
+    );
+    assert_eq!(open_composite(&path).unwrap().locator.generation, before.locator.generation);
+
+    // A compatible replacement (same id, same role, new bytes) appends one
+    // generation whose ledger names the swap.
+    let opened = replace_component(
+        &path,
+        "proj",
+        ComponentAddInput {
+            id: "proj".to_string(),
+            name: "Projector v2".to_string(),
+            role: "mm-projector".to_string(),
+            format: "gguf".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::LinkedFile {
+                root_alias: "models".to_string(),
+                rel_path: "proj_v2.gguf".to_string(),
+            },
+        },
+        None,
+        &store,
+        None,
+    )
+    .unwrap();
+    assert_eq!(opened.locator.generation, before.locator.generation + 1);
+    assert_eq!(opened.directory.identity.components.len(), 3);
+    let comp = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .find(|c| c.id == "proj")
+        .unwrap();
+    assert_eq!(comp.name, "Projector v2");
+    let last = opened.directory.ledger.entries.last().unwrap();
+    assert_eq!(last.action, "replace-component");
+    assert!(last.summary.contains("'proj'"));
+}
+
+#[test]
+fn unpack_writes_packed_components_back_out_with_original_digests() {
+    let root = temp_test_dir("cmp02b");
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+    let linked_src = ext.join("linked.gguf");
+    fs::write(&linked_src, vec![0x5au8; 4096]).unwrap();
+
+    let mut store = ComponentStore::open(root.join("store")).unwrap();
+    store.register_approved_root("models", &ext).unwrap();
+
+    let packed_a = blob_file(&root, "packed_a.gguf", 0x42, 8192);
+    let packed_b = blob_file(&root, "packed_b.safetensors", 0x24, 4096);
+    let a_id = store.ingest_file(&packed_a, 64 * 1024).unwrap();
+    let b_id = store.ingest_file(&packed_b, 64 * 1024).unwrap();
+
+    let path = root.join("bundle.nxm");
+    create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-00000000000c",
+        vec![
+            ComponentAddInput {
+                id: "packed_a".to_string(),
+                name: "Packed A".to_string(),
+                role: "llm".to_string(),
+                format: "gguf".to_string(),
+                required: true,
+                view: None,
+                props: BTreeMap::new(),
+                tag_record: None,
+                license: None,
+                source: ComponentSource::PackedFile(packed_a.clone()),
+            },
+            ComponentAddInput {
+                id: "packed_b".to_string(),
+                name: "Packed B".to_string(),
+                role: "vae".to_string(),
+                format: "safetensors".to_string(),
+                required: true,
+                view: None,
+                props: BTreeMap::new(),
+                tag_record: None,
+                license: None,
+                source: ComponentSource::PackedFile(packed_b.clone()),
+            },
+            ComponentAddInput {
+                id: "linked".to_string(),
+                name: "Linked".to_string(),
+                role: "text-encoder".to_string(),
+                format: "gguf".to_string(),
+                required: false,
+                view: None,
+                props: BTreeMap::new(),
+                tag_record: None,
+                license: None,
+                source: ComponentSource::LinkedFile {
+                    root_alias: "models".to_string(),
+                    rel_path: "linked.gguf".to_string(),
+                },
+            },
+        ],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+
+    let out_dir = root.join("unpacked");
+    let report = unpack_composite(&path, &out_dir, &store).unwrap();
+    assert_eq!(report.written.len(), 2);
+    assert_eq!(report.skipped_linked, vec!["linked".to_string()]);
+
+    // Each written file carries the original digest and the right extension.
+    let wa = report
+        .written
+        .iter()
+        .find(|w| w.component_id == "packed_a")
+        .unwrap();
+    assert_eq!(wa.sha256, a_id.sha256);
+    assert!(wa.path.ends_with("packed_a.gguf"));
+    let wb = report
+        .written
+        .iter()
+        .find(|w| w.component_id == "packed_b")
+        .unwrap();
+    assert_eq!(wb.sha256, b_id.sha256);
+    assert!(wb.path.ends_with("packed_b.safetensors"));
+    assert!(fs::metadata(&wa.path).unwrap().len() == a_id.byte_len.parse::<u64>().unwrap());
+
+    // A corrupted packed blob region aborts the unpack and leaves no file.
+    let opened = open_composite(&path).unwrap();
+    let loc = opened
+        .directory
+        .location
+        .blob_locations
+        .iter()
+        .find(|l| l.sha256 == a_id.sha256)
+        .unwrap();
+    let off: u64 = loc.offset.as_deref().unwrap().parse().unwrap();
+    {
+        let mut f = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        f.seek(SeekFrom::Start(off)).unwrap();
+        f.write_all(&[0x00u8; 512]).unwrap();
+        f.sync_all().unwrap();
+    }
+    let out_dir2 = root.join("unpacked2");
+    let err = unpack_composite(&path, &out_dir2, &store).unwrap_err();
+    assert!(
+        err.to_string().contains("do not match the directory digest"),
+        "{err}"
+    );
+    let leftovers = fs::read_dir(&out_dir2).unwrap().count();
+    assert_eq!(leftovers, 0, "no partial output survives an aborted unpack");
 }

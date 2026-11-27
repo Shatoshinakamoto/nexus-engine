@@ -137,6 +137,144 @@ enum Commands {
         #[arg(long, default_value_t = true)]
         verify_linked: bool,
     },
+
+    // ==== `.nxm` v2.1 compose operations (`UNX-CMP-02`, page 05 §6) ====
+    // Components are given as JSON files (see `ComponentAddInput`); composite
+    // stores live in their own directory (`--store`). All operations are
+    // non-destructive generation appends unless noted.
+
+    /// Create a `.nxm` v2.1 composite from a JSON components file (`UNX-CMP-02`)
+    CompositeCreate {
+        /// Output `.nxm` composite path
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Composite file UUID (v4 shape), e.g. 01234567-89ab-4cde-8f01-23456789abcd
+        #[arg(long)]
+        uuid: String,
+        /// JSON file holding an array of component inputs
+        #[arg(long)]
+        components: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters (enables P-256 signing)
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
+
+    /// Add a component generation to a `.nxm` v2.1 composite (`UNX-CMP-02`)
+    CompositeAdd {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// JSON file holding one component input
+        #[arg(long)]
+        component: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
+
+    /// Remove a component in a new generation (`UNX-CMP-02`; bytes stay until compact)
+    CompositeRemove {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// Id of the component to remove
+        #[arg(long)]
+        component_id: String,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
+
+    /// Replace a component (removal + addition in one generation, page 05 §6.4)
+    CompositeReplace {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// Id of the component to replace
+        #[arg(long)]
+        component_id: String,
+        /// JSON file holding the replacement component input
+        #[arg(long)]
+        replacement: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
+
+    /// Roll back to the previous generation non-destructively (`UNX-CMP-02`)
+    CompositeRollback {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
+
+    /// Rewrite the composite without unreferenced bytes (`UNX-CMP-02`)
+    CompositeCompact {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
+    /// Write packed components back out with their original digests (no lock-in, page 05 §9)
+    CompositeUnpack {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// Directory to write the unpacked component files into
+        #[arg(long)]
+        output_dir: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
+    /// Export the binding and pipeline tables as a JSON data file (`UNX-CMP-08`)
+    CompositePipelinesExport {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// Output JSON file for the pipeline export
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+
+    /// Import a pipeline export into a composite as a new generation (`UNX-CMP-08`)
+    CompositePipelinesImport {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// JSON pipeline export file (written by CompositePipelinesExport)
+        #[arg(long)]
+        export: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+        /// Optional 32-byte private key as 64 hex characters
+        #[arg(long)]
+        key_hex: Option<String>,
+    },
+
+    /// Report linked components as verified / missing / changed (`UNX-CMP-05`)
+    CompositeCheckLinks {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
 }
 
 fn main() -> ExitCode {
@@ -340,7 +478,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 .parent()
                 .map(Path::to_path_buf)
                 .unwrap_or_else(|| PathBuf::from("."));
-            let store = nexus_ollama::composite_v21::ComponentStore::new(&store_root)?;
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store_root)?;
             let opts = nexus_ollama::composite_v21::VerifyOptions {
                 verify_all_blobs: verify_linked,
                 ..Default::default()
@@ -349,7 +487,237 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
         }
+
+        Commands::CompositeCreate {
+            output,
+            uuid,
+            components,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let inputs: Vec<nexus_ollama::composite_v21::ComponentAddInput> =
+                serde_json::from_slice(&std::fs::read(&components)?)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let opened = nexus_ollama::composite_v21::create_composite(
+                &output,
+                &uuid,
+                inputs,
+                vec![],
+                vec![],
+                serde_json::json!({ "schema_version": 1 }),
+                &store,
+                key_ref,
+            )?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "created": output.display().to_string(),
+                    "file_uuid": opened.directory.profile.file_uuid,
+                    "generation": opened.locator.generation,
+                    "active_slot": opened.active_slot,
+                    "components": opened.directory.identity.components.len(),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeAdd {
+            path,
+            component,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let input: nexus_ollama::composite_v21::ComponentAddInput =
+                serde_json::from_slice(&std::fs::read(&component)?)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let opened =
+                nexus_ollama::composite_v21::add_component(&path, input, None, &store, key_ref)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "path": path.display().to_string(),
+                    "generation": opened.locator.generation,
+                    "active_slot": opened.active_slot,
+                    "components": opened.directory.identity.components.len(),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeRemove {
+            path,
+            component_id,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let opened = nexus_ollama::composite_v21::remove_component(
+                &path,
+                &component_id,
+                None,
+                &store,
+                key_ref,
+            )?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "path": path.display().to_string(),
+                    "generation": opened.locator.generation,
+                    "components": opened.directory.identity.components.len(),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeReplace {
+            path,
+            component_id,
+            replacement,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let input: nexus_ollama::composite_v21::ComponentAddInput =
+                serde_json::from_slice(&std::fs::read(&replacement)?)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let opened = nexus_ollama::composite_v21::replace_component(
+                &path,
+                &component_id,
+                input,
+                None,
+                &store,
+                key_ref,
+            )?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "path": path.display().to_string(),
+                    "generation": opened.locator.generation,
+                    "components": opened.directory.identity.components.len(),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeRollback {
+            path,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let opened =
+                nexus_ollama::composite_v21::rollback_composite(&path, &store, key_ref)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "path": path.display().to_string(),
+                    "generation": opened.locator.generation,
+                    "components": opened.directory.identity.components.len(),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeCompact { path, store } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let opened = nexus_ollama::composite_v21::compact_composite(&path, &store)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "path": path.display().to_string(),
+                    "generation": opened.locator.generation,
+                    "components": opened.directory.identity.components.len(),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeUnpack {
+            path,
+            output_dir,
+            store,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let report = nexus_ollama::composite_v21::unpack_composite(&path, &output_dir, &store)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
+
+        Commands::CompositePipelinesExport { path, output } => {
+            let export = nexus_ollama::composite_v21::export_pipelines(&path)?;
+            std::fs::write(&output, serde_json::to_vec_pretty(&export)?)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "exported": output.display().to_string(),
+                    "source_file_uuid": export.file_uuid,
+                    "source_generation": export.generation,
+                    "pipelines": export.pipelines.len(),
+                    "bindings": export.bindings.len(),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositePipelinesImport {
+            path,
+            export,
+            store,
+            key_hex,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let export: nexus_ollama::composite_v21::PipelineExport =
+                serde_json::from_slice(&std::fs::read(&export)?)?;
+            let key = parse_signing_key(key_hex.as_deref())?;
+            let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
+            let opened =
+                nexus_ollama::composite_v21::import_pipelines(&path, &export, &store, key_ref)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "path": path.display().to_string(),
+                    "generation": opened.locator.generation,
+                    "pipelines": opened.directory.identity.pipelines.len(),
+                    "bindings": opened.directory.identity.bindings.len(),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeCheckLinks { path, store } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let statuses = nexus_ollama::composite_v21::check_linked_components(&path, &store)?;
+            println!("{}", serde_json::to_string_pretty(&statuses)?);
+            Ok(())
+        }
     }
+}
+
+/// Parses the optional CLI signing key: 64 hex characters -> 32 bytes
+/// (`UNX-SEC-04`). Private keys are read from the argument, never stored.
+fn parse_signing_key(key_hex: Option<&str>) -> nexus_ollama::Result<Option<[u8; 32]>> {
+    let Some(text) = key_hex else {
+        return Ok(None);
+    };
+    let bytes = hex::decode(text.trim())
+        .map_err(|_| nexus_ollama::Error::Format("key_hex must be 64 hex characters".into()))?;
+    if bytes.len() != 32 {
+        return Err(nexus_ollama::Error::Format(
+            "key_hex must decode to exactly 32 bytes".into(),
+        ));
+    }
+    let mut key = [0u8; 32];
+    key.copy_from_slice(&bytes);
+    Ok(Some(key))
 }
 
 fn inspect_source(
