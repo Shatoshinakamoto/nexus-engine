@@ -211,6 +211,10 @@ pub async fn handle_v1_nexus_backend_catalog(
         "packages": state.backend_packages.packages,
         "declared_without_package": state.backend_packages.declared_without_package,
         "platform_support_table": state.backend_packages.platform_support_table(),
+        // `UNX-RUN-28`: a hardware row per text production tool in the
+        // `UNX-RUN-23` platform table, plus the backend manifests.
+        "text_production_hardware_rows": crate::text_production_backend::text_hardware_rows(),
+        "text_production_manifests": crate::text_production_backend::text_backend_manifests(),
     }))
     .into_response()
 }
