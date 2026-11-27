@@ -2827,6 +2827,29 @@ pub async fn handle_v1_nexus_router_plan(
     }
 }
 
+/// `POST /v1/nexus/router/surface` body (`UNX-CMP-09`).
+#[derive(Debug, Deserialize)]
+pub struct RouterSurfaceRequest {
+    /// The registered component ids the surface covers (1..=64).
+    pub components: Vec<String>,
+}
+
+/// `POST /v1/nexus/router/surface` (`UNX-CMP-09`): the strict
+/// capability surface - the Hub id `any-to-any` appears only for a
+/// single jointly trained component; a router over separate models
+/// yields the individual capabilities plus the `orchestrated` note.
+pub async fn handle_v1_nexus_router_surface(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RouterSurfaceRequest>,
+) -> Response {
+    let ids: Vec<&str> = req.components.iter().map(String::as_str).collect();
+    let router = state.capability_router.read().await;
+    match router.capability_surface_of(&ids) {
+        Ok(surface) => Json(serde_json::json!({ "surface": surface })).into_response(),
+        Err(reason) => err_resp(StatusCode::BAD_REQUEST, reason),
+    }
+}
+
 pub async fn handle_v1_nexus_router_state(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<Value> {
