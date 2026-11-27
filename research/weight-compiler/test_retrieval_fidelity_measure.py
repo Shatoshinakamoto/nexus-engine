@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Security: CWE-20 (deterministic research verification harness, no external network I/O)
 # =============================================================================
 # File: research/weight-compiler/test_retrieval_fidelity_measure.py
 # Purpose: pins `UNX-RSH-07`'s supporting retrieval measure

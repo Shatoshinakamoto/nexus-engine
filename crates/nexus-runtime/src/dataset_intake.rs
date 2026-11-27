@@ -255,7 +255,7 @@ mod sec17_tests {
         // a minimal deflate block of zeros, then CRC + ISIZE
         raw.extend_from_slice(&[0x00, 0x00, 0x00, 0xff]); // deflate (stored empty-ish)
         raw.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]); // CRC32
-        raw.extend_from_slice(&(10 * 1024 * 1024).to_le_bytes()); // ISIZE
+        raw.extend_from_slice(&(10u32 * 1024 * 1024).to_le_bytes()); // ISIZE
         let declared = declared_decompressed_size(raw.as_slice()).unwrap();
         assert_eq!(declared.0, 10 * 1024 * 1024);
         assert_eq!(declared.1, "gzip");

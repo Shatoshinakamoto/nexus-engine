@@ -1,4 +1,5 @@
 //! FMT-19 — ledger rows as a training source (`UNX-D17`).
+//! Security: CWE-200 / CWE-798 (secret-marker refusal, metadata hygiene, row withdrawal).
 //!
 //! Exports user-selected `NxDatasetLedger` rows into a `.nxdataset` dataset
 //! with its own digest, under the opt-in rules of
@@ -17,7 +18,7 @@
 //!     new job can start from a withdrawn export - marks every output trained
 //!     on it, and offers quarantine.
 
-use crate::dataset_intake::FormatRefusal;
+use crate::dataset_formats::FormatRefusal;
 use crate::fourth_mode::{NxDatasetLedger, NxDatasetRow, OriginTrustClass};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -202,7 +203,7 @@ pub fn export_ledger_rows(
     let mut hasher = Sha256::new();
     hasher.update(LEDGER_EXPORT_SCHEMA.as_bytes());
     hasher.update(b"\n");
-    for row in qualified {
+    for row in &qualified {
         hasher.update(row.row_id.as_bytes());
         hasher.update(b"\x00");
         hasher.update(row.spdx_license.as_bytes());
@@ -376,7 +377,7 @@ mod fmt19_tests {
         let export = export_ledger_rows(&ledger, &["r1".to_string()], "Apache-2.0", "training-set")
             .unwrap();
         let mut registry = LedgerExportRegistry::new();
-        registry.exports.insert(export.export_id.clone(), export);
+        registry.exports.insert(export.export_id.clone(), export.clone());
         register_output_trained_on(&mut registry, &export.export_id, "out-aaa")
             .unwrap();
         register_output_trained_on(&mut registry, &export.export_id, "out-bbb")
@@ -409,7 +410,7 @@ mod fmt19_tests {
             .unwrap();
         let mut registry = LedgerExportRegistry::new();
         registry.exports.insert(e1.export_id.clone(), e1);
-        registry.exports.insert(e2.export_id.clone(), e2);
+        registry.exports.insert(e2.export_id.clone(), e2.clone());
         let (withdrawn, _) = withdraw_exports_containing(&mut registry, "r1");
         assert_eq!(withdrawn.len(), 1);
         assert!(registry.exports.get(&e2.export_id).unwrap().withdrawn == false);

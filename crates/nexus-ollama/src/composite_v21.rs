@@ -5188,7 +5188,7 @@ mod tests {
         let export = PipelineExport {
             schema: "nexus-pipeline-export-v1".to_string(),
             file_uuid: "u".to_string(),
-            generation: "1".to_string(),
+            generation: 1,
             bindings: vec![],
             pipelines: offer_prompt_help(&both),
         };

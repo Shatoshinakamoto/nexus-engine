@@ -47,7 +47,7 @@ pub struct NxDatasetEntry {
     pub kind: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PiiScanSummary {
     pub scanned_records: usize,
     pub email_like_hits: usize,

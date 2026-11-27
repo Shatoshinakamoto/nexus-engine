@@ -2931,20 +2931,18 @@ pub async fn handle_v1_nexus_datasets_import(
         .unwrap_or(crate::dataset_intake::DATASETS_LIBRARY_MIN_VERSION);
     let rel_member = member.to_string();
     // UNX-SR-21: the member must stay inside models_dir.
-    let target = match resolve_confined_child(&state.models_dir, member) {
+    let _target = match resolve_confined_child(&state.models_dir, member) {
         Ok(p) => p,
         Err(r) => return r,
     };
-    // The dataset root is the containing directory of the member, so a
-    // nested `wavs/metadata.csv` resolves its WAV sidecars correctly.
-    let root = target
-        .parent()
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| state.models_dir.clone());
+    // Keep `models_dir` as the confinement root so relative nested paths
+    // (e.g. `wavs/metadata.csv`) are not double-prefixed; `import_piper_csv`
+    // resolves WAV sidecars relative to the member's own parent directory.
+    let root = &state.models_dir;
     // The full intake gate: data formats only, no loading script, no pickle,
     // paths confined, decompression bounded (`UNX-SEC-17`).
     if let Err(refusal) = crate::dataset_intake::enforce_intake_rules(
-        &root,
+        root,
         &rel_member,
         datasets_library_version,
     ) {
@@ -2960,7 +2958,7 @@ pub async fn handle_v1_nexus_datasets_import(
         );
     }
     let report = match crate::dataset_formats::import_dataset_member(
-        &root,
+        root,
         format,
         &rel_member,
         skip_pii,

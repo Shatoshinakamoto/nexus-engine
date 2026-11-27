@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Security: CWE-20 (deterministic research verification harness, no external network I/O)
 # =============================================================================
 # File: research/weight-compiler/test_lowbit_asr_study.py
 # Purpose: pins `UNX-RSH-03`'s study (`lowbit_asr_study.py`): the embedding
