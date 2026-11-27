@@ -242,6 +242,23 @@ survives 4-bit where the DiT block's adaLN modulation did not; ternary RTN has f
 component kind measured so far. Report: [`docs/research/lowbit-asr-study.md`](../research/lowbit-asr-study.md);
 `--self-check` exit 0, 12/12 tests.
 
+### 9.3 Feed-forward cell-tiling study (`UNX-RSH-04`)
+
+`lowbit_ffn_tiling_study.py` executes the encoder-FFN shape (GELU MLP with a residual - the
+vision/speech/diffusion half, after the attention blocks of 9.1/9.2) over a fixed 64-row batch at
+cell sizes 1/4/16/32 plus the full execution. Three measures, all taken: **exactness** (verified
+bit-exact, deviation exactly 0.0 at every cell size - the row-independence expectation verified,
+not assumed), **peak live rows** (tracked by the executor; scales exactly with the cell, the
+remainder cell never exceeds its largest cell) and **wall time** (median of 5 reps vs full; ratios
+0.95-1.06, within noise). **Verdict: adopt** - cell tiling is a free memory knob with verified
+identical numerics: the `UNX-RUN-25` arbiter can answer a fit refusal with sliced execution at
+*k/N* activation memory, and deterministic replay matches digests across cell sizes. Honest
+caveats: row independence is the enabling property, verified for this block shape only (attention
+is 9.1's; slicing a sequence changes the softmax denominator); the time ratios are CPython
+measurements, the portable question is `UNX-QA-07`. Report:
+[`docs/research/lowbit-ffn-tiling-study.md`](../research/lowbit-ffn-tiling-study.md);
+`--self-check` exit 0, 12/12 tests.
+
 ## 10. Related documentation
 
 - [`docs/features/nexus-ir.md`](../features/nexus-ir.md) — manifest/IR inspector
