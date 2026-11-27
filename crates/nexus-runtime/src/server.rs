@@ -2208,7 +2208,8 @@ struct CompositesOperateRequest {
     /// `inspect` | `verify` | `create` | `add` | `remove` | `replace` |
     /// `rollback` | `compact` | `unpack` | `check_links` | `export_pipelines` |
     /// `import_pipelines` | `import_folder` | `import_ollama` |
-    /// `download_begin` | `download_append` | `download_finish` | `download_abort`
+    /// `download_begin` | `download_append` | `download_finish` | `download_abort` |
+    /// `integrity_state` | `verify_range`
     op: String,
     /// Model name of the `.nxm` composite, resolved inside `models_dir` (`CWE-22`).
     model: Option<String>,
@@ -2236,6 +2237,12 @@ struct CompositesOperateRequest {
     byte_len: Option<u64>,
     /// Hex-encoded chunk bytes for `download_append`.
     chunk_hex: Option<String>,
+    /// Blob sha256 for `verify_range`.
+    blob_sha256: Option<String>,
+    /// Byte offset for `verify_range`.
+    range_offset: Option<u64>,
+    /// Byte length for `verify_range`.
+    range_len: Option<u64>,
 }
 
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
@@ -2510,6 +2517,64 @@ async fn handle_composites_operate(
             let session = store.begin_download(sha, byte_len)?;
             store.abort_download(&session)?;
             Ok(Json(serde_json::json!({ "op": "download_abort", "aborted": true })))
+        }
+        "integrity_state" => {
+            let path = resolve(&req.model)?;
+            let st = cv21::file_integrity_state(&path, &store)?;
+            Ok(Json(serde_json::json!({ "op": "integrity_state", "result": st })))
+        }
+        "verify_range" => {
+            let path = resolve(&req.model)?;
+            let sha = req.blob_sha256.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("verify_range needs `blob_sha256`".into()))
+            })?;
+            let offset = req.range_offset.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("verify_range needs `range_offset`".into()))
+            })?;
+            let len = req.range_len.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("verify_range needs `range_len`".into()))
+            })?;
+            let opened = cv21::open_composite(&path)?;
+            let identity = opened
+                .directory
+                .identity
+                .blobs
+                .iter()
+                .find(|b| b.sha256 == sha)
+                .ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput(format!(
+                        "blob '{sha}' is not part of this composite"
+                    )))
+                })?;
+            let loc = opened
+                .directory
+                .location
+                .blob_locations
+                .iter()
+                .find(|l| l.sha256 == sha)
+                .ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput(format!(
+                        "blob '{sha}' has no location record"
+                    )))
+                })?;
+            if loc.storage_mode != "packed" {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "verify_range supports packed blobs only (this one is '{}')",
+                    loc.storage_mode
+                ))));
+            }
+            let off: u64 = loc
+                .offset
+                .as_deref()
+                .ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput("packed blob has no offset".into()))
+                })?
+                .parse()
+                .map_err(|_| ApiError(RuntimeError::InvalidInput("packed blob offset is not numeric".into())))?;
+            let mut container = std::fs::File::open(&path)
+                .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("composite unreadable: {e}"))))?;
+            let report = cv21::verify_blob_range(&mut container, &store, identity, off + offset, len)?;
+            Ok(Json(serde_json::json!({ "op": "verify_range", "result": report })))
         }
         other => Err(ApiError(RuntimeError::InvalidInput(format!(
             "unknown composite op '{other}'"

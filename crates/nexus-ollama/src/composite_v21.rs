@@ -505,6 +505,58 @@ pub struct ComponentStore {
 }
 
 impl ComponentStore {
+    /// Reads a blob's leaf sidecar bytes, or refuses when none exists
+    /// (`UNX-CON-05`). Blobs ingested after this row automatically get a
+    /// sidecar; older blobs must have one persisted explicitly.
+    pub fn read_blob_leaves(&self, sha256_hex: &str) -> Result<Vec<u8>> {
+        let path = self.store_root.join("blobs").join("sha256").join(format!(
+            "{sha256_hex}.leaves.json"
+        ));
+        if !path.exists() {
+            return fmt_err(format!(
+                "no leaf sidecar for blob {sha256_hex}; ranged verification needs one"
+            ));
+        }
+        Ok(fs::read(&path)?)
+    }
+
+    /// Persists the leaf digest list for an already-stored blob
+    /// (`UNX-CON-05`). The leaves must re-derive the identity's recorded
+    /// chunk-tree root before anything is written.
+    pub fn persist_blob_leaves(
+        &self,
+        identity: &BlobIdentity,
+        leaves: &[[u8; 32]],
+    ) -> Result<()> {
+        if hex::encode(crate::crypto_p256_jcs::rfc6962_root_from_leaf_hashes(leaves))
+            != identity.chunk_tree_root_sha256
+        {
+            return fmt_err(format!(
+                "leaves do not re-derive the recorded root for blob {}",
+                identity.sha256
+            ));
+        }
+        let file = BlobLeavesFile {
+            sha256: identity.sha256.clone(),
+            chunk_size_bytes: identity.chunk_size_bytes,
+            chunk_tree_root_sha256: identity.chunk_tree_root_sha256.clone(),
+            leaves: leaves.iter().map(|l| hex::encode(l)).collect(),
+        };
+        let dst = self
+            .store_root
+            .join("blobs")
+            .join("sha256")
+            .join(format!("{}.leaves.json", identity.sha256));
+        let tmp = dst.with_extension(format!("tmp.{}", std::process::id()));
+        {
+            let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            out.write_all(&serde_json::to_vec_pretty(&file)?)?;
+            out.sync_all()?;
+        }
+        fs::rename(&tmp, &dst)?;
+        Ok(())
+    }
+
     pub fn open(store_root: impl AsRef<Path>) -> Result<Self> {
         let root = store_root.as_ref().to_path_buf();
         fs::create_dir_all(root.join("blobs").join("sha256"))?;
@@ -602,14 +654,19 @@ impl ComponentStore {
             }
             fs::rename(&tmp, &dst)?;
         }
-        Ok(BlobIdentity {
-            sha256: sha_hex,
+        let identity = BlobIdentity {
+            sha256: sha_hex.clone(),
             byte_len: byte_len.to_string(),
             chunk_size_bytes,
             chunk_tree_root_sha256: hex::encode(tree_root),
             kind: "single-file".to_string(),
             members: None,
-        })
+        };
+        // Persist the leaf sidecar so ranged verification (`UNX-CON-05`) can
+        // prove any range later without re-reading the blob. Refusing here
+        // keeps every stored blob provable.
+        self.persist_blob_leaves(&identity, &leaves)?;
+        Ok(identity)
     }
 
     /// Hashes an in-place file without copying it into the store (used for
@@ -2314,6 +2371,243 @@ impl ComponentStore {
         );
         Ok(())
     }
+}
+
+// ============================================================================
+// `UNX-CON-04` / `UNX-CON-05`: integrity state for every container kind and
+// ranged verification over a blob's RFC 6962 chunk tree. A flipped bit
+// anywhere inside a composite is detected by the full verify; a range
+// verifies by hashing only the chunks that cover it, against persisted leaf
+// digests whose recomputed root must equal the directory's recorded root.
+// ============================================================================
+
+/// Persisted leaf digests for one stored blob (`UNX-CON-05`).
+///
+/// The sidecar lives next to the blob in the store and is not trusted on its
+/// own: loading re-derives the RFC 6962 root from the leaves and refuses
+/// unless it equals the root recorded in the (signed) directory identity.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BlobLeavesFile {
+    /// Blob digest this sidecar belongs to.
+    pub sha256: String,
+    /// Chunk size the leaves were computed with.
+    pub chunk_size_bytes: u32,
+    /// Root over `leaves`; must equal the directory's value.
+    pub chunk_tree_root_sha256: String,
+    /// Hex leaf hashes, one per chunk, in order.
+    pub leaves: Vec<String>,
+}
+
+/// Result of a ranged verification (`UNX-CON-05`): which chunks were checked,
+/// how many passed, and how few bytes were actually hashed.
+#[derive(Debug, Clone, Serialize)]
+pub struct RangeVerifyReport {
+    /// Blob digest verified against.
+    pub sha256: String,
+    /// Requested byte range.
+    pub range_offset: u64,
+    pub range_len: u64,
+    /// Chunk size of the tree.
+    pub chunk_size_bytes: u32,
+    /// Chunks the range touches.
+    pub chunks_checked: usize,
+    /// Chunks whose inclusion proof verified.
+    pub chunks_verified: usize,
+    /// Indices of chunks that failed.
+    pub failed_chunks: Vec<usize>,
+    /// Bytes actually hashed (never the whole blob unless asked for).
+    pub bytes_hashed: u64,
+    /// `true` when the range spans every chunk.
+    pub covered_whole_blob: bool,
+}
+
+/// Closed-vocabulary integrity state of one container file (`UNX-CON-04`):
+/// `covered-verified` (a composite whose locator, directory and blobs all
+/// verify), `covered-failed` (a composite that refuses verification) or
+/// `not-covered` (a legacy `.nexus` v1 file or anything else with no
+/// composite root over its bytes — reported, never guessed).
+#[derive(Debug, Clone, Serialize)]
+pub struct FileIntegrityState {
+    /// Display-safe file name (never the full local path).
+    pub file_name: String,
+    /// `covered-verified` | `covered-failed` | `not-covered`.
+    pub state: String,
+    /// `nexus-v2.1-composite` | `nexus-v1` | `unrecognised`.
+    pub kind: String,
+    /// Plain-language detail; for failures this names the stage only.
+    pub detail: String,
+    /// Verified blob count for composites, otherwise 0.
+    pub verified_blobs: usize,
+}
+
+/// Reads the leaf sidecar for `identity` and refuses unless the sidecar's
+/// leaves re-derive exactly the root recorded in the directory identity
+/// (`UNX-CON-05`, fail closed on tampered sidecars).
+pub fn load_blob_leaves(store: &ComponentStore, identity: &BlobIdentity) -> Result<Vec<[u8; 32]>> {
+    let raw = store.read_blob_leaves(&identity.sha256)?;
+    let file: BlobLeavesFile = serde_json::from_slice(raw.as_slice())
+        .map_err(|e| fmt_err(format!("corrupt leaf sidecar for {}: {e}", identity.sha256)))?;
+    if file.sha256 != identity.sha256
+        || file.chunk_size_bytes.to_string() != identity.chunk_size_bytes
+        || file.chunk_tree_root_sha256 != identity.chunk_tree_root_sha256
+    {
+        return fmt_err(format!(
+            "leaf sidecar for {} does not match the directory identity",
+            identity.sha256
+        ));
+    }
+    let mut leaves = Vec::with_capacity(file.leaves.len());
+    for l in &file.leaves {
+        let bytes = hex::decode(l)
+            .map_err(|_| fmt_err(format!("leaf sidecar for {} has non-hex leaves", identity.sha256)))?;
+        let arr: [u8; 32] = bytes
+            .try_into()
+            .map_err(|_| fmt_err(format!("leaf sidecar for {} has a wrong leaf length", identity.sha256)))?;
+        leaves.push(arr);
+    }
+    let recomputed = crate::crypto_p256_jcs::rfc6962_root_from_leaf_hashes(&leaves);
+    if hex::encode(recomputed) != identity.chunk_tree_root_sha256 {
+        return fmt_err(format!(
+            "leaf sidecar for {} does not re-derive the recorded chunk tree root",
+            identity.sha256
+        ));
+    }
+    Ok(leaves)
+}
+
+/// Verifies a byte range of a blob without hashing the whole blob
+/// (`UNX-CON-05`).
+///
+/// `reader` must read the blob's bytes starting at offset 0 (a linked file
+/// opened at its start, or the composite container seeked to the packed
+/// blob's offset). Only the chunks covering `[range_offset, range_offset +
+/// range_len)` are read and hashed; each is proven against the recorded
+/// chunk-tree root with an RFC 6962 inclusion proof built from the persisted
+/// leaf sidecar. The sidecar root check happens before any byte is read, so
+/// a tampered sidecar refuses the whole call.
+pub fn verify_blob_range<R: Read + Seek>(
+    reader: &mut R,
+    store: &ComponentStore,
+    identity: &BlobIdentity,
+    range_offset: u64,
+    range_len: u64,
+) -> Result<RangeVerifyReport> {
+    let total: u64 = identity
+        .byte_len
+        .parse()
+        .map_err(|_| fmt_err(format!("blob {} has a non-numeric byte_len", identity.sha256)))?;
+    if range_len == 0 {
+        return fmt_err("range_len must be positive");
+    }
+    if range_offset + range_len > total {
+        return fmt_err(format!(
+            "range {}..{} exceeds blob length {total}",
+            range_offset,
+            range_offset + range_len
+        ));
+    }
+    let chunk = identity.chunk_size_bytes as u64;
+    let leaves = load_blob_leaves(store, identity)?;
+    let n_chunks = ((total + chunk - 1) / chunk) as usize;
+    let first = (range_offset / chunk) as usize;
+    let last = ((range_offset + range_len - 1) / chunk) as usize;
+    let root = hex::decode(&identity.chunk_tree_root_sha256)
+        .map_err(|_| fmt_err("non-hex chunk tree root"))?
+        .try_into()
+        .map_err(|_| fmt_err("chunk tree root must be 32 bytes"))?;
+
+    let mut report = RangeVerifyReport {
+        sha256: identity.sha256.clone(),
+        range_offset,
+        range_len,
+        chunk_size_bytes: identity.chunk_size_bytes,
+        chunks_checked: last - first + 1,
+        chunks_verified: 0,
+        failed_chunks: Vec::new(),
+        bytes_hashed: 0,
+        covered_whole_blob: first == 0 && last + 1 == n_chunks,
+    };
+    for idx in first..=last {
+        let start = idx as u64 * chunk;
+        let take = ((idx as u64 + 1) * chunk).min(total) - start;
+        reader
+            .seek(SeekFrom::Start(start))
+            .map_err(|e| fmt_err(format!("blob seek failed: {e}")))?;
+        let mut buf = vec![0u8; take as usize];
+        reader
+            .read_exact(&mut buf)
+            .map_err(|e| fmt_err(format!("blob read failed: {e}")))?;
+        report.bytes_hashed += take;
+        let proof = crate::crypto_p256_jcs::rfc6962_build_inclusion_proof(&leaves, idx)?;
+        if crate::crypto_p256_jcs::rfc6962_verify_inclusion_proof(&buf, &proof, &root) {
+            report.chunks_verified += 1;
+        } else {
+            report.failed_chunks.push(idx);
+        }
+    }
+    Ok(report)
+}
+
+/// Reports the integrity state of any container file (`UNX-CON-04`).
+///
+/// Composites run the full verify (locator chain, directory digest, and every
+/// packed blob) — a flipped bit anywhere yields `covered-failed`. Legacy
+/// `.nexus` v1 files and unrecognised bytes report `not-covered`: no
+/// composite root covers them, and the report says so instead of guessing.
+pub fn file_integrity_state(path: &Path, store: &ComponentStore) -> Result<FileIntegrityState> {
+    let file_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "unnamed".to_string());
+    let first8 = read_first8(path)?;
+    if first8 == *LOCATOR_MAGIC {
+        let opts = VerifyOptions {
+            verify_all_blobs: true,
+            trusted_pubkeys_hex: None,
+            require_signature: false,
+            allow_explicit_rollback: false,
+        };
+        return match verify_composite(path, store, &opts) {
+            Ok(report) if report.valid => Ok(FileIntegrityState {
+                file_name,
+                state: "covered-verified".to_string(),
+                kind: "nexus-v2.1-composite".to_string(),
+                detail: format!("locator, directory and {} packed blobs verified", report.verified_blobs),
+                verified_blobs: report.verified_blobs,
+            }),
+            Ok(report) => Ok(FileIntegrityState {
+                file_name,
+                state: "covered-failed".to_string(),
+                kind: "nexus-v2.1-composite".to_string(),
+                detail: "integrity verification failed at the directory or blob stage".to_string(),
+                verified_blobs: report.verified_blobs,
+            }),
+            Err(e) => Ok(FileIntegrityState {
+                file_name,
+                state: "covered-failed".to_string(),
+                kind: "nexus-v2.1-composite".to_string(),
+                detail: format!("integrity verification refused: {e}"),
+                verified_blobs: 0,
+            }),
+        };
+    }
+    if first8 == crate::nexus_format::NEXUS_MAGIC {
+        return Ok(FileIntegrityState {
+            file_name,
+            state: "not-covered".to_string(),
+            kind: "nexus-v1".to_string(),
+            detail: "legacy .nexus v1 file: no composite integrity root covers its bytes"
+                .to_string(),
+            verified_blobs: 0,
+        });
+    }
+    Ok(FileIntegrityState {
+        file_name,
+        state: "not-covered".to_string(),
+        kind: "unrecognised".to_string(),
+        detail: "no composite integrity root covers this file".to_string(),
+        verified_blobs: 0,
+    })
 }
 
 // ============================================================================
