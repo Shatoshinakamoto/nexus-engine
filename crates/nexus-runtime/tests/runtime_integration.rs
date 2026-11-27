@@ -1865,6 +1865,86 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
 }
 
 #[tokio::test]
+async fn backend_distribution_catalog_plan_and_installed_routes() {
+    // `UNX-RUN-23`: the catalogue carries the support table (packaged rows
+    // with digests, honest descriptor-pending rows for the declared
+    // backends), the plan route pins digests and refuses without
+    // approval, and the installed registry reports its records.
+    let scratch = ScratchDir::new("run23");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The catalogue: three declared backends, no packages published yet.
+    let resp = client
+        .get(format!("{base}/v1/nexus/backends/catalog"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["declared_without_package"].as_array().unwrap().len(), 3);
+    let rows = body["platform_support_table"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    assert!(rows
+        .iter()
+        .all(|r| r["status"] == "descriptor-pending" && r["digest_present"] == false));
+
+    // The plan route refuses without the user's approval (UNX-D6).
+    let body = serde_json::json!({
+        "backend_id": "llama-cpp-isolated", "version": "1.0.0",
+        "platform": "linux-x86_64", "accelerator": "cpu",
+        "approved_by_user": false,
+        "artefact_sha256": "aa".repeat(32), "artefact_size_bytes": 1000
+    });
+    let resp = client
+        .post(format!("{base}/v1/nexus/backends/install-plan"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    let out: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(out["ok"], false);
+    assert_eq!(out["refused"]["field"], "approval");
+    assert!(out["refused"]["reason"].as_str().unwrap().contains("UNX-D6"));
+
+    // And it refuses an unknown package with the descriptor-pending reason.
+    let body = serde_json::json!({
+        "backend_id": "llama-cpp-isolated", "version": "1.0.0",
+        "platform": "linux-x86_64", "accelerator": "cpu",
+        "approved_by_user": true,
+        "artefact_sha256": "aa".repeat(32), "artefact_size_bytes": 1000
+    });
+    let resp = client
+        .post(format!("{base}/v1/nexus/backends/install-plan"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    let out: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(out["ok"], false);
+    assert_eq!(out["refused"]["field"], "catalog");
+
+    // The installed registry answers (empty on a fresh data root).
+    let resp = client
+        .get(format!("{base}/v1/nexus/backends/installed"))
+        .send()
+        .await
+        .unwrap();
+    let out: serde_json::Value = resp.json().await.unwrap();
+    assert!(out["records"].as_array().unwrap().is_empty());
+
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn helper_lifetime_registry_route_and_orphan_sweep() {
     // `UNX-RUN-24`: the runtime exposes the helper lifetime registry -
     // states, idle counters, restart history - and the orphan sweep runs

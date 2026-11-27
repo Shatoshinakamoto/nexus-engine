@@ -207,6 +207,11 @@ pub struct RuntimeAppState {
     /// parent, health checks feed the restart budget, idlers unload, the
     /// orphan sweep runs at start against the previous run's state file.
     pub helper_lifetime: Arc<crate::helper_lifetime::HelperLifetime>,
+    /// Pinned install registry for backend packages (`UNX-RUN-23`).
+    pub backend_installs: RwLock<crate::backend_distribution::InstalledRegistry>,
+    /// The package catalogue (`UNX-RUN-23`): published descriptors plus
+    /// the declared backends that have none yet (`UNX-D6` honesty).
+    pub backend_packages: crate::backend_distribution::BackendPackageCatalog,
     /// Optional management token (`UNX-API-06`): when set, management routes
     /// require it and refuse unauthorised calls; none = local-only mode.
     pub management_token: Option<String>,
@@ -329,6 +334,17 @@ impl RuntimeAppState {
                 );
                 let _swept = lifetime.sweep_orphans();
                 Arc::new(lifetime)
+            },
+            backend_installs: RwLock::new(
+                crate::backend_distribution::InstalledRegistry::load(&models_dir_pb.join("backend-registry")),
+            ),
+            backend_packages: crate::backend_distribution::BackendPackageCatalog {
+                packages: Vec::new(),
+                declared_without_package: vec![
+                    "llama-cpp-isolated".into(),
+                    "sd-cpp-isolated".into(),
+                    "whisper-piper-isolated".into(),
+                ],
             },
             management_token: None,
             hub_fetcher: RwLock::new(std::sync::Arc::new(crate::hub_lookup::NoTransport)),
@@ -833,6 +849,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/adapters/validate", post(crate::unx_routes::handle_v1_nexus_adapters_validate))
         .route("/v1/nexus/handoff/plan", get(crate::unx_routes::handle_v1_nexus_handoff_plan))
         .route("/v1/nexus/helpers", get(crate::unx_routes::handle_v1_nexus_helpers))
+        .route("/v1/nexus/backends/catalog", get(crate::unx_routes::handle_v1_nexus_backend_catalog))
+        .route("/v1/nexus/backends/install-plan", post(crate::unx_routes::handle_v1_nexus_backend_install_plan))
+        .route("/v1/nexus/backends/installed", get(crate::unx_routes::handle_v1_nexus_backend_installed))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",
