@@ -3,8 +3,9 @@
 // Security: NIST SP 800-53 SI-7, SC-28; CWE-22, CWE-59, CWE-436.
 // Purpose: Component-store deduplication and garbage collection (`UNX-CMP-01`),
 //          binding and pipeline contracts (`UNX-CMP-03`), changed linked files
-//          with a user acceptance step (`UNX-CMP-05`), and pipelines moving
-//          between composites as data (`UNX-CMP-08`).
+//          with a user acceptance step (`UNX-CMP-05`), pipelines moving
+//          between composites as data (`UNX-CMP-08`), and compose operations
+//          replace and unpack (`UNX-CMP-02`).
 // =============================================================================
 
 use nexus_ollama::composite_v21::*;
@@ -117,12 +118,16 @@ fn store_deduplicates_and_prune_keeps_shared_blobs() {
 // `UNX-CMP-03`: an invalid binding is refused with a reason.
 // ----------------------------------------------------------------------------
 
+/// The test chain in the `AG-03` composite vocabulary (the write gate refuses
+/// page-03 roles like `vision-encoder`): `adapter` plays the vision encoder —
+/// its contract gives `vision-features` — `mm-projector` bridges to
+/// embeddings, and `backbone` plays the LLM.
 fn chain_components() -> Vec<ComponentAddInput> {
     vec![
         ComponentAddInput {
             id: "vision".to_string(),
             name: "Vision".to_string(),
-            role: "vision-encoder".to_string(),
+            role: "adapter".to_string(),
             format: "gguf".to_string(),
             required: true,
             view: None,
@@ -152,7 +157,7 @@ fn chain_components() -> Vec<ComponentAddInput> {
         ComponentAddInput {
             id: "llm".to_string(),
             name: "LLM".to_string(),
-            role: "llm".to_string(),
+            role: "backbone".to_string(),
             format: "gguf".to_string(),
             required: true,
             view: None,
@@ -172,7 +177,7 @@ fn invalid_bindings_and_pipelines_are_refused_with_a_reason() {
     let root = temp_test_dir("cmp03");
     let ext = root.join("models");
     fs::create_dir_all(&ext).unwrap();
-    for n in ["vision.gguf", "proj.gguf", "llm.gguf", "vae.gguf"] {
+    for n in ["vision.gguf", "proj.gguf", "llm.gguf", "vae.gguf", "draft.gguf"] {
         fs::write(ext.join(n), vec![0x11u8; 2048]).unwrap();
     }
     let mut store = ComponentStore::open(root.join("store")).unwrap();
@@ -243,12 +248,13 @@ fn invalid_bindings_and_pipelines_are_refused_with_a_reason() {
         "the reason names what the role gives: {err}"
     );
 
-    // 3. A pipeline whose stages do not connect -> refused with the break named.
+    // 3. A pipeline whose stages do not connect -> refused with the break named
+    //    (draft gives tokens, which mm-projector does not take).
     let mut comps = chain_components();
     comps.push(ComponentAddInput {
-        id: "vae".to_string(),
-        name: "VAE".to_string(),
-        role: "vae".to_string(),
+        id: "draft".to_string(),
+        name: "Draft".to_string(),
+        role: "draft".to_string(),
         format: "gguf".to_string(),
         required: false,
         view: None,
@@ -257,7 +263,7 @@ fn invalid_bindings_and_pipelines_are_refused_with_a_reason() {
         license: None,
         source: ComponentSource::LinkedFile {
             root_alias: "models".to_string(),
-            rel_path: "vae.gguf".to_string(),
+            rel_path: "draft.gguf".to_string(),
         },
     });
     let err = create_composite(
@@ -268,7 +274,7 @@ fn invalid_bindings_and_pipelines_are_refused_with_a_reason() {
         vec![CompositePipeline {
             id: "broken".to_string(),
             capability: "anything".to_string(),
-            stages: vec!["vae".to_string(), "proj".to_string()],
+            stages: vec!["draft".to_string(), "proj".to_string()],
         }],
         serde_json::json!({"schema_version": 1}),
         &store,
@@ -280,36 +286,31 @@ fn invalid_bindings_and_pipelines_are_refused_with_a_reason() {
         "the reason names the broken link: {err}"
     );
 
-    // 4. A production-input role in a pipeline -> refused outright.
-    let mut comps = chain_components();
-    comps.push(ComponentAddInput {
-        id: "dataset".to_string(),
-        name: "Dataset".to_string(),
-        role: "training-set".to_string(),
+    // 4. A production-input role is never bound into a run pipeline (page 03
+    //    §6/§7). The `AG-03` write gate refuses such roles on write before the
+    //    table validator runs, so the backstop is exercised directly against
+    //    `validate_composite_tables`.
+    let mk = |id: &str, role: &str| CompositeComponent {
+        id: id.to_string(),
+        name: id.to_string(),
+        role: role.to_string(),
         format: "jsonl".to_string(),
+        blob_sha256: "0".repeat(64),
         required: false,
         view: None,
         props: BTreeMap::new(),
         tag_record: None,
-        license: None,
-        source: ComponentSource::LinkedFile {
-            root_alias: "models".to_string(),
-            rel_path: "vision.gguf".to_string(),
-        },
-    });
-    let err = create_composite(
-        &root.join("bad4.nxm"),
-        "01234567-89ab-4cde-8f01-000000000007",
-        comps,
-        vec![],
-        vec![CompositePipeline {
-            id: "nope".to_string(),
-            capability: "training".to_string(),
-            stages: vec!["dataset".to_string(), "llm".to_string()],
+    };
+    let comps = vec![mk("dataset", "training-set"), mk("proj", "mm-projector")];
+    let err = validate_composite_tables(
+        &comps,
+        &[CompositeBinding {
+            from_component: "dataset".to_string(),
+            to_component: "proj".to_string(),
+            contract: "vision-features".to_string(),
+            verified: false,
         }],
-        serde_json::json!({"schema_version": 1}),
-        &store,
-        None,
+        &[],
     )
     .unwrap_err();
     assert!(
@@ -340,7 +341,7 @@ fn changed_linked_file_blocks_until_accepted() {
         vec![ComponentAddInput {
             id: "backbone".to_string(),
             name: "Backbone".to_string(),
-            role: "llm".to_string(),
+            role: "backbone".to_string(),
             format: "gguf".to_string(),
             required: true,
             view: None,
@@ -491,7 +492,7 @@ fn replace_component_is_one_generation_and_refuses_breaking_replacements() {
     let root = temp_test_dir("cmp02a");
     let ext = root.join("models");
     fs::create_dir_all(&ext).unwrap();
-    for n in ["vision.gguf", "proj.gguf", "proj_v2.gguf", "vae.gguf"] {
+    for n in ["vision.gguf", "proj.gguf", "proj_v2.gguf", "vae.gguf", "draft.gguf"] {
         fs::write(ext.join(n), vec![0x42u8; 2048]).unwrap();
     }
     let mut store = ComponentStore::open(root.join("store")).unwrap();
@@ -515,9 +516,8 @@ fn replace_component_is_one_generation_and_refuses_breaking_replacements() {
     .unwrap();
     let before = open_composite(&path).unwrap();
 
-    // A replacement that reuses the id with an incompatible role breaks the
-    // pipeline (vision -> vae has no connecting medium): refused with a
-    // reason, nothing appended.
+    // A replacement with an out-of-vocabulary role (`vae`) is refused by the
+    // `AG-03` write gate before the container is even opened.
     let err = replace_component(
         &path,
         "proj",
@@ -534,6 +534,37 @@ fn replace_component_is_one_generation_and_refuses_breaking_replacements() {
             source: ComponentSource::LinkedFile {
                 root_alias: "models".to_string(),
                 rel_path: "vae.gguf".to_string(),
+            },
+        },
+        None,
+        &store,
+        None,
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("unsupported component role"),
+        "the write gate names the allowed roles: {err}"
+    );
+
+    // A writable but incompatible role breaks the pipeline (draft gives
+    // tokens, which `vision` does not give on the vision -> proj edge):
+    // refused by the re-validated tables with a reason, nothing appended.
+    let err = replace_component(
+        &path,
+        "proj",
+        ComponentAddInput {
+            id: "proj".to_string(),
+            name: "Draft".to_string(),
+            role: "draft".to_string(),
+            format: "gguf".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::LinkedFile {
+                root_alias: "models".to_string(),
+                rel_path: "draft.gguf".to_string(),
             },
         },
         None,
@@ -611,7 +642,7 @@ fn unpack_writes_packed_components_back_out_with_original_digests() {
             ComponentAddInput {
                 id: "packed_a".to_string(),
                 name: "Packed A".to_string(),
-                role: "llm".to_string(),
+                role: "backbone".to_string(),
                 format: "gguf".to_string(),
                 required: true,
                 view: None,
@@ -623,7 +654,7 @@ fn unpack_writes_packed_components_back_out_with_original_digests() {
             ComponentAddInput {
                 id: "packed_b".to_string(),
                 name: "Packed B".to_string(),
-                role: "vae".to_string(),
+                role: "adapter".to_string(),
                 format: "safetensors".to_string(),
                 required: true,
                 view: None,
@@ -635,7 +666,7 @@ fn unpack_writes_packed_components_back_out_with_original_digests() {
             ComponentAddInput {
                 id: "linked".to_string(),
                 name: "Linked".to_string(),
-                role: "text-encoder".to_string(),
+                role: "tokenizer".to_string(),
                 format: "gguf".to_string(),
                 required: false,
                 view: None,

@@ -901,7 +901,10 @@ pub struct RoleContract {
 }
 
 /// Role contracts for the roles composites bind into pipelines (page 03 §6).
-/// Roles outside this table have no contract and are refused on bindings.
+/// The `AG-03` write vocabulary (`COMPONENT_ROLES`) gates which roles a
+/// composite may declare at all, so only contracts for those six (plus the
+/// read-legacy page-03 roles for older containers) are meaningful here; roles
+/// outside this table have no contract and are refused on bindings.
 pub const ROLE_CONTRACTS: &[(&str, RoleContract)] = &[
     ("llm", RoleContract { gives: &["text"], takes: &["embeddings", "tokens"] }),
     ("draft-model", RoleContract { gives: &["tokens"], takes: &["tokens"] }),
@@ -932,7 +935,11 @@ pub const ROLE_CONTRACTS: &[(&str, RoleContract)] = &[
     ("audio-encoder", RoleContract { gives: &["embeddings"], takes: &["audio"] }),
     ("vad", RoleContract { gives: &["audio"], takes: &["audio"] }),
     ("router", RoleContract { gives: &["text", "tokens"], takes: &["text", "tokens"] }),
-    ("adapter", RoleContract { gives: &["latents", "text-conditioning"], takes: &["latents", "text-conditioning"] }),
+    // `adapter` doubles as the vision-encoder producer inside the `AG-03`
+    // write vocabulary: the write gate refuses page-03 roles like
+    // `vision-encoder`, so a writable role must be able to give the medium a
+    // `mm-projector` takes (the compose tests bind adapter -> projector).
+    ("adapter", RoleContract { gives: &["latents", "text-conditioning", "vision-features"], takes: &["latents", "text-conditioning"] }),
 ];
 
 /// Production inputs are never bound into a run pipeline (page 03 §6); they
