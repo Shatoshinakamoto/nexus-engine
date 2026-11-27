@@ -60,7 +60,8 @@ def parse_section(text: str) -> str:
     if marker not in text:
         raise AssertionError("section 11.5 is missing from the redesign plan")
     after = text[text.index(marker):]
-    return after.split("\n## 12.", 1)[0]
+    # The section ends at the next heading (11.6 exists since UNX-DSK-04).
+    return re.split(r"\n### 11\.6|\n## 12\.", after, 1)[0]
 
 
 def parse_rows(section: str):
