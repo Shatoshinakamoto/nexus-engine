@@ -52,6 +52,10 @@ use crate::production::{
     import_paired_media_dataset, EvaluationSummary, ProductionDatasetRef, ProductionParentRef,
     ProductionRecordV1, ProductionToolRef,
 };
+use crate::dataset_formats::{
+    format_import_report_json, import_alpaca_json, import_csv_table, import_diffusers_metadata,
+    import_parquet, import_piper_csv, import_preference_jsonl, import_sharegpt_json,
+};
 use crate::server::{resolve_model_path, validate_model_name, RuntimeAppState};
 
 fn err_resp(status: StatusCode, msg: impl Into<String>) -> Response {
@@ -2900,6 +2904,64 @@ pub async fn handle_v1_nexus_graphs_run(
         }
         Err(reason) => err_resp(StatusCode::BAD_REQUEST, reason),
     }
+}
+
+/// `POST /v1/nexus/datasets/import` (`UNX-FMT-17`): import an additional
+/// training-dataset format through the `.nxdataset` v1 pipeline. The member
+/// is a relative path confined inside `models_dir` (`UNX-SR-21`); the format
+/// selects one of the bounded importers. Loader scripts (`.py`) and pickle
+/// members (`.pkl`/`.pickle`/`.npz`) are refused fail-closed with a named
+/// reason. The route is management-guarded.
+pub async fn handle_v1_nexus_datasets_import(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<serde_json::Value>,
+) -> Response {
+    let Some(format) = req.get("format").and_then(|v| v.as_str()) else {
+        return err_resp(StatusCode::BAD_REQUEST, "missing 'format' field");
+    };
+    let Some(member) = req.get("member").and_then(|v| v.as_str()) else {
+        return err_resp(StatusCode::BAD_REQUEST, "missing 'member' field");
+    };
+    let skip_pii = req.get("skip_pii").and_then(|v| v.as_bool()).unwrap_or(false);
+    // UNX-SR-21: the member must stay inside models_dir.
+    let target = match resolve_confined_child(&state.models_dir, member) {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    // The dataset root is the containing directory of the member, so a
+    // nested `wavs/metadata.csv` resolves its WAV sidecars correctly.
+    let root = target
+        .parent()
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| state.models_dir.clone());
+    let report = match crate::dataset_formats::import_dataset_member(
+        &root,
+        format,
+        &target
+            .strip_prefix(&root)
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_else(|| member.to_string()),
+        skip_pii,
+    ) {
+        Ok(report) => report,
+        Err(refusal) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::Refusal,
+                "dataset",
+                "format-import-refused",
+                &format!("{}: {}", refusal.reason, refusal.member),
+            );
+            return err_resp(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("{}: {}", refusal.reason, refusal.member),
+            );
+        }
+    };
+    Json(json!({
+        "outcome": "ok",
+        "report": format_import_report_json(&report),
+    }))
+    .into_response()
 }
 
 pub async fn handle_v1_nexus_router_state(

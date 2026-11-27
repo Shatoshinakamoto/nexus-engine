@@ -600,6 +600,7 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         "/v1/nexus/hub/",
         "/v1/nexus/router/",
         "/v1/nexus/graphs/",
+        "/v1/nexus/datasets/",
         "/v1/nexus/converter/",
         "/v1/nexus/growth/unlearn",
         "/v1/nexus/quorums",
@@ -998,6 +999,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/graphs/run",
             post(crate::unx_routes::handle_v1_nexus_graphs_run),
+        )
+        .route(
+            "/v1/nexus/datasets/import",
+            post(crate::unx_routes::handle_v1_nexus_datasets_import),
         )
         .route("/v1/nexus/converter/sandboxed", post(crate::unx_routes::handle_v1_nexus_converter_sandboxed))
         .route(
@@ -9449,6 +9454,143 @@ mod tests {
         assert!(is_management_request(
             &Method::POST,
             "/v1/nexus/graphs/import"
+        ));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_fmt17_dataset_format_importers_http() {
+        // `UNX-FMT-17`: the additional dataset-format importers — preference
+        // JSONL, Alpaca JSON, ShareGPT JSON, CSV, Diffusers metadata.jsonl,
+        // Piper metadata.csv, and the bounded Parquet subset reader. Every
+        // path is confined to the dataset root (`UNX-SR-21`); loader scripts
+        // and pickle members are refused fail-closed with a named reason.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_fmt17_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        // Seed the dataset members.
+        fs::write(
+            base_dir.join("prefs.jsonl"),
+            "{\"prompt\":\"p1\",\"chosen\":\"a\",\"rejected\":\"b\"}\n{\"prompt\":\"p2\",\"chosen\":\"c\",\"rejected\":\"d\"}\n",
+        )
+        .unwrap();
+        fs::write(
+            base_dir.join("alpaca.json"),
+            r#"[{"instruction":"inst","input":"","output":"out"}]"#,
+        )
+        .unwrap();
+        fs::write(
+            base_dir.join("sharegpt.json"),
+            r#"[{"conversations":[{"from":"human","value":"hi"},{"from":"gpt","value":"yo"}]}]"#,
+        )
+        .unwrap();
+        fs::write(
+            base_dir.join("table.csv"),
+            "prompt,response\na,b\nc,d\n",
+        )
+        .unwrap();
+        fs::write(
+            base_dir.join("metadata.jsonl"),
+            "{\"caption\":\"a cat\"}\n{\"caption\":\"a dog\"}\n",
+        )
+        .unwrap();
+        fs::create_dir_all(base_dir.join("wavs")).unwrap();
+        fs::write(
+            base_dir.join("wavs").join("metadata.csv"),
+            "stem,transcript\ns001,hello world\n",
+        )
+        .unwrap();
+        fs::write(base_dir.join("wavs").join("s001.wav"), b"RIFF").unwrap();
+        // An unsafe member: a loader script and a pickle member.
+        fs::write(base_dir.join("load.py"), b"print('hi')").unwrap();
+        fs::write(base_dir.join("model.pkl"), b"\x80\x04").unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let import = |format: &str, member: &str| {
+            let url = format!("{base_url}/v1/nexus/datasets/import");
+            let body = serde_json::json!({ "format": format, "member": member, "skip_pii": true });
+            client.post(url).json(&body).send()
+        };
+
+        // 1. Preference JSONL — imports and reports rows + content hash.
+        let r = import("preference_jsonl", "prefs.jsonl").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["report"]["rows"], 2);
+        assert_eq!(body["report"]["format"], "preference_jsonl");
+        assert_eq!(body["report"]["content_sha256"].as_str().unwrap().len(), 64);
+
+        // 2. Alpaca JSON.
+        let r = import("alpaca_json", "alpaca.json").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["report"]["rows"], 1);
+
+        // 3. ShareGPT JSON.
+        let r = import("sharegpt_json", "sharegpt.json").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["report"]["rows"], 1);
+
+        // 4. CSV — header columns recorded.
+        let r = import("csv", "table.csv").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["report"]["rows"], 2);
+        assert_eq!(body["report"]["columns"][0], "prompt");
+
+        // 5. Diffusers metadata.jsonl.
+        let r = import("diffusers_metadata", "metadata.jsonl").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["report"]["rows"], 2);
+
+        // 6. Piper metadata.csv resolves the WAV sidecar by stem.
+        let r = import("piper_csv", "wavs/metadata.csv").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["report"]["rows"], 1);
+
+        // 7. A loader script is refused fail-closed with a named reason.
+        let r = import("preference_jsonl", "load.py").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        let msg = body.as_str().unwrap_or("");
+        assert!(msg.contains("untrusted-loader-script"), "{msg}");
+
+        // 8. A pickle member is refused fail-closed with a named reason.
+        let r = import("csv", "model.pkl").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        let msg = body.as_str().unwrap_or("");
+        assert!(msg.contains("pickle-payload"), "{msg}");
+
+        // 9. An unknown format is refused.
+        let r = import("bogus_format", "prefs.jsonl").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        let msg = body.as_str().unwrap_or("");
+        assert!(msg.contains("unsupported-format"), "{msg}");
+
+        // 10. The datasets route is management-guarded (prefix is pinned).
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/datasets/import"
         ));
 
         server_task.abort();
