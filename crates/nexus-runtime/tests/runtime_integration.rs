@@ -5041,3 +5041,247 @@ async fn generation_record_format_and_marking_decision() {
     );
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-RUN-20`: the download job kind driven by the caller's feed.
+// =============================================================================
+
+#[tokio::test]
+async fn download_job_reports_progress_from_the_store_feed() {
+    // `UNX-RUN-20`: the runtime does not fetch (offline-first) - the
+    // caller is the transport. A download job starts, the composite
+    // operate `download_*` calls report progress, and the verified
+    // finish completes (or fails) the job against the expected digest.
+    let scratch = ScratchDir::new("run20");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // Payload "nexus-download-payload" (22 bytes) and its real digest.
+    let payload_hex = "6e657875732d646f776e6c6f61642d7061796c6f6164";
+    let payload_sha = "55ddd8a05ed666fef0f216ba2211ac5edeb460441077faa48b0ef52a8930e381";
+    // "tampered-payload-xyz" (20 bytes): different bytes, different digest.
+    let tampered_hex = "74616d70657265642d7061796c6f61642d78797a";
+    let tampered_sha = "dc31deb6eb437848485a802099b0dbb5b8cd9be459d2e23a6d327d3a0e307203";
+
+    // A malformed start is refused.
+    let resp = client
+        .post(format!("{base}/v1/nexus/jobs/download"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"sha256":"short","byte_len":22}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // The job starts queued, with the honest note (no fetcher).
+    let resp = client
+        .post(format!("{base}/v1/nexus/jobs/download"))
+        .header("Content-Type", "application/json")
+        .body(format!(r#"{{"sha256":"{payload_sha}","byte_len":22}}"#))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::ACCEPTED);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let job = &body["job"];
+    assert_eq!(job["kind"], "download");
+    assert_eq!(job["state"], "queued");
+    let job_id = job["id"].as_str().unwrap().to_string();
+    assert!(body["note"].as_str().unwrap().contains("does not fetch"));
+
+    // A foreign job id is refused; a wrong digest is refused.
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_append","sha256":"{tampered_sha}","byte_len":20,"chunk_hex":"{tampered_hex}","job_id":"{job_id}"}}"#
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // begin marks the job running with the total; appends report progress.
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_begin","sha256":"{payload_sha}","byte_len":22,"job_id":"{job_id}"}}"#
+        ))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["bytes_written"], 0);
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_append","sha256":"{payload_sha}","byte_len":22,"chunk_hex":"{}","job_id":"{job_id}"}}"#
+        , &payload_hex[..22 * 2]))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["bytes_written"], 11);
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_append","sha256":"{payload_sha}","byte_len":22,"chunk_hex":"{}","job_id":"{job_id}"}}"#
+        , &payload_hex[22 * 2..]))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["bytes_written"], 22);
+
+    // The job record shows running with 22 of 22 bytes.
+    let resp = client
+        .get(format!("{base}/v1/nexus/jobs/{job_id}"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["state"], "running");
+    assert_eq!(body["progress_done"], 22);
+    assert_eq!(body["progress_total"], 22);
+
+    // The verified finish completes the job and ingests the blob.
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_finish","sha256":"{payload_sha}","byte_len":22,"job_id":"{job_id}"}}"#
+        ))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["result"]["sha256"], payload_sha);
+
+    let resp = client
+        .get(format!("{base}/v1/nexus/jobs/{job_id}"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["state"], "completed");
+    assert_eq!(body["progress_done"], 22);
+
+    // The event stream carried the progress events.
+    let resp = client
+        .get(format!("{base}/v1/nexus/jobs/events?since=0&job={job_id}"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let events = body["events"].as_array().unwrap();
+    let progress_events = events
+        .iter()
+        .filter(|e| e["kind"] == "progress")
+        .count();
+    assert!(progress_events >= 3, "progress events: {progress_events}");
+
+    // A digest mismatch at finish fails the job and discards the partial.
+    let resp = client
+        .post(format!("{base}/v1/nexus/jobs/download"))
+        .header("Content-Type", "application/json")
+        .body(format!(r#"{{"sha256":"{payload_sha}","byte_len":20}}"#))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let bad_job = body["job"]["id"].as_str().unwrap().to_string();
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_append","sha256":"{payload_sha}","byte_len":20,"chunk_hex":"{tampered_hex}","job_id":"{bad_job}"}}"#
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_finish","sha256":"{payload_sha}","byte_len":20,"job_id":"{bad_job}"}}"#
+        ))
+        .send()
+        .await
+        .unwrap();
+    // The store's digest mismatch is a Format error (422); the job is
+    // failed with the fixed, path-free message either way.
+    assert_eq!(resp.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+
+    let resp = client
+        .get(format!("{base}/v1/nexus/jobs/{bad_job}"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["state"], "failed");
+    assert!(
+        body["error"].as_str().unwrap().contains("wrong bytes"),
+        "{}",
+        body["error"]
+    );
+
+    // An abort cancels the job.
+    let resp = client
+        .post(format!("{base}/v1/nexus/jobs/download"))
+        .header("Content-Type", "application/json")
+        .body(format!(r#"{{"sha256":"{tampered_sha}","byte_len":20}}"#))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let abort_job = body["job"]["id"].as_str().unwrap().to_string();
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_begin","sha256":"{tampered_sha}","byte_len":20,"job_id":"{abort_job}"}}"#
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(format!(
+            r#"{{"op":"download_abort","sha256":"{tampered_sha}","byte_len":20,"job_id":"{abort_job}"}}"#
+        ))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["aborted"], true);
+
+    let resp = client
+        .get(format!("{base}/v1/nexus/jobs/{abort_job}"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["state"], "cancelled");
+    server_handle.abort();
+}
