@@ -328,6 +328,163 @@ pub fn read_rpc_frame<R: Read>(reader: &mut R) -> Result<serde_json::Value, Stri
 }
 
 // =============================================================================
+// 2b. Backend handshake and preflight (`UNX-RUN-01` final leg, `UNX-RUN-22`)
+// =============================================================================
+
+/// The only backend protocol version this runtime speaks (`UNX-RUN-01`).
+pub const BACKEND_PROTOCOL_VERSION: u32 = 1;
+
+/// The architecture families a handshake may declare (`UNX-RUN-22`). A
+/// foreign family is refused by name, never guessed into `generic`.
+pub const ARCHITECTURE_FAMILIES: &[&str] = &[
+    "dense-transformer",
+    "sparse-moe",
+    "mamba-ssm",
+    "hybrid-attention-ssm",
+    "generic",
+];
+
+/// `backend.hello` params (`UNX-RUN-01`): the backend introduces itself -
+/// protocol version, identity, the one architecture family it serves, the
+/// features it actually implements, and the resources it currently sees.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BackendHandshake {
+    /// Must equal [`BACKEND_PROTOCOL_VERSION`]; anything else is refused by name.
+    pub protocol_version: u32,
+    /// Backend identifier as in the catalog.
+    pub backend_id: String,
+    /// Backend version string.
+    pub backend_version: String,
+    /// Exactly one family from [`ARCHITECTURE_FAMILIES`].
+    pub architecture_family: String,
+    /// Features the backend implements (e.g. `embeddings`, `rerank`).
+    pub features: Vec<String>,
+    /// Free RAM the backend observes, when it can tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub free_ram_mb: Option<u64>,
+    /// Free VRAM the backend observes, when it can tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub free_vram_mb: Option<u64>,
+}
+
+/// The preflight verdict (`UNX-RUN-22`): `can-load`, `cannot-load` or
+/// `unknown` - decided without loading any weights.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PreflightVerdict {
+    /// `can-load` | `cannot-load` | `unknown`.
+    pub verdict: String,
+    /// Plain-language reasons; always non-empty for `cannot-load`/`unknown`.
+    pub reasons: Vec<String>,
+}
+
+/// Parses and validates a handshake payload (`UNX-RUN-01`). A foreign
+/// protocol version, an unknown architecture family, or an empty backend id
+/// is refused with the offending value named.
+pub fn parse_handshake(value: &serde_json::Value) -> std::result::Result<BackendHandshake, (i32, String)> {
+    let hs: BackendHandshake = serde_json::from_value(value.clone())
+        .map_err(|e| (rpc_error_codes::MODEL_INCOMPATIBLE, format!("handshake is not a valid backend.hello: {e}")))?;
+    if hs.protocol_version != BACKEND_PROTOCOL_VERSION {
+        return Err((
+            rpc_error_codes::MODEL_INCOMPATIBLE,
+            format!(
+                "backend speaks protocol {}; this runtime speaks {}",
+                hs.protocol_version, BACKEND_PROTOCOL_VERSION
+            ),
+        ));
+    }
+    if hs.backend_id.trim().is_empty() || hs.backend_id.len() > 128 {
+        return Err((
+            rpc_error_codes::MODEL_INCOMPATIBLE,
+            "handshake backend id is empty or too long".to_string(),
+        ));
+    }
+    if !ARCHITECTURE_FAMILIES.contains(&hs.architecture_family.as_str()) {
+        return Err((
+            rpc_error_codes::MODEL_INCOMPATIBLE,
+            format!(
+                "unknown architecture family '{}' (allowed: {})",
+                hs.architecture_family,
+                ARCHITECTURE_FAMILIES.join(", ")
+            ),
+        ));
+    }
+    Ok(hs)
+}
+
+/// Builds the `backend.hello` JSON-RPC request frame (`UNX-RUN-01`).
+pub fn handshake_request(id: u64, hs: &BackendHandshake) -> JsonRpcRequest {
+    JsonRpcRequest {
+        jsonrpc: "2.0".to_string(),
+        id,
+        method: "backend.hello".to_string(),
+        params: serde_json::to_value(hs).unwrap_or(serde_json::Value::Null),
+    }
+}
+
+/// Builds the runtime's handshake response params (`UNX-RUN-22`).
+pub fn handshake_response(verdict: &PreflightVerdict) -> serde_json::Value {
+    serde_json::json!({
+        "protocol_version": BACKEND_PROTOCOL_VERSION,
+        "preflight": verdict,
+    })
+}
+
+/// The preflight call (`UNX-RUN-22`): answers `can-load`, `cannot-load` or
+/// `unknown` **without loading any weights**. A missing resource figure is
+/// `unknown`, never a guess; every refusal carries its reason.
+pub fn preflight_load_check(
+    hs: &BackendHandshake,
+    required_ram_mb: u64,
+    requires_gpu: bool,
+) -> PreflightVerdict {
+    let mut cannot = Vec::new();
+    let mut unknown = Vec::new();
+    if let Some(ram) = hs.free_ram_mb {
+        if ram < required_ram_mb {
+            cannot.push(format!(
+                "the backend reports {ram} MiB free RAM; this load needs at least {required_ram_mb} MiB"
+            ));
+        }
+    } else {
+        unknown.push("the backend reported no free-RAM figure".to_string());
+    }
+    if requires_gpu {
+        match hs.free_vram_mb {
+            Some(vram) => {
+                if vram == 0 {
+                    cannot.push("the backend reports no free VRAM and this load needs the GPU".to_string());
+                }
+            }
+            None => unknown.push("this load needs the GPU but the backend reported no free-VRAM figure".to_string()),
+        }
+    }
+    if !cannot.is_empty() {
+        PreflightVerdict { verdict: "cannot-load".to_string(), reasons: cannot }
+    } else if !unknown.is_empty() {
+        PreflightVerdict { verdict: "unknown".to_string(), reasons: unknown }
+    } else {
+        PreflightVerdict {
+            verdict: "can-load".to_string(),
+            reasons: vec![format!(
+                "family '{}' handshake accepted at protocol {BACKEND_PROTOCOL_VERSION}",
+                hs.architecture_family
+            )],
+        }
+    }
+}
+
+/// `available` requires `can-load` (`UNX-RUN-22` acceptance): the mapping the
+/// capability router uses, so a backend can never present as available on an
+/// unknown preflight.
+pub fn available_status_for(verdict: &PreflightVerdict) -> &'static str {
+    if verdict.verdict == "can-load" {
+        "available"
+    } else {
+        "unavailable"
+    }
+}
+
+// =============================================================================
 // 3. Eviction-Aware Multi-Backend Memory Arbiter (`UNX-RUN-03`, `UNX-RUN-06`)
 // =============================================================================
 
@@ -749,6 +906,60 @@ mod tests {
     use super::*;
 
     #[test]
+    fn handshake_and_preflight_pin_run22() {
+        let hs = serde_json::json!({
+            "protocol_version": 1,
+            "backend_id": "llama-cpp-text",
+            "backend_version": "1.2.3",
+            "architecture_family": "dense-transformer",
+            "features": ["embeddings", "rerank"],
+            "free_ram_mb": 8192u64,
+            "free_vram_mb": 4096u64
+        });
+        // Round trip through the length-prefixed frame.
+        let parsed = parse_handshake(&hs).unwrap();
+        assert_eq!(parsed.backend_id, "llama-cpp-text");
+        let req = handshake_request(7, &parsed);
+        let mut buf = Vec::new();
+        write_rpc_frame(&mut buf, &req).unwrap();
+        let mut cur = std::io::Cursor::new(buf);
+        let raw = read_rpc_frame(&mut cur).unwrap();
+        let req2: JsonRpcRequest = serde_json::from_value(raw).unwrap();
+        assert_eq!(req2.method, "backend.hello");
+        assert_eq!(req2.params, hs);
+
+        // A foreign protocol version is refused, naming both sides.
+        let mut foreign = hs.clone();
+        foreign["protocol_version"] = serde_json::json!(9);
+        let err = parse_handshake(&foreign).unwrap_err();
+        assert!(err.1.contains("backend speaks protocol 9"), "{:?}", err.1);
+
+        // An unknown architecture family is refused by name.
+        let mut bad_family = hs.clone();
+        bad_family["architecture_family"] = serde_json::json!("quantum-loom");
+        let err = parse_handshake(&bad_family).unwrap_err();
+        assert!(err.1.contains("'quantum-loom'"), "{:?}", err.1);
+
+        // can-load: enough resources, nothing missing.
+        let v = preflight_load_check(&parsed, 4096, false);
+        assert_eq!(v.verdict, "can-load");
+        assert_eq!(available_status_for(&v), "available");
+
+        // cannot-load: the RAM figure is below the estimate, with the reason.
+        let v = preflight_load_check(&parsed, 16384, false);
+        assert_eq!(v.verdict, "cannot-load");
+        assert!(v.reasons[0].contains("16384 MiB"), "{:?}", v.reasons);
+        assert_eq!(available_status_for(&v), "unavailable");
+
+        // unknown: a GPU load with no VRAM figure is never guessed.
+        let mut no_vram = parsed.clone();
+        no_vram.free_vram_mb = None;
+        let v = preflight_load_check(&no_vram, 4096, true);
+        assert_eq!(v.verdict, "unknown");
+        assert!(v.reasons[0].contains("no free-VRAM figure"));
+        assert_eq!(available_status_for(&v), "unavailable", "available requires can-load");
+    }
+
     fn rpc_framing_enforces_bounds_and_roundtrips() {
         let req = JsonRpcRequest {
             jsonrpc: "2.0".to_string(),
