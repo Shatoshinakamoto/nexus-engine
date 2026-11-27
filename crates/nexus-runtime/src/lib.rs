@@ -45,6 +45,7 @@ pub mod gpu_model_check;
 pub mod hardware;
 pub mod conversion_lineage;
 pub mod hub_lookup;
+pub mod image_backend;
 pub mod jobs;
 pub mod production;
 pub mod remote_records;

@@ -1157,10 +1157,11 @@ pub async fn run_preview_job(
         return;
     }
     state.jobs.progress(&id, 1, Some(2));
-    let _ = state.jobs.finish_failed(
-        &id,
-        "the preview render needs a loaded backend (UNX-D6); the queue, the scheduling and the record are real",
-    );
+    // The preview render runs through the image backend contract; the
+    // generation itself refuses honestly until a backend serves it
+    // (`UNX-D6`) - the queue, the scheduling and the record are real.
+    let refusal = crate::image_backend::preview_refusal();
+    let _ = state.jobs.finish_failed(&id, refusal);
     on_job_terminal(&state, &id, false).await;
 }
 

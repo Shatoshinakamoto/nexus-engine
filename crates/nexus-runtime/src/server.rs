@@ -994,6 +994,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // Job records, progress events, cancel, resume (`UNX-RUN-20`).
         .route("/v1/nexus/jobs", get(handle_jobs_list))
+        // Image backend contract and the bounded generation route
+        // (`UNX-RUN-09`; the render refuses honestly until a backend
+        // serves it, `UNX-D6`).
+        .route("/v1/nexus/image/contract", get(handle_image_contract_get))
+        .route("/v1/nexus/image/generate", post(handle_image_generate_post))
         .route("/v1/nexus/jobs/events", get(handle_jobs_events))
         .route("/v1/nexus/jobs/scan", post(handle_jobs_scan_post))
         .route("/v1/nexus/jobs/convert", post(handle_jobs_convert_post))
@@ -3648,6 +3653,87 @@ async fn handle_jobs_queue_policy_post(
         "device": req.device,
         "max_concurrent": req.max_concurrent,
     })))
+}
+
+/// `POST /v1/nexus/image/generate` body (`UNX-RUN-09`): the bounded
+/// schema; the parts ride the G4 planner when the task asks for them.
+#[derive(Debug, Deserialize)]
+struct ImageGenerateRequest {
+    /// The declared task id.
+    task: Option<String>,
+    /// The prompt.
+    prompt: Option<String>,
+    #[serde(default)]
+    negative_prompt: Option<String>,
+    width: Option<u32>,
+    height: Option<u32>,
+    steps: Option<u32>,
+    cfg_scale: Option<f64>,
+    seed: Option<u64>,
+    sampler_name: Option<String>,
+    denoising_strength: Option<f64>,
+    /// Display-safe base model name.
+    model: Option<String>,
+    /// Optional pipeline parts (PAR-G4) - adapters, control, upscaler.
+    #[serde(default)]
+    parts: Vec<crate::image_backend::PipelinePart>,
+}
+
+/// `GET /v1/nexus/image/contract` (`UNX-RUN-09`): the image backend
+/// contract - the page-07 G1-G4 tasks, the bounded request schema, the
+/// samplers, the G4 pipeline rule and the worker dialect.
+async fn handle_image_contract_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
+    let _ = state;
+    Json(crate::image_backend::contract_json())
+}
+
+/// `POST /v1/nexus/image/generate` (`UNX-RUN-09`): validates the request
+/// against the bounded schema (every refusal named), plans the pipeline
+/// when parts are given, then refuses the render honestly until a
+/// backend serves it (`UNX-D6`) - the contract, the validation and the
+/// plan are real, never a fake image. Generation rides the `UNX-RUN-08`
+/// queue through a preview job when the caller wants the record.
+async fn handle_image_generate_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ImageGenerateRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let _ = state;
+    let refusal = crate::image_backend::validate_image_gen_request(&crate::image_backend::ImageGenRequest {
+        task: req.task.clone(),
+        prompt: req.prompt.clone(),
+        negative_prompt: req.negative_prompt.clone(),
+        width: req.width,
+        height: req.height,
+        steps: req.steps,
+        cfg_scale: req.cfg_scale,
+        seed: req.seed,
+        sampler_name: req.sampler_name.clone(),
+        denoising_strength: req.denoising_strength,
+        model: req.model.clone(),
+    });
+    if !refusal.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "the image request was refused: {}",
+            refusal.join("; ")
+        ))));
+    }
+    // The G4 planner runs when parts are given (its refusals are named).
+    let pipeline = if req.parts.is_empty() {
+        None
+    } else {
+        Some(crate::image_backend::plan_image_pipeline(
+            req.model.as_deref().unwrap_or(""),
+            req.task.as_deref().unwrap_or(""),
+            &req.parts,
+        )?)
+    };
+    let _ = pipeline;
+    // The render refuses honestly until a backend serves it (`UNX-D6`).
+    Err(ApiError(RuntimeError::InvalidInput(
+        crate::image_backend::preview_refusal().to_string(),
+    )))
 }
 
 /// Fixed-refusal mapping for registry errors (they are already path-free).
@@ -7105,6 +7191,113 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(too_big.status(), reqwest::StatusCode::BAD_REQUEST);
+
+        server_task.abort();
+        let _ = server_task.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_image_backend_contract_generate_and_queue_http() {
+        // `UNX-RUN-09`: the contract serves the G1-G4 task table with the
+        // worker dialect; generate validates the bounded schema with
+        // named refusals; the plan applies the PAR-G4 fit rule; the
+        // render refuses honestly until a backend serves it (UNX-D6).
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_image_run09_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // 1. The contract: the tasks, the samplers, the fit rule, the
+        //    dialect and the honest done-when.
+        let contract: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/image/contract"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let tasks = contract["tasks"].as_array().unwrap();
+        let task_names: Vec<&str> = tasks.iter().map(|t| t["task"].as_str().unwrap()).collect();
+        assert_eq!(
+            task_names,
+            vec!["text-to-image", "image-to-image", "instruction-editing", "image-adapters"]
+        );
+        assert!(contract["done_when"].as_str().unwrap().contains("G1 to G4"));
+        assert!(contract["worker_dialect"]["api"].as_str().unwrap().contains("sdapi/v1/txt2img"));
+        assert!(contract["pipeline"]["rule"].as_str().unwrap().contains("only parts that fit"));
+
+        // 2. A valid request: refused honestly (no backend), never a
+        //    fake image.
+        let ok = client
+            .post(format!("{base_url}/v1/nexus/image/generate"))
+            .json(&serde_json::json!({
+                "task": "text-to-image",
+                "prompt": "a lighthouse at dusk, film grain",
+                "width": 512, "height": 768, "steps": 28,
+                "seed": 42, "sampler_name": "DPM++ 2M Karras",
+                "model": "sd-base"
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(ok.status(), reqwest::StatusCode::BAD_REQUEST);
+        let ok_json: serde_json::Value = ok.json().await.unwrap();
+        assert!(ok_json["error"].as_str().unwrap().contains("preview render needs a loaded backend"), "{ok_json}");
+
+        // 3. A bad request: every refusal named, no honest-failure mix.
+        let bad = client
+            .post(format!("{base_url}/v1/nexus/image/generate"))
+            .json(&serde_json::json!({
+                "task": "text-to-image",
+                "prompt": "x",
+                "width": 500, "steps": 0, "sampler_name": "Magic",
+                "denoising_strength": 0.5
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
+        let bad_json: serde_json::Value = bad.json().await.unwrap();
+        let msg = bad_json["error"].as_str().unwrap().to_string();
+        assert!(msg.contains("width-not-multiple-of-64:500"), "{msg}");
+        assert!(msg.contains("steps-out-of-range:0"), "{msg}");
+        assert!(msg.contains("sampler-unknown:Magic"), "{msg}");
+        assert!(msg.contains("denoising-strength-text-to-image"), "{msg}");
+
+        // 4. Pipeline parts through the G4 planner: the fitting LoRA is
+        //    accepted, the non-fitting upscaler is a named refusal.
+        let planned = client
+            .post(format!("{base_url}/v1/nexus/image/generate"))
+            .json(&serde_json::json!({
+                "task": "image-adapters",
+                "prompt": "a sketch",
+                "model": "sd-base",
+                "parts": [
+                    { "name": "sketch-lora", "role": "lora", "fits_bases": ["sd-base"], "weight": 0.8 },
+                    { "name": "tile-upscaler", "role": "upscaler", "fits_bases": ["other"], "weight": null }
+                ]
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(planned.status(), reqwest::StatusCode::BAD_REQUEST);
+        let planned_json: serde_json::Value = planned.json().await.unwrap();
+        let msg = planned_json["error"].as_str().unwrap().to_string();
+        assert!(msg.contains("part-does-not-fit-base:tile-upscaler"), "{msg}");
 
         server_task.abort();
         let _ = server_task.await;
