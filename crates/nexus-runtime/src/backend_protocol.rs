@@ -790,6 +790,8 @@ pub struct EmbeddingSpaceDescriptor {
     pub dimension: u32,
     pub l2_normalized: bool,
     pub pooling: String,
+    /// Prompt variant recorded per `UNX-RUN-26` (e.g. `passage`, `query`).
+    pub prompt_variant: String,
 }
 
 impl EmbeddingSpaceDescriptor {
@@ -798,6 +800,7 @@ impl EmbeddingSpaceDescriptor {
         dimension: u32,
         l2_normalized: bool,
         pooling: &str,
+        prompt_variant: &str,
     ) -> Self {
         let mut h = Sha256::new();
         h.update(b"nxm-embed-space-v1:");
@@ -808,6 +811,8 @@ impl EmbeddingSpaceDescriptor {
         h.update(if l2_normalized { b"norm1" } else { b"norm0" });
         h.update(b":");
         h.update(pooling.as_bytes());
+        h.update(b":");
+        h.update(prompt_variant.as_bytes());
         let digest = hex::encode(h.finalize());
         Self {
             space_id: format!("embspace-{}", &digest[..24]),
@@ -815,7 +820,15 @@ impl EmbeddingSpaceDescriptor {
             dimension,
             l2_normalized,
             pooling: pooling.to_string(),
+            prompt_variant: prompt_variant.to_string(),
         }
+    }
+
+    /// Whether a stored index built in `previous` must be rebuilt for this
+    /// space (`UNX-RUN-26`): any identity change means the stored vectors
+    /// live in a different space.
+    pub fn needs_reindex(&self, previous: &Self) -> bool {
+        self.space_id != previous.space_id
     }
 
     /// Refuses mixing query/document vectors produced in different embedding spaces (`UNX-SR-11`).
@@ -958,6 +971,29 @@ mod tests {
         assert_eq!(v.verdict, "unknown");
         assert!(v.reasons[0].contains("no free-VRAM figure"));
         assert_eq!(available_status_for(&v), "unavailable", "available requires can-load");
+    }
+
+    fn embedding_space_identity_refuses_mixing_and_flags_reindex() {
+        let a = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "cls", "passage");
+        let same = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "cls", "passage");
+        assert_eq!(a, same, "identity is deterministic over digest/dim/norm/pooling/prompt variant");
+        assert!(!a.needs_reindex(&same));
+
+        // A different model, dimension, pooling or prompt variant is a
+        // different space: mixing is refused with the mismatch code, and a
+        // stored index built in the old space needs a visible re-index.
+        let b = EmbeddingSpaceDescriptor::compute("model-b", 384, true, "cls", "passage");
+        assert_ne!(a.space_id, b.space_id);
+        let err = a.verify_compatible(&b).unwrap_err();
+        assert_eq!(err.0, rpc_error_codes::EMBEDDING_SPACE_MISMATCH);
+        assert!(err.1.contains("embedding space mismatch"), "{:?}", err.1);
+        assert!(a.needs_reindex(&b));
+        let c = EmbeddingSpaceDescriptor::compute("model-a", 768, true, "cls", "passage");
+        assert!(a.verify_compatible(&c).is_err());
+        let d = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "mean", "passage");
+        assert_ne!(a.space_id, d.space_id);
+        let e = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "cls", "query");
+        assert_ne!(a.space_id, e.space_id, "prompt variant is part of the identity");
     }
 
     fn rpc_framing_enforces_bounds_and_roundtrips() {
