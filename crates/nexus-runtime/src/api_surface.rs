@@ -186,6 +186,9 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     // ---- Vision contract (`UNX-RUN-16`, runtime only; decode waits on the backend) ----
     RoutePolicy { method: "GET", path: "/v1/nexus/vision/contract", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/nexus/vision/zero-shot", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    // ---- Speech contract (`UNX-RUN-06`, runtime only) ----
+    RoutePolicy { method: "GET", path: "/v1/nexus/speech/contract", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "POST", path: "/v1/nexus/speech/score", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "GET", path: "/v1/nexus/media/fetch", placement: RoutePlacement::Runtime, modality: RouteModality::Media, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::FileHandle, media_passthrough: false },
     // ---- The declared-surface route itself ----
     RoutePolicy { method: "GET", path: "/v1/nexus/api/surface", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },

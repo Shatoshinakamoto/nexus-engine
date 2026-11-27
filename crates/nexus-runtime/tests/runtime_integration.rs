@@ -3970,3 +3970,103 @@ async fn vision_contract_serves_the_flip_rule_and_zero_shot_ranks() {
     assert_eq!(zero_shot["placement"], "runtime");
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-RUN-06`: the speech backend contract and the published metrics.
+// =============================================================================
+
+#[tokio::test]
+async fn speech_contract_serves_tasks_dialect_and_metrics() {
+    // `UNX-RUN-06`: the contract maps every declared speech task to its
+    // conformance decider with the honest wording, the worker dialect is
+    // declared (never executed), and the WER/CER scorer computes real
+    // answers over supplied pairs.
+    let scratch = ScratchDir::new("run06");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    let resp = client
+        .get(format!("{base}/v1/nexus/speech/contract"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["backend_id"], "whisper-piper-isolated");
+    let tasks = body["tasks"].as_array().unwrap();
+    assert_eq!(tasks.len(), 5);
+    let tts = tasks.iter().find(|t| t["task"] == "text-to-speech").unwrap();
+    assert_eq!(tts["kind"], "declared");
+    let clone = tasks.iter().find(|t| t["task"] == "voice-cloning").unwrap();
+    assert_eq!(clone["kind"], "consent-gated");
+    assert!(clone["when_it_passes"].as_str().unwrap().contains("consent record"));
+    let dialect = &body["worker_dialect"]["stt"];
+    assert!(dialect["worker_endpoint"].as_str().unwrap().contains("/inference"));
+    let metrics = body["metrics"].as_array().unwrap();
+    assert_eq!(metrics.len(), 4);
+    assert_eq!(metrics[0]["id"], "WER");
+    assert_eq!(metrics[0]["status"], "computed");
+
+    // The scorer: an exact match scores 0; one substitution in three
+    // words scores 1/3 with the operation counted.
+    let resp = client
+        .post(format!("{base}/v1/nexus/speech/score"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "pairs": [
+                    { "reference": "the cat sat on the mat", "hypothesis": "the cat sat on the mat" },
+                    { "reference": "hello big world", "hypothesis": "hello world" }
+                ]
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let pairs = body["report"]["pairs"].as_array().unwrap();
+    assert_eq!(pairs[0]["wer"], 0.0);
+    assert_eq!(pairs[1]["deletions"], 1);
+    assert!((pairs[1]["wer"].as_f64().unwrap() - 1.0 / 3.0).abs() < 1e-9);
+    let aggregate = &body["report"]["aggregate"];
+    assert!(aggregate["mean_wer"].as_f64().unwrap() > 0.0);
+    assert!(body["report"]["publication_fields"]["sample_set"].as_str().unwrap().contains("QA-04"));
+
+    // An empty reference is a named refusal.
+    let resp = client
+        .post(format!("{base}/v1/nexus/speech/score"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"pairs":[{"reference":"","hypothesis":"x"}]}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert_eq!(body["refused"], "empty-reference");
+
+    // The declared surface carries both routes (runtime only).
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    let score = routes
+        .iter()
+        .find(|r| r["path"] == "/v1/nexus/speech/score")
+        .expect("the score route is declared");
+    assert_eq!(score["placement"], "runtime");
+    server_handle.abort();
+}
