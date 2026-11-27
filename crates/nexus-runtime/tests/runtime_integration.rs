@@ -1598,3 +1598,121 @@ async fn nxm_v2_universal_loader_and_http_inference_parity() {
 
     server_handle.abort();
 }
+
+// ----------------------------------------------------------------------------
+// `UNX-API-06`: management routes refuse unauthorised and cross-origin calls;
+// inference and dialect routes are never management and keep working.
+// ----------------------------------------------------------------------------
+
+#[tokio::test]
+async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
+    let scratch = ScratchDir::new("api06");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+
+    // No token configured: cross-origin is refused, local calls proceed.
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+
+    let client = reqwest::Client::new();
+    // Foreign Origin on a management route: 403 before the handler runs.
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Origin", "https://evil.example.com")
+        .header("Content-Type", "application/json")
+        .body(r#"{"op":"nope"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN, "cross-origin management call refused");
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["code"], "cross_origin_refused");
+
+    // No Origin (local tooling): the handler runs; an unknown op is a plain 400.
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"op":"nope"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    // Inference routes are never management: still reachable.
+    let resp = client
+        .post(format!("{base}/v1/chat/completions"))
+        .header("Origin", "https://evil.example.com")
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"tiny-llama","messages":[]}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_ne!(
+        resp.status(),
+        reqwest::StatusCode::FORBIDDEN,
+        "inference route is not a management route"
+    );
+    server_handle.abort();
+
+    // Token configured: unauthorised management calls get 401, authorised
+    // ones proceed, and cross-origin is still refused first.
+    let mut state = RuntimeAppState::new(&models_dir, Some(512));
+    state.management_token = Some("sekrit-token".to_string());
+    let app = build_router(Arc::new(state));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"op":"nope"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::UNAUTHORIZED, "management call without the token");
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["code"], "unauthorized");
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Authorization", "Bearer wrong-token")
+        .header("Content-Type", "application/json")
+        .body(r#"{"op":"nope"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::UNAUTHORIZED, "wrong token refused");
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("Origin", "https://evil.example.com")
+        .header("Authorization", "Bearer sekrit-token")
+        .header("Content-Type", "application/json")
+        .body(r#"{"op":"nope"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN, "cross-origin refused even with the token");
+
+    let resp = client
+        .post(format!("{base}/v1/nexus/composites/operate"))
+        .header("X-Nexus-Management-Token", "sekrit-token")
+        .header("Content-Type", "application/json")
+        .body(r#"{"op":"nope"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST, "token via the dedicated header authorises");
+    // Reads stay open.
+    let resp = client.get(format!("{base}/health")).send().await.unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    server_handle.abort();
+}
