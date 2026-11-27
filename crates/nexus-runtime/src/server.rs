@@ -7305,6 +7305,154 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn test_qa06_memory_arbitration_switching_http() {
+        // `UNX-QA-06`: the memory arbiter (UNX-RUN-25) over HTTP - the
+        // engine's component kinds switch on the same devices while the
+        // memory is under pressure; every answer is definite (ok or a
+        // named refusal, never a 500) and the state stays consistent.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_qa06_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // The ceilings: 5GB cpu, 3GB gpu:0 (small enough to press).
+        for (device, ceiling) in [("cpu", 5_000_000_000u64), ("gpu:0", 3_000_000_000u64)] {
+            let r: serde_json::Value = client
+                .post(format!("{base_url}/v1/nexus/memory/policy"))
+                .json(&serde_json::json!({ "device": device, "ceiling_bytes": ceiling }))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(r["ok"], true, "{r}");
+        }
+
+        // The kinds and their UNX-DET-13 estimates.
+        let kinds = [
+            ("transformer:q4k:qa06", 4_000_000_000u64),
+            ("embedding:bge:qa06", 500_000_000u64),
+            ("audio-encoder:whisper:qa06", 1_000_000_000u64),
+            ("image-diffusion:sd:qa06", 2_000_000_000u64),
+            ("mmproj:projector:qa06", 600_000_000u64),
+        ];
+        let refusals: RefCell<Vec<String>> = RefCell::new(Vec::new());
+        // One reserve call (an item declared in the fn body: it carries
+        // everything it needs through its arguments).
+        async fn qa06_reserve(
+            client: &reqwest::Client,
+            base_url: &str,
+            owner: &str,
+            device: &str,
+            bytes: u64,
+            pinned: bool,
+        ) -> serde_json::Value {
+            let body = client
+                .post(format!("{base_url}/v1/nexus/memory/reserve"))
+                .json(&serde_json::json!({
+                    "owner": owner, "device": device, "bytes": bytes,
+                    "pinned": pinned, "policy": "largest-first"
+                }))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(body.status(), reqwest::StatusCode::OK);
+            body.json::<serde_json::Value>().await.unwrap()
+        }
+
+        // The storm: the same switching sequence as the unit test.
+        let r = qa06_reserve(&client, &base_url, "transformer:q4k:qa06", "cpu", 4_000_000_000, true).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let r = qa06_reserve(&client, &base_url, "embedding:bge:qa06", "cpu", 500_000_000, false).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let r = qa06_reserve(&client, &base_url, "audio-encoder:whisper:qa06", "cpu", 1_000_000_000, false).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert_eq!(
+            r["plan"]["evict"].as_array().unwrap(),
+            &["embedding:bge:qa06".to_string()],
+            "the unpinned embedder is the victim; the pin survives"
+        );
+        let r = qa06_reserve(&client, &base_url, "image-diffusion:sd:qa06", "gpu:0", 2_000_000_000, false).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let r = qa06_reserve(&client, &base_url, "mmproj:projector:qa06", "gpu:0", 600_000_000, false).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let r = qa06_reserve(&client, &base_url, "transformer:q4k:qa06", "gpu:0", 4_000_000_000, false).await;
+        assert_eq!(r["ok"], false, "{r}");
+        refusals.borrow_mut().push(r["refused"].as_str().unwrap().to_string());
+
+        // The state stays consistent after the storm: every device at or
+        // under its ceiling, every reservation an estimate with an owner.
+        let st: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/memory/state"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let ceilings = serde_json::json!({ "cpu": 5_000_000_000u64, "gpu:0": 3_000_000_000u64 });
+        for device in ["cpu", "gpu:0"] {
+            let mut sum = 0u64;
+            for res in st["reservations"].as_array().unwrap() {
+                if res["device"] == device {
+                    sum += res["bytes"].as_u64().unwrap();
+                }
+            }
+            assert!(sum <= ceilings[device].as_u64().unwrap(), "{device} over its ceiling: {sum}");
+        }
+        assert!(st["reservations"].as_array().unwrap().iter().any(|r| r["pinned"] == true));
+
+        // Switch back: release, re-reserve, and the double release is a
+        // named refusal - no failure anywhere.
+        let rel: serde_json::Value = client
+            .post(format!("{base_url}/v1/nexus/memory/release"))
+            .json(&serde_json::json!({ "owner": "audio-encoder:whisper:qa06" }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(rel["ok"], true, "{rel}");
+        assert_eq!(rel["freed_bytes"], 1_000_000_000u64);
+        let r = qa06_reserve(&client, &base_url, "embedding:bge:qa06", "cpu", 500_000_000, false).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let rel2: serde_json::Value = client
+            .post(format!("{base_url}/v1/nexus/memory/release"))
+            .json(&serde_json::json!({ "owner": "audio-encoder:whisper:qa06" }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(rel2["ok"], false, "{rel2}");
+        refusals.borrow_mut().push(rel2["refused"].as_str().unwrap().to_string());
+        let refusals = refusals.borrow();
+        for reason in refusals.iter() {
+            assert!(!reason.is_empty(), "every refusal is named");
+        }
+        assert!(refusals.len() >= 2);
+
+        server_task.abort();
+        let _ = server_task.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
     async fn test_remote_records_offline_hiding_http() {
         let base_dir = std::env::temp_dir().join(format!(
             "nexus_rt_remote_records_{}_{}",
