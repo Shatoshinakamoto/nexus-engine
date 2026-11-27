@@ -134,14 +134,14 @@ pub async fn handle_api_show(
         .unwrap_or(&clean)
         .to_string();
     let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
-    let ram_bytes = Some(state.hardware.free_ram_mb.saturating_mul(1024 * 1024));
+    let ram_bytes = state.hardware.free_ram_mb.saturating_mul(1024 * 1024);
 
     let explained = match crate::tags::explain_with_budget(
+        &state.tag_cache,
         &state.models_dir,
         &rel_name,
-        &state.tag_cache,
-        vram_bytes,
         ram_bytes,
+        vram_bytes,
     ) {
         Ok(ex) => ex,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
@@ -411,13 +411,13 @@ pub async fn handle_nexus_models_fit(
     Query(q): Query<FitQuery>,
 ) -> Response {
     let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
-    let ram_bytes = Some(state.hardware.free_ram_mb.saturating_mul(1024 * 1024));
+    let ram_bytes = state.hardware.free_ram_mb.saturating_mul(1024 * 1024);
     let mut ex = match crate::tags::explain_with_budget(
+        &state.tag_cache,
         &state.models_dir,
         q.path.trim(),
-        &state.tag_cache,
-        vram_bytes,
         ram_bytes,
+        vram_bytes,
     ) {
         Ok(ex) => ex,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
@@ -425,8 +425,8 @@ pub async fn handle_nexus_models_fit(
     if let Some(ctx) = q.context_len {
         ex.fit = nexus_detect::lineage_and_fit::estimate_model_fit(
             &ex.record,
-            vram_bytes,
             ram_bytes,
+            vram_bytes,
             Some(ctx),
         );
     }
@@ -534,11 +534,11 @@ pub async fn handle_nexus_models_stores(
             .unwrap_or(&name)
             .to_string();
         if let Ok(ex) = crate::tags::explain_with_budget(
+            &state.tag_cache,
             &state.models_dir,
             &fname,
-            &state.tag_cache,
-            vram_bytes,
             ram_bytes,
+            vram_bytes,
         ) {
             variant_inputs.push((fname, ex.record));
         }
