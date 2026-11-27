@@ -1716,3 +1716,99 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     server_handle.abort();
 }
+
+// ----------------------------------------------------------------------------
+// `UNX-DET-10` / `UNX-D7`: the Hub-lookup route runs only on an explicit
+// consented action, honors the allow-list, and is honest about the transport.
+// ----------------------------------------------------------------------------
+
+#[tokio::test]
+async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
+    let scratch = ScratchDir::new("det10");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // No consent: named refusal, and the transport is never reached.
+    let resp = client
+        .post(format!("{base}/v1/nexus/hub/lookup"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":false,"repo":"owner-a/model-x"}}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "consent-refused");
+    assert_eq!(body["privacy_note"].as_str().unwrap().len() > 0, true);
+
+    // Consent without an allow-list entry: refused, no request made.
+    let resp = client
+        .post(format!("{base}/v1/nexus/hub/lookup"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "not-allow-listed");
+
+    // Consent naming a different repo is a consent refusal.
+    let resp = client
+        .post(format!("{base}/v1/nexus/hub/lookup"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-b/model-y"}}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "consent-refused");
+
+    // Invalid repo id: 400 before any policy runs.
+    let resp = client
+        .post(format!("{base}/v1/nexus/hub/lookup"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"repo_id":"owner-a/../evil","consent":{"granted":true,"repo":"owner-a/../evil"}}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // Allow-listed owner + consent, but no transport configured: honest
+    // transport refusal (nothing sent, nothing stored).
+    fs::write(
+        models_dir.join(".nexus-hub-allowlist.json"),
+        r#"{"owners":["owner-a"]}"#,
+    )
+    .unwrap();
+    let resp = client
+        .post(format!("{base}/v1/nexus/hub/lookup"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "transport-refused");
+
+    // The route is a management route: a foreign origin is refused first.
+    let resp = client
+        .post(format!("{base}/v1/nexus/hub/lookup"))
+        .header("Origin", "https://evil.example.com")
+        .header("Content-Type", "application/json")
+        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN);
+
+    server_handle.abort();
+}

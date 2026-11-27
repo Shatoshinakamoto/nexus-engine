@@ -202,6 +202,9 @@ pub struct RuntimeAppState {
     /// Optional management token (`UNX-API-06`): when set, management routes
     /// require it and refuse unauthorised calls; none = local-only mode.
     pub management_token: Option<String>,
+    /// Outbound Hub transport (`UNX-DET-10`): fail-closed `NoTransport` by
+    /// default; a connector swaps it at runtime.
+    pub hub_fetcher: RwLock<std::sync::Arc<dyn crate::hub_lookup::HubFetcher>>,
 }
 
 impl RuntimeAppState {
@@ -309,6 +312,7 @@ impl RuntimeAppState {
             p2p_flow_traces: RwLock::new(Vec::new()),
             cogentic_sessions: RwLock::new(std::collections::BTreeMap::new()),
             management_token: None,
+            hub_fetcher: RwLock::new(std::sync::Arc::new(crate::hub_lookup::NoTransport)),
         }
     }
 
@@ -534,6 +538,7 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         "/v1/nexus/distributed/",
         "/v1/nexus/offline",
         "/v1/nexus/records/remote",
+        "/v1/nexus/hub/",
         "/v1/nexus/growth/unlearn",
         "/v1/nexus/quorums",
         "/v1/nexus/runtime/config",
@@ -805,6 +810,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .post(crate::unx_routes::handle_v1_nexus_offline_post),
         )
         // Provider-declared remote records + offline hiding (`UNX-DET-16`, `DR-28`).
+        // Optional Hub lookup with consent, allow-list and cache (`UNX-DET-10`).
+        .route("/v1/nexus/hub/lookup", post(crate::unx_routes::handle_v1_nexus_hub_lookup))
         .route(
             "/v1/nexus/records/remote",
             get(crate::remote_records::handle_v1_nexus_records_remote_get)
