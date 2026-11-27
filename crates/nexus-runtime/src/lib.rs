@@ -24,6 +24,7 @@
 
 pub mod backend_protocol;
 pub mod backend_health;
+pub mod embed_rerank;
 pub mod batch;
 pub mod cogentic;
 pub mod decode_loop;

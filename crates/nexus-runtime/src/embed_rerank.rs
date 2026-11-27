@@ -1,0 +1,501 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/embed_rerank.rs
+// Purpose: Embeddings, rerank and image parts in chat (`UNX-API-05`). The
+//          OpenAI-compatible surface grows additively: existing text-only
+//          clients keep the exact request and response shapes they use today,
+//          while new clients get `/v1/embeddings`, `/v1/rerank` and typed
+//          content parts in `/v1/chat/completions`.
+// Security controls:
+//   - Bounded work: batch, per-text and per-image caps refuse before any
+//     computation (`CWE-400`); everything else flows through the existing
+//     body-size cap.
+//   - The embedding path is read-only over the already-verified container
+//     (`embed_lookup` bounds-checks every row, `CWE-125`/`CWE-190`); no model
+//     content is executed.
+//   - Vision parts are never fetched, decoded or executed: data URLs are
+//     counted (size + declared MIME), remote URLs are recorded as references,
+//     and the response says honestly that the parts were received but not
+//     grounded - a status that is never "available" without a backend
+//     (`UNX-G7`). No path or user text is echoed into errors (`CWE-200`).
+//   - Embedding-space identity follows `UNX-RUN-26`/`UNX-SR-11`: every
+//     response carries the descriptor (model digest, dimension, pooling,
+//     prompt variant) so mixed-space vectors can always be detected.
+// Honest method note: rerank scores are cosine similarities in the model's
+// embedding space (bi-encoder). No cross-encoder backend is wired yet; the
+// response labels the method so a client is never misled (`UNX-G10`).
+// Dependencies: `serde`; `backend_protocol` (space descriptor);
+// `engine` (`embed_lookup`); `tokenizer` (`ChatMessageInput`).
+// =============================================================================
+
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use crate::backend_protocol::EmbeddingSpaceDescriptor;
+use crate::engine::NexusEngine;
+use crate::error::RuntimeError;
+use crate::tokenizer::ChatMessageInput;
+
+/// Maximum number of texts in one embeddings/rerank call (`CWE-400`).
+pub const MAX_BATCH_TEXTS: usize = 128;
+/// Maximum bytes for one text input (`CWE-400`).
+pub const MAX_TEXT_BYTES: usize = 32 * 1024;
+/// Maximum typed image parts in one chat request (`CWE-400`).
+pub const MAX_IMAGE_PARTS: usize = 16;
+/// Maximum bytes for one `data:` image part (`CWE-400`); the parts are never
+/// decoded, so the cap bounds accounting work only.
+pub const MAX_IMAGE_PART_BYTES: usize = 10 * 1024 * 1024;
+
+// =============================================================================
+// Typed content parts in chat (`UNX-API-05`)
+// =============================================================================
+
+/// One chat message at the API boundary: `content` is either a plain string
+/// (every existing client) or an array of typed parts (OpenAI multimodal
+/// shape).
+#[derive(Debug, Deserialize)]
+pub struct ChatMessageCompatInput {
+    pub role: String,
+    pub content: ChatContentValue,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum ChatContentValue {
+    Text(String),
+    Parts(Vec<ChatPart>),
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChatPart {
+    /// `"text"` | `"image_url"`; anything else is refused.
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub image_url: Option<ImageUrlValue>,
+}
+
+/// OpenAI sends `{"image_url": {"url": ...}}`; a bare string is accepted too.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum ImageUrlValue {
+    Object { url: String },
+    Bare(String),
+}
+
+/// What the request carried for vision, and what honestly happened with it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct VisionReport {
+    pub image_parts: usize,
+    /// Total bytes of `data:` URL payloads (the encoded form, never decoded).
+    pub data_url_bytes: u64,
+    /// Declared MIME types of the data URLs, in order.
+    pub mime_types: Vec<String>,
+    /// Remote URLs recorded as references (never fetched).
+    pub remote_references: usize,
+}
+
+impl VisionReport {
+    /// The additive response field, present only when the request carried
+    /// image parts - text-only responses keep today's exact shape.
+    pub fn response_json(&self) -> Option<serde_json::Value> {
+        if self.image_parts == 0 {
+            return None;
+        }
+        Some(json!({
+            "image_parts": self.image_parts,
+            "status": "received-not-grounded",
+            "note": "image parts were received and counted; no vision encoder backend is loaded, so only the text parts were used",
+            "data_url_bytes": self.data_url_bytes,
+            "mime_types": self.mime_types,
+            "remote_references": self.remote_references,
+        }))
+    }
+}
+
+/// Flattens compat messages into the engine's text messages and a vision
+/// report. Text parts are joined with `\n` in order; `image_url` parts are
+/// counted and refused only when oversized; unknown part types are refused
+/// with a fixed message (`CWE-200`).
+pub fn flatten_chat_messages(
+    msgs: Vec<ChatMessageCompatInput>,
+) -> Result<(Vec<ChatMessageInput>, VisionReport), RuntimeError> {
+    let mut report = VisionReport {
+        image_parts: 0,
+        data_url_bytes: 0,
+        mime_types: Vec::new(),
+        remote_references: 0,
+    };
+    let mut out = Vec::with_capacity(msgs.len());
+    for m in msgs {
+        let content = match m.content {
+            ChatContentValue::Text(s) => s,
+            ChatContentValue::Parts(parts) => {
+                let mut texts = Vec::new();
+                for p in parts {
+                    match p.kind.as_str() {
+                        "text" => {
+                            let t = p.text.ok_or_else(|| {
+                                RuntimeError::InvalidInput(
+                                    "a text content part requires the text field".into(),
+                                )
+                            })?;
+                            texts.push(t);
+                        }
+                        "image_url" => {
+                            let url = match p.image_url {
+                                Some(ImageUrlValue::Object { url }) => url,
+                                Some(ImageUrlValue::Bare(s)) => s,
+                                None => {
+                                    return Err(RuntimeError::InvalidInput(
+                                        "an image_url content part requires the url field"
+                                            .into(),
+                                    ))
+                                }
+                            };
+                            if report.image_parts >= MAX_IMAGE_PARTS {
+                                return Err(RuntimeError::InvalidInput(format!(
+                                    "at most {MAX_IMAGE_PARTS} image parts are accepted per request"
+                                )));
+                            }
+                            if url.len() > MAX_IMAGE_PART_BYTES {
+                                return Err(RuntimeError::InvalidInput(format!(
+                                    "an image part exceeds the {MAX_IMAGE_PART_BYTES}-byte cap"
+                                )));
+                            }
+                            report.image_parts += 1;
+                            if let Some(rest) = url.strip_prefix("data:") {
+                                report.data_url_bytes += url.len() as u64;
+                                let mime = rest
+                                    .split(';')
+                                    .next()
+                                    .unwrap_or("")
+                                    .to_string();
+                                report.mime_types.push(mime);
+                            } else if url.starts_with("http://") || url.starts_with("https://") {
+                                report.remote_references += 1;
+                            } else {
+                                return Err(RuntimeError::InvalidInput(
+                                    "an image part url must be a data: URL or an http(s) reference"
+                                        .into(),
+                                ));
+                            }
+                        }
+                        other => {
+                            return Err(RuntimeError::InvalidInput(format!(
+                                "unsupported content part type '{}'; the runtime accepts 'text' and 'image_url'",
+                                sanitize_part_label(other)
+                            )));
+                        }
+                    }
+                }
+                texts.join("\n")
+            }
+        };
+        out.push(ChatMessageInput {
+            role: m.role,
+            content,
+        });
+    }
+    Ok((out, report))
+}
+
+/// A display-safe fragment of an unknown part type for the refusal message:
+/// printable ASCII only, truncated (`CWE-117`/`CWE-200`).
+fn sanitize_part_label(raw: &str) -> String {
+    let mut s: String = raw
+        .chars()
+        .filter(|c| c.is_ascii_graphic())
+        .take(24)
+        .collect();
+    if s.is_empty() {
+        s = "(empty)".to_string();
+    }
+    s
+}
+
+// =============================================================================
+// Embeddings over the verified container (`UNX-API-05`, `UNX-RUN-05`)
+// =============================================================================
+
+/// One embedded input: the token count used and the mean-pooled,
+/// L2-normalised vector.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EmbeddedText {
+    pub tokens: usize,
+    pub vector: Vec<f32>,
+}
+
+/// The model digest that anchors the embedding space descriptor: the
+/// container's recorded source digest when it is pinned, otherwise the fixed
+/// marker `unpinned-source` (the space id still changes with the source).
+pub fn model_sha256_for_space(engine: &NexusEngine) -> String {
+    let digest = engine
+        .manifest()
+        .source
+        .digest
+        .clone()
+        .unwrap_or_else(|| "unpinned-source".to_string());
+    digest
+        .strip_prefix("sha256:")
+        .map(str::to_string)
+        .unwrap_or(digest)
+}
+
+/// The embedding space descriptor of this engine for a prompt variant
+/// (`UNX-RUN-26`): mean pooling, L2-normalised, dimension from the manifest.
+pub fn embedding_space(engine: &NexusEngine, prompt_variant: &str) -> EmbeddingSpaceDescriptor {
+    EmbeddingSpaceDescriptor::compute(
+        &model_sha256_for_space(engine),
+        engine.manifest().architecture.hidden_size as u32,
+        true,
+        "mean",
+        prompt_variant,
+    )
+}
+
+/// Mean-pool token embedding rows for every text (`UNX-API-05`). Read-only
+/// over the verified container: `embed_lookup` bounds-checks every row. An
+/// input with no tokens embeds as the zero vector with token count 0 - an
+/// honest unknown direction, never a fabricated one.
+pub fn mean_pool_embed(
+    engine: &NexusEngine,
+    texts: &[&str],
+    prompt_variant: &str,
+) -> Result<Vec<EmbeddedText>, RuntimeError> {
+    if texts.len() > MAX_BATCH_TEXTS {
+        return Err(RuntimeError::InvalidInput(format!(
+            "at most {MAX_BATCH_TEXTS} inputs are accepted per call"
+        )));
+    }
+    let dim = engine.manifest().architecture.hidden_size;
+    let nf = engine.file();
+    let tokenizer = engine.tokenizer();
+    let mut out = Vec::with_capacity(texts.len());
+    for text in texts {
+        if text.len() > MAX_TEXT_BYTES {
+            return Err(RuntimeError::InvalidInput(format!(
+                "an input exceeds the {MAX_TEXT_BYTES}-byte cap"
+            )));
+        }
+        let tokens = tokenizer.encode(text, false);
+        let mut acc = vec![0.0f32; dim];
+        let mut row = vec![0.0f32; dim];
+        let mut used = 0usize;
+        for &t in &tokens {
+            crate::engine::embed_lookup(nf, t, &mut row)?;
+            for (a, r) in acc.iter_mut().zip(row.iter()) {
+                *a += *r;
+            }
+            used += 1;
+        }
+        if used > 0 {
+            for v in acc.iter_mut() {
+                *v /= used as f32;
+            }
+        }
+        l2_normalize(&mut acc);
+        out.push(EmbeddedText {
+            tokens: tokens.len(),
+            vector: acc,
+        });
+    }
+    Ok(out)
+}
+
+/// Cosine similarity of two equal-length vectors; a zero vector scores 0.0.
+pub fn cosine(a: &[f32], b: &[f32]) -> Result<f32, RuntimeError> {
+    if a.len() != b.len() {
+        return Err(RuntimeError::InvalidInput(format!(
+            "vector dimensions differ: {} vs {}",
+            a.len(),
+            b.len()
+        )));
+    }
+    let mut dot = 0.0f32;
+    let mut na = 0.0f32;
+    let mut nb = 0.0f32;
+    for (x, y) in a.iter().zip(b.iter()) {
+        dot += x * y;
+        na += x * x;
+        nb += y * y;
+    }
+    if na == 0.0 || nb == 0.0 {
+        return Ok(0.0);
+    }
+    Ok(dot / (na.sqrt() * nb.sqrt()))
+}
+
+fn l2_normalize(v: &mut [f32]) {
+    let n: f32 = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+    if n > 0.0 {
+        for x in v.iter_mut() {
+            *x /= n;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plain_text_messages_flatten_unchanged_and_parts_join_in_order() {
+        // Existing clients: string content, byte-identical flattening.
+        let msgs = vec![
+            ChatMessageCompatInput {
+                role: "system".to_string(),
+                content: ChatContentValue::Text("be brief".to_string()),
+            },
+            ChatMessageCompatInput {
+                role: "user".to_string(),
+                content: ChatContentValue::Text("hello".to_string()),
+            },
+        ];
+        let (flat, vision) = flatten_chat_messages(msgs).unwrap();
+        assert_eq!(flat.len(), 2);
+        assert_eq!(flat[0].content, "be brief");
+        assert_eq!(flat[1].content, "hello");
+        assert_eq!(vision.image_parts, 0);
+        assert!(vision.response_json().is_none(), "text-only responses keep today's shape");
+
+        // Multimodal: text parts join in order, image parts are recorded.
+        let msgs = vec![ChatMessageCompatInput {
+            role: "user".to_string(),
+            content: ChatContentValue::Parts(vec![
+                ChatPart {
+                    kind: "text".to_string(),
+                    text: Some("what is in".to_string()),
+                    image_url: None,
+                },
+                ChatPart {
+                    kind: "image_url".to_string(),
+                    text: None,
+                    image_url: Some(ImageUrlValue::Object {
+                        url: "data:image/png;base64,aGVsbG8=".to_string(),
+                    }),
+                },
+                ChatPart {
+                    kind: "text".to_string(),
+                    text: Some("this image?".to_string()),
+                    image_url: None,
+                },
+            ]),
+        }];
+        let (flat, vision) = flatten_chat_messages(msgs).unwrap();
+        assert_eq!(flat[0].content, "what is in\nthis image?");
+        assert_eq!(vision.image_parts, 1);
+        assert_eq!(vision.mime_types, vec!["image/png".to_string()]);
+        assert!(vision.data_url_bytes > 0);
+        let v = vision.response_json().expect("the field appears");
+        assert_eq!(v["status"], "received-not-grounded");
+
+        // A bare-string image URL and a remote reference are accepted.
+        let msgs = vec![ChatMessageCompatInput {
+            role: "user".to_string(),
+            content: ChatContentValue::Parts(vec![
+                ChatPart {
+                    kind: "text".to_string(),
+                    text: Some("see this".to_string()),
+                    image_url: None,
+                },
+                ChatPart {
+                    kind: "image_url".to_string(),
+                    text: None,
+                    image_url: Some(ImageUrlValue::Bare("https://example.com/i.png".to_string())),
+                },
+            ]),
+        }];
+        let (_, vision) = flatten_chat_messages(msgs).unwrap();
+        assert_eq!(vision.image_parts, 1);
+        assert_eq!(vision.remote_references, 1);
+        assert!(vision.mime_types.is_empty());
+    }
+
+    #[test]
+    fn malformed_parts_are_refused_with_fixed_messages() {
+        // Unknown part type.
+        let msgs = vec![ChatMessageCompatInput {
+            role: "user".to_string(),
+            content: ChatContentValue::Parts(vec![ChatPart {
+                kind: "audio".to_string(),
+                text: None,
+                image_url: None,
+            }]),
+        }];
+        let err = flatten_chat_messages(msgs).unwrap_err();
+        assert!(err.to_string().contains("unsupported content part type"));
+        // A text part without text.
+        let msgs = vec![ChatMessageCompatInput {
+            role: "user".to_string(),
+            content: ChatContentValue::Parts(vec![ChatPart {
+                kind: "text".to_string(),
+                text: None,
+                image_url: None,
+            }]),
+        }];
+        let err = flatten_chat_messages(msgs).unwrap_err();
+        assert!(err.to_string().contains("requires the text field"));
+        // An image part without a URL.
+        let msgs = vec![ChatMessageCompatInput {
+            role: "user".to_string(),
+            content: ChatContentValue::Parts(vec![ChatPart {
+                kind: "image_url".to_string(),
+                text: None,
+                image_url: None,
+            }]),
+        }];
+        let err = flatten_chat_messages(msgs).unwrap_err();
+        assert!(err.to_string().contains("requires the url field"));
+        // A foreign URL scheme.
+        let msgs = vec![ChatMessageCompatInput {
+            role: "user".to_string(),
+            content: ChatContentValue::Parts(vec![ChatPart {
+                kind: "image_url".to_string(),
+                text: None,
+                image_url: Some(ImageUrlValue::Bare("file:///etc/passwd".to_string())),
+            }]),
+        }];
+        let err = flatten_chat_messages(msgs).unwrap_err();
+        assert!(err.to_string().contains("data: URL or an http(s) reference"));
+        // Over the part cap.
+        let mut parts = Vec::new();
+        for _ in 0..=MAX_IMAGE_PARTS {
+            parts.push(ChatPart {
+                kind: "image_url".to_string(),
+                text: None,
+                image_url: Some(ImageUrlValue::Bare("data:image/png;base64,x".to_string())),
+            });
+        }
+        let msgs = vec![ChatMessageCompatInput {
+            role: "user".to_string(),
+            content: ChatContentValue::Parts(parts),
+        }];
+        let err = flatten_chat_messages(msgs).unwrap_err();
+        assert!(err.to_string().contains("image parts are accepted"));
+        // Over the size cap.
+        let big = format!("data:image/png;base64,{}", "A".repeat(MAX_IMAGE_PART_BYTES + 1));
+        let msgs = vec![ChatMessageCompatInput {
+            role: "user".to_string(),
+            content: ChatContentValue::Parts(vec![ChatPart {
+                kind: "image_url".to_string(),
+                text: None,
+                image_url: Some(ImageUrlValue::Bare(big)),
+            }]),
+        }];
+        let err = flatten_chat_messages(msgs).unwrap_err();
+        assert!(err.to_string().contains("byte cap"));
+    }
+
+    #[test]
+    fn cosine_is_one_for_identical_and_zero_for_orthogonal_or_empty() {
+        let a = vec![1.0, 0.0];
+        assert!((cosine(&a, &a).unwrap() - 1.0).abs() < 1e-6);
+        let b = vec![0.0, 1.0];
+        assert!(cosine(&a, &b).unwrap().abs() < 1e-6);
+        assert_eq!(cosine(&a, &[0.0, 0.0]).unwrap(), 0.0);
+        let err = cosine(&a, &[1.0]).unwrap_err();
+        assert!(err.to_string().contains("dimensions differ"));
+    }
+}
