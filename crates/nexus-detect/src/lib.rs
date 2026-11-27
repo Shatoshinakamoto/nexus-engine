@@ -63,6 +63,7 @@ pub mod image_stores;
 pub mod license_aggregate;
 pub mod lineage_and_fit;
 pub mod ollama_store;
+pub mod optuna_store;
 pub mod onnx;
 pub mod record;
 pub mod registry;

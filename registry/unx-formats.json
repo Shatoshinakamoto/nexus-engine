@@ -1,622 +1,641 @@
 {
- "schema_version": 1,
- "task_id": "UNX-DOC-09",
- "formats": [
-  {
-   "id": "nexus-v1",
-   "name": "NEXUS v1 binary container",
-   "kind": "single-file",
-   "extensions": [
-    ".nexus",
-    ".nxt"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "4e45585553000100",
-    "rule": "Exact 8-byte magic NEXUS\\x00\\x01\\x00 and SHA-256 verified manifest"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T1",
-   "default_action": "native-or-link"
-  },
-  {
-   "id": "nxm-v2",
-   "name": "NEXUS .nxm v2 / v2.1 container",
-   "kind": "single-file",
-   "extensions": [
-    ".nxm"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "4e584d0002000000",
-    "rule": "Exact 8-byte magic NXM\\x00\\x02\\x00\\x00\\x00 with 4096-byte page-aligned segments"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T1",
-   "default_action": "native-or-link"
-  },
-  {
-   "id": "safetensors-nx",
-   "name": "SafeTensors-NX page-aligned polyglot",
-   "kind": "single-file",
-   "extensions": [
-    ".safetensors",
-    ".nxm"
-   ],
-   "detection": {
-    "method": "framed-json-header",
-    "offset": 0,
-    "rule": "u64 LE length N <= 64 MiB, JSON starting with 0x7B, (8+N)%4096==0, __metadata__.format_profile==SafeTensors-NX-v1"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T1",
-   "default_action": "native-or-link"
-  },
-  {
-   "id": "gguf",
-   "name": "GGUF v2/v3 model, adapter, projector or imatrix",
-   "kind": "single-file",
-   "extensions": [
-    ".gguf"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "47475546",
-    "rule": "4-byte magic GGUF followed by u32 LE version 2 or 3; big-endian 0x03000000 reported inspect-only"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T2",
-   "default_action": "link-passthrough"
-  },
-  {
-   "id": "safetensors",
-   "name": "Hugging Face safetensors",
-   "kind": "single-file",
-   "extensions": [
-    ".safetensors",
-    ".sft"
-   ],
-   "detection": {
-    "method": "framed-json-header",
-    "offset": 0,
-    "rule": "u64 LE length N <= 64 MiB, strict UTF-8 JSON object with no duplicate keys and exact non-overlapping tensor range coverage"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T2",
-   "default_action": "link-passthrough"
-  },
-  {
-   "id": "ggml-legacy",
-   "name": "Legacy GGML / whisper.cpp binary",
-   "kind": "single-file",
-   "extensions": [
-    ".bin"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "6c6d6767",
-    "rule": "32-bit LE magic 0x67676d6c (bytes 6c 6d 67 67) or 0x67676c61 (ggla)"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "numpy-npy",
-   "name": "NumPy .npy array (numeric dtype only)",
-   "kind": "single-file",
-   "extensions": [
-    ".npy"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "934e554d5059",
-    "rule": "6-byte \\x93NUMPY header with bounded dict literal and non-object descr"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "numpy-npy-object",
-   "name": "NumPy .npy array with object (pickle) dtype",
-   "kind": "single-file",
-   "extensions": [
-    ".npy",
-    ".npz"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "934e554d5059",
-    "rule": "NumPy header whose descr contains object dtype 'O' (carries pickle)"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "refuse-with-guidance",
-   "guidance": "Refused: NumPy object arrays embed Python pickle streams (UNX-SR-01). Export numeric tensors to safetensors."
-  },
-  {
-   "id": "onnx",
-   "name": "ONNX ModelProto",
-   "kind": "single-file",
-   "extensions": [
-    ".onnx"
-   ],
-   "detection": {
-    "method": "protobuf-bounded",
-    "rule": "Bounded protobuf ModelProto containing ir_version, opset_import, and graph; external_data confined to model folder"
-   },
-   "safety_class": "S1",
-   "planned_tier": "T2",
-   "default_action": "link-passthrough"
-  },
-  {
-   "id": "ort",
-   "name": "ONNX Runtime FlatBuffers .ort",
-   "kind": "single-file",
-   "extensions": [
-    ".ort"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 4,
-    "magic_hex": "4f52544d",
-    "rule": "FlatBuffers identifier ORTM at bytes 4..8"
-   },
-   "safety_class": "S1",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "tflite",
-   "name": "LiteRT / TensorFlow Lite",
-   "kind": "single-file",
-   "extensions": [
-    ".tflite"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 4,
-    "magic_hex": "54464c33",
-    "rule": "FlatBuffers identifier TFL3 at bytes 4..8"
-   },
-   "safety_class": "S1",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "executorch-pte",
-   "name": "ExecuTorch .pte program",
-   "kind": "single-file",
-   "extensions": [
-    ".pte"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 4,
-    "magic_hex": "45543132",
-    "rule": "FlatBuffers identifier ET + two ASCII digits (ET12) at bytes 4..8"
-   },
-   "safety_class": "S1",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "openvino-ir",
-   "name": "OpenVINO IR XML + .bin",
-   "kind": "folder-layout",
-   "extensions": [
-    ".xml",
-    ".bin"
-   ],
-   "detection": {
-    "method": "xml-root",
-    "markers": [
-     "openvino_model.xml",
-     "openvino_model.bin"
-    ],
-    "rule": "Bounded XML root <net> with name and version paired with sibling .bin"
-   },
-   "safety_class": "S1",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "fasttext-bin",
-   "name": "fastText C++ binary model",
-   "kind": "single-file",
-   "extensions": [
-    ".bin"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "1a2b4f2f",
-    "rule": "int32 LE magic 793712314 (0x2f4f2b1a) followed by version <= 12"
-   },
-   "safety_class": "S1",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "ncnn-param",
-   "name": "Tencent ncnn .param + .bin",
-   "kind": "folder-layout",
-   "extensions": [
-    ".param",
-    ".bin"
-   ],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "7767517"
-    ],
-    "rule": "ASCII magic integer 7767517 at start of .param paired with sibling .bin"
-   },
-   "safety_class": "S1",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "flax-msgpack",
-   "name": "Flax MessagePack state dict",
-   "kind": "single-file",
-   "extensions": [
-    ".msgpack"
-   ],
-   "detection": {
-    "method": "extension-only-opaque",
-    "rule": "MessagePack PyTree state dict without executable code"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "transformers-repo",
-   "name": "Hugging Face Transformers safe repository",
-   "kind": "folder-layout",
-   "extensions": [],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "config.json",
-     "model.safetensors"
-    ],
-    "rule": "config.json without auto_map custom code and safetensors weights"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T2",
-   "default_action": "link-passthrough"
-  },
-  {
-   "id": "transformers-custom-code",
-   "name": "Transformers repository requiring trust_remote_code",
-   "kind": "folder-layout",
-   "extensions": [],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "config.json",
-     "auto_map"
-    ],
-    "rule": "auto_map present in config/tokenizer/processor JSON or .py model code"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "refuse-with-guidance",
-   "guidance": "Refused for execution: repository requires custom Python code (auto_map / trust_remote_code, UNX-SR-01). Metadata tagged read-only."
-  },
-  {
-   "id": "diffusers-folder",
-   "name": "Diffusers multi-folder pipeline",
-   "kind": "folder-layout",
-   "extensions": [],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "model_index.json",
-     "modular_model_index.json"
-    ],
-    "rule": "model_index.json with allow-listed component classes and safetensors weights"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T2",
-   "default_action": "link-passthrough"
-  },
-  {
-   "id": "dduf-archive",
-   "name": "Diffusers DDUF single-file stored ZIP",
-   "kind": "archive",
-   "extensions": [
-    ".dduf"
-   ],
-   "detection": {
-    "method": "zip-central-directory",
-    "markers": [
-     "model_index.json"
-    ],
-    "rule": "Uncompressed ZIP64 with central/local header parity and only .json/.safetensors/.model/.txt"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "sentence-transformers",
-   "name": "Sentence-Transformers repository",
-   "kind": "folder-layout",
-   "extensions": [],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "modules.json",
-     "config_sentence_transformers.json"
-    ],
-    "rule": "Built-in sentence_transformers.* modules only and safetensors weights"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T2",
-   "default_action": "link-passthrough"
-  },
-  {
-   "id": "peft-adapter-safe",
-   "name": "PEFT adapter folder (safetensors)",
-   "kind": "folder-layout",
-   "extensions": [],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "adapter_config.json",
-     "adapter_model.safetensors"
-    ],
-    "rule": "adapter_config.json paired with adapter_model.safetensors"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T2",
-   "default_action": "link-passthrough"
-  },
-  {
-   "id": "mistral-native",
-   "name": "Mistral native params.json + tekken.json layout",
-   "kind": "folder-layout",
-   "extensions": [],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "params.json",
-     "consolidated.safetensors",
-     "tekken.json"
-    ],
-    "rule": "params.json + consolidated.safetensors without Transformers config.json"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "ctranslate2-folder",
-   "name": "CTranslate2 model folder",
-   "kind": "folder-layout",
-   "extensions": [],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "model.bin",
-     "config.json"
-    ],
-    "rule": "CTranslate2 versioned model.bin with config.json and vocabulary"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T3",
-   "default_action": "inspect-only"
-  },
-  {
-   "id": "pytorch-zip-pickle",
-   "name": "PyTorch pickle archive (.pt / .pth / .ckpt / .bin)",
-   "kind": "archive",
-   "extensions": [
-    ".pt",
-    ".pth",
-    ".ckpt",
-    ".bin"
-   ],
-   "detection": {
-    "method": "zip-central-directory",
-    "markers": [
-     "data.pkl"
-    ],
-    "rule": "ZIP containing */data.pkl (or constants.pkl / code/ for TorchScript)"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "convert-in-sandbox",
-   "guidance": "Refused in trusted processes: PyTorch pickle archives can execute arbitrary code (CVE-2025-32434, UNX-SR-01). Convert in the offline sandbox or download a safetensors release."
-  },
-  {
-   "id": "pytorch-legacy-tar",
-   "name": "Legacy PyTorch tar pickle checkpoint",
-   "kind": "archive",
-   "extensions": [
-    ".pt",
-    ".pth",
-    ".tar"
-   ],
-   "detection": {
-    "method": "tar-header",
-    "offset": 257,
-    "magic_hex": "7573746172",
-    "markers": [
-     "storages",
-     "tensors",
-     "pickle"
-    ],
-    "rule": "POSIX tar header ustar at offset 257 with members storages, tensors, pickle"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "convert-in-sandbox",
-   "guidance": "Refused: legacy PyTorch tar checkpoints require unsafe unpickling (UNX-D5). Convert in sandbox."
-  },
-  {
-   "id": "pickle-raw-or-joblib",
-   "name": "Raw Python pickle or compressed joblib",
-   "kind": "single-file",
-   "extensions": [
-    ".pkl",
-    ".pickle",
-    ".joblib",
-    ".sav"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "80",
-    "rule": "0x80 pickle protocol >=2 byte or joblib compressor prefix on .pkl/.joblib/.sav"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "refuse-with-guidance",
-   "guidance": "Refused: Python pickle/joblib executes arbitrary code on load (UNX-SR-01)."
-  },
-  {
-   "id": "keras-hdf5-or-v3",
-   "name": "Keras HDF5 (.h5) or v3 (.keras) archive",
-   "kind": "single-file",
-   "extensions": [
-    ".h5",
-    ".hdf5",
-    ".keras"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "894844460d0a1a0a",
-    "rule": "HDF5 superblock at 0/512/1024/... or ZIP with config.json + metadata.json + model.weights.h5"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "refuse-with-guidance",
-   "guidance": "Refused: Keras Lambda/wrapper layers have repeated safe-mode RCE advisories (CVE-2024-3660, CVE-2025-1550, PYSEC-2026-3634)."
-  },
-  {
-   "id": "tf-savedmodel",
-   "name": "TensorFlow SavedModel folder",
-   "kind": "folder-layout",
-   "extensions": [],
-   "detection": {
-    "method": "folder-markers",
-    "markers": [
-     "saved_model.pb",
-     "variables"
-    ],
-    "rule": "Folder containing saved_model.pb (or saved_model.cpb) and variables/"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "refuse-with-guidance",
-   "guidance": "Refused for execution: TensorFlow SECURITY.md classifies untrusted SavedModels as executable code. Metadata read-only."
-  },
-  {
-   "id": "nemo-archive",
-   "name": "NVIDIA NeMo .nemo tar checkpoint",
-   "kind": "archive",
-   "extensions": [
-    ".nemo"
-   ],
-   "detection": {
-    "method": "tar-header",
-    "markers": [
-     "model_config.yaml",
-     "model_weights.ckpt"
-    ],
-    "rule": "Tar archive containing model_config.yaml and pickle model_weights.ckpt"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "convert-in-sandbox",
-   "guidance": "Refused: .nemo archives contain PyTorch pickle checkpoints (UNX-D5)."
-  },
-  {
-   "id": "sb3-zip",
-   "name": "Stable-Baselines3 .zip checkpoint",
-   "kind": "archive",
-   "extensions": [
-    ".zip"
-   ],
-   "detection": {
-    "method": "zip-central-directory",
-    "markers": [
-     "data",
-     "pytorch_variables.pth"
-    ],
-    "rule": "ZIP archive containing cloudpickle JSON 'data' and 'pytorch_variables.pth'"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "refuse-with-guidance",
-   "guidance": "Refused: Stable-Baselines3 archives deserialize cloudpickle and PyTorch pickle."
-  },
-  {
-   "id": "tensorrt-engine",
-   "name": "NVIDIA TensorRT compiled engine plan",
-   "kind": "opaque",
-   "extensions": [
-    ".engine",
-    ".plan",
-    ".trt"
-   ],
-   "detection": {
-    "method": "extension-only-opaque",
-    "rule": "Opaque compiled GPU engine plan"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "refuse-with-guidance",
-   "guidance": "Refused: TensorRT engine plans contain host/GPU executable code and cannot be safely inspected."
-  },
-  {
-   "id": "llamafile-ape",
-   "name": "Executable model bundle (llamafile / APE)",
-   "kind": "single-file",
-   "extensions": [
-    ".llamafile",
-    ".exe"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "4d5a71467044",
-    "rule": "MZqFpD Cosmopolitan APE header + trailing ZIP EOCD"
-   },
-   "safety_class": "S2",
-   "planned_tier": "T4",
-   "default_action": "refuse-with-guidance",
-   "guidance": "Refused: executable polyglot bundle (UNX-SR-01). Download the standalone .gguf weights instead."
-  },
-  {
-   "id": "umf-composite",
-   "name": "NEXUS .umf Universal Model Format composite (spec only; no runtime support yet)",
-   "kind": "composite",
-   "extensions": [
-    ".umf"
-   ],
-   "detection": {
-    "method": "magic-bytes",
-    "offset": 0,
-    "magic_hex": "4e45585553554d46",
-    "rule": "Exact 8-byte magic NEXUSUMF, then u32 LE FORMAT_VER, u32 FLAGS, u64 LE CAPABILITY_BITMASK and u64 LE MANIFEST_OFFSET/LENGTH per the 64-byte-aligned header of docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md 6.1"
-   },
-   "safety_class": "S0",
-   "planned_tier": "T3",
-   "default_action": "inspect-only",
-   "guidance": "Container is S0 plain data and is tagged by its bytes; every payload component keeps the safety class of its own format. No NEXUS backend reads .umf yet (page 02 section 3.9, planned tier T3), so the honest default is inspect-only."
-  }
- ]
+  "schema_version": 1,
+  "task_id": "UNX-DOC-09",
+  "formats": [
+    {
+      "id": "nexus-v1",
+      "name": "NEXUS v1 binary container",
+      "kind": "single-file",
+      "extensions": [
+        ".nexus",
+        ".nxt"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "4e45585553000100",
+        "rule": "Exact 8-byte magic NEXUS\\x00\\x01\\x00 and SHA-256 verified manifest"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T1",
+      "default_action": "native-or-link"
+    },
+    {
+      "id": "nxm-v2",
+      "name": "NEXUS .nxm v2 / v2.1 container",
+      "kind": "single-file",
+      "extensions": [
+        ".nxm"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "4e584d0002000000",
+        "rule": "Exact 8-byte magic NXM\\x00\\x02\\x00\\x00\\x00 with 4096-byte page-aligned segments"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T1",
+      "default_action": "native-or-link"
+    },
+    {
+      "id": "safetensors-nx",
+      "name": "SafeTensors-NX page-aligned polyglot",
+      "kind": "single-file",
+      "extensions": [
+        ".safetensors",
+        ".nxm"
+      ],
+      "detection": {
+        "method": "framed-json-header",
+        "offset": 0,
+        "rule": "u64 LE length N <= 64 MiB, JSON starting with 0x7B, (8+N)%4096==0, __metadata__.format_profile==SafeTensors-NX-v1"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T1",
+      "default_action": "native-or-link"
+    },
+    {
+      "id": "gguf",
+      "name": "GGUF v2/v3 model, adapter, projector or imatrix",
+      "kind": "single-file",
+      "extensions": [
+        ".gguf"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "47475546",
+        "rule": "4-byte magic GGUF followed by u32 LE version 2 or 3; big-endian 0x03000000 reported inspect-only"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T2",
+      "default_action": "link-passthrough"
+    },
+    {
+      "id": "safetensors",
+      "name": "Hugging Face safetensors",
+      "kind": "single-file",
+      "extensions": [
+        ".safetensors",
+        ".sft"
+      ],
+      "detection": {
+        "method": "framed-json-header",
+        "offset": 0,
+        "rule": "u64 LE length N <= 64 MiB, strict UTF-8 JSON object with no duplicate keys and exact non-overlapping tensor range coverage"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T2",
+      "default_action": "link-passthrough"
+    },
+    {
+      "id": "ggml-legacy",
+      "name": "Legacy GGML / whisper.cpp binary",
+      "kind": "single-file",
+      "extensions": [
+        ".bin"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "6c6d6767",
+        "rule": "32-bit LE magic 0x67676d6c (bytes 6c 6d 67 67) or 0x67676c61 (ggla)"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "numpy-npy",
+      "name": "NumPy .npy array (numeric dtype only)",
+      "kind": "single-file",
+      "extensions": [
+        ".npy"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "934e554d5059",
+        "rule": "6-byte \\x93NUMPY header with bounded dict literal and non-object descr"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "numpy-npy-object",
+      "name": "NumPy .npy array with object (pickle) dtype",
+      "kind": "single-file",
+      "extensions": [
+        ".npy",
+        ".npz"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "934e554d5059",
+        "rule": "NumPy header whose descr contains object dtype 'O' (carries pickle)"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "refuse-with-guidance",
+      "guidance": "Refused: NumPy object arrays embed Python pickle streams (UNX-SR-01). Export numeric tensors to safetensors."
+    },
+    {
+      "id": "onnx",
+      "name": "ONNX ModelProto",
+      "kind": "single-file",
+      "extensions": [
+        ".onnx"
+      ],
+      "detection": {
+        "method": "protobuf-bounded",
+        "rule": "Bounded protobuf ModelProto containing ir_version, opset_import, and graph; external_data confined to model folder"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T2",
+      "default_action": "link-passthrough"
+    },
+    {
+      "id": "ort",
+      "name": "ONNX Runtime FlatBuffers .ort",
+      "kind": "single-file",
+      "extensions": [
+        ".ort"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 4,
+        "magic_hex": "4f52544d",
+        "rule": "FlatBuffers identifier ORTM at bytes 4..8"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "tflite",
+      "name": "LiteRT / TensorFlow Lite",
+      "kind": "single-file",
+      "extensions": [
+        ".tflite"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 4,
+        "magic_hex": "54464c33",
+        "rule": "FlatBuffers identifier TFL3 at bytes 4..8"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "executorch-pte",
+      "name": "ExecuTorch .pte program",
+      "kind": "single-file",
+      "extensions": [
+        ".pte"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 4,
+        "magic_hex": "45543132",
+        "rule": "FlatBuffers identifier ET + two ASCII digits (ET12) at bytes 4..8"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "openvino-ir",
+      "name": "OpenVINO IR XML + .bin",
+      "kind": "folder-layout",
+      "extensions": [
+        ".xml",
+        ".bin"
+      ],
+      "detection": {
+        "method": "xml-root",
+        "markers": [
+          "openvino_model.xml",
+          "openvino_model.bin"
+        ],
+        "rule": "Bounded XML root <net> with name and version paired with sibling .bin"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "fasttext-bin",
+      "name": "fastText C++ binary model",
+      "kind": "single-file",
+      "extensions": [
+        ".bin"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "1a2b4f2f",
+        "rule": "int32 LE magic 793712314 (0x2f4f2b1a) followed by version <= 12"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "ncnn-param",
+      "name": "Tencent ncnn .param + .bin",
+      "kind": "folder-layout",
+      "extensions": [
+        ".param",
+        ".bin"
+      ],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "7767517"
+        ],
+        "rule": "ASCII magic integer 7767517 at start of .param paired with sibling .bin"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "flax-msgpack",
+      "name": "Flax MessagePack state dict",
+      "kind": "single-file",
+      "extensions": [
+        ".msgpack"
+      ],
+      "detection": {
+        "method": "extension-only-opaque",
+        "rule": "MessagePack PyTree state dict without executable code"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "transformers-repo",
+      "name": "Hugging Face Transformers safe repository",
+      "kind": "folder-layout",
+      "extensions": [],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "config.json",
+          "model.safetensors"
+        ],
+        "rule": "config.json without auto_map custom code and safetensors weights"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T2",
+      "default_action": "link-passthrough"
+    },
+    {
+      "id": "transformers-custom-code",
+      "name": "Transformers repository requiring trust_remote_code",
+      "kind": "folder-layout",
+      "extensions": [],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "config.json",
+          "auto_map"
+        ],
+        "rule": "auto_map present in config/tokenizer/processor JSON or .py model code"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "refuse-with-guidance",
+      "guidance": "Refused for execution: repository requires custom Python code (auto_map / trust_remote_code, UNX-SR-01). Metadata tagged read-only."
+    },
+    {
+      "id": "diffusers-folder",
+      "name": "Diffusers multi-folder pipeline",
+      "kind": "folder-layout",
+      "extensions": [],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "model_index.json",
+          "modular_model_index.json"
+        ],
+        "rule": "model_index.json with allow-listed component classes and safetensors weights"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T2",
+      "default_action": "link-passthrough"
+    },
+    {
+      "id": "dduf-archive",
+      "name": "Diffusers DDUF single-file stored ZIP",
+      "kind": "archive",
+      "extensions": [
+        ".dduf"
+      ],
+      "detection": {
+        "method": "zip-central-directory",
+        "markers": [
+          "model_index.json"
+        ],
+        "rule": "Uncompressed ZIP64 with central/local header parity and only .json/.safetensors/.model/.txt"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "sentence-transformers",
+      "name": "Sentence-Transformers repository",
+      "kind": "folder-layout",
+      "extensions": [],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "modules.json",
+          "config_sentence_transformers.json"
+        ],
+        "rule": "Built-in sentence_transformers.* modules only and safetensors weights"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T2",
+      "default_action": "link-passthrough"
+    },
+    {
+      "id": "peft-adapter-safe",
+      "name": "PEFT adapter folder (safetensors)",
+      "kind": "folder-layout",
+      "extensions": [],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "adapter_config.json",
+          "adapter_model.safetensors"
+        ],
+        "rule": "adapter_config.json paired with adapter_model.safetensors"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T2",
+      "default_action": "link-passthrough"
+    },
+    {
+      "id": "mistral-native",
+      "name": "Mistral native params.json + tekken.json layout",
+      "kind": "folder-layout",
+      "extensions": [],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "params.json",
+          "consolidated.safetensors",
+          "tekken.json"
+        ],
+        "rule": "params.json + consolidated.safetensors without Transformers config.json"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "ctranslate2-folder",
+      "name": "CTranslate2 model folder",
+      "kind": "folder-layout",
+      "extensions": [],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "model.bin",
+          "config.json"
+        ],
+        "rule": "CTranslate2 versioned model.bin with config.json and vocabulary"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "pytorch-zip-pickle",
+      "name": "PyTorch pickle archive (.pt / .pth / .ckpt / .bin)",
+      "kind": "archive",
+      "extensions": [
+        ".pt",
+        ".pth",
+        ".ckpt",
+        ".bin"
+      ],
+      "detection": {
+        "method": "zip-central-directory",
+        "markers": [
+          "data.pkl"
+        ],
+        "rule": "ZIP containing */data.pkl (or constants.pkl / code/ for TorchScript)"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "convert-in-sandbox",
+      "guidance": "Refused in trusted processes: PyTorch pickle archives can execute arbitrary code (CVE-2025-32434, UNX-SR-01). Convert in the offline sandbox or download a safetensors release."
+    },
+    {
+      "id": "pytorch-legacy-tar",
+      "name": "Legacy PyTorch tar pickle checkpoint",
+      "kind": "archive",
+      "extensions": [
+        ".pt",
+        ".pth",
+        ".tar"
+      ],
+      "detection": {
+        "method": "tar-header",
+        "offset": 257,
+        "magic_hex": "7573746172",
+        "markers": [
+          "storages",
+          "tensors",
+          "pickle"
+        ],
+        "rule": "POSIX tar header ustar at offset 257 with members storages, tensors, pickle"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "convert-in-sandbox",
+      "guidance": "Refused: legacy PyTorch tar checkpoints require unsafe unpickling (UNX-D5). Convert in sandbox."
+    },
+    {
+      "id": "pickle-raw-or-joblib",
+      "name": "Raw Python pickle or compressed joblib",
+      "kind": "single-file",
+      "extensions": [
+        ".pkl",
+        ".pickle",
+        ".joblib",
+        ".sav"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "80",
+        "rule": "0x80 pickle protocol >=2 byte or joblib compressor prefix on .pkl/.joblib/.sav"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "refuse-with-guidance",
+      "guidance": "Refused: Python pickle/joblib executes arbitrary code on load (UNX-SR-01)."
+    },
+    {
+      "id": "keras-hdf5-or-v3",
+      "name": "Keras HDF5 (.h5) or v3 (.keras) archive",
+      "kind": "single-file",
+      "extensions": [
+        ".h5",
+        ".hdf5",
+        ".keras"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "894844460d0a1a0a",
+        "rule": "HDF5 superblock at 0/512/1024/... or ZIP with config.json + metadata.json + model.weights.h5"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "refuse-with-guidance",
+      "guidance": "Refused: Keras Lambda/wrapper layers have repeated safe-mode RCE advisories (CVE-2024-3660, CVE-2025-1550, PYSEC-2026-3634)."
+    },
+    {
+      "id": "tf-savedmodel",
+      "name": "TensorFlow SavedModel folder",
+      "kind": "folder-layout",
+      "extensions": [],
+      "detection": {
+        "method": "folder-markers",
+        "markers": [
+          "saved_model.pb",
+          "variables"
+        ],
+        "rule": "Folder containing saved_model.pb (or saved_model.cpb) and variables/"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "refuse-with-guidance",
+      "guidance": "Refused for execution: TensorFlow SECURITY.md classifies untrusted SavedModels as executable code. Metadata read-only."
+    },
+    {
+      "id": "nemo-archive",
+      "name": "NVIDIA NeMo .nemo tar checkpoint",
+      "kind": "archive",
+      "extensions": [
+        ".nemo"
+      ],
+      "detection": {
+        "method": "tar-header",
+        "markers": [
+          "model_config.yaml",
+          "model_weights.ckpt"
+        ],
+        "rule": "Tar archive containing model_config.yaml and pickle model_weights.ckpt"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "convert-in-sandbox",
+      "guidance": "Refused: .nemo archives contain PyTorch pickle checkpoints (UNX-D5)."
+    },
+    {
+      "id": "sb3-zip",
+      "name": "Stable-Baselines3 .zip checkpoint",
+      "kind": "archive",
+      "extensions": [
+        ".zip"
+      ],
+      "detection": {
+        "method": "zip-central-directory",
+        "markers": [
+          "data",
+          "pytorch_variables.pth"
+        ],
+        "rule": "ZIP archive containing cloudpickle JSON 'data' and 'pytorch_variables.pth'"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "refuse-with-guidance",
+      "guidance": "Refused: Stable-Baselines3 archives deserialize cloudpickle and PyTorch pickle."
+    },
+    {
+      "id": "tensorrt-engine",
+      "name": "NVIDIA TensorRT compiled engine plan",
+      "kind": "opaque",
+      "extensions": [
+        ".engine",
+        ".plan",
+        ".trt"
+      ],
+      "detection": {
+        "method": "extension-only-opaque",
+        "rule": "Opaque compiled GPU engine plan"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "refuse-with-guidance",
+      "guidance": "Refused: TensorRT engine plans contain host/GPU executable code and cannot be safely inspected."
+    },
+    {
+      "id": "llamafile-ape",
+      "name": "Executable model bundle (llamafile / APE)",
+      "kind": "single-file",
+      "extensions": [
+        ".llamafile",
+        ".exe"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "4d5a71467044",
+        "rule": "MZqFpD Cosmopolitan APE header + trailing ZIP EOCD"
+      },
+      "safety_class": "S2",
+      "planned_tier": "T4",
+      "default_action": "refuse-with-guidance",
+      "guidance": "Refused: executable polyglot bundle (UNX-SR-01). Download the standalone .gguf weights instead."
+    },
+    {
+      "id": "umf-composite",
+      "name": "NEXUS .umf Universal Model Format composite (spec only; no runtime support yet)",
+      "kind": "composite",
+      "extensions": [
+        ".umf"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "4e45585553554d46",
+        "rule": "Exact 8-byte magic NEXUSUMF, then u32 LE FORMAT_VER, u32 FLAGS, u64 LE CAPABILITY_BITMASK and u64 LE MANIFEST_OFFSET/LENGTH per the 64-byte-aligned header of docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md 6.1"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T3",
+      "default_action": "inspect-only",
+      "guidance": "Container is S0 plain data and is tagged by its bytes; every payload component keeps the safety class of its own format. No NEXUS backend reads .umf yet (page 02 section 3.9, planned tier T3), so the honest default is inspect-only."
+    },
+    {
+      "id": "sqlite-database",
+      "name": "SQLite 3 database",
+      "kind": "single-file",
+      "extensions": [
+        ".db",
+        ".sqlite",
+        ".sqlite3"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "53514c697465666f726d6174203300",
+        "rule": "Exact 16-byte magic 'SQLite format 3\\0' at offset 0; study stores are read read-only through the bounded Optuna reader (UNX-FMT-05), never written"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T1",
+      "default_action": "inspect-only"
+    }
+  ]
 }

@@ -304,6 +304,17 @@ pub async fn handle_nexus_models_stores(
     // Check if `models_dir` (or `models_dir/ollama`) contains an Ollama manifest layout.
     let ollama_entries = scan_ollama_store(&root, &limits).unwrap_or_default();
 
+    // Optuna study stores (`UNX-FMT-05`): bounded read-only SQLite readers over
+    // the scan's `.db`/`.sqlite`/`.sqlite3` candidates; a plain SQLite database
+    // without the Optuna tables is refused inside the reader and skipped.
+    let optuna_store_entries: Vec<nexus_detect::optuna_store::OptunaStoreReport> = scan
+        .files
+        .iter()
+        .filter(|f| nexus_detect::optuna_store::is_store_candidate(&f.relative))
+        .take(nexus_detect::optuna_store::MAX_STORES_PER_SCAN)
+        .filter_map(|f| nexus_detect::optuna_store::read_optuna_store(&root, &f.relative, &limits).ok())
+        .collect();
+
     // Variant grouping across discovered models.
     let mut variant_inputs = Vec::new();
     let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
@@ -356,6 +367,7 @@ pub async fn handle_nexus_models_stores(
         "scanned_files": rel_paths.len(),
         "shard_and_sidecar_groups": shard_groups,
         "ollama_store_entries": ollama_entries,
+        "optuna_store_entries": optuna_store_entries,
         "variant_families": variant_families,
         "image_tool_layouts": image_tool_layouts,
         "production_artefacts": production_artefacts,

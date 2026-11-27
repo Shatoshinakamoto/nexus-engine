@@ -26,6 +26,12 @@ thiserror.workspace = true
 regex.workspace = true
 # Rule-pack digest: FIPS 180-4 SHA-256 (NIST SP 800-131A approved).
 sha2.workspace = true
+# SECURITY (`UNX-FMT-05`, decided 2026-11-26): reads Optuna study stores read-only
+# through the workspace-pinned rusqlite bundle - SQLITE_OPEN_READ_ONLY, exclusively
+# parameterized queries (CWE-89), no filesystem writes, no WAL creation; the same
+# mitigated reader nexus-store pins (bundled SQLite 3.54.1, RUSTSEC-2026-0459 fixed).
+# Dependency-graph change recorded against the UNX-SEC-06 review of the bundled backend.
+rusqlite.workspace = true
 
 [dev-dependencies]
 # Differential tests only: the bounded readers here must agree with the existing
