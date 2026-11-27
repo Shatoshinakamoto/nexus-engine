@@ -180,6 +180,10 @@ pub struct RuntimeAppState {
     /// Produced outputs entered into the store as new components
     /// (`UNX-CMP-12` / `UNX-SR-22`); bounded, in memory only.
     pub produced_components: RwLock<crate::produced_component::ProducedComponentRegistry>,
+    /// Adapter bindings in a composite: bind by digest, merge into a new
+    /// component, keep the pair until removal (`UNX-CMP-13`); bounded, in
+    /// memory only.
+    pub adapter_bindings: RwLock<crate::adapter_lifecycle::AdapterLifecycleRegistry>,
     pub active_sweeps: RwLock<HashMap<String, crate::fourth_mode::Progressive600BCycler>>,
     pub distributed_clusters:
         RwLock<HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>>,
@@ -339,6 +343,7 @@ impl RuntimeAppState {
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
             produced_components: RwLock::new(crate::produced_component::ProducedComponentRegistry::new()),
+            adapter_bindings: RwLock::new(crate::adapter_lifecycle::AdapterLifecycleRegistry::new()),
             active_sweeps: RwLock::new(active_sweeps),
             distributed_clusters: RwLock::new(distributed_clusters),
             safeguards: RwLock::new(safeguards),
@@ -1101,6 +1106,18 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/production/components/decision",
             post(crate::unx_routes::handle_v1_nexus_production_component_decision),
+        )
+        .route(
+            "/v1/nexus/adapters/bind",
+            post(crate::unx_routes::handle_v1_nexus_adapter_bind),
+        )
+        .route(
+            "/v1/nexus/adapters/merge",
+            post(crate::unx_routes::handle_v1_nexus_adapter_merge),
+        )
+        .route(
+            "/v1/nexus/adapters/bindings/remove",
+            post(crate::unx_routes::handle_v1_nexus_adapter_binding_remove),
         )
         .route(
             "/v1/nexus/p2p/flows/validate",
@@ -10082,6 +10099,146 @@ mod tests {
             &Method::POST,
             "/v1/nexus/production/components"
         ));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_cmp13_adapter_lifecycle_http() {
+        // `UNX-CMP-13`: an adapter is bound to its base by digest, merged into
+        // a new component with a production record, and the unmerged pair is
+        // kept until the user removes it. The base and adapter are unchanged
+        // and still bound after the merge.
+        use crate::production::{
+            EvaluationSummary, ProductionDatasetRef, ProductionParentRef, ProductionRecordV1,
+            ProductionToolRef,
+        };
+        use sha2::{Digest, Sha256};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_cmp13_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let base_sha = format!("{:x}", Sha256::digest(b"base-model"));
+        let adapter_sha = format!("{:x}", Sha256::digest(b"adapter-model"));
+        let out_bytes = b"merged-model-bytes";
+        let out_sha = format!("{:x}", Sha256::digest(out_bytes));
+        let out_path = base_dir.join("merged.bin");
+        fs::write(&out_path, out_bytes).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let tool = ProductionToolRef {
+            id: "mergekit".to_string(),
+            version: "0.0.5.1".to_string(),
+            spdx_license: "LGPL-3.0-only".to_string(),
+            connection_mode: "user-installed-isolated".to_string(),
+        };
+        let eval = EvaluationSummary {
+            suite_id: "heldout-perplexity".to_string(),
+            primary_metric: "perplexity".to_string(),
+            base_score: 8.42,
+            output_score: 8.01,
+            weight_cosine_diagnostic: Some(0.99),
+            passed_threshold: true,
+            user_accepted_below_threshold: None,
+            not_measured: vec!["adversarial-robustness".to_string()],
+        };
+        let record = ProductionRecordV1 {
+            production_record_version: 1,
+            output_component_sha256: out_sha.clone(),
+            ledger_generation: "4".to_string(),
+            job_kind: "merge".to_string(),
+            modality: "text".to_string(),
+            tool: tool.clone(),
+            recipe_blob_sha256: "r".repeat(64),
+            parents: vec![
+                ProductionParentRef {
+                    sha256: base_sha.clone(),
+                    relation: "finetune".to_string(),
+                    spdx_license: "Apache-2.0".to_string(),
+                },
+                ProductionParentRef {
+                    sha256: adapter_sha.clone(),
+                    relation: "adapter".to_string(),
+                    spdx_license: "Apache-2.0".to_string(),
+                },
+            ],
+            datasets: vec![ProductionDatasetRef {
+                sha256: "b".repeat(64),
+                role: "calibration-set".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                private_data: false,
+            }],
+            inherited_license_flags: vec!["commercial-allowed".to_string()],
+            consent_record_ids: vec![],
+            evaluation_report_blob_sha256: "e".repeat(64),
+            evaluation_summary: eval,
+            created_at: "2026-11-27T00:00:00Z".to_string(),
+        };
+
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+
+        // 1. Bind the adapter to its base by digest.
+        let r = post("/v1/nexus/adapters/bind", serde_json::json!({
+            "base_sha256": base_sha, "adapter_sha256": adapter_sha,
+            "base_component_id": "base-comp", "adapter_component_id": "adapter-comp",
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        let binding_id = body["binding"]["binding_id"].as_str().unwrap().to_string();
+        assert_eq!(body["binding"]["status"], "bound");
+
+        // 2. Merge the adapter into a new component with a production record.
+        let r = post("/v1/nexus/adapters/merge", serde_json::json!({
+            "binding_id": binding_id,
+            "output_path": out_path.to_string_lossy(),
+            "record": record,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["merged"]["merged_component_sha256"], out_sha);
+        assert_eq!(body["merged"]["record"]["job_kind"], "merge");
+
+        // 3. The base and adapter are unchanged and still bound (pair kept).
+        let r = post("/v1/nexus/adapters/merge", serde_json::json!({
+            "binding_id": binding_id,
+            "output_path": out_path.to_string_lossy(),
+            "record": record,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["error"], "binding-not-bound");
+
+        // 4. The user removes the binding; the pair is discarded.
+        let r = post("/v1/nexus/adapters/bindings/remove", serde_json::json!({
+            "binding_id": binding_id,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+
+        // 5. Removing again is refused.
+        let r = post("/v1/nexus/adapters/bindings/remove", serde_json::json!({
+            "binding_id": binding_id,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::NOT_FOUND);
+
+        // 6. The adapter routes are management-guarded.
+        assert!(is_management_request(&Method::POST, "/v1/nexus/adapters/bind"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);

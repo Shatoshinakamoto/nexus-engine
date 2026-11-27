@@ -2755,6 +2755,95 @@ pub async fn handle_v1_nexus_production_component_decision(
     }
 }
 
+/// `UNX-CMP-13`: bind an adapter to its base by digest.
+#[derive(Debug, Deserialize)]
+pub struct AdapterBindRequest {
+    pub base_sha256: String,
+    pub adapter_sha256: String,
+    pub base_component_id: String,
+    pub adapter_component_id: String,
+    #[serde(default = "now_iso")]
+    pub created_at: String,
+}
+
+fn now_iso() -> String {
+    "2026-11-27T00:00:00Z".to_string()
+}
+
+pub async fn handle_v1_nexus_adapter_bind(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<AdapterBindRequest>,
+) -> Response {
+    use crate::adapter_lifecycle::bind_adapter_to_base;
+    let mut registry = state.adapter_bindings.write().await;
+    match bind_adapter_to_base(
+        &mut registry,
+        &req.base_sha256,
+        &req.adapter_sha256,
+        &req.base_component_id,
+        &req.adapter_component_id,
+        &req.created_at,
+    ) {
+        Ok(binding) => Json(json!({ "ok": true, "binding": binding })).into_response(),
+        Err(refusal) => err_resp(StatusCode::UNPROCESSABLE_ENTITY, refusal.reason),
+    }
+}
+
+/// `UNX-CMP-13`: merge a bound adapter into a new component with a production
+/// record; the base and adapter stay bound until the user removes them.
+#[derive(Debug, Deserialize)]
+pub struct AdapterMergeRequest {
+    pub binding_id: String,
+    pub output_path: String,
+    pub record: crate::production::ProductionRecordV1,
+    #[serde(default = "default_chunk_size")]
+    pub chunk_size_bytes: u32,
+}
+
+pub async fn handle_v1_nexus_adapter_merge(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<AdapterMergeRequest>,
+) -> Response {
+    use crate::adapter_lifecycle::merge_adapter;
+    use nexus_ollama::composite_v21::ComponentStore;
+    let store = match ComponentStore::open(state.models_dir.join(".nexus-composite-store")) {
+        Ok(s) => s,
+        Err(e) => return err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    };
+    let output_path = std::path::PathBuf::from(&req.output_path);
+    let mut registry = state.adapter_bindings.write().await;
+    match merge_adapter(
+        &mut registry,
+        &store,
+        &req.binding_id,
+        &output_path,
+        &req.record,
+        req.chunk_size_bytes,
+    ) {
+        Ok(merged) => Json(json!({ "ok": true, "merged": merged })).into_response(),
+        Err(refusal) => err_resp(StatusCode::UNPROCESSABLE_ENTITY, refusal.reason),
+    }
+}
+
+/// `UNX-CMP-13`: remove an adapter binding (the explicit user removal of the
+/// kept base/adapter pair).
+#[derive(Debug, Deserialize)]
+pub struct AdapterBindingRemoveRequest {
+    pub binding_id: String,
+}
+
+pub async fn handle_v1_nexus_adapter_binding_remove(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<AdapterBindingRemoveRequest>,
+) -> Response {
+    use crate::adapter_lifecycle::remove_adapter_binding;
+    let mut registry = state.adapter_bindings.write().await;
+    match remove_adapter_binding(&mut registry, &req.binding_id) {
+        Ok(()) => Json(json!({ "ok": true, "binding_id": req.binding_id })).into_response(),
+        Err(refusal) => err_resp(StatusCode::NOT_FOUND, refusal.reason),
+    }
+}
+
 // =============================================================================
 // 7. `NX-P9` Read-Only P2P Flow Validation & Trace Inspection
 // =============================================================================
