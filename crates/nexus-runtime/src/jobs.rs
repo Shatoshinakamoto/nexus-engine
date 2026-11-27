@@ -52,6 +52,10 @@ use crate::error::RuntimeError;
 use nexus_ollama::{compile_auto_format, CompileOptions, OutputContainerFormat, QuantPolicy};
 
 /// Most job records kept at once (`CWE-400`).
+pub const MAX_QUEUE_DEVICES: usize = 16;
+/// Most devices one registry schedules (`CWE-400`).
+pub const MAX_ARRAY_ITEMS: usize = 64;
+
 pub const MAX_JOBS: usize = 256;
 /// Bounded event ring (`CWE-400`).
 const MAX_EVENTS: usize = 2048;
@@ -75,6 +79,14 @@ pub enum JobKind {
     /// the composite operate `download_*` ops, which report job progress
     /// (`UNX-RUN-20`; the P2P pull route stays with `UNX-RUN-27`).
     Download,
+    /// A preview render (`UNX-RUN-08`): a small sample of a job's output.
+    /// The queue, the scheduling and the record are real; the render
+    /// itself refuses honestly until a backend serves it (`UNX-D6`).
+    Preview,
+    /// A job array (`UNX-RUN-08`): one parent record driving N child
+    /// jobs, each reported individually; the parent completes when all
+    /// children are terminal.
+    Array,
 }
 
 impl JobKind {
@@ -84,6 +96,8 @@ impl JobKind {
             JobKind::Scan => "files",
             JobKind::Convert => "stages",
             JobKind::Download => "bytes",
+            JobKind::Preview => "stages",
+            JobKind::Array => "jobs",
         }
     }
 }
@@ -131,6 +145,16 @@ pub struct JobRecord {
     /// Fixed, path-free message; `None` unless failed/interrupted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// The child job ids, for arrays (`UNX-RUN-08`); each child is a real
+    /// job record reported individually.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<String>,
+    /// The parent array id, for children.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    /// The device lease the job wants (`cpu` or `gpu:<n>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device: Option<String>,
 }
 
 /// The parameters a resume needs. Serialized into the snapshot; every field
@@ -141,6 +165,20 @@ pub enum JobSpec {
     Scan,
     Convert(ConvertJobSpec),
     Download(DownloadJobSpec),
+    Preview(PreviewJobSpec),
+    Array,
+}
+
+/// Preview parameters (`UNX-RUN-08`): what to sample and on which device.
+/// Every field is validated before a record is created.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PreviewJobSpec {
+    /// The model or artifact name to preview (display-safe).
+    pub source: String,
+    /// `image` | `audio` | `text`.
+    pub preview_kind: String,
+    /// The device lease the preview wants (`cpu` or `gpu:<n>`).
+    pub device: String,
 }
 
 /// The caller-fed download parameters: the expected digest and length
@@ -199,6 +237,20 @@ struct RegistryEntry {
 struct RegistryInner {
     jobs: BTreeMap<String, RegistryEntry>,
     order: VecDeque<String>,
+    /// Per-device scheduling state (`UNX-RUN-08`): the lease width and
+    /// the FIFO queues of jobs waiting for a slot.
+    device_queues: BTreeMap<String, DeviceQueue>,
+}
+
+/// One device's scheduling state (`UNX-RUN-08`).
+#[derive(Debug, Default)]
+struct DeviceQueue {
+    /// How many jobs may run on the device at once (1..=8).
+    max_concurrent: usize,
+    /// Job ids currently holding a lease slot.
+    active: Vec<String>,
+    /// Job ids waiting for a slot, FIFO by creation order.
+    queued: VecDeque<String>,
 }
 
 /// Snapshot shape on disk (`0600`, atomic rename).
@@ -387,6 +439,9 @@ impl JobRegistry {
             updated_at: now,
             finished_at: None,
             error: None,
+            children: Vec::new(),
+            parent: None,
+            device: None,
         };
         inner.order.push_back(id.clone());
         inner.jobs.insert(
@@ -552,6 +607,196 @@ impl JobRegistry {
         }
     }
 
+    // ------------------------------------------------------------------
+    // `UNX-RUN-08`: the device queue and the job arrays.
+    // ------------------------------------------------------------------
+
+    /// Sets one device's lease width (1..=8; default 1). The device
+    /// label is the caller-validated `cpu`/`gpu:<n>` form.
+    pub fn set_queue_policy(&self, device: &str, max_concurrent: usize) -> Result<(), &'static str> {
+        if device.is_empty() || device.len() > 64 {
+            return Err("device label is empty or longer than 64 characters");
+        }
+        if !(1..=8).contains(&max_concurrent) {
+            return Err("max_concurrent must be 1..=8");
+        }
+        let mut inner = self
+            .inner
+            .write()
+            .map_err(|_| "job registry is unavailable")?;
+        if inner.device_queues.len() >= MAX_QUEUE_DEVICES
+            && !inner.device_queues.contains_key(device)
+        {
+            return Err("device queue cap hit; wait for jobs to finish");
+        }
+        inner
+            .device_queues
+            .entry(device.to_string())
+            .or_default()
+            .max_concurrent = max_concurrent;
+        Ok(())
+    }
+
+    /// Tries to acquire a lease slot for `id` on `device`. `Ok(true)` =
+    /// run now (the slot is held); `Ok(false)` = queued FIFO on the
+    /// device, the caller leaves the job queued; `Err` = named refusal.
+    /// The record's `device` field is set from this call.
+    pub fn acquire(&self, id: &str, device: &str) -> Result<bool, &'static str> {
+        let mut inner = self
+            .inner
+            .write()
+            .map_err(|_| "job registry is unavailable")?;
+        let queue = inner
+            .device_queues
+            .entry(device.to_string())
+            .or_default();
+        if queue.max_concurrent == 0 {
+            queue.max_concurrent = 1;
+        }
+        let held = queue.active.len() < queue.max_concurrent;
+        if held {
+            queue.active.push(id.to_string());
+        } else {
+            queue.queued.push_back(id.to_string());
+        }
+        if let Some(e) = inner.jobs.get_mut(id) {
+            e.record.device = Some(device.to_string());
+            let record = e.record.clone();
+            drop(inner);
+            if held {
+                self.emit_for(&record, "running");
+            }
+        }
+        Ok(held)
+    }
+
+    /// Releases `id`'s lease slot (the job went terminal) and promotes
+    /// the next queued job on that device (FIFO). Returns the promoted
+    /// job id, if any - the caller spawns its runner.
+    pub fn release_and_promote(&self, id: &str) -> Option<String> {
+        let mut inner = self.inner.write().ok()?;
+        let device = inner.jobs.get(id)?.record.device.clone()?;
+        let queue = inner.device_queues.get_mut(&device)?;
+        queue.active.retain(|x| x != id);
+        let promoted = queue.queued.pop_front()?;
+        if !queue.active.iter().any(|x| x == &promoted) {
+            queue.active.push(promoted.clone());
+        }
+        Some(promoted)
+    }
+
+    /// The queued ids waiting on one device (the desktop renders the
+    /// queue from this).
+    pub fn queued_on(&self, device: &str) -> Vec<String> {
+        self.inner
+            .read()
+            .ok()
+            .and_then(|inner| inner.device_queues.get(device).map(|q| q.queued.iter().cloned().collect()))
+            .unwrap_or_default()
+    }
+
+    /// Creates one child of an array parent (`UNX-RUN-08`): the child is
+    /// a real job record (individually queryable and cancellable) and
+    /// the parent's total grows by one.
+    pub fn create_child(
+        &self,
+        parent_id: &str,
+        kind: JobKind,
+        subject: &str,
+        spec: JobSpec,
+    ) -> Result<JobRecord, &'static str> {
+        let child = self.create(kind, subject, spec)?;
+        let mut inner = self
+            .inner
+            .write()
+            .map_err(|_| "job registry is unavailable")?;
+        let Some(parent) = inner.jobs.get_mut(parent_id) else {
+            return Err("array parent vanished");
+        };
+        parent.record.children.push(child.id.clone());
+        parent.record.progress_total = Some(parent.record.children.len() as u64);
+        let record = parent.record.clone();
+        drop(inner);
+        self.emit_for(&record, "progress");
+        self.persist(
+            &self
+                .inner
+                .read()
+                .map_err(|_| "job registry is unavailable")?,
+        );
+        Ok(child)
+    }
+
+    /// Records one child going terminal and finishes the parent when all
+    /// children are terminal: completed when every child completed,
+    /// failed (with the count) otherwise, cancelled when the parent was
+    /// cancel-requested. Returns the parent record when it just went
+    /// terminal.
+    pub fn record_child_terminal(
+        &self,
+        parent_id: &str,
+        _child_id: &str,
+        child_ok: bool,
+    ) -> Option<JobRecord> {
+        let mut inner = self.inner.write().ok()?;
+        let parent_entry = inner.jobs.get_mut(parent_id)?;
+        parent_entry.record.progress_done += 1;
+        let all_terminal = parent_entry
+            .record
+            .children
+            .iter()
+            .all(|cid| {
+                inner
+                    .jobs
+                    .get(cid)
+                    .map(|e| e.record.state.is_terminal())
+                    .unwrap_or(true)
+            });
+        if !all_terminal {
+            let record = parent_entry.record.clone();
+            drop(inner);
+            self.emit_for(&record, "progress");
+            return None;
+        }
+        let parent = &mut parent_entry.record;
+        parent.state = if parent.cancel_accepted {
+            JobState::Cancelled
+        } else if child_ok {
+            JobState::Completed
+        } else {
+            JobState::Failed
+        };
+        if parent.state == JobState::Failed {
+            parent.error = Some("one or more child jobs failed; each child carries its own reason".to_string());
+        }
+        parent.finished_at = Some(utc_now());
+        parent.updated_at = parent.finished_at.clone().unwrap_or_default();
+        let record = parent.clone();
+        let parent_id_owned = parent.id.clone();
+        drop(inner);
+        let event = match record.state {
+            JobState::Completed => "completed",
+            JobState::Failed => "failed",
+            JobState::Cancelled => "cancelled",
+            _ => "progress",
+        };
+        self.emit_for(&record, event);
+        if let Ok(inner) = self.inner.read() {
+            self.persist(&inner);
+        }
+        let _ = parent_id_owned;
+        Some(record)
+    }
+
+    /// The child ids of an array parent (for the cancel cascade).
+    pub fn children_of(&self, parent_id: &str) -> Vec<String> {
+        self.inner
+            .read()
+            .ok()
+            .and_then(|inner| inner.jobs.get(parent_id).map(|e| e.record.children.clone()))
+            .unwrap_or_default()
+    }
+
     /// The spec of one job, for callers that drive it externally: the
     /// download feed validates the digest against the spec before it
     /// appends a chunk.
@@ -704,6 +949,7 @@ pub async fn run_convert_job(
 
     if state.jobs.is_cancelled(&id) {
         let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false).await;
         return;
     }
 
@@ -713,11 +959,13 @@ pub async fn run_convert_job(
         Ok(v) => v,
         Err(_) => {
             let _ = state.jobs.finish_failed(&id, "the conversion output name was refused");
+            on_job_terminal(&state, &id, false).await;
             return;
         }
     };
     if crate::server::validate_convert_source(&spec.source).is_err() {
         let _ = state.jobs.finish_failed(&id, "the conversion source was refused");
+        on_job_terminal(&state, &id, false).await;
         return;
     }
 
@@ -726,6 +974,7 @@ pub async fn run_convert_job(
             Ok(v) => v,
             Err(_) => {
                 let _ = state.jobs.finish_failed(&id, "the conversion policy was refused");
+                on_job_terminal(&state, &id, false).await;
                 return;
             }
         },
@@ -736,6 +985,7 @@ pub async fn run_convert_job(
             Ok(v) => v,
             Err(_) => {
                 let _ = state.jobs.finish_failed(&id, "the conversion format was refused");
+                on_job_terminal(&state, &id, false).await;
                 return;
             }
         },
@@ -757,6 +1007,7 @@ pub async fn run_convert_job(
     };
     if !state.models_dir.exists() && fs::create_dir_all(&state.models_dir).is_err() {
         let _ = state.jobs.finish_failed(&id, "the models folder could not be opened");
+        on_job_terminal(&state, &id, false).await;
         return;
     }
     let output_path = state.models_dir.join(format!("{clean_out}.{ext}"));
@@ -831,6 +1082,7 @@ pub async fn run_convert_job(
     if state.jobs.is_cancelled(&id) {
         let _ = fs::remove_file(&output_path);
         let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false).await;
         return;
     }
     match result {
@@ -841,6 +1093,7 @@ pub async fn run_convert_job(
             state.engines.write().await.remove(&clean_out);
             state.jobs.progress(&id, 2, Some(2));
             let _ = state.jobs.finish_completed(&id, 2, 2);
+            on_job_terminal(&state, &id, true).await;
         }
         Ok(Err(lineage_err)) => {
             let _ = fs::remove_file(&output_path);
@@ -849,14 +1102,66 @@ pub async fn run_convert_job(
                 _ => "the conversion failed; no output was kept".to_string(),
             };
             let _ = state.jobs.finish_failed(&id, &detail);
+            on_job_terminal(&state, &id, false).await;
         }
         Err(_) => {
             let _ = fs::remove_file(&output_path);
             let _ = state
                 .jobs
                 .finish_failed(&id, "the conversion worker stopped unexpectedly");
+            on_job_terminal(&state, &id, false).await;
         }
     }
+}
+
+/// The terminal bookkeeping every runner shares (`UNX-RUN-08`): release
+/// the device lease, promote the next queued job on that device (spawning
+/// its runner) and, when the job is an array child, drive the parent.
+pub async fn on_job_terminal(
+    state: &Arc<crate::server::RuntimeAppState>,
+    id: &str,
+    ok: bool,
+) {
+    let record = state.jobs.get(id);
+    if let Some(parent) = record.as_ref().and_then(|r| r.parent.clone()) {
+        state.jobs.record_child_terminal(&parent, id, ok);
+    }
+    if let Some(promoted) = state.jobs.release_and_promote(id) {
+        if let Some((spec, _cancel)) = state.jobs.runner_handle(&promoted) {
+            match spec {
+                JobSpec::Convert(convert) => {
+                    tokio::spawn(run_convert_job(Arc::clone(state), promoted, convert));
+                }
+                JobSpec::Preview(preview) => {
+                    tokio::spawn(run_preview_job(Arc::clone(state), promoted, preview));
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Runs a preview job (`UNX-RUN-08`). The queue, the scheduling and the
+/// record are real; the render itself refuses honestly until a backend
+/// serves it (`UNX-D6`) - a fixed message, no fake preview.
+pub async fn run_preview_job(
+    state: Arc<crate::server::RuntimeAppState>,
+    id: String,
+    spec: PreviewJobSpec,
+) {
+    let _ = state.jobs.set_running(&id);
+    state.jobs.progress(&id, 0, Some(2));
+    if state.jobs.is_cancelled(&id) {
+        let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false).await;
+        return;
+    }
+    state.jobs.progress(&id, 1, Some(2));
+    let _ = state.jobs.finish_failed(
+        &id,
+        "the preview render needs a loaded backend (UNX-D6); the queue, the scheduling and the record are real",
+    );
+    on_job_terminal(&state, &id, false).await;
 }
 
 /// Atomic, owner-only snapshot write (`CWE-377`, NIST AC-3); a failure is
@@ -884,5 +1189,125 @@ fn write_snapshot_atomic(path: &Path, bytes: &[u8]) {
     })();
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
+    }
+}
+
+// =============================================================================
+// Tests (`UNX-RUN-08`: the device queue and the job arrays)
+// =============================================================================
+
+#[cfg(test)]
+mod run08_tests {
+    use super::*;
+
+    #[test]
+    fn the_device_queue_schedules_fifo_and_promotes_on_release() {
+        let registry = JobRegistry::new(None);
+        let a = registry
+            .create(
+                JobKind::Preview,
+                "a",
+                JobSpec::Preview(PreviewJobSpec {
+                    source: "m".into(),
+                    preview_kind: "text".into(),
+                    device: "gpu:0".into(),
+                }),
+            )
+            .expect("creates");
+        let b = registry
+            .create(
+                JobKind::Preview,
+                "b",
+                JobSpec::Preview(PreviewJobSpec {
+                    source: "m".into(),
+                    preview_kind: "text".into(),
+                    device: "gpu:0".into(),
+                }),
+            )
+            .expect("creates");
+        // The first acquires the slot; the second queues FIFO.
+        assert!(registry.acquire(&a.id, "gpu:0").expect("acquires"));
+        assert!(!registry.acquire(&b.id, "gpu:0").expect("queues"));
+        assert_eq!(registry.queued_on("gpu:0"), vec![b.id.clone()]);
+        assert_eq!(registry.get(&b.id).unwrap().device.as_deref(), Some("gpu:0"));
+        // The release promotes the queued job.
+        let promoted = registry.release_and_promote(&a.id).expect("promotes");
+        assert_eq!(promoted, b.id);
+        assert!(registry.queued_on("gpu:0").is_empty());
+        // Queue-policy bounds.
+        assert!(registry.set_queue_policy("gpu:1", 0).is_err());
+        assert!(registry.set_queue_policy("gpu:1", 9).is_err());
+        registry.set_queue_policy("gpu:1", 4).expect("sets");
+    }
+
+    #[test]
+    fn an_array_parent_completes_from_its_children() {
+        let registry = JobRegistry::new(None);
+        let parent = registry
+            .create(JobKind::Array, "conversion array", JobSpec::Array)
+            .expect("creates");
+        let c1 = registry
+            .create_child(
+                &parent.id,
+                JobKind::Convert,
+                "one",
+                JobSpec::Convert(ConvertJobSpec {
+                    source: "one.gguf".into(),
+                    output_name: "one".into(),
+                    policy: None,
+                    format: None,
+                    group_size: None,
+                    verify_digest: false,
+                    accept_low_fidelity: false,
+                    min_mean_cosine_similarity: None,
+                }),
+            )
+            .expect("creates child");
+        let c2 = registry
+            .create_child(
+                &parent.id,
+                JobKind::Convert,
+                "two",
+                JobSpec::Convert(ConvertJobSpec {
+                    source: "two.gguf".into(),
+                    output_name: "two".into(),
+                    policy: None,
+                    format: None,
+                    group_size: None,
+                    verify_digest: false,
+                    accept_low_fidelity: false,
+                    min_mean_cosine_similarity: None,
+                }),
+            )
+            .expect("creates child");
+        assert_eq!(
+            registry.get(&parent.id).unwrap().children,
+            vec![c1.id.clone(), c2.id.clone()]
+        );
+        assert_eq!(registry.get(&parent.id).unwrap().progress_total, Some(2));
+        assert_eq!(registry.children_of(&parent.id).len(), 2);
+        // One child terminal: the parent reports progress, stays active.
+        assert!(registry
+            .record_child_terminal(&parent.id, &c1.id, true)
+            .is_none());
+        assert_eq!(registry.get(&parent.id).unwrap().progress_done, 1);
+        // The second fails: the parent completes failed with the count message.
+        let done = registry
+            .record_child_terminal(&parent.id, &c2.id, false)
+            .expect("parent completes");
+        assert_eq!(done.state, JobState::Failed);
+        assert!(done.error.as_deref().unwrap().contains("child jobs failed"));
+        // A completed-only array completes completed.
+        let registry = JobRegistry::new(None);
+        let parent = registry
+            .create(JobKind::Array, "conversion array", JobSpec::Array)
+            .expect("creates");
+        let c1 = registry
+            .create_child(&parent.id, JobKind::Convert, "one", JobSpec::Array)
+            .expect("creates child");
+        let done = registry
+            .record_child_terminal(&parent.id, &c1.id, true)
+            .expect("parent completes");
+        assert_eq!(done.state, JobState::Completed);
     }
 }

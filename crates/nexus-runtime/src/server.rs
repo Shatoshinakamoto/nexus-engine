@@ -999,6 +999,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/convert", post(handle_jobs_convert_post))
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
+        .route("/v1/nexus/jobs/preview", post(handle_jobs_preview_post))
+        .route("/v1/nexus/jobs/array", post(handle_jobs_array_post))
+        .route("/v1/nexus/jobs/queue/policy", post(handle_jobs_queue_policy_post))
         .route("/v1/nexus/jobs/:job_id", get(handle_jobs_get))
         .route("/v1/nexus/jobs/:job_id/cancel", post(handle_jobs_cancel))
         .route("/v1/nexus/jobs/:job_id/resume", post(handle_jobs_resume))
@@ -2737,13 +2740,28 @@ fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
         crate::jobs::JobSpec::Scan => {
             tokio::spawn(crate::jobs::run_scan_job(Arc::clone(state), id));
         }
+        // `UNX-RUN-08`: convert and preview jobs go through the device
+        // lease (default width 1, FIFO). A job that does not get a slot
+        // stays queued; the promotion happens when a slot frees
+        // (`on_job_terminal` spawns the promoted runner).
         crate::jobs::JobSpec::Convert(convert) => {
-            tokio::spawn(crate::jobs::run_convert_job(Arc::clone(state), id, convert));
+            if state.jobs.acquire(&id, "cpu").unwrap_or(false) {
+                tokio::spawn(crate::jobs::run_convert_job(Arc::clone(state), id, convert));
+            }
+        }
+        crate::jobs::JobSpec::Preview(preview) => {
+            let device = preview.device.clone();
+            if state.jobs.acquire(&id, &device).unwrap_or(false) {
+                tokio::spawn(crate::jobs::run_preview_job(Arc::clone(state), id, preview));
+            }
         }
         // The download job has no runner: the caller is the transport and
         // feeds the chunks through the composite operate `download_*` ops
-        // (offline-first; `UNX-RUN-08` wires the queue later).
+        // (offline-first; the caller-fed transport needs no lease).
         crate::jobs::JobSpec::Download(_) => {}
+        // The array parent has no runner of its own: it completes when
+        // all its children are terminal (`record_child_terminal`).
+        crate::jobs::JobSpec::Array => {}
     }
 }
 
@@ -3447,6 +3465,11 @@ async fn handle_jobs_cancel(
     State(state): State<Arc<RuntimeAppState>>,
     axum::extract::Path(job_id): axum::extract::Path<String>,
 ) -> std::result::Result<Json<crate::jobs::JobRecord>, ApiError> {
+    // `UNX-RUN-08`: cancelling an array parent cascades to its children
+    // (each child is a real record and reports its own cancel).
+    for child in state.jobs.children_of(&job_id) {
+        let _ = state.jobs.request_cancel(&child);
+    }
     state
         .jobs
         .request_cancel(&job_id)
@@ -3468,6 +3491,163 @@ async fn handle_jobs_resume(
         .get(&job_id)
         .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("no such job".into())))?;
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "job": record }))))
+}
+
+/// `POST /v1/nexus/jobs/preview` body (`UNX-RUN-08`).
+#[derive(Debug, Deserialize)]
+struct PreviewJobStartRequest {
+    /// The model or artifact name to preview.
+    source: String,
+    /// `image` | `audio` | `text`.
+    preview_kind: String,
+    /// The device lease the preview wants (default `cpu`).
+    device: Option<String>,
+}
+
+/// `POST /v1/nexus/jobs/preview` (`UNX-RUN-08`): start a preview job.
+/// The queue, the scheduling and the record are real; the render refuses
+/// honestly until a backend serves it (`UNX-D6`).
+async fn handle_jobs_preview_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<PreviewJobStartRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    if !matches!(req.preview_kind.as_str(), "image" | "audio" | "text") {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "preview_kind must be image, audio or text".into(),
+        )));
+    }
+    let device = req.device.as_deref().unwrap_or("cpu").trim().to_string();
+    if device.is_empty() || device.len() > 64 {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "device label is empty or longer than 64 characters".into(),
+        )));
+    }
+    let record = state
+        .jobs
+        .create(
+            crate::jobs::JobKind::Preview,
+            &req.source,
+            crate::jobs::JobSpec::Preview(crate::jobs::PreviewJobSpec {
+                source: req.source.clone(),
+                preview_kind: req.preview_kind.clone(),
+                device: device.clone(),
+            }),
+        )
+        .map_err(job_registry_error)?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "the render refuses honestly until a backend serves it (UNX-D6); the queue, the scheduling and the record are real (UNX-RUN-08)",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/array` body (`UNX-RUN-08`): the convert items.
+#[derive(Debug, Deserialize)]
+struct ArrayItemRequest {
+    /// The conversion source.
+    source: String,
+    /// The conversion output name.
+    output_name: String,
+    /// Optional quantisation policy.
+    policy: Option<String>,
+    /// Optional output container format.
+    format: Option<String>,
+    /// Optional group size.
+    group_size: Option<u32>,
+}
+
+/// `POST /v1/nexus/jobs/array` body (`UNX-RUN-08`).
+#[derive(Debug, Deserialize)]
+struct ArrayJobStartRequest {
+    /// The convert items; each becomes a real child job reported
+    /// individually.
+    items: Vec<ArrayItemRequest>,
+    /// Accept the fidelity gate hold per item (default false).
+    #[serde(default)]
+    accept_low_fidelity: bool,
+}
+
+/// `POST /v1/nexus/jobs/array` (`UNX-RUN-08`): one parent record driving
+/// N real child conversions, each reported individually; the parent
+/// completes when all children are terminal.
+async fn handle_jobs_array_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ArrayJobStartRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    if req.items.is_empty() || req.items.len() > crate::jobs::MAX_ARRAY_ITEMS {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "an array carries 1..={} items",
+            crate::jobs::MAX_ARRAY_ITEMS
+        ))));
+    }
+    let parent = state
+        .jobs
+        .create(
+            crate::jobs::JobKind::Array,
+            "conversion array",
+            crate::jobs::JobSpec::Array,
+        )
+        .map_err(job_registry_error)?;
+    let mut children = Vec::new();
+    for item in &req.items {
+        let child = state
+            .jobs
+            .create_child(
+                &parent.id,
+                crate::jobs::JobKind::Convert,
+                &item.source,
+                crate::jobs::JobSpec::Convert(crate::jobs::ConvertJobSpec {
+                    source: item.source.clone(),
+                    output_name: item.output_name.clone(),
+                    policy: item.policy.clone(),
+                    format: item.format.clone(),
+                    group_size: item.group_size,
+                    verify_digest: false,
+                    accept_low_fidelity: req.accept_low_fidelity,
+                    min_mean_cosine_similarity: None,
+                }),
+            )
+            .map_err(job_registry_error)?;
+        spawn_job_runner(&state, &child.id);
+        children.push(child.id.clone());
+    }
+    let record = state
+        .jobs
+        .get(&parent.id)
+        .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("no such job".into())))?;
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "children": children,
+        "note": "each child is a real conversion job reported individually; the parent completes when all children are terminal (UNX-RUN-08)",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/queue/policy` body (`UNX-RUN-08`).
+#[derive(Debug, Deserialize)]
+struct QueuePolicyRequest {
+    /// The device (`cpu` or `gpu:<n>`).
+    device: String,
+    /// How many jobs may run on the device at once (1..=8).
+    max_concurrent: usize,
+}
+
+/// `POST /v1/nexus/jobs/queue/policy` (`UNX-RUN-08`): set one device's
+/// lease width; the default is 1 (one job at a time per device).
+async fn handle_jobs_queue_policy_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<QueuePolicyRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    state
+        .jobs
+        .set_queue_policy(&req.device, req.max_concurrent)
+        .map_err(job_registry_error)?;
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "device": req.device,
+        "max_concurrent": req.max_concurrent,
+    })))
 }
 
 /// Fixed-refusal mapping for registry errors (they are already path-free).
@@ -6786,6 +6966,148 @@ mod tests {
         let _ = server_task.await;
         server_task2.abort();
         let _ = server_task2.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_jobs_queue_previews_and_arrays_http() {
+        // `UNX-RUN-08`: the device queue schedules FIFO with the lease
+        // width, previews refuse honestly until a backend serves them,
+        // and an array reports each of its child jobs individually while
+        // the parent completes from them.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_jobs_run08_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // 1. A preview job: it runs (the lease is free) and refuses
+        //    honestly with the fixed message - never a fake preview.
+        let start = client
+            .post(format!("{base_url}/v1/nexus/jobs/preview"))
+            .json(&serde_json::json!({ "source": "m", "preview_kind": "text" }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(start.status(), reqwest::StatusCode::ACCEPTED);
+        let start_json: serde_json::Value = start.json().await.unwrap();
+        let preview_id = start_json["job"]["id"].as_str().unwrap().to_string();
+        let done = wait_job_terminal(&client, &base_url, &preview_id).await;
+        assert_eq!(done["state"], "failed", "{done}");
+        assert!(done["error"].as_str().unwrap().contains("preview render needs a loaded backend"), "{done}");
+
+        // 2. The queue: two previews on gpu:0 with width 1 - the first
+        //    runs, the second stays queued until the slot frees, then is
+        //    promoted and runs (and fails honestly too).
+        let set = client
+            .post(format!("{base_url}/v1/nexus/jobs/queue/policy"))
+            .json(&serde_json::json!({ "device": "gpu:0", "max_concurrent": 1 }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(set.status(), reqwest::StatusCode::OK);
+        let first = client
+            .post(format!("{base_url}/v1/nexus/jobs/preview"))
+            .json(&serde_json::json!({ "source": "m", "preview_kind": "text", "device": "gpu:0" }))
+            .send()
+            .await
+            .unwrap();
+        let first_json: serde_json::Value = first.json().await.unwrap();
+        let first_id = first_json["job"]["id"].as_str().unwrap().to_string();
+        let second = client
+            .post(format!("{base_url}/v1/nexus/jobs/preview"))
+            .json(&serde_json::json!({ "source": "m", "preview_kind": "text", "device": "gpu:0" }))
+            .send()
+            .await
+            .unwrap();
+        let second_json: serde_json::Value = second.json().await.unwrap();
+        let second_id = second_json["job"]["id"].as_str().unwrap().to_string();
+        // Give the first a moment to take the slot.
+        tokio::time::sleep(std::time::Duration::from_millis(120)).await;
+        let got: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/jobs/{second_id}"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert!(matches!(got["state"].as_str(), Some("queued") | Some("running")), "{got}");
+        // Both go terminal (honestly failed) through the promotion.
+        let d1 = wait_job_terminal(&client, &base_url, &first_id).await;
+        let d2 = wait_job_terminal(&client, &base_url, &second_id).await;
+        assert_eq!(d1["state"], "failed");
+        assert_eq!(d2["state"], "failed");
+        assert!(d2["error"].as_str().unwrap().contains("preview render needs a loaded backend"));
+
+        // 3. An array of two real conversions: the parent completes from
+        //    its children and each child is reported individually.
+        let gguf_path = base_dir.join("array-src.gguf");
+        build_synthetic_transformer_gguf(&gguf_path).map_err(RuntimeError::from).unwrap();
+        let arr = client
+            .post(format!("{base_url}/v1/nexus/jobs/array"))
+            .json(&serde_json::json!({
+                "accept_low_fidelity": true,
+                "items": [
+                    { "source": "array-src.gguf", "output_name": "array-out-1" },
+                    { "source": "array-src.gguf", "output_name": "array-out-2" }
+                ]
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(arr.status(), reqwest::StatusCode::ACCEPTED);
+        let arr_json: serde_json::Value = arr.json().await.unwrap();
+        let parent_id = arr_json["job"]["id"].as_str().unwrap().to_string();
+        let children: Vec<String> = arr_json["children"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .collect();
+        assert_eq!(children.len(), 2);
+        // Each child is a real record reported individually.
+        let mut all_ok = true;
+        for cid in &children {
+            let done = wait_job_terminal(&client, &base_url, cid).await;
+            if done["state"] != "completed" {
+                all_ok = false;
+            }
+        }
+        assert!(all_ok, "both child conversions completed");
+        let parent = wait_job_terminal(&client, &base_url, &parent_id).await;
+        assert_eq!(parent["state"], "completed", "{parent}");
+        assert_eq!(parent["progress_done"], 2);
+        assert_eq!(parent["children"].as_array().unwrap().len(), 2);
+        assert!(base_dir.join("array-out-1.nexus").exists(), "child 1 output kept");
+        assert!(base_dir.join("array-out-2.nexus").exists(), "child 2 output kept");
+
+        // An over-cap array is refused before any record is created.
+        let mut items = Vec::new();
+        for i in 0..65 {
+            items.push(serde_json::json!({ "source": "array-src.gguf", "output_name": format!("x{i}") }));
+        }
+        let too_big = client
+            .post(format!("{base_url}/v1/nexus/jobs/array"))
+            .json(&serde_json::json!({ "items": items }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(too_big.status(), reqwest::StatusCode::BAD_REQUEST);
+
+        server_task.abort();
+        let _ = server_task.await;
         let _ = fs::remove_dir_all(&base_dir);
     }
 
