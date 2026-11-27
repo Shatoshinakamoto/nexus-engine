@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "task_id": "UNX-FMT-18",
+ "note": "Synthetic name-shape fixtures for the production-artefact recogniser. No bytes here are real model weights; the .pth members are minimal synthetic pickle-archival shapes used to exercise recognition only. The recogniser never opens any file, so even real pickles are never parsed in a trusted process.",
+ "kinds": [
+  {
+   "id": "rvc-voice-pair",
+   "files": [
+    "rvc-voice/rvc-voice.pth",
+    "rvc-voice/rvc-voice.index"
+   ],
+   "role": "voice-conversion",
+   "safety_class": "S2"
+  },
+  {
+   "id": "trainer-checkpoint",
+   "files": [
+    "trainer-checkpoint/checkpoint-150/optimizer.pt",
+    "trainer-checkpoint/checkpoint-150/scheduler.pt",
+    "trainer-checkpoint/checkpoint-150/trainer_state.json",
+    "trainer-checkpoint/checkpoint-150/rng_state.pth"
+   ],
+   "role": "training-checkpoint",
+   "safety_class": "S2"
+  }
+ ]
+}
