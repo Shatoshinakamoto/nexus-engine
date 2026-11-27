@@ -172,6 +172,78 @@ pub struct RouteDecision {
     pub reason: String,
 }
 
+/// The composition note a router over separate models carries (page 03
+/// §9, `UNX-CMP-09`): the surface names the individual capabilities and
+/// is marked `orchestrated`, never the Hub id `any-to-any`.
+pub const ORCHESTRATED: &str = "orchestrated";
+
+/// The capability surface under the strict any-to-any rule
+/// (`UNX-CMP-09`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct CompositionSurface {
+    /// The individual capability ids, sorted and deduplicated. The Hub id
+    /// `any-to-any` appears here **only** when the surface is one single
+    /// component whose own task is `any-to-any` (a jointly trained model
+    /// - declared or derived - with its encoders and decoders bound; the
+    /// binding half stays with the composite tables, `UNX-CMP-03`).
+    pub capabilities: Vec<String>,
+    /// `orchestrated` when the surface comes from a router over separate
+    /// models (a cascade), empty for a single component.
+    pub composition: String,
+    /// One-line why, with the rule spelled out.
+    pub explain: String,
+}
+
+/// Computes the strict capability surface of a routed set (`UNX-CMP-09`):
+///
+/// - one component: its own task - `any-to-any` included when the
+///   component itself declares it (the jointly trained case);
+/// - several components (a router over separate models): the individual
+///   tasks plus the composition note `orchestrated`; the Hub id
+///   `any-to-any` is **stripped** so nobody mistakes the cascade for a
+///   jointly trained model.
+///
+/// Empty input is refused; unknown ids are refused with the id named.
+pub fn strict_capability_surface(
+    components: &[&ComponentDescriptor],
+) -> std::result::Result<CompositionSurface, String> {
+    if components.is_empty() {
+        return Err("a capability surface needs at least one component".to_string());
+    }
+    let mut capabilities: Vec<String> = Vec::new();
+    let composition;
+    let explain;
+    if components.len() == 1 {
+        let only = components[0];
+        capabilities.push(only.task.clone());
+        composition = String::new();
+        explain = format!(
+            "single component '{}' with its own task '{}': the surface is the component's own capability, `any-to-any` included when the component itself declares it (page 03 section 9)",
+            only.id, only.task
+        );
+    } else {
+        for c in components {
+            // The strict rule: a cascade never carries the Hub id.
+            if c.task == "any-to-any" {
+                continue;
+            }
+            capabilities.push(c.task.clone());
+        }
+        capabilities.sort();
+        capabilities.dedup();
+        composition = ORCHESTRATED.to_string();
+        explain = format!(
+            "a router over {} separate models yields the individual capabilities plus the composition note 'orchestrated' - never the Hub id 'any-to-any', so nobody mistakes the cascade for a jointly trained model (page 03 section 9, UNX-CMP-09)",
+            components.len()
+        );
+    }
+    Ok(CompositionSurface {
+        capabilities,
+        composition,
+        explain,
+    })
+}
+
 /// The capability router (`UNX-RUN-04`): a bounded registry of component
 /// descriptors, the configured load policy, and the load bookkeeping.
 #[derive(Debug)]
@@ -274,6 +346,27 @@ impl CapabilityRouter {
     /// lower id - fully deterministic. If the winner is not loaded, a load
     /// plan is computed under the configured policy. The chosen component's
     /// use stamp is refreshed; nothing else changes unless `apply` is set.
+    /// The strict capability surface over registered component ids
+    /// (`UNX-CMP-09`): the ids must exist in the registry; the rule is
+    /// [`strict_capability_surface`].
+    pub fn capability_surface_of(&self, ids: &[&str]) -> std::result::Result<CompositionSurface, String> {
+        if ids.is_empty() {
+            return Err("a capability surface needs at least one component id".to_string());
+        }
+        if ids.len() > 64 {
+            return Err(format!("a capability surface covers at most 64 components, got {}", ids.len()));
+        }
+        let mut refs = Vec::with_capacity(ids.len());
+        for id in ids {
+            let entry = self
+                .components
+                .get(*id)
+                .ok_or_else(|| format!("component-unknown:{id} is not registered with the router"))?;
+            refs.push(&entry.descriptor);
+        }
+        strict_capability_surface(&refs)
+    }
+
     pub fn route(
         &mut self,
         task: &str,
@@ -676,5 +769,82 @@ mod tests {
                 || ch.is_ascii_digit()
                 || matches!(ch, '.' | '_' | '-' | ':')));
         }
+    }
+}
+
+// =============================================================================
+// Tests (`UNX-CMP-09`: the strict any-to-any rule)
+// =============================================================================
+
+#[cfg(test)]
+mod cmp09_tests {
+    use super::*;
+
+    fn desc(id: &str, task: &str, media: &[&str]) -> ComponentDescriptor {
+        ComponentDescriptor {
+            id: id.to_string(),
+            task: task.to_string(),
+            media_takes: media.iter().map(|m| m.to_string()).collect(),
+            memory_estimate_bytes: 1_000,
+            priority: 1,
+            pinned: false,
+        }
+    }
+
+    #[test]
+    fn a_single_jointly_trained_component_keeps_any_to_any() {
+        let omni = desc("qwen-omni", "any-to-any", &["text", "audio", "image"]);
+        let surface = strict_capability_surface(&[&omni]).expect("surfaces");
+        assert_eq!(surface.capabilities, vec!["any-to-any".to_string()]);
+        assert!(surface.composition.is_empty());
+        assert!(surface.explain.contains("the component's own capability"));
+    }
+
+    #[test]
+    fn a_router_over_separate_models_never_produces_any_to_any() {
+        // The cascade covers everything an any-to-any model would: asr +
+        // llm + tts. The surface still never says any-to-any.
+        let asr = desc("ear", "automatic-speech-recognition", &["audio"]);
+        let llm = desc("brain", "chat", &["text"]);
+        let tts = desc("mouth", "text-to-speech", &["text"]);
+        let surface =
+            strict_capability_surface(&[&asr, &llm, &tts]).expect("surfaces");
+        assert_eq!(
+            surface.capabilities,
+            vec![
+                "automatic-speech-recognition".to_string(),
+                "chat".to_string(),
+                "text-to-speech".to_string()
+            ]
+        );
+        assert_eq!(surface.composition, ORCHESTRATED);
+        assert!(surface.explain.contains("never the Hub id 'any-to-any'"));
+        assert!(!surface.capabilities.contains(&"any-to-any".to_string()));
+        // Even a declared any-to-any model inside a cascade is stripped:
+        // the cascade is not a jointly trained model.
+        let omni = desc("qwen-omni", "any-to-any", &["text", "audio"]);
+        let surface = strict_capability_surface(&[&omni, &llm]).expect("surfaces");
+        assert_eq!(surface.capabilities, vec!["chat".to_string()]);
+        assert_eq!(surface.composition, ORCHESTRATED);
+    }
+
+    #[test]
+    fn the_router_method_refuses_unknown_and_empty_ids() {
+        let mut router = CapabilityRouter::default();
+        router.budget_bytes = 1_000_000;
+        let d = desc("ear", "automatic-speech-recognition", &["audio"]);
+        router.register(d).expect("registers");
+        let surface = router
+            .capability_surface_of(&["ear"])
+            .expect("surfaces");
+        assert_eq!(surface.capabilities, vec!["automatic-speech-recognition".to_string()]);
+        let err = router.capability_surface_of(&["ghost"]).unwrap_err();
+        assert!(err.contains("component-unknown:ghost"), "{err}");
+        let err = router.capability_surface_of(&[]).unwrap_err();
+        assert!(err.contains("at least one"), "{err}");
+        let err = router
+            .capability_surface_of(&(0..65).map(|i| "ear").collect::<Vec<_>>())
+            .unwrap_err();
+        assert!(err.contains("at most 64"), "{err}");
     }
 }

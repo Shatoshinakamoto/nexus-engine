@@ -985,6 +985,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/router/components", post(crate::unx_routes::handle_v1_nexus_router_components))
         .route("/v1/nexus/router/policy", post(crate::unx_routes::handle_v1_nexus_router_policy))
         .route("/v1/nexus/router/plan", post(crate::unx_routes::handle_v1_nexus_router_plan))
+        .route(
+            "/v1/nexus/router/surface",
+            post(crate::unx_routes::handle_v1_nexus_router_surface),
+        )
         .route("/v1/nexus/router/state", get(crate::unx_routes::handle_v1_nexus_router_state))
         .route("/v1/nexus/converter/sandboxed", post(crate::unx_routes::handle_v1_nexus_converter_sandboxed))
         .route(
@@ -7811,6 +7815,115 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
+
+        server_task.abort();
+        let _ = server_task.await;
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_cmp09_strict_any_to_any_surface_http() {
+        // `UNX-CMP-09`: the strict any-to-any rule over the router - a
+        // single jointly trained component keeps the Hub id; a router
+        // over separate models yields the individual capabilities plus
+        // the `orchestrated` note and never `any-to-any`.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_cmp09_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // Register the cascade pieces and one declared any-to-any model.
+        for comp in [
+            serde_json::json!({ "id": "ear", "task": "automatic-speech-recognition", "media_takes": ["audio"], "memory_estimate_bytes": 1000, "priority": 1 }),
+            serde_json::json!({ "id": "brain", "task": "chat", "media_takes": ["text"], "memory_estimate_bytes": 1000, "priority": 1 }),
+            serde_json::json!({ "id": "mouth", "task": "text-to-speech", "media_takes": ["text"], "memory_estimate_bytes": 1000, "priority": 1 }),
+            serde_json::json!({ "id": "omni", "task": "any-to-any", "media_takes": ["audio", "image", "text"], "memory_estimate_bytes": 1000, "priority": 1 }),
+        ] {
+            let r: serde_json::Value = client
+                .post(format!("{base_url}/v1/nexus/router/components"))
+                .json(&serde_json::json!({ "action": "register", "component": comp }))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(r["outcome"], "ok", "{r}");
+        }
+
+        // 1. The joint cascade: individual capabilities + orchestrated,
+        //    never any-to-any (even though the coverage would look like it).
+        let r: serde_json::Value = client
+            .post(format!("{base_url}/v1/nexus/router/surface"))
+            .json(&serde_json::json!({ "components": ["ear", "brain", "mouth"] }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let surface = &r["surface"];
+        assert_eq!(surface["capabilities"].as_array().unwrap().len(), 3, "{r}");
+        assert!(
+            !surface["capabilities"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|c| c == "any-to-any"),
+            "{r}"
+        );
+        assert_eq!(surface["composition"], "orchestrated");
+        assert!(surface["explain"].as_str().unwrap().contains("never the Hub id 'any-to-any'"));
+
+        // 2. A single jointly trained component keeps the Hub id.
+        let r: serde_json::Value = client
+            .post(format!("{base_url}/v1/nexus/router/surface"))
+            .json(&serde_json::json!({ "components": ["omni"] }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(r["surface"]["capabilities"], serde_json::json!(["any-to-any"]));
+        assert_eq!(r["surface"]["composition"], "");
+
+        // 3. Even a declared any-to-any model inside a cascade is
+        //    stripped: the cascade is not a jointly trained model.
+        let r: serde_json::Value = client
+            .post(format!("{base_url}/v1/nexus/router/surface"))
+            .json(&serde_json::json!({ "components": ["omni", "brain"] }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(r["surface"]["capabilities"], serde_json::json!(["chat"]));
+        assert_eq!(r["surface"]["composition"], "orchestrated");
+
+        // 4. Unknown ids are refused with the id named.
+        let bad = client
+            .post(format!("{base_url}/v1/nexus/router/surface"))
+            .json(&serde_json::json!({ "components": ["ghost"] }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
+        let bad_json: serde_json::Value = bad.json().await.unwrap();
+        assert!(bad_json["error"].as_str().unwrap().contains("component-unknown:ghost"), "{bad_json}");
 
         server_task.abort();
         let _ = server_task.await;
