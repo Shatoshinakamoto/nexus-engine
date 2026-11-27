@@ -77,6 +77,7 @@ pub mod tool_calls;
 pub mod unx_routes;
 pub mod vision;
 pub mod av;
+pub mod media_safeguards;
 pub mod voice_cascade;
 
 pub use engine::{

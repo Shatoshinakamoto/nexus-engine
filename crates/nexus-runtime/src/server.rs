@@ -198,6 +198,9 @@ pub struct RuntimeAppState {
     /// Published speech measurement reports (`UNX-QA-04`); bounded, in
     /// memory only, validated to carry hardware and settings.
     pub speech_reports: RwLock<crate::speech_measure::ReportStore>,
+    /// Media safeguard registry and consent records (`UNX-SEC-07`); the
+    /// locked core cannot be switched off (UNX-D10).
+    pub media_safety: RwLock<crate::media_safeguards::MediaSafetyState>,
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
@@ -313,6 +316,7 @@ impl RuntimeAppState {
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
+            media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
             active_sweeps: RwLock::new(active_sweeps),
@@ -925,6 +929,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/speech/reports", post(crate::unx_routes::handle_v1_nexus_speech_reports_post))
         .route("/v1/nexus/av/contract", get(crate::unx_routes::handle_v1_nexus_av_contract))
         .route("/v1/nexus/av/plan", post(crate::unx_routes::handle_v1_nexus_av_plan))
+        .route("/v1/nexus/media/safeguards", get(crate::unx_routes::handle_v1_nexus_media_safeguards))
+        .route("/v1/nexus/media/safeguards/toggle", post(crate::unx_routes::handle_v1_nexus_media_toggle))
+        .route("/v1/nexus/media/safeguards/preset", post(crate::unx_routes::handle_v1_nexus_media_preset))
+        .route("/v1/nexus/media/consent", get(crate::unx_routes::handle_v1_nexus_media_consent_get))
+        .route("/v1/nexus/media/consent", post(crate::unx_routes::handle_v1_nexus_media_consent_post))
+        .route("/v1/nexus/media/consent/revoke", post(crate::unx_routes::handle_v1_nexus_media_consent_revoke))
+        .route("/v1/nexus/media/job-check", post(crate::unx_routes::handle_v1_nexus_media_job_check))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",

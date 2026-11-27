@@ -4709,3 +4709,202 @@ async fn av_plan_binds_encoders_and_names_the_refusals() {
     );
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-SEC-07`: media safeguard presets and consent records.
+// =============================================================================
+
+#[tokio::test]
+async fn media_safeguards_locked_core_and_consent_records() {
+    // `UNX-SEC-07`: the locked core cannot be switched off - not by a
+    // toggle, not by a preset - and the consent records carry the legal
+    // bar (written, per-person, per-purpose, dated, revocable).
+    let scratch = ScratchDir::new("sec07");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The contract names the locked core and the UNX-D10 statement.
+    let resp = client
+        .get(format!("{base}/v1/nexus/media/safeguards"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["locked_core"]["ids"].as_array().unwrap().len(), 6);
+    assert_eq!(body["locked_core"]["intact"], true);
+    assert!(body["locked_core"]["statement"].as_str().unwrap().contains("UNX-D10"));
+    assert_eq!(body["presets"].as_array().unwrap().len(), 3);
+
+    // THE ACCEPTANCE: a locked rule cannot be switched off over HTTP.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/safeguards/toggle"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"rule_id":"ms-voice-cloning-consent","enabled":false}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert_eq!(
+        body["refused"],
+        "locked-core:ms-voice-cloning-consent cannot be switched off (UNX-D10)"
+    );
+    // And the registry still reports the locked core intact.
+    let resp = client
+        .get(format!("{base}/v1/nexus/media/safeguards"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["locked_core"]["intact"], true);
+
+    // A preset cannot ship a locked rule off either.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/safeguards/preset"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"preset":"research-lab"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["locked_core_intact"], true);
+    let changed: Vec<&str> = body["changed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert!(changed.contains(&"ms-training-consent-hook"));
+    assert!(!changed.iter().any(|id| id.starts_with("ms-voice-cloning")));
+
+    // A verbal yes is below the bar: consent-not-written.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/consent"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "id": "consent-0123456789abcdef0123456789abcdef",
+                "subject": "A. Person",
+                "purpose": "read the news aloud in the user's own voice for a personal podcast",
+                "scope": "voice-cloning",
+                "granted_date": "2026-11-27",
+                "written": false
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["refused"], "consent-not-written");
+
+    // A valid written record stores.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/consent"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "id": "consent-0123456789abcdef0123456789abcdef",
+                "subject": "A. Person",
+                "purpose": "read the news aloud in the user's own voice for a personal podcast",
+                "scope": "voice-cloning",
+                "granted_date": "2026-11-27",
+                "written": true
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert_eq!(body["id"], "consent-0123456789abcdef0123456789abcdef");
+
+    // The job gate: cloned-voice work without consent is refused with
+    // the scope it needs.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/job-check"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"job_kind":"voice-cloning","media_kind":"voice"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["refused"], "consent-required:voice-cloning");
+
+    // With the consent id the same job passes, rules applied listed.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/job-check"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "job_kind": "voice-cloning",
+                "media_kind": "voice",
+                "consent_id": "consent-0123456789abcdef0123456789abcdef"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert!(
+        body["applied_rules"].as_array().unwrap().iter().any(|r| r == "ms-voice-cloning-consent")
+    );
+
+    // Revocation is dated and every later check sees it.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/consent/revoke"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"id":"consent-0123456789abcdef0123456789abcdef","date":"2026-11-28"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/job-check"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "job_kind": "voice-cloning",
+                "media_kind": "voice",
+                "consent_id": "consent-0123456789abcdef0123456789abcdef"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(
+        body["refused"].as_str().unwrap().starts_with("consent-revoked:"),
+        "{}",
+        body["refused"]
+    );
+
+    // The declared surface carries the routes.
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    assert!(
+        routes.iter().any(|r| r["path"] == "/v1/nexus/media/job-check"),
+        "the job-check route is declared"
+    );
+    server_handle.abort();
+}
