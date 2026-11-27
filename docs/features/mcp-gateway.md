@@ -171,3 +171,25 @@ Tools listed in `NEXUS_MCP_APPROVAL_TOOLS` wait for the owner's app (approver to
 separate from the Gateway token, NIST AC-5) before they run; an approval covers one exact call and is used once
 (CWE-345, CWE-294). See [`../MCP-GATEWAY.md`](../MCP-GATEWAY.md#owner-approvals-ask-the-owner-backend-idea-11-since-2026-11-24)
 for the routes, and `packages/mcp-gateway/src/host/approvals.ts` and `tests/approvals.test.ts` for the code and tests.
+
+## Media tools through the gateway (`UNX-API-11`, 2026-11-26)
+
+The media capabilities are exposed as MCP tools through the gateway (`scripts/media-mcp-server.mjs`,
+the stdio MCP server the desktop apps configure next to the bundled gateway): **an agent can request
+an image under gateway policy**. Four tools bridge to the runtime's routes: `image-contract`
+(readonly - the `UNX-RUN-09` contract: the G1-G4 task table, the bounded fields, the samplers, the
+worker dialect), `image-generate` (write - starts a real image generation or edit **job** on the
+`UNX-RUN-08` queue via `POST /v1/nexus/jobs/image`, `UNX-API-08`: progress per stage, cancellable,
+the render refusing honestly until a backend serves it, `UNX-D6`), `job-status` (readonly - one job
+record's state and progress) and `job-cancel` (destructive - the `UNX-RUN-20` cancel, cascading to
+array children). The gateway's own policy layer applies unchanged: the token check, the allow-list,
+the per-tool side-effect policies (`readonly` | `write` | `destructive`) and the ajv/RE2 argument
+check against the tools' schemas (which mirror the runtime's bounded fields). Security of the server
+itself: loopback-only runtime URL by default (`NEXUS_MEDIA_ALLOW_REMOTE=true` to lift, the same rule
+the gateway applies to SSE servers, CWE-918); `job_id` validated before it touches a URL path
+(CWE-78); every hop a `fetch` with a 10 s timeout and a 1 MiB response cap (CWE-400); runtime
+refusals ride to the agent as `isError` content - the honest refusal text, never a fake success
+(CWE-703). The gateway bundle test gains the media scenario: the mock runtime answers the three
+media routes, and the test asserts the policy levels on the tool list, the 422 schema refusal, the
+queued-job answer, progress and cancel through the tools, the ride-through of a runtime refusal as
+`isError`, the contract tool, and the stdio loopback refusal. Python mirror 32/32.
