@@ -75,6 +75,7 @@ pub mod tokenizer;
 pub mod tool_calls;
 pub mod unx_routes;
 pub mod vision;
+pub mod voice_cascade;
 
 pub use engine::{
     embed_lookup, matvec_tensor, GenerationResult, InferenceState, KvLayerCache, NexusEngine,

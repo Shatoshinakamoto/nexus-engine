@@ -193,6 +193,9 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     RoutePolicy { method: "POST", path: "/v1/audio/transcriptions", placement: RoutePlacement::Runtime, modality: RouteModality::Media, body_limit_bytes: Some(LIMIT_MEDIA_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/audio/translations", placement: RoutePlacement::Runtime, modality: RouteModality::Media, body_limit_bytes: Some(LIMIT_MEDIA_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/audio/speech", placement: RoutePlacement::Runtime, modality: RouteModality::Media, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::FileHandle, media_passthrough: false },
+    // ---- Voice cascade (`UNX-RUN-07`, runtime only) ----
+    RoutePolicy { method: "POST", path: "/v1/nexus/voice/cascade", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "GET", path: "/v1/nexus/voice/cascade", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "GET", path: "/v1/nexus/media/fetch", placement: RoutePlacement::Runtime, modality: RouteModality::Media, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::FileHandle, media_passthrough: false },
     // ---- The declared-surface route itself ----
     RoutePolicy { method: "GET", path: "/v1/nexus/api/surface", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
