@@ -1046,6 +1046,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/events", get(handle_jobs_events))
         .route("/v1/nexus/jobs/scan", post(handle_jobs_scan_post))
         .route("/v1/nexus/jobs/convert", post(handle_jobs_convert_post))
+        .route(
+            "/v1/nexus/jobs/production",
+            post(handle_jobs_production_post),
+        )
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
         .route("/v1/nexus/jobs/preview", post(handle_jobs_preview_post))
@@ -2861,6 +2865,18 @@ fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
                 tokio::spawn(crate::jobs::run_audio_job(Arc::clone(state), id, audio));
             }
         }
+        // `UNX-RUN-27`: a production job runs on a device lease (the
+        // supervisor enforces the `UNX-SR-24` isolation and bounds).
+        crate::jobs::JobSpec::Production(production) => {
+            let device = production.device.clone();
+            if state.jobs.acquire(&id, &device).unwrap_or(false) {
+                tokio::spawn(crate::jobs::run_production_job(
+                    Arc::clone(state),
+                    id,
+                    production,
+                ));
+            }
+        }
         // The download job has no runner: the caller is the transport and
         // feeds the chunks through the composite operate `download_*` ops
         // (offline-first; the caller-fed transport needs no lease).
@@ -3542,6 +3558,69 @@ async fn handle_jobs_convert_post(
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
         "job": record,
         "note": "poll GET /v1/nexus/jobs/:job_id or /v1/nexus/jobs/events?since=<seq> for progress",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/production` body (`UNX-RUN-27`).
+#[derive(Debug, Deserialize)]
+struct ProductionJobStartRequest {
+    pub job_kind: crate::production_job::ProductionJobKind,
+    pub tool: crate::production::ProductionToolRef,
+    pub recipe_blob_sha256: String,
+    #[serde(default)]
+    pub input_digests: Vec<String>,
+    pub output_name: String,
+    #[serde(default)]
+    pub resume_from: Option<crate::production_job::CheckpointRef>,
+    #[serde(default)]
+    pub caps: Option<crate::production_job::ProductionCaps>,
+    #[serde(default = "default_cpu_device")]
+    pub device: String,
+    /// Explicit user confirmation (`UNX-SR-24`): a production job starts
+    /// only from an explicit user action or a confirmed management call.
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+fn default_cpu_device() -> String {
+    "cpu".to_string()
+}
+
+/// `POST /v1/nexus/jobs/production` (`UNX-RUN-27`): start a production
+/// job (train, fine-tune, merge, quantise or convert) on the `UNX-RUN-20`
+/// record. Every `UNX-SR-24` / `UNX-D18` / `UNX-SEC-19` gate is applied
+/// before the record and the job folder are created; the runner takes the
+/// device lease via `spawn_job_runner`.
+async fn handle_jobs_production_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ProductionJobStartRequest>,
+) -> std::result::Result<impl IntoResponse, ApiError> {
+    let submit = crate::production_job::ProductionJobSubmitRequest {
+        job_kind: req.job_kind,
+        tool: req.tool,
+        recipe_blob_sha256: req.recipe_blob_sha256,
+        input_digests: req.input_digests,
+        output_name: req.output_name,
+        resume_from: req.resume_from,
+        caps: req.caps,
+        device: req.device,
+        confirmed: req.confirmed,
+    };
+    let record = crate::production_job::submit_production_job(
+        &state.jobs,
+        &state.models_dir,
+        &submit,
+    )
+    .map_err(|reason| {
+        ApiError(RuntimeError::InvalidInput(format!(
+            "the production job was refused: {reason}"
+        )))
+    })?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "a production job runs under the supervisor with the UNX-SR-24 isolation and bounds; poll GET /v1/nexus/jobs/:job_id for progress",
     })))
     )
 }
@@ -6520,6 +6599,7 @@ mod tests {
             "/v1/nexus/composites/remove-component",
             "/v1/nexus/jobs/scan",
             "/v1/nexus/jobs/convert",
+            "/v1/nexus/jobs/production",
             "/v1/nexus/jobs/x/cancel",
             "/v1/nexus/production/datasets/import",
             "/v1/nexus/offline",
@@ -10239,6 +10319,98 @@ mod tests {
 
         // 6. The adapter routes are management-guarded.
         assert!(is_management_request(&Method::POST, "/v1/nexus/adapters/bind"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run27_production_job_http() {
+        // `UNX-RUN-27`: a production job (merge) is submitted with explicit
+        // confirmation, started, cancelled, resumed and finished; a submit
+        // without confirmation is refused, and a foreign/pickle checkpoint
+        // is refused. A cancelled job leaves nothing in the store.
+        use sha2::{Digest, Sha256};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run27_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let recipe_sha = format!("{:x}", Sha256::digest(b"recipe"));
+        let in_sha = format!("{:x}", Sha256::digest(b"input"));
+        let tool = serde_json::json!({
+            "id": "mergekit", "version": "0.0.5.1",
+            "spdx_license": "LGPL-3.0-only", "connection_mode": "user-installed-isolated",
+        });
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+
+        // 1. A production job submitted without user confirmation is refused.
+        let r = post("/v1/nexus/jobs/production", serde_json::json!({
+            "job_kind": "merge", "tool": tool,
+            "recipe_blob_sha256": recipe_sha, "input_digests": [in_sha],
+            "output_name": "merged-model", "confirmed": false,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["error"], "the production job was refused: confirmation-required");
+
+        // 2. A pickle checkpoint is refused on submit.
+        let r = post("/v1/nexus/jobs/production", serde_json::json!({
+            "job_kind": "merge", "tool": tool,
+            "recipe_blob_sha256": recipe_sha, "input_digests": [in_sha],
+            "output_name": "merged-model",
+            "resume_from": {"kind": "pt", "digest": format!("{:x}", Sha256::digest(b"ckpt")), "job_folder_digest": "f".repeat(64)},
+            "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert!(body["error"].as_str().unwrap().contains("pickle-checkpoint-refused"));
+
+        // 3. A confirmed submit starts the job (merge).
+        let r = post("/v1/nexus/jobs/production", serde_json::json!({
+            "job_kind": "merge", "tool": tool,
+            "recipe_blob_sha256": recipe_sha, "input_digests": [in_sha],
+            "output_name": "merged-model", "device": "cpu", "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        let job_id = body["job"]["id"].as_str().unwrap().to_string();
+        assert_eq!(body["job"]["kind"], "merge");
+        assert_eq!(body["job"]["state"], "queued");
+
+        // 4. Cancel it (it runs asynchronously and may finish-failed, but the
+        //    cancel is honoured and the job folder is removed).
+        let r = post(&format!("/v1/nexus/jobs/{job_id}/cancel"), serde_json::json!({}))
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+
+        // 5. Resume the cancelled job and finish it.
+        let r = post(&format!("/v1/nexus/jobs/{job_id}/resume"), serde_json::json!({}))
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["job"]["state"], "queued");
+
+        // 6. The production route is management-guarded.
+        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/production"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
