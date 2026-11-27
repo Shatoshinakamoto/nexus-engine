@@ -21,7 +21,9 @@
 //          - FIPS 186-5 ECDSA P-256 signature envelopes (`UNX-SEC-04`),
 //          - `create_composite`, `open_composite`, `verify_composite`,
 //            `add_component`, `remove_component`, `relink_composite`,
-//            `compact_composite`, and `rollback_composite`.
+//            `compact_composite`, `rollback_composite`, `replace_component`,
+//            `unpack_composite`, the `UNX-CMP-04` one-step imports, and the
+//            `UNX-CMP-07` verified resumable downloads.
 // Inputs:  Component blobs/files, approved external roots, optional P-256 keys.
 // Outputs: Verified `.nxm` v2.1 container files and `OpenedComposite` descriptors.
 // Trust boundary: Untrusted `.nxm` v2.1 container files, untrusted linked paths,
@@ -2098,6 +2100,220 @@ pub fn unpack_composite(
         written,
         skipped_linked,
     })
+}
+
+// ============================================================================
+// `UNX-CMP-07`: verified, resumable downloads into the component store. An
+// interrupted download resumes from the persisted partial file; a wrong byte
+// is caught at resume (prefix re-hash) or at finalize (full digest), and the
+// partial is discarded instead of being ingested (page 05 §9).
+// ============================================================================
+
+/// Persisted progress for one [`ComponentStore`] download session.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DownloadSession {
+    /// Expected full sha256 of the complete download (lowercase hex).
+    pub expected_sha256: String,
+    /// Expected total byte length.
+    pub expected_len: u64,
+    /// Bytes appended so far.
+    pub bytes_written: u64,
+    /// sha256 of the partial file as of the last successful append; a resume
+    /// re-hashes the partial and refuses when it no longer matches.
+    pub prefix_sha256: String,
+}
+
+/// Result of a finished, verified download.
+#[derive(Debug, Clone, Serialize)]
+pub struct DownloadReport {
+    /// Verified sha256 (equal to the expected digest).
+    pub sha256: String,
+    /// Verified byte length.
+    pub byte_len: u64,
+    /// `true` when the blob already existed in the store and no copy happened.
+    pub already_stored: bool,
+}
+
+impl ComponentStore {
+    /// Directory holding in-progress `.part` files and their state.
+    pub fn downloads_dir(&self) -> PathBuf {
+        self.store_root.join("downloads")
+    }
+
+    /// Begins (or resumes) a verified download into the store (`UNX-CMP-07`).
+    ///
+    /// When a partial file and a state file for `expected_sha256` already
+    /// exist, the partial is re-hashed: a prefix that no longer matches the
+    /// recorded digest refuses the resume and discards the partial (fail
+    /// closed) instead of appending to unverified bytes. A partial that does
+    /// verify resumes at its recorded length.
+    pub fn begin_download(
+        &self,
+        expected_sha256: &str,
+        expected_len: u64,
+    ) -> Result<DownloadSession> {
+        if expected_sha256.len() != 64 || !expected_sha256.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+            return fmt_err(format!("invalid lowercase sha256 '{expected_sha256}'"));
+        }
+        let part = self.downloads_dir().join(format!("{expected_sha256}.part"));
+        let state_path = self.downloads_dir().join(format!("{expected_sha256}.part.state"));
+        fs::create_dir_all(self.downloads_dir())?;
+        if part.exists() && state_path.exists() {
+            let state: DownloadSession = serde_json::from_slice(&fs::read(&state_path)?)
+                .map_err(|e| fmt_err(format!("corrupt download state: {e}")))?;
+            if state.expected_sha256 != expected_sha256 || state.expected_len != expected_len {
+                // Contradictory manifest: discard and start over.
+                let _ = fs::remove_file(&part);
+                let _ = fs::remove_file(&state_path);
+            } else {
+                let actual_len = fs::metadata(&part)?.len();
+                if actual_len != state.bytes_written {
+                    let _ = fs::remove_file(&part);
+                    let _ = fs::remove_file(&state_path);
+                    return fmt_err(
+                        "resumed partial does not match its recorded prefix digest; partial discarded",
+                    );
+                } else {
+                    let mut f = File::open(&part)?;
+                    let mut hasher = Sha256::new();
+                    std::io::copy(&mut f, &mut hasher)?;
+                    let prefix = hex::encode(hasher.finalize());
+                    if prefix != state.prefix_sha256 {
+                        let _ = fs::remove_file(&part);
+                        let _ = fs::remove_file(&state_path);
+                        return fmt_err(
+                            "resumed partial does not match its recorded prefix digest; partial discarded",
+                        );
+                    }
+                    return Ok(state);
+                }
+            }
+        }
+        Ok(DownloadSession {
+            expected_sha256: expected_sha256.to_string(),
+            expected_len,
+            bytes_written: 0,
+            prefix_sha256: hex::encode(Sha256::digest(b"")),
+        })
+    }
+
+    /// Appends one chunk to an in-progress download and persists the progress
+    /// state (atomic write + `sync_all` on the state file).
+    pub fn append_download_chunk(
+        &self,
+        session: &mut DownloadSession,
+        chunk: &[u8],
+    ) -> Result<u64> {
+        if session.bytes_written + chunk.len() as u64 > session.expected_len {
+            return fmt_err(format!(
+                "chunk overruns the expected length ({} + {} > {})",
+                session.bytes_written,
+                chunk.len(),
+                session.expected_len
+            ));
+        }
+        let part = self.downloads_dir().join(format!("{}.part", session.expected_sha256));
+        let state_path = self
+            .downloads_dir()
+            .join(format!("{}.part.state", session.expected_sha256));
+        {
+            let mut out = OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&part)?;
+            out.write_all(chunk)?;
+            out.sync_all()?;
+        }
+        session.bytes_written += chunk.len() as u64;
+        // The prefix digest chains by re-hashing the whole partial (bounded by
+        // the expected length); it is the resume-time integrity anchor.
+        let mut f = File::open(&part)?;
+        let mut hasher = Sha256::new();
+        std::io::copy(&mut f, &mut hasher)?;
+        session.prefix_sha256 = hex::encode(hasher.finalize());
+        let tmp = state_path.with_extension(format!("tmp.{}", std::process::id()));
+        {
+            let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            out.write_all(&serde_json::to_vec(session)?)?;
+            out.sync_all()?;
+        }
+        fs::rename(&tmp, &state_path)?;
+        Ok(session.bytes_written)
+    }
+
+    /// Finishes a download: the complete bytes must hash to the expected
+    /// digest, then the blob lands in the store under its digest. A mismatch
+    /// (a wrong byte anywhere) refuses the ingest and discards the partial.
+    pub fn finish_download(&self, session: &mut DownloadSession) -> Result<DownloadReport> {
+        let part = self.downloads_dir().join(format!("{}.part", session.expected_sha256));
+        let state_path = self
+            .downloads_dir()
+            .join(format!("{}.part.state", session.expected_sha256));
+        if session.bytes_written != session.expected_len {
+            return fmt_err(format!(
+                "download incomplete ({} of {} bytes)",
+                session.bytes_written, session.expected_len
+            ));
+        }
+        let mut f = File::open(&part)?;
+        let mut hasher = Sha256::new();
+        std::io::copy(&mut f, &mut hasher)?;
+        let actual = hex::encode(hasher.finalize());
+        if actual != session.expected_sha256 {
+            let _ = fs::remove_file(&part);
+            let _ = fs::remove_file(&state_path);
+            return fmt_err(format!(
+                "downloaded bytes do not match the expected digest ({actual}); partial discarded"
+            ));
+        }
+        let mut f = File::open(&part)?;
+        let byte_len = f.metadata()?.len();
+        let (full_sha, tree_root, _leaves) =
+            hash_blob_and_rfc6962_tree(&mut f, DEFAULT_CHUNK_SIZE_BYTES as usize)?;
+        let sha_hex = hex::encode(full_sha);
+        if sha_hex != session.expected_sha256 {
+            let _ = fs::remove_file(&part);
+            let _ = fs::remove_file(&state_path);
+            return fmt_err(format!(
+                "downloaded bytes do not match the expected digest ({sha_hex}); partial discarded"
+            ));
+        }
+        let dst = self.blob_path(&sha_hex)?;
+        let already_stored = dst.exists();
+        if !already_stored {
+            if let Some(parent) = dst.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::rename(&part, &dst)?;
+        } else {
+            let _ = fs::remove_file(&part);
+        }
+        let _ = fs::remove_file(&state_path);
+        *session = DownloadSession {
+            expected_sha256: session.expected_sha256.clone(),
+            expected_len: session.expected_len,
+            bytes_written: session.bytes_written,
+            prefix_sha256: session.prefix_sha256.clone(),
+        };
+        Ok(DownloadReport {
+            sha256: sha_hex,
+            byte_len,
+            already_stored,
+        })
+    }
+
+    /// Aborts a download and discards the partial bytes.
+    pub fn abort_download(&self, session: &DownloadSession) -> Result<()> {
+        let _ = fs::remove_file(
+            self.downloads_dir()
+                .join(format!("{}.part", session.expected_sha256)),
+        );
+        let _ = fs::remove_file(
+            self.downloads_dir()
+                .join(format!("{}.part.state", session.expected_sha256)),
+        );
+        Ok(())
+    }
 }
 
 // ============================================================================

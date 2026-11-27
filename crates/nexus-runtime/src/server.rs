@@ -2207,7 +2207,8 @@ async fn handle_jobs_scan_post(
 struct CompositesOperateRequest {
     /// `inspect` | `verify` | `create` | `add` | `remove` | `replace` |
     /// `rollback` | `compact` | `unpack` | `check_links` | `export_pipelines` |
-    /// `import_pipelines` | `import_folder` | `import_ollama`
+    /// `import_pipelines` | `import_folder` | `import_ollama` |
+    /// `download_begin` | `download_append` | `download_finish` | `download_abort`
     op: String,
     /// Model name of the `.nxm` composite, resolved inside `models_dir` (`CWE-22`).
     model: Option<String>,
@@ -2229,6 +2230,12 @@ struct CompositesOperateRequest {
     store_root: Option<String>,
     /// Model reference for `import_ollama`, for example `llama3.2-vision:11b`.
     model_ref: Option<String>,
+    /// Hex sha256 for the `download_*` ops (the session key).
+    sha256: Option<String>,
+    /// Expected total length for the `download_*` ops.
+    byte_len: Option<u64>,
+    /// Hex-encoded chunk bytes for `download_append`.
+    chunk_hex: Option<String>,
 }
 
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
@@ -2446,6 +2453,63 @@ async fn handle_composites_operate(
                 &store_root, model_ref, &path, uuid, serde_json::json!({}), &store, None,
             )?;
             Ok(Json(serde_json::json!({ "op": "import_ollama", "result": report })))
+        }
+        "download_begin" => {
+            let sha = req.sha256.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_begin needs `sha256`".into()))
+            })?;
+            let byte_len = req.byte_len.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_begin needs `byte_len`".into()))
+            })?;
+            let session = store.begin_download(sha, byte_len)?;
+            Ok(Json(serde_json::json!({
+                "op": "download_begin",
+                "sha256": session.expected_sha256,
+                "bytes_written": session.bytes_written,
+            })))
+        }
+        "download_append" => {
+            let sha = req.sha256.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_append needs `sha256`".into()))
+            })?;
+            let byte_len = req.byte_len.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_append needs `byte_len`".into()))
+            })?;
+            let chunk_hex = req.chunk_hex.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_append needs `chunk_hex` (hex bytes)".into()))
+            })?;
+            let chunk = hex::decode(chunk_hex.trim()).map_err(|e| {
+                ApiError(RuntimeError::InvalidInput(format!("invalid chunk hex: {e}")))
+            })?;
+            let mut session = store.begin_download(sha, byte_len)?;
+            let written = store.append_download_chunk(&mut session, &chunk)?;
+            Ok(Json(serde_json::json!({
+                "op": "download_append",
+                "bytes_written": written,
+                "expected_len": session.expected_len,
+            })))
+        }
+        "download_finish" => {
+            let sha = req.sha256.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_finish needs `sha256`".into()))
+            })?;
+            let byte_len = req.byte_len.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_finish needs `byte_len`".into()))
+            })?;
+            let mut session = store.begin_download(sha, byte_len)?;
+            let report = store.finish_download(&mut session)?;
+            Ok(Json(serde_json::json!({ "op": "download_finish", "result": report })))
+        }
+        "download_abort" => {
+            let sha = req.sha256.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_abort needs `sha256`".into()))
+            })?;
+            let byte_len = req.byte_len.ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("download_abort needs `byte_len`".into()))
+            })?;
+            let session = store.begin_download(sha, byte_len)?;
+            store.abort_download(&session)?;
+            Ok(Json(serde_json::json!({ "op": "download_abort", "aborted": true })))
         }
         other => Err(ApiError(RuntimeError::InvalidInput(format!(
             "unknown composite op '{other}'"

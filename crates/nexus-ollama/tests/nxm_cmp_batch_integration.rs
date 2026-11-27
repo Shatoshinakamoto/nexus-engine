@@ -974,3 +974,108 @@ fn ollama_import_keeps_projector_and_licence_and_verifies_digests() {
     .unwrap_err();
     assert!(err.to_string().contains("not found in the store"), "{err}");
 }
+
+// ----------------------------------------------------------------------------
+// `UNX-CMP-07`: an interrupted download resumes; a wrong byte is caught.
+// ----------------------------------------------------------------------------
+
+#[test]
+fn interrupted_download_resumes_and_a_wrong_byte_is_caught() {
+    let root = temp_test_dir("cmp07");
+    let store = ComponentStore::open(root.join("store")).unwrap();
+
+    let first = vec![0xaau8; 4096];
+    let second = vec![0xbbu8; 2048];
+    let mut all = first.clone();
+    all.extend_from_slice(&second);
+    let digest = sha256_hex(&all);
+
+    // Begin, append the first chunk, then "crash" (drop the session).
+    let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
+    assert_eq!(session.bytes_written, 0);
+    store
+        .append_download_chunk(&mut session, &first)
+        .unwrap();
+    assert_eq!(session.bytes_written, first.len() as u64);
+    drop(session);
+
+    // Resume: the persisted partial is re-hashed and accepted.
+    let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
+    assert_eq!(session.bytes_written, first.len() as u64, "resumed at the recorded length");
+    store
+        .append_download_chunk(&mut session, &second)
+        .unwrap();
+
+    // Finalize: the full digest holds and the blob lands in the store.
+    let report = store.finish_download(&mut session).unwrap();
+    assert_eq!(report.sha256, digest);
+    assert_eq!(report.byte_len, all.len() as u64);
+    assert!(!report.already_stored);
+    assert!(store.blob_path(&digest).unwrap().exists());
+    assert!(!store
+        .downloads_dir()
+        .join(format!("{digest}.part"))
+        .exists(), "the partial is consumed by the ingest");
+    // Re-fetching the same bytes dedups into the existing blob.
+    let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
+    store
+        .append_download_chunk(&mut session, &all)
+        .unwrap();
+    let report = store.finish_download(&mut session).unwrap();
+    assert!(report.already_stored, "the store dedups the second finish");
+
+    // A wrong byte in the tail is caught at finalize; the partial is
+    // discarded and the blob is NOT ingested.
+    let bad_digest = {
+        let mut d = all.clone();
+        d[6000] ^= 0xff;
+        sha256_hex(&d)
+    };
+    let mut session = store.begin_download(&bad_digest, all.len() as u64).unwrap();
+    store
+        .append_download_chunk(&mut session, &all)
+        .unwrap();
+    let err = store.finish_download(&mut session).unwrap_err();
+    assert!(
+        err.to_string().contains("do not match the expected digest"),
+        "{err}"
+    );
+    assert!(!store.blob_path(&bad_digest).unwrap().exists());
+    assert!(
+        !store
+            .downloads_dir()
+            .join(format!("{bad_digest}.part"))
+            .exists(),
+        "the corrupt partial is discarded"
+    );
+
+    // A tampered partial file refuses the resume (prefix re-hash) and is
+    // discarded instead of being appended to.
+    let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
+    store
+        .append_download_chunk(&mut session, &first)
+        .unwrap();
+    let part = store.downloads_dir().join(format!("{digest}.part"));
+    fs::write(&part, vec![0x00u8; 16]).unwrap();
+    let err = store
+        .begin_download(&digest, all.len() as u64)
+        .unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("does not match its recorded prefix digest"),
+        "{err}"
+    );
+    assert!(!part.exists(), "the tampered partial is discarded");
+
+    // A chunk that overruns the expected length is refused.
+    let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
+    let err = store
+        .append_download_chunk(&mut session, &[0u8; (all.len() + 1) as usize])
+        .unwrap_err();
+    assert!(err.to_string().contains("overruns the expected length"), "{err}");
+    store.abort_download(&session).unwrap();
+    assert!(!store
+        .downloads_dir()
+        .join(format!("{digest}.part"))
+        .exists());
+}
