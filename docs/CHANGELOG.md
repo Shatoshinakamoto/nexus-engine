@@ -8,7 +8,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Visible behaviour changes (page 09, section 6) - crosswalk (`UNX-DOC-07`, 2026-11-26)
+
+Every deliberate compatibility exception announced in advance on page 09, section 6, gets its changelog entry the moment it lands. This crosswalk tracks the seven announced changes so no release can ship one silently. Each entry lands **before** the change ships.
+
+| # | Announced change (page 09, section 6) | State | Announcing entry |
+|---|---|---|---|
+| 1 | `unified_capabilities` will differ from file to file (today one constant list for every `.nxm`/`.nexus`) | pending (`UNX-P1` tagging) | entry will be added when the derived tags land |
+| 2 | Constant listing fields (`architecture_kind`, `quant_policy`, similarity, compression, active parameters) become file-derived or `unknown` | pending (`UNX-P1` tagging) | entry will be added when the derived values land |
+| 3 | New fields appear in inspect and list responses | landed incrementally since 2026-11-25 | each field names itself: scan output gained `production_artefacts` (2026-11-26, this changelog), fit and explain fields, safety classes and support tiers from `UNX-DET-*`/`UNX-FMT-*` entries below |
+| 4 | Pickle-based files move from "convertible after export" to "refused, with a sandboxed conversion offered" | refusal and offer landed on 2026-11-26; the desktop list label follows the desktop work | "Sandboxed S2 converter built (`UNX-SEC-03`)" below (the refusal gate itself landed with the backend-protocol S2 policy, 2026-11-26) |
+| 5 | A file written under the new profile that fails an integrity check will not load; plain v2 files are labelled "not covered" | pending (`.nxm` v2.1 write path) | entry will be added when the profiled writer lands |
+| 6 | A non-zero encryption mask on a plain v2 file is reported with a warning (segments read as plaintext); a 2.1 file with a non-zero mask is refused | pending (`.nxm` v2.1 read path) | entry will be added when the mask handling lands |
+| 7 | An unknown architecture is reported as unknown instead of falling back to `DenseTransformer` or `llama` (`UNX-GAP-17`, `UNX-INV-10`) | pending (loader work) | entry will be added when the honest reporting lands |
+
+The rule this section enforces: a behaviour change from section 6 merges together with its changelog entry, never after.
+
 ### Added
+- **Behaviour-change crosswalk (`UNX-DOC-07`, 2026-11-26)**: a new top section tracks all seven compatibility exceptions announced on page 09, section 6 - which have landed (and in which entry) and which are pending - so no visible behaviour change can ship silently.
 - **Embeddings, rerank and image parts in chat (`UNX-API-05`, 2026-11-26)**: `POST /v1/embeddings` (OpenAI shape, mean-pooled token embedding rows from the verified container, L2-normalised, with the `UNX-RUN-26` embedding-space descriptor), `POST /v1/rerank` (bi-encoder cosine, honestly labelled, descending order, `top_n`), and typed content parts in `/v1/chat/completions` (text parts joined; image parts counted and reported as `received-not-grounded`, never fetched or decoded). Text-only clients keep byte-identical shapes.
 - **Backend health report (`UNX-API-04`, 2026-11-26)**: `GET /v1/nexus/backends` now embeds `backend_health` - per-backend checks (`policy-loopback`, `host-gpu`, `host-memory`, `identity-digest`) with fixed verdicts `pass`/`fail`/`unknown`, honest statuses (`ready`, `policy-blocked`, `host-insufficient`, `unknown`), the capabilities each backend unlocks, and a fail-closed rule where an `unknown` verdict is never healthy. The evaluation probes nothing: it is a pure function of declared manifests, the offline policy and host figures.
 - **Sandboxed S2 converter built (`UNX-SEC-03`, 2026-11-26)**: the converter process the escape review specified is now real - `POST /v1/nexus/converter/sandboxed` runs one pinned converter binary (`NEXUS_SANDBOXED_CONVERTER_BIN`) as an argv-vector child with the input as inherited stdin and a fresh 0600 output as stdout, under `PR_SET_NO_NEW_PRIVS`, `PR_SET_PDEATHSIG(SIGKILL)`, rlimits (AS/CPU/FSIZE/NOFILE), a seccomp-bpf filter denying the network family, `ptrace`, `execveat`, `clone3` and `unshare`, and best-effort user/network namespaces; the runtime digests the S2 input (never parses it), accepts the output only after the safe-format sniff, and refuses to run at all on platforms without the profile.
