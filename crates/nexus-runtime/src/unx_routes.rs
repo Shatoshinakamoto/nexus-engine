@@ -921,6 +921,113 @@ pub async fn handle_v1_nexus_backends_get(
     }))
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-RUN-05`: the first external backend's contract (GGUF text with a
+// projector, embeddings, reranking and schema-constrained output).
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/backends/conformance` (`UNX-RUN-05`): the first backend's
+/// declared features (`BR-36` handshake), the per-task conformance matrix
+/// naming the `UNX-QA-03` suite that decides each row, the suite-kind table
+/// shared with `scripts/conformance-suite.py`, and the schema-constraint
+/// descriptor (`UNX-API-13`).
+pub async fn handle_v1_nexus_backend_conformance_get(
+    State(_state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    use crate::backend_first;
+    Json(serde_json::json!({
+        "backend_id": backend_first::FIRST_BACKEND_ID,
+        "declared_features": backend_first::declared_features(),
+        "conformance_matrix": backend_first::conformance_matrix(),
+        "suite_kinds": backend_first::suite_kinds(),
+        "schema_constraint": backend_first::schema_constraint_descriptor(),
+        "runner": "scripts/conformance-suite.py (UNX-QA-03)",
+    }))
+    .into_response()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BackendLoadPlanRequest {
+    /// Model file or folder name inside the models directory.
+    pub model: String,
+}
+
+/// `POST /v1/nexus/backends/load-plan` (`UNX-RUN-05`): the bounded,
+/// header-only load plan for a GGUF model or folder inside the models
+/// directory. Refusals are findings (`refused: true`), not exceptions; the
+/// route never starts an engine.
+pub async fn handle_v1_nexus_backend_load_plan_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<BackendLoadPlanRequest>,
+) -> Response {
+    use crate::backend_first;
+    // Confine the reference to the models directory (`CWE-22`): plain
+    // relative name or one folder below it, no traversal, no absolute path.
+    let requested = req.model.trim().to_string();
+    if requested.is_empty()
+        || requested.starts_with('/')
+        || requested.contains('\\')
+        || requested == ".."
+        || requested.split('/').any(|part| part == ".." || part.is_empty())
+    {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({
+                "ok": false,
+                "refused": { "field": "model", "reason": "the model must be a relative name inside the models directory" }
+            })),
+        )
+            .into_response();
+    }
+    let base = state.models_dir.canonicalize().unwrap_or(state.models_dir.clone());
+    let target = base.join(&requested);
+    let canonical = match target.canonicalize() {
+        Ok(c) => c,
+        Err(_) => {
+            return (
+                StatusCode::NOT_FOUND,
+                Json(serde_json::json!({
+                    "ok": false,
+                    "refused": { "field": "model", "reason": "model not found" }
+                })),
+            )
+                .into_response()
+        }
+    };
+    if !canonical.starts_with(&base) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({
+                "ok": false,
+                "refused": { "field": "model", "reason": "the model must stay inside the models directory" }
+            })),
+        )
+            .into_response();
+    }
+    let (folder, primary): (std::path::PathBuf, Option<String>) = if canonical.is_file() {
+        (
+            canonical.parent().unwrap_or(&base).to_path_buf(),
+            canonical.file_name().map(|n| n.to_string_lossy().to_string()),
+        )
+    } else {
+        (canonical.clone(), None)
+    };
+    let limits = nexus_detect::acquire::Limits::default();
+    match backend_first::build_load_plan(&folder, primary.as_deref(), &limits) {
+        Ok(plan) => Json(serde_json::json!({
+            "ok": plan.loadable(),
+            "requested": requested,
+            "plan": plan,
+        }))
+        .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "ok": false, "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================
