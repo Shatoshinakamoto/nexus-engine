@@ -295,6 +295,61 @@ enum Commands {
         key_hex: Option<String>,
     },
 
+    /// Begin a verified, resumable download into the store (`UNX-CMP-07`)
+    CompositeDownloadBegin {
+        /// Expected sha256 of the complete download (64 lowercase hex)
+        #[arg(long)]
+        sha256: String,
+        /// Expected total byte length
+        #[arg(long)]
+        byte_len: u64,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
+    /// Append a chunk file to an in-progress download (`UNX-CMP-07`)
+    CompositeDownloadAppend {
+        /// Expected sha256 of the complete download (session key)
+        #[arg(long)]
+        sha256: String,
+        /// File whose bytes are appended as the next chunk
+        #[arg(long)]
+        chunk_file: PathBuf,
+        /// Expected total byte length (must match the session)
+        #[arg(long)]
+        byte_len: u64,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
+    /// Verify and land a finished download into the store (`UNX-CMP-07`)
+    CompositeDownloadFinish {
+        /// Expected sha256 of the complete download (session key)
+        #[arg(long)]
+        sha256: String,
+        /// Expected total byte length (must match the session)
+        #[arg(long)]
+        byte_len: u64,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
+    /// Abort a download and discard the partial bytes (`UNX-CMP-07`)
+    CompositeDownloadAbort {
+        /// Expected sha256 of the complete download (session key)
+        #[arg(long)]
+        sha256: String,
+        /// Expected total byte length (must match the session)
+        #[arg(long)]
+        byte_len: u64,
+        /// Component store root directory
+        #[arg(long)]
+        store: PathBuf,
+    },
+
     /// One-step import of an Ollama model as a composite (`UNX-CMP-04`)
     CompositeImportOllama {
         /// The local Ollama store root (contains `manifests/` and `blobs/`)
@@ -755,6 +810,76 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 &folder, &output, &uuid, serde_json::json!({}), &store, key_ref,
             )?;
             println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
+
+        Commands::CompositeDownloadBegin {
+            sha256,
+            byte_len,
+            store,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let session = store.begin_download(&sha256, byte_len)?;
+            let resumed = session.bytes_written > 0;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "sha256": session.expected_sha256,
+                    "bytes_written": session.bytes_written,
+                    "resumed": resumed,
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeDownloadAppend {
+            sha256,
+            chunk_file,
+            byte_len,
+            store,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let mut session = store.begin_download(&sha256, byte_len)?;
+            let chunk = std::fs::read(&chunk_file)?;
+            let written = store.append_download_chunk(&mut session, &chunk)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "sha256": session.expected_sha256,
+                    "bytes_written": written,
+                    "expected_len": session.expected_len,
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::CompositeDownloadFinish {
+            sha256,
+            byte_len,
+            store,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let mut session = store.begin_download(&sha256, byte_len)?;
+            let report = store.finish_download(&mut session)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
+
+        Commands::CompositeDownloadAbort {
+            sha256,
+            byte_len,
+            store,
+        } => {
+            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let session = store.begin_download(&sha256, byte_len)?;
+            store.abort_download(&session)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "sha256": sha256,
+                    "aborted": true,
+                }))?
+            );
             Ok(())
         }
 
