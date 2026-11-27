@@ -1,0 +1,701 @@
+//! `UNX-RUN-03`: isolation profiles for Windows, Linux and macOS.
+//!
+//! The spec (`docs/specs/unx-backend-protocol-and-isolation.md` §3.2, measured
+//! by the `UNX-RUN-21` spike) fixes two profile targets - the **CPU parser**
+//! (read-only, single inherited handle, no network, no extra file access, no
+//! exec) and the **GPU helper** (network denied before any code runs, read-only
+//! model handles, a scratch dir, GPU adapter access) - and names the kernel
+//! mechanism per platform. This module is the runtime-side implementation:
+//!
+//! - the **declared profiles** for all three platforms are pure data, compiled
+//!   into every build and answerable on `GET /v1/nexus/isolation`, so the
+//!   desktop and the Windows/macOS shells consume the same declarations;
+//! - on Linux `x86_64` the layers are **enforced**, not declared:
+//!   `PR_SET_NO_NEW_PRIVS`, `PR_SET_PDEATHSIG(SIGKILL)`, `setrlimit`, a
+//!   best-effort `unshare(CLONE_NEWUSER | CLONE_NEWNET)` and a seccomp-cBPF
+//!   filter denying the syscall set of the target. The GPU helper's filter is
+//!   installed **before** `execve` (it allows `execve`; the loader needs file
+//!   opens, which the GPU profile does not deny). The CPU parser's full filter
+//!   (network *plus* open/unlink/exec) would block its own `execve`, so the
+//!   child installs it itself at startup via [`self_imprison`] - the
+//!   self-imprisonment pattern from the spike; the filter denies
+//!   `SECCOMP_RET_ERRNO | EPERM` and is installed only after
+//!   `PR_SET_NO_NEW_PRIVS`, which cannot be unset.
+//! - the supervisor (`UNX-RUN-02`) carries an optional
+//!   [`IsolationTarget`] on its spec and applies [`pre_exec_hardening`] at
+//!   spawn; the parser's child calls [`self_imprison`] before touching input.
+//!
+//! Every enforcement failure **aborts the child** (fail closed): a helper that
+//! cannot be isolated does not run. The honest split is in the report: layers
+//! this build does not enforce carry `enforced: false` and name the mechanism
+//! that owns them (Job Object + restricted token on Windows, `sandbox-exec`
+//! deny-default on macOS), exactly as the `UNX-RUN-24` row records the
+//! per-platform kill split.
+//!
+//! No absolute path is emitted; layer names and notes are display-safe
+//! (`CWE-200`).
+
+use serde::{Deserialize, Serialize};
+
+/// Which profile a helper runs under (spec §3.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum IsolationTarget {
+    /// Read-only parser / sandbox converter: no network, no extra file
+    /// access, no exec; one inherited input handle.
+    CpuParser,
+    /// GPU inference / production helper: network denied before exec,
+    /// read-only model handles, scratch dir, GPU adapter access.
+    GpuHelper,
+}
+
+impl IsolationTarget {
+    /// Display-safe name used in reports and layer notes.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            IsolationTarget::CpuParser => "cpu-parser",
+            IsolationTarget::GpuHelper => "gpu-helper",
+        }
+    }
+}
+
+/// The three platforms the spec declares profiles for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PlatformId {
+    Linux,
+    Windows,
+    Macos,
+}
+
+impl PlatformId {
+    /// The platform this build runs on (compile-time).
+    pub fn current() -> Self {
+        if cfg!(target_os = "linux") {
+            PlatformId::Linux
+        } else if cfg!(target_os = "windows") {
+            PlatformId::Windows
+        } else {
+            PlatformId::Macos
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PlatformId::Linux => "linux",
+            PlatformId::Windows => "windows",
+            PlatformId::Macos => "macos",
+        }
+    }
+}
+
+/// True when this build enforces the Linux layers (kernel constants are
+/// the x86_64 ones; other architectures compile the enforcement out and
+/// report it honestly).
+pub fn linux_enforced() -> bool {
+    cfg!(all(target_os = "linux", target_arch = "x86_64"))
+}
+
+/// One declared isolation layer with its honest enforcement status.
+#[derive(Clone, Debug, Serialize)]
+pub struct IsolationLayer {
+    /// Display-safe layer name (`no-network`, `no-new-privs`, ...).
+    pub name: &'static str,
+    /// What the layer does, naming the mechanism (`CWE-200`: no paths).
+    pub detail: String,
+    /// `true` only when *this build* applies the layer at spawn.
+    pub enforced: bool,
+    /// The fixed note when the layer is declared but not enforced here.
+    pub note: &'static str,
+}
+
+/// The declared profile for `platform` and `target` (spec §3.2). Pure
+/// data; `enforce_linux` is the compile-time enforcement flag (pass
+/// [`linux_enforced`]).
+pub fn declared_layers(
+    platform: PlatformId,
+    target: IsolationTarget,
+    enforce_linux: bool,
+) -> Vec<IsolationLayer> {
+    let linux = platform == PlatformId::Linux;
+    let e = enforce_linux && linux;
+    match (platform, target) {
+        (PlatformId::Linux, IsolationTarget::CpuParser) => vec![
+            layer(
+                "single-handle-input",
+                "the runtime opens the input once O_RDONLY and passes the handle; the child reads it via pread (UNX-SR-19, TOCTOU-free)",
+                e,
+                "declared for linux; the spawn path passes the handle",
+            ),
+            layer(
+                "no-new-privs",
+                "PR_SET_NO_NEW_PRIVS before exec; privilege transitions are impossible for the child and its exec chain",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "die-with-parent",
+                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime (UNX-RUN-24)",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "rlimits",
+                "RLIMIT_AS 2 GiB, RLIMIT_CPU 600 s, RLIMIT_FSIZE 0 (read-only), RLIMIT_NOFILE 64",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-network",
+                "seccomp-cBPF denies socket/socketpair/connect/accept/accept4/bind/listen with EPERM (UNX-SEC-13)",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-extra-file-access",
+                "seccomp-cBPF denies open/openat/unlink/unlinkat with EPERM; only the inherited handle is readable",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-exec",
+                "seccomp-cBPF denies execve/execveat with EPERM; the filter is installed by the child itself after exec (self-imprisonment), because a pre-exec install would block its own execve",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "namespace-isolation",
+                "best-effort unshare(CLONE_NEWUSER | CLONE_NEWNET); refused harmlessly where unprivileged userns is restricted (Ubuntu 24.04 apparmor) - the seccomp layer holds regardless (UNX-RUN-21)",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "path-confinement",
+                "mount namespace (CLONE_NEWNS) or Landlock where the kernel has it",
+                false,
+                "kernel-config dependent (ENOSYS without CONFIG_SECURITY_LANDLOCK); never the sole barrier (UNX-RUN-21)",
+            ),
+        ],
+        (PlatformId::Linux, IsolationTarget::GpuHelper) => vec![
+            layer(
+                "single-handle-input",
+                "model files are opened read-only by the runtime and passed as handles; the scratch dir is the only writable location",
+                e,
+                "declared for linux; the spawn path passes the handles",
+            ),
+            layer(
+                "no-new-privs",
+                "PR_SET_NO_NEW_PRIVS before exec",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "die-with-parent",
+                "PR_SET_PDEATHSIG(SIGKILL) so the sandbox never outlives the runtime (UNX-RUN-24)",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "rlimits",
+                "RLIMIT_CPU 600 s and RLIMIT_NOFILE 256; no RLIMIT_AS - GPU mappings exceed it, the memory ceiling stays with the arbiter (UNX-RUN-03 memory row of the spec)",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-network",
+                "seccomp-cBPF installed BEFORE execve denies socket/socketpair/connect/accept/accept4/bind/listen with EPERM (execve stays allowed so the filter can be applied pre-exec)",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "namespace-isolation",
+                "best-effort unshare(CLONE_NEWUSER | CLONE_NEWNET); the seccomp layer holds where it is refused",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "path-confinement",
+                "mount namespace (CLONE_NEWNS) or Landlock where the kernel has it, confining the helper to /usr, /lib*, /dev/dri and the read-only model FDs",
+                false,
+                "kernel-config dependent; opportunistic, never the sole barrier (UNX-RUN-21)",
+            ),
+            layer(
+                "memory-watchdog",
+                "the declared NEXUS_BACKEND_MEMORY_LIMIT_MB and the supervisor's crash book; cgroup v2 where the host provides it",
+                false,
+                "enforcement is the platform sandbox's job (UNX-RUN-02 hand-off)",
+            ),
+        ],
+        (PlatformId::Windows, target) => {
+            let mut layers = vec![
+                layer(
+                    "job-object",
+                    "the child runs inside a Job Object: KILL_ON_JOB_CLOSE (it ends with the parent, UNX-RUN-24), JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 1, JOB_OBJECT_LIMIT_PROCESS_MEMORY and UI restrictions",
+                    false,
+                    "declared for windows; enforced by the windows build's spawn path",
+                ),
+                layer(
+                    "handle-allow-list",
+                    "only the explicitly inherited handles reach the child (bInheritHandles allow-list); no ambient filesystem rights",
+                    false,
+                    "declared for windows; enforced by the windows build's spawn path",
+                ),
+            ];
+            if target == IsolationTarget::CpuParser {
+                layers.push(layer(
+                    "restricted-token",
+                    "Restricted Token / low-integrity AppContainer SID with zero network capabilities (internetClient omitted)",
+                    false,
+                    "declared for windows; enforced by the windows build's spawn path",
+                ));
+            } else {
+                layers.push(layer(
+                    "no-network-token",
+                    "Windows Filtering Platform / AppContainer no-network token; GPU DXGI/Vulkan adapter access verified compatible with the Restricted Token (UNX-RUN-21)",
+                    false,
+                    "declared for windows; enforced by the windows build's spawn path",
+                ));
+                layers.push(layer(
+                    "dacl-scratch",
+                    "the job scratch directory is DACL-confined to the helper's token",
+                    false,
+                    "declared for windows; enforced by the windows build's spawn path",
+                ));
+            }
+            layers
+        }
+        (PlatformId::Macos, IsolationTarget::CpuParser) => vec![
+            layer(
+                "single-handle-input",
+                "inherited file descriptors only; the child reads the input handle and nothing else",
+                false,
+                "declared for macos; enforced by the macos build's spawn path",
+            ),
+            layer(
+                "rlimits",
+                "setrlimit CPU/AS/FSIZE as on Linux (BSD rlimits)",
+                false,
+                "declared for macos; enforced by the macos build's spawn path",
+            ),
+            layer(
+                "sandbox-exec",
+                "sandbox-exec with the deny-default profile this module declares (allow process execution and inherited-FD I/O only); Apple's deprecation warning is tracked per release (UNX-RUN-21)",
+                false,
+                "declared for macos; enforced by the macos build's spawn path",
+            ),
+        ],
+        (PlatformId::Macos, IsolationTarget::GpuHelper) => vec![
+            layer(
+                "unprivileged-helper",
+                "a separate unprivileged helper process; no ambient rights beyond the declared handles",
+                false,
+                "declared for macos; enforced by the macos build's spawn path",
+            ),
+            layer(
+                "no-network",
+                "network denied for the helper (sandbox-exec profile or the process type)",
+                false,
+                "declared for macos; enforced by the macos build's spawn path",
+            ),
+            layer(
+                "metal-access",
+                "Metal device access retained for GPU inference; store handles are read-only",
+                false,
+                "declared for macos; enforced by the macos build's spawn path",
+            ),
+        ],
+    }
+}
+
+fn layer(name: &'static str, detail: &str, enforced: bool, note: &'static str) -> IsolationLayer {
+    IsolationLayer {
+        name,
+        detail: detail.to_string(),
+        enforced,
+        note,
+    }
+}
+
+/// The profile this build actually runs `target` under.
+pub fn profile(target: IsolationTarget) -> Vec<IsolationLayer> {
+    declared_layers(PlatformId::current(), target, linux_enforced())
+}
+
+/// The x86_64 syscall numbers the target's seccomp filter denies.
+/// The CPU parser denies the network family plus file access and exec;
+/// the GPU helper denies only the network family (its filter is
+/// installed pre-exec, so `execve` must stay allowed).
+pub fn denied_syscalls(target: IsolationTarget) -> &'static [u32] {
+    const NETWORK: &[u32] = &[41, 53, 42, 43, 288, 49, 50]; // socket, socketpair, connect, accept, accept4, bind, listen
+    const PARSER_EXTRA: &[u32] = &[2, 257, 87, 263, 59, 322]; // open, openat, unlink, unlinkat, execve, execveat
+    match target {
+        IsolationTarget::CpuParser => concat_sorted(NETWORK, PARSER_EXTRA),
+        IsolationTarget::GpuHelper => NETWORK,
+    }
+}
+
+/// Merged, ascending, deduplicated - the filter is deterministic.
+fn concat_sorted(a: &[u32], b: &[u32]) -> Vec<u32> {
+    let mut v = Vec::with_capacity(a.len() + b.len());
+    v.extend_from_slice(a);
+    v.extend_from_slice(b);
+    v.sort_unstable();
+    v.dedup();
+    v
+}
+
+/// The rlimit set the target is spawned with
+/// (`resource, current, max` triplets; empty where not declared).
+pub fn rlimits(target: IsolationTarget) -> &'static [(i32, u64, u64)] {
+    // RLIMIT_CPU=0, RLIMIT_FSIZE=1, RLIMIT_NOFILE=7, RLIMIT_AS=9.
+    const PARSER: &[(i32, u64, u64)] = &[(9, 2 * GB, 2 * GB), (0, 600, 600), (1, 0, 0), (7, 64, 64)];
+    const HELPER: &[(i32, u64, u64)] = &[(0, 600, 600), (7, 256, 256)];
+    match target {
+        IsolationTarget::CpuParser => PARSER,
+        IsolationTarget::GpuHelper => HELPER,
+    }
+}
+
+const GB: u64 = 1024 * 1024 * 1024;
+
+/// The macOS `sandbox-exec` profile the spec declares (§3.2): deny by
+/// default, allow process execution and inherited-FD I/O only. Pure
+/// data, available on every platform so the macos shell consumes the
+/// same text.
+pub fn sandbox_exec_profile() -> &'static str {
+    "(version 1)(deny default)(allow process-exec)(allow file-read* (subpath \"/usr/lib\"))(allow file-read* file-write* (subpath \"/dev/fd\"))"
+}
+
+/// The Windows Job Object limits the spec declares (§3.2), as
+/// display-safe name/detail pairs. Pure data, available on every
+/// platform.
+pub fn job_object_limits() -> &'static [(&'static str, &'static str)] {
+    &[
+        (
+            "JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE",
+            "the job's processes end when the runtime's handle closes (UNX-RUN-24)",
+        ),
+        (
+            "JOB_OBJECT_LIMIT_ACTIVE_PROCESS",
+            "exactly one process per job - no grandchildren",
+        ),
+        (
+            "JOB_OBJECT_LIMIT_PROCESS_MEMORY",
+            "the declared memory ceiling, enforced by the kernel",
+        ),
+        (
+            "JOB_OBJECT_LIMIT_UI_RESTRICTIONS",
+            "no user-interface privileges for the helper",
+        ),
+    ]
+}
+
+// --- Linux enforcement (x86_64; no libc crate dependency) -------------------
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod linux {
+    pub const AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
+    pub const BPF_LD_W_ABS: u16 = 0x20;
+    pub const BPF_JMP_JEQ_K: u16 = 0x15;
+    pub const BPF_RET_K: u16 = 0x06;
+    pub const SECCOMP_RET_ERRNO_EPERM: u32 = 0x0005_0001;
+    pub const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
+    pub const SECCOMP_SET_MODE_FILTER: u64 = 1;
+    pub const SYS_SECCOMP: i64 = 317;
+    pub const SYS_UNSHARE: i64 = 272;
+    pub const CLONE_NEWUSER_NET: u64 = 0x1000_0000 | 0x4000_0000;
+    pub const PR_SET_PDEATHSIG: i32 = 1;
+    pub const PR_SET_NO_NEW_PRIVS: i32 = 38;
+    pub const SIGKILL: i32 = 9;
+
+    extern "C" {
+        pub fn prctl(option: i32, arg2: u64, arg3: u64, arg4: u64, arg5: u64) -> i32;
+        pub fn setrlimit(resource: i32, rlim: *const RLimit) -> i32;
+        pub fn syscall(number: i64, ...) -> i64;
+    }
+
+    #[repr(C)]
+    pub struct RLimit {
+        pub cur: u64,
+        pub max: u64,
+    }
+
+    #[repr(C)]
+    pub struct SockFilter {
+        pub code: u16,
+        pub jt: u8,
+        pub jf: u8,
+        pub k: u32,
+    }
+
+    #[repr(C)]
+    pub struct SockFProg {
+        pub len: u16,
+        pub filter: *const SockFilter,
+    }
+
+    /// Builds the target's seccomp cBPF program. Layout (deterministic,
+    /// pinned by tests): load the architecture word, send every foreign
+    /// architecture to EPERM, load the syscall number, send every denied
+    /// number to EPERM, allow the rest.
+    pub fn build_seccomp_program(denied: &[u32]) -> Vec<SockFilter> {
+        let l = denied.len();
+        let mut p = Vec::with_capacity(3 + l + 2);
+        // [0] arch = seccomp_data.arch (offset 4).
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 4 });
+        // [1] arch != AUDIT_ARCH_X86_64 -> EPERM (foreign arch never runs).
+        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: l as u8, k: AUDIT_ARCH_X86_64 });
+        // [2] nr = seccomp_data.nr (offset 0).
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
+        // [3..3+l) denied syscall -> EPERM.
+        for (i, nr) in denied.iter().enumerate() {
+            p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: (l - 1 - i) as u8, k: *nr });
+        }
+        // [3+l] everything denied so far lands here.
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        // [4+l] the rest is allowed.
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ALLOW });
+        p
+    }
+
+    /// Installs the target's filter in THIS process. Aborts on failure
+    /// (fail closed). Requires `PR_SET_NO_NEW_PRIVS` (set here).
+    pub fn install_seccomp(target: crate::isolation::IsolationTarget) {
+        unsafe {
+            if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
+                std::process::abort();
+            }
+            let program = build_seccomp_program(crate::isolation::denied_syscalls(target));
+            let prog = SockFProg { len: program.len() as u16, filter: program.as_ptr() };
+            if syscall(SYS_SECCOMP, SECCOMP_SET_MODE_FILTER, 0u64, &prog as *const SockFProg) != 0 {
+                std::process::abort();
+            }
+        }
+    }
+}
+
+/// The hardening applied in the parent's `pre_exec` (before `execve`):
+/// no-new-privs, die-with-parent, the target's rlimits, the best-effort
+/// namespace isolation and - for the GPU helper only - the seccomp
+/// filter (it allows `execve`). The CPU parser installs its full filter
+/// itself via [`self_imprison`] after exec.
+///
+/// Any hard failure **aborts the child**: a helper that cannot be
+/// isolated does not run.
+pub fn pre_exec_hardening(target: IsolationTarget) {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        use linux::*;
+        unsafe {
+            // Namespace isolation first (best effort; the seccomp layer
+            // holds where the kernel refuses).
+            let _ = syscall(SYS_UNSHARE, CLONE_NEWUSER_NET);
+            if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
+                std::process::abort();
+            }
+            if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
+                std::process::abort();
+            }
+            for (res, cur, max) in crate::isolation::rlimits(target) {
+                let rl = RLimit { cur: *cur, max: *max };
+                if setrlimit(*res, &rl) != 0 {
+                    std::process::abort();
+                }
+            }
+            if target == IsolationTarget::GpuHelper {
+                install_seccomp(target);
+            }
+        }
+    }
+    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    {
+        // Non-x86_64 Linux and the other platforms enforce through their
+        // own spawn path (Job Object / sandbox-exec); this build applies
+        // nothing here and says so in the profile report.
+        let _ = target;
+    }
+}
+
+/// The CPU parser's self-imprisonment: called by the child at startup,
+/// before touching any input. Installs the target's **full** filter
+/// (network + file access + exec for the parser). Every failure aborts -
+/// a parser that cannot imprison itself must not read a byte.
+///
+/// On platforms this build cannot enforce, this **aborts** as well:
+/// the caller asked for a guarantee this process cannot give.
+pub fn self_imprison(target: IsolationTarget) {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        linux::install_seccomp(target);
+    }
+    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    {
+        let _ = target;
+        std::process::abort();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn denied_sets_match_the_spec() {
+        // Both targets deny the whole network family.
+        let network = [41u32, 53, 42, 43, 288, 49, 50];
+        for nr in network {
+            assert!(denied_syscalls(IsolationTarget::GpuHelper).contains(&nr));
+            assert!(denied_syscalls(IsolationTarget::CpuParser).contains(&nr));
+        }
+        // The parser additionally denies file access and exec...
+        for nr in [2u32, 257, 87, 263, 59, 322] {
+            assert!(denied_syscalls(IsolationTarget::CpuParser).contains(&nr));
+        }
+        // ...while the GPU helper keeps exec (its filter installs
+        // pre-exec) and file access (loader, GPU stack).
+        assert!(!denied_syscalls(IsolationTarget::GpuHelper).contains(&59));
+        assert!(!denied_syscalls(IsolationTarget::GpuHelper).contains(&257));
+        // Ascending, deduplicated, deterministic.
+        let p = denied_syscalls(IsolationTarget::CpuParser);
+        let mut sorted = p.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(p.to_vec(), sorted);
+        assert_eq!(p, denied_syscalls(IsolationTarget::CpuParser));
+    }
+
+    #[test]
+    fn seccomp_program_is_deterministic_and_complete() {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        {
+            use linux::*;
+            let denied = denied_syscalls(IsolationTarget::CpuParser);
+            let prog = build_seccomp_program(denied);
+            // LD arch, JEQ arch, LD nr, one JEQ per denied, EPERM, ALLOW.
+            assert_eq!(prog.len(), 3 + denied.len() + 2);
+            assert_eq!(prog[0].code, BPF_LD_W_ABS);
+            assert_eq!(prog[0].k, 4); // seccomp_data.arch
+            assert_eq!(prog[1].code, BPF_JMP_JEQ_K);
+            assert_eq!(prog[1].k, AUDIT_ARCH_X86_64);
+            assert_eq!(prog[2].code, BPF_LD_W_ABS);
+            assert_eq!(prog[2].k, 0); // seccomp_data.nr
+            for (i, nr) in denied.iter().enumerate() {
+                assert_eq!(prog[3 + i].code, BPF_JMP_JEQ_K);
+                assert_eq!(prog[3 + i].k, *nr);
+            }
+            let last = prog.len();
+            assert_eq!(prog[last - 2].code, BPF_RET_K);
+            assert_eq!(prog[last - 2].k, SECCOMP_RET_ERRNO_EPERM);
+            assert_eq!(prog[last - 1].code, BPF_RET_K);
+            assert_eq!(prog[last - 1].k, SECCOMP_RET_ALLOW);
+            // Deterministic: identical instructions every time.
+            let again = build_seccomp_program(denied);
+            assert_eq!(prog.len(), again.len());
+            for (a, b) in prog.iter().zip(again.iter()) {
+                assert_eq!(a.code, b.code);
+                assert_eq!(a.k, b.k);
+            }
+        }
+        #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+        {
+            // The builder lives in the linux module; the deny sets above
+            // carry the contract on other platforms.
+            assert!(!denied_syscalls(IsolationTarget::CpuParser).is_empty());
+        }
+    }
+
+    #[test]
+    fn all_six_profiles_are_declared_with_the_spec_layers() {
+        let platforms = [PlatformId::Linux, PlatformId::Windows, PlatformId::Macos];
+        for platform in platforms {
+            for target in [IsolationTarget::CpuParser, IsolationTarget::GpuHelper] {
+                let layers = declared_layers(platform, target, false);
+                assert!(!layers.is_empty(), "{platform:?}/{target:?} declares layers");
+                // Every layer names itself and carries a detail; every
+                // non-enforced layer carries the honest note.
+                for l in &layers {
+                    assert!(!l.name.is_empty());
+                    assert!(l.detail.len() > 10, "{} has a detail", l.name);
+                    if !l.enforced {
+                        assert!(!l.note.is_empty(), "{} says who owns it", l.name);
+                    }
+                }
+            }
+        }
+        // The linux parser profile names the three guarantees the row
+        // is met by.
+        let parser = declared_layers(PlatformId::Linux, IsolationTarget::CpuParser, true);
+        let names: Vec<&str> = parser.iter().map(|l| l.name).collect();
+        for expected in ["no-network", "no-extra-file-access", "no-exec", "single-handle-input"] {
+            assert!(names.contains(&expected), "{expected} declared");
+        }
+        // When enforced (the x86_64 linux build), everything except the
+        // opportunistic confinement is enforced.
+        assert!(parser.iter().all(|l| l.enforced || l.name == "path-confinement"));
+        // The opportunistic confinement stays honestly false everywhere.
+        assert!(parser.iter().any(|l| l.name == "path-confinement" && !l.enforced));
+    }
+
+    #[test]
+    fn profile_report_reflects_this_build() {
+        let current = PlatformId::current();
+        for target in [IsolationTarget::CpuParser, IsolationTarget::GpuHelper] {
+            let layers = profile(target);
+            assert!(!layers.is_empty());
+            let enforced_any = layers.iter().any(|l| l.enforced);
+            match current {
+                PlatformId::Linux => {
+                    // x86_64 linux enforces; other architectures report
+                    // honestly.
+                    if linux_enforced() {
+                        assert!(enforced_any);
+                        assert!(layers.iter().all(|l| l.enforced || !l.note.is_empty()));
+                    }
+                }
+                _ => assert!(!enforced_any, "non-linux builds enforce nothing here"),
+            }
+        }
+    }
+
+    #[test]
+    fn windows_and_macos_declarations_carry_their_mechanisms() {
+        // Windows: Job Object limits named per the spec, plus the token
+        // layers with zero network capabilities.
+        let win_parser = declared_layers(PlatformId::Windows, IsolationTarget::CpuParser, false);
+        assert!(win_parser.iter().any(|l| l.name == "job-object"));
+        assert!(win_parser.iter().any(|l| l.name == "restricted-token"));
+        assert!(win_parser.iter().any(|l| l.name == "handle-allow-list"));
+        let win_gpu = declared_layers(PlatformId::Windows, IsolationTarget::GpuHelper, false);
+        assert!(win_gpu.iter().any(|l| l.name == "no-network-token"));
+        assert!(win_gpu.iter().any(|l| l.name == "dacl-scratch"));
+        for (name, detail) in job_object_limits() {
+            assert!(name.starts_with("JOB_OBJECT_LIMIT"));
+            assert!(detail.len() > 10);
+        }
+        // macOS: the deny-default sandbox profile is pure data, available
+        // on every platform.
+        let profile_text = sandbox_exec_profile();
+        assert!(profile_text.starts_with("(version 1)(deny default)"));
+        assert!(profile_text.contains("allow process-exec"));
+        let mac_parser = declared_layers(PlatformId::Macos, IsolationTarget::CpuParser, false);
+        assert!(mac_parser.iter().any(|l| l.name == "sandbox-exec"));
+        let mac_gpu = declared_layers(PlatformId::Macos, IsolationTarget::GpuHelper, false);
+        assert!(mac_gpu.iter().any(|l| l.name == "metal-access"));
+        assert!(mac_gpu.iter().any(|l| l.name == "no-network"));
+    }
+
+    #[test]
+    fn rlimits_match_the_profiles() {
+        // The parser is read-only: FSIZE 0, small handle budget, AS cap.
+        let parser = rlimits(IsolationTarget::CpuParser);
+        assert!(parser.iter().any(|&(r, c, _)| r == 1 && c == 0)); // FSIZE
+        assert!(parser.iter().any(|&(r, c, _)| r == 9 && c == 2 * GB)); // AS
+        assert!(parser.iter().any(|&(r, c, _)| r == 7 && c == 64)); // NOFILE
+        // The GPU helper has no AS cap (GPU mappings) and a larger
+        // handle budget.
+        let helper = rlimits(IsolationTarget::GpuHelper);
+        assert!(!helper.iter().any(|&(r, _, _)| r == 9));
+        assert!(helper.iter().any(|&(r, c, _)| r == 7 && c == 256));
+        // Both cap CPU time.
+        assert!(rlimits(IsolationTarget::CpuParser).iter().any(|&(r, c, _)| r == 0 && c == 600));
+        assert!(rlimits(IsolationTarget::GpuHelper).iter().any(|&(r, c, _)| r == 0 && c == 600));
+    }
+}

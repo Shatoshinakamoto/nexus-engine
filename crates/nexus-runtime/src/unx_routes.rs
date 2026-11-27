@@ -472,6 +472,49 @@ pub async fn handle_v1_nexus_media_fetch(
         .into_response()
 }
 
+/// `UNX-RUN-03`: the isolation profiles - declared for Windows, Linux
+/// and macOS, enforced where this build enforces them. Display-safe:
+/// layer names and notes only, never paths (`CWE-200`).
+pub async fn handle_v1_nexus_isolation() -> Response {
+    let rlimit_name = |r: i32| match r {
+        0 => "cpu",
+        1 => "fsize",
+        7 => "nofile",
+        9 => "as",
+        _ => "unknown",
+    };
+    let target_json = |target: crate::isolation::IsolationTarget| {
+        json!({
+            "target": target.as_str(),
+            "denied_syscalls": crate::isolation::denied_syscalls(target),
+            "rlimits": crate::isolation::rlimits(target)
+                .iter()
+                .map(|&(r, cur, max)| json!({
+                    "resource": rlimit_name(r),
+                    "current": cur,
+                    "max": max,
+                }))
+                .collect::<Vec<_>>(),
+            "layers": crate::isolation::profile(target),
+        })
+    };
+    Json(json!({
+        "platform": crate::isolation::PlatformId::current().as_str(),
+        "linux_enforced": crate::isolation::linux_enforced(),
+        "targets": {
+            "cpu-parser": target_json(crate::isolation::IsolationTarget::CpuParser),
+            "gpu-helper": target_json(crate::isolation::IsolationTarget::GpuHelper),
+        },
+        "macos_sandbox_exec_profile": crate::isolation::sandbox_exec_profile(),
+        "windows_job_object_limits": crate::isolation::job_object_limits()
+            .iter()
+            .map(|&(name, detail)| json!({ "limit": name, "detail": detail }))
+            .collect::<Vec<_>>(),
+        "self_imprisonment": "the cpu parser installs its full filter at startup (a pre-exec install would block its own execve); every hardening failure aborts the child",
+    }))
+    .into_response()
+}
+
 pub async fn handle_v1_nexus_backend_installed(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Response {

@@ -1125,6 +1125,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/api/surface",
             get(crate::unx_routes::handle_v1_nexus_api_surface),
         )
+        .route(
+            "/v1/nexus/isolation",
+            get(crate::unx_routes::handle_v1_nexus_isolation),
+        )
         // The transport backstop must admit the largest declared class;
         // the per-route middleware below enforces the declared caps.
         .layer(DefaultBodyLimit::max(

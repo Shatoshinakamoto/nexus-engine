@@ -139,6 +139,14 @@ pub struct SupervisedSpec {
     /// itself is the platform sandbox's job (`UNX-RUN-03`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_limit_mb: Option<u64>,
+    /// The isolation profile applied at spawn (`UNX-RUN-03`): on Linux
+    /// x86_64 the pre-exec hardening (no-new-privs, die-with-parent,
+    /// rlimits, best-effort namespaces and, for the GPU helper, the
+    /// seccomp network filter); the parser additionally calls
+    /// `isolation::self_imprison` at startup before reading input.
+    /// `None` keeps the sanitized-environment baseline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub isolation: Option<crate::isolation::IsolationTarget>,
 }
 
 impl SupervisedSpec {
@@ -330,6 +338,14 @@ fn spawn_child(
     if let Some(mb) = spec.memory_limit_mb {
         cmd.env("NEXUS_BACKEND_MEMORY_LIMIT_MB", mb.to_string());
     }
+    #[cfg(unix)]
+    if let Some(target) = spec.isolation {
+        use std::os::unix::process::CommandExt;
+        cmd.pre_exec(move || {
+            crate::isolation::pre_exec_hardening(target);
+            Ok(())
+        });
+    }
     cmd.spawn().map_err(|e| e.to_string())
 }
 
@@ -443,6 +459,7 @@ mod tests {
             args: vec!["1".to_string()],
             policy: policy(),
             memory_limit_mb: Some(256),
+            isolation: None,
         };
         assert!(good.validate().is_ok());
         // A shell string is refused: argv vector only (`CWE-78`).
@@ -495,6 +512,7 @@ mod tests {
                 args: vec![],
                 policy: policy(),
                 memory_limit_mb: None,
+                isolation: None,
             },
             &env,
             1,
