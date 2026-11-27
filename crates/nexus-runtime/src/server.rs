@@ -2880,7 +2880,7 @@ struct CompositesOperateRequest {
     /// `download_begin` | `download_append` | `download_finish` | `download_abort` |
     /// `integrity_state` | `verify_range` | `view_blob` | `encoding_registry` |
     /// `passthrough_report` | `add_v1_passthrough` | `parity_enable` |
-    /// `parity_check` | `parity_repair`
+    /// `parity_check` | `parity_repair` | `sbom_export` (`UNX-SEC-14`)
     op: String,
     /// Model name of the `.nxm` composite, resolved inside `models_dir` (`CWE-22`).
     model: Option<String>,
@@ -3414,6 +3414,32 @@ async fn handle_composites_operate(
             let opened = cv21::add_v1_passthrough(&path, &v1_file, component_id, &store, None)?;
             let last = opened.directory.ledger.entries.last().unwrap();
             Ok(Json(serde_json::json!({ "op": "add_v1_passthrough", "result": last })))
+        }
+        "sbom_export" => {
+            // `UNX-SEC-14`: bill of materials for a composite - components,
+            // digests, licences, lineage and the backends it needs, exported
+            // in SPDX 2.3 and CycloneDX 1.5 form and checked against the
+            // directory before it leaves the server. A mismatch is an error
+            // naming the problems, never a silently wrong bill.
+            let path = resolve(&req.model)?;
+            let opened = cv21::open_composite(&path)?;
+            let bundle = nexus_ollama::composite_sbom::build_sbom(&opened);
+            let problems =
+                nexus_ollama::composite_sbom::verify_sbom_against_directory(&opened, &bundle);
+            if !problems.is_empty() {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "sbom_export: the export does not match the directory: {}",
+                    problems.join("; ")
+                ))));
+            }
+            Ok(Json(serde_json::json!({
+                "op": "sbom_export",
+                "file_uuid": opened.directory.profile.file_uuid,
+                "generation": opened.locator.generation,
+                "spdx": bundle.spdx,
+                "cyclonedx": bundle.cyclonedx,
+                "backends_needed": bundle.backends_needed,
+            })))
         }
         other => Err(ApiError(RuntimeError::InvalidInput(format!(
             "unknown composite op '{other}'"
@@ -9074,6 +9100,162 @@ mod tests {
             restored.governor_config.read().await.total_model_b,
             625.0
         );
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_sec14_sbom_export_http() {
+        // `UNX-SEC-14`: bill of materials for a composite - components,
+        // digests, licences, lineage and the backends it needs, exported in
+        // SPDX or CycloneDX form and checked against the directory. Live:
+        // build a real two-component composite over the operate route (one
+        // packed gguf backbone with an SPDX licence, one packed safetensors
+        // sketch with a recorded family), then export the SBOM and pin the
+        // bill field-by-field: both standard forms carry every component
+        // with its exact digest, the licences ride (the non-SPDX family as
+        // NOASSERTION), the lineage and backends are recorded, and an
+        // unknown component can never be smuggled into the bill (the
+        // checker refuses it by name - exercised in the module's unit
+        // tests, and the route refuses to export a mismatching bill).
+        use nexus_ollama::composite_v21 as cv21;
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_sec14_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let backbone = base_dir.join("backbone.gguf");
+        fs::write(&backbone, b"gguf-backbone-bytes-for-sec14").unwrap();
+        let sketch = base_dir.join("sketch.safetensors");
+        fs::write(&sketch, b"safetensors-sketch-bytes-for-sec14").unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let operate = |body: serde_json::Value, client: &reqwest::Client, base_url: String| {
+            async move {
+                client
+                    .post(format!("{base_url}/v1/nexus/composites/operate"))
+                    .json(&body)
+                    .send()
+                    .await
+                    .unwrap()
+            }
+        };
+
+        // The output path must resolve under models_dir, so the target file
+        // is created empty first (the composite writer truncates it fresh).
+        let dir_path = base_dir.join("sec14_comp.nxm");
+        fs::write(&dir_path, b"").unwrap();
+
+        // Build the composite over the live route: two packed components
+        // with per-component licences.
+        let created = operate(
+            serde_json::json!({
+                "op": "create",
+                "output_name": "sec14_comp.nxm",
+                "uuid": "01234567-89ab-4cde-8f01-314141000001",
+                "components": [
+                    {
+                        "id": "backbone", "name": "Backbone", "role": "text-generation",
+                        "format": "gguf", "required": true,
+                        "view": null, "props": {}, "tag-record": null,
+                        "license": { "component_id": "backbone", "spdx_or_family": "Apache-2.0", "flags": ["attribution"] },
+                        "source": { "packed-file": backbone.to_string_lossy() }
+                    },
+                    {
+                        "id": "sketch", "name": "Sketch", "role": "image-diffusion",
+                        "format": "safetensors", "required": false,
+                        "view": null, "props": {}, "tag-record": null,
+                        "license": { "component_id": "sketch", "spdx_or_family": "OpenRAIL family", "flags": [] },
+                        "source": { "packed-file": sketch.to_string_lossy() }
+                    }
+                ]
+            }),
+            &client,
+            base_url.clone(),
+        )
+        .await;
+        assert_eq!(created.status(), reqwest::StatusCode::OK, "{}", created.text().await.unwrap());
+        let created_json: serde_json::Value = created.json().await.unwrap();
+        assert_eq!(created_json["components"], 2, "{created_json}");
+
+        // Export the bill from the live route (create starts with no
+        // bindings or pipelines; the structural rows are exercised in the
+        // module's unit fixture).
+        let exported = operate(
+            serde_json::json!({ "op": "sbom_export", "model": "sec14_comp.nxm" }),
+            &client,
+            base_url.clone(),
+        )
+        .await;
+        assert_eq!(exported.status(), reqwest::StatusCode::OK, "{}", exported.text().await.unwrap());
+        let bill: serde_json::Value = exported.json().await.unwrap();
+        assert_eq!(bill["op"], "sbom_export");
+        assert_eq!(bill["file_uuid"], "01234567-89ab-4cde-8f01-314141000001");
+
+        // The SPDX form: every component with its exact digest and licence.
+        let spdx = &bill["spdx"];
+        assert_eq!(spdx["spdxVersion"], "SPDX-2.3", "{bill}");
+        assert_eq!(spdx["dataLicense"], "CC0-1.0");
+        let packages = spdx["packages"].as_array().unwrap();
+        assert_eq!(packages.len(), 2, "{spdx}");
+        let opened = cv21::open_composite(&dir_path).unwrap();
+        let dir_backbone_digest = opened.directory.identity.components
+            .iter().find(|c| c.id == "backbone").unwrap().blob_sha256.clone();
+        let dir_sketch_digest = opened.directory.identity.components
+            .iter().find(|c| c.id == "sketch").unwrap().blob_sha256.clone();
+        let backbone_pkg = packages.iter()
+            .find(|p| p["SPDXID"] == "SPDXRef-Component-backbone").unwrap();
+        assert_eq!(backbone_pkg["checksums"][0]["checksumValue"], dir_backbone_digest.as_str());
+        assert_eq!(backbone_pkg["licenseConcluded"], "Apache-2.0");
+        let sketch_pkg = packages.iter()
+            .find(|p| p["SPDXID"] == "SPDXRef-Component-sketch").unwrap();
+        assert_eq!(sketch_pkg["checksums"][0]["checksumValue"], dir_sketch_digest.as_str());
+        assert_eq!(sketch_pkg["licenseConcluded"], "NOASSERTION");
+        assert!(sketch_pkg["comment"].as_str().unwrap().contains("OpenRAIL family"));
+
+        // The CycloneDX form: same components, digests and licences.
+        let cdx = &bill["cyclonedx"];
+        assert_eq!(cdx["bomFormat"], "CycloneDX");
+        assert_eq!(cdx["specVersion"], "1.5");
+        let cdx_components = cdx["components"].as_array().unwrap();
+        assert_eq!(cdx_components.len(), 2, "{cdx}");
+        let cdx_backbone = cdx_components.iter()
+            .find(|c| c["bom-ref"] == "component:backbone").unwrap();
+        assert_eq!(cdx_backbone["hashes"][0]["content"], dir_backbone_digest.as_str());
+        assert_eq!(cdx_backbone["licenses"][0]["license"]["id"], "Apache-2.0");
+        let cdx_sketch = cdx_components.iter()
+            .find(|c| c["bom-ref"] == "component:sketch").unwrap();
+        assert_eq!(cdx_sketch["hashes"][0]["content"], dir_sketch_digest.as_str());
+        assert_eq!(cdx_sketch["licenses"][0]["license"]["name"], "OpenRAIL family");
+        let cdx_text = cdx.to_string();
+        assert!(cdx_text.contains("nexus:lineage:0"), "the lineage rides the properties: {cdx_text}");
+        assert!(cdx_text.contains("nexus:backend-needed"), "the backends ride the properties");
+
+        // The backends the composite needs, derived from the formats.
+        let backends = bill["backends_needed"].as_array().unwrap();
+        assert!(backends.iter().any(|b| b.as_str().unwrap().contains("gguf-conformant-backend")), "{backends:?}");
+        assert!(backends.iter().any(|b| b.as_str().unwrap().contains("diffusers-conformant-backend")), "{backends:?}");
+
+        // A non-composite path must be refused (CWE-22 stays the resolve's).
+        let missing = operate(
+            serde_json::json!({ "op": "sbom_export", "model": "no_such_comp.nxm" }),
+            &client,
+            base_url.clone(),
+        )
+        .await;
+        assert_eq!(missing.status(), reqwest::StatusCode::BAD_REQUEST);
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
