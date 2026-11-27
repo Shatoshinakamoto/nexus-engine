@@ -266,6 +266,24 @@ impl OpenedContainer {
 /// Fails closed on unknown magic, version or extension mismatch (CWE-20, CWE-436),
 /// bounds memory for `.nxm` (CWE-400) and reads magic and body from one handle
 /// (CWE-367). No model content is executed.
+/// Legacy per-segment encryption warnings for a plain `.nxm` v2 container
+/// (`UNX-CON-12`): a non-zero `encrypted_segments_mask` stays legal in v2 but
+/// is always reported; a `.nxm` v2.1 composite refuses it outright.
+pub fn nxm_v2_mask_warnings(container: &NxmV2Container) -> Vec<String> {
+    if container.encrypted_segments_mask == 0 {
+        return Vec::new();
+    }
+    let masked: Vec<String> = (0..8)
+        .filter(|i| container.encrypted_segments_mask & (1 << i) != 0)
+        .map(|i| i.to_string())
+        .collect();
+    vec![format!(
+        "encrypted_segments_mask is non-zero (0x{:02x}): legacy per-segment encryption flags set on segments {}",
+        container.encrypted_segments_mask,
+        masked.join(", ")
+    )]
+}
+
 pub fn open_container(path: impl AsRef<Path>, max_nxm_bytes: u64) -> Result<OpenedContainer> {
     let path = path.as_ref();
     let (mut file, file_len) = open_regular_file(path)?;
@@ -355,6 +373,34 @@ mod tests {
         }
         .to_page_aligned_bytes()
         .unwrap()
+    }
+
+    #[test]
+    fn nonzero_mask_round_trips_in_v2_and_is_always_warned() {
+        let bytes = NxmV2Container {
+            seg0_superblock_json: r#"{"family":"unit"}"#.into(),
+            seg1_execution_dag_json: "{}".into(),
+            seg2_tiled_weights: vec![1, 2, 3],
+            seg3_ssm_state_templates: vec![],
+            seg4_spatial_engram_index: vec![],
+            seg5_verifier_grammar_contracts: vec![],
+            seg6_multimodal_codecs: vec![],
+            seg7_cow_episodic_adapter_ring: vec![],
+            encrypted_segments_mask: 0x21,
+            global_merkle_root: [7u8; 32],
+        }
+        .to_page_aligned_bytes()
+        .unwrap();
+        let parsed = NxmV2Container::from_page_aligned_bytes(&bytes).unwrap();
+        assert_eq!(parsed.encrypted_segments_mask, 0x21, "v2 round-trip preserves the mask");
+        let warnings = nxm_v2_mask_warnings(&parsed);
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("0x21"), "{}", warnings[0]);
+        assert!(warnings[0].contains("segments 0, 5"), "{}", warnings[0]);
+        // Zero mask: silent.
+        let mut quiet = parsed;
+        quiet.encrypted_segments_mask = 0;
+        assert!(nxm_v2_mask_warnings(&quiet).is_empty());
     }
 
     #[test]

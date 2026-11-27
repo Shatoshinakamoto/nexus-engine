@@ -1469,6 +1469,33 @@ pub fn create_composite(
 /// Opens and validates a `.nxm` v2.1 composite container's Page 0, active locator
 /// slot, legacy segment Merkle root, strict JCS directory, `identity_root_sha256`,
 /// and non-overlapping extent table (`UNX-CON-02`, `UNX-SR-01`, `UNX-SR-07`).
+/// Parses and validates the directory superblock JSON (`UNX-CON-09`).
+///
+/// The schema is versioned by `profile.version`/`profile.min_reader_version`
+/// (`"2.1"` today): keys this reader does not know are ignored (additive keys
+/// keep older readers working), values of known keys keep their meaning, and
+/// a version this reader does not implement refuses with the version named —
+/// never a silent reinterpretation.
+pub fn parse_directory_superblock(dir_bytes: &[u8]) -> Result<NxmV21Directory> {
+    let dir_val = parse_strict_jcs_bytes(dir_bytes)?;
+    let directory: NxmV21Directory = serde_json::from_value(dir_val)?;
+    if directory.profile.version != "2.1" || directory.profile.min_reader_version != "2.1" {
+        return fmt_err(format!(
+            "unsupported directory schema version '{}' (min reader '{}'); this reader implements 2.1",
+            directory.profile.version, directory.profile.min_reader_version
+        ));
+    }
+    if directory
+        .profile
+        .generation
+        .parse::<u64>()
+        .is_err()
+    {
+        return fmt_err("invalid profile.generation");
+    }
+    Ok(directory)
+}
+
 pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
     let mut file = File::open(path)?;
     let file_len = file.metadata()?.len();
@@ -1579,12 +1606,7 @@ pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
     if actual_dir_sha != locator.directory_sha256 {
         return fmt_err("directory_sha256 mismatch against locator slot");
     }
-    let dir_val = parse_strict_jcs_bytes(&dir_bytes)?;
-    let directory: NxmV21Directory = serde_json::from_value(dir_val)?;
-
-    if directory.profile.version != "2.1" || directory.profile.min_reader_version != "2.1" {
-        return fmt_err("unsupported directory profile version");
-    }
+    let directory = parse_directory_superblock(&dir_bytes)?;
     let dir_gen: u64 = directory
         .profile
         .generation
