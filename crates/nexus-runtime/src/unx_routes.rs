@@ -2850,6 +2850,58 @@ pub async fn handle_v1_nexus_router_surface(
     }
 }
 
+/// `POST /v1/nexus/graphs/import` (`UNX-RUN-18`): import a foreign workflow
+/// document - the documented subset of ComfyUI's API-format workflow JSON -
+/// as a capability graph. Every step outside the subset is reported by name;
+/// a graph is produced only when every step mapped; nothing imported is
+/// ever executed as code (the graph vocabulary has no code nodes).
+pub async fn handle_v1_nexus_graphs_import(
+    State(_state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<serde_json::Value>,
+) -> Response {
+    let Some(workflow) = req.get("workflow") else {
+        return err_resp(StatusCode::BAD_REQUEST, "missing 'workflow' document");
+    };
+    match crate::capability_graph::import_comfyui_workflow(workflow) {
+        Ok(report) => Json(json!({ "outcome": "ok", "import": report })).into_response(),
+        Err(reason) => err_resp(StatusCode::BAD_REQUEST, reason),
+    }
+}
+
+/// `POST /v1/nexus/graphs/run` (`UNX-RUN-18`): plan and run a saved
+/// capability graph through conformant backends only. Every node must
+/// resolve through the router (a routed registered component or an exact
+/// registered id) or the run refuses with every refusal named and nothing
+/// applied. `apply` defaults to true; `apply: false` is a dry plan.
+pub async fn handle_v1_nexus_graphs_run(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<serde_json::Value>,
+) -> Response {
+    let Some(graph_value) = req.get("graph") else {
+        return err_resp(StatusCode::BAD_REQUEST, "missing 'graph' document");
+    };
+    let graph: crate::capability_graph::CapabilityGraph =
+        match serde_json::from_value(graph_value.clone()) {
+            Ok(graph) => graph,
+            Err(e) => return err_resp(StatusCode::BAD_REQUEST, format!("invalid graph: {e}")),
+        };
+    let apply = req.get("apply").and_then(|v| v.as_bool()).unwrap_or(true);
+    let mut router = state.capability_router.write().await;
+    match crate::capability_graph::run_graph(&graph, &mut router, apply) {
+        Ok(report) => {
+            if report.refusals.is_empty() {
+                Json(json!({ "outcome": "ok", "run": report })).into_response()
+            } else {
+                // The refusal is the done-when: a graph that cannot run on
+                // conformant backends refuses with every node named.
+                (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "outcome": "refused", "run": report })))
+                    .into_response()
+            }
+        }
+        Err(reason) => err_resp(StatusCode::BAD_REQUEST, reason),
+    }
+}
+
 pub async fn handle_v1_nexus_router_state(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<Value> {
