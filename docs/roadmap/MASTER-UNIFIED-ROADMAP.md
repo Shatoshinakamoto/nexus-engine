@@ -199,6 +199,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Validation and source audit: 20261120-154538](../reports/20261120-validation-audit.md)
 - [Windows validation follow-up: 20261121-050658](../reports/20261121-050658-validation-followup.md)
 - [N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware](../research/n10-feasibility-notebook.md)
+- [Study: the lossless GGML-ternary to Nexus-ternary bridge (`UNX-FMT-13`)](../research/ggml-ternary-bridge-study.md)
 
 ## Universal NXM roadmap (this roadmap's backbone)
 
