@@ -191,6 +191,29 @@ pub async fn handle_api_show(
 // 2. `GET /nexus/models/fit` (`DR-06` / `UNX-DET-13`) & `POST /nexus/models/label` (`DR-03`)
 // =============================================================================
 
+/// `GET /nexus/generation/schema` (`UNX-API-13`): the neutral
+/// generation-parameter schema per task, the sampler/scheduler registry
+/// with aliases, per-backend support and the stated OpenAI dialect
+/// subset. `?resolve=<name>` resolves one name against both registries.
+pub async fn handle_nexus_generation_schema(
+    Query(q): Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    if let Some(name) = q.get("resolve").map(String::as_str) {
+        let resolved = crate::generation_schema::resolve_sampler(name)
+            .map(|id| serde_json::json!({ "resolved": id, "kind": "sampler" }))
+            .or_else(|| {
+                crate::generation_schema::resolve_scheduler(name)
+                    .map(|id| serde_json::json!({ "resolved": id, "kind": "scheduler" }))
+            });
+        return Json(match resolved {
+            Some(v) => v,
+            None => serde_json::json!({ "resolved": serde_json::Value::Null }),
+        })
+        .into_response();
+    }
+    Json(crate::generation_schema::schema_json()).into_response()
+}
+
 #[derive(Debug, Deserialize)]
 pub struct FitQuery {
     pub path: String,

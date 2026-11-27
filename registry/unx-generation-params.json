@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "task_id": "UNX-API-13",
+  "purpose": "Neutral generation-parameter schema per task, the sampler and scheduler name registry with aliases, per-backend support and the stated OpenAI dialect subset. The desktop builds one form from this schema; the OpenAI dialect maps exactly the stated subset and refuses the rest with named reasons.",
+  "tasks": {
+    "text-generation": {
+      "params": [
+        { "id": "max_tokens", "type": "integer", "range": { "min": 1, "max": 4096 }, "meaning": "maximum number of new tokens" },
+        { "id": "temperature", "type": "number", "range": { "min": 0.0, "max": 2.0 }, "meaning": "0.0 selects deterministic greedy argmax" },
+        { "id": "top_k", "type": "integer", "range": { "min": 0, "max": 1000 }, "meaning": "0 disables top-k filtering" },
+        { "id": "top_p", "type": "number", "range": { "min": 0.0, "max": 1.0 }, "meaning": "nucleus cumulative-probability cutoff" },
+        { "id": "repetition_penalty", "type": "number", "range": { "min": 1.0, "max": 2.0 }, "meaning": "1.0 disables the penalty" },
+        { "id": "seed", "type": "integer", "range": { "min": 0, "max": 18446744073709551615 }, "meaning": "deterministic PRNG seed" },
+        { "id": "stop_sequences", "type": "string[]", "range": { "max_items": 16 }, "meaning": "sequences that terminate generation" }
+      ],
+      "samplers": ["greedy", "top_k", "top_p"],
+      "schedulers": []
+    },
+    "text-to-image": {
+      "params": [
+        { "id": "steps", "type": "integer", "range": { "min": 1, "max": 150 }, "meaning": "denoising steps" },
+        { "id": "guidance_scale", "type": "number", "range": { "min": 1.0, "max": 30.0 }, "meaning": "classifier-free guidance weight" },
+        { "id": "scheduler", "type": "name", "range": { "registry": "schedulers" }, "meaning": "a scheduler id or alias from this registry" },
+        { "id": "seed", "type": "integer", "range": { "min": 0, "max": 18446744073709551615 }, "meaning": "deterministic noise seed" },
+        { "id": "width", "type": "integer", "range": { "min": 64, "max": 2048 }, "meaning": "image width in pixels, multiple of 8" },
+        { "id": "height", "type": "integer", "range": { "min": 64, "max": 2048 }, "meaning": "image height in pixels, multiple of 8" },
+        { "id": "negative_prompt", "type": "string", "range": { "max_bytes": 4096 }, "meaning": "conditioning text for what to avoid" }
+      ],
+      "samplers": [],
+      "schedulers": ["ddim", "ddpm", "dpm++_2m", "dpm++_2m_karras", "dpm++_sde", "euler", "euler-ancestral", "heun", "lcm"]
+    },
+    "text-to-speech": {
+      "params": [
+        { "id": "voice", "type": "name", "range": { "max_bytes": 256 }, "meaning": "speaker or voice-pack id" },
+        { "id": "speed", "type": "number", "range": { "min": 0.5, "max": 2.0 }, "meaning": "speaking-rate multiplier" },
+        { "id": "sample_rate", "type": "integer", "range": { "min": 8000, "max": 48000 }, "meaning": "output sample rate in Hz" }
+      ],
+      "samplers": [],
+      "schedulers": []
+    }
+  },
+  "samplers": [
+    { "id": "greedy", "aliases": ["deterministic", "argmax", "temperature-0"], "meaning": "always the highest-logit token" },
+    { "id": "top_k", "aliases": ["topk", "top-k"], "meaning": "sample among the k highest-logit tokens" },
+    { "id": "top_p", "aliases": ["nucleus", "nucleus-sampling", "nucleus_sampling"], "meaning": "sample among tokens up to cumulative probability p" },
+    { "id": "min_p", "aliases": ["minp", "min-p"], "meaning": "sample among tokens within a factor of the top token" },
+    { "id": "typical", "aliases": ["locally-typical", "typical_p", "typical-p"], "meaning": "sample among tokens of typical information content" },
+    { "id": "mirostat", "aliases": ["mirostat-v2", "mirostat2"], "meaning": "perplexity-targeted adaptive sampling" }
+  ],
+  "schedulers": [
+    { "id": "ddim", "aliases": ["deterministic-ddim"], "meaning": "denoising diffusion implicit models" },
+    { "id": "ddpm", "aliases": [], "meaning": "ancestral DDPM sampling" },
+    { "id": "dpm++_2m", "aliases": ["DPM++ 2M", "dpmsolver-multistep", "dpmsolver++", "dpm++2m"], "meaning": "second-order multistep DPM-Solver++" },
+    { "id": "dpm++_2m_karras", "aliases": ["DPM++ 2M Karras", "dpm++2m_karras"], "meaning": "DPM-Solver++ 2M with the Karras sigma schedule" },
+    { "id": "dpm++_sde", "aliases": ["DPM++ SDE", "dpm++sde"], "meaning": "stochastic DPM-Solver++" },
+    { "id": "euler", "aliases": ["euler-simple"], "meaning": "deterministic Euler stepping" },
+    { "id": "euler-ancestral", "aliases": ["euler_a", "euler-ancestral", "euler-a"], "meaning": "ancestral Euler sampling with noise injection" },
+    { "id": "heun", "aliases": ["dpm2"], "meaning": "second-order Heun corrector" },
+    { "id": "lcm", "aliases": ["latent-consistency"], "meaning": "latent consistency models, few-step sampling" }
+  ],
+  "backend_support": [
+    {
+      "backend_id": "nexus-native-nxm",
+      "mapped_params": ["max_tokens", "temperature", "top_k", "top_p", "repetition_penalty", "seed", "stop_sequences"],
+      "samplers": ["greedy", "top_k", "top_p"],
+      "schedulers": [],
+      "notes": "greedy is temperature 0.0; the native sampler has no min_p, typical or mirostat path yet; presence and frequency penalties are not implemented"
+    },
+    {
+      "backend_id": "llama-cpp-isolated",
+      "mapped_params": ["max_tokens", "temperature", "top_k", "top_p", "repetition_penalty", "seed", "stop_sequences", "min_p", "typical", "mirostat"],
+      "samplers": ["greedy", "top_k", "top_p", "min_p", "typical", "mirostat"],
+      "schedulers": [],
+      "notes": "declared, not bundled (UNX-D6): the mapping is recorded so the form can offer it once the connection is reviewed and approved"
+    },
+    {
+      "backend_id": "sd-cpp-isolated",
+      "mapped_params": ["steps", "guidance_scale", "scheduler", "seed", "width", "height", "negative_prompt"],
+      "samplers": [],
+      "schedulers": ["ddim", "ddpm", "dpm++_2m", "dpm++_2m_karras", "dpm++_sde", "euler", "euler-ancestral", "heun", "lcm"],
+      "notes": "declared, not bundled (UNX-D6); stable-diffusion.cpp exposes the schedulers above under these neutral ids"
+    }
+  ],
+  "openai_dialect": {
+    "mapped": {
+      "max_tokens": "max_tokens",
+      "temperature": "temperature",
+      "top_p": "top_p",
+      "seed": "seed",
+      "stop": "stop_sequences (string or array)",
+      "stream": "stream",
+      "n": "accepted only when exactly 1 (one choice is the only mode)",
+      "user": "ignored metadata"
+    },
+    "refused": {
+      "presence_penalty": "not implemented; silently ignoring it would change output semantics without the caller knowing",
+      "frequency_penalty": "not implemented; silently ignoring it would change output semantics without the caller knowing",
+      "logit_bias": "token-id biasing is not part of the neutral schema",
+      "best_of": "sampling is single-pass; best_of would silently multiply cost for the same output",
+      "echo": "not implemented",
+      "logprobs": "not implemented",
+      "top_logprobs": "not implemented",
+      "response_format": "JSON mode is not implemented; use the schema/grammar surface that the structured-output capability names"
+    },
+    "refused_conditionally": {
+      "n": "refused when n > 1"
+    },
+    "ignored_metadata": ["user", "stream_options", "metadata"]
+  }
+}
