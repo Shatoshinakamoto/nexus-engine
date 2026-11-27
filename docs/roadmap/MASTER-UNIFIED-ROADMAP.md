@@ -205,6 +205,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Study: cell tiling and sliced execution on feed-forward blocks (`UNX-RSH-04`)](../research/lowbit-ffn-tiling-study.md)
 - [Study: comparison with an outside low-bit engine (`UNX-RSH-05`)](../research/lowbit-outside-engine-comparison.md)
 - [Study: QAT and distillation into the Nexus ternary layout (`UNX-RSH-09`)](../research/qat-ternary-study.md)
+- [Go or no-go report per component kind (`UNX-RSH-07`)](../research/go-no-go-by-component-kind.md)
 
 ## Universal NXM roadmap (this roadmap's backbone)
 

@@ -294,6 +294,18 @@ measured, QAT notwithstanding. Report:
 [`docs/research/qat-ternary-study.md`](../research/qat-ternary-study.md);
 `--self-check` exit 0, 12/12 tests.
 
+### 9.6 The go/no-go table (`UNX-RSH-07`)
+
+[`docs/research/go-no-go-by-component-kind.md`](../research/go-no-go-by-component-kind.md)
+synthesises every study in this section (9, 9.1-9.5, plus the AG line's recurrent-state study and
+the new `retrieval_fidelity_measure.py` for the embedding/mmproj kinds) into one verdict table per
+engine component kind, every row ending in one of the three phrases, re-pinned against the studies'
+recorded goldens by `scripts/verify-rsh07-verdicts.py`. Headlines: **8-bit weights are adopt for
+every kind measured; ternary Absmean does not meet the budget for any kind, QAT notwithstanding;
+4-bit is architecture- and task-dependent** (adopt-with-limits for the audio-encoder kind,
+does-not-meet for diffusion and retrieval), replicated by two independent engines; cell tiling is
+adopted for the encoder-FFN execution.
+
 ## 10. Related documentation
 
 - [`docs/features/nexus-ir.md`](../features/nexus-ir.md) — manifest/IR inspector
