@@ -102,6 +102,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Command Reference: lockfile advisory, KEV and secret scan (`UNX-SEC-11`)](../commands/advisory-scan.md)
 - [Run log: advisory scan verdicts with dates, targets and findings](../qa/advisory-scan-log.md)
 - [Command Reference: the public digest test corpus, automated (`UNX-QA-01`)](../commands/verify-qa01-corpus.md)
+- [File reference: the licence flag table and the licence summary (`UNX-SEC-09`)](../files/unx-license-flag-table.md)
 - [Command Reference: desktop requirements contract check (`UNX-DSK-08`)](../commands/verify-dsk08-requirements.md)
 - [Command Reference: page 05 §9 matrix, automated (`UNX-CON-08`)](../commands/verify-con08-matrix.md)
 - [Decision record: who renders chat templates and parses tool calls (`UNX-API-15`)](../architecture/chat-template-and-tool-call-rendering.md) and its automated proof ([command reference](../commands/verify-api15-decision.md))
