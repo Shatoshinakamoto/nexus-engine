@@ -277,6 +277,23 @@ replicates with a second engine. Report:
 [`docs/research/lowbit-outside-engine-comparison.md`](../research/lowbit-outside-engine-comparison.md);
 `--self-check` exit 0, 14/14 tests.
 
+### 9.5 QAT/distillation into the ternary layout (`UNX-RSH-09`)
+
+`qat_ternary_study.py` (numpy + the scikit-learn dataset loader) trains a 64→32→10 MLP **in this
+session** on the public UCI optical digits corpus (bundled `load_digits`, 1,797 samples, seeded
+split; f32 reference 95.56% held-out) and compares, at **held-out accuracy** (never weight cosine
+alone), identical-budget **RTN** (the trained f32 weights quantised by the NEXUS ternary Absmean
+layout - test-pinned exactly equal to the C-verified harness) against **QAT** (straight-through
+estimator) and **QAT + distillation** (temperature-2 KL toward the frozen f32 teacher). Measured:
+**QAT beats RTN in every configuration** (+13.9/+15.8 points; distillation +23.1 at g256 - the
+largest recovery in the P7 studies) but **ternary still does not meet the budget** (best 88.61%,
+1.95 points short of the adopt-with-limits gate). Recorded probes: more epochs and lower lr are
+*worse* (instability, not under-training); distillation dominates the coarse group but hurts at
+g32 in this budget. Verdict for `UNX-RSH-07`: ternary is does-not-meet on every component kind
+measured, QAT notwithstanding. Report:
+[`docs/research/qat-ternary-study.md`](../research/qat-ternary-study.md);
+`--self-check` exit 0, 12/12 tests.
+
 ## 10. Related documentation
 
 - [`docs/features/nexus-ir.md`](../features/nexus-ir.md) — manifest/IR inspector
