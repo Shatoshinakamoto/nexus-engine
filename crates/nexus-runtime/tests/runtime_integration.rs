@@ -1865,6 +1865,118 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
 }
 
 #[tokio::test]
+async fn generation_schema_route_and_openai_subset_refusals() {
+    // `UNX-API-13`: the neutral schema is served, alias resolution works
+    // over HTTP, and the OpenAI dialect refuses unmapped output-affecting
+    // fields with named reasons - before any engine loads.
+    let scratch = ScratchDir::new("api13");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The schema route serves the whole registry.
+    let resp = client
+        .get(format!("{base}/nexus/generation/schema"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let schema: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(schema["task_id"], "UNX-API-13");
+    assert!(schema["tasks"]["text-generation"]["params"].as_array().unwrap().len() >= 7);
+    assert!(schema["openai_dialect"]["refused"]["presence_penalty"].is_string());
+
+    // Alias resolution over both registries.
+    let resp = client
+        .get(format!("{base}/nexus/generation/schema?resolve=Nucleus%20Sampling"))
+        .send()
+        .await
+        .unwrap();
+    let resolved: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(resolved["resolved"], "top_p");
+    assert_eq!(resolved["kind"], "sampler");
+    let resp = client
+        .get(format!("{base}/nexus/generation/schema?resolve=DPM%2B%2B%202M%20Karras"))
+        .send()
+        .await
+        .unwrap();
+    let resolved: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(resolved["resolved"], "dpm++_2m_karras");
+    assert_eq!(resolved["kind"], "scheduler");
+    let resp = client
+        .get(format!("{base}/nexus/generation/schema?resolve=nothing-here"))
+        .send()
+        .await
+        .unwrap();
+    let resolved: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(resolved["resolved"], serde_json::Value::Null);
+
+    // The stated subset: presence_penalty and frequency_penalty are refused
+    // with named reasons, n > 1 is refused, n = 1 passes the subset check.
+    // The refusal happens before any model is needed - no engine exists in
+    // this scratch dir, so a mapped-only request would fail with a
+    // model-not-found error *after* the subset check.
+    let body = serde_json::json!({
+        "model": "no-such-model.nexus",
+        "messages": [{"role": "user", "content": "hi"}],
+        "presence_penalty": 0.5
+    });
+    let resp = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    let text = resp.text().await.unwrap();
+    assert!(text.contains("presence_penalty"), "{text}");
+    assert!(text.contains("GET /nexus/generation/schema"), "{text}");
+
+    let body = serde_json::json!({
+        "model": "no-such-model.nexus",
+        "messages": [{"role": "user", "content": "hi"}],
+        "n": 3
+    });
+    let resp = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // n = 1 and metadata-only fields pass the subset check; the request
+    // proceeds to model resolution, which fails with model-not-found
+    // (proving the subset check was not the rejection reason).
+    let body = serde_json::json!({
+        "model": "no-such-model.nexus",
+        "messages": [{"role": "user", "content": "hi"}],
+        "n": 1,
+        "user": "caller-1"
+    });
+    let resp = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    let text = resp.text().await.unwrap();
+    assert!(
+        !text.contains("stated subset"),
+        "n=1 and metadata must not trip the subset check: {text}"
+    );
+
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn fit_estimate_vs_measured_load_error_is_recorded() {
     // `UNX-DET-13`: where a runtime exists, the header-derived estimate is
     // compared with a measured load and the error is recorded - here against

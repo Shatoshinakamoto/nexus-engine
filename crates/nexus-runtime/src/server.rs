@@ -814,6 +814,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/models/fit", get(crate::unx_routes::handle_nexus_models_fit))
         .route("/nexus/models/label", post(crate::unx_routes::handle_nexus_models_label))
         .route("/nexus/models/stores", get(crate::unx_routes::handle_nexus_models_stores))
+        .route("/nexus/generation/schema", get(crate::unx_routes::handle_nexus_generation_schema))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",
@@ -1207,6 +1208,10 @@ struct OpenAiChatRequest {
     /// OpenAI-compatible tool selection policy (`"none"` | `"auto"` | `"required"` | named object).
     #[serde(default)]
     tool_choice: Option<serde_json::Value>,
+    /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
+    /// and validated against the neutral schema's named reasons (`UNX-API-13`).
+    #[serde(flatten)]
+    extras: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1234,6 +1239,13 @@ async fn handle_v1_chat_completions(
             "messages must not be empty".into(),
         )));
     }
+    // `UNX-API-13`: the OpenAI dialect maps a stated subset; unknown
+    // output-affecting fields are refused with the registry's named reasons
+    // before any engine loads (checked before the model so clients get a
+    // fast, cheap verdict).
+    crate::generation_schema::validate_openai_extras(&req.extras)
+        .map_err(RuntimeError::InvalidInput)
+        .map_err(ApiError)?;
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
     // counted and reported as received-not-grounded - never decoded).
@@ -1616,12 +1628,18 @@ struct OpenAiCompletionsRequest {
     seed: Option<u64>,
     #[serde(default)]
     stop: Option<StopInput>,
+    /// Unknown fields beyond the stated subset (`UNX-API-13`).
+    #[serde(flatten)]
+    extras: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 async fn handle_v1_completions(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OpenAiCompletionsRequest>,
 ) -> std::result::Result<Response, ApiError> {
+    crate::generation_schema::validate_openai_extras(&req.extras)
+        .map_err(RuntimeError::InvalidInput)
+        .map_err(ApiError)?;
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let rt_cfg = state.runtime_config.read().await.clone();
