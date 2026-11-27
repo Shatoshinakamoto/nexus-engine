@@ -390,6 +390,13 @@ pub struct LedgerEntry {
     /// byte-identical.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capability_diff: Option<CapabilityDiff>,
+    /// The composite licence union after this generation (`UNX-CMP-06`):
+    /// the most-restrictive-wins summary plus every flag, stamped on every
+    /// ledger entry so the ledger itself displays the aggregate.
+    /// `None` on directories written before the field existed; skipped in
+    /// JSON so old records are byte-identical.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license_aggregate: Option<LicenseAggregate>,
 }
 
 /// The capability-surface change one generation makes (`UNX-DET-08`): summary
@@ -998,6 +1005,24 @@ pub fn union_component_licenses(licenses: &[ComponentLicense]) -> (String, Vec<S
         format!("composite({})", families.into_iter().collect::<Vec<_>>().join(" AND "))
     };
     (summary, flag_set.into_iter().collect())
+}
+
+/// The composite licence union as recorded on a ledger entry (`UNX-CMP-06`):
+/// the strictest-wins summary expression and the full flag set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LicenseAggregate {
+    /// The union summary: the single family, or `composite(a AND b ..)`.
+    pub summary: String,
+    /// Every flag in the union, sorted; restrictive flags always win.
+    pub flags: Vec<String>,
+}
+
+/// Derives the ledger's licence aggregate from an identity's component
+/// licences (`UNX-CMP-06`). An identity without licences reports
+/// `unknown` / `unknown-license`, never an empty silent aggregate.
+pub fn license_aggregate_of(identity: &DirectoryIdentity) -> LicenseAggregate {
+    let (summary, flags) = union_component_licenses(&identity.licenses);
+    LicenseAggregate { summary, flags }
 }
 
 // =============================================================================
@@ -1646,6 +1671,7 @@ pub fn import_pipelines(
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
         capability_diff: None,
+        license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
     append_generation_in_place(path, &opened, &mut new_dir, None, signing_key)?;
     store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
@@ -1769,6 +1795,7 @@ pub fn create_composite(
         prev_directory_len: None,
         prev_directory_sha256: None,
         capability_diff: Some(capability_diff(&empty_directory_identity(), &dir.identity)),
+        license_aggregate: Some(license_aggregate_of(&dir.identity)),
     });
 
     write_fresh_composite_file(output_path, &seg0_bytes, &mut dir, &packed_sources, signing_key)?;
@@ -2180,6 +2207,7 @@ pub fn add_component(
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
         capability_diff: None,
+        license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
 
     append_generation_in_place(
@@ -2289,6 +2317,7 @@ pub fn remove_component(
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
         capability_diff: None,
+        license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
 
     append_generation_in_place(container_path, &opened, &mut new_dir, None, signing_key)?;
@@ -2410,6 +2439,7 @@ pub fn replace_component(
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
         capability_diff: None,
+        license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
     append_generation_in_place(
         container_path,
@@ -3050,6 +3080,7 @@ pub fn enable_blob_parity(
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
         capability_diff: None,
+        license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
 
     append_parity_generation(container_path, &opened, &new_dir, &parity_bytes)?;
@@ -3345,6 +3376,7 @@ pub fn repair_blob_from_parity(
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
         capability_diff: None,
+        license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
     append_generation_preserved_sig(container_path, &opened, &mut new_dir)?;
     store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
@@ -4216,6 +4248,7 @@ pub fn relink_composite(
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
         capability_diff: None,
+        license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
 
     append_generation_preserved_sig(container_path, &opened, &mut new_dir)?;
@@ -4283,6 +4316,7 @@ pub fn rollback_composite(
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
         capability_diff: None,
+        license_aggregate: Some(license_aggregate_of(&restored.identity)),
     });
 
     append_generation_in_place(container_path, &opened, &mut restored, None, signing_key)?;
@@ -4367,6 +4401,7 @@ pub fn compact_composite(
         prev_directory_len: None,
         prev_directory_sha256: None,
         capability_diff: Some(capability_diff(&opened.directory.identity, &new_dir.identity)),
+        license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
 
     let tmp_out = container_path.with_extension(format!("nxm.compact.{}", std::process::id()));

@@ -1611,6 +1611,102 @@ fn file_set_components_work_in_both_storage_modes() {
 // ----------------------------------------------------------------------------
 
 #[test]
+/// `UNX-CMP-06`: every ledger entry carries the composite licence union -
+/// the strictest-wins summary plus the full flag set - so the ledger itself
+/// displays the aggregate after every generation change.
+#[test]
+fn every_ledger_entry_carries_the_licence_aggregate() {
+    let root = temp_test_dir("cmp06");
+    let mut store = ComponentStore::open(root.join("store")).unwrap();
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+    for n in ["vision.gguf", "proj.gguf", "llm.gguf"] {
+        fs::write(ext.join(n), vec![0x42u8; 2048]).unwrap();
+    }
+    store.register_approved_root("models", &ext).unwrap();
+
+    // Create with one licensed (commercial-allowed) component.
+    let path = root.join("lic.nxm");
+    let extra = blob_file(&root, "extra.bin", 0x61, 2048);
+    let mut comps = chain_components();
+    comps[0].license = Some(ComponentLicense {
+        component_id: "vision".to_string(),
+        spdx_or_family: "apache-2.0".to_string(),
+        flags: vec!["commercial-allowed".to_string()],
+    });
+    let opened = create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-00000000001b",
+        comps,
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let first = &opened.directory.ledger.entries[0];
+    let agg = first
+        .license_aggregate
+        .as_ref()
+        .expect("the create generation stamps the licence aggregate");
+    assert_eq!(agg.summary, "apache-2.0");
+    assert_eq!(agg.flags, vec!["commercial-allowed".to_string()]);
+
+    // Add a non-commercial component: restrictive flags win, the
+    // commercial-allowed flag is stripped from the union, and the summary
+    // becomes the composite expression naming both families.
+    let opened = add_component(
+        &path,
+        ComponentAddInput {
+            id: "extra".to_string(),
+            name: "Extra".to_string(),
+            role: "adapter".to_string(),
+            format: "bin".to_string(),
+            required: false,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: Some(ComponentLicense {
+                component_id: "extra".to_string(),
+                spdx_or_family: "cc-by-nc-4.0".to_string(),
+                flags: vec!["non-commercial".to_string()],
+            }),
+            source: ComponentSource::PackedFile(extra),
+        },
+        None,
+        &store,
+        None,
+    )
+    .unwrap();
+    let last = opened.directory.ledger.entries.last().unwrap();
+    let agg = last
+        .license_aggregate
+        .as_ref()
+        .expect("the add generation stamps the licence aggregate");
+    assert_eq!(agg.summary, "composite(apache-2.0 AND cc-by-nc-4.0)");
+    assert!(agg.flags.contains(&"non-commercial".to_string()));
+    assert!(
+        !agg.flags.contains(&"commercial-allowed".to_string()),
+        "restrictive flags win: commercial-allowed is stripped"
+    );
+
+    // Remove it again: the aggregate returns to the single-family union.
+    let opened = remove_component(&path, "extra", None, &store, None).unwrap();
+    let last = opened.directory.ledger.entries.last().unwrap();
+    let agg = last
+        .license_aggregate
+        .as_ref()
+        .expect("the remove generation stamps the licence aggregate");
+    assert_eq!(agg.summary, "apache-2.0");
+    assert_eq!(agg.flags, vec!["commercial-allowed".to_string()]);
+
+    // Every entry in the final ledger carries an aggregate.
+    for e in &opened.directory.ledger.entries {
+        assert!(e.license_aggregate.is_some(), "entry {} lacks an aggregate", e.action);
+    }
+}
+
 fn every_composite_change_records_a_capability_diff() {
     let root = temp_test_dir("det08");
     let mut store = ComponentStore::open(root.join("store")).unwrap();

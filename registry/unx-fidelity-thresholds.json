@@ -1,0 +1,40 @@
+{
+  "schema": "unx-fidelity-thresholds/v1",
+  "id": "unx-fidelity-thresholds",
+  "basis": "provisional: no measured corpus exists yet (UNX-QA-01 is open), so every threshold is a provisional engineering default pending UNX-D15 measurements on the test corpus; the page states the basis and every hold names the threshold and the measured value",
+  "metric": "mean_cosine_similarity",
+  "metric_note": "weight cosine similarity is a diagnostic, not a task-level measure (UNX-D15): task-level measures per component kind need the corpus and an evaluation harness; until then the gate guards grossly degraded conversions only",
+  "behavior": "a conversion whose measured fidelity is below the threshold is not committed unless the caller accepts it (accept_low_fidelity), and the acceptance is recorded in the lineage entry (UNX-QA-12)",
+  "thresholds": [
+    {
+      "policy": "ternary-hybrid",
+      "min_mean_cosine_similarity": 0.98,
+      "status": "provisional"
+    },
+    {
+      "policy": "ternary-all",
+      "min_mean_cosine_similarity": 0.97,
+      "status": "provisional"
+    },
+    {
+      "policy": "q8_0",
+      "min_mean_cosine_similarity": 0.999,
+      "status": "provisional"
+    },
+    {
+      "policy": "q4_0",
+      "min_mean_cosine_similarity": 0.98,
+      "status": "provisional"
+    },
+    {
+      "policy": "f16",
+      "min_mean_cosine_similarity": null,
+      "status": "not-applicable"
+    },
+    {
+      "policy": "*",
+      "min_mean_cosine_similarity": null,
+      "status": "not-configured"
+    }
+  ]
+}

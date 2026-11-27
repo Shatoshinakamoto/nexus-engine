@@ -1470,6 +1470,74 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
     let raw_ledger = serde_json::to_string(&ledger).unwrap();
     assert!(!raw_ledger.contains(&models_dir.to_string_lossy().to_string()));
 
+    // `UNX-QA-12`: the fidelity gate holds a conversion below the threshold.
+    // A caller-requested stricter threshold of 1.0 holds the same source
+    // (the measured cosine is below 1.0), the output is removed, and the
+    // failure names the threshold, the measured value and the acceptance.
+    let held = client
+        .post(format!("{base}/nexus/models/convert"))
+        .json(&serde_json::json!({
+            "source": gguf_src.to_string_lossy(),
+            "output_name": "held-tf",
+            "policy": "q8_0",
+            "min_mean_cosine_similarity": 1.0
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(held.status(), 400);
+    let held_body: serde_json::Value = held.json().await.unwrap();
+    let held_msg = held_body["error"]["message"].as_str().expect("the hold names its reason").to_string();
+    assert!(held_msg.contains("mean cosine similarity"), "{held_msg}");
+    assert!(held_msg.contains("1.0000"), "{held_msg}");
+    assert!(held_msg.contains("accept_low_fidelity=true"), "{held_msg}");
+    assert!(!models_dir.join("held-tf.nexus").is_file(), "a held conversion keeps no output");
+    // An out-of-range override is refused before anything runs.
+    let refused = client
+        .post(format!("{base}/nexus/models/convert"))
+        .json(&serde_json::json!({
+            "source": gguf_src.to_string_lossy(),
+            "output_name": "refused-tf",
+            "min_mean_cosine_similarity": 1.5
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(refused.status(), 400);
+    // Accepting the hold commits the conversion and records the acceptance.
+    let accepted = client
+        .post(format!("{base}/nexus/models/convert"))
+        .json(&serde_json::json!({
+            "source": gguf_src.to_string_lossy(),
+            "output_name": "accepted-tf",
+            "policy": "q8_0",
+            "min_mean_cosine_similarity": 1.0,
+            "accept_low_fidelity": true
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(accepted.status(), 200);
+    let accepted_json: serde_json::Value = accepted.json().await.unwrap();
+    assert_eq!(accepted_json["fidelity_gate"]["verdict"], "hold-accepted");
+    assert_eq!(accepted_json["fidelity_gate"]["accepted_by_user"], true);
+    assert_eq!(accepted_json["fidelity_gate"]["threshold"], 1.0);
+    assert!(models_dir.join("accepted-tf.nexus").is_file());
+    let lineage_resp = client
+        .get(format!("{base}/v1/nexus/conversions/lineage"))
+        .send()
+        .await
+        .unwrap();
+    let ledger: serde_json::Value = lineage_resp.json().await.unwrap();
+    let accepted_entry = ledger["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["output"]["name"] == "accepted-tf.nexus")
+        .expect("the accepted conversion is in the ledger");
+    assert_eq!(accepted_entry["fidelity_gate"]["verdict"], "hold-accepted");
+    assert_eq!(accepted_entry["fidelity_gate"]["accepted_by_user"], true);
+
     // 11. CWE-22 Path traversal & CWE-400 resource-cap rejection checks -> 400 Bad Request
     let trav_inspect = client
         .get(format!("{base}/nexus/models/inspect?model=../secret"))

@@ -45,6 +45,7 @@ pub mod production;
 pub mod remote_records;
 pub mod sampler;
 pub mod capability_router;
+pub mod fidelity_gate;
 pub mod supervisor;
 pub mod security_events;
 pub mod server;
