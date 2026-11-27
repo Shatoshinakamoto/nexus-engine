@@ -1604,3 +1604,133 @@ fn file_set_components_work_in_both_storage_modes() {
     .unwrap_err();
     assert!(err.to_string().contains("duplicate file-set member"), "{err}");
 }
+
+// ----------------------------------------------------------------------------
+// `UNX-DET-08`: every composite change re-derives the capability surface and
+// records a diff on its ledger entry.
+// ----------------------------------------------------------------------------
+
+#[test]
+fn every_composite_change_records_a_capability_diff() {
+    let root = temp_test_dir("det08");
+    let mut store = ComponentStore::open(root.join("store")).unwrap();
+    let ext = root.join("models");
+    fs::create_dir_all(&ext).unwrap();
+    for n in ["vision.gguf", "proj.gguf", "llm.gguf"] {
+        fs::write(ext.join(n), vec![0x42u8; 2048]).unwrap();
+    }
+    store.register_approved_root("models", &ext).unwrap();
+
+    // Create: everything is added, nothing removed.
+    let path = root.join("diffs.nxm");
+    let extra = blob_file(&root, "extra.bin", 0x61, 2048);
+    let _ = &extra;
+    let opened = create_composite(
+        &path,
+        "01234567-89ab-4cde-8f01-000000000019",
+        chain_components(),
+        vec![CompositeBinding {
+            from_component: "vision".to_string(),
+            to_component: "proj".to_string(),
+            contract: "vision-features".to_string(),
+            verified: false,
+        }],
+        vec![CompositePipeline {
+            id: "vlm-chat".to_string(),
+            capability: "image-question-answering".to_string(),
+            stages: vec!["vision".to_string(), "proj".to_string(), "llm".to_string()],
+        }],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let create_diff = opened.directory.ledger.entries[0]
+        .capability_diff
+        .as_ref()
+        .expect("the create generation records a capability diff");
+    assert!(create_diff.removed.is_empty());
+    for line in [
+        "component:vision:adapter",
+        "component:proj:mm-projector",
+        "component:llm:backbone",
+        "binding:vision->proj:vision-features",
+        "pipeline:vlm-chat:image-question-answering:vision,proj,llm",
+    ] {
+        assert!(create_diff.added.iter().any(|l| l == line), "create diff misses '{line}': {:?}", create_diff.added);
+    }
+
+    // Add: one component line added.
+    let opened = add_component(
+        &path,
+        ComponentAddInput {
+            id: "extra".to_string(),
+            name: "Extra".to_string(),
+            role: "adapter".to_string(),
+            format: "bin".to_string(),
+            required: false,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(extra),
+        },
+        None,
+        &store,
+        None,
+    )
+    .unwrap();
+    let last = opened.directory.ledger.entries.last().unwrap();
+    let add_diff = last.capability_diff.as_ref().expect("add records a diff");
+    assert_eq!(add_diff.added, vec!["component:extra:adapter:optional".to_string()]);
+    assert!(add_diff.removed.is_empty());
+
+    // Remove: the same line is removed.
+    let opened = remove_component(&path, "extra", None, &store, None).unwrap();
+    let last = opened.directory.ledger.entries.last().unwrap();
+    let remove_diff = last.capability_diff.as_ref().expect("remove records a diff");
+    assert!(remove_diff.added.is_empty());
+    assert_eq!(remove_diff.removed, vec!["component:extra:adapter:optional".to_string()]);
+
+    // Import: the imported pipeline appears as an added line.
+    let export = export_pipelines(&path).unwrap();
+    let target = root.join("target.nxm");
+    create_composite(
+        &target,
+        "01234567-89ab-4cde-8f01-00000000001a",
+        chain_components(),
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let opened = import_pipelines(&target, &export, &store, None).unwrap();
+    let last = opened.directory.ledger.entries.last().unwrap();
+    let import_diff = last.capability_diff.as_ref().expect("import records a diff");
+    assert_eq!(
+        import_diff.added,
+        vec![
+            "binding:vision->proj:vision-features".to_string(),
+            "pipeline:vlm-chat:image-question-answering:vision,proj,llm".to_string()
+        ]
+    );
+
+    // Rollback: the imported surface is what the rollback removes.
+    let opened = rollback_composite(&target, &store, None).unwrap();
+    let last = opened.directory.ledger.entries.last().unwrap();
+    let rollback_diff = last.capability_diff.as_ref().expect("rollback records a diff");
+    assert!(rollback_diff.added.is_empty());
+    assert_eq!(rollback_diff.removed, import_diff.added, "rollback removes what the import added");
+
+    // Old directories without the field still parse (serde default).
+    let old_entry_json = serde_json::json!({
+        "generation": "1",
+        "action": "create",
+        "summary": "legacy",
+        "identity_root_sha256": "00"
+    });
+    let parsed: LedgerEntry = serde_json::from_value(old_entry_json).unwrap();
+    assert!(parsed.capability_diff.is_none());
+}

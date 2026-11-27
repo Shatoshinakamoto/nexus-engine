@@ -373,6 +373,82 @@ pub struct LedgerEntry {
     pub prev_directory_len: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prev_directory_sha256: Option<String>,
+    /// What this generation changed in the capability surface, re-derived
+    /// from the identity tables (`UNX-DET-08`). `None` on directories written
+    /// before the field existed; skipped in JSON so old records are
+    /// byte-identical.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability_diff: Option<CapabilityDiff>,
+}
+
+/// The capability-surface change one generation makes (`UNX-DET-08`): summary
+/// lines added or removed, each derived from the identity tables (components,
+/// bindings, pipelines), sorted and display-safe.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CapabilityDiff {
+    /// Summary lines present after the change and not before.
+    pub added: Vec<String>,
+    /// Summary lines present before the change and not after.
+    pub removed: Vec<String>,
+}
+
+/// Derives the display-safe capability summary of an identity: one line per
+/// component, binding and pipeline (`UNX-DET-08`), sorted so diffs are stable.
+pub fn derive_capability_summary(identity: &DirectoryIdentity) -> Vec<String> {
+    let mut lines = Vec::new();
+    for c in &identity.components {
+        lines.push(format!(
+            "component:{}:{}{}",
+            c.id,
+            c.role,
+            if c.required { "" } else { ":optional" }
+        ));
+    }
+    for b in &identity.bindings {
+        lines.push(format!(
+            "binding:{}->{}:{}",
+            b.from_component, b.to_component, b.contract
+        ));
+    }
+    for p in &identity.pipelines {
+        lines.push(format!(
+            "pipeline:{}:{}:{}",
+            p.id,
+            p.capability,
+            p.stages.join(",")
+        ));
+    }
+    lines.sort();
+    lines
+}
+
+/// Diffs two identities' capability summaries (`UNX-DET-08`).
+pub fn capability_diff(old: &DirectoryIdentity, new: &DirectoryIdentity) -> CapabilityDiff {
+    let before: BTreeSet<String> = derive_capability_summary(old).into_iter().collect();
+    let after: BTreeSet<String> = derive_capability_summary(new).into_iter().collect();
+    CapabilityDiff {
+        added: after.difference(&before).cloned().collect(),
+        removed: before.difference(&after).cloned().collect(),
+    }
+}
+
+/// An identity with empty tables, used as the `before` side of the create
+/// generation's capability diff (`UNX-DET-08`).
+pub fn empty_directory_identity() -> DirectoryIdentity {
+    DirectoryIdentity {
+        legacy_digests: LegacyDigests {
+            encrypted_segments_mask: 0,
+            segment_sha256: Vec::new(),
+        },
+        blobs: Vec::new(),
+        components: Vec::new(),
+        bindings: Vec::new(),
+        pipelines: Vec::new(),
+        tag_record: serde_json::json!({}),
+        defaults: CompositeDefaults::default(),
+        licenses: Vec::new(),
+        productions: Vec::new(),
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1555,8 +1631,9 @@ pub fn import_pipelines(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+        capability_diff: None,
     });
-    append_generation_in_place(path, &opened, &new_dir, None, signing_key)?;
+    append_generation_in_place(path, &opened, &mut new_dir, None, signing_key)?;
     store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
     open_composite(path)
 }
@@ -1677,6 +1754,7 @@ pub fn create_composite(
         prev_directory_offset: None,
         prev_directory_len: None,
         prev_directory_sha256: None,
+        capability_diff: Some(capability_diff(&empty_directory_identity(), &dir.identity)),
     });
 
     write_fresh_composite_file(output_path, &seg0_bytes, &mut dir, &packed_sources, signing_key)?;
@@ -2087,12 +2165,13 @@ pub fn add_component(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+        capability_diff: None,
     });
 
     append_generation_in_place(
         container_path,
         &opened,
-        &new_dir,
+        &mut new_dir,
         packed_to_append,
         signing_key,
     )?;
@@ -2160,9 +2239,10 @@ pub fn remove_component(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+        capability_diff: None,
     });
 
-    append_generation_in_place(container_path, &opened, &new_dir, None, signing_key)?;
+    append_generation_in_place(container_path, &opened, &mut new_dir, None, signing_key)?;
     store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
     open_composite(container_path)
 }
@@ -2280,11 +2360,12 @@ pub fn replace_component(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+        capability_diff: None,
     });
     append_generation_in_place(
         container_path,
         &opened,
-        &new_dir,
+        &mut new_dir,
         packed_to_append,
         signing_key,
     )?;
@@ -3385,9 +3466,10 @@ pub fn relink_composite(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+        capability_diff: None,
     });
 
-    append_generation_preserved_sig(container_path, &opened, &new_dir)?;
+    append_generation_preserved_sig(container_path, &opened, &mut new_dir)?;
     store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
     open_composite(container_path)
 }
@@ -3451,9 +3533,10 @@ pub fn rollback_composite(
         prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
         prev_directory_len: Some(opened.locator.directory_len.to_string()),
         prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+        capability_diff: None,
     });
 
-    append_generation_in_place(container_path, &opened, &restored, None, signing_key)?;
+    append_generation_in_place(container_path, &opened, &mut restored, None, signing_key)?;
     store.check_and_record_generation(&restored.profile.file_uuid, next_gen, true)?;
     open_composite(container_path)
 }
@@ -3534,6 +3617,7 @@ pub fn compact_composite(
         prev_directory_offset: None,
         prev_directory_len: None,
         prev_directory_sha256: None,
+        capability_diff: Some(capability_diff(&opened.directory.identity, &new_dir.identity)),
     });
 
     let tmp_out = container_path.with_extension(format!("nxm.compact.{}", std::process::id()));
@@ -3827,10 +3911,18 @@ fn write_compacted_file(
 fn append_generation_in_place(
     container_path: &Path,
     opened: &OpenedComposite,
-    new_dir: &NxmV21Directory,
+    new_dir: &mut NxmV21Directory,
     packed_to_append: Option<(String, PathBuf)>,
     signing_key: Option<(&[u8; 32], &str)>,
 ) -> Result<()> {
+    // `UNX-DET-08`: every composite change re-derives the capability surface
+    // and records the diff on its ledger entry - the re-derivation trigger.
+    let diff = capability_diff(&opened.directory.identity, &new_dir.identity);
+    if let Some(last) = new_dir.ledger.entries.last_mut() {
+        if last.capability_diff.is_none() {
+            last.capability_diff = Some(diff);
+        }
+    }
     let next_gen: u64 = new_dir.profile.generation.parse().unwrap();
     let id_root = NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?;
     let sig_env = if let Some((priv_key, signer_id)) = signing_key {
@@ -3850,8 +3942,14 @@ fn append_generation_in_place(
 fn append_generation_preserved_sig(
     container_path: &Path,
     opened: &OpenedComposite,
-    new_dir: &NxmV21Directory,
+    new_dir: &mut NxmV21Directory,
 ) -> Result<()> {
+    let diff = capability_diff(&opened.directory.identity, &new_dir.identity);
+    if let Some(last) = new_dir.ledger.entries.last_mut() {
+        if last.capability_diff.is_none() {
+            last.capability_diff = Some(diff);
+        }
+    }
     append_generation_raw(container_path, opened, new_dir, None, opened.signature.as_ref())
 }
 
