@@ -761,6 +761,8 @@ pub const P2P_ROUTES: &[&str] = &[
     "/v1/models",
     "/v1/chat/completions",
     "/v1/completions",
+    "/v1/embeddings",
+    "/v1/rerank",
 ];
 
 /// Feature names of the runtime's P2P-AI handshake.
@@ -796,6 +798,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))
         .route("/v1/completions", post(handle_v1_completions))
+        .route("/v1/embeddings", post(handle_v1_embeddings))
+        .route("/v1/rerank", post(handle_v1_rerank))
         // Ollama-compatible endpoints
         .route("/api/tags", get(handle_api_tags))
         .route("/api/show", post(crate::unx_routes::handle_api_show))
@@ -1180,7 +1184,7 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
 #[derive(Debug, Deserialize)]
 struct OpenAiChatRequest {
     model: String,
-    messages: Vec<ChatMessageInput>,
+    messages: Vec<crate::embed_rerank::ChatMessageCompatInput>,
     #[serde(default)]
     stream: bool,
     #[serde(default)]
@@ -1230,6 +1234,11 @@ async fn handle_v1_chat_completions(
             "messages must not be empty".into(),
         )));
     }
+    // `UNX-API-05`: `content` may be a plain string (every existing client,
+    // flattened unchanged) or typed parts (text parts joined; image parts
+    // counted and reported as received-not-grounded - never decoded).
+    let (mut messages, vision) = crate::embed_rerank::flatten_chat_messages(req.messages)?;
+    let vision_json = vision.response_json();
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let rt_cfg = state.runtime_config.read().await.clone();
@@ -1272,6 +1281,7 @@ async fn handle_v1_chat_completions(
         let (tx, rx) = mpsc::channel::<std::result::Result<Event, Infallible>>(64);
         let model_clone = clean_model.clone();
         let id_clone = id.clone();
+        let vision_json_clone = vision_json.clone();
 
         tokio::task::spawn_blocking(move || {
             if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
@@ -1304,7 +1314,7 @@ async fn handle_v1_chat_completions(
                                     "finish_reason": serde_json::Value::Null
                                 }]
                             });
-                            let c2 = serde_json::json!({
+                            let mut c2 = serde_json::json!({
                                 "id": id_clone,
                                 "object": "chat.completion.chunk",
                                 "created": created,
@@ -1315,6 +1325,9 @@ async fn handle_v1_chat_completions(
                                     "finish_reason": r.finish_reason
                                 }]
                             });
+                            if let Some(v) = &vision_json_clone {
+                                c2["nexus_vision"] = v.clone();
+                            }
                             let _ = tx.blocking_send(Ok(Event::default().data(c1.to_string())));
                             let _ = tx.blocking_send(Ok(Event::default().data(c2.to_string())));
                         }
@@ -1354,7 +1367,7 @@ async fn handle_v1_chat_completions(
                 Ok(r) => r.finish_reason,
                 Err(_) => "error".to_string(),
             };
-            let final_chunk = serde_json::json!({
+            let mut final_chunk = serde_json::json!({
                 "id": id_clone,
                 "object": "chat.completion.chunk",
                 "created": created,
@@ -1365,6 +1378,9 @@ async fn handle_v1_chat_completions(
                     "finish_reason": finish
                 }]
             });
+            if let Some(v) = &vision_json {
+                final_chunk["nexus_vision"] = v.clone();
+            }
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
         });
@@ -1400,7 +1416,7 @@ async fn handle_v1_chat_completions(
         res.finish_reason.clone()
     };
 
-    Ok(Json(serde_json::json!({
+    let mut body = serde_json::json!({
         "id": id,
         "object": "chat.completion",
         "created": created,
@@ -1416,6 +1432,166 @@ async fn handle_v1_chat_completions(
             "total_tokens": res.prompt_tokens + res.generated_tokens
         },
         "nexus_telemetry": telemetry_json(&res),
+    });
+    if let Some(v) = vision_json {
+        body["nexus_vision"] = v;
+    }
+    Ok(Json(body).into_response())
+}
+
+// =============================================================================
+// Embeddings and rerank (`UNX-API-05`): OpenAI/Cohere-compatible routes over
+// the verified container. The vectors come from real mean-pooled token
+// embedding rows of the loaded model; rerank labels its bi-encoder method
+// honestly, and every response carries the embedding-space descriptor
+// (`UNX-RUN-26`) so mixed-space vectors can always be detected.
+// =============================================================================
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum EmbeddingsInput {
+    One(String),
+    Many(Vec<String>),
+}
+
+#[derive(Debug, Deserialize)]
+struct EmbeddingsRequest {
+    model: String,
+    input: EmbeddingsInput,
+    /// NEXUS extension: prompt variant recorded in the space descriptor
+    /// (`UNX-RUN-26`); `"passage"` by default, `"query"` for queries.
+    #[serde(default)]
+    prompt_variant: Option<String>,
+}
+
+async fn handle_v1_embeddings(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<EmbeddingsRequest>,
+) -> std::result::Result<Response, ApiError> {
+    let texts = match req.input {
+        EmbeddingsInput::One(s) => vec![s],
+        EmbeddingsInput::Many(v) => v,
+    };
+    if texts.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "input must not be empty".into(),
+        )));
+    }
+    let variant = match req.prompt_variant.as_deref() {
+        None | Some("passage") => "passage",
+        Some("query") => "query",
+        Some(other) => {
+            return Err(ApiError(RuntimeError::InvalidInput(format!(
+                "prompt_variant must be 'query' or 'passage', got '{}'",
+                other.chars().filter(|c| c.is_ascii_graphic()).take(24).collect::<String>()
+            ))))
+        }
+    };
+    let clean_model = validate_model_name(&req.model)?;
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let space = crate::embed_rerank::embedding_space(&engine, variant);
+    let owned: Vec<String> = texts;
+    let embedded = tokio::task::spawn_blocking(move || {
+        let refs: Vec<&str> = owned.iter().map(String::as_str).collect();
+        crate::embed_rerank::mean_pool_embed(&engine, &refs, variant)
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("embedding task failed: {e}")))??;
+    let tokens_used: usize = embedded.iter().map(|e| e.tokens).sum();
+    let data: Vec<serde_json::Value> = embedded
+        .into_iter()
+        .enumerate()
+        .map(|(i, e)| {
+            serde_json::json!({
+                "object": "embedding",
+                "index": i,
+                "embedding": e.vector,
+            })
+        })
+        .collect();
+    Ok(Json(serde_json::json!({
+        "object": "list",
+        "data": data,
+        "model": clean_model,
+        "usage": { "prompt_tokens": tokens_used, "total_tokens": tokens_used },
+        "nexus_embedding_space": space,
+    }))
+    .into_response())
+}
+
+#[derive(Debug, Deserialize)]
+struct RerankRequest {
+    model: String,
+    query: String,
+    documents: Vec<String>,
+    #[serde(default)]
+    top_n: Option<usize>,
+}
+
+async fn handle_v1_rerank(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RerankRequest>,
+) -> std::result::Result<Response, ApiError> {
+    if req.query.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "query must not be empty".into(),
+        )));
+    }
+    if req.documents.len() >= crate::embed_rerank::MAX_BATCH_TEXTS {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "at most {} documents are accepted per call",
+            crate::embed_rerank::MAX_BATCH_TEXTS - 1
+        ))));
+    }
+    let clean_model = validate_model_name(&req.model)?;
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let query_space = crate::embed_rerank::embedding_space(&engine, "query");
+    let docs = req.documents;
+    let query = req.query;
+    let top_n = req.top_n;
+    let ranked = tokio::task::spawn_blocking(move || {
+        let q = crate::embed_rerank::mean_pool_embed(&engine, std::slice::from_ref(&query), "query")?
+            .pop()
+            .ok_or_else(|| RuntimeError::Format("the query embedded to nothing".into()))?;
+        let doc_refs: Vec<&str> = docs.iter().map(String::as_str).collect();
+        let ds = crate::embed_rerank::mean_pool_embed(&engine, &doc_refs, "passage")?;
+        let mut scored: Vec<(usize, f32)> = ds
+            .iter()
+            .enumerate()
+            .map(|(i, d)| {
+                let s = crate::embed_rerank::cosine(&q.vector, &d.vector).unwrap_or(0.0);
+                (i, s)
+            })
+            .collect();
+        // Descending by score; ties keep document order (stable sort).
+        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        let take = top_n.unwrap_or(scored.len()).min(scored.len());
+        scored.truncate(take);
+        let tokens: usize = std::iter::once(q.tokens).chain(ds.iter().map(|d| d.tokens)).sum();
+        Ok::<_, RuntimeError>((scored, tokens))
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("rerank task failed: {e}")))??;
+    let (scored, tokens) = ranked;
+    let results: Vec<serde_json::Value> = scored
+        .into_iter()
+        .map(|(i, s)| {
+            serde_json::json!({
+                "index": i,
+                "document": { "text": docs[i] },
+                "relevance_score": s,
+            })
+        })
+        .collect();
+    Ok(Json(serde_json::json!({
+        "model": clean_model,
+        "results": results,
+        "usage": { "prompt_tokens": tokens, "total_tokens": tokens },
+        "nexus": {
+            "method": "bi-encoder-cosine",
+            "embedding_space": query_space,
+            "note": "no cross-encoder backend is wired; scores are cosine similarities in the model's embedding space (query variant vs passage variant)",
+        },
     }))
     .into_response())
 }

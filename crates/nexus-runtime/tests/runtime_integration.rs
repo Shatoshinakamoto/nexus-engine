@@ -1865,6 +1865,217 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
 }
 
 #[tokio::test]
+async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
+    let scratch = ScratchDir::new("api05");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let opts = CompileOptions {
+        policy: QuantPolicy::TernaryHybrid,
+        group_size: 32,
+        verify_digest: true,
+    };
+    let gguf_src = scratch.path().join("source.gguf");
+    build_synthetic_transformer_gguf(&gguf_src).unwrap();
+    compile_gguf(&gguf_src, &models_dir.join("tiny-llama.nexus"), &opts).unwrap();
+
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // 1. /v1/embeddings: OpenAI shape, deterministic, normalised, with the
+    // embedding-space descriptor (`UNX-RUN-26`).
+    let e1: serde_json::Value = client
+        .post(format!("{base}/v1/embeddings"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "input": ["k_nearest", "neighbour", "k_nearest"],
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(e1["object"], "list");
+    let data = e1["data"].as_array().unwrap();
+    assert_eq!(data.len(), 3);
+    for (i, d) in data.iter().enumerate() {
+        assert_eq!(d["object"], "embedding");
+        assert_eq!(d["index"], i);
+    }
+    let v0 = data[0]["embedding"].as_array().unwrap();
+    let v2 = data[2]["embedding"].as_array().unwrap();
+    // Deterministic: identical inputs embed identically.
+    assert_eq!(v0, v2);
+    // L2-normalised.
+    let norm: f32 = v0.iter().map(|x| x.as_f64().unwrap().powi(2)).sum::<f64>().sqrt() as f32;
+    assert!((norm - 1.0).abs() < 1e-3, "norm {norm}");
+    let space = &e1["nexus_embedding_space"];
+    assert!(space["space_id"].as_str().unwrap().starts_with("embspace-"));
+    assert_eq!(space["pooling"], "mean");
+    assert_eq!(space["prompt_variant"], "passage");
+    assert_eq!(space["l2_normalized"], serde_json::Value::Bool(true));
+    assert!(e1["usage"]["prompt_tokens"].as_u64().unwrap() > 0);
+    // The variant changes the descriptor (query vs passage).
+    let e2: serde_json::Value = client
+        .post(format!("{base}/v1/embeddings"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "input": "k_nearest",
+            "prompt_variant": "query",
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(e2["nexus_embedding_space"]["prompt_variant"], "query");
+    assert!(e2["nexus_embedding_space"]["space_id"] != space["space_id"]);
+    // Refusals: empty input and an unknown variant.
+    let resp = client
+        .post(format!("{base}/v1/embeddings"))
+        .json(&serde_json::json!({ "model": "tiny-llama", "input": [] }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    let resp = client
+        .post(format!("{base}/v1/embeddings"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "input": "x",
+            "prompt_variant": "nonsense",
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // 2. /v1/rerank: bi-encoder cosine, honestly labelled, sorted desc.
+    let r1: serde_json::Value = client
+        .post(format!("{base}/v1/rerank"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "query": "k_nearest",
+            "documents": ["k_nearest", "neighbour", "k_nearest", "whisper"],
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let results = r1["results"].as_array().unwrap();
+    assert_eq!(results.len(), 4);
+    let scores: Vec<f64> = results.iter().map(|r| r["relevance_score"].as_f64().unwrap()).collect();
+    for w in scores.windows(2) {
+        assert!(w[0] >= w[1], "results are sorted descending");
+    }
+    // Identical documents score identically and top at least the unrelated one.
+    assert_eq!(results[0]["document"]["text"], "k_nearest");
+    assert!((scores[0] - scores[2]).abs() < 1e-6);
+    assert_eq!(r1["nexus"]["method"], "bi-encoder-cosine");
+    assert!(r1["nexus"]["note"].as_str().unwrap().contains("no cross-encoder backend is wired"));
+    // top_n truncates after sorting.
+    let r2: serde_json::Value = client
+        .post(format!("{base}/v1/rerank"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "query": "k_nearest",
+            "documents": ["a", "k_nearest", "b"],
+            "top_n": 2,
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(r2["results"].as_array().unwrap().len(), 2);
+    assert_eq!(r2["results"][0]["document"]["text"], "k_nearest");
+    // Empty query refused.
+    let resp = client
+        .post(format!("{base}/v1/rerank"))
+        .json(&serde_json::json!({ "model": "tiny-llama", "query": "", "documents": ["x"] }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // 3. Image parts in chat: accepted, counted, honestly not grounded;
+    // text-only clients see the unchanged shape.
+    let c1: serde_json::Value = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "describe"},
+                    {"type": "image_url", "image_url": {"url": "data:image/png;base64,aGVsbG8="}},
+                    {"type": "text", "text": "please"},
+                ],
+            }],
+            "stream": false,
+            "max_tokens": 4,
+            "seed": 7,
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(c1["object"], "chat.completion");
+    let vis = &c1["nexus_vision"];
+    assert_eq!(vis["image_parts"], 1);
+    assert_eq!(vis["status"], "received-not-grounded");
+    assert_eq!(vis["mime_types"], serde_json::json!(["image/png"]));
+    // Text-only: no nexus_vision field at all (existing clients unchanged).
+    let c2: serde_json::Value = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "messages": [{"role": "user", "content": "hello nexus"}],
+            "stream": false,
+            "max_tokens": 4,
+            "seed": 7,
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(c2["object"], "chat.completion");
+    assert!(c2.get("nexus_vision").is_none());
+    // Unknown part type refused.
+    let resp = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "messages": [{
+                "role": "user",
+                "content": [{"type": "audio", "audio": {"url": "data:audio/wav;base64,"}}],
+            }],
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(body["error"]["message"].as_str().unwrap().contains("unsupported content part type"));
+
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
     let scratch = ScratchDir::new("sec03");
     let models_dir = scratch.path().join("models");
