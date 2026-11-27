@@ -3861,3 +3861,112 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
     assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-RUN-16`: the vision-encoder contract and the zero-shot scorer.
+// =============================================================================
+
+#[tokio::test]
+async fn vision_contract_serves_the_flip_rule_and_zero_shot_ranks() {
+    // `UNX-RUN-16`: the contract names the two tasks with the honest
+    // decode status, the `DR-15` grounds-images rule is served, and the
+    // pure zero-shot scoring ranks supplied embeddings by softmax cosine.
+    let scratch = ScratchDir::new("run16");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    let resp = client
+        .get(format!("{base}/v1/nexus/vision/contract"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let tasks = body["tasks"].as_array().unwrap();
+    assert_eq!(tasks.len(), 2);
+    assert_eq!(tasks[0]["task"], "image-feature-extraction");
+    assert_eq!(tasks[1]["task"], "zero-shot-image-classification");
+    assert!(tasks[0]["when_it_passes"].as_str().unwrap().contains("UNX-D6"));
+    assert_eq!(body["grounds_images_rule"]["dr"], "DR-15");
+
+    // Zero-shot: the river label wins; the scores sum to 1.
+    let resp = client
+        .post(format!("{base}/v1/nexus/vision/zero-shot"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "image_vector": [1.0, 0.0, 0.0],
+                "labels": [
+                    { "label": "river", "vector": [0.9, 0.1, 0.0] },
+                    { "label": "bedroom", "vector": [0.0, 1.0, 0.0] },
+                    { "label": "portrait", "vector": [0.3, 0.0, 0.9] }
+                ],
+                "k": 3
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let scores = body["scores"].as_array().unwrap();
+    assert_eq!(scores.len(), 3);
+    assert_eq!(scores[0]["label"], "river");
+    assert_eq!(scores[0]["rank"], 1);
+    let total: f64 = scores.iter().map(|s| s["score"].as_f64().unwrap()).sum();
+    assert!((total - 1.0).abs() < 1e-4, "scores sum to 1, got {total}");
+
+    // A dimension mismatch is refused with both numbers.
+    let resp = client
+        .post(format!("{base}/v1/nexus/vision/zero-shot"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "image_vector": [1.0, 0.0, 0.0],
+                "labels": [ { "label": "a", "vector": [1.0, 2.0] } ]
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert_eq!(body["refused"], "dimension-mismatch:2!=3");
+
+    // An empty label set is refused before any scoring.
+    let resp = client
+        .post(format!("{base}/v1/nexus/vision/zero-shot"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"image_vector":[1.0,0.0,0.0],"labels":[]}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["refused"], "labels-empty");
+
+    // The declared surface carries both routes (runtime only).
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    let zero_shot = routes
+        .iter()
+        .find(|r| r["path"] == "/v1/nexus/vision/zero-shot")
+        .expect("the zero-shot route is declared");
+    assert_eq!(zero_shot["placement"], "runtime");
+    server_handle.abort();
+}

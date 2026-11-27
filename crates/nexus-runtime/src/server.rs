@@ -907,6 +907,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/messages", post(crate::unx_routes::handle_v1_dialect_anthropic_messages))
         .route("/v1/responses", post(crate::unx_routes::handle_v1_dialect_responses))
         .route("/sdapi/v1/txt2img", post(crate::unx_routes::handle_v1_dialect_txt2img))
+        .route("/v1/nexus/vision/contract", get(crate::unx_routes::handle_v1_nexus_vision_contract))
+        .route("/v1/nexus/vision/zero-shot", post(crate::unx_routes::handle_v1_nexus_vision_zero_shot))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",

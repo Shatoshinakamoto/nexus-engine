@@ -1428,6 +1428,54 @@ pub async fn handle_v1_dialect_txt2img(
     }
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-RUN-16`: the vision-encoder contract. The decode stays behind the
+// engine boundary (`UNX-D6`); the zero-shot scoring is pure over vectors
+// supplied by the caller's encoder.
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/vision/contract` (`UNX-RUN-16`): the declared vision
+/// tasks, the `DR-15` grounds-images rule and the honest decode status.
+pub async fn handle_v1_nexus_vision_contract(
+    State(_state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    Json(crate::vision::contract_json()).into_response()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ZeroShotRequest {
+    /// The image embedding, as supplied by the caller's encoder.
+    pub image_vector: Vec<f32>,
+    /// Candidate labels with their embeddings (the text-encoder half).
+    pub labels: Vec<ZeroShotLabel>,
+    #[serde(default = "default_k")]
+    pub k: usize,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ZeroShotLabel {
+    pub label: String,
+    pub vector: Vec<f32>,
+}
+
+/// `POST /v1/nexus/vision/zero-shot` (`UNX-RUN-16`): softmax-normalised
+/// cosine ranking of candidate labels against one image embedding. Pure:
+/// the vectors arrive as data; nothing is decoded here.
+pub async fn handle_v1_nexus_vision_zero_shot(
+    State(_state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ZeroShotRequest>,
+) -> Response {
+    let labels: Vec<(String, Vec<f32>)> = req
+        .labels
+        .into_iter()
+        .map(|l| (l.label, l.vector))
+        .collect();
+    match crate::vision::zero_shot_classify(&req.image_vector, &labels, req.k) {
+        Ok(scores) => Json(serde_json::json!({ "ok": true, "scores": scores })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================
