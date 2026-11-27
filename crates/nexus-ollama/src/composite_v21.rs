@@ -809,6 +809,478 @@ pub fn component_role_findings(components: &[CompositeComponent]) -> Vec<String>
 }
 
 /// Creates a brand-new `.nxm` v2.1 composite container (`generation = 1`, `Slot A`).
+// ============================================================================
+// `UNX-CMP-01`: store garbage collection. Removal of a component never deletes
+// a store blob (the bytes stay in the file until compaction, page 05 §6.4);
+// pruning is an explicit pass whose live set the caller computes from every
+// composite that still exists, so a blob shared between composites survives.
+// ============================================================================
+
+/// Report of one store prune pass (`UNX-CMP-01`).
+#[derive(Debug, Clone, Serialize)]
+pub struct PruneReport {
+    /// Digests present in the store but absent from the live set.
+    pub candidates: Vec<String>,
+    /// Digests actually deleted (empty on a dry run).
+    pub deleted: Vec<String>,
+    /// Number of digests the caller declared live.
+    pub kept: usize,
+}
+
+impl ComponentStore {
+    /// Deletes store blobs that no live composite references (`UNX-CMP-01`).
+    ///
+    /// `live_shas` holds every digest the caller's composites still reference.
+    /// With `dry_run` the pass only reports; without it, candidate blobs are
+    /// removed. A blob shared by two composites is deleted only when neither
+    /// is in the live set, and `remove_component` itself never touches the
+    /// store, so "removal never deletes a shared blob" holds by construction.
+    pub fn prune_unreferenced(
+        &self,
+        live_shas: &BTreeSet<String>,
+        dry_run: bool,
+    ) -> Result<PruneReport> {
+        let blobs_dir = self.store_root.join("blobs").join("sha256");
+        let mut candidates: Vec<String> = Vec::new();
+        if blobs_dir.is_dir() {
+            for shard in fs::read_dir(&blobs_dir)? {
+                let shard = shard?;
+                if !shard.file_type()?.is_dir() {
+                    continue;
+                }
+                for blob in fs::read_dir(shard.path())? {
+                    let blob = blob?;
+                    if !blob.file_type()?.is_file() {
+                        continue;
+                    }
+                    let name = blob.file_name().to_string_lossy().to_string();
+                    // Blob files are named by their sha256 hex; sibling temp
+                    // files (`*.tmp.<pid>`) are never candidates.
+                    if name.len() != 64 || !name.bytes().all(|b| b.is_ascii_hexdigit()) {
+                        continue;
+                    }
+                    if !live_shas.contains(&name) {
+                        candidates.push(name);
+                    }
+                }
+            }
+        }
+        candidates.sort();
+        let mut deleted = Vec::new();
+        if !dry_run {
+            for sha in &candidates {
+                fs::remove_file(self.blob_path(sha)?)?;
+                deleted.push(sha.clone());
+            }
+        }
+        Ok(PruneReport {
+            kept: live_shas.len(),
+            candidates,
+            deleted,
+        })
+    }
+}
+
+// ============================================================================
+// `UNX-CMP-03`: binding and pipeline tables validated against role contracts.
+// Page 03 §6: every role has a short contract — what it takes, what it gives,
+// and what must match its neighbours. An invalid binding is refused with a
+// reason at write time (`create_composite`) and on import (`import_pipelines`).
+// ============================================================================
+
+/// What a role takes and gives, for binding validation (`UNX-TAX-03`).
+#[derive(Debug, Clone, Copy)]
+pub struct RoleContract {
+    /// Media the role produces.
+    pub gives: &'static [&'static str],
+    /// Media the role consumes.
+    pub takes: &'static [&'static str],
+}
+
+/// Role contracts for the roles composites bind into pipelines (page 03 §6).
+/// Roles outside this table have no contract and are refused on bindings.
+pub const ROLE_CONTRACTS: &[(&str, RoleContract)] = &[
+    ("llm", RoleContract { gives: &["text"], takes: &["embeddings", "tokens"] }),
+    ("draft-model", RoleContract { gives: &["tokens"], takes: &["tokens"] }),
+    ("tokenizer", RoleContract { gives: &["tokens"], takes: &["text"] }),
+    ("text-encoder", RoleContract { gives: &["text-conditioning"], takes: &["text"] }),
+    ("embedder", RoleContract { gives: &["embeddings"], takes: &["text", "tokens"] }),
+    ("reranker", RoleContract { gives: &["text"], takes: &["text", "tokens"] }),
+    ("classifier", RoleContract { gives: &["text"], takes: &["text", "tokens"] }),
+    ("vision-encoder", RoleContract { gives: &["vision-features"], takes: &["pixels"] }),
+    ("mm-projector", RoleContract { gives: &["embeddings"], takes: &["vision-features"] }),
+    ("denoiser-unet", RoleContract { gives: &["latents"], takes: &["text-conditioning", "latents"] }),
+    ("denoiser-dit", RoleContract { gives: &["latents"], takes: &["text-conditioning", "latents"] }),
+    ("controlnet", RoleContract { gives: &["text-conditioning", "latents"], takes: &["text-conditioning", "latents"] }),
+    ("ip-adapter", RoleContract { gives: &["text-conditioning"], takes: &["vision-features"] }),
+    ("lora", RoleContract { gives: &["latents", "text-conditioning"], takes: &["latents", "text-conditioning"] }),
+    ("vae", RoleContract { gives: &["pixels"], takes: &["latents"] }),
+    ("vae-tiny", RoleContract { gives: &["pixels"], takes: &["latents"] }),
+    ("upscaler", RoleContract { gives: &["pixels"], takes: &["pixels"] }),
+    ("face-restorer", RoleContract { gives: &["pixels"], takes: &["pixels"] }),
+    ("safety-checker", RoleContract { gives: &["text"], takes: &["pixels"] }),
+    ("scheduler-config", RoleContract { gives: &["latents"], takes: &["latents"] }),
+    ("asr", RoleContract { gives: &["text"], takes: &["audio"] }),
+    ("vocoder", RoleContract { gives: &["audio"], takes: &["mel"] }),
+    ("audio-codec", RoleContract { gives: &["audio"], takes: &["audio"] }),
+    ("tts-acoustic", RoleContract { gives: &["mel"], takes: &["text"] }),
+    ("tts-end-to-end", RoleContract { gives: &["audio"], takes: &["text"] }),
+    ("voice-converter", RoleContract { gives: &["audio"], takes: &["audio"] }),
+    ("audio-encoder", RoleContract { gives: &["embeddings"], takes: &["audio"] }),
+    ("vad", RoleContract { gives: &["audio"], takes: &["audio"] }),
+    ("router", RoleContract { gives: &["text", "tokens"], takes: &["text", "tokens"] }),
+    ("adapter", RoleContract { gives: &["latents", "text-conditioning"], takes: &["latents", "text-conditioning"] }),
+];
+
+/// Production inputs are never bound into a run pipeline (page 03 §6); they
+/// are inputs of a production job and appear in its record.
+pub const PRODUCTION_INPUT_ROLES: &[&str] = &[
+    "training-set",
+    "calibration-set",
+    "importance-matrix",
+    "production-recipe",
+    "optimizer-state",
+];
+
+fn role_contract(role: &str) -> Option<&'static RoleContract> {
+    ROLE_CONTRACTS.iter().find(|(r, _)| *r == role).map(|(_, c)| c)
+}
+
+fn is_production_input(role: &str) -> bool {
+    PRODUCTION_INPUT_ROLES.contains(&role)
+}
+
+/// One binding endpoint pair: `contract` must name a medium the `from` role
+/// gives and the `to` role takes (`UNX-CMP-03`).
+fn validate_binding(components: &[CompositeComponent], binding: &CompositeBinding) -> Result<()> {
+    if binding.contract.trim().is_empty() {
+        return fmt_err(format!(
+            "binding {} -> {} carries no contract",
+            binding.from_component, binding.to_component
+        ));
+    }
+    let find = |id: &str| components.iter().find(|c| c.id == id);
+    let Some(from) = find(&binding.from_component) else {
+        return fmt_err(format!(
+            "binding references unknown component '{}' (invalid binding refused with a reason, `UNX-CMP-03`)",
+            binding.from_component
+        ));
+    };
+    let Some(to) = find(&binding.to_component) else {
+        return fmt_err(format!(
+            "binding references unknown component '{}'",
+            binding.to_component
+        ));
+    };
+    for role in [from.role.as_str(), to.role.as_str()] {
+        if is_production_input(role) {
+            return fmt_err(format!(
+                "production-input role '{role}' is never bound into a run pipeline"
+            ));
+        }
+    }
+    let Some(from_c) = role_contract(&from.role) else {
+        return fmt_err(format!(
+            "role '{}' has no contract in the registry; refusing binding {} -> {}",
+            from.role, binding.from_component, binding.to_component
+        ));
+    };
+    let Some(to_c) = role_contract(&to.role) else {
+        return fmt_err(format!(
+            "role '{}' has no contract in the registry; refusing binding {} -> {}",
+            to.role, binding.from_component, binding.to_component
+        ));
+    };
+    let contract = binding.contract.trim();
+    if !from_c.gives.contains(&contract) {
+        return fmt_err(format!(
+            "invalid binding {} -> {}: '{}' gives {:?} but the binding contract names '{}'",
+            binding.from_component, binding.to_component, from.role, from_c.gives, contract
+        ));
+    }
+    if !to_c.takes.contains(&contract) {
+        return fmt_err(format!(
+            "invalid binding {} -> {}: '{}' takes {:?} but the binding contract names '{}'",
+            binding.from_component, binding.to_component, to.role, to_c.takes, contract
+        ));
+    }
+    Ok(())
+}
+
+/// Two pipeline stages connect when one's role gives a medium the next's role
+/// takes (`UNX-CMP-03`).
+fn stages_connect(from: &CompositeComponent, to: &CompositeComponent) -> Result<()> {
+    for role in [from.role.as_str(), to.role.as_str()] {
+        if is_production_input(role) {
+            return fmt_err(format!(
+                "production-input role '{role}' is never bound into a run pipeline"
+            ));
+        }
+    }
+    let (Some(a), Some(b)) = (role_contract(&from.role), role_contract(&to.role)) else {
+        return fmt_err(format!(
+            "pipeline stage '{}' (role '{}') or '{}' (role '{}') has no contract in the registry",
+            from.id, from.role, to.id, to.role
+        ));
+    };
+    let connects = a.gives.iter().any(|g| b.takes.contains(g));
+    if !connects {
+        return fmt_err(format!(
+            "pipeline breaks between '{}' ({} gives {:?}) and '{}' ({} takes {:?}): no medium connects them",
+            from.id, from.role, a.gives, to.id, to.role, b.takes
+        ));
+    }
+    Ok(())
+}
+
+/// Validates the binding and pipeline tables against the role contracts
+/// (`UNX-CMP-03`): every endpoint exists, every role either has a contract or
+/// is refused, production-input roles never enter a run pipeline, and every
+/// binding contract names a medium the endpoints actually exchange.
+pub fn validate_composite_tables(
+    components: &[CompositeComponent],
+    bindings: &[CompositeBinding],
+    pipelines: &[CompositePipeline],
+) -> Result<()> {
+    for binding in bindings {
+        validate_binding(components, binding)?;
+    }
+    for pipeline in pipelines {
+        if pipeline.id.trim().is_empty() {
+            return fmt_err("a pipeline must carry a non-empty id");
+        }
+        if pipeline.capability.trim().is_empty() {
+            return fmt_err(format!("pipeline '{}' carries no capability", pipeline.id));
+        }
+        if pipeline.stages.is_empty() {
+            return fmt_err(format!("pipeline '{}' has no stages", pipeline.id));
+        }
+        for stage in &pipeline.stages {
+            if !components.iter().any(|c| &c.id == stage) {
+                return fmt_err(format!(
+                    "pipeline '{}' references unknown component '{}'",
+                    pipeline.id, stage
+                ));
+            }
+        }
+        for pair in pipeline.stages.windows(2) {
+            let from = components.iter().find(|c| &c.id == &pair[0]).unwrap();
+            let to = components.iter().find(|c| &c.id == &pair[1]).unwrap();
+            stages_connect(from, to)?;
+        }
+    }
+    Ok(())
+}
+
+// ============================================================================
+// `UNX-CMP-05`: detection of changed linked files and a user acceptance step.
+// A swapped file reports `changed` and blocks its capabilities until the user
+// records acceptance in the store; the directory still holds the old digest,
+// so the acceptance is visible state, never a silent re-trust.
+// ============================================================================
+
+/// Status of one linked component against the bytes on disk (`UNX-CMP-05`).
+#[derive(Debug, Clone, Serialize)]
+pub struct LinkedComponentStatus {
+    pub component_id: String,
+    /// The digest the (signed) directory records.
+    pub expected_sha256: String,
+    /// `verified` | `missing` | `changed`.
+    pub state: String,
+    /// The digest of the bytes actually on disk, when readable.
+    pub actual_sha256: Option<String>,
+    /// True while a `changed` file has not been accepted (or a required
+    /// component is `missing`): nothing loads from it.
+    pub capabilities_blocked: bool,
+    /// True when the user has accepted the changed bytes in the store.
+    pub accepted: bool,
+}
+
+impl ComponentStore {
+    fn acceptance_path(&self) -> std::path::PathBuf {
+        self.store_root.join("accepted_components.json")
+    }
+
+    /// Records the user's acceptance of a changed linked file (`UNX-CMP-05`).
+    /// Keyed by composite uuid, component id and the *actual* digest, so an
+    /// acceptance never covers a later, different change.
+    pub fn accept_changed_component(
+        &self,
+        file_uuid: &str,
+        component_id: &str,
+        actual_sha256: &str,
+    ) -> Result<()> {
+        let mut accepted: BTreeMap<String, String> = if self.acceptance_path().is_file() {
+            serde_json::from_slice(&fs::read(self.acceptance_path())?).unwrap_or_default()
+        } else {
+            BTreeMap::new()
+        };
+        accepted.insert(
+            format!("{file_uuid}/{component_id}/{actual_sha256}"),
+            format!("accepted generation record, digest {actual_sha256}"),
+        );
+        let tmp = self.acceptance_path().with_extension(format!("tmp.{}", std::process::id()));
+        {
+            let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+            out.write_all(&serde_json::to_vec_pretty(&accepted)?)?;
+            out.sync_all()?;
+        }
+        fs::rename(&tmp, self.acceptance_path())?;
+        Ok(())
+    }
+
+    /// Whether a given (uuid, component, digest) change was accepted.
+    pub fn is_accepted(&self, file_uuid: &str, component_id: &str, actual_sha256: &str) -> bool {
+        if !self.acceptance_path().is_file() {
+            return false;
+        }
+        let accepted: BTreeMap<String, String> =
+            serde_json::from_slice(&fs::read(self.acceptance_path()).unwrap_or_default()).unwrap_or_default();
+        accepted.contains_key(&format!("{file_uuid}/{component_id}/{actual_sha256}"))
+    }
+}
+
+/// Checks every linked component of the composite at `path` against the bytes
+/// on disk (`UNX-CMP-05`). Packed components verify through the container
+/// digest path and are not listed here; a linked file that moved is `missing`,
+/// one whose bytes differ is `changed` and blocks its capabilities until
+/// [`ComponentStore::accept_changed_component`] records acceptance.
+pub fn check_linked_components(
+    path: &Path,
+    store: &ComponentStore,
+) -> Result<Vec<LinkedComponentStatus>> {
+    let opened = open_composite(path)?;
+    let file_uuid = opened.directory.profile.file_uuid.clone();
+    let mut statuses = Vec::new();
+    for component in &opened.directory.identity.components {
+        let Some(loc) = opened
+            .directory
+            .location
+            .blob_locations
+            .iter()
+            .find(|l| l.sha256 == component.blob_sha256)
+        else {
+            continue;
+        };
+        if loc.storage_mode != "linked" {
+            continue;
+        }
+        let expected = component.blob_sha256.clone();
+        let linked = match (
+            loc.root_alias.as_deref(),
+            loc.rel_path_hint.as_deref(),
+        ) {
+            (Some(alias), Some(rel)) => store.resolve_confined_link(alias, rel).ok(),
+            _ => None,
+        };
+        let mut status = LinkedComponentStatus {
+            component_id: component.id.clone(),
+            expected_sha256: expected.clone(),
+            state: "missing".to_string(),
+            actual_sha256: None,
+            capabilities_blocked: component.required,
+            accepted: false,
+        };
+        if let Some(linked_path) = linked {
+            match File::open(&linked_path) {
+                Err(_) => {}
+                Ok(mut lf) => {
+                    let (sha, _, _) =
+                        hash_blob_and_rfc6962_tree(&mut lf, 1024 * 1024)?;
+                    let actual = hex::encode(sha);
+                    if actual == expected {
+                        status.state = "verified".to_string();
+                        status.capabilities_blocked = false;
+                    } else {
+                        status.state = "changed".to_string();
+                        status.accepted = store.is_accepted(&file_uuid, &component.id, &actual);
+                        status.capabilities_blocked = !status.accepted;
+                        status.actual_sha256 = Some(actual);
+                    }
+                }
+            }
+        }
+        statuses.push(status);
+    }
+    Ok(statuses)
+}
+
+// ============================================================================
+// `UNX-CMP-08`: pipelines exported and imported as data. A pipeline moves
+// between composites: export reads the tables of one composite, import
+// validates them against another composite's components and appends them as a
+// new generation — nothing is patched in place.
+// ============================================================================
+
+/// The data form of a composite's binding and pipeline tables (`UNX-CMP-08`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PipelineExport {
+    /// Export schema marker.
+    pub schema: String,
+    /// Composite the tables were exported from.
+    pub file_uuid: String,
+    /// Generation the tables were read at.
+    pub generation: u64,
+    pub bindings: Vec<CompositeBinding>,
+    pub pipelines: Vec<CompositePipeline>,
+}
+
+/// Exports the binding and pipeline tables of a composite as data
+/// (`UNX-CMP-08`).
+pub fn export_pipelines(path: &Path) -> Result<PipelineExport> {
+    let opened = open_composite(path)?;
+    Ok(PipelineExport {
+        schema: "nexus-pipeline-export-v1".to_string(),
+        file_uuid: opened.directory.profile.file_uuid.clone(),
+        generation: opened.locator.generation,
+        bindings: opened.directory.identity.bindings.clone(),
+        pipelines: opened.directory.identity.pipelines.clone(),
+    })
+}
+
+/// Imports a [`PipelineExport`] into the composite at `path` as a new
+/// generation (`UNX-CMP-08`). The tables are validated against the *target's*
+/// components with the same rules as [`create_composite`]; an invalid table is
+/// refused with a reason and nothing is appended.
+pub fn import_pipelines(
+    path: &Path,
+    export: &PipelineExport,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<OpenedComposite> {
+    if export.schema != "nexus-pipeline-export-v1" {
+        return fmt_err(format!("unsupported pipeline export schema '{}'", export.schema));
+    }
+    let opened = open_composite(path)?;
+    validate_composite_tables(&opened.directory.identity.components, &export.bindings, &export.pipelines)?;
+    let next_gen: u64 = opened.locator.generation + 1;
+    let mut new_dir = opened.directory.clone();
+    new_dir.profile.generation = next_gen.to_string();
+    new_dir.identity.bindings = export.bindings.clone();
+    new_dir.identity.pipelines = export.pipelines.clone();
+    new_dir.profile.features =
+        infer_features(&new_dir.location.blob_locations, signing_key.is_some());
+    let id_root = new_dir.refresh_identity_root()?;
+    new_dir.ledger.entries.push(LedgerEntry {
+        generation: next_gen.to_string(),
+        action: "import-pipelines".to_string(),
+        summary: format!(
+            "Imported {} binding(s) and {} pipeline(s) from composite {} at generation {}",
+            export.bindings.len(),
+            export.pipelines.len(),
+            export.file_uuid,
+            export.generation
+        ),
+        identity_root_sha256: hex::encode(id_root),
+        prev_directory_offset: Some(opened.locator.directory_offset.to_string()),
+        prev_directory_len: Some(opened.locator.directory_len.to_string()),
+        prev_directory_sha256: Some(hex::encode(opened.locator.directory_sha256)),
+    });
+    append_generation_in_place(path, &opened, &new_dir, None, signing_key)?;
+    store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
+    open_composite(path)
+}
+
 pub fn create_composite(
     output_path: &Path,
     file_uuid: &str,
@@ -873,6 +1345,10 @@ pub fn create_composite(
             tag_record: item.tag_record,
         });
     }
+
+    // `UNX-CMP-03`: an invalid binding or pipeline is refused at write time
+    // with a reason, never written into a directory.
+    validate_composite_tables(&comp_entries, &bindings, &pipelines)?;
 
     let mut dir = NxmV21Directory {
         profile: DirectoryProfile {
