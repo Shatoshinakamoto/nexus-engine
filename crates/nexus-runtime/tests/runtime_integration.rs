@@ -1865,6 +1865,154 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
 }
 
 #[tokio::test]
+async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
+    // `UNX-API-14`: the declared surface answers placement per modality,
+    // a large upload is consumed chunk-wise into a digest-keyed file
+    // handle (idempotent, private), the handle streams back byte-equal
+    // with its digest, traversal is refused, and the per-route body
+    // limits enforce the declared caps (413 over the control cap).
+    let scratch = ScratchDir::new("api14");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The declared surface: the upload row is media, runtime-only,
+    // 64 MiB, streamed, file-handle; media never places on the proxy.
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["placement_rule"]["media"], "runtime");
+    assert_eq!(body["placement_rule"]["text"], "both");
+    let routes = body["routes"].as_array().unwrap();
+    let upload = routes
+        .iter()
+        .find(|r| r["path"] == "/v1/nexus/media/upload")
+        .expect("the upload row is declared");
+    assert_eq!(upload["modality"], "media");
+    assert_eq!(upload["placement"], "runtime");
+    assert_eq!(upload["body_limit_bytes"], 64 * 1024 * 1024u64);
+    assert_eq!(upload["streamed_upload"], true);
+    assert_eq!(upload["output"], "file-handle");
+    assert!(routes.iter().all(|r| r["placement"] != "proxy" || r["modality"] != "media"));
+
+    // A large audio upload: streamed chunk-wise into a file handle.
+    let audio: Vec<u8> = (0..(2 * 1024 * 1024usize)).map(|i| (i % 251) as u8).collect();
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/upload"))
+        .header("Content-Type", "audio/wav")
+        .body(audio.clone())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK, "the large upload works within the declared limits");
+    let handle: serde_json::Value = resp.json().await.unwrap();
+    let handle_path = handle["path"].as_str().unwrap().to_string();
+    assert!(handle_path.starts_with("uploads/"));
+    assert!(handle_path.ends_with(".wav"));
+    assert_eq!(handle["bytes"], audio.len() as u64);
+    assert_eq!(handle["mime"], "audio/wav");
+    assert_eq!(handle["streamed"], true);
+    assert_eq!(handle["sha256"].as_str().unwrap().len(), 64);
+    // The staged file is private on disk.
+    let stored = models_dir
+        .join("media")
+        .join(&handle_path);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&stored).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+
+    // Idempotent: the same bytes return the same handle.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/upload"))
+        .header("Content-Type", "audio/wav")
+        .body(audio.clone())
+        .send()
+        .await
+        .unwrap();
+    let again: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(again["path"], handle["path"]);
+    assert_eq!(again["sha256"], handle["sha256"]);
+
+    // The file handle streams back byte-equal with its digest.
+    let resp = client
+        .get(format!("{base}/v1/nexus/media/fetch"))
+        .query(&[("path", handle_path.as_str())])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    assert_eq!(resp.headers()["content-type"], "audio/wav");
+    assert_eq!(resp.headers()["x-nexus-media-sha256"], handle["sha256"].as_str().unwrap());
+    let fetched = resp.bytes().await.unwrap();
+    assert_eq!(fetched.as_ref(), audio.as_slice());
+
+    // Traversal and unknown handles are refused.
+    let resp = client
+        .get(format!("{base}/v1/nexus/media/fetch"))
+        .query(&[("path", "../escape.wav")])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN);
+    let resp = client
+        .get(format!("{base}/v1/nexus/media/fetch"))
+        .query(&[("path", "uploads/missing.wav")])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
+
+    // Undeclared mime types and empty uploads are refused outright.
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/upload"))
+        .header("Content-Type", "application/x-msdownload")
+        .body(b"MZ".to_vec())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/upload"))
+        .header("Content-Type", "audio/wav")
+        .body(Vec::<u8>::new())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // The per-route middleware enforces the declared control cap: a
+    // 1 MiB + 1 KiB JSON body on a control route is a 413 naming the
+    // rule, before the handler runs.
+    let oversized = format!("{{\"pad\":\"{}\"}}", "x".repeat(1024 * 1024 + 1024));
+    let resp = client
+        .post(format!("{base}/v1/nexus/backends/install-plan"))
+        .header("Content-Type", "application/json")
+        .body(oversized)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::PAYLOAD_TOO_LARGE);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(body["error"].as_str().unwrap().contains("UNX-API-14"));
+
+    server_handle.abort();
+}
+
+#[tokio::test]
 async fn backend_distribution_catalog_plan_and_installed_routes() {
     // `UNX-RUN-23`: the catalogue carries the support table (packaged rows
     // with digests, honest descriptor-pending rows for the declared

@@ -589,8 +589,42 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         "/nexus/models/label",
         "/nexus/models/fit",
         "/nexus/models/convert",
+        "/v1/nexus/media/",
     ];
     MANAGEMENT_PREFIXES.iter().any(|p| path.starts_with(p))
+}
+
+/// `UNX-API-14`: per-route body limits from the declared surface. A
+/// listed route enforces its declared cap on the declared Content-Length
+/// (fail closed, 413, fixed reason naming the cap); streamed uploads
+/// without a Content-Length are enforced chunk-wise by the upload
+/// handler's accumulator; unlisted POST paths keep the 4 MiB default.
+pub async fn body_limit_middleware(request: Request, next: Next) -> Response {
+    let method = request.method().as_str().to_ascii_uppercase();
+    let path = request.uri().path().to_string();
+    let decision = crate::api_surface::limit_for_request(&method, &path);
+    if let Some(limit) = decision.limit_bytes {
+        let declared_len = request
+            .headers()
+            .get(header::CONTENT_LENGTH)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u64>().ok());
+        if let Some(len) = declared_len {
+            if len > limit {
+                return (
+                    StatusCode::PAYLOAD_TOO_LARGE,
+                    Json(json!({
+                        "error": format!(
+                            "the request body is {} B, over the route's {} B cap (UNX-API-14)",
+                            len, limit
+                        )
+                    })),
+                )
+                    .into_response();
+            }
+        }
+    }
+    next.run(request).await
 }
 
 /// Constant-time comparison for token checks (`UNX-API-06`).
@@ -1077,7 +1111,26 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // Conversion lineage (`UNX-CMP-11`): every conversion's record.
         .route("/v1/nexus/conversions/lineage", get(handle_conversions_lineage))
-        .layer(DefaultBodyLimit::max(max_body_bytes))
+        // `UNX-API-14`: streamed media uploads with file-handle outputs,
+        // plus the declared API surface for the desktop and the proxy.
+        .route(
+            "/v1/nexus/media/upload",
+            post(crate::unx_routes::handle_v1_nexus_media_upload),
+        )
+        .route(
+            "/v1/nexus/media/fetch",
+            get(crate::unx_routes::handle_v1_nexus_media_fetch),
+        )
+        .route(
+            "/v1/nexus/api/surface",
+            get(crate::unx_routes::handle_v1_nexus_api_surface),
+        )
+        // The transport backstop must admit the largest declared class;
+        // the per-route middleware below enforces the declared caps.
+        .layer(DefaultBodyLimit::max(
+            max_body_bytes.max(crate::api_surface::LIMIT_MEDIA_BYTES as usize),
+        ))
+        .layer(middleware::from_fn(body_limit_middleware))
         .layer(middleware::from_fn_with_state(
             Arc::clone(&state),
             runtime_telemetry_headers_middleware,

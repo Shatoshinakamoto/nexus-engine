@@ -134,14 +134,14 @@ pub async fn handle_api_show(
         .unwrap_or(&clean)
         .to_string();
     let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
-    let ram_bytes = Some(state.hardware.free_ram_mb.saturating_mul(1024 * 1024));
+    let ram_bytes = state.hardware.free_ram_mb.saturating_mul(1024 * 1024);
 
     let explained = match crate::tags::explain_with_budget(
+        &state.tag_cache,
         &state.models_dir,
         &rel_name,
-        &state.tag_cache,
-        vram_bytes,
         ram_bytes,
+        vram_bytes,
     ) {
         Ok(ex) => ex,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
@@ -240,6 +240,238 @@ pub async fn handle_v1_nexus_backend_install_plan(
 /// `GET /v1/nexus/backends/installed` (`UNX-RUN-23`): the pinned install
 /// records - id, version, platform, accelerator, digest, state and the
 /// rollback pin.
+/// `UNX-API-14`: the declared API surface - placement per modality,
+/// per-route body limits, streaming and output kind - one source of
+/// truth for the desktop and the proxy. Pure: reads the static table.
+pub async fn handle_v1_nexus_api_surface() -> Response {
+    let routes: Vec<serde_json::Value> = crate::api_surface::route_table()
+        .iter()
+        .map(|row| {
+            json!({
+                "method": row.method,
+                "path": row.path,
+                "placement": match row.placement {
+                    crate::api_surface::RoutePlacement::Runtime => "runtime",
+                    crate::api_surface::RoutePlacement::Proxy => "proxy",
+                    crate::api_surface::RoutePlacement::Both => "both",
+                },
+                "modality": match row.modality {
+                    crate::api_surface::RouteModality::Control => "control",
+                    crate::api_surface::RouteModality::Text => "text",
+                    crate::api_surface::RouteModality::Media => "media",
+                },
+                "body_limit_bytes": row.body_limit_bytes,
+                "streamed_upload": row.streamed_upload,
+                "output": match row.output {
+                    crate::api_surface::RouteOutput::Json => "json",
+                    crate::api_surface::RouteOutput::FileHandle => "file-handle",
+                },
+                "media_passthrough": row.media_passthrough,
+            })
+        })
+        .collect();
+    Json(json!({
+        "rule": "media runs on the runtime only; text on both surfaces; control wherever its surface lives",
+        "placement_rule": {
+            "media": crate::api_surface::placement_rule(crate::api_surface::RouteModality::Media),
+            "text": crate::api_surface::placement_rule(crate::api_surface::RouteModality::Text),
+            "control": crate::api_surface::placement_rule(crate::api_surface::RouteModality::Control),
+        },
+        "limits": {
+            "control_bytes": crate::api_surface::LIMIT_CONTROL_BYTES,
+            "text_bytes": crate::api_surface::LIMIT_TEXT_BYTES,
+            "media_bytes": crate::api_surface::LIMIT_MEDIA_BYTES,
+        },
+        "media_passthrough": "text-only stages carry media parts as digest handles, never bytes",
+        "routes": routes,
+    }))
+    .into_response()
+}
+
+/// `UNX-API-14`: streamed media upload. The body is consumed chunk by
+/// chunk - the 64 MiB cap is enforced at the first over-cap chunk, the
+/// digest is computed while reading, the part file is renamed into the
+/// digest-keyed name only after completion (0600, idempotent) - and the
+/// answer is a file handle, never bytes.
+pub async fn handle_v1_nexus_media_upload(
+    State(state): State<Arc<RuntimeAppState>>,
+    request: axum::extract::Request,
+) -> Response {
+    use futures_util::StreamExt;
+    let mime = request
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let ext = match crate::api_surface::ext_for_mime(&mime) {
+        Ok(ext) => ext,
+        Err(r) => return err_resp(StatusCode::BAD_REQUEST, r.reason),
+    };
+    let media_root = state.models_dir.join(crate::api_surface::MEDIA_ROOT_DIR);
+    let uploads = media_root.join(crate::api_surface::UPLOADS_DIR);
+    if let Err(e) = std::fs::create_dir_all(&uploads) {
+        return err_resp(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("the media root could not be created: {e}"),
+        );
+    }
+    let part_name = format!(
+        ".part-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    );
+    let part_path = uploads.join(part_name);
+    #[cfg(unix)]
+    let file = {
+        use std::os::unix::fs::PermissionsExt;
+        let f = std::fs::File::create(&part_path);
+        match f {
+            Ok(f) => {
+                let _ = f.set_permissions(std::fs::Permissions::from_mode(0o600));
+                f
+            }
+            Err(e) => {
+                return err_resp(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("the part file could not be created: {e}"),
+                )
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let file = match std::fs::File::create(&part_path) {
+        Ok(f) => f,
+        Err(e) => {
+            return err_resp(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("the part file could not be created: {e}"),
+            )
+        }
+    };
+    let mut writer = std::io::BufWriter::new(file);
+    use std::io::Write;
+    let mut stream = request.into_body().into_data_stream();
+    let mut acc = crate::api_surface::UploadStream::new(crate::api_surface::LIMIT_MEDIA_BYTES);
+    loop {
+        let chunk = match stream.next().await {
+            Some(Ok(bytes)) => bytes,
+            Some(Err(e)) => {
+                drop(writer);
+                let _ = std::fs::remove_file(&part_path);
+                return err_resp(
+                    StatusCode::BAD_REQUEST,
+                    format!("the upload stream failed: {e}"),
+                );
+            }
+            None => break,
+        };
+        if let Err(r) = acc.push(&chunk) {
+            drop(writer);
+            let _ = std::fs::remove_file(&part_path);
+            return err_resp(StatusCode::PAYLOAD_TOO_LARGE, r.reason);
+        }
+        if let Err(e) = writer.write_all(&chunk) {
+            drop(writer);
+            let _ = std::fs::remove_file(&part_path);
+            return err_resp(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("the upload could not be staged: {e}"),
+            );
+        }
+    }
+    drop(writer);
+    let digest = match acc.finish() {
+        Ok(d) => d,
+        Err(r) => {
+            let _ = std::fs::remove_file(&part_path);
+            return err_resp(StatusCode::BAD_REQUEST, r.reason);
+        }
+    };
+    match crate::api_surface::finish_upload(&media_root, &part_path, &digest, &mime) {
+        Ok(handle) => Json(json!({
+            "path": handle.path,
+            "sha256": handle.sha256,
+            "bytes": handle.bytes,
+            "mime": handle.mime,
+            "streamed": true,
+        }))
+        .into_response(),
+        Err(r) => {
+            let _ = std::fs::remove_file(&part_path);
+            err_resp(StatusCode::BAD_REQUEST, r.reason)
+        }
+    }
+}
+
+/// `UNX-API-14`: file-handle fetch. The handle is contained to the media
+/// root (`CWE-22`), hashed fresh, and the bytes are streamed with the
+/// declared content type - never a base64 blob.
+#[derive(Debug, Deserialize)]
+pub struct MediaFetchQuery {
+    pub path: String,
+}
+
+pub async fn handle_v1_nexus_media_fetch(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(q): Query<MediaFetchQuery>,
+) -> Response {
+    let media_root = state.models_dir.join(crate::api_surface::MEDIA_ROOT_DIR);
+    let handle = match crate::api_surface::file_handle_output(&media_root, q.path.trim()) {
+        Ok(h) => h,
+        Err(r) => {
+            let status = if r.field == "notfound" {
+                StatusCode::NOT_FOUND
+            } else {
+                StatusCode::FORBIDDEN
+            };
+            return err_resp(status, r.reason);
+        }
+    };
+    let canonical = match crate::api_surface::contained_media_path(&media_root, q.path.trim()) {
+        Ok(c) => c,
+        Err(r) => return err_resp(StatusCode::FORBIDDEN, r.reason),
+    };
+    let file = match tokio::fs::File::open(&canonical).await {
+        Ok(f) => f,
+        Err(_) => return err_resp(StatusCode::NOT_FOUND, "no stored media under that handle"),
+    };
+    let sha_header = handle.sha256.clone();
+    let mime = handle.mime.clone();
+    // The response body streams the stored file in 64 KiB chunks - the
+    // bytes are never buffered whole, never base64-wrapped.
+    let chunk_stream = futures_util::stream::unfold(file, |mut file| async move {
+        use tokio::io::AsyncReadExt;
+        let mut chunk = vec![0u8; crate::api_surface::HASH_CHUNK_BYTES];
+        match file.read(&mut chunk).await {
+            Ok(0) => None,
+            Ok(n) => {
+                chunk.truncate(n);
+                Some((
+                    Ok::<axum::body::Bytes, std::io::Error>(axum::body::Bytes::from(chunk)),
+                    file,
+                ))
+            }
+            Err(e) => Some((Err(e), file)),
+        }
+    });
+    (
+        StatusCode::OK,
+        [
+            (axum::http::header::CONTENT_TYPE, mime),
+            (
+                axum::http::HeaderName::from_static("x-nexus-media-sha256"),
+                sha_header,
+            ),
+        ],
+        axum::body::Body::from_stream(chunk_stream),
+    )
+        .into_response()
+}
+
 pub async fn handle_v1_nexus_backend_installed(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Response {
@@ -411,13 +643,13 @@ pub async fn handle_nexus_models_fit(
     Query(q): Query<FitQuery>,
 ) -> Response {
     let vram_bytes = state.hardware.gpu_vram_mb.map(|mb| mb.saturating_mul(1024 * 1024));
-    let ram_bytes = Some(state.hardware.free_ram_mb.saturating_mul(1024 * 1024));
+    let ram_bytes = state.hardware.free_ram_mb.saturating_mul(1024 * 1024);
     let mut ex = match crate::tags::explain_with_budget(
+        &state.tag_cache,
         &state.models_dir,
         q.path.trim(),
-        &state.tag_cache,
-        vram_bytes,
         ram_bytes,
+        vram_bytes,
     ) {
         Ok(ex) => ex,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
@@ -425,8 +657,8 @@ pub async fn handle_nexus_models_fit(
     if let Some(ctx) = q.context_len {
         ex.fit = nexus_detect::lineage_and_fit::estimate_model_fit(
             &ex.record,
-            vram_bytes,
             ram_bytes,
+            vram_bytes,
             Some(ctx),
         );
     }
@@ -534,11 +766,11 @@ pub async fn handle_nexus_models_stores(
             .unwrap_or(&name)
             .to_string();
         if let Ok(ex) = crate::tags::explain_with_budget(
+            &state.tag_cache,
             &state.models_dir,
             &fname,
-            &state.tag_cache,
-            vram_bytes,
             ram_bytes,
+            vram_bytes,
         ) {
             variant_inputs.push((fname, ex.record));
         }
