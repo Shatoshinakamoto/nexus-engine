@@ -4070,3 +4070,183 @@ async fn speech_contract_serves_tasks_dialect_and_metrics() {
     assert_eq!(score["placement"], "runtime");
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-API-07`: the transcription and speech routes in the OpenAI shapes.
+// =============================================================================
+
+#[tokio::test]
+async fn audio_routes_accept_the_openai_shapes_and_refuse_honestly() {
+    // `UNX-API-07`: existing clients work unchanged - the multipart and
+    // raw-body shapes parse, the fields validate, and the decode refusal
+    // comes back in the client's error envelope with the audio facts.
+    let scratch = ScratchDir::new("api07");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // A one-second 16-bit mono WAV at 16 kHz (header math checks out).
+    let mut wav: Vec<u8> = Vec::new();
+    wav.extend(b"RIFF");
+    wav.extend(&0u32.to_le_bytes());
+    wav.extend(b"WAVEfmt ");
+    wav.extend(&16u32.to_le_bytes());
+    wav.extend(&1u16.to_le_bytes());
+    wav.extend(&1u16.to_le_bytes());
+    wav.extend(&16000u32.to_le_bytes());
+    wav.extend(&32000u32.to_le_bytes());
+    wav.extend(&2u16.to_le_bytes());
+    wav.extend(&16u16.to_le_bytes());
+    wav.extend(b"data");
+    wav.extend(&32000u32.to_le_bytes());
+    wav.extend(vec![0u8; 32000]);
+
+    // OpenAI-style multipart transcription: 503 with the client's error
+    // envelope plus the audio facts (validated, not transcribed). The
+    // multipart body is built by hand - the same bytes an OpenAI client
+    // sends.
+    let boundary = "nexusboundary7";
+    let mut body: Vec<u8> = Vec::new();
+    body.extend(format!("--{boundary}\r\n").as_bytes());
+    body.extend(b"Content-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-1\r\n");
+    body.extend(format!("--{boundary}\r\n").as_bytes());
+    body.extend(b"Content-Disposition: form-data; name=\"file\"; filename=\"clip.wav\"\r\nContent-Type: audio/wav\r\n\r\n");
+    body.extend(&wav);
+    body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
+    let resp = client
+        .post(format!("{base}/v1/audio/transcriptions"))
+        .header(
+            "Content-Type",
+            format!("multipart/form-data; boundary={boundary}"),
+        )
+        .body(body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::SERVICE_UNAVAILABLE);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"]["code"], "backend-unavailable");
+    assert_eq!(body["error"]["type"], "server_error");
+    assert!(body["error"]["message"].as_str().unwrap().contains("not transcribed"));
+    assert_eq!(body["nexus_audio"]["format"], "wav");
+    assert_eq!(body["nexus_audio"]["model"], "whisper-1");
+    assert_eq!(body["nexus_audio"]["language"], "en");
+    assert_eq!(body["nexus_audio"]["duration_estimate_secs"], 1.0);
+
+    // The whisper.cpp raw-body convention also works (model defaulted).
+    let resp = client
+        .post(format!("{base}/v1/audio/transcriptions"))
+        .header("Content-Type", "audio/wav")
+        .body(wav.clone())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"]["code"], "backend-unavailable");
+    assert_eq!(body["nexus_audio"]["raw_body"], true);
+    assert_eq!(body["nexus_audio"]["model"], "default-worker-model");
+
+    // A non-audio payload is refused with the named sniff reason.
+    let resp = client
+        .post(format!("{base}/v1/audio/transcriptions"))
+        .header("Content-Type", "audio/wav")
+        .body("this is not audio at all")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"]["code"], "invalid-audio");
+    assert_eq!(body["error"]["message"], "unknown-audio-format");
+
+    // A multipart body without the model field is the OpenAI-required
+    // refusal.
+    let boundary2 = "nexusboundary8";
+    let mut body2: Vec<u8> = Vec::new();
+    body2.extend(format!("--{boundary2}\r\n").as_bytes());
+    body2.extend(b"Content-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\n");
+    body2.extend(&wav);
+    body2.extend(format!("\r\n--{boundary2}--\r\n").as_bytes());
+    let resp = client
+        .post(format!("{base}/v1/audio/transcriptions"))
+        .header(
+            "Content-Type",
+            format!("multipart/form-data; boundary={boundary2}"),
+        )
+        .body(body2)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"]["code"], "invalid-parameter");
+    assert_eq!(body["error"]["message"], "model-required");
+
+    // A foreign content type is 415.
+    let resp = client
+        .post(format!("{base}/v1/audio/transcriptions"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"file":"nope"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::UNSUPPORTED_MEDIA_TYPE);
+
+    // Translations share the shape.
+    let resp = client
+        .post(format!("{base}/v1/audio/translations"))
+        .header("Content-Type", "audio/wav")
+        .body(wav.clone())
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"]["code"], "backend-unavailable");
+
+    // Speech: the body validates; a bad voice-less request is refused.
+    let resp = client
+        .post(format!("{base}/v1/audio/speech"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"tts-1","input":"hello there","voice":"alloy"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::SERVICE_UNAVAILABLE);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"]["code"], "backend-unavailable");
+    assert_eq!(body["nexus_speech"]["voice"], "alloy");
+    assert_eq!(body["nexus_speech"]["input_chars"], 11);
+    let resp = client
+        .post(format!("{base}/v1/audio/speech"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"tts-1","input":"hello"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"]["message"], "voice-required");
+
+    // The declared surface carries the three audio rows (runtime only).
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    let row = routes
+        .iter()
+        .find(|r| r["path"] == "/v1/audio/transcriptions")
+        .expect("the transcription route is declared");
+    assert_eq!(row["placement"], "runtime");
+    assert_eq!(row["modality"], "media");
+    server_handle.abort();
+}
