@@ -191,6 +191,63 @@ pub async fn handle_api_show(
 // 2. `GET /nexus/models/fit` (`DR-06` / `UNX-DET-13`) & `POST /nexus/models/label` (`DR-03`)
 // =============================================================================
 
+/// `GET /v1/nexus/handoff/plan` (`UNX-RUN-12`): the recorded hand-off
+/// decision for a packed component on this host's platform - the mode,
+/// the reason, the size and whether a cached copy would be reused. Pure
+/// planning (no copy happens here); `prepare_handoff` does the copying
+/// when a backend actually takes the component.
+#[derive(Debug, Deserialize)]
+pub struct HandoffPlanQuery {
+    pub path: String,
+    /// `true` when the backend's sandbox profile lets it read the store.
+    #[serde(default)]
+    pub backend_can_read_store: bool,
+    /// `true` when the runtime's handoff cache is enabled.
+    #[serde(default)]
+    pub cache_enabled: bool,
+    /// `true` when the component repeats across sessions.
+    #[serde(default)]
+    pub component_repeats_across_sessions: bool,
+    /// Windows-only: allow a ranged handle instead of the private copy.
+    #[serde(default)]
+    pub allow_ranged_on_windows: bool,
+}
+
+pub async fn handle_v1_nexus_handoff_plan(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(q): Query<HandoffPlanQuery>,
+) -> Response {
+    let component = state.models_dir.join(&q.path);
+    let meta = match std::fs::metadata(&component) {
+        Ok(m) if m.is_file() => m,
+        Ok(_) => return err_resp(StatusCode::BAD_REQUEST, "not a regular file".into()),
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let platform = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
+    match crate::handoff::choose_handoff(
+        platform,
+        meta.len(),
+        q.backend_can_read_store,
+        q.cache_enabled,
+        q.component_repeats_across_sessions,
+        q.allow_ranged_on_windows,
+    ) {
+        Ok(decision) => {
+            // Cached-copy plans do not run a digest pass here; the reuse
+            // fact is reported when `prepare_handoff` actually copies.
+            Json(serde_json::json!({
+                "path": q.path,
+                "platform": decision.platform,
+                "mode": decision.mode,
+                "reason": decision.reason,
+                "component_bytes": decision.component_bytes,
+            }))
+            .into_response()
+        }
+        Err(e) => err_resp(StatusCode::BAD_REQUEST, e),
+    }
+}
+
 /// `POST /v1/nexus/adapters/validate` (`UNX-RUN-15`): validates an
 /// adapter component against a base architecture without loading
 /// anything. A refusal is a successful validation with `refused` set -

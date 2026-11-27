@@ -816,6 +816,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/models/stores", get(crate::unx_routes::handle_nexus_models_stores))
         .route("/nexus/generation/schema", get(crate::unx_routes::handle_nexus_generation_schema))
         .route("/v1/nexus/adapters/validate", post(crate::unx_routes::handle_v1_nexus_adapters_validate))
+        .route("/v1/nexus/handoff/plan", get(crate::unx_routes::handle_v1_nexus_handoff_plan))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",

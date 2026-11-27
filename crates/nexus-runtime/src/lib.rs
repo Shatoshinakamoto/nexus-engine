@@ -46,6 +46,7 @@ pub mod jobs;
 pub mod production;
 pub mod remote_records;
 pub mod adapters;
+pub mod handoff;
 pub mod generation_schema;
 pub mod sampler;
 pub mod sandboxed_converter;
