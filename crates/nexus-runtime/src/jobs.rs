@@ -91,6 +91,13 @@ pub enum JobKind {
     /// reports progress and can be cancelled on the `UNX-RUN-08` queue.
     /// The render refuses honestly until a backend serves it (`UNX-D6`).
     Image,
+    /// A video generation job (`UNX-API-09`): long work on the same
+    /// queue; the completed artifact is a digest-keyed file handle with
+    /// its generation record (`UNX-SEC-08`); the render refuses
+    /// honestly until a backend serves it (`UNX-D6`).
+    Video,
+    /// An audio generation job (`UNX-API-09`): the text-to-audio twin.
+    AudioGen,
 }
 
 impl JobKind {
@@ -103,6 +110,8 @@ impl JobKind {
             JobKind::Preview => "stages",
             JobKind::Array => "jobs",
             JobKind::Image => "renders",
+            JobKind::Video => "renders",
+            JobKind::AudioGen => "renders",
         }
     }
 }
@@ -173,6 +182,88 @@ pub enum JobSpec {
     Preview(PreviewJobSpec),
     Array,
     Image(ImageJobSpec),
+    Video(VideoJobSpec),
+    AudioGen(AudioJobSpec),
+}
+
+/// Video generation parameters (`UNX-API-09`): the same bounded fields
+/// the `UNX-RUN-10` contract validates, carried on the job record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VideoJobSpec {
+    /// The declared task id (`text-to-video`, `image-to-video`,
+    /// `image-text-to-video`).
+    pub task: String,
+    /// The prompt (display-safe).
+    pub prompt: String,
+    /// The negative prompt.
+    #[serde(default)]
+    pub negative_prompt: Option<String>,
+    /// Width in pixels (multiple of 64).
+    #[serde(default)]
+    pub width: Option<u32>,
+    /// Height in pixels (multiple of 64).
+    #[serde(default)]
+    pub height: Option<u32>,
+    /// Frame count (4..=1024).
+    #[serde(default)]
+    pub frames: Option<u32>,
+    /// Frame rate (1.0..=30.0).
+    #[serde(default)]
+    pub fps: Option<f64>,
+    /// The motion amount (0..=255).
+    #[serde(default)]
+    pub motion_bucket_id: Option<u32>,
+    /// The noise augmentation strength (0.0..=1.0).
+    #[serde(default)]
+    pub noise_aug_strength: Option<f64>,
+    /// Denoising steps (1..=150).
+    #[serde(default)]
+    pub steps: Option<u32>,
+    /// The classifier-free-guidance scale.
+    #[serde(default)]
+    pub cfg_scale: Option<f64>,
+    /// The seed (the `UNX-QA-05` reproducibility input).
+    #[serde(default)]
+    pub seed: Option<u64>,
+    /// Display-safe model name.
+    #[serde(default)]
+    pub model: Option<String>,
+    /// Digest-keyed init image handle (`UNX-API-14`).
+    #[serde(default)]
+    pub init_image_handle: Option<String>,
+    /// The device lease the render wants (`cpu` or `gpu:<n>`).
+    #[serde(default = "default_image_device")]
+    pub device: String,
+}
+
+/// Audio generation parameters (`UNX-API-09`): the text-to-audio twin.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AudioJobSpec {
+    /// The declared task id (`text-to-audio`).
+    pub task: String,
+    /// The prompt (display-safe).
+    pub prompt: String,
+    /// Duration in seconds (0.5..=30.0).
+    #[serde(default)]
+    pub duration_secs: Option<f64>,
+    /// Temperature (0.0..=2.0).
+    #[serde(default)]
+    pub temperature: Option<f64>,
+    /// Top-k (1..=500).
+    #[serde(default)]
+    pub top_k: Option<u32>,
+    /// The classifier-free-guidance scale.
+    #[serde(default)]
+    pub cfg_scale: Option<f64>,
+    /// The seed.
+    #[serde(default)]
+    pub seed: Option<u64>,
+    /// Display-safe model name.
+    #[serde(default)]
+    pub model: Option<String>,
+    /// The device lease the render wants (`cpu` or `gpu:<n>`).
+    #[serde(default = "default_image_device")]
+    pub device: String,
 }
 
 /// Image generation / edit parameters (`UNX-API-08`): the same bounded
@@ -1241,6 +1332,12 @@ pub fn on_job_terminal(
                 JobSpec::Image(image) => {
                     tokio::spawn(run_image_job(Arc::clone(state), promoted, image));
                 }
+                JobSpec::Video(video) => {
+                    tokio::spawn(run_video_job(Arc::clone(state), promoted, video));
+                }
+                JobSpec::AudioGen(audio) => {
+                    tokio::spawn(run_audio_job(Arc::clone(state), promoted, audio));
+                }
                 _ => {}
             }
         }
@@ -1330,6 +1427,119 @@ pub async fn run_image_job(
         .jobs
         .finish_failed(&id, crate::image_backend::preview_refusal());
     on_job_terminal(&state, &id, false);
+}
+
+/// Runs a video or audio generation job (`UNX-API-09`): the same stage
+/// discipline as the image job (plan, validate, render - cancel
+/// honoured at every boundary). The render refuses honestly until a
+/// backend serves it (`UNX-D6`); the completed artifact is a
+/// digest-keyed file handle with its generation record (`UNX-SEC-08`).
+async fn run_media_generation_job(
+    state: Arc<crate::server::RuntimeAppState>,
+    id: String,
+    request: crate::video_audio_backend::GenerationRequest,
+) {
+    let _ = state.jobs.set_running(&id);
+    state.jobs.progress(&id, 0, Some(3));
+    if state.jobs.is_cancelled(&id) {
+        let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false);
+        return;
+    }
+    // Stage 1: validate through the `UNX-RUN-10` contract.
+    let refusals = crate::video_audio_backend::validate_generation_request(&request);
+    if !refusals.is_empty() {
+        let _ = state.jobs.finish_failed(
+            &id,
+            &format!(
+                "the generation request was refused: {}",
+                refusals.join("; ")
+            ),
+        );
+        on_job_terminal(&state, &id, false);
+        return;
+    }
+    state.jobs.progress(&id, 1, Some(3));
+    if state.jobs.is_cancelled(&id) {
+        let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false);
+        return;
+    }
+    // Stage 2: the render - refused honestly until a backend serves it.
+    state.jobs.progress(&id, 2, Some(3));
+    if state.jobs.is_cancelled(&id) {
+        let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false);
+        return;
+    }
+    let _ = state
+        .jobs
+        .finish_failed(&id, crate::video_audio_backend::render_refusal());
+    on_job_terminal(&state, &id, false);
+}
+
+/// Runs a video generation job (`UNX-API-09`).
+pub async fn run_video_job(
+    state: Arc<crate::server::RuntimeAppState>,
+    id: String,
+    spec: VideoJobSpec,
+) {
+    run_media_generation_job(
+        state,
+        id,
+        crate::video_audio_backend::GenerationRequest {
+            task: Some(spec.task),
+            prompt: Some(spec.prompt),
+            negative_prompt: spec.negative_prompt,
+            width: spec.width,
+            height: spec.height,
+            frames: spec.frames,
+            fps: spec.fps,
+            motion_bucket_id: spec.motion_bucket_id,
+            noise_aug_strength: spec.noise_aug_strength,
+            steps: spec.steps,
+            cfg_scale: spec.cfg_scale,
+            seed: spec.seed,
+            duration_secs: None,
+            temperature: None,
+            top_k: None,
+            model: spec.model,
+            init_image_handle: spec.init_image_handle,
+        },
+    )
+    .await;
+}
+
+/// Runs an audio generation job (`UNX-API-09`).
+pub async fn run_audio_job(
+    state: Arc<crate::server::RuntimeAppState>,
+    id: String,
+    spec: AudioJobSpec,
+) {
+    run_media_generation_job(
+        state,
+        id,
+        crate::video_audio_backend::GenerationRequest {
+            task: Some(spec.task),
+            prompt: Some(spec.prompt),
+            negative_prompt: None,
+            width: None,
+            height: None,
+            frames: None,
+            fps: None,
+            motion_bucket_id: None,
+            noise_aug_strength: None,
+            steps: None,
+            cfg_scale: spec.cfg_scale,
+            seed: spec.seed,
+            duration_secs: spec.duration_secs,
+            temperature: spec.temperature,
+            top_k: spec.top_k,
+            model: spec.model,
+            init_image_handle: None,
+        },
+    )
+    .await;
 }
 
 /// Atomic, owner-only snapshot write (`CWE-377`, NIST AC-3); a failure is
