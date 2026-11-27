@@ -71,6 +71,7 @@ pub mod rules;
 pub mod safetensors;
 pub mod sniff;
 pub mod tagger;
+pub mod wave2;
 mod tar;
 pub mod task_roles;
 pub mod text;
