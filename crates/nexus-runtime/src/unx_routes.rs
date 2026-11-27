@@ -24,6 +24,8 @@
 //               `crate::{backend_protocol, production, server, tags}`.
 // =============================================================================
 
+use std::path::PathBuf;
+
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -982,4 +984,86 @@ pub async fn handle_v1_nexus_router_state(
 ) -> Json<Value> {
     let router = state.capability_router.read().await;
     Json(router.state_summary())
+}
+
+// =============================================================================
+// Sandboxed S2 converter (`UNX-SEC-03`): the only route that accepts unsafe
+// formats. The S2 bytes are hashed (never parsed) by the runtime and the
+// conversion runs in the pinned converter child under the isolation profile
+// of `docs/specs/unx-backend-protocol-and-isolation.md`; the runtime accepts
+// the output only after the safe-format sniff passes.
+// =============================================================================
+
+#[derive(Debug, Deserialize)]
+pub struct SandboxedConvertRequest {
+    /// The S2 source inside the approved models folder.
+    pub source: String,
+    /// The output name (validated like every model name; the output is a
+    /// fresh `.safetensors` file inside the models folder).
+    pub output_name: String,
+    /// The S2 format label (`pickle`, `pytorch-bin`, `torchscript`, `keras-h5`).
+    pub format: String,
+}
+
+/// The converter binary is pinned at startup with
+/// `NEXUS_SANDBOXED_CONVERTER_BIN` (one absolute path). Without it the route
+/// refuses honestly: no unpinned binary is ever spawned.
+pub async fn handle_v1_nexus_converter_sandboxed(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SandboxedConvertRequest>,
+) -> Response {
+    use crate::sandboxed_converter::{SandboxedConverter, SandboxRefusal};
+    let source = match resolve_model_path(&state.models_dir, &req.source) {
+        Ok(p) => p,
+        Err(e) => return err_resp(StatusCode::NOT_FOUND, e.to_string()),
+    };
+    let clean_out = match validate_model_name(&req.output_name) {
+        Ok(v) => v,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let output = state.models_dir.join(format!("{clean_out}.safetensors"));
+    let scratch = state.models_dir.join(".nexus-scratch");
+
+    let converter = std::env::var_os("NEXUS_SANDBOXED_CONVERTER_BIN")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from);
+    let runner = match converter {
+        Some(bin) => match SandboxedConverter::new(vec![bin]) {
+            Ok(r) => r,
+            Err(reason) => return err_resp(StatusCode::BAD_REQUEST, reason),
+        },
+        None => {
+            return err_resp(
+                StatusCode::BAD_REQUEST,
+                "no converter binary is pinned; set NEXUS_SANDBOXED_CONVERTER_BIN to one                  absolute path to enable the sandboxed S2 converter",
+            );
+        }
+    };
+    let models_dir = state.models_dir.clone();
+    let outcome = tokio::task::spawn_blocking(move || {
+        runner
+            .run(&source, &output, &req.format, &models_dir, &scratch)
+            .map(|o| serde_json::to_value(&o).unwrap_or_default())
+            .map_err(|r: SandboxRefusal| serde_json::to_value(&r).unwrap_or_default())
+    })
+    .await
+    .unwrap_or_else(|e| {
+        Err(serde_json::json!({
+            "outcome": "converter-failed",
+            "reason": format!("the sandbox task failed: {e}"),
+        }))
+    });
+    crate::security_events::record(
+        crate::security_events::EventKind::PolicyBlock,
+        "sandboxed-converter",
+        "attempt",
+        &match &outcome {
+            Ok(v) => format!("sandboxed conversion completed ({})", v["profile"].as_str().unwrap_or("")),
+            Err(r) => format!("sandboxed conversion refused ({})", r["outcome"].as_str().unwrap_or("unknown")),
+        },
+    );
+    match outcome {
+        Ok(v) => Json(json!({ "outcome": "completed", "result": v })).into_response(),
+        Err(r) => Json(json!({ "outcome": r["outcome"], "reason": r["reason"] })).into_response(),
+    }
 }

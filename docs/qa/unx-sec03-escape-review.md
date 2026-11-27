@@ -88,3 +88,36 @@ profile — is specified but **not yet built**; until it is, S2/S3 inputs are re
 guidance (`UNX-SEC-06`), which is the fail-closed behaviour the plan requires. This review
 therefore closes the "escape review done" half of the `UNX-SEC-03` done-when; the
 converter build remains open on the register row.
+
+## Addendum (2026-11-26): the runtime-side profile is built
+
+`crates/nexus-runtime/src/sandboxed_converter.rs` implements the converter
+process itself, under the profile this review fixed. What the runtime now
+enforces before and around every spawn:
+
+| Control | Implementation |
+|---|---|
+| One pinned converter | `SandboxedConverter::new` accepts exactly one absolute, whitespace-free, existing binary from `NEXUS_SANDBOXED_CONVERTER_BIN`; a fixed argv (`<converter> --sandboxed-converter-v1`) with no caller arguments and no paths (`CWE-78`) |
+| FD-only data flow | input opened before spawn and inherited as the child's stdin, output created fresh (`create_new`, 0600) as the child's stdout, diagnostics on captured stderr; no paths in argv or env |
+| Environment | `env_clear` + a four-key allow-list (`PATH`, `LANG`, `TMPDIR` in models_dir, `NEXUS_SANDBOXED_CONVERTER`) - no inherited secrets |
+| `PR_SET_NO_NEW_PRIVS` | `prctl(38)` in `pre_exec`; failure aborts the child |
+| `PR_SET_PDEATHSIG(SIGKILL)` | `prctl(1, 9)` in `pre_exec`; the sandbox dies with the runtime |
+| rlimits | `RLIMIT_AS` 8 GiB, `RLIMIT_CPU` 600 s, `RLIMIT_FSIZE` 8 GiB, `RLIMIT_NOFILE` 64 (`setrlimit`, `CWE-400`) |
+| seccomp-bpf | installed pre-exec (`SECCOMP_SET_MODE_FILTER`): denies `socket`, `socketpair`, `connect`, `accept`, `accept4`, `bind`, `listen`, `ptrace`, `execveat`, `clone3`, `unshare` with `EPERM`; a foreign-architecture word never runs; the filter pins are tested |
+| Namespaces | best-effort `unshare(CLONE_NEWUSER and CLONE_NEWNET)`; when the platform refuses, the seccomp network block is the guarantee that holds |
+| Fail closed | on any platform without the profile the runner refuses with `unsupported-platform`; no unpinned binary, no overwrite, no output outside models_dir |
+| Post-verification | the runtime accepts the output only if the safe-format sniff passes (safetensors framed-JSON header or GGUF magic); a refused output is removed and every attempt is recorded in the security event log |
+
+**Honest correction to finding 2 (no foothold).** A runtime-side pre-exec
+cBPF filter cannot block `openat`/`execve` without breaking the target's own
+dynamic loading and the runtime-to-target exec transition. The finding's
+substance still holds - the child's writable surface is the one fresh
+output fd, bounded by `RLIMIT_FSIZE`, and `NO_NEW_PRIVS` blocks any
+privilege gain - but "openat is blocked" must be read as "openat is blocked
+by the target-side hardening that stays open (Landlock or child-side
+filter cooperation)", not by the runtime-side filter. The escape value is
+unchanged: no network, no credentials, no persistence, bounded writes.
+**Honest correction to the profile table**: `execve` is intentionally not in
+the runtime-side deny list (the initial exec must succeed); `execveat` is
+denied, and a converter that execs another binary gains no network, no
+privileges, no persistence, and bounded file access.

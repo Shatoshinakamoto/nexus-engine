@@ -545,6 +545,7 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         "/v1/nexus/records/remote",
         "/v1/nexus/hub/",
         "/v1/nexus/router/",
+        "/v1/nexus/converter/",
         "/v1/nexus/growth/unlearn",
         "/v1/nexus/quorums",
         "/v1/nexus/runtime/config",
@@ -823,6 +824,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/router/policy", post(crate::unx_routes::handle_v1_nexus_router_policy))
         .route("/v1/nexus/router/plan", post(crate::unx_routes::handle_v1_nexus_router_plan))
         .route("/v1/nexus/router/state", get(crate::unx_routes::handle_v1_nexus_router_state))
+        .route("/v1/nexus/converter/sandboxed", post(crate::unx_routes::handle_v1_nexus_converter_sandboxed))
         .route(
             "/v1/nexus/records/remote",
             get(crate::remote_records::handle_v1_nexus_records_remote_get)

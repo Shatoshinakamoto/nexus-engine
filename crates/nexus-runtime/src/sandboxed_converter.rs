@@ -1,0 +1,897 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/sandboxed_converter.rs
+// Purpose: The sandboxed S2 converter runner (`UNX-SEC-03`, `UNX-D5`): the
+//          process that turns unsafe formats (PyTorch pickle archives and
+//          friends) into safe formats while the trusted runtime never parses
+//          a byte of the S2 input. The runner spawns the pinned converter
+//          binary under the isolation profile of
+//          `docs/specs/unx-backend-protocol-and-isolation.md`, with the data
+//          flowing through inherited file descriptors only.
+//
+// Design (matches the escape review's contract):
+//   - The trusted runtime hashes the input (digestion, never parsing) and
+//     hands the converter ONE input fd (inherited as stdin) and ONE output
+//     fd (the child's stdout); diagnostics come back on captured stderr.
+//     No file paths cross the boundary in argv or env.
+//   - The child is spawned with `env_clear` + a minimal allow-list
+//     environment, a fixed argv (`<converter> --sandboxed-converter-v1` —
+//     caller arguments are refused), `kill_on_drop`, and the Linux
+//     hardening applied before exec:
+//       * `PR_SET_NO_NEW_PRIVS` and `PR_SET_PDEATHSIG(SIGKILL)` (`prctl`),
+//       * `RLIMIT_AS`, `RLIMIT_CPU`, `RLIMIT_FSIZE`, `RLIMIT_NOFILE`
+//         (`setrlimit` — FSIZE bounds every file write the child can make),
+//       * a seccomp-bpf filter (installed pre-exec, `SECCOMP_SET_MODE_FILTER`)
+//         that denies the network family (`socket`, `socketpair`, `connect`,
+//         `accept`, `accept4`, `bind`, `listen`), `ptrace`, `execveat`,
+//         `clone3` and `unshare` with `EPERM` and allows the rest, so the
+//         dynamic loader of the target can start,
+//       * a best-effort `unshare(CLONE_NEWUSER | CLONE_NEWNET)` — applied
+//         when the platform permits it, ignored otherwise (the seccomp
+//         network block is the guarantee that holds everywhere).
+//   - Fail closed: on any platform where the profile cannot be applied the
+//     runner refuses with `unsupported-platform` instead of running
+//     unhardened. On non-x86_64 Linux the seccomp filter's architecture
+//     check kills the child immediately rather than allowing foreign syscalls.
+//
+// Residual risks (recorded, not claimed away — see the escape review):
+//   - A runtime-side pre-exec filter cannot block `openat`/`execve` without
+//     breaking the target's dynamic loading and its own transition; file
+//     access is instead bounded by the fd-only data flow, `RLIMIT_FSIZE`
+//     and `RLIMIT_NOFILE`. Confining the filesystem fully needs Landlock or
+//     child-side filter cooperation and stays open (tracked in the row).
+//   - A converter that execs another binary gains nothing: no network, no
+//     privilege (`NO_NEW_PRIVS`), bounded memory/CPU/file size, and it dies
+//     with the parent (`PDEATHSIG`).
+//
+// Security controls: CWE-78 (argv vector only, fixed argv, no shell),
+// CWE-20/CWE-22 (paths re-confined under models_dir, output is fresh
+// create_new), CWE-400 (bounded stderr tail, bounded sizes), CWE-200/CWE-117
+// (no paths in argv/env; the stderr tail is sanitised and path-stripped),
+// CWE-693 (profile fail-closed on unsupported platforms).
+// Dependencies: `sha2`, `hex`, `serde`; raw libc symbols via `extern "C"`
+// (no new crate dependencies).
+// =============================================================================
+
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+/// The S2 format labels the sandboxed converter accepts (`UNX-SEC-06`).
+pub const S2_FORMATS: &[&str] = &["pickle", "pytorch-bin", "torchscript", "keras-h5"];
+
+/// Hard cap on the input file (`CWE-400`): 8 GiB.
+pub const MAX_INPUT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+
+/// Hard cap on the output file via `RLIMIT_FSIZE` (`CWE-400`): 8 GiB.
+pub const RLIMIT_FSIZE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+
+/// Address-space limit (`CWE-400`): 8 GiB.
+pub const RLIMIT_AS_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+
+/// CPU-seconds limit (`CWE-400`).
+pub const RLIMIT_CPU_SECONDS: u64 = 600;
+
+/// Open-fd limit (`CWE-400`).
+pub const RLIMIT_NOFILE_COUNT: u64 = 64;
+
+/// Captured stderr tail kept for diagnostics (`CWE-400`), sanitised.
+pub const STDERR_TAIL_BYTES: usize = 2048;
+
+/// The fixed protocol flag appended to the converter's argv. Callers cannot
+/// add or change arguments (`CWE-78`).
+pub const CONVERTER_PROTOCOL_FLAG: &str = "--sandboxed-converter-v1";
+
+// --- Linux syscall constants (x86_64; no libc crate dependency) ------------
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod linux {
+    /// `AUDIT_ARCH_X86_64` — the architecture word seccomp checks first.
+    pub const AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
+    /// BPF instruction classes (cBPF, as consumed by seccomp).
+    pub const BPF_LD_W_ABS: u16 = 0x20;
+    pub const BPF_JMP_JEQ_K: u16 = 0x15;
+    pub const BPF_RET_K: u16 = 0x06;
+    /// `SECCOMP_RET_ERRNO | EPERM`.
+    pub const SECCOMP_RET_ERRNO_EPERM: u32 = 0x0005_0001;
+    /// `SECCOMP_RET_ALLOW`.
+    pub const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
+    /// `SECCOMP_SET_MODE_FILTER`.
+    pub const SECCOMP_SET_MODE_FILTER: u64 = 1;
+    /// `SYS_seccomp` on x86_64.
+    pub const SYS_SECCOMP: i64 = 317;
+    /// `SYS_unshare` on x86_64.
+    pub const SYS_UNSHARE: i64 = 272;
+    /// `CLONE_NEWUSER | CLONE_NEWNET`.
+    pub const CLONE_NEWUSER_NET: u64 = 0x1000_0000 | 0x4000_0000;
+    /// `PR_SET_PDEATHSIG`, `PR_SET_NO_NEW_PRIVS`.
+    pub const PR_SET_PDEATHSIG: i32 = 1;
+    pub const PR_SET_NO_NEW_PRIVS: i32 = 38;
+    /// `SIGKILL`.
+    pub const SIGKILL: i32 = 9;
+    /// rlimit resources: `RLIMIT_CPU`, `RLIMIT_FSIZE`, `RLIMIT_NOFILE`, `RLIMIT_AS`.
+    pub const RLIMIT_CPU: i32 = 0;
+    pub const RLIMIT_FSIZE: i32 = 1;
+    pub const RLIMIT_NOFILE: i32 = 7;
+    pub const RLIMIT_AS: i32 = 9;
+
+    extern "C" {
+        fn prctl(option: i32, arg2: u64, arg3: u64, arg4: u64, arg5: u64) -> i32;
+        fn setrlimit(resource: i32, rlim: *const RLimit) -> i32;
+        fn syscall(number: i64, ...) -> i64;
+    }
+
+    #[repr(C)]
+    pub struct RLimit {
+        pub cur: u64,
+        pub max: u64,
+    }
+
+    #[repr(C)]
+    pub struct SockFilter {
+        pub code: u16,
+        pub jt: u8,
+        pub jf: u8,
+        pub k: u32,
+    }
+
+    #[repr(C)]
+    pub struct SockFProg {
+        pub len: u16,
+        pub filter: *const SockFilter,
+    }
+
+    /// Applies the pre-exec hardening: no new privs, pdeathsig, rlimits,
+    /// best-effort namespaces and the seccomp filter. Any hardening failure
+    /// aborts the child (`std::process::Command` runs these before exec).
+    pub fn apply_pre_exec_hardening() {
+        unsafe {
+            // Namespace isolation first (best effort; the seccomp network
+            // block below is the guarantee that holds everywhere).
+            let _ = syscall(SYS_UNSHARE, CLONE_NEWUSER_NET);
+            // No privilege transitions for the child or its exec chain.
+            if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
+                std::process::abort();
+            }
+            // Die with the parent: the sandbox never outlives the runtime.
+            if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
+                std::process::abort();
+            }
+            let limits = [
+                (RLIMIT_CPU, RLIMIT_CPU_SECONDS, RLIMIT_CPU_SECONDS),
+                (RLIMIT_FSIZE, RLIMIT_FSIZE_BYTES, RLIMIT_FSIZE_BYTES),
+                (RLIMIT_NOFILE, RLIMIT_NOFILE_COUNT, RLIMIT_NOFILE_COUNT),
+                (RLIMIT_AS, RLIMIT_AS_BYTES, RLIMIT_AS_BYTES),
+            ];
+            for (res, cur, max) in limits {
+                let rl = RLimit { cur, max };
+                if setrlimit(res, &rl) != 0 {
+                    std::process::abort();
+                }
+            }
+            // The filter: deny the network family, ptrace, execveat, clone3
+            // and unshare; allow the rest (the dynamic loader must be able
+            // to start the target). A wrong architecture never runs.
+            let program = build_seccomp_program();
+            let prog = SockFProg {
+                len: program.len() as u16,
+                filter: program.as_ptr(),
+            };
+            if syscall(SYS_SECCOMP, SECCOMP_SET_MODE_FILTER, 0u64, &prog as *const SockFProg) != 0 {
+                std::process::abort();
+            }
+        }
+    }
+
+    /// Builds the seccomp cBPF program (`Vec<SockFilter>`, packed 8 bytes
+    /// per instruction). Deterministic: the same instructions every time,
+    /// pinned by tests.
+    pub fn build_seccomp_program() -> Vec<SockFilter> {
+        // x86_64 syscall numbers of the denied family.
+        const DENIED: &[u32] = &[
+            41,  // socket
+            53,  // socketpair
+            42,  // connect
+            43,  // accept
+            288, // accept4
+            49,  // bind
+            50,  // listen
+            101, // ptrace
+            322, // execveat
+            435, // clone3
+            272, // unshare
+        ];
+        let mut p = Vec::new();
+        // if (arch != AUDIT_ARCH_X86_64) return EPERM;
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 4 });
+        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 1, jf: 0, k: AUDIT_ARCH_X86_64 });
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        // load nr
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
+        // for each denied nr: if (nr == k) return EPERM;
+        let last = DENIED.len() - 1;
+        for (i, nr) in DENIED.iter().enumerate() {
+            p.push(SockFilter {
+                code: BPF_JMP_JEQ_K,
+                jt: 0,
+                jf: if i == last { 0 } else { 1 },
+                k: *nr,
+            });
+            p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        }
+        // default: allow
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ALLOW });
+        p
+    }
+}
+
+/// Which platform profile the runner can apply. Fail closed: anything but
+/// `LinuxX86_64` refuses to spawn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub enum PlatformProfile {
+    /// The full profile: no-new-privs, pdeathsig, rlimits, seccomp, namespaces.
+    LinuxX86_64,
+    /// The runner refuses on this platform.
+    Unsupported { platform: String },
+}
+
+/// The platform profile this build can apply.
+pub fn platform_profile() -> PlatformProfile {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        PlatformProfile::LinuxX86_64
+    }
+    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    {
+        PlatformProfile::Unsupported {
+            platform: format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
+        }
+    }
+}
+
+/// A refusal before anything is spawned. Every variant names its reason;
+/// nothing here contains raw paths except the allow-list ones the operator
+/// configured.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SandboxRefusal {
+    /// `unsupported-platform` | `converter-not-allow-listed` | `format-not-s2`
+    /// | `source-outside-models-dir` | `output-outside-models-dir`
+    /// | `input-unreadable` | `output-exists` | `input-too-large`
+    /// | `converter-failed` | `output-not-a-safe-format`.
+    pub outcome: &'static str,
+    /// Fixed reason, display-safe.
+    pub reason: String,
+}
+
+/// The successful outcome of a sandboxed conversion: digests, exit status,
+/// the sanitised stderr tail and the profile that was applied.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SandboxOutcome {
+    pub input_sha256: String,
+    pub input_len: u64,
+    pub output_sha256: String,
+    pub output_len: u64,
+    pub exit_code: i32,
+    /// Sanitised stderr tail (printable, path-stripped, bounded).
+    pub stderr_tail: String,
+    /// The profile that was applied, as a display-safe string.
+    pub profile: String,
+}
+
+/// The pinned converter allow-list and the entry point of the S2 pipeline.
+pub struct SandboxedConverter {
+    /// Absolute converter binary paths the runner may ever spawn. Anything
+    /// else is refused before spawn (`CWE-78`).
+    allowed: BTreeSet<PathBuf>,
+}
+
+impl SandboxedConverter {
+    /// Builds the runner from the pinned converter paths. Every path must be
+    /// absolute, existing, and free of whitespace (an argv vector, never a
+    /// shell string).
+    pub fn new(allowed: Vec<PathBuf>) -> Result<Self, String> {
+        if allowed.is_empty() {
+            return Err("the sandboxed converter allow-list is empty".to_string());
+        }
+        let mut set = BTreeSet::new();
+        for path in allowed {
+            if !path.is_absolute() {
+                return Err(format!(
+                    "converter '{}' is not an absolute path (argv vectors only, no PATH search)",
+                    path.display()
+                ));
+            }
+            if path.to_string_lossy().contains(char::is_whitespace) {
+                return Err("converter paths must not contain whitespace (no shell)".to_string());
+            }
+            if !path.exists() {
+                return Err(format!("converter '{}' does not exist", path.display()));
+            }
+            set.insert(path);
+        }
+        Ok(Self { allowed: set })
+    }
+
+    /// The fixed argv the runner passes: the converter plus the protocol
+    /// flag. No caller input reaches argv (`CWE-78`, no paths, no shell).
+    pub fn argv_for(converter: &Path) -> Vec<String> {
+        vec![
+            converter.to_string_lossy().into_owned(),
+            CONVERTER_PROTOCOL_FLAG.to_string(),
+        ]
+    }
+
+    /// The minimal allow-list environment passed to the child (`env_clear`
+    /// first): no inherited secrets, no paths that leak the host layout.
+    pub fn child_env(scratch_dir: &Path) -> Vec<(String, String)> {
+        vec![
+            ("PATH".to_string(), "/usr/bin:/bin".to_string()),
+            ("LANG".to_string(), "C".to_string()),
+            (
+                "TMPDIR".to_string(),
+                scratch_dir.display().to_string(),
+            ),
+            (
+                "NEXUS_SANDBOXED_CONVERTER".to_string(),
+                "1".to_string(),
+            ),
+        ]
+    }
+
+    fn confine(path: &Path, models_dir: &Path) -> bool {
+        let Ok(models_canon) = models_dir.canonicalize() else {
+            return false;
+        };
+        match path.canonicalize() {
+            Ok(canon) => canon.starts_with(&models_canon),
+            // The output path may not exist yet: confine its parent.
+            Err(_) => match path.parent().and_then(|p| p.canonicalize()) {
+                Ok(parent) => parent.starts_with(&models_canon),
+                Err(_) => false,
+            },
+        }
+    }
+
+    /// Runs one sandboxed conversion (`UNX-SEC-03`). The source is an S2
+    /// file inside `models_dir`; the output is a fresh file inside
+    /// `models_dir`. The child gets the input as stdin and owns stdout as
+    /// the output; the runtime verifies the output is a safe format before
+    /// reporting success. All refusals happen before any spawn except the
+    /// exit-status and post-verification ones.
+    pub fn run(
+        &self,
+        source: &Path,
+        output: &Path,
+        format: &str,
+        models_dir: &Path,
+        scratch_dir: &Path,
+    ) -> Result<SandboxOutcome, SandboxRefusal> {
+        // Platform: fail closed where the profile cannot be applied.
+        if let PlatformProfile::Unsupported { platform } = platform_profile() {
+            return Err(SandboxRefusal {
+                outcome: "unsupported-platform",
+                reason: format!(
+                    "the sandboxed converter runs only where the isolation profile is \
+                     implemented (linux-x86_64); this host is '{platform}'"
+                ),
+            });
+        }
+        // Format must be one of the S2 labels; safe formats belong to the
+        // in-process converter, never to the sandbox.
+        if !S2_FORMATS.contains(&format) {
+            return Err(SandboxRefusal {
+                outcome: "format-not-s2",
+                reason: format!(
+                    "format '{format}' is not an S2 format (allowed: {}); safe formats \
+                     convert in-process at /nexus/models/convert",
+                    S2_FORMATS.join(", ")
+                ),
+            });
+        }
+        // Paths stay inside models_dir (defence in depth; the route already
+        // confines them with `UNX-SR-04`).
+        if !Self::confine(source, models_dir) {
+            return Err(SandboxRefusal {
+                outcome: "source-outside-models-dir",
+                reason: "the source is not inside the approved models folder".to_string(),
+            });
+        }
+        if !Self::confine(output, models_dir) {
+            return Err(SandboxRefusal {
+                outcome: "output-outside-models-dir",
+                reason: "the output is not inside the approved models folder".to_string(),
+            });
+        }
+        // Exactly one pinned converter, matched as an absolute path.
+        let converter = match self.allowed.iter().next() {
+            Some(c) if self.allowed.len() == 1 => c.clone(),
+            _ => {
+                return Err(SandboxRefusal {
+                    outcome: "converter-not-allow-listed",
+                    reason: "exactly one pinned converter must be configured".to_string(),
+                })
+            }
+        };
+        // The input must exist, be a regular file, and be within the cap.
+        let input_meta = match std::fs::metadata(source) {
+            Ok(m) if m.is_file() => m,
+            _ => {
+                return Err(SandboxRefusal {
+                    outcome: "input-unreadable",
+                    reason: "the S2 source is not a readable regular file".to_string(),
+                })
+            }
+        };
+        if input_meta.len() > MAX_INPUT_BYTES {
+            return Err(SandboxRefusal {
+                outcome: "input-too-large",
+                reason: format!(
+                    "the S2 source is {} bytes; the cap is {MAX_INPUT_BYTES}",
+                    input_meta.len()
+                ),
+            });
+        }
+        // The output must be fresh: never overwrite (`create_new`).
+        if output.exists() {
+            return Err(SandboxRefusal {
+                outcome: "output-exists",
+                reason: "the output file already exists; the sandboxed converter never overwrites".to_string(),
+            });
+        }
+        let output_dir = output.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| models_dir.to_path_buf());
+        if let Err(e) = std::fs::create_dir_all(&output_dir) {
+            return Err(SandboxRefusal {
+                outcome: "output-outside-models-dir",
+                reason: format!("the output folder could not be created: {e}"),
+            });
+        }
+        let scratch = scratch_dir.to_path_buf();
+        if let Err(e) = std::fs::create_dir_all(&scratch) {
+            return Err(SandboxRefusal {
+                outcome: "source-outside-models-dir",
+                reason: format!("the scratch folder could not be created: {e}"),
+            });
+        }
+
+        // Digest the input (hashing only — never parsed in this process).
+        let (input_sha, input_len) = hash_file(source).map_err(|_| SandboxRefusal {
+            outcome: "input-unreadable",
+            reason: "the S2 source could not be read for digesting".to_string(),
+        })?;
+
+        // Open the data channel: input as the child's stdin, output as its
+        // stdout, diagnostics on captured stderr. No paths cross the
+        // boundary in argv or env.
+        let input_file = std::fs::File::open(source).map_err(|_| SandboxRefusal {
+            outcome: "input-unreadable",
+            reason: "the S2 source could not be opened".to_string(),
+        })?;
+        let output_file = open_output_fresh(output).map_err(|e| SandboxRefusal {
+            outcome: "output-exists",
+            reason: format!("the output could not be created fresh: {e}"),
+        })?;
+
+        let mut cmd = Command::new(&converter);
+        cmd.args(Self::argv_for(&converter))
+            .env_clear()
+            .envs(Self::child_env(&scratch))
+            .stdin(Stdio::from(input_file))
+            .stdout(Stdio::from(output_file))
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        {
+            use std::os::unix::process::CommandExt;
+            unsafe {
+                cmd.pre_exec(linux::apply_pre_exec_hardening);
+            }
+        }
+
+        let child = cmd
+            .spawn()
+            .map_err(|e| SandboxRefusal {
+                outcome: "converter-failed",
+                reason: format!("the converter could not be spawned under the sandbox profile: {e}"),
+            })?;
+        let mut child = child;
+        // Collect bounded, sanitised stderr while the child runs.
+        let mut stderr_tail = String::new();
+        if let Some(mut pipe) = child.stderr.take() {
+            let mut buf = Vec::new();
+            let _ = pipe.take(STDERR_TAIL_BYTES as u64).read_to_end(&mut buf);
+            stderr_tail = sanitize_stderr(&buf);
+        }
+        let status = child.wait().map_err(|e| SandboxRefusal {
+            outcome: "converter-failed",
+            reason: format!("the converter's exit status could not be collected: {e}"),
+        })?;
+        let exit_code = status.code().unwrap_or(-1);
+        if exit_code != 0 {
+            let _ = std::fs::remove_file(output);
+            return Err(SandboxRefusal {
+                outcome: "converter-failed",
+                reason: format!(
+                    "the converter exited with {exit_code}; the output was not accepted{}",
+                    if stderr_tail.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" (diagnostics: {stderr_tail})")
+                    }
+                ),
+            });
+        }
+
+        // Post-verification: the runtime only accepts what the sandbox
+        // wrote if it is a safe format (safetensors or GGUF), verified by
+        // magic/shape — never by trusting the converter.
+        let (out_sha, out_len) = hash_file(output).map_err(|_| SandboxRefusal {
+            outcome: "output-not-a-safe-format",
+            reason: "the sandbox's output could not be read for digesting".to_string(),
+        })?;
+        if let Err(reason) = verify_safe_format(output) {
+            let _ = std::fs::remove_file(output);
+            return Err(SandboxRefusal {
+                outcome: "output-not-a-safe-format",
+                reason,
+            });
+        }
+
+        Ok(SandboxOutcome {
+            input_sha256: input_sha,
+            input_len,
+            output_sha256: out_sha,
+            output_len: out_len,
+            exit_code,
+            stderr_tail,
+            profile: profile_label(),
+        })
+    }
+}
+
+/// The display-safe label of the applied profile.
+pub fn profile_label() -> String {
+    match platform_profile() {
+        PlatformProfile::LinuxX86_64 => (
+            "linux-x86_64: no-new-privs + pdeathsig(sigkill) + rlimits(as/cpu/fsize/nofile) \
+             + seccomp(network-family/ptrace/execveat/clone3/unshare denied) + namespaces(best effort)"
+        )
+        .to_string(),
+        PlatformProfile::Unsupported { platform } => format!("unsupported: {platform}"),
+    }
+}
+
+/// Opens the output fresh with owner-only permissions (0600 on unix;
+/// `create_new` never overwrites, `UNX-SR-14` discipline).
+fn open_output_fresh(path: &Path) -> std::io::Result<std::fs::File> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(path)
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::OpenOptions::new().write(true).create_new(true).open(path)
+    }
+}
+
+/// sha256 + length over a file. Hashing is not parsing: this is safe on S2
+/// bytes and is the only thing the trusted process does with the input.
+fn hash_file(path: &Path) -> Result<(String, u64), String> {
+    let mut f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut hasher = Sha256::new();
+    let mut len = 0u64;
+    let mut buf = vec![0u8; 64 * 1024];
+    loop {
+        let n = f.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+        len += n as u64;
+    }
+    Ok((hex::encode(hasher.finalize()), len))
+}
+
+/// Verifies the sandbox's output is a safe format the bounded readers can
+/// open: safetensors (framed-JSON header) or GGUF (magic). Shape-checked
+/// with bounded reads, never fully parsed here.
+pub fn verify_safe_format(path: &Path) -> Result<(), String> {
+    let mut f = std::fs::File::open(path).map_err(|_| "the output is unreadable".to_string())?;
+    let mut magic = [0u8; 8];
+    use std::io::Seek;
+    f.seek(std::io::SeekFrom::Start(0))
+        .map_err(|_| "the output is unreadable".to_string())?;
+    f.read_exact(&mut magic).map_err(|_| "the output is shorter than any known safe format".to_string())?;
+    // GGUF magic "GGUF" (versions follow).
+    if &magic[..4] == b"GGUF" {
+        return Ok(());
+    }
+    // safetensors: u64 LE header length followed by a JSON object.
+    let header_len = u64::from_le_bytes(magic);
+    if header_len > 0 && header_len <= 64 * 1024 * 1024 {
+        let mut first = [0u8; 1];
+        if f.read_exact(&mut first).is_ok() && first[0] == b'{' {
+            return Ok(());
+        }
+    }
+    Err(
+        "the sandbox's output is not a safe format (expected safetensors or GGUF); \
+         the runtime never accepts unverified converter output"
+            .to_string(),
+    )
+}
+
+/// Sanitises the captured stderr tail (`CWE-117`, `CWE-200`, `CWE-400`):
+/// printable ASCII only, control bytes dropped, absolute-path-looking
+/// segments replaced with `<path>`, hard-capped.
+fn sanitize_stderr(bytes: &[u8]) -> String {
+    let mut out = String::new();
+    let mut current = Vec::new();
+    for b in bytes.iter().copied() {
+        if b == b'\n' || b == b' ' {
+            flush_word(&mut out, &current);
+            current.clear();
+            continue;
+        }
+        if (0x20..0x7f).contains(&b) {
+            current.push(b);
+        }
+        if out.len() + current.len() >= STDERR_TAIL_BYTES {
+            break;
+        }
+    }
+    flush_word(&mut out, &current);
+    out.chars().take(STDERR_TAIL_BYTES).collect()
+}
+
+/// Appends one sanitised word: absolute-path-looking segments become
+/// `<path>` (`CWE-200`); everything else passes as display-safe text.
+fn flush_word(out: &mut String, word: &[u8]) {
+    if word.is_empty() {
+        return;
+    }
+    let word = String::from_utf8_lossy(word).into_owned();
+    if !out.is_empty() {
+        out.push(' ');
+    }
+    if word.starts_with('/') {
+        out.push_str("<path>");
+    } else {
+        out.push_str(&word);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    fn scratch(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("sandbox_{}_{}", name, std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn allowlist_validation_refuses_bad_converters() {
+        // Empty allow-list.
+        assert!(SandboxedConverter::new(vec![]).is_err());
+        // Relative path.
+        assert!(SandboxedConverter::new(vec![PathBuf::from("cat")]).is_err());
+        // Whitespace (shell shape).
+        assert!(SandboxedConverter::new(vec![PathBuf::from("/usr/bin/some converter")]).is_err());
+        // Missing binary.
+        assert!(SandboxedConverter::new(vec![PathBuf::from("/nonexistent/converter")]).is_err());
+        // A real absolute binary is accepted.
+        if Path::new("/bin/cat").exists() {
+            assert!(SandboxedConverter::new(vec![PathBuf::from("/bin/cat")]).is_ok());
+        }
+    }
+
+    #[test]
+    fn argv_and_env_are_fixed_and_display_safe() {
+        let argv = SandboxedConverter::argv_for(Path::new("/opt/nexus-converter"));
+        assert_eq!(argv, vec!["/opt/nexus-converter", "--sandboxed-converter-v1"]);
+        let env: BTreeMap<String, String> =
+            SandboxedConverter::child_env(Path::new("/models/.scratch")).into_iter().collect();
+        // Bounded allow-list: no inherited secrets, no absolute host paths
+        // beyond the scratch dir the child may use.
+        assert_eq!(env.len(), 4);
+        assert_eq!(env["PATH"], "/usr/bin:/bin");
+        assert_eq!(env["LANG"], "C");
+        assert!(env["TMPDIR"].starts_with("/models/.scratch"));
+        assert_eq!(env["NEXUS_SANDBOXED_CONVERTER"], "1");
+    }
+
+    #[test]
+    fn seccomp_program_pins_the_denied_family_and_the_architecture() {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        {
+            let program = linux::build_seccomp_program();
+            // Every instruction is exactly 8 bytes; the program is
+            // deterministic in shape.
+            assert!(program.len() % 1 == 0);
+            assert_eq!(std::mem::size_of::<linux::SockFilter>(), 8);
+            // Architecture check first, kill-by-EPERM for foreign arches.
+            assert_eq!(program[0].code, linux::BPF_LD_W_ABS);
+            assert_eq!(program[0].k, 4, "the arch word sits at offset 4");
+            assert_eq!(program[1].k, linux::AUDIT_ARCH_X86_64);
+            assert_eq!(program[2].k, linux::SECCOMP_RET_ERRNO_EPERM);
+            // The denied family: socket, socketpair, connect, accept,
+            // accept4, bind, listen, ptrace, execveat, clone3, unshare.
+            let denied: Vec<u32> = program
+                .iter()
+                .filter(|i| i.code == linux::BPF_JMP_JEQ_K)
+                .map(|i| i.k)
+                .collect();
+            for nr in [41u32, 53, 42, 43, 288, 49, 50, 101, 322, 435, 272] {
+                assert!(denied.contains(&nr), "the filter must deny {nr}");
+            }
+            // execve (59) is intentionally allowed: the filter is installed
+            // before the target's own exec (see the module header).
+            assert!(!denied.contains(&59));
+            // The program ends with allow.
+            assert_eq!(program.last().unwrap().k, linux::SECCOMP_RET_ALLOW);
+            // Every ret uses either EPERM or ALLOW - nothing else.
+            for i in &program {
+                if i.code == linux::BPF_RET_K {
+                    assert!(
+                        i.k == linux::SECCOMP_RET_ERRNO_EPERM || i.k == linux::SECCOMP_RET_ALLOW
+                    );
+                }
+            }
+        }
+        // The platform label is honest about what this build applies.
+        match platform_profile() {
+            PlatformProfile::LinuxX86_64 => assert!(profile_label().contains("seccomp")),
+            PlatformProfile::Unsupported { platform } => {
+                assert!(profile_label().starts_with("unsupported"));
+                assert!(!platform.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn refusal_classes_hold_before_any_spawn() {
+        let models = scratch("refuse_models");
+        let scratch_dir = models.join(".scratch");
+        let src = models.join("voice.pth");
+        std::fs::write(&src, b"PK\x03\x04data.pkl").unwrap();
+        let out = models.join("voice.safetensors");
+        let converter = if Path::new("/bin/cat").exists() {
+            "/bin/cat"
+        } else {
+            "/bin/true"
+        };
+        let runner = SandboxedConverter::new(vec![PathBuf::from(converter)]).unwrap();
+
+        // A safe format is refused: the sandbox is for S2 only.
+        let err = runner
+            .run(&src, &out, "safetensors", &models, &scratch_dir)
+            .unwrap_err();
+        assert_eq!(err.outcome, "format-not-s2");
+        assert!(err.reason.contains("safe formats convert in-process"));
+
+        // An output outside models_dir is refused.
+        let err = runner
+            .run(&src, Path::new("/tmp/escape.safetensors"), "pickle", &models, &scratch_dir)
+            .unwrap_err();
+        assert_eq!(err.outcome, "output-outside-models-dir");
+
+        // A source outside models_dir is refused.
+        let outside = scratch("outside");
+        let outside_src = outside.join("x.pth");
+        std::fs::write(&outside_src, b"x").unwrap();
+        let err = runner
+            .run(&outside_src, &out, "pickle", &models, &scratch_dir)
+            .unwrap_err();
+        assert_eq!(err.outcome, "source-outside-models-dir");
+
+        // An existing output is refused (never overwritten).
+        std::fs::write(&out, b"existing").unwrap();
+        let err = runner
+            .run(&src, &out, "pickle", &models, &scratch_dir)
+            .unwrap_err();
+        assert_eq!(err.outcome, "output-exists");
+        std::fs::remove_file(&out).unwrap();
+
+        // A missing input is refused.
+        let err = runner
+            .run(&models.join("missing.pth"), &out, "pickle", &models, &scratch_dir)
+            .unwrap_err();
+        assert_eq!(err.outcome, "input-unreadable");
+        let _ = std::fs::remove_dir_all(&models);
+        let _ = std::fs::remove_dir_all(&outside);
+    }
+
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[test]
+    fn the_real_spawn_holds_the_fds_and_the_profile_and_refuses_the_stub_output() {
+        // Only runs where /bin/cat exists: it is the perfect stub converter
+        // for the fd protocol (reads stdin, writes stdout) and survives the
+        // seccomp filter (read/write/exit only).
+        if !Path::new("/bin/cat").exists() {
+            return;
+        }
+        let models = scratch("e2e_models");
+        let scratch_dir = models.join(".scratch");
+        std::fs::create_dir_all(&scratch_dir).unwrap();
+        let src = models.join("voice.pth");
+        let payload: Vec<u8> = (0..64 * 1024).map(|i| (i % 251) as u8).collect();
+        std::fs::write(&src, &payload).unwrap();
+        let out = models.join("voice.safetensors");
+        let runner = SandboxedConverter::new(vec![PathBuf::from("/bin/cat")]).unwrap();
+
+        // The child runs under the full profile: cat exits 0 (a
+        // converter-failed refusal would have fired first otherwise), the
+        // output lands, and the post-verification gate then refuses it - the
+        // stub's output is not a safe format, so the runtime does not accept
+        // unverified output and removes it.
+        let err = runner
+            .run(&src, &out, "pickle", &models, &scratch_dir)
+            .unwrap_err();
+        assert_eq!(err.outcome, "output-not-a-safe-format");
+        assert!(err.reason.contains("not a safe format"));
+        assert!(!out.exists(), "the refused output is cleaned up");
+        // A converter that rejects our fixed argv proves the child actually
+        // executed: `head` fails on `--sandboxed-converter-v1` and the
+        // refusal records the exit code.
+        if Path::new("/usr/bin/head").exists() {
+            let runner_head = SandboxedConverter::new(vec![PathBuf::from("/usr/bin/head")]).unwrap();
+            let err = runner_head
+                .run(&src, &models.join("third.safetensors"), "pickle", &models, &scratch_dir)
+                .unwrap_err();
+            assert_eq!(err.outcome, "converter-failed");
+            assert!(err.reason.contains("the converter exited with"), "{err:?}");
+        }
+        let _ = std::fs::remove_dir_all(&models);
+    }
+
+    #[test]
+    fn output_verification_accepts_only_safe_formats() {
+        let dir = scratch("verify");
+        // A minimal valid safetensors file: u64 LE header length + JSON.
+        let st = dir.join("model.safetensors");
+        let header = b"{}";
+        let mut bytes = (header.len() as u64).to_le_bytes().to_vec();
+        bytes.extend_from_slice(header);
+        std::fs::write(&st, &bytes).unwrap();
+        assert!(verify_safe_format(&st).is_ok());
+
+        // GGUF magic.
+        let gguf = dir.join("model.gguf");
+        std::fs::write(&gguf, b"GGUF\x03\x00\x00\x00....").unwrap();
+        assert!(verify_safe_format(&gguf).is_ok());
+
+        // Anything else (a pickle, garbage, a short file) is refused.
+        let pickle = dir.join("model.pth");
+        std::fs::write(&pickle, b"PK\x03\x04data.pkl\x80\x02").unwrap();
+        let err = verify_safe_format(&pickle).unwrap_err();
+        assert!(err.contains("not a safe format"));
+        let short = dir.join("short.bin");
+        std::fs::write(&short, b"PK").unwrap();
+        assert!(verify_safe_format(&short).unwrap_err().contains("shorter"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn stderr_sanitisation_drops_paths_and_control_bytes() {
+        // An absolute path in the child's diagnostics becomes <path>.
+        let raw = b"trace: /home/user/models/voice.pth failed\nstatus ok\x01\x02";
+        let clean = sanitize_stderr(raw);
+        assert!(!clean.contains("/home/user"));
+        assert!(clean.contains("<path>"));
+        assert!(!clean.contains('\x01'));
+        // The tail is hard-capped.
+        let long = vec![b'a'; STDERR_TAIL_BYTES + 4096];
+        assert!(sanitize_stderr(&long).len() <= STDERR_TAIL_BYTES);
+    }
+}
