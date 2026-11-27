@@ -225,6 +225,8 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     // ---- Image backend contract (`UNX-RUN-09`, runtime only, management) ----
     RoutePolicy { method: "GET", path: "/v1/nexus/image/contract", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/nexus/image/generate", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    // ---- Image job route (`UNX-API-08`, runtime only, management) ----
+    RoutePolicy { method: "POST", path: "/v1/nexus/jobs/image", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/nexus/jobs/preview", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/nexus/jobs/array", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/nexus/jobs/queue/policy", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },

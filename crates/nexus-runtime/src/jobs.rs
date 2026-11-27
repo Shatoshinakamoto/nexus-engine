@@ -87,6 +87,10 @@ pub enum JobKind {
     /// jobs, each reported individually; the parent completes when all
     /// children are terminal.
     Array,
+    /// An image generation or edit job (`UNX-API-08`): long work that
+    /// reports progress and can be cancelled on the `UNX-RUN-08` queue.
+    /// The render refuses honestly until a backend serves it (`UNX-D6`).
+    Image,
 }
 
 impl JobKind {
@@ -98,6 +102,7 @@ impl JobKind {
             JobKind::Download => "bytes",
             JobKind::Preview => "stages",
             JobKind::Array => "jobs",
+            JobKind::Image => "renders",
         }
     }
 }
@@ -167,6 +172,53 @@ pub enum JobSpec {
     Download(DownloadJobSpec),
     Preview(PreviewJobSpec),
     Array,
+    Image(ImageJobSpec),
+}
+
+/// Image generation / edit parameters (`UNX-API-08`): the same bounded
+/// fields the `UNX-RUN-09` contract validates, carried on the job
+/// record so the work is queueable, cancellable and inspectable.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ImageJobSpec {
+    /// The declared task id (`text-to-image`, `image-to-image`,
+    /// `instruction-editing`, `image-adapters`).
+    pub task: String,
+    /// The prompt (display-safe).
+    pub prompt: String,
+    /// The negative prompt.
+    #[serde(default)]
+    pub negative_prompt: Option<String>,
+    /// Width in pixels (multiple of 64).
+    #[serde(default)]
+    pub width: Option<u32>,
+    /// Height in pixels (multiple of 64).
+    #[serde(default)]
+    pub height: Option<u32>,
+    /// Sampler steps (1..=150).
+    #[serde(default)]
+    pub steps: Option<u32>,
+    /// The classifier-free-guidance scale.
+    #[serde(default)]
+    pub cfg_scale: Option<f64>,
+    /// The seed (the `UNX-QA-05` reproducibility input).
+    #[serde(default)]
+    pub seed: Option<u64>,
+    /// The sampler name (the A1111-compatible set).
+    #[serde(default)]
+    pub sampler_name: Option<String>,
+    /// The denoising strength, image-to-image only.
+    #[serde(default)]
+    pub denoising_strength: Option<f64>,
+    /// Display-safe base model name.
+    #[serde(default)]
+    pub model: Option<String>,
+    /// The device lease the render wants (`cpu` or `gpu:<n>`).
+    #[serde(default = "default_image_device")]
+    pub device: String,
+}
+
+fn default_image_device() -> String {
+    "cpu".to_string()
 }
 
 /// Preview parameters (`UNX-RUN-08`): what to sample and on which device.
@@ -1135,6 +1187,9 @@ pub async fn on_job_terminal(
                 JobSpec::Preview(preview) => {
                     tokio::spawn(run_preview_job(Arc::clone(state), promoted, preview));
                 }
+                JobSpec::Image(image) => {
+                    tokio::spawn(run_image_job(Arc::clone(state), promoted, image));
+                }
                 _ => {}
             }
         }
@@ -1162,6 +1217,67 @@ pub async fn run_preview_job(
     // (`UNX-D6`) - the queue, the scheduling and the record are real.
     let refusal = crate::image_backend::preview_refusal();
     let _ = state.jobs.finish_failed(&id, refusal);
+    on_job_terminal(&state, &id, false).await;
+}
+
+/// Runs an image generation or edit job (`UNX-API-08`): long work that
+/// reports progress per stage (plan, validate, render) and honours a
+/// cancel at every stage boundary. The render itself refuses honestly
+/// until a backend serves it (`UNX-D6`); the queue, the scheduling, the
+/// progress and the cancel are real.
+pub async fn run_image_job(
+    state: Arc<crate::server::RuntimeAppState>,
+    id: String,
+    spec: ImageJobSpec,
+) {
+    let _ = state.jobs.set_running(&id);
+    // Stage 0: the plan (the device lease is already held).
+    state.jobs.progress(&id, 0, Some(3));
+    if state.jobs.is_cancelled(&id) {
+        let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false).await;
+        return;
+    }
+    // Stage 1: validate through the `UNX-RUN-09` contract (the route
+    // validated already; this is the same check on the record's spec).
+    let refusals = crate::image_backend::validate_image_gen_request(
+        &crate::image_backend::ImageGenRequest {
+            task: Some(spec.task.clone()),
+            prompt: Some(spec.prompt.clone()),
+            negative_prompt: spec.negative_prompt.clone(),
+            width: spec.width,
+            height: spec.height,
+            steps: spec.steps,
+            cfg_scale: spec.cfg_scale,
+            seed: spec.seed,
+            sampler_name: spec.sampler_name.clone(),
+            denoising_strength: spec.denoising_strength,
+            model: spec.model.clone(),
+        },
+    );
+    if !refusals.is_empty() {
+        let _ = state
+            .jobs
+            .finish_failed(&id, &format!("the image request was refused: {}", refusals.join("; ")));
+        on_job_terminal(&state, &id, false).await;
+        return;
+    }
+    state.jobs.progress(&id, 1, Some(3));
+    if state.jobs.is_cancelled(&id) {
+        let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false).await;
+        return;
+    }
+    // Stage 2: the render - refused honestly until a backend serves it.
+    state.jobs.progress(&id, 2, Some(3));
+    if state.jobs.is_cancelled(&id) {
+        let _ = state.jobs.finish_cancelled(&id);
+        on_job_terminal(&state, &id, false).await;
+        return;
+    }
+    let _ = state
+        .jobs
+        .finish_failed(&id, crate::image_backend::preview_refusal());
     on_job_terminal(&state, &id, false).await;
 }
 
