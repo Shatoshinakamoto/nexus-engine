@@ -3245,3 +3245,255 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
 
     server_handle.abort();
 }
+
+// =============================================================================
+// `UNX-RUN-05`: the first external backend's contract.
+// =============================================================================
+
+/// A GGUF fixture value: `u64` (type 10) or string (type 8), exactly what
+/// `nexus_detect`'s bounded header reader accepts.
+enum Run05Kv {
+    U(u64),
+    S(&'static str),
+}
+
+/// A minimal GGUF v3 file: magic, version 3, no tensors, the given pairs.
+fn run05_gguf_file(kvs: &[(&str, Run05Kv)]) -> Vec<u8> {
+    let mut buf = Vec::new();
+    buf.extend(b"GGUF");
+    buf.extend(3u32.to_le_bytes());
+    buf.extend(0u64.to_le_bytes());
+    buf.extend((kvs.len() as u64).to_le_bytes());
+    for (key, value) in kvs {
+        buf.extend((key.len() as u64).to_le_bytes());
+        buf.extend(key.as_bytes());
+        match value {
+            Run05Kv::U(x) => {
+                buf.extend(10u32.to_le_bytes());
+                buf.extend(x.to_le_bytes());
+            }
+            Run05Kv::S(s) => {
+                buf.extend(8u32.to_le_bytes());
+                buf.extend((s.len() as u64).to_le_bytes());
+                buf.extend(s.as_bytes());
+            }
+        }
+    }
+    buf
+}
+
+fn run05_text_model(basename: &str, shard: Option<(u64, u64)>) -> Vec<u8> {
+    let mut kvs: Vec<(&str, Run05Kv)> = vec![
+        ("general.architecture", Run05Kv::S("llama")),
+        ("general.name", Run05Kv::S("First Backend Model")),
+        ("general.basename", Run05Kv::S(basename)),
+        ("general.type", Run05Kv::S("model")),
+        ("llama.context_length", Run05Kv::U(4096)),
+        ("llama.vocab_size", Run05Kv::U(32000)),
+    ];
+    if let Some((no, count)) = shard {
+        kvs.push(("split.no", Run05Kv::U(no)));
+        kvs.push(("split.count", Run05Kv::U(count)));
+        kvs.push(("split.tensors.count", Run05Kv::U(4)));
+    }
+    run05_gguf_file(&kvs)
+}
+
+fn run05_mmproj_model(basename: Option<&str>) -> Vec<u8> {
+    let mut kvs = vec![
+        ("general.architecture", Run05Kv::S("clip")),
+        ("general.type", Run05Kv::S("mmproj")),
+        ("clip.embedding_dim", Run05Kv::U(1152)),
+    ];
+    if let Some(b) = basename {
+        kvs.push(("general.basename", Run05Kv::S(b)));
+    }
+    run05_gguf_file(&kvs)
+}
+
+#[tokio::test]
+async fn conformance_route_declares_the_first_backend_contract() {
+    // `UNX-RUN-05`: the handshake serves the declared features, the
+    // per-task conformance matrix over the `UNX-QA-03` suites and the
+    // schema-constraint descriptor (`BR-36`).
+    let scratch = ScratchDir::new("run05");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+    let resp = client
+        .get(format!("{base}/v1/nexus/backends/conformance"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["backend_id"], "llama-cpp-isolated");
+    let features = body["declared_features"].as_array().expect("features listed");
+    assert_eq!(features.len(), 6);
+    let ids: Vec<&str> = features.iter().map(|f| f["id"].as_str().unwrap()).collect();
+    for expected in [
+        "gguf-sharded-loading",
+        "mmproj-projector-binding",
+        "schema-constrained-output",
+        "embeddings-space",
+        "rerank-score",
+        "streaming-chat",
+    ] {
+        assert!(ids.contains(&expected), "missing feature {expected}");
+    }
+    let matrix = body["conformance_matrix"].as_array().expect("matrix rows");
+    assert_eq!(matrix.len(), 5, "one row per claimed task");
+    let kinds = body["suite_kinds"].as_object().expect("suite kinds table");
+    assert_eq!(kinds.len(), 15, "the runner's suite table is served");
+    for row in matrix {
+        let suite = row["suite"].as_str().unwrap();
+        let kind = row["suite_kind"].as_str().unwrap();
+        assert_eq!(kinds[suite], kind, "suite {suite} kind drift");
+        assert!(row["when_it_passes"].as_str().unwrap().len() > 20);
+    }
+    let constraint = &body["schema_constraint"];
+    assert_eq!(constraint["backend_id"], "llama-cpp-isolated");
+    assert_eq!(constraint["page07"], "BR-36");
+    assert_eq!(constraint["support_declared"], true);
+    let mapped = constraint["mapped_params"].as_array().unwrap();
+    assert!(
+        mapped.iter().any(|m| m.as_str().unwrap() == "mirostat"),
+        "the declared sampler subset is surfaced"
+    );
+    assert!(
+        constraint["response_format_today"].as_str().unwrap().contains("not implemented"),
+        "today's honest response_format stance"
+    );
+    // The manifest handshake carries the same feature ids (`BR-36`).
+    let resp = client
+        .get(format!("{base}/v1/nexus/backends"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let first = body["backends"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["id"] == "llama-cpp-isolated")
+        .expect("the first backend is in the catalog");
+    let handshake = first["declared_features"].as_array().expect("handshake features");
+    assert_eq!(handshake.len(), 6);
+    assert!(handshake.iter().any(|f| f.as_str().unwrap() == "schema-constrained-output"));
+    server_handle.abort();
+}
+
+#[tokio::test]
+async fn load_plan_route_reports_shards_mmproj_and_refusals() {
+    // `UNX-RUN-05`: the load plan reads headers only - a complete shard
+    // set with a proven mmproj plans cleanly, an incomplete set and a
+    // traversal name are refused with named findings.
+    let scratch = ScratchDir::new("run05b");
+    let models_dir = scratch.path().join("models");
+    let model_dir = models_dir.join("first-backend");
+    fs::create_dir_all(&model_dir).unwrap();
+    fs::write(
+        model_dir.join("model-00001-of-00002.gguf"),
+        run05_text_model("First", Some((0, 2))),
+    )
+    .unwrap();
+    fs::write(
+        model_dir.join("model-00002-of-00002.gguf"),
+        run05_text_model("First", Some((1, 2))),
+    )
+    .unwrap();
+    fs::write(
+        model_dir.join("mmproj-model-00001-of-00002.gguf"),
+        run05_mmproj_model(Some("First")),
+    )
+    .unwrap();
+    // A second folder with an incomplete shard set.
+    let partial_dir = models_dir.join("partial-backend");
+    fs::create_dir_all(&partial_dir).unwrap();
+    fs::write(
+        partial_dir.join("model-00001-of-00002.gguf"),
+        run05_text_model("First", Some((0, 2))),
+    )
+    .unwrap();
+
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // Complete set + proven mmproj: loadable, tasks eligible.
+    let resp = client
+        .post(format!("{base}/v1/nexus/backends/load-plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"first-backend"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let plan = &body["plan"];
+    assert_eq!(plan["architecture"], "llama");
+    assert_eq!(plan["context_length"], 4096);
+    assert_eq!(plan["vocab_size"], 32000);
+    assert_eq!(plan["shards"]["complete"], true);
+    assert_eq!(plan["shards"]["present"].as_array().unwrap().len(), 2);
+    let mmproj = plan["mmproj"].as_object().expect("mmproj paired");
+    assert_eq!(mmproj["lineage"], "proven");
+    let tasks: Vec<&str> = plan["eligible_tasks"].as_array().unwrap()
+        .iter().map(|t| t.as_str().unwrap()).collect();
+    assert!(tasks.contains(&"text-generation"));
+    assert!(tasks.contains(&"vision-qa"));
+
+    // Incomplete shard set: refused with a named finding, not an error.
+    let resp = client
+        .post(format!("{base}/v1/nexus/backends/load-plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"partial-backend"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    let refusals = body["plan"]["refusals"].as_array().unwrap();
+    assert!(
+        refusals.iter().any(|r| r.as_str().unwrap().starts_with("shard-set-incomplete")),
+        "refusals: {refusals:?}"
+    );
+    assert_eq!(body["plan"]["eligible_tasks"].as_array().unwrap().len(), 0);
+
+    // Traversal is refused before any read (`CWE-22`).
+    let resp = client
+        .post(format!("{base}/v1/nexus/backends/load-plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"../outside"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(body["refused"]["reason"].as_str().unwrap().contains("relative name"));
+
+    // Unknown model: 404, no read attempted.
+    let resp = client
+        .post(format!("{base}/v1/nexus/backends/load-plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"missing-model"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
+    server_handle.abort();
+}

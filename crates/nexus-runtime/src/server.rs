@@ -886,6 +886,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/backends/catalog", get(crate::unx_routes::handle_v1_nexus_backend_catalog))
         .route("/v1/nexus/backends/install-plan", post(crate::unx_routes::handle_v1_nexus_backend_install_plan))
         .route("/v1/nexus/backends/installed", get(crate::unx_routes::handle_v1_nexus_backend_installed))
+        .route("/v1/nexus/backends/conformance", get(crate::unx_routes::handle_v1_nexus_backend_conformance_get))
+        .route("/v1/nexus/backends/load-plan", post(crate::unx_routes::handle_v1_nexus_backend_load_plan_post))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",

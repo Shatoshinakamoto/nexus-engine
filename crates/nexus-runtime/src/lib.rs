@@ -22,6 +22,7 @@
 //! experts), Mamba/SSM ($O(1)$ recurrent state), and Hybrid Attention+SSM models,
 //! paired with a Hardware-Adaptive `TierPlanner` and OpenAI/Ollama HTTP/SSE API.
 
+pub mod backend_first;
 pub mod backend_protocol;
 pub mod backend_health;
 pub mod embed_rerank;
