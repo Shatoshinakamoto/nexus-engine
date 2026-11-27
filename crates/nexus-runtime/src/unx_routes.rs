@@ -853,3 +853,120 @@ pub async fn handle_v1_nexus_p2p_flows_traces_get(
     let traces = state.p2p_flow_traces.read().await.clone();
     Json(json!({ "traces": traces }))
 }
+
+// =============================================================================
+// Capability router and load policy (`UNX-RUN-04`): register components, set
+// the policy, route a request and inspect the state. The plan route applies
+// bookkeeping only - no weights are loaded by these routes.
+// =============================================================================
+
+#[derive(Debug, Deserialize)]
+pub struct RouterComponentRequest {
+    /// `register` | `remove` | `pin`.
+    pub action: String,
+    #[serde(default)]
+    pub component: Option<crate::capability_router::ComponentDescriptor>,
+    /// The id for `remove` and `pin`.
+    #[serde(default)]
+    pub id: Option<String>,
+    /// The pinned flag for `pin` (default true).
+    #[serde(default)]
+    pub pinned: Option<bool>,
+}
+
+pub async fn handle_v1_nexus_router_components(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RouterComponentRequest>,
+) -> Response {
+    let mut router = state.capability_router.write().await;
+    let result = match req.action.as_str() {
+        "register" => {
+            let Some(desc) = req.component else {
+                return err_resp(StatusCode::BAD_REQUEST, "missing 'component' payload for register");
+            };
+            router.register(desc)
+        }
+        "remove" => {
+            let Some(id) = req.id else {
+                return err_resp(StatusCode::BAD_REQUEST, "missing 'id' for remove");
+            };
+            router.remove(&id)
+        }
+        "pin" => {
+            let Some(id) = req.id else {
+                return err_resp(StatusCode::BAD_REQUEST, "missing 'id' for pin");
+            };
+            router.pin(&id, req.pinned.unwrap_or(true))
+        }
+        other => {
+            return err_resp(
+                StatusCode::BAD_REQUEST,
+                format!("unknown action '{other}' (allowed: register, remove, pin)"),
+            );
+        }
+    };
+    match result {
+        Ok(()) => Json(json!({ "outcome": "ok" })).into_response(),
+        Err(reason) => err_resp(StatusCode::BAD_REQUEST, reason),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RouterPolicyRequest {
+    /// `lru` | `largest-first` | `priority-then-lru`.
+    pub policy: String,
+    /// Load budget in bytes; `0` un-sets the budget and refuses all loads.
+    pub budget_bytes: u64,
+    /// How many components may be loaded at once (1..=64).
+    pub max_loaded: usize,
+}
+
+pub async fn handle_v1_nexus_router_policy(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RouterPolicyRequest>,
+) -> Response {
+    let policy = match crate::capability_router::EvictionPolicy::parse(&req.policy) {
+        Ok(p) => p,
+        Err(reason) => return err_resp(StatusCode::BAD_REQUEST, reason),
+    };
+    let mut router = state.capability_router.write().await;
+    match router.set_policy(policy, req.budget_bytes, req.max_loaded) {
+        Ok(()) => Json(json!({ "outcome": "ok" })).into_response(),
+        Err(reason) => err_resp(StatusCode::BAD_REQUEST, reason),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RouterPlanRequest {
+    /// The task to route.
+    pub task: String,
+    /// The media kinds the request carries (default: `["text"]`).
+    #[serde(default = "default_router_media")]
+    pub media: Vec<String>,
+    /// When true, a successful plan is applied to the router's load
+    /// bookkeeping. No weights are loaded either way.
+    #[serde(default)]
+    pub apply: bool,
+}
+
+fn default_router_media() -> Vec<String> {
+    vec!["text".to_string()]
+}
+
+pub async fn handle_v1_nexus_router_plan(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RouterPlanRequest>,
+) -> Response {
+    let mut router = state.capability_router.write().await;
+    match router.route(&req.task, &req.media, req.apply) {
+        Ok(decision) => Json(decision).into_response(),
+        Err(reason) => err_resp(StatusCode::BAD_REQUEST, reason),
+    }
+}
+
+pub async fn handle_v1_nexus_router_state(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<Value> {
+    let router = state.capability_router.read().await;
+    Json(router.state_summary())
+}

@@ -1749,6 +1749,137 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
 // ----------------------------------------------------------------------------
 
 #[tokio::test]
+#[tokio::test]
+async fn capability_router_routes_plans_and_applies_bookkeeping() {
+    let scratch = ScratchDir::new("run04");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // Set the load policy (management route, same-origin local call).
+    let resp = client
+        .post(format!("{base}/v1/nexus/router/policy"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"policy":"lru","budget_bytes":1500,"max_loaded":4}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+
+    // Register three components of different kinds.
+    for body in [
+        r#"{"action":"register","component":{"id":"embed-b","task":"embedding","media_takes":["text"],"memory_estimate_bytes":300,"priority":10}}"#,
+        r#"{"action":"register","component":{"id":"llm-text","task":"text-generation","media_takes":["text"],"memory_estimate_bytes":400,"priority":2}}"#,
+        r#"{"action":"register","component":{"id":"vision-enc","task":"image-encoding","media_takes":["image"],"memory_estimate_bytes":600,"priority":3}}"#,
+    ] {
+        let resp = client
+            .post(format!("{base}/v1/nexus/router/components"))
+            .header("Content-Type", "application/json")
+            .body(body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), reqwest::StatusCode::OK, "{body}");
+    }
+    // An invalid descriptor is refused by name.
+    let resp = client
+        .post(format!("{base}/v1/nexus/router/components"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"action":"register","component":{"id":"Bad Id","task":"t","media_takes":["text"],"memory_estimate_bytes":1,"priority":0}}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // Dry-run plan: embed-b wins by priority; nothing is loaded yet.
+    let resp = client
+        .post(format!("{base}/v1/nexus/router/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"task":"embedding","media":["text"]}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "routed");
+    assert_eq!(body["component_id"], "embed-b");
+    assert_eq!(body["already_loaded"], false);
+    assert_eq!(body["load_plan"]["to_load"], "embed-b");
+    assert_eq!(body["load_plan"]["to_evict"].as_array().unwrap().len(), 0);
+
+    // State still empty (dry run), then apply loads it in bookkeeping only.
+    let resp = client.get(format!("{base}/v1/nexus/router/state")).send().await.unwrap();
+    let state: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(state["loaded_count"], 0);
+    let resp = client
+        .post(format!("{base}/v1/nexus/router/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"task":"embedding","media":["text"],"apply":true}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "routed");
+    let resp = client.get(format!("{base}/v1/nexus/router/state")).send().await.unwrap();
+    let state: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(state["loaded_count"], 1);
+    assert_eq!(state["components"].as_array().unwrap().iter().any(|c| c["id"] == "embed-b" && c["loaded"] == true), true);
+
+    // An unknown task and a media mismatch are named no-route outcomes.
+    let resp = client
+        .post(format!("{base}/v1/nexus/router/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"task":"ocr","media":["text"]}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "no-route");
+    assert!(body["reason"].as_str().unwrap().contains("no component declares task 'ocr'"));
+    let resp = client
+        .post(format!("{base}/v1/nexus/router/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"task":"embedding","media":["image"]}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "no-route");
+    assert!(body["reason"].as_str().unwrap().contains("takes the requested media kinds"));
+    // An invalid media kind is a 400.
+    let resp = client
+        .post(format!("{base}/v1/nexus/router/plan"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"task":"embedding","media":["hologram"]}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // The plan route is management: a foreign Origin is refused before it runs.
+    let resp = client
+        .post(format!("{base}/v1/nexus/router/plan"))
+        .header("Origin", "https://evil.example.com")
+        .header("Content-Type", "application/json")
+        .body(r#"{"task":"embedding"}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["code"], "cross_origin_refused");
+
+    server_handle.abort();
+}
+
 async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     let scratch = ScratchDir::new("det10");
     let models_dir = scratch.path().join("models");
