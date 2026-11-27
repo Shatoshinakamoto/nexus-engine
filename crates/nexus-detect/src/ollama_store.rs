@@ -490,7 +490,11 @@ fn inspect_projector_projection_dim(
     None
 }
 
-fn detect_spdx_in_license_text(text: &str) -> Option<String> {
+/// Best-effort SPDX family from a licence text blob (`UNX-FMT-06`).
+///
+/// Matched on stable phrases only; `None` means "no known family" and the
+/// caller must record `unknown-family` rather than guessing.
+pub fn detect_spdx_in_license_text(text: &str) -> Option<String> {
     let lower = text.to_ascii_lowercase();
     if lower.contains("apache license") && lower.contains("version 2.0") {
         Some("apache-2.0".into())

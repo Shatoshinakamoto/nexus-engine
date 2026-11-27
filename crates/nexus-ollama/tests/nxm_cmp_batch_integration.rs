@@ -9,6 +9,7 @@
 // =============================================================================
 
 use nexus_ollama::composite_v21::*;
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{Seek, SeekFrom, Write};
@@ -733,4 +734,243 @@ fn unpack_writes_packed_components_back_out_with_original_digests() {
     );
     let leftovers = fs::read_dir(&out_dir2).unwrap().count();
     assert_eq!(leftovers, 0, "no partial output survives an aborted unpack");
+}
+
+// ----------------------------------------------------------------------------
+// `UNX-CMP-04`: one-step import of a folder or an Ollama model as a composite;
+// the layout becomes components and bindings, custom code is refused.
+// ----------------------------------------------------------------------------
+
+/// Minimal well-formed `.safetensors` bytes (8-byte LE header length + JSON
+/// header + data), so the Ollama primary-layer sniff resolves cleanly.
+fn tiny_safetensors(fill: u8, data_len: usize) -> Vec<u8> {
+    let header = br#"{"t": {"dtype": "F32", "shape": [1], "data_offsets": [0, 4]}}"#;
+    let mut out = Vec::new();
+    out.extend_from_slice(&(header.len() as u64).to_le_bytes());
+    out.extend_from_slice(header);
+    while out.len() < 8 + header.len() + data_len.max(4) {
+        out.push(fill);
+    }
+    out
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    hex::encode(Sha256::digest(bytes))
+}
+
+#[test]
+fn folder_import_becomes_components_and_bindings_and_refuses_custom_code() {
+    let root = temp_test_dir("cmp04a");
+    let store = ComponentStore::open(root.join("store")).unwrap();
+    let folder = root.join("hub-model");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("config.json"), br#"{"model_type": "tiny"}"#).unwrap();
+    fs::write(folder.join("model.safetensors"), vec![0x42u8; 8192]).unwrap();
+    fs::write(folder.join("tokenizer.json"), br#"{"version": "1.0"}"#).unwrap();
+    fs::write(folder.join("README.md"), "# tiny\n").unwrap();
+
+    let out = root.join("imported.nxm");
+    let (opened, report) = import_folder_as_composite(
+        &folder,
+        &out,
+        "01234567-89ab-4cde-8f01-00000000000d",
+        serde_json::json!({}),
+        &store,
+        None,
+    )
+    .unwrap();
+    // The layout became components: backbone + tokenizer.
+    let ids: Vec<&str> = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!(ids, ["model", "tokenizer"]);
+    assert_eq!(
+        opened.directory.identity.components[0].role, "backbone",
+        "the weight file is the backbone"
+    );
+    // Synthesized binding and pipeline over the connected pair.
+    assert_eq!(report.bindings, vec!["tokenizer->model:tokens".to_string()]);
+    assert_eq!(report.imported_from, "folder-layout:transformers-repo");
+    assert_eq!(
+        opened.directory.identity.pipelines[0].id, "imported-chain"
+    );
+    assert_eq!(
+        opened.directory.identity.pipelines[0].stages,
+        vec!["tokenizer".to_string(), "model".to_string()]
+    );
+    // Declared metadata was skipped, not imported.
+    assert!(report
+        .skipped
+        .iter()
+        .any(|s| s.starts_with("config.json ")));
+    assert!(report.licence_family.is_none());
+    // Packed blobs carry the store's digests.
+    let blob = &opened.directory.identity.components[0].blob_sha256;
+    assert_eq!(blob, &sha256_hex(&vec![0x42u8; 8192]));
+
+    // Custom Python code is refused (page 04 4.2), nothing written.
+    fs::write(folder.join("modeling_tiny.py"), b"class Tiny: pass").unwrap();
+    let err = import_folder_as_composite(
+        &folder,
+        &root.join("bad-custom.nxm"),
+        "01234567-89ab-4cde-8f01-00000000000e",
+        serde_json::json!({}),
+        &store,
+        None,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("custom code present"), "{err}");
+    assert!(!root.join("bad-custom.nxm").exists());
+
+    // `auto_map` in the config is custom-code evidence too.
+    fs::remove_file(folder.join("modeling_tiny.py")).unwrap();
+    fs::write(
+        folder.join("config.json"),
+        br#"{"auto_map": {"AutoModel": "modeling_tiny.AutoModel"}}"#,
+    )
+    .unwrap();
+    let err = import_folder_as_composite(
+        &folder,
+        &root.join("bad-automap.nxm"),
+        "01234567-89ab-4cde-8f01-00000000000f",
+        serde_json::json!({}),
+        &store,
+        None,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("custom code present"), "{err}");
+    fs::write(folder.join("config.json"), br#"{"model_type": "tiny"}"#).unwrap();
+
+    // No recognisable layout -> refused with the reason.
+    let empty = root.join("empty-model");
+    fs::create_dir_all(&empty).unwrap();
+    fs::write(empty.join("README.md"), "# nothing").unwrap();
+    let err = import_folder_as_composite(
+        &empty,
+        &root.join("bad-unknown.nxm"),
+        "01234567-89ab-4cde-8f01-000000000010",
+        serde_json::json!({}),
+        &store,
+        None,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("no known folder layout"), "{err}");
+}
+
+#[test]
+fn ollama_import_keeps_projector_and_licence_and_verifies_digests() {
+    let root = temp_test_dir("cmp04b");
+    let store = ComponentStore::open(root.join("store")).unwrap();
+    let ostore = root.join("ollama-store");
+    fs::create_dir_all(ostore.join("manifests/registry.ollama.ai/library/llama-vision")).unwrap();
+    fs::create_dir_all(ostore.join("blobs")).unwrap();
+
+    let model_bytes = tiny_safetensors(0x42, 8192);
+    let projector_bytes = vec![0x77u8; 4096];
+    let licence_text = b"Permission is hereby granted, free of charge, to any person\nobtaining a copy of this software.\n";
+    let template_text = b"{{ messages }}";
+
+    let m_hex = sha256_hex(&model_bytes);
+    let p_hex = sha256_hex(&projector_bytes);
+    let l_hex = sha256_hex(licence_text);
+    let t_hex = sha256_hex(template_text);
+    fs::write(ostore.join(format!("blobs/sha256-{m_hex}")), &model_bytes).unwrap();
+    fs::write(ostore.join(format!("blobs/sha256-{p_hex}")), &projector_bytes).unwrap();
+    fs::write(ostore.join(format!("blobs/sha256-{l_hex}")), licence_text).unwrap();
+    fs::write(ostore.join(format!("blobs/sha256-{t_hex}")), template_text).unwrap();
+
+    let manifest = serde_json::json!({
+        "layers": [
+            {"mediaType": "application/vnd.ollama.image.license",
+             "digest": format!("sha256:{l_hex}"), "size": licence_text.len()},
+            {"mediaType": "application/vnd.ollama.image.model",
+             "digest": format!("sha256:{m_hex}"), "size": model_bytes.len()},
+            {"mediaType": "application/vnd.ollama.image.projector",
+             "digest": format!("sha256:{p_hex}"), "size": projector_bytes.len()},
+            {"mediaType": "application/vnd.ollama.image.template",
+             "digest": format!("sha256:{t_hex}"), "size": template_text.len()},
+        ]
+    });
+    fs::write(
+        ostore.join("manifests/registry.ollama.ai/library/llama-vision/latest"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let out = root.join("vision.nxm");
+    let (opened, report) = import_ollama_model_as_composite(
+        &ostore,
+        "llama-vision:latest",
+        &out,
+        "01234567-89ab-4cde-8f01-000000000011",
+        serde_json::json!({}),
+        &store,
+        None,
+    )
+    .unwrap();
+    // Model and projector layers bound; template skipped with the reason.
+    let ids: Vec<&str> = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!(ids, ["llama-vision-latest-backbone", "llama-vision-latest-mm-projector"]);
+    assert_eq!(
+        report.bindings,
+        vec!["llama-vision-latest-mm-projector->llama-vision-latest-backbone:embeddings".to_string()]
+    );
+    assert_eq!(
+        opened.directory.identity.pipelines[0].stages,
+        vec![
+            "llama-vision-latest-mm-projector".to_string(),
+            "llama-vision-latest-backbone".to_string()
+        ]
+    );
+    assert_eq!(report.imported_from, "ollama:llama-vision:latest");
+    assert!(report
+        .skipped
+        .iter()
+        .any(|s| s.contains("template or params text layer")));
+    // The licence text blob became a component licence with its SPDX family.
+    assert_eq!(report.licence_family.as_deref(), Some("mit"));
+    assert_eq!(opened.directory.identity.licenses.len(), 1);
+    assert_eq!(opened.directory.identity.licenses[0].spdx_or_family, "mit");
+    assert_eq!(
+        opened.directory.identity.licenses[0].component_id,
+        "llama-vision-latest-backbone"
+    );
+
+    // A blob whose bytes no longer match the manifest is refused (fail closed).
+    fs::write(ostore.join(format!("blobs/sha256-{p_hex}")), &vec![0x00u8; 4096]).unwrap();
+    let err = import_ollama_model_as_composite(
+        &ostore,
+        "llama-vision:latest",
+        &root.join("bad-digest.nxm"),
+        "01234567-89ab-4cde-8f01-000000000012",
+        serde_json::json!({}),
+        &store,
+        None,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("digest mismatch"), "{err}");
+    assert!(!root.join("bad-digest.nxm").exists());
+
+    // An unknown model reference is refused with the reason.
+    let err = import_ollama_model_as_composite(
+        &ostore,
+        "no-such-model:9b",
+        &root.join("bad-ref.nxm"),
+        "01234567-89ab-4cde-8f01-000000000013",
+        serde_json::json!({}),
+        &store,
+        None,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("not found in the store"), "{err}");
 }

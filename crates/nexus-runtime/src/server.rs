@@ -468,6 +468,28 @@ pub fn resolve_model_path(models_dir: &Path, clean_name: &str) -> Result<PathBuf
     Ok(canon_file)
 }
 
+/// Resolves a sub-directory of `models_dir` by name for the composite import
+/// ops (`UNX-CMP-04`): the same validation and canonicalization containment
+/// guarantee as [`resolve_model_path`], but for a folder (`CWE-22`).
+pub fn resolve_subdir(models_dir: &Path, clean_name: &str) -> Result<PathBuf> {
+    let validated = validate_model_name(clean_name)?;
+    let candidate = models_dir.join(&validated);
+    if !candidate.is_dir() {
+        return Err(RuntimeError::ModelNotFound(format!(
+            "folder '{validated}' not found in models directory"
+        )));
+    }
+    // SECURITY: Canonicalize and verify resolved path remains strictly within `models_dir` (CWE-22).
+    let canon_dir = fs::canonicalize(models_dir)?;
+    let canon_sub = fs::canonicalize(&candidate)?;
+    if !canon_sub.starts_with(&canon_dir) {
+        return Err(RuntimeError::Security(format!(
+            "resolved folder path escapes models_dir for '{validated}'"
+        )));
+    }
+    Ok(canon_sub)
+}
+
 /// Validates a conversion source path or Ollama reference against NUL bytes and `..` traversal (`CWE-22`).
 pub fn validate_convert_source(source: &str) -> Result<()> {
     let trimmed = source.trim();
@@ -2185,7 +2207,7 @@ async fn handle_jobs_scan_post(
 struct CompositesOperateRequest {
     /// `inspect` | `verify` | `create` | `add` | `remove` | `replace` |
     /// `rollback` | `compact` | `unpack` | `check_links` | `export_pipelines` |
-    /// `import_pipelines`
+    /// `import_pipelines` | `import_folder` | `import_ollama`
     op: String,
     /// Model name of the `.nxm` composite, resolved inside `models_dir` (`CWE-22`).
     model: Option<String>,
@@ -2201,6 +2223,12 @@ struct CompositesOperateRequest {
     export: Option<serde_json::Value>,
     /// Also verify linked blob bytes for `verify` (default true).
     verify_linked: Option<bool>,
+    /// Source folder for `import_folder`, a name inside `models_dir` (`CWE-22`).
+    folder: Option<String>,
+    /// Ollama store root for `import_ollama`, a name inside `models_dir` (`CWE-22`).
+    store_root: Option<String>,
+    /// Model reference for `import_ollama`, for example `llama3.2-vision:11b`.
+    model_ref: Option<String>,
 }
 
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
@@ -2265,7 +2293,7 @@ async fn handle_composites_operate(
             })?;
             let inputs: Vec<cv21::ComponentAddInput> = serde_json::from_value(req.components.ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("create needs a `components` array".into()))
-            }).map_err(ApiError)?)
+            })?)
             .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
             let opened = cv21::create_composite(
                 &path,
@@ -2288,7 +2316,7 @@ async fn handle_composites_operate(
             let path = resolve(&req.model)?;
             let input: cv21::ComponentAddInput = serde_json::from_value(req.components.ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("add needs a `components` object".into()))
-            }).map_err(ApiError)?)
+            })?)
             .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
             let opened = cv21::add_component(&path, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
@@ -2316,7 +2344,7 @@ async fn handle_composites_operate(
             })?;
             let input: cv21::ComponentAddInput = serde_json::from_value(req.components.ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("replace needs a `components` object".into()))
-            }).map_err(ApiError)?)
+            })?)
             .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
             let opened = cv21::replace_component(&path, id, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
@@ -2362,7 +2390,7 @@ async fn handle_composites_operate(
             let path = resolve(&req.model)?;
             let export: cv21::PipelineExport = serde_json::from_value(req.export.ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("import_pipelines needs `export`".into()))
-            }).map_err(ApiError)?)
+            })?)
             .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid pipeline export: {e}"))))?;
             let opened = cv21::import_pipelines(&path, &export, &store, None)?;
             Ok(Json(serde_json::json!({
@@ -2371,6 +2399,53 @@ async fn handle_composites_operate(
                 "pipelines": opened.directory.identity.pipelines.len(),
                 "bindings": opened.directory.identity.bindings.len(),
             })))
+        }
+        "import_folder" => {
+            let folder_name = req.folder.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("import_folder needs `folder` (a name inside models_dir)".into()))
+            })?;
+            let folder = resolve_subdir(&state.models_dir, folder_name)?;
+            let out_name = req.output_name.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("import_folder needs `output_name`".into()))
+            })?;
+            if !out_name.trim().ends_with(".nxm") {
+                return Err(ApiError(RuntimeError::InvalidInput(
+                    "composite output must end in `.nxm`".into(),
+                )));
+            }
+            let path = resolve(&req.output_name)?;
+            let uuid = req.uuid.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("import_folder needs `uuid`".into()))
+            })?;
+            let (_opened, report) = cv21::import_folder_as_composite(
+                &folder, &path, uuid, serde_json::json!({}), &store, None,
+            )?;
+            Ok(Json(serde_json::json!({ "op": "import_folder", "result": report })))
+        }
+        "import_ollama" => {
+            let root_name = req.store_root.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("import_ollama needs `store_root` (a name inside models_dir)".into()))
+            })?;
+            let store_root = resolve_subdir(&state.models_dir, root_name)?;
+            let model_ref = req.model_ref.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("import_ollama needs `model_ref`".into()))
+            })?;
+            let out_name = req.output_name.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("import_ollama needs `output_name`".into()))
+            })?;
+            if !out_name.trim().ends_with(".nxm") {
+                return Err(ApiError(RuntimeError::InvalidInput(
+                    "composite output must end in `.nxm`".into(),
+                )));
+            }
+            let path = resolve(&req.output_name)?;
+            let uuid = req.uuid.as_deref().ok_or_else(|| {
+                ApiError(RuntimeError::InvalidInput("import_ollama needs `uuid`".into()))
+            })?;
+            let (_opened, report) = cv21::import_ollama_model_as_composite(
+                &store_root, model_ref, &path, uuid, serde_json::json!({}), &store, None,
+            )?;
+            Ok(Json(serde_json::json!({ "op": "import_ollama", "result": report })))
         }
         other => Err(ApiError(RuntimeError::InvalidInput(format!(
             "unknown composite op '{other}'"

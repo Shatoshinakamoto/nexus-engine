@@ -2100,6 +2100,488 @@ pub fn unpack_composite(
     })
 }
 
+// ============================================================================
+// `UNX-CMP-04`: one-step import of a Hub repository, a Diffusers folder or an
+// Ollama model as a composite. The folder layout becomes components and
+// bindings; custom code and refuse-class layouts are refused (page 04 4.2).
+// ============================================================================
+
+/// Outcome report for the [`UNX-CMP-04`](crate::composite_v21) one-step
+/// imports (file names and roles only - never local absolute paths).
+#[derive(Debug, Clone, Serialize)]
+pub struct ImportReport {
+    /// Where the composite came from (`folder-layout:transformers-repo` or
+    /// `ollama:<model ref>`).
+    pub imported_from: String,
+    /// Component ids written, in order.
+    pub components_imported: Vec<String>,
+    /// Files or layers seen but deliberately not imported, with the reason.
+    pub skipped: Vec<String>,
+    /// Bindings synthesized from the layout, as `from->to:medium`.
+    pub bindings: Vec<String>,
+    /// Licence family kept from the source, when one could be identified.
+    pub licence_family: Option<String>,
+}
+
+/// Most top-level files one folder import will look at.
+pub const MAX_IMPORT_ENTRIES: usize = 256;
+
+/// Lower-cases ASCII and maps every other character to `-` (component ids are
+/// display-safe strings, not paths).
+fn sanitize_component_id(raw: &str) -> String {
+    let s: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    if s.is_empty() {
+        "component".to_string()
+    } else {
+        s
+    }
+}
+
+/// Appends `-2`, `-3`, ... until the id is unused.
+fn unique_component_id(base: &str, used: &mut BTreeSet<String>) -> String {
+    let mut id = base.to_string();
+    let mut n = 2;
+    while !used.insert(id.clone()) {
+        id = format!("{base}-{n}");
+        n += 1;
+    }
+    id
+}
+
+/// Extension without the dot, lower-cased, or `bin`.
+fn format_from_extension(name: &str) -> String {
+    std::path::Path::new(name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .filter(|e| !e.is_empty())
+        .unwrap_or_else(|| "bin".to_string())
+}
+
+/// One-step import of a Hub repository, a Diffusers folder or a
+/// Sentence-Transformers folder as a composite (`UNX-CMP-04`).
+///
+/// Top-level file names are classified by `nexus_detect::folders`; a matched
+/// layout's weight and tokenizer files become components, and a fixed
+/// connection table synthesizes bindings between the roles present. Weight
+/// files are packed into the component store (deduplicated, `UNX-CMP-01`);
+/// the registry's `link-passthrough` default action can still be done
+/// manually with [`ComponentSource::LinkedFile`] afterwards.
+///
+/// # Refusals (nothing is written)
+/// - custom code (a `.py` file or `auto_map` in a config JSON, page 04 4.2);
+/// - no known folder layout;
+/// - a registry layout whose `default_action` is `refuse-with-guidance`;
+/// - no importable weight or tokenizer files.
+pub fn import_folder_as_composite(
+    folder: &Path,
+    output: &Path,
+    file_uuid: &str,
+    composite_tag_record: serde_json::Value,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<(OpenedComposite, ImportReport)> {
+    use nexus_detect::acquire::{ApprovedRoot, Limits};
+    use nexus_detect::folders::{
+        build_report, classify_names, read_config_json, FrontMatter, JsonDeclared, NameClass,
+    };
+
+    // Top-level regular files only (sub-folders are component groups in the
+    // registry's model, not import evidence).
+    let mut entries: Vec<(PathBuf, u64)> = Vec::new();
+    let mut dir = fs::read_dir(folder)
+        .map_err(|e| fmt_err(format!("folder '{}' is not readable: {e}", folder.display())))?;
+    for e in dir.by_ref() {
+        let e = e.map_err(|e| fmt_err(format!("folder read failed: {e}")))?;
+        if entries.len() >= MAX_IMPORT_ENTRIES {
+            return fmt_err(format!(
+                "folder import refused: more than {MAX_IMPORT_ENTRIES} top-level entries"
+            ));
+        }
+        let meta = e
+            .metadata()
+            .map_err(|e| fmt_err(format!("folder metadata failed: {e}")))?;
+        if !meta.is_file() {
+            continue;
+        }
+        let name = e.file_name().to_string_lossy().into_owned();
+        entries.push((PathBuf::from(name), meta.len()));
+    }
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    let files = classify_names(&entries);
+
+    // `auto_map` is custom-code evidence but lives inside the config JSON, so
+    // the declared metadata is read through the confined root first.
+    let root = ApprovedRoot::new(folder)
+        .map_err(|e| fmt_err(format!("folder '{}' is not an approvable root: {e}", folder.display())))?;
+    let limits = Limits::default();
+    let mut json_facts: BTreeMap<String, JsonDeclared> = BTreeMap::new();
+    for f in files.iter().filter(|f| f.class == NameClass::ConfigJson) {
+        if json_facts.len() >= 4 {
+            break;
+        }
+        if let Ok(mut cf) = root.open(&f.relative, &limits) {
+            if let Ok(j) = read_config_json(&mut cf, &limits) {
+                json_facts.insert(f.relative.display().to_string(), j);
+            }
+        }
+    }
+    let report = build_report(
+        &files,
+        &nexus_detect::registry::FormatRegistry::builtin(),
+        json_facts,
+        None,
+        FrontMatter::default(),
+    );
+    if report.custom_code {
+        let codes: Vec<&str> = report.findings.iter().map(|f| f.code.as_str()).collect();
+        return fmt_err(format!(
+            "folder import refused: custom code present ({})",
+            codes.join(", ")
+        ));
+    }
+    let layout = match &report.layout {
+        Some(l) => l.clone(),
+        None => return fmt_err("folder import refused: no known folder layout"),
+    };
+    if let Some(entry) = nexus_detect::registry::FormatRegistry::builtin().get(&layout) {
+        if entry.default_action == "refuse-with-guidance" {
+            let guidance = entry
+                .guidance
+                .clone()
+                .map(|g| format!(": {g}"))
+                .unwrap_or_default();
+            return fmt_err(format!(
+                "folder import refused: layout '{layout}' default action refuse-with-guidance{guidance}"
+            ));
+        }
+    }
+
+    // Files become components; the role comes from the file name within the
+    // writable `AG-03` vocabulary.
+    let mut used: BTreeSet<String> = BTreeSet::new();
+    let mut comps: Vec<ComponentAddInput> = Vec::new();
+    let mut skipped: Vec<String> = Vec::new();
+    let mut roles_present: BTreeSet<String> = BTreeSet::new();
+    for f in &files {
+        let name = f.relative.display().to_string();
+        match f.class {
+            NameClass::Weights | NameClass::Tokenizer => {
+                let lower = name.to_ascii_lowercase();
+                let role = if f.class == NameClass::Tokenizer {
+                    "tokenizer"
+                } else if lower.contains("adapter_model") {
+                    "adapter"
+                } else if lower.contains("draft") {
+                    "draft"
+                } else if lower.contains("mmproj") {
+                    "mm-projector"
+                } else {
+                    "backbone"
+                };
+                let stem = std::path::Path::new(&name)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("component");
+                let id = unique_component_id(&sanitize_component_id(stem), &mut used);
+                comps.push(ComponentAddInput {
+                    id: id.clone(),
+                    name: name.clone(),
+                    role: role.to_string(),
+                    format: format_from_extension(&name),
+                    required: true,
+                    view: None,
+                    props: BTreeMap::new(),
+                    tag_record: None,
+                    license: None,
+                    source: ComponentSource::PackedFile(folder.join(&f.relative)),
+                });
+                roles_present.insert(role.to_string());
+            }
+            NameClass::ConfigJson | NameClass::ModelCard => {
+                skipped.push(format!("{name} (declared metadata, not a component)"));
+            }
+            NameClass::Marker | NameClass::Other | NameClass::Python => {
+                skipped.push(format!("{name} (not importable)"));
+            }
+        }
+    }
+    if comps.is_empty() {
+        return fmt_err("folder import refused: no importable weight or tokenizer files");
+    }
+
+    let (bindings, bind_desc, pipelines) =
+        synthesize_import_tables(&comps, &roles_present, &format!("folder-import:{layout}"));
+
+    let mut tag = composite_tag_record;
+    if let Some(obj) = tag.as_object_mut() {
+        obj.insert("imported_from".into(), serde_json::json!(format!("folder-layout:{layout}")));
+    } else {
+        tag = serde_json::json!({ "imported_from": format!("folder-layout:{layout}") });
+    }
+
+    let opened = create_composite(output, file_uuid, comps, bindings, pipelines, tag, store, signing_key)?;
+    let imported = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .map(|c| c.id.clone())
+        .collect();
+    Ok((
+        opened,
+        ImportReport {
+            imported_from: format!("folder-layout:{layout}"),
+            components_imported: imported,
+            skipped,
+            bindings: bind_desc,
+            licence_family: None,
+        },
+    ))
+}
+
+/// One-step import of an Ollama model as a composite (`UNX-CMP-04` over the
+/// `UNX-FMT-06` store reader). The manifest's model, projector and adapter
+/// layers become components (roles mapped into the writable `AG-03`
+/// vocabulary), the licence text blob becomes a component licence with the
+/// detected SPDX family, and a projector-model pair is bound over
+/// `embeddings`.
+///
+/// # Refusals (nothing is written)
+/// - the model ref is not in the scanned store;
+/// - a blob's size or sha256 does not match the manifest (fail closed);
+/// - no importable model layers.
+pub fn import_ollama_model_as_composite(
+    store_root: &Path,
+    model_ref: &str,
+    output: &Path,
+    file_uuid: &str,
+    composite_tag_record: serde_json::Value,
+    store: &ComponentStore,
+    signing_key: Option<(&[u8; 32], &str)>,
+) -> Result<(OpenedComposite, ImportReport)> {
+    use nexus_detect::acquire::{ApprovedRoot, Limits};
+    use nexus_detect::ollama_store::scan_ollama_store;
+
+    let root = ApprovedRoot::new(store_root)
+        .map_err(|e| fmt_err(format!("'{}' is not an approvable Ollama store root: {e}", store_root.display())))?;
+    let detected = scan_ollama_store(&root, &Limits::default())?;
+    let model = detected
+        .iter()
+        .find(|m| m.model_ref == model_ref)
+        .ok_or_else(|| {
+            fmt_err(format!("ollama import refused: model '{model_ref}' not found in the store"))
+        })?
+        .clone();
+
+    let base = sanitize_component_id(model_ref);
+    let mut used: BTreeSet<String> = BTreeSet::new();
+    let mut skipped: Vec<String> = Vec::new();
+    let mut licence_family: Option<String> = None;
+    struct LayerPlan {
+        role: &'static str,
+        blob: PathBuf,
+    }
+    let mut plans: Vec<LayerPlan> = Vec::new();
+    for layer in &model.layers {
+        let role = if layer.media_type.ends_with(".model") {
+            "backbone"
+        } else if layer.media_type.ends_with(".projector") {
+            "mm-projector"
+        } else if layer.media_type.ends_with(".adapter") {
+            "adapter"
+        } else if layer.media_type.ends_with(".license") {
+            // Licence text: kept as a component licence below (bounded read).
+            if layer.declared_size <= nexus_detect::ollama_store::MAX_OLLAMA_TEXT_BLOB_BYTES {
+                let blob = root.canonical().join(&layer.relative_blob);
+                match fs::read(&blob) {
+                    Ok(bytes) => {
+                        let text = String::from_utf8_lossy(&bytes).into_owned();
+                        licence_family =
+                            nexus_detect::ollama_store::detect_spdx_in_license_text(&text);
+                    }
+                    Err(_) => skipped.push("licence blob unreadable".to_string()),
+                }
+            } else {
+                skipped.push("licence blob over the 64 KiB text cap".to_string());
+            }
+            continue;
+        } else {
+            skipped.push(format!("{} (template or params text layer)", layer.media_type));
+            continue;
+        };
+        let blob = root.canonical().join(&layer.relative_blob);
+        // Fail closed on size or digest mismatch with the manifest.
+        let actual_len = fs::metadata(&blob)
+            .map_err(|e| fmt_err(format!("ollama blob '{}' unreadable: {e}", layer.relative_blob.display())))?
+            .len();
+        if actual_len != layer.declared_size {
+            return fmt_err(format!(
+                "ollama import refused: blob '{}' is {actual_len} bytes, manifest declares {}",
+                layer.relative_blob.display(),
+                layer.declared_size
+            ));
+        }
+        let mut file = File::open(&blob)
+            .map_err(|e| fmt_err(format!("ollama blob '{}' unreadable: {e}", layer.relative_blob.display())))?;
+        let mut hasher = Sha256::new();
+        let mut buf = vec![0u8; 64 * 1024];
+        loop {
+            let n = file
+                .read(&mut buf)
+                .map_err(|e| fmt_err(format!("ollama blob '{}' read failed: {e}", layer.relative_blob.display())))?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buf[..n]);
+        }
+        let actual = hex::encode(hasher.finalize());
+        let declared = layer
+            .digest
+            .strip_prefix("sha256:")
+            .unwrap_or(&layer.digest);
+        if actual != declared {
+            return fmt_err(format!(
+                "ollama import refused: blob '{}' digest mismatch (manifest declares {})",
+                layer.relative_blob.display(),
+                declared
+            ));
+        }
+        plans.push(LayerPlan { role, blob });
+    }
+    if plans.is_empty() {
+        return fmt_err("ollama import refused: no importable model layers in the manifest");
+    }
+
+    let mut comps: Vec<ComponentAddInput> = Vec::new();
+    let mut roles_present: BTreeSet<String> = BTreeSet::new();
+    for p in &plans {
+        let id = unique_component_id(&format!("{base}-{}", p.role), &mut used);
+        comps.push(ComponentAddInput {
+            id: id.clone(),
+            name: format!("{model_ref} {}", p.role),
+            role: p.role.to_string(),
+            format: "gguf".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(p.blob.clone()),
+        });
+        roles_present.insert(p.role.to_string());
+    }
+    if let Some(family) = &licence_family {
+        if let Some(backbone) = comps.iter_mut().find(|c| c.role == "backbone") {
+            backbone.license = Some(ComponentLicense {
+                component_id: backbone.id.clone(),
+                spdx_or_family: family.clone(),
+                flags: Vec::new(),
+            });
+        }
+    }
+
+    let (bindings, bind_desc, pipelines) =
+        synthesize_import_tables(&comps, &roles_present, &format!("ollama-import:{model_ref}"));
+
+    let mut tag = composite_tag_record;
+    if let Some(obj) = tag.as_object_mut() {
+        obj.insert("imported_from".into(), serde_json::json!(format!("ollama:{model_ref}")));
+        obj.insert(
+            "dropped_tags".into(),
+            serde_json::json!(model.dropped_tags.len()),
+        );
+    } else {
+        tag = serde_json::json!({
+            "imported_from": format!("ollama:{model_ref}"),
+            "dropped_tags": model.dropped_tags.len(),
+        });
+    }
+
+    let opened = create_composite(output, file_uuid, comps, bindings, pipelines, tag, store, signing_key)?;
+    let imported = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .map(|c| c.id.clone())
+        .collect();
+    Ok((
+        opened,
+        ImportReport {
+            imported_from: format!("ollama:{model_ref}"),
+            components_imported: imported,
+            skipped,
+            bindings: bind_desc,
+            licence_family,
+        },
+    ))
+}
+
+/// The fixed connection table shared by both importers: which role pairs get
+/// a binding, and which stage chain becomes the `imported-chain` pipeline.
+/// Only pairs whose endpoints both exist and whose medium connects under
+/// [`ROLE_CONTRACTS`] are emitted; `create_composite` re-validates every
+/// table before anything is appended.
+fn synthesize_import_tables(
+    comps: &[ComponentAddInput],
+    roles_present: &BTreeSet<String>,
+    capability: &str,
+) -> (Vec<CompositeBinding>, Vec<String>, Vec<CompositePipeline>) {
+    let id_with_role = |role: &str| {
+        comps
+            .iter()
+            .find(|c| c.role == role)
+            .map(|c| c.id.clone())
+    };
+    let mut bindings = Vec::new();
+    let mut bind_desc = Vec::new();
+    for (from_role, to_role, medium) in [
+        ("tokenizer", "backbone", "tokens"),
+        ("mm-projector", "backbone", "embeddings"),
+        ("draft", "backbone", "tokens"),
+    ] {
+        if let (Some(from), Some(to)) = (id_with_role(from_role), id_with_role(to_role)) {
+            bindings.push(CompositeBinding {
+                from_component: from.clone(),
+                to_component: to.clone(),
+                contract: medium.to_string(),
+                verified: false,
+            });
+            bind_desc.push(format!("{from}->{to}:{medium}"));
+        }
+    }
+    let chain: [&str; 2] = if roles_present.contains("mm-projector") {
+        ["mm-projector", "backbone"]
+    } else if roles_present.contains("tokenizer") {
+        ["tokenizer", "backbone"]
+    } else {
+        return (bindings, bind_desc, Vec::new());
+    };
+    let pipelines = if id_with_role(chain[0]).is_some() && id_with_role(chain[1]).is_some() {
+        vec![CompositePipeline {
+            id: "imported-chain".to_string(),
+            capability: capability.to_string(),
+            stages: vec![
+                id_with_role(chain[0]).unwrap(),
+                id_with_role(chain[1]).unwrap(),
+            ],
+        }]
+    } else {
+        Vec::new()
+    };
+    (bindings, bind_desc, pipelines)
+}
+
 /// Relinks a `"linked"` blob (or converts `"linked"` <-> `"packed"`) WITHOUT
 /// changing `identity_root_sha256` (`UNX-CON-16` — existing ECDSA P-256
 /// signature over `identity_root_sha256` remains valid!).
