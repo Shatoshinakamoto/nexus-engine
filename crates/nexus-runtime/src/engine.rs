@@ -430,6 +430,43 @@ impl NexusEngine {
         &self.hardware
     }
 
+    /// Returns the bytes the runtime actually keeps on the heap after load:
+    /// the pre-loaded 1D RMSNorm vectors, the GGUF RoPE divisors and the
+    /// owned sensitive SSM parameters (`UNX-DET-13`). The weight tensors
+    /// themselves are memory-mapped, not copied, so they are not counted
+    /// here - the container length is the honest figure for those. This is
+    /// the *measured load* half of the fit-estimate comparison: the estimate
+    /// floors runtime overhead at 128 MiB, and this accessor records what
+    /// the runtime really allocated, so the error between the two is a
+    /// number, not a guess.
+    pub fn resident_bytes(&self) -> u64 {
+        let norm: u64 = self
+            .norm_cache
+            .values()
+            .map(|v| (v.len() as u64).saturating_mul(4))
+            .sum();
+        let rope: u64 = self
+            .rope_factors
+            .as_ref()
+            .map(|v| (v.len() as u64).saturating_mul(4))
+            .unwrap_or(0);
+        let f32_bytes = |v: &Vec<f32>| (v.len() as u64).saturating_mul(4);
+        let ssm: u64 = self
+            .ssm_weights
+            .values()
+            .map(|w| {
+                f32_bytes(&w.conv_weight)
+                    + w.conv_bias.as_ref().map(|v| f32_bytes(v)).unwrap_or(0)
+                    + f32_bytes(&w.x_proj_weight)
+                    + f32_bytes(&w.dt_proj_weight)
+                    + w.dt_proj_bias.as_ref().map(|v| f32_bytes(v)).unwrap_or(0)
+                    + f32_bytes(&w.a_log)
+                    + f32_bytes(&w.d_skip)
+            })
+            .sum();
+        norm.saturating_add(rope).saturating_add(ssm)
+    }
+
     /// Returns the computed [`TierPlan`].
     pub fn tier_plan(&self) -> &TierPlan {
         &self.tier_plan

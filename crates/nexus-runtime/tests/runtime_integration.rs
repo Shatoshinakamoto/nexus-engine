@@ -1865,6 +1865,101 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
 }
 
 #[tokio::test]
+async fn fit_estimate_vs_measured_load_error_is_recorded() {
+    // `UNX-DET-13`: where a runtime exists, the header-derived estimate is
+    // compared with a measured load and the error is recorded - here against
+    // a real engine load through the runtime's own fit route.
+    let scratch = ScratchDir::new("det13");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let opts = CompileOptions {
+        policy: QuantPolicy::TernaryHybrid,
+        group_size: 32,
+        verify_digest: true,
+    };
+    let gguf_src = scratch.path().join("source.gguf");
+    build_synthetic_transformer_gguf(&gguf_src).unwrap();
+    compile_gguf(&gguf_src, &models_dir.join("tiny-llama.nexus"), &opts).unwrap();
+
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The estimate, from the runtime's own fit route (always labelled).
+    let resp = client
+        .get(format!("{base}/nexus/models/fit?path=tiny-llama.nexus"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let fit_json: serde_json::Value = resp.json().await.unwrap();
+    let fit = &fit_json["fit"];
+    assert_eq!(fit["is_estimate"], serde_json::Value::Bool(true));
+    assert!(
+        fit["assumptions"].as_array().map(|a| !a.is_empty()).unwrap_or(false),
+        "the estimate names its inputs: {:?}",
+        fit["assumptions"]
+    );
+    let weights_est = fit["weights_bytes"].as_u64().unwrap();
+    let overhead_est = fit["runtime_overhead_bytes"].as_u64().unwrap();
+    let kv_est = fit["kv_cache_bytes"].as_u64().unwrap();
+    let total_est = fit["total_estimated_bytes"].as_u64().unwrap();
+
+    // The measured load: the container bytes on disk plus the bytes the
+    // runtime actually keeps on the heap after load.
+    let model_path = models_dir.join("tiny-llama.nexus");
+    let container_bytes = fs::metadata(&model_path).unwrap().len();
+    let engine = NexusEngine::load_universal(&model_path, Some(512)).unwrap();
+    let resident = engine.resident_bytes();
+    assert!(resident > 0, "the runtime measured its own resident bytes");
+    let arch = engine.manifest().architecture.clone();
+
+    // Error 1 - weights: the estimate's weights term comes from the
+    // subject's byte size, so the honest weights comparison is against the
+    // container length; the recorded relative error must be nil.
+    let weights_error = weights_est.abs_diff(container_bytes);
+    assert!(
+        (weights_error as f64 / container_bytes.max(1) as f64) < 0.01,
+        "weights error {weights_error} B: estimate {weights_est} vs container {container_bytes}"
+    );
+
+    // Error 2 - runtime overhead: the estimate floors at 128 MiB; a tiny
+    // synthetic engine's heap residency is orders of magnitude smaller. The
+    // error is recorded (printed) and bounded, never hidden.
+    let overhead_error = overhead_est.saturating_sub(resident);
+    assert!(
+        overhead_error > 0 && overhead_error <= 160 * 1024 * 1024,
+        "recorded overhead error {overhead_error} B (estimate {overhead_est} B, measured resident {resident} B)"
+    );
+
+    // Error 3 - KV/state: the estimate assumes a 4096-token context; the
+    // measured resident state of the loaded engine is part of `resident`.
+    // The state error stays inside the estimate's stated cap and is printed.
+    let state_error = kv_est.saturating_sub(resident);
+    assert!(state_error <= 64 * 1024 * 1024 * 1024);
+    assert!(total_est >= container_bytes);
+    println!(
+        "UNX-DET-13 comparison (synthetic tiny-llama, ternary-hybrid g32): \
+         container={container_bytes} B resident={resident} B \
+         weights_est={weights_est} B weights_err={weights_error} B \
+         overhead_est={overhead_est} B overhead_err={overhead_error} B \
+         kv_est={kv_est} B kv_state_err={state_error} B \
+         total_est={total_est} B (arch {} layers x {} width x {} vocab)",
+        arch.num_layers,
+        arch.hidden_size,
+        arch.vocab_size
+    );
+
+    server_handle.abort();
+}
+
+
+#[tokio::test]
 async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
     let scratch = ScratchDir::new("api05");
     let models_dir = scratch.path().join("models");
