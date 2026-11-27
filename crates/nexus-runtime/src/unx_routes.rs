@@ -2049,6 +2049,141 @@ pub async fn handle_v1_nexus_generation_record_verify(
     }
 }
 
+/// `POST /v1/nexus/memory/policy` body (`UNX-RUN-25`).
+#[derive(Debug, Deserialize)]
+pub struct MemoryPolicyRequest {
+    /// The device (`cpu` or `gpu:<n>`).
+    pub device: String,
+    /// The ceiling in bytes.
+    pub ceiling_bytes: u64,
+}
+
+/// `POST /v1/nexus/memory/plan` body (`UNX-RUN-25`): the dry-run fit check.
+#[derive(Debug, Deserialize)]
+pub struct MemoryPlanRequest {
+    /// The owner that wants to load (backend or component id).
+    pub owner: String,
+    /// The device to load onto.
+    pub device: String,
+    /// The estimated bytes (the `UNX-DET-13` estimate).
+    pub bytes: u64,
+    /// The eviction policy (default `lru`).
+    pub policy: Option<String>,
+}
+
+/// `POST /v1/nexus/memory/reserve` body (`UNX-RUN-25`).
+#[derive(Debug, Deserialize)]
+pub struct MemoryReserveRequest {
+    /// The owner to reserve for.
+    pub owner: String,
+    /// The device to reserve on.
+    pub device: String,
+    /// The estimated bytes.
+    pub bytes: u64,
+    /// Pin the reservation (never a victim).
+    #[serde(default)]
+    pub pinned: bool,
+    /// The eviction policy (default `lru`).
+    pub policy: Option<String>,
+}
+
+/// `POST /v1/nexus/memory/release` body (`UNX-RUN-25`).
+#[derive(Debug, Deserialize)]
+pub struct MemoryReleaseRequest {
+    /// The owner whose reservation to release.
+    pub owner: String,
+}
+
+// -----------------------------------------------------------------------------
+// `UNX-RUN-25`: the memory arbiter - device budgets, reservations from
+// the header-derived estimates, and the pre-load fit check: a load that
+// would not fit is refused or evicts by policy, and the answer carries
+// the numbers so the desktop is told why.
+// -----------------------------------------------------------------------------
+
+fn arbiter_policy(req_policy: &Option<String>) -> Result<crate::memory_arbiter::ArbiterPolicy, Response> {
+    match req_policy.as_deref() {
+        None => Ok(crate::memory_arbiter::ArbiterPolicy::Lru),
+        Some(p) => crate::memory_arbiter::ArbiterPolicy::parse(p)
+            .map_err(|reason| Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()),
+    }
+}
+
+/// `GET /v1/nexus/memory/state` (`UNX-RUN-25`): the budgets, the
+/// reservations and the estimate disclaimer.
+pub async fn handle_v1_nexus_memory_state(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let arbiter = state.memory_arbiter.read().await;
+    let mut body = arbiter.state_json();
+    body["contract"] = crate::memory_arbiter::contract_json();
+    Json(body).into_response()
+}
+
+/// `POST /v1/nexus/memory/policy` (`UNX-RUN-25`): set one device's
+/// ceiling; fail-closed until one is set.
+pub async fn handle_v1_nexus_memory_policy(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MemoryPolicyRequest>,
+) -> Response {
+    let mut arbiter = state.memory_arbiter.write().await;
+    match arbiter.set_budget(&req.device, req.ceiling_bytes) {
+        Ok(()) => Json(serde_json::json!({
+            "ok": true,
+            "device": req.device,
+            "ceiling_bytes": req.ceiling_bytes,
+        })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `POST /v1/nexus/memory/plan` (`UNX-RUN-25`): the dry-run pre-load fit
+/// check - fits, evicts by policy, or refuses with the arithmetic.
+pub async fn handle_v1_nexus_memory_plan(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MemoryPlanRequest>,
+) -> Response {
+    let policy = match arbiter_policy(&req.policy) {
+        Ok(p) => p,
+        Err(resp) => return resp,
+    };
+    let arbiter = state.memory_arbiter.read().await;
+    match arbiter.plan_fit(&req.owner, &req.device, req.bytes, policy) {
+        Ok(plan) => Json(serde_json::json!({ "ok": !plan.refused, "plan": plan })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `POST /v1/nexus/memory/reserve` (`UNX-RUN-25`): apply the fit check
+/// and record the reservation (evicting the planned victims).
+pub async fn handle_v1_nexus_memory_reserve(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MemoryReserveRequest>,
+) -> Response {
+    let policy = match arbiter_policy(&req.policy) {
+        Ok(p) => p,
+        Err(resp) => return resp,
+    };
+    let mut arbiter = state.memory_arbiter.write().await;
+    match arbiter.reserve(&req.owner, &req.device, req.bytes, req.pinned, policy) {
+        Ok(plan) => Json(serde_json::json!({ "ok": true, "plan": plan })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `POST /v1/nexus/memory/release` (`UNX-RUN-25`): release one owner's
+/// reservation (the loader's unload path).
+pub async fn handle_v1_nexus_memory_release(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MemoryReleaseRequest>,
+) -> Response {
+    let mut arbiter = state.memory_arbiter.write().await;
+    match arbiter.release(&req.owner) {
+        Ok(freed) => Json(serde_json::json!({ "ok": true, "freed_bytes": freed })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================

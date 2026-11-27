@@ -204,6 +204,9 @@ pub struct RuntimeAppState {
     /// Generation records for produced media (`UNX-SEC-08`); one record
     /// per output digest, bounded, in memory only.
     pub generation_records: RwLock<crate::generation_record::GenerationRecordStore>,
+    /// The memory arbiter (`UNX-RUN-25`): device budgets, reservations
+    /// from the header-derived estimates, the pre-load fit check.
+    pub memory_arbiter: RwLock<crate::memory_arbiter::MemoryArbiter>,
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
@@ -322,6 +325,7 @@ impl RuntimeAppState {
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             generation_records: RwLock::new(crate::generation_record::GenerationRecordStore::default()),
+            memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
             active_sweeps: RwLock::new(active_sweeps),
@@ -609,6 +613,7 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         "/nexus/models/fit",
         "/nexus/models/convert",
         "/v1/nexus/media/",
+        "/v1/nexus/memory/",
     ];
     MANAGEMENT_PREFIXES.iter().any(|p| path.starts_with(p))
 }
@@ -962,6 +967,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/media/generation-record", get(crate::unx_routes::handle_v1_nexus_generation_record_get))
         .route("/v1/nexus/media/generation-record", post(crate::unx_routes::handle_v1_nexus_generation_record_post))
         .route("/v1/nexus/media/generation-record/verify", post(crate::unx_routes::handle_v1_nexus_generation_record_verify))
+        .route("/v1/nexus/memory/state", get(crate::unx_routes::handle_v1_nexus_memory_state))
+        .route("/v1/nexus/memory/policy", post(crate::unx_routes::handle_v1_nexus_memory_policy))
+        .route("/v1/nexus/memory/plan", post(crate::unx_routes::handle_v1_nexus_memory_plan))
+        .route("/v1/nexus/memory/reserve", post(crate::unx_routes::handle_v1_nexus_memory_reserve))
+        .route("/v1/nexus/memory/release", post(crate::unx_routes::handle_v1_nexus_memory_release))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",
