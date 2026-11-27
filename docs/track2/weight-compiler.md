@@ -259,6 +259,24 @@ measurements, the portable question is `UNX-QA-07`. Report:
 [`docs/research/lowbit-ffn-tiling-study.md`](../research/lowbit-ffn-tiling-study.md);
 `--self-check` exit 0, 12/12 tests.
 
+### 9.4 Outside-engine comparison (`UNX-RSH-05`)
+
+`lowbit_outside_engine_study.py` compares **both engines on the same model, same task, both
+numbers**: `ggml-org/llama.cpp` at pinned commit `6d8a8886` (its reference Q8_0/Q4_0 quantisers and
+dequantisers plus the ggml f16 bit tricks transcribed verbatim into `golden_capture_rsh05.c`,
+**compiled with gcc**, captured over deterministic vectors incl. the clamp, the negative dominant
+sign and the all-zero block - the Python replication matches every captured byte and every
+dequantised bit) and the engine's own TQ1_0 via the C-verified harness codec. Both engines'
+quantisers run over the SAME RSH-02/RSH-03 modules (imported, not copies), weights-only, rows
+zero-padded to block multiples (exact). Numbers: on the DiT block Q8_0 0.999953 cosine (8.5 bpw) vs
+our 8-bit 0.999924 (8.0 bpw), both **meets**; Q4_0 0.9847 vs our 4-bit 0.9813, both **do not
+meet**; both ternaries collapse (0.345/0.393). On the recogniser both engines' Q8_0 and Q4_0 decode
+exactly; both ternaries WER 1.0. Findings: scale granularity is the next lever (measured), the
+ternary verdict is engine-independent, and the architecture-dependence of 4-bit tolerance
+replicates with a second engine. Report:
+[`docs/research/lowbit-outside-engine-comparison.md`](../research/lowbit-outside-engine-comparison.md);
+`--self-check` exit 0, 14/14 tests.
+
 ## 10. Related documentation
 
 - [`docs/features/nexus-ir.md`](../features/nexus-ir.md) — manifest/IR inspector
