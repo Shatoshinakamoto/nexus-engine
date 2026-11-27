@@ -4250,3 +4250,152 @@ async fn audio_routes_accept_the_openai_shapes_and_refuse_honestly() {
     assert_eq!(row["modality"], "media");
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-RUN-07`: the cascade voice pipeline.
+// =============================================================================
+
+#[tokio::test]
+async fn voice_cascade_plans_stages_and_gates_cloning() {
+    // `UNX-RUN-07`: the cascade plans three named stages, supplied
+    // artifacts skip their stage, missing pieces are named refusals, and
+    // voice cloning hits the consent gate at planning time.
+    let scratch = ScratchDir::new("run07");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // The contract names the three stages and the honest done-when.
+    let resp = client
+        .get(format!("{base}/v1/nexus/voice/cascade"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::OK);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let stages = body["stages"].as_array().unwrap();
+    assert_eq!(stages.len(), 3);
+    assert_eq!(stages[1]["server"].as_str().unwrap().contains("chat surface"), true);
+
+    // A fully supplied run: transcribe + generate skip, synthesize awaits
+    // the isolated worker.
+    let resp = client
+        .post(format!("{base}/v1/nexus/voice/cascade"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "transcript": "what is the weather",
+                "response": "It is sunny today.",
+                "voice": "en_US-amy-medium"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let stages = body["plan"]["stages"].as_array().unwrap();
+    assert_eq!(stages.len(), 3);
+    assert_eq!(stages[0]["source"], "supplied");
+    assert_eq!(stages[1]["source"], "supplied");
+    assert_eq!(stages[2]["source"], "isolated-worker");
+    assert_eq!(stages[2]["awaits"], "awaiting-backend");
+    assert_eq!(body["plan"]["complete"], false);
+
+    // Speech in via the media handle: the transcribe stage awaits the
+    // worker with the handle recorded.
+    let resp = client
+        .post(format!("{base}/v1/nexus/voice/cascade"))
+        .header("Content-Type", "application/json")
+        .body(
+            serde_json::json!({
+                "audio_handle": "media/uploads/0123456789abcdef0123456789abcdef.wav",
+                "response": "It is sunny today.",
+                "voice": "en_US-amy-medium"
+            })
+            .to_string(),
+        )
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert_eq!(
+        body["plan"]["stages"][0]["detail"],
+        "audio:media/uploads/0123456789abcdef0123456789abcdef.wav"
+    );
+
+    // Nothing supplied: the input refusal names the requirement.
+    let resp = client
+        .post(format!("{base}/v1/nexus/voice/cascade"))
+        .header("Content-Type", "application/json")
+        .body("{}")
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert_eq!(
+        body["plan"]["refusals"].as_array().unwrap()[0],
+        "input-required:audio-handle-or-transcript"
+    );
+
+    // A malformed handle is refused with the value (never normalized).
+    let resp = client
+        .post(format!("{base}/v1/nexus/voice/cascade"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"audio_handle":"../escape.wav","voice":"v"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["refused"], "audio-handle-invalid:../escape.wav");
+
+    // Voice cloning hits the consent gate before any stage runs.
+    let resp = client
+        .post(format!("{base}/v1/nexus/voice/cascade"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"transcript":"hi","voice":"cloned","voice_cloning":true}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    assert_eq!(body["plan"]["refusals"].as_array().unwrap()[0], "consent-required:voice-cloning");
+
+    // Missing voice: no speech out without naming it.
+    let resp = client
+        .post(format!("{base}/v1/nexus/voice/cascade"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"transcript":"hi"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], false);
+    let refusals = body["plan"]["refusals"].as_array().unwrap();
+    assert!(refusals.iter().any(|r| r == "voice-required-for-speech-out"));
+
+    // The declared surface carries both routes.
+    let resp = client
+        .get(format!("{base}/v1/nexus/api/surface"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let routes = body["routes"].as_array().unwrap();
+    assert!(
+        routes.iter().any(|r| r["path"] == "/v1/nexus/voice/cascade"),
+        "the cascade route is declared"
+    );
+    server_handle.abort();
+}

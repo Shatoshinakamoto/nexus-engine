@@ -1724,6 +1724,33 @@ pub async fn handle_v1_audio_speech(
     }
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-RUN-07`: the cascade voice pipeline. The plan and the record are
+// pure; the stages complete when the isolated workers and a loaded model
+// serve them (`UNX-RUN-06`, the chat surface).
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/voice/cascade` (`UNX-RUN-07`): the declared stages, the
+/// request fields, the consent gate and the honest done-when.
+pub async fn handle_v1_nexus_voice_cascade_get(
+    State(_state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    Json(crate::voice_cascade::contract_json()).into_response()
+}
+
+/// `POST /v1/nexus/voice/cascade` (`UNX-RUN-07`): plan one cascade run.
+/// Supplied artifacts (transcript, response) skip their stages; missing
+/// pieces are named refusals; voice cloning hits the consent gate.
+pub async fn handle_v1_nexus_voice_cascade_post(
+    State(_state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<crate::voice_cascade::CascadeRequest>,
+) -> Response {
+    match crate::voice_cascade::plan_cascade(&req) {
+        Ok(plan) => Json(serde_json::json!({ "ok": plan.loadable(), "plan": plan })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================

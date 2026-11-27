@@ -910,6 +910,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/audio/transcriptions", post(crate::unx_routes::handle_v1_audio_transcriptions))
         .route("/v1/audio/translations", post(crate::unx_routes::handle_v1_audio_translations))
         .route("/v1/audio/speech", post(crate::unx_routes::handle_v1_audio_speech))
+        .route("/v1/nexus/voice/cascade", post(crate::unx_routes::handle_v1_nexus_voice_cascade_post))
+        .route("/v1/nexus/voice/cascade", get(crate::unx_routes::handle_v1_nexus_voice_cascade_get))
         .route("/v1/nexus/vision/contract", get(crate::unx_routes::handle_v1_nexus_vision_contract))
         .route("/v1/nexus/vision/zero-shot", post(crate::unx_routes::handle_v1_nexus_vision_zero_shot))
         .route("/v1/nexus/speech/contract", get(crate::unx_routes::handle_v1_nexus_speech_contract))
