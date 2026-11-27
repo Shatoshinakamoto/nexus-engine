@@ -198,6 +198,9 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     RoutePolicy { method: "GET", path: "/v1/nexus/voice/cascade", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     // ---- Speech measurement protocol (`UNX-QA-04`, runtime only) ----
     RoutePolicy { method: "GET", path: "/v1/nexus/speech/protocol", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    // ---- Audio/video encoder contract (`UNX-RUN-17`, runtime only) ----
+    RoutePolicy { method: "GET", path: "/v1/nexus/av/contract", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
+    RoutePolicy { method: "POST", path: "/v1/nexus/av/plan", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "POST", path: "/v1/nexus/speech/reports", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: Some(LIMIT_CONTROL_BYTES), streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "GET", path: "/v1/nexus/speech/reports", placement: RoutePlacement::Runtime, modality: RouteModality::Control, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::Json, media_passthrough: false },
     RoutePolicy { method: "GET", path: "/v1/nexus/media/fetch", placement: RoutePlacement::Runtime, modality: RouteModality::Media, body_limit_bytes: None, streamed_upload: false, output: RouteOutput::FileHandle, media_passthrough: false },
