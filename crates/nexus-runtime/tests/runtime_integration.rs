@@ -3691,3 +3691,173 @@ async fn documents_ingest_search_cite_and_recall() {
     assert_eq!(ingest["modality"], "text");
     server_handle.abort();
 }
+
+
+// =============================================================================
+// `UNX-API-10`: optional dialect adapters.
+// =============================================================================
+
+#[tokio::test]
+async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
+    // `UNX-API-10` (`BR-32`, `PAR-B3`, `PAR-B4`, `J1`): each adapter is
+    // optional (off answers a refusal), each translation is validated by
+    // its compatibility test, and decode rides the neutral surface.
+    let scratch = ScratchDir::new("api10");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    let client = reqwest::Client::new();
+
+    // Disabled by default: a dialect route answers the named refusal.
+    let resp = client
+        .post(format!("{base}/v1/messages"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"m","messages":[{"role":"user","content":"hi"}],"max_tokens":8}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["refused"], "dialect-disabled:anthropic-messages");
+
+    // The declared list carries the three adapters with their parity rows.
+    let resp = client
+        .get(format!("{base}/v1/nexus/dialects"))
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    let adapters = body["adapters"].as_array().unwrap();
+    assert_eq!(adapters.len(), 3);
+    let parities: Vec<&str> = adapters.iter().map(|a| a["parity"].as_str().unwrap()).collect();
+    assert_eq!(parities, vec!["PAR-B3", "PAR-B4", "J1"]);
+    assert_eq!(body["enabled"].as_array().unwrap().len(), 0);
+
+    // An unknown adapter id is refused.
+    let resp = client
+        .post(format!("{base}/v1/nexus/dialects"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"adapter":"made-up-dialect","enable":true}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // Enable the Anthropic adapter: translation errors come back in the
+    // dialect's error envelope with the named reason.
+    let resp = client
+        .post(format!("{base}/v1/nexus/dialects"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"adapter":"anthropic-messages","enable":true}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/messages"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"m","max_tokens":8,"messages":[{"role":"user","content":[{"type":"tool_use","id":"t","name":"f","input":{}}]}]}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["type"], "error");
+    assert!(body["error"]["message"].as_str().unwrap().contains("tool-block-unsupported"));
+
+    // A valid translation rides the neutral surface: no model is loaded,
+    // so the honest model-not-found answer returns in the dialect envelope.
+    let resp = client
+        .post(format!("{base}/v1/messages"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"first-model","system":"Be terse.","messages":[{"role":"user","content":"hi"}],"max_tokens":8,"metadata":{"u":"x"}}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["type"], "error");
+    assert_eq!(body["error"]["type"], "not_found_error");
+    assert!(body["error"]["message"].as_str().unwrap().to_lowercase().contains("not found"));
+
+    // Enable the Responses adapter: an input-image part with a remote URL
+    // is refused (the media rules never fetch).
+    let resp = client
+        .post(format!("{base}/v1/nexus/dialects"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"adapter":"responses","enable":true}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/responses"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"m","input":[{"role":"user","content":[{"type":"input_image","image_url":"https://example.invalid/x.png"}]}]}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert!(body["error"]["message"].as_str().unwrap().contains("input-image-url-unsupported"));
+
+    // Enable the txt2img adapter: the translation runs and the decode
+    // reports the declared backend honestly - never a fabricated image.
+    let resp = client
+        .post(format!("{base}/v1/nexus/dialects"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"adapter":"image-ui-txt2img","enable":true}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/sdapi/v1/txt2img"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"prompt":"a quiet river at dawn","steps":28,"sampler_name":"euler_a"}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"], "backend-unavailable");
+    assert_eq!(body["neutral_request"]["task"], "text-to-image");
+    assert_eq!(body["neutral_request"]["sampler"], "euler_a");
+    // An unknown field is refused by name before any backend is touched.
+    let resp = client
+        .post(format!("{base}/sdapi/v1/txt2img"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"prompt":"x","banana":true}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["error"], "invalid_request");
+    assert!(body["detail"].as_str().unwrap().contains("field-unsupported:banana"));
+
+    // Disabling an adapter turns its route off again.
+    let resp = client
+        .post(format!("{base}/v1/nexus/dialects"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"adapter":"anthropic-messages","enable":false}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    let resp = client
+        .post(format!("{base}/v1/messages"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"model":"m","messages":[{"role":"user","content":"hi"}],"max_tokens":8}"#)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
+    server_handle.abort();
+}

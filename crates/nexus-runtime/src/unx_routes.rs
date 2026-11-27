@@ -1161,6 +1161,273 @@ pub async fn handle_v1_nexus_documents_stats(
     Json(index.stats()).into_response()
 }
 
+// -----------------------------------------------------------------------------
+// `UNX-API-10`: optional dialect adapters (page 07 `BR-32`). Each adapter is
+// off by default and must be enabled by name; a disabled dialect answers a
+// refusal, never a silent translation. Translation is pure
+// (`nexus_runtime::dialects`); decode rides the neutral chat surface, and
+// the txt2img adapter reports the declared image backend honestly.
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/dialects` (`UNX-API-10`): the declared adapters, the
+/// parity rows they satisfy and the enabled set.
+pub async fn handle_v1_nexus_dialects_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let enabled = state.dialect_adapters.read().await;
+    Json(serde_json::json!({
+        "adapters": crate::dialects::adapters(),
+        "enabled": enabled.iter().collect::<Vec<_>>(),
+        "default": "all off - a dialect must be enabled by name",
+    }))
+    .into_response()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DialectToggleRequest {
+    pub adapter: String,
+    pub enable: bool,
+}
+
+/// `POST /v1/nexus/dialects` (`UNX-API-10`): enable or disable one adapter
+/// by its declared id; an unknown id is refused.
+pub async fn handle_v1_nexus_dialects_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DialectToggleRequest>,
+) -> Response {
+    if !crate::dialects::is_declared(&req.adapter) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({
+                "ok": false,
+                "refused": { "field": "adapter", "reason": format!("unknown dialect adapter: {}", req.adapter) }
+            })),
+        )
+            .into_response();
+    }
+    let mut enabled = state.dialect_adapters.write().await;
+    if req.enable {
+        enabled.insert(req.adapter.clone());
+    } else {
+        enabled.remove(&req.adapter);
+    }
+    Json(serde_json::json!({
+        "ok": true,
+        "adapter": req.adapter,
+        "enabled": req.enable,
+        "enabled_set": enabled.iter().collect::<Vec<_>>(),
+    }))
+    .into_response()
+}
+
+/// The enabled-gate shared by the dialect routes: a disabled adapter
+/// answers 404 with the named refusal (optional by default).
+async fn dialect_enabled(
+    state: &RuntimeAppState,
+    id: &str,
+) -> bool {
+    state.dialect_adapters.read().await.contains(id)
+}
+
+fn dialect_disabled_response(id: &str) -> Response {
+    (
+        StatusCode::NOT_FOUND,
+        Json(serde_json::json!({
+            "refused": format!("dialect-disabled:{id}"),
+            "note": "the adapter is optional and off by default; enable it via POST /v1/nexus/dialects",
+        })),
+    )
+        .into_response()
+}
+
+/// Maps the neutral handler's HTTP status into the Anthropic error kind.
+fn anthropic_error_kind(status: StatusCode) -> &'static str {
+    match status.as_u16() {
+        400 | 404 | 413 | 422 => "invalid_request_error",
+        401 | 403 => "permission_error",
+        429 => "rate_limit_error",
+        _ => "api_error",
+    }
+}
+
+/// Runs the neutral chat surface and maps the answer back into the
+/// dialect's response shape (`UNX-API-10`). Streaming is refused in
+/// adapter v1 with a named reason; the decode refusal of the neutral
+/// surface is re-wrapped in the dialect's error envelope.
+async fn run_chat_dialect(
+    state: Arc<RuntimeAppState>,
+    neutral: serde_json::Value,
+    id: &str,
+) -> Result<serde_json::Value, (StatusCode, serde_json::Value)> {
+    if neutral.get("stream").and_then(serde_json::Value::as_bool) == Some(true) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            serde_json::json!({ "refused": format!("stream-unsupported-in-adapter-v1:{id}") }),
+        ));
+    }
+    let req: crate::server::OpenAiChatRequest = serde_json::from_value(neutral.clone())
+        .map_err(|e| {
+            (
+                StatusCode::BAD_REQUEST,
+                serde_json::json!({ "refused": format!("translation-invalid:{e}") }),
+            )
+        })?;
+    match crate::server::handle_v1_chat_completions(State(state), Json(req)).await {
+        Ok(response) => {
+            let status = response.status();
+            let body_bytes = axum::body::to_bytes(response.into_body(), crate::api_surface::LIMIT_TEXT_BYTES)
+                .await
+                .unwrap_or_default();
+            let parsed: serde_json::Value = serde_json::from_slice(&body_bytes)
+                .unwrap_or(serde_json::Value::Null);
+            if status.is_success() {
+                Ok(parsed)
+            } else {
+                let message = parsed
+                    .get("error")
+                    .and_then(|e| e.get("message"))
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("the neutral surface refused the request")
+                    .to_string();
+                Err((status, serde_json::json!({ "refused": message })))
+            }
+        }
+        Err(err) => {
+            let (status, message) = match &err.0 {
+                RuntimeError::ModelNotFound(m) => (StatusCode::NOT_FOUND, m.clone()),
+                RuntimeError::InvalidInput(m) => (StatusCode::BAD_REQUEST, m.clone()),
+                RuntimeError::Security(m) => (StatusCode::BAD_REQUEST, m.clone()),
+                other => (StatusCode::INTERNAL_SERVER_ERROR, other.to_string()),
+            };
+            Err((status, serde_json::json!({ "refused": message })))
+        }
+    }
+}
+
+/// `POST /v1/messages` (`PAR-B3`, `UNX-API-10`): the Anthropic messages
+/// dialect. Disabled by default.
+pub async fn handle_v1_dialect_anthropic_messages(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(body): Json<serde_json::Value>,
+) -> Response {
+    if !dialect_enabled(&state, "anthropic-messages").await {
+        return dialect_disabled_response("anthropic-messages");
+    }
+    let (neutral, notes) = match crate::dialects::translate_anthropic_messages(&body) {
+        Ok(t) => t,
+        Err(reason) => {
+            return Json(crate::dialects::anthropic_error("invalid_request_error", &reason))
+                .into_response()
+        }
+    };
+    let model = body.get("model").and_then(Value::as_str).unwrap_or("").to_string();
+    match run_chat_dialect(state, neutral, "anthropic-messages").await {
+        Ok(chat) => {
+            let mut answer = crate::dialects::chat_to_anthropic_message(&chat, &model);
+            if !notes.is_empty() {
+                answer["nexus_dialect_notes"] = Value::Array(
+                    notes.into_iter().map(Value::String).collect(),
+                );
+            }
+            Json(answer).into_response()
+        }
+        Err((status, refused)) => {
+            let message = refused
+                .get("refused")
+                .and_then(Value::as_str)
+                .unwrap_or("the neutral surface refused the request")
+                .to_string();
+            (
+                status,
+                Json(crate::dialects::anthropic_error(anthropic_error_kind(status), &message)),
+            )
+                .into_response()
+        }
+    }
+}
+
+/// `POST /v1/responses` (`PAR-B4`, `UNX-API-10`): the Responses-style
+/// dialect. Disabled by default.
+pub async fn handle_v1_dialect_responses(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(body): Json<serde_json::Value>,
+) -> Response {
+    if !dialect_enabled(&state, "responses").await {
+        return dialect_disabled_response("responses");
+    }
+    let (neutral, notes) = match crate::dialects::translate_responses(&body) {
+        Ok(t) => t,
+        Err(reason) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({
+                    "error": { "code": "invalid_request_error", "message": reason }
+                })),
+            )
+                .into_response()
+        }
+    };
+    let model = body.get("model").and_then(Value::as_str).unwrap_or("").to_string();
+    match run_chat_dialect(state, neutral, "responses").await {
+        Ok(chat) => {
+            let mut answer = crate::dialects::chat_to_responses(&chat, &model);
+            if !notes.is_empty() {
+                answer["nexus_dialect_notes"] = Value::Array(
+                    notes.into_iter().map(Value::String).collect(),
+                );
+            }
+            Json(answer).into_response()
+        }
+        Err((status, refused)) => {
+            let message = refused
+                .get("refused")
+                .and_then(Value::as_str)
+                .unwrap_or("the neutral surface refused the request")
+                .to_string();
+            (
+                status,
+                Json(serde_json::json!({
+                    "error": {
+                        "code": if status.as_u16() == 404 { "model_not_found" } else { "invalid_request_error" },
+                        "message": message
+                    }
+                })),
+            )
+                .into_response()
+        }
+    }
+}
+
+/// `POST /sdapi/v1/txt2img` (page 06 `J1`, `UNX-API-10`): the AUTOMATIC1111
+/// txt2img dialect. The translation runs; the decode reports the declared
+/// image backend honestly (`UNX-D6`), never a fabricated image.
+pub async fn handle_v1_dialect_txt2img(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(body): Json<serde_json::Value>,
+) -> Response {
+    if !dialect_enabled(&state, "image-ui-txt2img").await {
+        return dialect_disabled_response("image-ui-txt2img");
+    }
+    match crate::dialects::translate_txt2img(&body) {
+        Ok((neutral, notes)) => Json(serde_json::json!({
+            "ok": false,
+            "error": "backend-unavailable",
+            "detail": "the image decode backend is declared, not bundled (UNX-D6); the translated request is returned, never a fabricated image",
+            "neutral_request": neutral,
+            "nexus_dialect_notes": notes,
+        }))
+        .into_response(),
+        Err(reason) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({
+                "error": "invalid_request",
+                "detail": reason,
+            })),
+        )
+            .into_response(),
+    }
+}
+
 // =============================================================================
 // 5. `.nxm` v2.1 Composite Endpoints (`UNX-P2`)
 // =============================================================================

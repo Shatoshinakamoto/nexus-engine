@@ -29,6 +29,7 @@ pub mod embed_rerank;
 pub mod batch;
 pub mod cogentic;
 pub mod decode_loop;
+pub mod dialects;
 pub mod documents;
 pub mod paged_attention;
 pub mod paged_attention_kernel;

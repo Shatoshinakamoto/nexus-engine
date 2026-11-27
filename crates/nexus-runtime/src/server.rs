@@ -192,6 +192,9 @@ pub struct RuntimeAppState {
     /// Documents, chunking, the vector index and memories (`UNX-RUN-14`);
     /// bounded, in memory only.
     pub documents: RwLock<crate::documents::DocumentIndex>,
+    /// The enabled optional dialect adapters (`UNX-API-10`); empty = all
+    /// off, a dialect answers a refusal rather than a silent translation.
+    pub dialect_adapters: RwLock<std::collections::BTreeSet<String>>,
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
@@ -305,6 +308,7 @@ impl RuntimeAppState {
             hardware,
             engines: RwLock::new(HashMap::new()),
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
+            dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
             active_sweeps: RwLock::new(active_sweeps),
@@ -786,7 +790,7 @@ async fn runtime_telemetry_headers_middleware(
 }
 
 /// Maps [`RuntimeError`] into safe structured HTTP JSON responses (`CWE-209`).
-struct ApiError(RuntimeError);
+pub(crate) struct ApiError(pub(crate) RuntimeError);
 
 impl From<RuntimeError> for ApiError {
     fn from(e: RuntimeError) -> Self {
@@ -898,6 +902,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/documents/attach", post(crate::unx_routes::handle_v1_nexus_documents_attach))
         .route("/v1/nexus/documents/remember", post(crate::unx_routes::handle_v1_nexus_documents_remember))
         .route("/v1/nexus/documents/stats", get(crate::unx_routes::handle_v1_nexus_documents_stats))
+        .route("/v1/nexus/dialects", get(crate::unx_routes::handle_v1_nexus_dialects_get))
+        .route("/v1/nexus/dialects", post(crate::unx_routes::handle_v1_nexus_dialects_post))
+        .route("/v1/messages", post(crate::unx_routes::handle_v1_dialect_anthropic_messages))
+        .route("/v1/responses", post(crate::unx_routes::handle_v1_dialect_responses))
+        .route("/sdapi/v1/txt2img", post(crate::unx_routes::handle_v1_dialect_txt2img))
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",
@@ -1289,7 +1298,7 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
 }
 
 #[derive(Debug, Deserialize)]
-struct OpenAiChatRequest {
+pub(crate) struct OpenAiChatRequest {
     model: String,
     messages: Vec<crate::embed_rerank::ChatMessageCompatInput>,
     #[serde(default)]
@@ -1336,7 +1345,7 @@ impl StopInput {
     }
 }
 
-async fn handle_v1_chat_completions(
+pub(crate) async fn handle_v1_chat_completions(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OpenAiChatRequest>,
 ) -> std::result::Result<Response, ApiError> {
