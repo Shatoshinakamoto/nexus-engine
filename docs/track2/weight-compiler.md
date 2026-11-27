@@ -210,6 +210,10 @@ needed) is the honest-measurement companion of this compiler:
 - `--self-check` reproduces the recorded golden values exactly and exits non-zero on drift;
   `test_fidelity_and_bridge_harness.py` pins the behaviour (20 tests).
 
+The `UNX-RSH-01` row is marked **Met on page 09** on the strength of that done-when proof: the
+harness reproduces its recorded reference result (`--self-check` exit 0, every golden value
+recomputed exactly; 20/20 tests), with the measures per modality listed above.
+
 ## 10. Related documentation
 
 - [`docs/features/nexus-ir.md`](../features/nexus-ir.md) — manifest/IR inspector
