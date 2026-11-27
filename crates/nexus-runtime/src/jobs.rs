@@ -46,6 +46,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use nexus_detect::acquire::{scan_root_with, ApprovedRoot, Limits};
+
+use crate::error::RuntimeError;
 use nexus_ollama::{compile_auto_format, CompileOptions, OutputContainerFormat, QuantPolicy};
 
 /// Most job records kept at once (`CWE-400`).
@@ -730,8 +732,24 @@ pub async fn run_convert_job(
     };
 
     let source = spec.source.clone();
+    let models_dir = state.models_dir.clone();
+    let job_id = id.clone();
+    // `UNX-CMP-11`: the lineage entry and fidelity report are recorded in the
+    // same task as the conversion; no conversion finishes without both.
     let result = tokio::task::spawn_blocking(move || {
-        compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)
+        let manifest = compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)?;
+        let entry = crate::conversion_lineage::build_entry(
+            std::path::Path::new(&source),
+            &output_path,
+            &manifest,
+            resolved_fmt,
+            &opts,
+            Some(job_id),
+        )
+        .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+        crate::conversion_lineage::append_lineage(&models_dir, &entry)
+            .map_err(|e| RuntimeError::Format(format!("the lineage ledger could not be written: {e}")))?;
+        Ok(manifest)
     })
     .await;
 
@@ -749,11 +767,13 @@ pub async fn run_convert_job(
             state.jobs.progress(&id, 2, Some(2));
             let _ = state.jobs.finish_completed(&id, 2, 2);
         }
-        Ok(Err(_)) => {
+        Ok(Err(lineage_err)) => {
             let _ = fs::remove_file(&output_path);
-            let _ = state
-                .jobs
-                .finish_failed(&id, "the conversion failed; no output was kept");
+            let detail = match lineage_err {
+                RuntimeError::Format(msg) if msg.contains("lineage") => msg,
+                _ => "the conversion failed; no output was kept".to_string(),
+            };
+            let _ = state.jobs.finish_failed(&id, &detail);
         }
         Err(_) => {
             let _ = fs::remove_file(&output_path);

@@ -1443,6 +1443,32 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
     assert_eq!(conv_json["status"], "ok");
     assert_eq!(conv_json["model"], "converted-tf");
     assert!(models_dir.join("converted-tf.nexus").is_file());
+    // `UNX-CMP-11`: every conversion finishes with a lineage entry and an
+    // honest fidelity report; both come back here and live in the ledger.
+    let lineage_id = conv_json["lineage_id"].as_str().expect("lineage id present").to_string();
+    assert!(lineage_id.starts_with("cnv-"));
+    assert!(conv_json["fidelity_report"]["measured"].as_array().unwrap().iter().any(|m| m.as_str().unwrap().contains("cosine similarity")));
+    assert!(conv_json["fidelity_report"]["not_measured"].as_array().unwrap().iter().any(|m| m.as_str().unwrap().contains("generation quality")));
+    let lineage_resp = client
+        .get(format!("{base}/v1/nexus/conversions/lineage"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(lineage_resp.status(), 200);
+    let ledger: serde_json::Value = lineage_resp.json().await.unwrap();
+    let found = ledger["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["conversion_id"].as_str() == Some(lineage_id.as_str()))
+        .expect("the conversion is in the ledger");
+    assert_eq!(found["output"]["format"], "nexus-v1");
+    assert_eq!(found["output"]["name"], "converted-tf.nexus");
+    assert_eq!(found["input"]["name"], gguf_src.file_name().unwrap().to_str().unwrap());
+    assert_eq!(found["output"]["sha256"].as_str().unwrap().len(), 64);
+    // Display safety: no full local path is recorded.
+    let raw_ledger = serde_json::to_string(&ledger).unwrap();
+    assert!(!raw_ledger.contains(&models_dir.to_string_lossy().to_string()));
 
     // 11. CWE-22 Path traversal & CWE-400 resource-cap rejection checks -> 400 Bad Request
     let trav_inspect = client

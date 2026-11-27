@@ -38,6 +38,7 @@ pub mod gpu_diagnostic;
 mod gpu_inference;
 pub mod gpu_model_check;
 pub mod hardware;
+pub mod conversion_lineage;
 pub mod hub_lookup;
 pub mod jobs;
 pub mod production;
