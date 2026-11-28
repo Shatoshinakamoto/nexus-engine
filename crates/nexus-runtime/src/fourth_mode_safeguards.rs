@@ -150,6 +150,13 @@ pub struct SafeguardAuditRecord {
     pub decision: String,
     pub target_scope: Option<String>,
     pub detail: String,
+    /// Receipt of the record before this one (empty for the first record ever, and for records written before
+    /// receipts were chained). W5-F8: chaining makes a deleted or reordered record visible (CWE-345, NIST AU-10).
+    #[serde(default)]
+    pub prev_receipt_id: String,
+    /// Sequence number that went into the receipt (0 for a legacy, unkeyed record).
+    #[serde(default)]
+    pub seq: u64,
 }
 
 /// Structured evaluation response for `/v1/nexus/safeguards/evaluate`.
@@ -183,6 +190,10 @@ pub struct SafeguardPolicyRegistry {
     pub audit_log: Vec<SafeguardAuditRecord>,
     #[serde(default)]
     audit_seq: u64,
+    /// HMAC key for `nxguard_` receipts. NEVER serialised into the state file (CWE-312): it lives in its own
+    /// 0600 file (see [`Self::load_or_create_receipt_key`]) or, without a state path, only in memory.
+    #[serde(skip)]
+    receipt_key: Option<[u8; 32]>,
 }
 
 /// The on-disk shape of [`SafeguardPolicyRegistry`], before the core invariant is re-imposed.
@@ -203,6 +214,7 @@ impl From<RawSafeguardPolicyRegistry> for SafeguardPolicyRegistry {
             safeguards: raw.safeguards,
             audit_log: raw.audit_log,
             audit_seq: raw.audit_seq,
+            receipt_key: None,
         };
         reg.reimpose_core();
         reg
@@ -215,15 +227,32 @@ impl Default for SafeguardPolicyRegistry {
     }
 }
 
-fn sha256_receipt(tag: &str, material: &str, seq: u64) -> String {
-    let mut h = Sha256::new();
-    h.update(b"NX_SAFEGUARD_V1:");
-    h.update(tag.as_bytes());
-    h.update(b":");
-    h.update(material.as_bytes());
-    h.update(b":");
-    h.update(seq.to_le_bytes());
-    format!("nxguard_{}", &hex::encode(h.finalize())[..24])
+/// `nxguard_` receipt: HMAC-SHA-256 over the event, the decision material, the sequence number and the previous
+/// receipt, truncated to 96 bits.
+///
+/// SECURITY (W5-F8): the earlier receipt was a bare SHA-256 of public inputs, so anyone could mint a "valid"
+/// receipt and nothing tied a record to its neighbours. Keying it (FIPS 198-1 HMAC, SHA-256 per SP 800-107) means
+/// only the holder of the local key can produce one; including the previous receipt chains the log so a removed or
+/// reordered record breaks verification (CWE-345, CWE-354; NIST AU-9, AU-10).
+fn keyed_receipt(key: &[u8; 32], tag: &str, material: &str, seq: u64, prev: &str) -> String {
+    use hmac::{Hmac, Mac};
+    let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(key).expect("HMAC accepts any key length");
+    mac.update(b"NX_SAFEGUARD_V2:");
+    mac.update(tag.as_bytes());
+    mac.update(b":");
+    mac.update(material.as_bytes());
+    mac.update(b":");
+    mac.update(&seq.to_le_bytes());
+    mac.update(b":");
+    mac.update(prev.as_bytes());
+    format!("nxguard_{}", &hex::encode(mac.finalize().into_bytes())[..24])
+}
+
+fn random_key() -> [u8; 32] {
+    let mut k = [0u8; 32];
+    // SECURITY: OS CSPRNG (SP 800-90A); failure is fatal rather than falling back to a weak source (CWE-338).
+    getrandom::getrandom(&mut k).expect("the operating system random source is unavailable");
+    k
 }
 
 fn normalize_scope_list(items: Vec<String>) -> Result<Vec<String>> {
@@ -378,6 +407,7 @@ impl SafeguardPolicyRegistry {
             safeguards: default_safeguard_entries(),
             audit_log: Vec::new(),
             audit_seq: 0,
+            receipt_key: None,
         }
     }
 
@@ -427,6 +457,65 @@ impl SafeguardPolicyRegistry {
             .collect()
     }
 
+    /// Loads the receipt key from `path`, or creates it (32 random bytes, hex, mode 0600, never overwritten).
+    ///
+    /// SECURITY: the key is kept apart from the state file so a copied or tampered state file does not carry it
+    /// (CWE-312, NIST SC-12). TODO(security): move the key into the operating-system keystore (DPAPI, Keychain,
+    /// Secret Service) where one exists; the file is the portable fallback and is only as safe as the folder's
+    /// permissions.
+    pub fn load_or_create_receipt_key(&mut self, path: &std::path::Path) -> std::io::Result<()> {
+        if let Ok(text) = std::fs::read_to_string(path) {
+            if let Ok(bytes) = hex::decode(text.trim()) {
+                if let Ok(k) = <[u8; 32]>::try_from(bytes.as_slice()) {
+                    self.receipt_key = Some(k);
+                    return Ok(());
+                }
+            }
+            // A damaged key file is not silently replaced: old receipts would stop verifying without a trace.
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "receipt key file is damaged"));
+        }
+        let key = random_key();
+        let mut opts = std::fs::OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        use std::io::Write;
+        opts.open(path)?.write_all(hex::encode(key).as_bytes())?;
+        self.receipt_key = Some(key);
+        Ok(())
+    }
+
+    /// Re-computes every chained receipt. Returns how many were verified; legacy (seq 0) records are skipped.
+    /// Fails with the receipt id of the first record whose chain link or HMAC does not match.
+    pub fn verify_audit_chain(&self) -> std::result::Result<usize, String> {
+        let Some(key) = self.receipt_key else { return Ok(0) };
+        let mut verified = 0;
+        for (i, r) in self.audit_log.iter().enumerate() {
+            if r.seq == 0 {
+                continue;
+            }
+            // The first retained record may follow records that were rotated out; its link is taken as given.
+            if i > 0 && r.prev_receipt_id != self.audit_log[i - 1].receipt_id {
+                return Err(format!("chain-broken-before:{}", r.receipt_id));
+            }
+            let want = keyed_receipt(
+                &key,
+                &r.event,
+                &format!("{}:{}:{}", r.safeguard_id, r.decision, r.detail),
+                r.seq,
+                &r.prev_receipt_id,
+            );
+            if want != r.receipt_id {
+                return Err(format!("receipt-mismatch:{}", r.receipt_id));
+            }
+            verified += 1;
+        }
+        Ok(verified)
+    }
+
     fn record_audit(
         &mut self,
         safeguard_id: &str,
@@ -436,10 +525,14 @@ impl SafeguardPolicyRegistry {
         detail: String,
     ) -> String {
         self.audit_seq = self.audit_seq.saturating_add(1);
-        let receipt_id = sha256_receipt(
+        let key = *self.receipt_key.get_or_insert_with(random_key);
+        let prev = self.audit_log.last().map(|r| r.receipt_id.clone()).unwrap_or_default();
+        let receipt_id = keyed_receipt(
+            &key,
             event,
             &format!("{safeguard_id}:{decision}:{detail}"),
             self.audit_seq,
+            &prev,
         );
         self.audit_log.push(SafeguardAuditRecord {
             receipt_id: receipt_id.clone(),
@@ -448,6 +541,8 @@ impl SafeguardPolicyRegistry {
             decision: decision.to_string(),
             target_scope,
             detail,
+            prev_receipt_id: prev,
+            seq: self.audit_seq,
         });
         if self.audit_log.len() > MAX_SAFEGUARD_AUDIT_LOG {
             let overflow = self.audit_log.len() - MAX_SAFEGUARD_AUDIT_LOG;
@@ -1088,5 +1183,29 @@ mod tests {
         // an untouched file loads without any repair record
         let clean: SafeguardPolicyRegistry = serde_json::from_value(serde_json::to_value(SafeguardPolicyRegistry::new()).unwrap()).unwrap();
         assert!(clean.audit_log.is_empty());
+    }
+
+    #[test]
+    fn receipts_are_keyed_chained_and_a_deleted_record_is_detected() {
+        // W5-F8: two registries with different keys give different receipts for the same event; removing a
+        // record from the middle of the log breaks verification.
+        let mut a = SafeguardPolicyRegistry::new();
+        let mut b = SafeguardPolicyRegistry::new();
+        for r in [&mut a, &mut b] {
+            r.toggle_safeguard("destructive_fs_and_infra", false, None, None, None).ok();
+            r.toggle_safeguard("destructive_fs_and_infra", true, None, None, None).ok();
+            r.toggle_safeguard("destructive_fs_and_infra", false, None, None, None).ok();
+        }
+        assert!(a.audit_log.len() >= 3);
+        assert_ne!(a.audit_log[0].receipt_id, b.audit_log[0].receipt_id, "an unkeyed receipt would match");
+        assert_eq!(a.audit_log[1].prev_receipt_id, a.audit_log[0].receipt_id);
+        assert_eq!(a.verify_audit_chain().unwrap(), a.audit_log.len());
+        a.audit_log.remove(1);
+        assert!(a.verify_audit_chain().is_err(), "a removed record must break the chain");
+        // A forged receipt id is not accepted either.
+        let mut c = SafeguardPolicyRegistry::new();
+        c.toggle_safeguard("destructive_fs_and_infra", false, None, None, None).ok();
+        c.audit_log[0].receipt_id = "nxguard_000000000000000000000000".into();
+        assert!(c.verify_audit_chain().is_err());
     }
 }

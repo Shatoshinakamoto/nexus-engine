@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6e3dd1abfb438760680295d7c7e8c021a98a6bb7c2246bbced7806e5f0eef50",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5f8298957914848414145e74d957090e65f77477127c555df321028d69c02f9d",
+   "size": 137
+  },
+  "logs/ws2.log": {
+   "sha256": "28da82e4564b61046617853c1d81b566d770ed20d723374b54a42568ead69647",
+   "size": 102714
+  },
+  "results/summary.txt": {
+   "sha256": "eea99c62a0aa0e274288a90baaf0ce56fd5bebdb380020eb2358bdbc8b831073",
+   "size": 242
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e540f24d050cf335beab19eccf18acc21c5a97e763131ccda92a3b5e4797b269",
+  "run_id": "2026-11-28_150441Z_w5-live_real_models-third_1d9c1c2"
+ },
+ "run": {
+  "area": "w5-workspace-third",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-28T15:05:07Z",
+  "commit": "1d9c1c2",
+  "count_unit": "",
+  "date_utc": "2026-11-28T15:05:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_150507Z_w5-workspace-third_1d9c1c2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 994,
+  "record": "imported",
+  "redactions": {
+   "logs/ws2.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 third pass full workspace",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

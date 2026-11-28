@@ -212,13 +212,12 @@ if BIN:
         a, b = receipts.get(361), receipts.get(400)
         H.check("RR-W5-602", bool(a and b) and a["domain_index"] == b["domain_index"] and a["verified"] and b["verified"],
                 {"361": (a or {}).get("subsystem"), "400": (b or {}).get("subsystem"), "titles": [sample[361]["title"][:70], sample[400]["title"][:70]]})
-        H.finding("W5-F14", "high", "the 16,860 'verified' receipts are one hard-coded self-test per domain (for CAP-361..400, whose catalog "
-                  "titles are calibrated abstention, provenance and unlearning, the check is: sanitize_trojan_unicode(\"safe\\u202Ecode\") finds 1 "
-                  "character), and GET /v1/nexus/capabilities/checklist returns a constant '100.0 / ALL_16860_CAPABILITIES_IMPLEMENTED_AND_VERIFIED'. "
-                  "Neither is evidence about any specific capability; they are not counted here", {"domain_index_mismatches_vs_catalog": f"{mism_domain} of {len(receipts)} sampled ids "
-                  "map to a different domain than the catalog section they are listed in"})
+        # W5-F14 fix: the receipt and the checklist now say what they cover instead of claiming per-capability evidence.
+        H.check("RR-W5-603a", all(j.get("status") == "DOMAIN_SELF_TEST_PASSED" and "not specific" in j.get("scope", "") for j in receipts.values()),
+                {"receipts label themselves a domain self-test": sorted({j.get("status") for j in receipts.values()})})
         s, j = S.call("GET", "/v1/nexus/capabilities/checklist")
-        H.check("RR-W5-603", j.get("completion_percentage") == 100.0, {"checklist is a constant": j.get("status")})
+        H.check("RR-W5-603", "completion_percentage" not in j and j.get("individually_verified") is None and "NOT_INDIVIDUALLY_VERIFIED" in j.get("status", ""),
+                {"checklist no longer claims 100 percent": j.get("status")})
         s, j = S.call("POST", "/v1/nexus/capabilities/execute", {"cap_id": 0})
         H.check("RR-W5-604", s in (400, 422), {"id 0 refused": s})
         s, j = S.call("POST", "/v1/nexus/capabilities/execute", {"cap_id": 16861})

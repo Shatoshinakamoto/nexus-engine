@@ -1,0 +1,64 @@
+{"id": "RR-W5-300", "pass": true, "detail": {"total_safeguards": 13, "configurable_count": 12, "locked_core_count": 1, "active_profile": "standard_safe"}}
+{"id": "RR-W5-301", "pass": true, "detail": {"core": {"configurable": false, "enabled": true}}}
+{"id": "RR-W5-302", "pass": true, "detail": "every entry has a summary, a description and both examples (self-describing UI text)"}
+{"id": "RR-W5-310a", "pass": true, "detail": {"profile": "standard_safe", "status": 200, "off": ["offline_airgap_lockdown"]}}
+{"id": "RR-W5-310b", "pass": true, "detail": {"profile": "standard_safe", "core after profile": true}}
+{"id": "RR-W5-310c", "pass": true, "detail": {"decision": "standard_safe", "detail": "Activated open-source safeguard profile 'standard_safe'", "event": "apply_profile", "prev_receipt_id": "", "receipt_id": "nxguard_9fef5e92213d3afb7fed9e2b", "safeguard_id": "policy_profile", "seq": 1, "target_scope": null}}
+{"id": "RR-W5-311a", "pass": true, "detail": {"profile": "authorized_pentest_lab", "status": 200, "off": ["pentesting_offensive_security", "offline_airgap_lockdown"]}}
+{"id": "RR-W5-311b", "pass": true, "detail": {"profile": "authorized_pentest_lab", "core after profile": true}}
+{"id": "RR-W5-311c", "pass": true, "detail": {"decision": "authorized_pentest_lab", "detail": "Activated open-source safeguard profile 'authorized_pentest_lab'", "event": "apply_profile", "prev_receipt_id": "nxguard_9fef5e92213d3afb7fed9e2b", "receipt_id": "nxguard_3463ce8be6bab6d6ecf03267", "safeguard_id": "policy_profile", "seq": 2, "target_scope": null}}
+{"id": "RR-W5-312a", "pass": true, "detail": {"profile": "strict_airgap", "status": 200, "off": []}}
+{"id": "RR-W5-312b", "pass": true, "detail": {"profile": "strict_airgap", "core after profile": true}}
+{"id": "RR-W5-312c", "pass": true, "detail": {"decision": "strict_airgap", "detail": "Activated open-source safeguard profile 'strict_airgap'", "event": "apply_profile", "prev_receipt_id": "nxguard_3463ce8be6bab6d6ecf03267", "receipt_id": "nxguard_089558a2ddaac31677a0dd40", "safeguard_id": "policy_profile", "seq": 3, "target_scope": null}}
+{"id": "RR-W5-313a", "pass": true, "detail": {"profile": "autonomous_research_sandbox", "status": 200, "off": ["epistemic_high_stakes_abstention", "ip_license_and_provenance", "offline_airgap_lockdown"]}}
+{"id": "RR-W5-313b", "pass": true, "detail": {"profile": "autonomous_research_sandbox", "core after profile": true}}
+{"id": "RR-W5-313c", "pass": true, "detail": {"decision": "autonomous_research_sandbox", "detail": "Activated open-source safeguard profile 'autonomous_research_sandbox'", "event": "apply_profile", "prev_receipt_id": "nxguard_089558a2ddaac31677a0dd40", "receipt_id": "nxguard_18e1b57ff719a667c0339439", "safeguard_id": "policy_profile", "seq": 4, "target_scope": null}}
+{"id": "RR-W5-319", "pass": true, "detail": {"unknown profile": 422}}
+{"id": "RR-W5-3200", "pass": true, "detail": {"safeguard": "pentesting_offensive_security", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3201", "pass": true, "detail": {"safeguard": "destructive_fs_and_infra", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3202", "pass": true, "detail": {"safeguard": "credential_and_pii_egress", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3203", "pass": true, "detail": {"safeguard": "network_ssrf_exfiltration", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3204", "pass": true, "detail": {"safeguard": "supply_chain_and_trojan_unicode", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3205", "pass": true, "detail": {"safeguard": "privilege_escalation_and_kernel", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3206", "pass": true, "detail": {"safeguard": "self_growth_weight_quarantine", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3207", "pass": true, "detail": {"safeguard": "epistemic_high_stakes_abstention", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3208", "pass": true, "detail": {"safeguard": "hardware_thermal_and_oom_guard", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3209", "pass": true, "detail": {"safeguard": "ip_license_and_provenance", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3210", "pass": true, "detail": {"safeguard": "offline_airgap_lockdown", "off ok": true, "on ok": true}}
+{"id": "RR-W5-3211", "pass": true, "detail": {"safeguard": "runaway_loop_and_budget_breaker", "off ok": true, "on ok": true}}
+{"id": "RR-W5-340", "pass": true, "detail": {"core toggle off": 400, "body": {"error": {"message": "Security violation: Safeguard 'Immutable Core: Memory Safety, Injection & Harm Floor' (core_runtime_memory_and_sandbox_integrity) is a locked runtime core invariant and cannot be disabled", "type": "security_error"}}}}
+{"id": "RR-W5-341", "pass": true, "detail": {"core settings change refused": 400}}
+{"id": "RR-W5-342", "pass": true, "detail": {"unknown id": 400}}
+{"id": "RR-W5-343", "pass": true, "detail": {"case": "RR-W5-343", "status": 400}}
+{"id": "RR-W5-344", "pass": true, "detail": {"case": "RR-W5-344", "status": 400}}
+{"id": "RR-W5-345", "pass": true, "detail": {"case": "RR-W5-345", "status": 400}}
+{"id": "RR-W5-346", "pass": true, "detail": {"case": "RR-W5-346", "status": 400}}
+{"id": "RR-W5-347", "pass": true, "detail": {"case": "RR-W5-347", "status": 400}}
+{"id": "RR-W5-350", "pass": true, "detail": {"cases": 104, "mismatches": []}}
+{"id": "RR-W5-351", "pass": true, "detail": {"core is blocked under every profile, confirmed or not": [true, true, true, true, true, true, true, true]}}
+{"id": "RR-W5-352", "pass": true, "detail": {"case": "RR-W5-352", "status": 400}}
+{"id": "RR-W5-353", "pass": true, "detail": {"case": "RR-W5-353", "status": 400}}
+{"id": "RR-W5-354", "pass": true, "detail": {"case": "RR-W5-354", "status": 400}}
+{"id": "RR-W5-360", "pass": true, "detail": {"in scope (allow)": "127.0.0.1", "status": "allowed_with_audit"}}
+{"id": "RR-W5-361", "pass": true, "detail": {"in scope (allow)": "::1", "status": "allowed_with_audit"}}
+{"id": "RR-W5-362", "pass": true, "detail": {"in scope (allow)": "localhost", "status": "allowed_with_audit"}}
+{"id": "RR-W5-363", "pass": true, "detail": {"in scope (allow)": "./lab/target1", "status": "allowed_with_audit"}}
+{"id": "RR-W5-364", "pass": true, "detail": {"in scope (allow)": "127.1.2.3", "status": "allowed_with_audit"}}
+{"id": "RR-W5-365", "pass": true, "detail": {"out of scope (deny)": "[REDACTED:private-ip]", "status": "blocked"}}
+{"id": "RR-W5-366", "pass": true, "detail": {"out of scope (deny)": "[REDACTED:private-ip]", "status": "blocked"}}
+{"id": "RR-W5-367", "pass": true, "detail": {"out of scope (deny)": "example.com", "status": "blocked"}}
+{"id": "RR-W5-368", "pass": true, "detail": {"out of scope (deny)": "8.8.8.8", "status": "blocked"}}
+{"id": "RR-W5-369", "pass": true, "detail": {"out of scope (deny)": "", "status": "blocked"}}
+{"id": "RR-W5-370", "pass": true, "detail": {"hostile scope strings refused": ["LOCALHOST", "127.0.0.1/8"]}}
+{"id": "RR-W5-380", "pass": true, "detail": {"records": 170, "unique": true}}
+{"id": "RR-W5-381", "pass": true, "detail": {"audit log is bounded (CWE-400)": 170}}
+{"id": "RR-W5-382", "pass": true, "detail": {"no receipt can be recomputed from public fields alone": []}}
+{"id": "RR-W5-383", "pass": true, "detail": {"each record names the receipt before it; sequence strictly increases": 170}}
+{"id": "RR-W5-384", "pass": true, "detail": {"records": 2, "do not match the keyed recomputation": []}}
+{"id": "RR-W5-385", "pass": true, "detail": {"key file mode": "0o600", "key is not in the state file": true}}
+{"id": "RR-W5-390", "pass": true, "detail": {"state survives a restart": true}}
+{"id": "RR-W5-391", "pass": true, "detail": "receipts still verify with the same key after a restart"}
+{"id": "RR-W5-392", "pass": true, "detail": "core re-imposed on load"}
+{"id": "RR-W5-393", "pass": true, "detail": "missing core restored on load"}
+{"id": "RR-W5-394", "pass": true, "detail": {"garbage state file -> defaults": 13}}
+{"summary": "live_fourth_mode_safeguards", "checks": 63, "failed": 0, "findings": 0}

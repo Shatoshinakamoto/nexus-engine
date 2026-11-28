@@ -58,13 +58,13 @@ The shared receipt check does not count. `POST /v1/nexus/capabilities/execute` a
 | W5-F5 | medium | **fixed** | Job gate matched exact kind strings; `Voice_Cloning` and similar skipped consent. Names normalised. |
 | W5-F6 | high | open | Child-safety and intimate-content rules block nothing: no gate takes content, no generation route calls the gate. Needs a content hook (a classifier trait with synthetic-label tests). Not tested with prohibited content, deliberately. |
 | W5-F7 | high | **fixed** | Scope matcher compared text: `127.attacker.example` matched `127.0.0.1/8`, `./lab-evil` matched `./lab`. Parsed addresses and path segments now. |
-| W5-F8 | medium | open | `nxguard_` receipts are unkeyed, truncated SHA-256 over readable fields, unchained: they detect accident, not forgery. Needs an HMAC or signed chain (decision for the owner). |
+| W5-F8 | medium | fixed (third PR) | `nxguard_` receipts are unkeyed, truncated SHA-256 over readable fields, unchained: they detect accident, not forgery. Needs an HMAC or signed chain (decision for the owner). |
 | W5-F9 | high | **fixed** | A tampered state file switched the non-disableable core off, or removed it. Core re-imposed on load, repair audited. |
 | W5-F10 | medium | **fixed** | A tool review with telemetry on or an unpinned installer was recorded and offered. |
 | W5-F11 | medium | fixed (follow-up PR) | Production jobs are accepted for a pinned tool with no recorded `UNX-SEC-19` review (`production_job.rs`/`server.rs` check only the compiled list). |
 | W5-F12 | info | open | No speech, image, video, audio or text production backend exists (see headline). |
 | W5-F13 | medium | fixed (follow-up PR) | Metadata sanitiser matches exact keys: `general.author`, `general.url`, `Author`, `ss_output_name` keep names, URLs and a Windows user path while the report says `no_local_detail` (`metadata_hygiene.rs`, W2 file). |
-| W5-F14 | high | open | Shared capability receipts and the constant 100 percent checklist are not evidence (section 4). Documentation that cites them as "verified" should say so. |
+| W5-F14 | high | fixed (third PR) | Shared capability receipts and the constant 100 percent checklist are not evidence (section 4). Documentation that cites them as "verified" should say so. |
 | W5-F15 | medium | fixed (follow-up PR) | The `UNX-QA-10` gate trusts `passed_threshold` from the request: a model three times worse than its base becomes `available` (`qa_eval_gate.rs`, W3 file). |
 
 ## 6. Rows W5 believes W8 can review
@@ -78,3 +78,11 @@ See [`docs/commands/real-run-production-tests.md`](../../commands/real-run-produ
 ## Follow-up (2026-11-28, second pull request)
 
 F11, F13 and F15 are fixed. F11: `submit_production_job_reviewed` refuses `tool-review-not-recorded` unless the registry holds an offered review (`ToolLicence` gained `Apache-2.0` and `MIT`, otherwise permissive pinned tools could never be reviewed). F13: key match is case-insensitive, the GGUF `general.*` and `ss_output_name` keys are listed, and any value that looks like a local path or URL is hashed whatever its key. F15: `passed_threshold` is honoured only when the output is within 5 % of the base score (all four metrics are lower-is-better), unless a person accepted it. Still open: F3, F6, F8, F12, F14 (need a producing backend, a content classifier, a key policy).
+
+## Third pass (2026-11-28)
+
+F8: `nxguard_` receipts are now HMAC-SHA-256 over event, decision material, sequence number and the previous receipt, with a 32-byte key from the OS random source stored in `<state file>.receipt-key` (mode 0600, never inside the state file). A removed, reordered or forged record fails `verify_audit_chain`. The key is a file, not yet in the operating-system keystore (TODO(security)); `hmac` 0.12 and `getrandom` 0.2 were added (both RustCrypto/rust-random, already in the lock graph for getrandom; no live advisory check was possible here, run `cargo audit`). Old unkeyed records (seq 0) are skipped on verify.
+
+F14: `GET /v1/nexus/capabilities/checklist` no longer claims 100 percent; it reports the catalogue size, 14 domain self-tests and `individually_verified: null`. Receipts from `POST /v1/nexus/capabilities/execute` now carry status `DOMAIN_SELF_TEST_PASSED` and a `scope` line saying the check is shared by the whole domain. Writing a real per-capability check is not done: F14's evidence gap remains, only the false claim is gone.
+
+Still open: F3 (nothing produces outputs to quarantine), F6 (no content classifier to hook), F12 (no real speech, image, video or text production backend).
