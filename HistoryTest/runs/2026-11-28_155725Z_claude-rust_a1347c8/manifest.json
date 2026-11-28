@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa3dab6ad02a54eeda5c93508ddca996002ed69e6f3f9a4f75a40d6b93bf9e83",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "c8f624a6f6743b4a1c6c70e39f3f578afaae08972c973c8b228af3cb00d275fc",
+   "size": 188
+  },
+  "environment.md": {
+   "sha256": "5b6b704421674a285d47d435cc584ba40e13f19db5d4d367d6001ab2245c5f7a",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e62bf6d7259f57565625451849be0a782d3b815598768b88ea3d1750c05d8abd",
+   "size": 304
+  },
+  "results/summary.txt": {
+   "sha256": "c2e553799204e6a27e6188a38ffb039f9d793a1ddf0da125f7ba9907f7337da1",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82b83e011dd448a5438541cf5bdb8c7c58b37cf75b1f597604be63f6936935e0",
+  "run_id": "2026-11-28_155425Z_claude-ui_2059ee3"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "w6-f12",
+  "collected_utc": "",
+  "commit": "a1347c8793d2fdf812d628bbe861985e6d47cb01",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:57:25Z",
+  "dirty": true,
+  "duration_s": 4.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_155725Z_claude-rust_a1347c8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 31,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "core and installer-hook tests after F12/F13",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

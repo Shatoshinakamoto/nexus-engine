@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Windows: no orphaned services, installer stops them (W6, F12, F13)
+
+### Fixed
+- **F12:** on Windows the proxy and runtime now run inside a Job Object with kill-on-close, so a crash or kill of the app ends them too; no more "Running (external)" orphans after a relaunch. Windows also gets a real process identity (program path + creation time) and liveness check, so a service left over from an older build is taken over by the app and can be stopped.
+- **F13:** the NSIS installer and uninstaller stop any program running from `<install folder>\bin` before files are replaced or removed. If one cannot be stopped, the installer shows a message (silent: exit code 5) instead of reporting success and leaving the files behind. New file `claude-rust/src-tauri/windows/installer-hooks.nsh`, wired by `scripts/package.mjs`. MSI is not covered. Windows code is compile-checked only in the cloud; W7 re-tests on the PC.
+
 ## 2026-11-28 - Desktop: W7 Windows findings F7, F8, F10 (W6)
 
 ### Fixed

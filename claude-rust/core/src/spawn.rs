@@ -315,6 +315,115 @@ mod windows_ctrl {
     }
 }
 
+/// Windows process helpers: the app's Job Object (children die with the app) and process identity.
+#[cfg(windows)]
+mod windows_proc {
+    use std::sync::OnceLock;
+    use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, WAIT_TIMEOUT};
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+    use windows_sys::Win32::System::Threading::{
+        GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION,
+        PROCESS_SET_QUOTA, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    };
+
+    /// The app's one Job Object, created on first use and never closed by the app: Windows closes the handle when
+    /// the app ends for any reason (quit, crash, kill), and `KILL_ON_JOB_CLOSE` then ends every process in it.
+    /// Stored as an integer because a raw handle is not `Sync`; 0 means "could not be created".
+    static JOB: OnceLock<usize> = OnceLock::new();
+
+    fn job() -> Option<HANDLE> {
+        let h = *JOB.get_or_init(|| {
+            // SAFETY: plain Win32 calls; the limit structure is zeroed, then one flag set, and passed with its size.
+            unsafe {
+                let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+                if job.is_null() {
+                    return 0;
+                }
+                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+                let ok = SetInformationJobObject(
+                    job,
+                    JobObjectExtendedLimitInformation,
+                    (&info as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                );
+                if ok == 0 {
+                    CloseHandle(job);
+                    return 0;
+                }
+                job as usize
+            }
+        });
+        (h != 0).then_some(h as HANDLE)
+    }
+
+    /// Puts the child `pid` (started by this app) into the app's Job Object, so it cannot outlive the app.
+    /// Returns false when that was not possible (the child then behaves as before: only a normal quit stops it).
+    /// SECURITY: only children this app just started are assigned; the job only ever kills its own members
+    /// (CWE-404: no orphaned services keeping ports and files after a crash).
+    pub fn assign_to_job(pid: u32) -> bool {
+        let Some(job) = job() else { return false };
+        // SAFETY: plain Win32 calls; the process handle is closed on every path.
+        unsafe {
+            let p = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid);
+            if p.is_null() {
+                return false;
+            }
+            let ok = AssignProcessToJobObject(job, p) != 0;
+            CloseHandle(p);
+            ok
+        }
+    }
+
+    /// True when the process exists and has not ended.
+    pub fn alive(pid: u32) -> bool {
+        if pid <= 4 {
+            return false;
+        }
+        // SAFETY: plain Win32 calls; the handle is closed on every path.
+        unsafe {
+            let p = OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if p.is_null() {
+                return false;
+            }
+            let running = WaitForSingleObject(p, 0) == WAIT_TIMEOUT;
+            CloseHandle(p);
+            running
+        }
+    }
+
+    /// (full program path, creation time as decimal text) of `pid`, or None (a process of another user, a gone
+    /// one, PID 0 to 4). Both together tell a process from a later one that reuses its PID.
+    pub fn identity(pid: u32) -> Option<(String, String)> {
+        if pid <= 4 {
+            return None;
+        }
+        // SAFETY: plain Win32 calls; buffers are sized as passed; the handle is closed on every path.
+        unsafe {
+            let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if p.is_null() {
+                return None;
+            }
+            let mut buf = [0u16; 1024];
+            let mut len = buf.len() as u32;
+            let named = QueryFullProcessImageNameW(p, 0, buf.as_mut_ptr(), &mut len) != 0;
+            let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+            let (mut created, mut a, mut b, mut c) = (zero, zero, zero, zero);
+            let timed = GetProcessTimes(p, &mut created, &mut a, &mut b, &mut c) != 0;
+            CloseHandle(p);
+            if !named || !timed {
+                return None;
+            }
+            let exe = String::from_utf16_lossy(&buf[..len as usize]);
+            let ticks = (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime);
+            Some((exe, ticks.to_string()))
+        }
+    }
+}
+
 /// A child this app started; signals go to the task that owns and reaps it.
 struct OsChild {
     pid: Option<u32>,
@@ -357,6 +466,13 @@ impl Spawner for OsSpawner {
         cmd.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
         let mut child = cmd.spawn()?;
         let pid = child.id();
+        // SECURITY: on Windows the child joins the app's Job Object (kill-on-close), so a crashed or killed app
+        // cannot leave services running with their ports and files (CWE-404). Best effort: when it fails the
+        // child is still stopped by a normal quit.
+        #[cfg(windows)]
+        if let Some(p) = pid {
+            let _ = windows_proc::assign_to_job(p);
+        }
         let group = true;
         let (tx, events) = mpsc::channel(EVENT_QUEUE);
         let (signals, mut signal_rx) = mpsc::unbounded_channel::<Signal>();
@@ -413,7 +529,7 @@ pub struct ProcIdentity {
     pub start_ticks: String,
 }
 
-/// Linux only: the identity of `pid`, or None (other platforms, PID 0/1, a process of another user, a gone one).
+/// Linux and Windows: the identity of `pid`, or None (other platforms, PID 0/1, a process of another user, a gone one).
 pub fn proc_identity(pid: u32) -> Option<ProcIdentity> {
     #[cfg(target_os = "linux")]
     {
@@ -434,7 +550,11 @@ pub fn proc_identity(pid: u32) -> Option<ProcIdentity> {
             start_ticks: start.to_string(),
         })
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        windows_proc::identity(pid).map(|(exe, start_ticks)| ProcIdentity { exe, start_ticks })
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = pid;
         None
@@ -455,7 +575,11 @@ pub fn pid_alive(pid: u32) -> bool {
         let rc = unsafe { libc::kill(pid, 0) };
         rc == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        windows_proc::alive(pid)
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = pid;
         false
@@ -970,6 +1094,19 @@ mod tests {
         );
         assert_eq!(resolve_program(exe.to_str().unwrap(), &[], None), Some(exe));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_identity_and_liveness_of_this_process() {
+        let me = std::process::id();
+        let id = proc_identity(me).expect("own process");
+        assert!(id.exe.to_lowercase().ends_with(".exe"), "{}", id.exe);
+        assert!(id.start_ticks.bytes().all(|b| b.is_ascii_digit()) && !id.start_ticks.is_empty());
+        assert_eq!(proc_identity(me), Some(id), "stable for the same process");
+        assert!(pid_alive(me));
+        assert_eq!(proc_identity(0), None, "PID 0 is never matched");
+        assert!(!pid_alive(4), "the System process is never ours");
     }
 
     #[cfg(unix)]
