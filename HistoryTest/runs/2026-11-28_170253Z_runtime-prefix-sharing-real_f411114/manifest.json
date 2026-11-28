@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "507143751b00595e7b8ac704103eaa157af48c76ab2fb8f6ea022788c4a6c52b",
+   "size": 1657
+  },
+  "command.txt": {
+   "sha256": "8ccb1f70235b42c807faaf4923c3f4cc7ca37a955301031d37d63d51421c687c",
+   "size": 357
+  },
+  "environment.md": {
+   "sha256": "3bf055dfb9572886487d96f11e59b3a035dbe45472560adc83c28b9189cec1f8",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "d3362e622928d96786b54058fa23bf105fe4b7fbe7e50699e2a19c854384e5b0",
+   "size": 3216
+  },
+  "results/summary.txt": {
+   "sha256": "62219ad143d586c317e67fef510c7f25b67fda9c68030b318052064fcec0e2c1",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60fa806657db29a97697b777217b51304562c69a12b60d517b7c6a51d73ee00c",
+  "run_id": "2026-11-28_170033Z_runtime-prefix-sharing_f411114"
+ },
+ "run": {
+  "area": "runtime-prefix-sharing-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f41111432156dccf9bb488508bbd1aef42125459",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T17:02:53Z",
+  "dirty": true,
+  "duration_s": 341.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170253Z_runtime-prefix-sharing-real_f411114",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real model: prefix sharing equal replies and faster warm requests, plus serving suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
