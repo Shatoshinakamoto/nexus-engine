@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9ec70b95e0b1fef379f88e0cdb5d4886fe55fda62ffc50658b3cc806353d1658",
+   "size": 1347
+  },
+  "command.txt": {
+   "sha256": "5697cad19a13390474e651452e3129ff5b7a2aeec6ec11e7b0d7c5043654dfc9",
+   "size": 48
+  },
+  "environment.md": {
+   "sha256": "b65f3cf39d5b12848ebaa93de9cc07bbca560e8077f2977a7b017b1691cd6b1b",
+   "size": 109
+  },
+  "logs/ws.log": {
+   "sha256": "376b42de50cd2a9017a09d04a770dc4faf3e1cda7516a5b220af56ae94dcd45f",
+   "size": 101013
+  },
+  "results/summary.txt": {
+   "sha256": "9b03464e415c2e915b1732190c136861aceac806ea251a7407819fb1d9639390",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1641db4412890d65befaaec7214a78a3b6028dfdd40d767d2337e608d69bbdca",
+  "run_id": "2026-11-28_132214Z_w5-cap-trace_6e3f172"
+ },
+ "run": {
+  "area": "w5-workspace",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-28T13:23:09Z",
+  "commit": "6e3f172",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:23:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132309Z_w5-workspace_6e3f172",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 969,
+  "record": "imported",
+  "redactions": {
+   "logs/ws.log": {
+    "secret": 23
+   }
+  },
+  "requested_by": "w5-production-safeguards",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full workspace cargo test after the W5 fixes",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

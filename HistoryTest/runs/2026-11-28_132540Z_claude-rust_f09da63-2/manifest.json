@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "696267a6bad06ae7041f84d419b6c4dde76549927198b5583a241ae0f6725cd4",
+   "size": 2017
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "60c0efa013d5bff5a20b60085a24c0f672d2d7a23d8a9ea8abe30fead34c6fac",
+   "size": 132
+  },
+  "logs/installed.log": {
+   "sha256": "e0722a23fd98a58db6029d6e4475ac84235d28ea8396c8b1fad9dcacadf7b440",
+   "size": 3242
+  },
+  "logs/package-deb.log": {
+   "sha256": "b251775784591e35f4f3e0e737fdbd5e5ffcdc2a5b4a2a6591ec09a664ef46b6",
+   "size": 16991
+  },
+  "results/results.json": {
+   "sha256": "cb346914c13cb9678c871d2fcade98c5813feb5f0ab4642fc18114a3915c2e0c",
+   "size": 13711
+  },
+  "results/summary.txt": {
+   "sha256": "95c129c76d5ae078960ddf8feaada49f6ec709d5ab4fb1b8772ea59e32823f03",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df48df5ed445dafce06ce61e67fc1b5a91c62b183ac37a2616a32464614177f1",
+  "run_id": "2026-11-28_132540Z_claude-ui_f09da63-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4k41l7",
+  "collected_utc": "2026-11-28T13:25:40Z",
+  "commit": "f09da63f196dab6b1ec96bf9b240d0d88e78e801",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:25:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132540Z_claude-rust_f09da63-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri window smoke plus friction suite against the installed .deb",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

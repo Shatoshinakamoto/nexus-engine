@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "65741e94bbd25e1a9ce1fea78fd28c1051eb2c2a67dcd6feb1bbbff077015226",
+   "size": 1738
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ee926cbcf5bbd4d2f99687a249025e1abe282899b66aef3d747b3d3dc69ba842",
+   "size": 130
+  },
+  "logs/offline.log": {
+   "sha256": "6bd080b5a3ad61bb865fd33cf3eef46d65b51ab40219b84e120796855007ec0c",
+   "size": 3394
+  },
+  "results/results.json": {
+   "sha256": "2447b600f39c2673aafa0bd1f49ff24045d04aa754c377c2a90dece4a2077d9b",
+   "size": 14544
+  },
+  "results/summary.txt": {
+   "sha256": "61806a6488cc9d0161f268a86ed891d3bdb530684d6606e5e723bd59035b24d5",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df48df5ed445dafce06ce61e67fc1b5a91c62b183ac37a2616a32464614177f1",
+  "run_id": "2026-11-28_132540Z_claude-ui_f09da63-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4k41l7",
+  "collected_utc": "2026-11-28T13:33:16Z",
+  "commit": "1a4239139671c494ae813379df3ef50d941937ee",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:33:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_133316Z_claude-rust_1a42391",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 37,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri window friction suite with first-run Offline Mode download check",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
