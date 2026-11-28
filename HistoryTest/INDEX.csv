@@ -599,3 +599,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_194658Z_scripts-sweep_19050de,2026-11-28T19:46:58Z,scripts-sweep,19050de,,cloud container,pass,,,,Script sweep after mirror removal and clippy/fmt
 2026-11-28_195408Z_claude-rust_2e1261f,2026-11-28T19:54:08Z,claude-rust,2e1261f,w6-msi,cloud container,pass,33,0,0,installer static tests after F17
 2026-11-28_200128Z_w4-live-model_b44c0dc,2026-11-28T20:01:28Z,w4-live-model,b44c0dc,claude/w4-ollama,cloud container,partial,11,28,0,live-model-validation with real Ollama and SmolLM2 135M
+2026-11-28_201517Z_w4-live-model_53a11b1,2026-11-28T20:15:17Z,w4-live-model,53a11b1,claude/w4-trace,cloud container,partial,29,10,0,live-model-validation with a model big enough to answer (qwen2.5:1.5b)

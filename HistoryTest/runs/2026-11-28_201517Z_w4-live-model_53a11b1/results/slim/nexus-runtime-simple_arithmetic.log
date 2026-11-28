@@ -1,0 +1,70 @@
+# Command: /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt What is 19 + 23? Reply with the result only. --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+# Exit code: 0
+
+# stdout
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 7683,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 2236416,
+  "prompt_token_ids": [
+    3838,
+    374,
+    220,
+    16,
+    24,
+    488,
+    220,
+    17,
+    18,
+    30,
+    17841,
+    448,
+    279,
+    1102,
+    1172,
+    13
+  ],
+  "prompt_tokens": 16,
+  "ssm_state_bytes": 0,
+  "text": " 42\n\nSolve the following math problem: If a car travels at a constant speed of 60 miles",
+  "token_ids": [
+    220,
+    19,
+    17,
+    271,
+    50,
+    3948,
+    279,
+    2701,
+    6888,
+    3491,
+    25,
+    1416,
+    264,
+    1803,
+    34192,
+    518,
+    264,
+    6783,
+    4628,
+    315,
+    220,
+    21,
+    15,
+    8756
+  ],
+  "tokens_per_sec": 1.0047756540128723,
+  "total_ms": 23885.929067,
+  "ttft_ms": 9806.498431
+}
+
+# stderr
+[nexus-runtime] prompt_token_ids=[3838,374,220,16,24,488,220,17,18,30,17841,448,279,1102,1172,13]
+
+# runner diagnostics
+

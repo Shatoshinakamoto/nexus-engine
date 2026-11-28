@@ -1,0 +1,73 @@
+# Command: /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt Return exactly this text and nothing else: NEXUS_LIVE_OK_7319 --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+# Exit code: 0
+
+# stdout
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 8274,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 2408448,
+  "prompt_token_ids": [
+    5598,
+    6896,
+    419,
+    1467,
+    323,
+    4302,
+    770,
+    25,
+    451,
+    3257,
+    2034,
+    2351,
+    6537,
+    8375,
+    62,
+    22,
+    18,
+    16,
+    24
+  ],
+  "prompt_tokens": 19,
+  "ssm_state_bytes": 0,
+  "text": "\n\nNEXUS_LIVE_OK_7319\n\nThis text is already exactly as requested, so no further",
+  "token_ids": [
+    271,
+    45,
+    3257,
+    2034,
+    2351,
+    6537,
+    8375,
+    62,
+    22,
+    18,
+    16,
+    24,
+    271,
+    1986,
+    1467,
+    374,
+    2669,
+    6896,
+    438,
+    11223,
+    11,
+    773,
+    902,
+    4623
+  ],
+  "tokens_per_sec": 0.8999964774475371,
+  "total_ms": 26666.771039,
+  "ttft_ms": 12362.975115
+}
+
+# stderr
+[nexus-runtime] prompt_token_ids=[5598,6896,419,1467,323,4302,770,25,451,3257,2034,2351,6537,8375,62,22,18,16,24]
+
+# runner diagnostics
+

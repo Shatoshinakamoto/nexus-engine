@@ -1,0 +1,274 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5e820401de6bc15359a07769ca1e266174b5a9cc7fdd5072345bb76902563940",
+   "size": 5890
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fae026558f2af24e3b9514935a2ec6123bc99edf64c0d64105c4cd6e1494073b",
+   "size": 198
+  },
+  "logs/run.log": {
+   "sha256": "096226a8b62ada8d1a595d6a549da11b730adb6df2c3fcf5f91466e5eebe12a5",
+   "size": 63625
+  },
+  "results/slim/answer-comparison.json": {
+   "sha256": "ea4149cc2d0b95d72d8c01751441d5c0c02ea9ab37441848cd28ff73b57ce5e7",
+   "size": 17663
+  },
+  "results/slim/chat-request-plan.json": {
+   "sha256": "daeeb18266e15285288301638251b37ccc5a25604cd736e21e87c9b2fe3ef41c",
+   "size": 2611
+  },
+  "results/slim/converted-runtime-chat-code_string_result.json": {
+   "sha256": "710c70a029260b0689132e247efdaf8455c9d4de611a0b46805a6b16bc541411",
+   "size": 1467
+  },
+  "results/slim/converted-runtime-chat-context_retrieval.json": {
+   "sha256": "b7c336aeced8569b011c7d980d3782363684bc2b16ab7db11a92941a5342c8d0",
+   "size": 1547
+  },
+  "results/slim/converted-runtime-chat-exact_marker.json": {
+   "sha256": "abbcdb92dbe29c4339d7b0836da98426d35324a30e943c3a67440ed8adece495",
+   "size": 1499
+  },
+  "results/slim/converted-runtime-chat-logical_reasoning.json": {
+   "sha256": "6c22b186c26ffdcc4b90cee93ff292fbaf79d5f663b7de7e2f5d2077c8c14181",
+   "size": 1539
+  },
+  "results/slim/converted-runtime-chat-python_code_reasoning.json": {
+   "sha256": "0499f1ca95320ec6dd3a18a25d32c4c8cd6d602b83b385b35aff31a04b2a873f",
+   "size": 1553
+  },
+  "results/slim/converted-runtime-chat-simple_arithmetic.json": {
+   "sha256": "d4c699fa1997ff6b9c8a8723202a311ca894e54fb93fb04b6a8e0390f4018ddd",
+   "size": 1328
+  },
+  "results/slim/converted-runtime-code_string_result.json": {
+   "sha256": "5e7d017dfb483f11ba33fed92340a015955f10deffb791e20e427cc4c69bb6d6",
+   "size": 1422
+  },
+  "results/slim/converted-runtime-context_retrieval.json": {
+   "sha256": "38095b9b20d4763465d4ba4480ca0ad82bd64bf53d8c5dcec1dcf253da0260bc",
+   "size": 1563
+  },
+  "results/slim/converted-runtime-exact_marker.json": {
+   "sha256": "7a4dbb0519c442ef42dc204389c6ed9066ed040b05c44537c68791f08468b42d",
+   "size": 1361
+  },
+  "results/slim/converted-runtime-http-code_string_result.json": {
+   "sha256": "fffeb66597caf5d4b71269a14ab628b7ae29ea0e1e176a18c8cf846765d8d81a",
+   "size": 846
+  },
+  "results/slim/converted-runtime-http-context_retrieval.json": {
+   "sha256": "b0da2ba9dfd4984b73ab475dae24d993b49ebe5a81d00a74ffe8ad0d439ed546",
+   "size": 860
+  },
+  "results/slim/converted-runtime-http-exact_marker.json": {
+   "sha256": "acff191a4658a1f8bf76a1edf24eb6b93883a09d156e5b52374c9f3990a70477",
+   "size": 838
+  },
+  "results/slim/converted-runtime-http-logical_reasoning.json": {
+   "sha256": "4928431867f68cec1b5e1630d94170510d3e0c212467bf46c4ca094df42a4bc6",
+   "size": 846
+  },
+  "results/slim/converted-runtime-http-python_code_reasoning.json": {
+   "sha256": "06f7900a9504f3909f39ae0c1738ce8a337a0908c0fd0c28970b0751989e0999",
+   "size": 845
+  },
+  "results/slim/converted-runtime-http-simple_arithmetic.json": {
+   "sha256": "a5d6073ab60f15325c8420cdce194e5021e7140001659c382ed304631d753dd0",
+   "size": 787
+  },
+  "results/slim/converted-runtime-http-stream.json": {
+   "sha256": "a00a513eb4b59c72454e019b67b97d6f7ef7260a63039b2910ee4dd8007c45e9",
+   "size": 2235
+  },
+  "results/slim/converted-runtime-logical_reasoning.json": {
+   "sha256": "02252d456054657a1e178e25f897c860a9c5cb0e9837e1b23373ab2fa662d1b9",
+   "size": 1564
+  },
+  "results/slim/converted-runtime-python_code_reasoning.json": {
+   "sha256": "4455dceb58425d228d1a45302102a4ea9576a8778a9c50491c312f416dbcc041",
+   "size": 1551
+  },
+  "results/slim/converted-runtime-server.log": {
+   "sha256": "75bf0d9f790e3e5289c7463338822ec053996befb80879eed6bd2cd4e7976ced",
+   "size": 104
+  },
+  "results/slim/converted-runtime-simple_arithmetic.json": {
+   "sha256": "60a5b696ed13dbb348b430cd253ea5118698aface874432d03ad4c09c1bb6ea6",
+   "size": 1307
+  },
+  "results/slim/converted-runtime-tags.json": {
+   "sha256": "38bf239a446dac2cc2dabb672e90e64c5f5384011fea5539197f48311c733319",
+   "size": 560
+  },
+  "results/slim/live-model-validation.json": {
+   "sha256": "85f90281629463121a09f287769b3b2e4b6898e358e168e05dfd729b490c8f38",
+   "size": 36072
+  },
+  "results/slim/middleware-code_string_result.json": {
+   "sha256": "2a6f7595ea4b4444ac2e30890a263ea530b97551fe2cffe14f32c5b35414868b",
+   "size": 736
+  },
+  "results/slim/middleware-context_retrieval.json": {
+   "sha256": "a334665e90c65758685f1c43aeedf529fc885d18dc68e03f1b8740c8b20d8cbd",
+   "size": 750
+  },
+  "results/slim/middleware-exact_marker.json": {
+   "sha256": "667ef17d5fbaa7f546b1c382b82dbc299fd760d635c9732645837a1648cf2b38",
+   "size": 718
+  },
+  "results/slim/middleware-logical_reasoning.json": {
+   "sha256": "e05be9b2c7b5696113e4b27b6f44fa3e6d113cec7fb1cfaf0a38478c330c585d",
+   "size": 724
+  },
+  "results/slim/middleware-proxy.log": {
+   "sha256": "1a6ee4b504d87f8626fd08a84416a37be4f9d003d81bd2c377baae45de5deb52",
+   "size": 96
+  },
+  "results/slim/middleware-python_code_reasoning.json": {
+   "sha256": "481bb131eca44bd776027df6156667fd59b0b247e9062c6c776c24cd0f469196",
+   "size": 736
+  },
+  "results/slim/middleware-simple_arithmetic.json": {
+   "sha256": "397b2d567fe965161f042b01b1015e1eb595c32fbb7586d5d27d4e08e0e7e3c0",
+   "size": 673
+  },
+  "results/slim/middleware-streaming-exact-marker.json": {
+   "sha256": "7923ce20b3d20b2ff4e4c885881a9e64241e83fe1f669f3f0cf86a3fc0328253",
+   "size": 2963
+  },
+  "results/slim/nexus-model-compile.log": {
+   "sha256": "db8649bc224be6167da21d1172625a1e426bfede5ce7a08280074f452ba4ffa6",
+   "size": 1461
+  },
+  "results/slim/nexus-model-inspect.log": {
+   "sha256": "89e3b66fc65007b98e303ff34d21a3dc9548db0a74b7177bdfbe7be581ed3fa3",
+   "size": 144996
+  },
+  "results/slim/nexus-runtime-chat-code_string_result.log": {
+   "sha256": "6bfa72e85977d71de2f4bfb020a6e8aaad7e0c604844c8513e00d11867677562",
+   "size": 1645
+  },
+  "results/slim/nexus-runtime-chat-context_retrieval.log": {
+   "sha256": "b094b952496005e24288d942bf3599969b04756e80fe9950921d36c3ea9fa248",
+   "size": 1740
+  },
+  "results/slim/nexus-runtime-chat-exact_marker.log": {
+   "sha256": "a0a3bfa51cb0cee1377914ea7d199b5ac7ae6f9f37ae35b0996893afa32bbcd6",
+   "size": 1639
+  },
+  "results/slim/nexus-runtime-chat-logical_reasoning.log": {
+   "sha256": "b1f117ebd9642cecb6032f7b95c538bf93a0fa371225e8fbfa78bca20b8505ad",
+   "size": 1731
+  },
+  "results/slim/nexus-runtime-chat-python_code_reasoning.log": {
+   "sha256": "bc1083b48bd22c78835a029785e2c2c5078ab0da023eb509b2a09574e4cc575c",
+   "size": 1735
+  },
+  "results/slim/nexus-runtime-chat-simple_arithmetic.log": {
+   "sha256": "8ccaa4ecb9d5b9092e4101ad2d3473b33819c0c63a85b19488cddb82d73802f9",
+   "size": 1482
+  },
+  "results/slim/nexus-runtime-code_string_result.log": {
+   "sha256": "d6fa415fdcb7be9f0faac4169c5d342b0dd04389c4e4df9764086ca34061f7a5",
+   "size": 1464
+  },
+  "results/slim/nexus-runtime-context_retrieval.log": {
+   "sha256": "37515d150d52dfd7f4f906a8c5a377ed81b9c7f30ee1a3325e3d9da39bec0a88",
+   "size": 1620
+  },
+  "results/slim/nexus-runtime-exact_marker.log": {
+   "sha256": "22cf157579418edafeddde8a8fd8d057919abebd28c0fb23d54e71d92df564d4",
+   "size": 1385
+  },
+  "results/slim/nexus-runtime-logical_reasoning.log": {
+   "sha256": "7acc2aaed8fb9a4e8c21f4ddd2058893926c681406d4ceb59db41206bed960bb",
+   "size": 1622
+  },
+  "results/slim/nexus-runtime-python_code_reasoning.log": {
+   "sha256": "be8be8f6e5e8576f53057b3b3426c2f103da77fd7e93051689fc49b178248142",
+   "size": 1599
+  },
+  "results/slim/nexus-runtime-simple_arithmetic.log": {
+   "sha256": "8f03885d843d6d7b092e07778897f666f9d51572e7e53452bfc17b4318e50272",
+   "size": 1327
+  },
+  "results/slim/ollama-api-show.json": {
+   "sha256": "8d660684f519e73ef68a9224cc4a9900bc6bc96ce122a54f5b23e64d9298bf4e",
+   "size": 28787
+  },
+  "results/slim/ollama-direct-code_string_result.json": {
+   "sha256": "58738dcbc79e0da3d0362c79af75e5ccd33953128ffaec673c47ce67bece7619",
+   "size": 734
+  },
+  "results/slim/ollama-direct-context_retrieval.json": {
+   "sha256": "efab071c05e9329951376f41b74a7c790c1ca680648bbd2018a055c8113162da",
+   "size": 747
+  },
+  "results/slim/ollama-direct-exact_marker.json": {
+   "sha256": "4be480421975df7fb4fb6a29eeabb882f97187be99be701c1e4cd940c85a0ddf",
+   "size": 719
+  },
+  "results/slim/ollama-direct-logical_reasoning.json": {
+   "sha256": "8a77c0b58220ec41aef304ae216088124c13a4bd07a8f4d953499ce47c4b4e79",
+   "size": 723
+  },
+  "results/slim/ollama-direct-python_code_reasoning.json": {
+   "sha256": "d8ef7acf586cfbe9201207c593fb609389ccaba980988dd033fa9f6f2af8e0c9",
+   "size": 735
+  },
+  "results/slim/ollama-direct-simple_arithmetic.json": {
+   "sha256": "48ef709d64d461e057a292d1ad7d90c08c8d21275f86d0d7e4655c85f31dfc8f",
+   "size": 668
+  },
+  "results/slim/ollama-model-inspection.json": {
+   "sha256": "de3ea08acf62bc99264fcc1e398d6f32f42bc47d98633e3bca883145649e8fdd",
+   "size": 144755
+  },
+  "results/summary.txt": {
+   "sha256": "f3663bd308d66b5a4e931c3b84276b1855fcedeebc35b3ebf5374e82e9527bc8",
+   "size": 357
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cff78393f57bb6f7685fd8db4b222c9781c5937cd6c2a8813b57e25effd8d384",
+  "run_id": "2026-11-28_200128Z_w4-live-model_b44c0dc"
+ },
+ "run": {
+  "area": "w4-live-model",
+  "branch_or_pr": "claude/w4-trace",
+  "collected_utc": "2026-11-28T20:15:17Z",
+  "commit": "53a11b1041bb1247604baacb2320a710c3816c4f",
+  "count_unit": "",
+  "date_utc": "2026-11-28T20:15:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 10,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_201517Z_w4-live-model_53a11b1",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "real-run W4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "live-model-validation with a model big enough to answer (qwen2.5:1.5b)",
+  "verdict": "partial",
+  "verdict_reason": "Engine paths agree with Ollama; the failures are the model and a check that cannot pass on raw completions."
+ },
+ "schema": 1
+}

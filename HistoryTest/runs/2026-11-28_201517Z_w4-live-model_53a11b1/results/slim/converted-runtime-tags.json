@@ -1,0 +1,23 @@
+{
+  "http_status": 200,
+  "response": {
+    "models": [
+      {
+        "details": {
+          "family": "qwen2",
+          "format": "nexus-v1",
+          "quantization_level": "q8_0"
+        },
+        "digest": "053ecfbbe6ff166dcd7d7a4c5e5e13efa776cb1633e843e841b43e6da53bc7ef",
+        "model": "qwen2.5_1.5b-q8_0",
+        "name": "qwen2.5_1.5b-q8_0",
+        "size": 1644553280
+      }
+    ],
+    "offline": true,
+    "provider_declared_hidden_offline": 0
+  },
+  "elapsed_seconds": 0.032,
+  "expected_model": "qwen2.5_1.5b-q8_0",
+  "model_found": true
+}

@@ -335,7 +335,10 @@ def assess_native_cli(test: dict[str, str], code: int, output: str, log_name: st
     elif not isinstance(text, str):
         error = "Native CLI returned non-string text"
     elif not telemetry_ok:
-        error = "Native CLI did not report a positive integer generated_tokens"
+        # W4 real run: an untemplated raw prompt often ends at once on a chat-tuned model (EOS as the first token),
+        # which is model behaviour, not a runtime fault; the `--chat` check on the same prompt is the fair one.
+        error = "Native CLI did not report a positive integer generated_tokens" + (
+            " (0 tokens: raw prompt, no chat template; chat-tuned models often stop at once)" if count == 0 else "")
     ok = code == 0 and error is None and exact_ok and telemetry_ok
     result = {
         "request": test, "result": payload, "expected_marker_found": marker_ok,

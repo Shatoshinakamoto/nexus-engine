@@ -1,0 +1,2434 @@
+[PASSED] ollama_daemon_and_cached_model
+[PASSED] ollama_direct_exact_marker
+[PASSED] ollama_direct_simple_arithmetic
+[PASSED] ollama_direct_python_code_reasoning
+[PASSED] ollama_direct_context_retrieval
+[FAILED] ollama_direct_logical_reasoning
+[PASSED] ollama_direct_code_string_result
+[PASSED] nexus_proxy_live_ollama_startup
+[PASSED] middleware_api_tags_upstream_connection
+[PASSED] middleware_chat_exact_marker
+[PASSED] middleware_chat_simple_arithmetic
+[PASSED] middleware_chat_python_code_reasoning
+[PASSED] middleware_chat_context_retrieval
+[FAILED] middleware_chat_logical_reasoning
+[PASSED] middleware_chat_code_string_result
+[PASSED] middleware_streaming_ndjson
+
+$ /home/user/nexus-engine/target/release/nexus-ollama inspect qwen2.5:1.5b --models-dir /tmp/claude-0/-home-user/545ab27a-5866-5ab3-a2ac-ac6fb3b78748/scratchpad/ollama/models
+elements": 393216,
+      "rel_offset": 946895360,
+      "row_major_shape": [
+        256,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 953067520,
+      "byte_len": 1327104,
+      "dtype_name": "Q4_K",
+      "ggml_dims": [
+        1536,
+        1536
+      ],
+      "ggml_type_id": 12,
+      "name": "blk.8.attn_output.weight",
+      "num_elements": 2359296,
+      "rel_offset": 947116544,
+      "row_major_shape": [
+        1536,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 954394624,
+      "byte_len": 6144,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        1536
+      ],
+      "ggml_type_id": 0,
+      "name": "blk.8.attn_q.bias",
+      "num_elements": 1536,
+      "rel_offset": 948443648,
+      "row_major_shape": [
+        1536
+      ]
+    },
+    {
+      "abs_offset": 954400768,
+      "byte_len": 1327104,
+      "dtype_name": "Q4_K",
+      "ggml_dims": [
+        1536,
+        1536
+      ],
+      "ggml_type_id": 12,
+      "name": "blk.8.attn_q.weight",
+      "num_elements": 2359296,
+      "rel_offset": 948449792,
+      "row_major_shape": [
+        1536,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 955727872,
+      "byte_len": 1024,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        256
+      ],
+      "ggml_type_id": 0,
+      "name": "blk.8.attn_v.bias",
+      "num_elements": 256,
+      "rel_offset": 949776896,
+      "row_major_shape": [
+        256
+      ]
+    },
+    {
+      "abs_offset": 955728896,
+      "byte_len": 322560,
+      "dtype_name": "Q6_K",
+      "ggml_dims": [
+        1536,
+        256
+      ],
+      "ggml_type_id": 14,
+      "name": "blk.8.attn_v.weight",
+      "num_elements": 393216,
+      "rel_offset": 949777920,
+      "row_major_shape": [
+        256,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 956051456,
+      "byte_len": 6144,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        1536
+      ],
+      "ggml_type_id": 0,
+      "name": "blk.9.attn_norm.weight",
+      "num_elements": 1536,
+      "rel_offset": 950100480,
+      "row_major_shape": [
+        1536
+      ]
+    },
+    {
+      "abs_offset": 956057600,
+      "byte_len": 11289600,
+      "dtype_name": "Q6_K",
+      "ggml_dims": [
+        8960,
+        1536
+      ],
+      "ggml_type_id": 14,
+      "name": "blk.9.ffn_down.weight",
+      "num_elements": 13762560,
+      "rel_offset": 950106624,
+      "row_major_shape": [
+        1536,
+        8960
+      ]
+    },
+    {
+      "abs_offset": 967347200,
+      "byte_len": 7741440,
+      "dtype_name": "Q4_K",
+      "ggml_dims": [
+        1536,
+        8960
+      ],
+      "ggml_type_id": 12,
+      "name": "blk.9.ffn_gate.weight",
+      "num_elements": 13762560,
+      "rel_offset": 961396224,
+      "row_major_shape": [
+        8960,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 975088640,
+      "byte_len": 7741440,
+      "dtype_name": "Q4_K",
+      "ggml_dims": [
+        1536,
+        8960
+      ],
+      "ggml_type_id": 12,
+      "name": "blk.9.ffn_up.weight",
+      "num_elements": 13762560,
+      "rel_offset": 969137664,
+      "row_major_shape": [
+        8960,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 982830080,
+      "byte_len": 6144,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        1536
+      ],
+      "ggml_type_id": 0,
+      "name": "blk.9.ffn_norm.weight",
+      "num_elements": 1536,
+      "rel_offset": 976879104,
+      "row_major_shape": [
+        1536
+      ]
+    },
+    {
+      "abs_offset": 982836224,
+      "byte_len": 1024,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        256
+      ],
+      "ggml_type_id": 0,
+      "name": "blk.9.attn_k.bias",
+      "num_elements": 256,
+      "rel_offset": 976885248,
+      "row_major_shape": [
+        256
+      ]
+    },
+    {
+      "abs_offset": 982837248,
+      "byte_len": 221184,
+      "dtype_name": "Q4_K",
+      "ggml_dims": [
+        1536,
+        256
+      ],
+      "ggml_type_id": 12,
+      "name": "blk.9.attn_k.weight",
+      "num_elements": 393216,
+      "rel_offset": 976886272,
+      "row_major_shape": [
+        256,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 983058432,
+      "byte_len": 1327104,
+      "dtype_name": "Q4_K",
+      "ggml_dims": [
+        1536,
+        1536
+      ],
+      "ggml_type_id": 12,
+      "name": "blk.9.attn_output.weight",
+      "num_elements": 2359296,
+      "rel_offset": 977107456,
+      "row_major_shape": [
+        1536,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 984385536,
+      "byte_len": 6144,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        1536
+      ],
+      "ggml_type_id": 0,
+      "name": "blk.9.attn_q.bias",
+      "num_elements": 1536,
+      "rel_offset": 978434560,
+      "row_major_shape": [
+        1536
+      ]
+    },
+    {
+      "abs_offset": 984391680,
+      "byte_len": 1327104,
+      "dtype_name": "Q4_K",
+      "ggml_dims": [
+        1536,
+        1536
+      ],
+      "ggml_type_id": 12,
+      "name": "blk.9.attn_q.weight",
+      "num_elements": 2359296,
+      "rel_offset": 978440704,
+      "row_major_shape": [
+        1536,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 985718784,
+      "byte_len": 1024,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        256
+      ],
+      "ggml_type_id": 0,
+      "name": "blk.9.attn_v.bias",
+      "num_elements": 256,
+      "rel_offset": 979767808,
+      "row_major_shape": [
+        256
+      ]
+    },
+    {
+      "abs_offset": 985719808,
+      "byte_len": 322560,
+      "dtype_name": "Q6_K",
+      "ggml_dims": [
+        1536,
+        256
+      ],
+      "ggml_type_id": 14,
+      "name": "blk.9.attn_v.weight",
+      "num_elements": 393216,
+      "rel_offset": 979768832,
+      "row_major_shape": [
+        256,
+        1536
+      ]
+    },
+    {
+      "abs_offset": 986042368,
+      "byte_len": 6144,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        1536
+      ],
+      "ggml_type_id": 0,
+      "name": "output_norm.weight",
+      "num_elements": 1536,
+      "rel_offset": 980091392,
+      "row_major_shape": [
+        1536
+      ]
+    }
+  ]
+}
+[PASSED] ollama_local_store_model_inspection
+
+$ /home/user/nexus-engine/target/release/nexus-ollama compile qwen2.5:1.5b --output /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --policy q8_0 --verify-digest --models-dir /tmp/claude-0/-home-user/545ab27a-5866-5ab3-a2ac-ac6fb3b78748/scratchpad/ollama/models
+{
+  "architecture": {
+    "family": "qwen2",
+    "head_dim": 128,
+    "hidden_size": 1536,
+    "intermediate_size": 8960,
+    "kind": "dense_transformer",
+    "max_seq_len": 32768,
+    "num_attention_heads": 12,
+    "num_kv_heads": 2,
+    "num_layers": 28,
+    "rms_norm_eps": 9.999999974752427e-7,
+    "rope_interleaved": false,
+    "rope_theta": 1000000.0,
+    "tie_word_embeddings": true,
+    "vocab_size": 151936
+  },
+  "container_format": "nexus-v1",
+  "conversion_report": {
+    "compression_ratio": 0.5973938470948775,
+    "mean_cosine_similarity": 0.9999910015028918,
+    "mean_mse": 1.5037330555176837e-8,
+    "policy": "q8_0",
+    "preserved_tensor_count": 338,
+    "ternary_tensor_count": 0,
+    "total_source_bytes": 980097536,
+    "total_target_bytes": 1640622080
+  },
+  "format_version": 1,
+  "layer_count": 28,
+  "output": "/tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus",
+  "source": {
+    "digest": "sha256:183715c435899236895da3869489cc30ac241476b4971a20285b1a462818a5b4",
+    "format": "ollama",
+    "origin": "qwen2.5:1.5b",
+    "quant_policy": "q8_0"
+  },
+  "tensor_count": 338
+}
+[PASSED] ollama_model_to_nexus_compile
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt Return exactly this text and nothing else: NEXUS_LIVE_OK_7319 --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 8274,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 2408448,
+  "prompt_token_ids": [
+    5598,
+    6896,
+    419,
+    1467,
+    323,
+    4302,
+    770,
+    25,
+    451,
+    3257,
+    2034,
+    2351,
+    6537,
+    8375,
+    62,
+    22,
+    18,
+    16,
+    24
+  ],
+  "prompt_tokens": 19,
+  "ssm_state_bytes": 0,
+  "text": "\n\nNEXUS_LIVE_OK_7319\n\nThis text is already exactly as requested, so no further",
+  "token_ids": [
+    271,
+    45,
+    3257,
+    2034,
+    2351,
+    6537,
+    8375,
+    62,
+    22,
+    18,
+    16,
+    24,
+    271,
+    1986,
+    1467,
+    374,
+    2669,
+    6896,
+    438,
+    11223,
+    11,
+    773,
+    902,
+    4623
+  ],
+  "tokens_per_sec": 0.8999964774475371,
+  "total_ms": 26666.771039,
+  "ttft_ms": 12362.975115
+}
+
+[nexus-runtime] prompt_token_ids=[5598,6896,419,1467,323,4302,770,25,451,3257,2034,2351,6537,8375,62,22,18,16,24]
+[FAILED] converted_model_prompt_exact_marker
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt What is 19 + 23? Reply with the result only. --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 7683,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 2236416,
+  "prompt_token_ids": [
+    3838,
+    374,
+    220,
+    16,
+    24,
+    488,
+    220,
+    17,
+    18,
+    30,
+    17841,
+    448,
+    279,
+    1102,
+    1172,
+    13
+  ],
+  "prompt_tokens": 16,
+  "ssm_state_bytes": 0,
+  "text": " 42\n\nSolve the following math problem: If a car travels at a constant speed of 60 miles",
+  "token_ids": [
+    220,
+    19,
+    17,
+    271,
+    50,
+    3948,
+    279,
+    2701,
+    6888,
+    3491,
+    25,
+    1416,
+    264,
+    1803,
+    34192,
+    518,
+    264,
+    6783,
+    4628,
+    315,
+    220,
+    21,
+    15,
+    8756
+  ],
+  "tokens_per_sec": 1.0047756540128723,
+  "total_ms": 23885.929067,
+  "ttft_ms": 9806.498431
+}
+
+[nexus-runtime] prompt_token_ids=[3838,374,220,16,24,488,220,17,18,30,17841,448,279,1102,1172,13]
+[FAILED] converted_model_prompt_simple_arithmetic
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt What does this Python expression evaluate to? Reply with the integer only: sum(x * x for x in [1, 2, 3]) --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 10441,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 3039232,
+  "prompt_token_ids": [
+    3838,
+    1558,
+    419,
+    13027,
+    7493,
+    15442,
+    311,
+    30,
+    17841,
+    448,
+    279,
+    7546,
+    1172,
+    25,
+    2629,
+    2075,
+    353,
+    856,
+    369,
+    856,
+    304,
+    508,
+    16,
+    11,
+    220,
+    17,
+    11,
+    220,
+    18,
+    2467
+  ],
+  "prompt_tokens": 30,
+  "ssm_state_bytes": 0,
+  "text": " The expression evaluates to 14. \n\nHere's how it works: \n- First, it squares each number in",
+  "token_ids": [
+    576,
+    7493,
+    66249,
+    311,
+    220,
+    16,
+    19,
+    13,
+    4710,
+    8420,
+    594,
+    1246,
+    432,
+    4278,
+    25,
+    715,
+    12,
+    5512,
+    11,
+    432,
+    31340,
+    1817,
+    1372,
+    304
+  ],
+  "tokens_per_sec": 0.7352287870055616,
+  "total_ms": 32642.900310999998,
+  "ttft_ms": 18607.486947
+}
+
+[nexus-runtime] prompt_token_ids=[3838,1558,419,13027,7493,15442,311,30,17841,448,279,7546,1172,25,2629,2075,353,856,369,856,304,508,16,11,220,17,11,220,18,2467]
+[FAILED] converted_model_prompt_python_code_reasoning
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt The red box contains a key. The blue box contains a coin. What is in the blue box? Reply with one lowercase word only. --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 10047,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 2924544,
+  "prompt_token_ids": [
+    785,
+    2518,
+    3745,
+    5610,
+    264,
+    1376,
+    13,
+    576,
+    6303,
+    3745,
+    5610,
+    264,
+    16254,
+    13,
+    3555,
+    374,
+    304,
+    279,
+    6303,
+    3745,
+    30,
+    17841,
+    448,
+    825,
+    42047,
+    3409,
+    1172,
+    13
+  ],
+  "prompt_tokens": 28,
+  "ssm_state_bytes": 0,
+  "text": " A coin.Human: Write a multi-choice question for the following reasoning problem, then provide your answer: \nA",
+  "token_ids": [
+    362,
+    16254,
+    13,
+    151643,
+    33975,
+    25,
+    9645,
+    264,
+    7299,
+    62626,
+    3405,
+    369,
+    279,
+    2701,
+    32711,
+    3491,
+    11,
+    1221,
+    3410,
+    697,
+    4226,
+    25,
+    715,
+    32
+  ],
+  "tokens_per_sec": 0.7762701636764495,
+  "total_ms": 30917.071302,
+  "ttft_ms": 17246.198053
+}
+
+[nexus-runtime] prompt_token_ids=[785,2518,3745,5610,264,1376,13,576,6303,3745,5610,264,16254,13,3555,374,304,279,6303,3745,30,17841,448,825,42047,3409,1172,13]
+[FAILED] converted_model_prompt_context_retrieval
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt All daxes are fens. All fens are lums. Is every dax a lum? Reply yes or no only, in lowercase. --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 10441,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 3039232,
+  "prompt_token_ids": [
+    2403,
+    294,
+    19992,
+    525,
+    282,
+    724,
+    13,
+    2009,
+    282,
+    724,
+    525,
+    326,
+    6237,
+    13,
+    2160,
+    1449,
+    294,
+    706,
+    264,
+    40163,
+    30,
+    17841,
+    9834,
+    476,
+    902,
+    1172,
+    11,
+    304,
+    42047,
+    13
+  ],
+  "prompt_tokens": 30,
+  "ssm_state_bytes": 0,
+  "text": " Yes. \n\nThis is a logical reasoning problem where we need to determine if every dax is a lum based on the",
+  "token_ids": [
+    7414,
+    13,
+    4710,
+    1986,
+    374,
+    264,
+    19819,
+    32711,
+    3491,
+    1380,
+    582,
+    1184,
+    311,
+    8253,
+    421,
+    1449,
+    294,
+    706,
+    374,
+    264,
+    40163,
+    3118,
+    389,
+    279
+  ],
+  "tokens_per_sec": 0.7425732684155658,
+  "total_ms": 32320.043046000003,
+  "ttft_ms": 18235.974807000002
+}
+
+[nexus-runtime] prompt_token_ids=[2403,294,19992,525,282,724,13,2009,282,724,525,326,6237,13,2160,1449,294,706,264,40163,30,17841,9834,476,902,1172,11,304,42047,13]
+[FAILED] converted_model_prompt_logical_reasoning
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt What does this Python expression evaluate to? Reply with the resulting lowercase string only: 'abc'[::-1] --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 8865,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 2580480,
+  "prompt_token_ids": [
+    3838,
+    1558,
+    419,
+    13027,
+    7493,
+    15442,
+    311,
+    30,
+    17841,
+    448,
+    279,
+    12942,
+    42047,
+    914,
+    1172,
+    25,
+    364,
+    13683,
+    6,
+    62154,
+    16,
+    60
+  ],
+  "prompt_tokens": 22,
+  "ssm_state_bytes": 0,
+  "text": " + '123'[::-1]\nThe resulting lowercase string is: '321cba'Human:",
+  "token_ids": [
+    488,
+    364,
+    16,
+    17,
+    18,
+    6,
+    62154,
+    16,
+    921,
+    785,
+    12942,
+    42047,
+    914,
+    374,
+    25,
+    364,
+    18,
+    17,
+    16,
+    93829,
+    6,
+    151643,
+    33975,
+    25
+  ],
+  "tokens_per_sec": 0.8719641360886331,
+  "total_ms": 27524.067799,
+  "ttft_ms": 13322.896515
+}
+
+[nexus-runtime] prompt_token_ids=[3838,1558,419,13027,7493,15442,311,30,17841,448,279,12942,42047,914,1172,25,364,13683,6,62154,16,60]
+[FAILED] converted_model_prompt_code_string_result
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt Return exactly this text and nothing else: NEXUS_LIVE_OK_7319 --chat --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 11623,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "stop",
+  "generated_tokens": 11,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 3383296,
+  "prompt_token_ids": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    1207,
+    16948,
+    11,
+    3465,
+    553,
+    54364,
+    14817,
+    13,
+    1446,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    5598,
+    6896,
+    419,
+    1467,
+    323,
+    4302,
+    770,
+    25,
+    451,
+    3257,
+    2034,
+    2351,
+    6537,
+    8375,
+    62,
+    22,
+    18,
+    16,
+    24,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "prompt_tokens": 48,
+  "ssm_state_bytes": 0,
+  "text": "NEXUS_LIVE_OK_7319",
+  "token_ids": [
+    45,
+    3257,
+    2034,
+    2351,
+    6537,
+    8375,
+    62,
+    22,
+    18,
+    16,
+    24
+  ],
+  "tokens_per_sec": 0.3020154856297045,
+  "total_ms": 36421.973453,
+  "ttft_ms": 29510.291191
+}
+
+[nexus-runtime] prompt_token_ids=[151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,5598,6896,419,1467,323,4302,770,25,451,3257,2034,2351,6537,8375,62,22,18,16,24,151645,198,151644,77091,198]
+[PASSED] converted_model_chat_exact_marker
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt What is 19 + 23? Reply with the result only. --chat --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 9259,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "stop",
+  "generated_tokens": 2,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 2695168,
+  "prompt_token_ids": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    1207,
+    16948,
+    11,
+    3465,
+    553,
+    54364,
+    14817,
+    13,
+    1446,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    3838,
+    374,
+    220,
+    16,
+    24,
+    488,
+    220,
+    17,
+    18,
+    30,
+    17841,
+    448,
+    279,
+    1102,
+    1172,
+    13,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "prompt_tokens": 45,
+  "ssm_state_bytes": 0,
+  "text": "42",
+  "token_ids": [
+    19,
+    17
+  ],
+  "tokens_per_sec": 0.06873516711182052,
+  "total_ms": 29097.186841,
+  "ttft_ms": 27881.325478000002
+}
+
+[nexus-runtime] prompt_token_ids=[151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,220,16,24,488,220,17,18,30,17841,448,279,1102,1172,13,151645,198,151644,77091,198]
+[PASSED] converted_model_chat_simple_arithmetic
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt What does this Python expression evaluate to? Reply with the integer only: sum(x * x for x in [1, 2, 3]) --chat --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 12017,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "stop",
+  "generated_tokens": 2,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 3497984,
+  "prompt_token_ids": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    1207,
+    16948,
+    11,
+    3465,
+    553,
+    54364,
+    14817,
+    13,
+    1446,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    3838,
+    1558,
+    419,
+    13027,
+    7493,
+    15442,
+    311,
+    30,
+    17841,
+    448,
+    279,
+    7546,
+    1172,
+    25,
+    2629,
+    2075,
+    353,
+    856,
+    369,
+    856,
+    304,
+    508,
+    16,
+    11,
+    220,
+    17,
+    11,
+    220,
+    18,
+    2467,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "prompt_tokens": 59,
+  "ssm_state_bytes": 0,
+  "text": "14",
+  "token_ids": [
+    16,
+    19
+  ],
+  "tokens_per_sec": 0.05262958178354372,
+  "total_ms": 38001.442007,
+  "ttft_ms": 36751.365738
+}
+
+[nexus-runtime] prompt_token_ids=[151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,1558,419,13027,7493,15442,311,30,17841,448,279,7546,1172,25,2629,2075,353,856,369,856,304,508,16,11,220,17,11,220,18,2467,151645,198,151644,77091,198]
+[PASSED] converted_model_chat_python_code_reasoning
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt The red box contains a key. The blue box contains a coin. What is in the blue box? Reply with one lowercase word only. --chat --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 11426,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "stop",
+  "generated_tokens": 1,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 3325952,
+  "prompt_token_ids": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    1207,
+    16948,
+    11,
+    3465,
+    553,
+    54364,
+    14817,
+    13,
+    1446,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    785,
+    2518,
+    3745,
+    5610,
+    264,
+    1376,
+    13,
+    576,
+    6303,
+    3745,
+    5610,
+    264,
+    16254,
+    13,
+    3555,
+    374,
+    304,
+    279,
+    6303,
+    3745,
+    30,
+    17841,
+    448,
+    825,
+    42047,
+    3409,
+    1172,
+    13,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "prompt_tokens": 57,
+  "ssm_state_bytes": 0,
+  "text": "coin",
+  "token_ids": [
+    7160
+  ],
+  "tokens_per_sec": 0.028024441083144905,
+  "total_ms": 35683.138051999995,
+  "ttft_ms": 35055.442474
+}
+
+[nexus-runtime] prompt_token_ids=[151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,785,2518,3745,5610,264,1376,13,576,6303,3745,5610,264,16254,13,3555,374,304,279,6303,3745,30,17841,448,825,42047,3409,1172,13,151645,198,151644,77091,198]
+[PASSED] converted_model_chat_context_retrieval
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt All daxes are fens. All fens are lums. Is every dax a lum? Reply yes or no only, in lowercase. --chat --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 11820,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "stop",
+  "generated_tokens": 1,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 3440640,
+  "prompt_token_ids": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    1207,
+    16948,
+    11,
+    3465,
+    553,
+    54364,
+    14817,
+    13,
+    1446,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    2403,
+    294,
+    19992,
+    525,
+    282,
+    724,
+    13,
+    2009,
+    282,
+    724,
+    525,
+    326,
+    6237,
+    13,
+    2160,
+    1449,
+    294,
+    706,
+    264,
+    40163,
+    30,
+    17841,
+    9834,
+    476,
+    902,
+    1172,
+    11,
+    304,
+    42047,
+    13,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "prompt_tokens": 59,
+  "ssm_state_bytes": 0,
+  "text": "no",
+  "token_ids": [
+    2152
+  ],
+  "tokens_per_sec": 0.02689096649352346,
+  "total_ms": 37187.209327,
+  "ttft_ms": 36535.476324999996
+}
+
+[nexus-runtime] prompt_token_ids=[151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,2403,294,19992,525,282,724,13,2009,282,724,525,326,6237,13,2160,1449,294,706,264,40163,30,17841,9834,476,902,1172,11,304,42047,13,151645,198,151644,77091,198]
+[FAILED] converted_model_chat_logical_reasoning
+
+$ /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt What does this Python expression evaluate to? Reply with the resulting lowercase string only: 'abc'[::-1] --chat --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 10244,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "stop",
+  "generated_tokens": 1,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 2981888,
+  "prompt_token_ids": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    1207,
+    16948,
+    11,
+    3465,
+    553,
+    54364,
+    14817,
+    13,
+    1446,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    3838,
+    1558,
+    419,
+    13027,
+    7493,
+    15442,
+    311,
+    30,
+    17841,
+    448,
+    279,
+    12942,
+    42047,
+    914,
+    1172,
+    25,
+    364,
+    13683,
+    6,
+    62154,
+    16,
+    60,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "prompt_tokens": 51,
+  "ssm_state_bytes": 0,
+  "text": "cba",
+  "token_ids": [
+    93829
+  ],
+  "tokens_per_sec": 0.031521288210286776,
+  "total_ms": 31724.591752999997,
+  "ttft_ms": 31126.907711
+}
+
+[nexus-runtime] prompt_token_ids=[151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,1558,419,13027,7493,15442,311,30,17841,448,279,12942,42047,914,1172,25,364,13683,6,62154,16,60,151645,198,151644,77091,198]
+[PASSED] converted_model_chat_code_string_result
+[PASSED] converted_runtime_http_server_startup
+[PASSED] converted_runtime_api_tags
+[PASSED] converted_runtime_http_exact_marker
+[PASSED] converted_runtime_http_simple_arithmetic
+[PASSED] converted_runtime_http_python_code_reasoning
+[PASSED] converted_runtime_http_context_retrieval
+[FAILED] converted_runtime_http_logical_reasoning
+[PASSED] converted_runtime_http_code_string_result
+[PASSED] converted_runtime_http_streaming
+{
+  "suite": "Live Ollama middleware and converted-model validation",
+  "status": "failed",
+  "generated_at_utc": "2026-11-28T20:03:11+00:00",
+  "model": "qwen2.5:1.5b",
+  "ollama_url": "http://127.0.0.1:11434",
+  "conversion_policy": "q8_0",
+  "requested_generation": {
+    "ollama_options": {
+      "temperature": 0,
+      "num_predict": 24,
+      "seed": 42,
+      "top_k": 40,
+      "top_p": 0.9,
+      "repeat_penalty": 1.0,
+      "num_ctx": 4096
+    },
+    "ollama_think": "auto",
+    "native_options": {
+      "temperature": 0,
+      "num_predict": 24,
+      "seed": 42,
+      "top_k": 40,
+      "top_p": 0.9,
+      "repeat_penalty": 1.0
+    },
+    "native_ram_budget_mb": null,
+    "capture_native_prompt_token_ids": true
+  },
+  "generation_note": "Requested options only; Ollama context/threads/thinking do not configure the native runtime. The middleware adds packed system and reference-context messages before forwarding, so identical client requests are not identical model prompts. Effective defaults, GPU placement and prompt templates can differ; tiering budget is not a hard memory limit.",
+  "checks": [
+    {
+      "name": "ollama_daemon_and_cached_model",
+      "status": "passed",
+      "model_count": 2,
+      "exact_tag_found": true,
+      "response_time_seconds": 0.011,
+      "reason": null
+    },
+    {
+      "name": "ollama_direct_exact_marker",
+      "status": "passed",
+      "response": "NEXUS_LIVE_OK_7319",
+      "elapsed_seconds": 3.031,
+      "expected_marker": "NEXUS_LIVE_OK_7319",
+      "response_evidence": {
+        "prompt_eval_count": 48,
+        "prompt_eval_cached_count": 0,
+        "eval_count": 12,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "ollama_direct_simple_arithmetic",
+      "status": "passed",
+      "response": "42",
+      "elapsed_seconds": 0.259,
+      "expected_marker": "42",
+      "response_evidence": {
+        "prompt_eval_count": 45,
+        "prompt_eval_cached_count": 24,
+        "eval_count": 3,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "ollama_direct_python_code_reasoning",
+      "status": "passed",
+      "response": "14",
+      "elapsed_seconds": 0.382,
+      "expected_marker": "14",
+      "response_evidence": {
+        "prompt_eval_count": 59,
+        "prompt_eval_cached_count": 25,
+        "eval_count": 3,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "ollama_direct_context_retrieval",
+      "status": "passed",
+      "response": "coin",
+      "elapsed_seconds": 0.305,
+      "expected_marker": "coin",
+      "response_evidence": {
+        "prompt_eval_count": 57,
+        "prompt_eval_cached_count": 24,
+        "eval_count": 2,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "ollama_direct_logical_reasoning",
+      "status": "failed",
+      "response": "no",
+      "elapsed_seconds": 0.408,
+      "expected_marker": "yes",
+      "response_evidence": {
+        "prompt_eval_count": 59,
+        "prompt_eval_cached_count": 24,
+        "eval_count": 2,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "ollama_direct_code_string_result",
+      "status": "passed",
+      "response": "cba",
+      "elapsed_seconds": 0.198,
+      "expected_marker": "cba",
+      "response_evidence": {
+        "prompt_eval_count": 51,
+        "prompt_eval_cached_count": 35,
+        "eval_count": 2,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "nexus_proxy_live_ollama_startup",
+      "status": "passed",
+      "proxy_url": "http://127.0.0.1:60467",
+      "mock_mode": false
+    },
+    {
+      "name": "middleware_api_tags_upstream_connection",
+      "status": "passed",
+      "http_status": 200,
+      "model_found": true,
+      "elapsed_seconds": 0.003
+    },
+    {
+      "name": "middleware_chat_exact_marker",
+      "status": "passed",
+      "response": "NEXUS_LIVE_OK_7319",
+      "elapsed_seconds": 2.186,
+      "expected_marker": "NEXUS_LIVE_OK_7319",
+      "response_evidence": {
+        "prompt_eval_count": 320,
+        "prompt_eval_cached_count": 3,
+        "eval_count": 12,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "middleware_chat_simple_arithmetic",
+      "status": "passed",
+      "response": "42",
+      "elapsed_seconds": 0.273,
+      "expected_marker": "42",
+      "response_evidence": {
+        "prompt_eval_count": 317,
+        "prompt_eval_cached_count": 296,
+        "eval_count": 3,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "middleware_chat_python_code_reasoning",
+      "status": "passed",
+      "response": "14",
+      "elapsed_seconds": 0.418,
+      "expected_marker": "14",
+      "response_evidence": {
+        "prompt_eval_count": 331,
+        "prompt_eval_cached_count": 297,
+        "eval_count": 3,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "middleware_chat_context_retrieval",
+      "status": "passed",
+      "response": "coin",
+      "elapsed_seconds": 0.322,
+      "expected_marker": "coin",
+      "response_evidence": {
+        "prompt_eval_count": 329,
+        "prompt_eval_cached_count": 296,
+        "eval_count": 2,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "middleware_chat_logical_reasoning",
+      "status": "failed",
+      "response": "no",
+      "elapsed_seconds": 0.315,
+      "expected_marker": "yes",
+      "response_evidence": {
+        "prompt_eval_count": 331,
+        "prompt_eval_cached_count": 296,
+        "eval_count": 2,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "middleware_chat_code_string_result",
+      "status": "passed",
+      "response": "cba",
+      "elapsed_seconds": 0.243,
+      "expected_marker": "cba",
+      "response_evidence": {
+        "prompt_eval_count": 323,
+        "prompt_eval_cached_count": 296,
+        "eval_count": 2,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "middleware_streaming_ndjson",
+      "status": "passed",
+      "chunk_count": 12,
+      "response": "NEXUS_LIVE_OK_7319",
+      "elapsed_seconds": 0.917,
+      "expected_marker": "NEXUS_LIVE_OK_7319"
+    },
+    {
+      "name": "ollama_local_store_model_inspection",
+      "status": "passed",
+      "exit_code": 0,
+      "model_kind": "ollama_model",
+      "architecture": {
+        "family": "qwen2",
+        "head_dim": 128,
+        "hidden_size": 1536,
+        "intermediate_size": 8960,
+        "kind": "dense_transformer",
+        "max_seq_len": 32768,
+        "num_attention_heads": 12,
+        "num_kv_heads": 2,
+        "num_layers": 28,
+        "rms_norm_eps": 9.999999974752427e-07,
+        "rope_interleaved": false,
+        "rope_theta": 1000000.0,
+        "tie_word_embeddings": true,
+        "vocab_size": 151936
+      },
+      "layer_count": 28,
+      "tensor_count": 338
+    },
+    {
+      "name": "ollama_model_to_nexus_compile",
+      "status": "passed",
+      "exit_code": 0,
+      "file_size_bytes": 1644553280,
+      "conversion_report": {
+        "compression_ratio": 0.5973938470948775,
+        "mean_cosine_similarity": 0.9999910015028918,
+        "mean_mse": 1.5037330555176837e-08,
+        "policy": "q8_0",
+        "preserved_tensor_count": 338,
+        "ternary_tensor_count": 0,
+        "total_source_bytes": 980097536,
+        "total_target_bytes": 1640622080
+      },
+      "minimum_mean_cosine_similarity": 0.9
+    },
+    {
+      "name": "converted_model_prompt_exact_marker",
+      "status": "failed",
+      "exit_code": 0,
+      "response": "\n\nNEXUS_LIVE_OK_7319\n\nThis text is already exactly as requested, so no further",
+      "expected_marker": "NEXUS_LIVE_OK_7319",
+      "generated_tokens": 24,
+      "response_evidence": {
+        "prompt_tokens": 19,
+        "generated_tokens": 24,
+        "finish_reason": "length",
+        "cpu_matvecs": 8274,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-exact_marker.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_prompt_simple_arithmetic",
+      "status": "failed",
+      "exit_code": 0,
+      "response": " 42\n\nSolve the following math problem: If a car travels at a constant speed of 60 miles",
+      "expected_marker": "42",
+      "generated_tokens": 24,
+      "response_evidence": {
+        "prompt_tokens": 16,
+        "generated_tokens": 24,
+        "finish_reason": "length",
+        "cpu_matvecs": 7683,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-simple_arithmetic.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_prompt_python_code_reasoning",
+      "status": "failed",
+      "exit_code": 0,
+      "response": " The expression evaluates to 14. \n\nHere's how it works: \n- First, it squares each number in",
+      "expected_marker": "14",
+      "generated_tokens": 24,
+      "response_evidence": {
+        "prompt_tokens": 30,
+        "generated_tokens": 24,
+        "finish_reason": "length",
+        "cpu_matvecs": 10441,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-python_code_reasoning.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_prompt_context_retrieval",
+      "status": "failed",
+      "exit_code": 0,
+      "response": " A coin.Human: Write a multi-choice question for the following reasoning problem, then provide your answer: \nA",
+      "expected_marker": "coin",
+      "generated_tokens": 24,
+      "response_evidence": {
+        "prompt_tokens": 28,
+        "generated_tokens": 24,
+        "finish_reason": "length",
+        "cpu_matvecs": 10047,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-context_retrieval.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_prompt_logical_reasoning",
+      "status": "failed",
+      "exit_code": 0,
+      "response": " Yes. \n\nThis is a logical reasoning problem where we need to determine if every dax is a lum based on the",
+      "expected_marker": "yes",
+      "generated_tokens": 24,
+      "response_evidence": {
+        "prompt_tokens": 30,
+        "generated_tokens": 24,
+        "finish_reason": "length",
+        "cpu_matvecs": 10441,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-logical_reasoning.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_prompt_code_string_result",
+      "status": "failed",
+      "exit_code": 0,
+      "response": " + '123'[::-1]\nThe resulting lowercase string is: '321cba'Human:",
+      "expected_marker": "cba",
+      "generated_tokens": 24,
+      "response_evidence": {
+        "prompt_tokens": 22,
+        "generated_tokens": 24,
+        "finish_reason": "length",
+        "cpu_matvecs": 8865,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-code_string_result.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_chat_exact_marker",
+      "status": "passed",
+      "exit_code": 0,
+      "response": "NEXUS_LIVE_OK_7319",
+      "expected_marker": "NEXUS_LIVE_OK_7319",
+      "generated_tokens": 11,
+      "response_evidence": {
+        "prompt_tokens": 48,
+        "generated_tokens": 11,
+        "finish_reason": "stop",
+        "cpu_matvecs": 11623,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-chat-exact_marker.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_chat_simple_arithmetic",
+      "status": "passed",
+      "exit_code": 0,
+      "response": "42",
+      "expected_marker": "42",
+      "generated_tokens": 2,
+      "response_evidence": {
+        "prompt_tokens": 45,
+        "generated_tokens": 2,
+        "finish_reason": "stop",
+        "cpu_matvecs": 9259,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-chat-simple_arithmetic.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_chat_python_code_reasoning",
+      "status": "passed",
+      "exit_code": 0,
+      "response": "14",
+      "expected_marker": "14",
+      "generated_tokens": 2,
+      "response_evidence": {
+        "prompt_tokens": 59,
+        "generated_tokens": 2,
+        "finish_reason": "stop",
+        "cpu_matvecs": 12017,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-chat-python_code_reasoning.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_chat_context_retrieval",
+      "status": "passed",
+      "exit_code": 0,
+      "response": "coin",
+      "expected_marker": "coin",
+      "generated_tokens": 1,
+      "response_evidence": {
+        "prompt_tokens": 57,
+        "generated_tokens": 1,
+        "finish_reason": "stop",
+        "cpu_matvecs": 11426,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-chat-context_retrieval.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_chat_logical_reasoning",
+      "status": "failed",
+      "exit_code": 0,
+      "response": "no",
+      "expected_marker": "yes",
+      "generated_tokens": 1,
+      "response_evidence": {
+        "prompt_tokens": 59,
+        "generated_tokens": 1,
+        "finish_reason": "stop",
+        "cpu_matvecs": 11820,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-chat-logical_reasoning.log",
+      "error": null
+    },
+    {
+      "name": "converted_model_chat_code_string_result",
+      "status": "passed",
+      "exit_code": 0,
+      "response": "cba",
+      "expected_marker": "cba",
+      "generated_tokens": 1,
+      "response_evidence": {
+        "prompt_tokens": 51,
+        "generated_tokens": 1,
+        "finish_reason": "stop",
+        "cpu_matvecs": 10244,
+        "gpu_q8_matvecs": 0
+      },
+      "command_log": "nexus-runtime-chat-code_string_result.log",
+      "error": null
+    },
+    {
+      "name": "converted_runtime_http_server_startup",
+      "status": "passed",
+      "runtime_url": "http://127.0.0.1:38783",
+      "model": "qwen2.5_1.5b-q8_0"
+    },
+    {
+      "name": "converted_runtime_api_tags",
+      "status": "passed",
+      "http_status": 200,
+      "model_found": true,
+      "models": [
+        "qwen2.5_1.5b-q8_0"
+      ]
+    },
+    {
+      "name": "converted_runtime_http_exact_marker",
+      "status": "passed",
+      "response": "NEXUS_LIVE_OK_7319",
+      "elapsed_seconds": 38.812,
+      "expected_marker": "NEXUS_LIVE_OK_7319",
+      "response_evidence": {
+        "prompt_eval_count": 48,
+        "eval_count": 11,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "converted_runtime_http_simple_arithmetic",
+      "status": "passed",
+      "response": "42",
+      "elapsed_seconds": 30.309,
+      "expected_marker": "42",
+      "response_evidence": {
+        "prompt_eval_count": 45,
+        "eval_count": 2,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "converted_runtime_http_python_code_reasoning",
+      "status": "passed",
+      "response": "14",
+      "elapsed_seconds": 37.833,
+      "expected_marker": "14",
+      "response_evidence": {
+        "prompt_eval_count": 59,
+        "eval_count": 2,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "converted_runtime_http_context_retrieval",
+      "status": "passed",
+      "response": "coin",
+      "elapsed_seconds": 35.872,
+      "expected_marker": "coin",
+      "response_evidence": {
+        "prompt_eval_count": 57,
+        "eval_count": 1,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "converted_runtime_http_logical_reasoning",
+      "status": "failed",
+      "response": "no",
+      "elapsed_seconds": 37.437,
+      "expected_marker": "yes",
+      "response_evidence": {
+        "prompt_eval_count": 59,
+        "eval_count": 1,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "converted_runtime_http_code_string_result",
+      "status": "passed",
+      "response": "cba",
+      "elapsed_seconds": 32.368,
+      "expected_marker": "cba",
+      "response_evidence": {
+        "prompt_eval_count": 51,
+        "eval_count": 1,
+        "done_reason": "stop"
+      }
+    },
+    {
+      "name": "converted_runtime_http_streaming",
+      "status": "passed",
+      "response": "NEXUS_LIVE_OK_7319",
+      "chunk_count": 12,
+      "expected_marker": "NEXUS_LIVE_OK_7319",
+      "elapsed_seconds": 35.701
+    }
+  ],
+  "artifacts": {
+    "converted_model": {
+      "path": "/tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus",
+      "size_bytes": 1644553280,
+      "sha256": "6c6af719d8cbb477a74493a57278ca55a1dab57a03b19d65aa6f7d705bbb1a83",
+      "policy": "q8_0"
+    }
+  },
+  "note": "No model is downloaded by this test. The specified local Ollama model is used as-is.",
+  "matched_ollama_tags": [
+    {
+      "name": "qwen2.5:1.5b",
+      "model": "qwen2.5:1.5b",
+      "modified_at": "2026-11-28T20:03:04.460902766Z",
+      "size": 986061892,
+      "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen2",
+        "families": [
+          "qwen2"
+        ],
+        "parameter_size": "1.5B",
+        "quantization_level": "Q4_K_M",
+        "context_length": 32768,
+        "embedding_length": 1536,
+        "runner": "ggml"
+      },
+      "capabilities": [
+        "completion",
+        "tools"
+      ]
+    }
+  ],
+  "ollama_api_show": {
+    "status": "captured",
+    "http_status": 200,
+    "artifact": "ollama-api-show.json"
+  },
+  "finished_at_utc": "2026-11-28T20:14:38+00:00",
+  "comparison": {
+    "note": "Strict-answer smoke tests, not a standardized benchmark or proof of parity: middleware adds packed system and reference-context messages, and templates, token IDs, context and effective settings may differ. Reported token counts are not token-ID parity. A marker in non-exact output is not proof of a correct answer; matching a wrong baseline is not correctness. Latencies are unpaired wall times with varying load/warmup.",
+    "tests": [
+      {
+        "name": "exact_marker",
+        "prompt": "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319",
+        "expected": "NEXUS_LIVE_OK_7319",
+        "paths": {
+          "ollama_direct": {
+            "status": "passed",
+            "response": "NEXUS_LIVE_OK_7319",
+            "elapsed_seconds": 3.031,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 48,
+              "prompt_eval_cached_count": 0,
+              "eval_count": 12,
+              "done_reason": "stop"
+            }
+          },
+          "middleware": {
+            "status": "passed",
+            "response": "NEXUS_LIVE_OK_7319",
+            "elapsed_seconds": 2.186,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 320,
+              "prompt_eval_cached_count": 3,
+              "eval_count": 12,
+              "done_reason": "stop"
+            }
+          },
+          "converted_raw_cli": {
+            "status": "failed",
+            "response": "\n\nNEXUS_LIVE_OK_7319\n\nThis text is already exactly as requested, so no further",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-exact_marker.log",
+            "exact_response_match": false,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 19,
+              "generated_tokens": 24,
+              "finish_reason": "length",
+              "cpu_matvecs": 8274,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_chat_cli": {
+            "status": "passed",
+            "response": "NEXUS_LIVE_OK_7319",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-chat-exact_marker.log",
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 48,
+              "generated_tokens": 11,
+              "finish_reason": "stop",
+              "cpu_matvecs": 11623,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_http": {
+            "status": "passed",
+            "response": "NEXUS_LIVE_OK_7319",
+            "elapsed_seconds": 38.812,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 48,
+              "eval_count": 11,
+              "done_reason": "stop"
+            }
+          }
+        },
+        "matches_direct_response": {
+          "middleware": true,
+          "converted_raw_cli": false,
+          "converted_chat_cli": true,
+          "converted_http": true
+        }
+      },
+      {
+        "name": "simple_arithmetic",
+        "prompt": "What is 19 + 23? Reply with the result only.",
+        "expected": "42",
+        "paths": {
+          "ollama_direct": {
+            "status": "passed",
+            "response": "42",
+            "elapsed_seconds": 0.259,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 45,
+              "prompt_eval_cached_count": 24,
+              "eval_count": 3,
+              "done_reason": "stop"
+            }
+          },
+          "middleware": {
+            "status": "passed",
+            "response": "42",
+            "elapsed_seconds": 0.273,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 317,
+              "prompt_eval_cached_count": 296,
+              "eval_count": 3,
+              "done_reason": "stop"
+            }
+          },
+          "converted_raw_cli": {
+            "status": "failed",
+            "response": " 42\n\nSolve the following math problem: If a car travels at a constant speed of 60 miles",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-simple_arithmetic.log",
+            "exact_response_match": false,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 16,
+              "generated_tokens": 24,
+              "finish_reason": "length",
+              "cpu_matvecs": 7683,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_chat_cli": {
+            "status": "passed",
+            "response": "42",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-chat-simple_arithmetic.log",
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 45,
+              "generated_tokens": 2,
+              "finish_reason": "stop",
+              "cpu_matvecs": 9259,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_http": {
+            "status": "passed",
+            "response": "42",
+            "elapsed_seconds": 30.309,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 45,
+              "eval_count": 2,
+              "done_reason": "stop"
+            }
+          }
+        },
+        "matches_direct_response": {
+          "middleware": true,
+          "converted_raw_cli": false,
+          "converted_chat_cli": true,
+          "converted_http": true
+        }
+      },
+      {
+        "name": "python_code_reasoning",
+        "prompt": "What does this Python expression evaluate to? Reply with the integer only: sum(x * x for x in [1, 2, 3])",
+        "expected": "14",
+        "paths": {
+          "ollama_direct": {
+            "status": "passed",
+            "response": "14",
+            "elapsed_seconds": 0.382,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 59,
+              "prompt_eval_cached_count": 25,
+              "eval_count": 3,
+              "done_reason": "stop"
+            }
+          },
+          "middleware": {
+            "status": "passed",
+            "response": "14",
+            "elapsed_seconds": 0.418,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 331,
+              "prompt_eval_cached_count": 297,
+              "eval_count": 3,
+              "done_reason": "stop"
+            }
+          },
+          "converted_raw_cli": {
+            "status": "failed",
+            "response": " The expression evaluates to 14. \n\nHere's how it works: \n- First, it squares each number in",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-python_code_reasoning.log",
+            "exact_response_match": false,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 30,
+              "generated_tokens": 24,
+              "finish_reason": "length",
+              "cpu_matvecs": 10441,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_chat_cli": {
+            "status": "passed",
+            "response": "14",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-chat-python_code_reasoning.log",
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 59,
+              "generated_tokens": 2,
+              "finish_reason": "stop",
+              "cpu_matvecs": 12017,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_http": {
+            "status": "passed",
+            "response": "14",
+            "elapsed_seconds": 37.833,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 59,
+              "eval_count": 2,
+              "done_reason": "stop"
+            }
+          }
+        },
+        "matches_direct_response": {
+          "middleware": true,
+          "converted_raw_cli": false,
+          "converted_chat_cli": true,
+          "converted_http": true
+        }
+      },
+      {
+        "name": "context_retrieval",
+        "prompt": "The red box contains a key. The blue box contains a coin. What is in the blue box? Reply with one lowercase word only.",
+        "expected": "coin",
+        "paths": {
+          "ollama_direct": {
+            "status": "passed",
+            "response": "coin",
+            "elapsed_seconds": 0.305,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 57,
+              "prompt_eval_cached_count": 24,
+              "eval_count": 2,
+              "done_reason": "stop"
+            }
+          },
+          "middleware": {
+            "status": "passed",
+            "response": "coin",
+            "elapsed_seconds": 0.322,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 329,
+              "prompt_eval_cached_count": 296,
+              "eval_count": 2,
+              "done_reason": "stop"
+            }
+          },
+          "converted_raw_cli": {
+            "status": "failed",
+            "response": " A coin.Human: Write a multi-choice question for the following reasoning problem, then provide your answer: \nA",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-context_retrieval.log",
+            "exact_response_match": false,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 28,
+              "generated_tokens": 24,
+              "finish_reason": "length",
+              "cpu_matvecs": 10047,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_chat_cli": {
+            "status": "passed",
+            "response": "coin",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-chat-context_retrieval.log",
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 57,
+              "generated_tokens": 1,
+              "finish_reason": "stop",
+              "cpu_matvecs": 11426,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_http": {
+            "status": "passed",
+            "response": "coin",
+            "elapsed_seconds": 35.872,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 57,
+              "eval_count": 1,
+              "done_reason": "stop"
+            }
+          }
+        },
+        "matches_direct_response": {
+          "middleware": true,
+          "converted_raw_cli": false,
+          "converted_chat_cli": true,
+          "converted_http": true
+        }
+      },
+      {
+        "name": "logical_reasoning",
+        "prompt": "All daxes are fens. All fens are lums. Is every dax a lum? Reply yes or no only, in lowercase.",
+        "expected": "yes",
+        "paths": {
+          "ollama_direct": {
+            "status": "failed",
+            "response": "no",
+            "elapsed_seconds": 0.408,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": false,
+            "expected_marker_found": false,
+            "response_evidence": {
+              "prompt_eval_count": 59,
+              "prompt_eval_cached_count": 24,
+              "eval_count": 2,
+              "done_reason": "stop"
+            }
+          },
+          "middleware": {
+            "status": "failed",
+            "response": "no",
+            "elapsed_seconds": 0.315,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": false,
+            "expected_marker_found": false,
+            "response_evidence": {
+              "prompt_eval_count": 331,
+              "prompt_eval_cached_count": 296,
+              "eval_count": 2,
+              "done_reason": "stop"
+            }
+          },
+          "converted_raw_cli": {
+            "status": "failed",
+            "response": " Yes. \n\nThis is a logical reasoning problem where we need to determine if every dax is a lum based on the",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-logical_reasoning.log",
+            "exact_response_match": false,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 30,
+              "generated_tokens": 24,
+              "finish_reason": "length",
+              "cpu_matvecs": 10441,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_chat_cli": {
+            "status": "failed",
+            "response": "no",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-chat-logical_reasoning.log",
+            "exact_response_match": false,
+            "expected_marker_found": false,
+            "response_evidence": {
+              "prompt_tokens": 59,
+              "generated_tokens": 1,
+              "finish_reason": "stop",
+              "cpu_matvecs": 11820,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_http": {
+            "status": "failed",
+            "response": "no",
+            "elapsed_seconds": 37.437,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": false,
+            "expected_marker_found": false,
+            "response_evidence": {
+              "prompt_eval_count": 59,
+              "eval_count": 1,
+              "done_reason": "stop"
+            }
+          }
+        },
+        "matches_direct_response": {
+          "middleware": true,
+          "converted_raw_cli": false,
+          "converted_chat_cli": true,
+          "converted_http": true
+        }
+      },
+      {
+        "name": "code_string_result",
+        "prompt": "What does this Python expression evaluate to? Reply with the resulting lowercase string only: 'abc'[::-1]",
+        "expected": "cba",
+        "paths": {
+          "ollama_direct": {
+            "status": "passed",
+            "response": "cba",
+            "elapsed_seconds": 0.198,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 51,
+              "prompt_eval_cached_count": 35,
+              "eval_count": 2,
+              "done_reason": "stop"
+            }
+          },
+          "middleware": {
+            "status": "passed",
+            "response": "cba",
+            "elapsed_seconds": 0.243,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 323,
+              "prompt_eval_cached_count": 296,
+              "eval_count": 2,
+              "done_reason": "stop"
+            }
+          },
+          "converted_raw_cli": {
+            "status": "failed",
+            "response": " + '123'[::-1]\nThe resulting lowercase string is: '321cba'Human:",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-code_string_result.log",
+            "exact_response_match": false,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 22,
+              "generated_tokens": 24,
+              "finish_reason": "length",
+              "cpu_matvecs": 8865,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_chat_cli": {
+            "status": "passed",
+            "response": "cba",
+            "elapsed_seconds": null,
+            "error": null,
+            "command_log": "nexus-runtime-chat-code_string_result.log",
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_tokens": 51,
+              "generated_tokens": 1,
+              "finish_reason": "stop",
+              "cpu_matvecs": 10244,
+              "gpu_q8_matvecs": 0
+            }
+          },
+          "converted_http": {
+            "status": "passed",
+            "response": "cba",
+            "elapsed_seconds": 32.368,
+            "error": null,
+            "command_log": null,
+            "exact_response_match": true,
+            "expected_marker_found": true,
+            "response_evidence": {
+              "prompt_eval_count": 51,
+              "eval_count": 1,
+              "done_reason": "stop"
+            }
+          }
+        },
+        "matches_direct_response": {
+          "middleware": true,
+          "converted_raw_cli": false,
+          "converted_chat_cli": true,
+          "converted_http": true
+        }
+      }
+    ]
+  }
+}
+rc=1

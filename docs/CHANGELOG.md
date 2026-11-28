@@ -327,6 +327,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Changed
+- `scripts/live-model-validation.py`: when a raw-prompt native CLI check gets 0 tokens, the error now says that an untemplated prompt often stops a chat-tuned model at once. W4 re-run with `qwen2.5:1.5b`: proxy and converted runtime match Ollama in 6 of 6 questions; RRB-W4-11 and -12 closed as weak-model effect and test design ([`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md)).
+
+### Changed
 - W4 real-run: live-model validation against real Ollama (`smollm2:135m`) archived as `w4-live-model_b44c0dc`; two new open findings (RRB-W4-11, -12) on [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md).
 
 ### Changed

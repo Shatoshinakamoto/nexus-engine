@@ -1,0 +1,88 @@
+# Command: /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt The red box contains a key. The blue box contains a coin. What is in the blue box? Reply with one lowercase word only. --chat --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+# Exit code: 0
+
+# stdout
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 11426,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "stop",
+  "generated_tokens": 1,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 3325952,
+  "prompt_token_ids": [
+    151644,
+    8948,
+    198,
+    2610,
+    525,
+    1207,
+    16948,
+    11,
+    3465,
+    553,
+    54364,
+    14817,
+    13,
+    1446,
+    525,
+    264,
+    10950,
+    17847,
+    13,
+    151645,
+    198,
+    151644,
+    872,
+    198,
+    785,
+    2518,
+    3745,
+    5610,
+    264,
+    1376,
+    13,
+    576,
+    6303,
+    3745,
+    5610,
+    264,
+    16254,
+    13,
+    3555,
+    374,
+    304,
+    279,
+    6303,
+    3745,
+    30,
+    17841,
+    448,
+    825,
+    42047,
+    3409,
+    1172,
+    13,
+    151645,
+    198,
+    151644,
+    77091,
+    198
+  ],
+  "prompt_tokens": 57,
+  "ssm_state_bytes": 0,
+  "text": "coin",
+  "token_ids": [
+    7160
+  ],
+  "tokens_per_sec": 0.028024441083144905,
+  "total_ms": 35683.138051999995,
+  "ttft_ms": 35055.442474
+}
+
+# stderr
+[nexus-runtime] prompt_token_ids=[151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,785,2518,3745,5610,264,1376,13,576,6303,3745,5610,264,16254,13,3555,374,304,279,6303,3745,30,17841,448,825,42047,3409,1172,13,151645,198,151644,77091,198]
+
+# runner diagnostics
+

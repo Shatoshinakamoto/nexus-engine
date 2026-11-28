@@ -1,0 +1,32 @@
+{
+  "request": {
+    "name": "code_string_result",
+    "prompt": "What does this Python expression evaluate to? Reply with the resulting lowercase string only: 'abc'[::-1]",
+    "expected": "cba"
+  },
+  "response": {
+    "done": true,
+    "done_reason": "stop",
+    "eval_count": 1,
+    "message": {
+      "content": "cba",
+      "role": "assistant"
+    },
+    "model": "qwen2.5_1.5b-q8_0",
+    "nexus_telemetry": {
+      "active_param_ratio": 1.0,
+      "experts_evaluated": 0,
+      "experts_skipped": 0,
+      "kv_cache_bytes": 2981888,
+      "ssm_state_bytes": 0,
+      "tokens_per_sec": 0.030896779912259097,
+      "total_ms": 32365.832389,
+      "ttft_ms": 31739.274961
+    },
+    "prompt_eval_count": 51,
+    "total_duration": 32365832389
+  },
+  "elapsed_seconds": 32.368,
+  "expected_marker_found": true,
+  "exact_response_match": true
+}
