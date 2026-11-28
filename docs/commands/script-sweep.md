@@ -38,4 +38,4 @@ Each case is an argument list run without a shell (CWE-78, ASVS V5.3), with stdi
 
 ## Test evidence
 
-See the `HistoryTest/runs/*_scripts-sweep_*` folder named in `docs/CHANGELOG.md` (2026-11-28, script sweep).
+147/147 cases as expected on 2026-11-28: [`HistoryTest/runs/2026-11-28_192911Z_scripts-sweep_7a2ee2c`](../../HistoryTest/runs/2026-11-28_192911Z_scripts-sweep_7a2ee2c/RUN.md).

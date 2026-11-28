@@ -24,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `verify-con08-requirements.py` crashed with a tuple-unpacking error after the mirror change.
 - `MASTER-ROADMAP-EVIDENCE.txt` was stale and was regenerated.
 
+### Evidence
+- Sweep run, 147/147 cases as expected (47 mirror checks skipped, RRB-070): [`HistoryTest/runs/2026-11-28_192911Z_scripts-sweep_7a2ee2c`](../HistoryTest/runs/2026-11-28_192911Z_scripts-sweep_7a2ee2c/RUN.md).
+
 ### Not run (need Windows, a model or a GPU)
 - See `docs/commands/script-sweep.md`; the Windows scripts are handed to the Windows PC thread.
 

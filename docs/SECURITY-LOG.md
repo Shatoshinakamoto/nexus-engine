@@ -9,7 +9,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `scripts/setup-dev.sh`, `scripts/release-check.sh`, `scripts/generate-registry.mjs`, `scripts/conformance-suite.py`, `scripts/_mirror.py` and the `verify-*-requirements.py` scripts
 - **What changed:** unknown flags are refused instead of triggering an install or a file write; the tier list is allow-listed; connection errors print one line instead of a traceback; mirror scripts are found through `NEXUS_MIRROR_DIR` with a strict name pattern instead of an absolute path under a home folder.
 - **Why it is secure now:** fail-closed input handling (ASVS V5.1), no internals in errors (CWE-209), no fixed out-of-repository code path (CWE-427). Accepted risk: a skipped mirror check is unverified (RRB-070).
-- **Verification:** `python3 scripts/script-sweep.py`; HistoryTest run named in the changelog.
+- **Verification:** `python3 scripts/script-sweep.py`; [sweep run](../HistoryTest/runs/2026-11-28_192911Z_scripts-sweep_7a2ee2c/RUN.md), 147/147 cases.
 
 ## 2026-11-28 — Audio generation: bounded backend, opt-in non-commercial weights
 - **Type:** hardening
