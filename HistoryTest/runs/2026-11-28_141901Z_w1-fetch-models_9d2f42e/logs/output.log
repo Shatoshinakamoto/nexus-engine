@@ -1,0 +1,7 @@
+.....fetch_models: unsafe file path in lock: '../evil'
+.fetch_models: destination /home/user/nexus-engine/scratch-models is inside a Git work tree; weights must never be committed. Use a folder outside the repository.
+..
+----------------------------------------------------------------------
+Ran 8 tests in 0.008s
+
+OK

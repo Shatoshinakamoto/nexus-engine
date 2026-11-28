@@ -1,0 +1,11 @@
+id: 2026-11-28_132540Z_claude-rust_4b6ffa4
+verdict: fail
+verdict_reason: not recorded
+passed: 33
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4b6ffa4
+machine: cloud

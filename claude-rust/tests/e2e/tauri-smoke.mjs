@@ -365,7 +365,12 @@ mkdirSync(data, { mode: 0o700 });
 // The Downloads folder WebKit and Tauri resolve through the XDG user directories.
 writeFileSync(join(home, ".config", "user-dirs.dirs"), 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\n', { mode: 0o600 });
 
-const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: await freePort() };
+// --real-model <name> --ollama-port <port> (W6 real chat): a real runtime already listens on <port> as the app's
+// "Ollama", the proxy talks to it instead of the mock upstream, and the chat check uses <name> with long timeouts.
+const realModel = option("--real-model", "");
+const realOllamaPort = Number(option("--ollama-port", "0"));
+if (realModel && !(realOllamaPort > 0)) cannotStart("--real-model needs --ollama-port, the port of the running runtime");
+const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: realOllamaPort || (await freePort()) };
 const echoServer = join(repo, "claude-ui", "tests", "support", "mcp-echo-server.mjs");
 if (!existsSync(join(resourcesDir, "gateway", "gateway.js"))) {
   console.error(`${join(resourcesDir, "gateway", "gateway.js")} is missing: node scripts/build-gateway-bundle.mjs ${join(resourcesDir, "gateway")}`);
@@ -387,7 +392,7 @@ function writeSettings(folder, p, setupDone) {
           gateway: { enabled: true, autoStart: true, binary: "node", port: p.gateway, args: [] },
           ollama: { port: p.ollama },
         },
-        mockUpstream: true,
+        mockUpstream: !realModel,
         setupDone,
         modelRoots: [],
         appearance: { theme: "system", density: "comfortable", reduceMotion: true },
@@ -465,10 +470,13 @@ const driverLog = [];
 let driver;
 let secondApp;
 let termApp;
+// --friction adds the 120 s approval expiry check and a burst of answered dialogs, so it gets 300 s more;
+// --real-model waits for slow CPU replies.
+const watchdogMs = realModel ? 1_800_000 : process.argv.includes("--friction") ? 600_000 : 300_000;
 const watchdog = setTimeout(() => {
-  say("# watchdog: the smoke test took longer than 300 s");
+  say(`# watchdog: the smoke test took longer than ${watchdogMs / 1000} s`);
   finish(2);
-}, 300_000);
+}, watchdogMs);
 const sampler = setInterval(() => {
   try {
     sampleSockets();
@@ -814,7 +822,7 @@ await check("a proxy call goes through the bridge to the running proxy", async (
 });
 
 await check("a chat reply streams from the real proxy (mock upstream) as meta, deltas and done", async () => {
-  const r = await wd.execAsync(`const done = arguments[0];
+  const r = await wd.execAsync(`const [model, waitMs, done] = arguments;
     (async () => {
       const I = window.__TAURI_INTERNALS__;
       const events = [];
@@ -825,11 +833,11 @@ await check("a chat reply streams from the real proxy (mock upstream) as meta, d
         if (ev && ev.type === "chat") { events.push(ev.event); if (ev.event.type === "done" || ev.event.type === "error") finish(); }
       });
       const eventId = await I.invoke("plugin:event|listen", { event: "nexus://event", target: { kind: "Any" }, handler });
-      const start = await I.invoke("bridge_call", { method: "chat.start", payload: { model: "llama3.2", messages: [{ role: "user", content: "Say hello in five words." }] } });
-      if (start && start.ok) await Promise.race([finished, new Promise((res) => setTimeout(res, 30000))]);
+      const start = await I.invoke("bridge_call", { method: "chat.start", payload: { model, messages: [{ role: "user", content: "Say hello in five words." }] } });
+      if (start && start.ok) await Promise.race([finished, new Promise((res) => setTimeout(res, waitMs))]);
       await I.invoke("plugin:event|unlisten", { event: "nexus://event", eventId });
       return { start, events: events.filter((e) => start && e.streamId === start.streamId) };
-    })().then(done, (e) => done({ error: String(e) }));`);
+    })().then(done, (e) => done({ error: String(e) }));`, [realModel || "llama3.2", realModel ? 600_000 : 30_000]);
   expect(r.start?.ok === true, JSON.stringify(r).slice(0, 500));
   const types = r.events.map((e) => e.type);
   expect(types[0] === "meta", `first event ${types[0]}`);
@@ -837,7 +845,46 @@ await check("a chat reply streams from the real proxy (mock upstream) as meta, d
   expect(types.at(-1) === "done", `last event ${types.at(-1)}: ${JSON.stringify(r.events.at(-1))}`);
   const text = r.events.filter((e) => e.type === "delta").map((e) => e.content).join("");
   return { types: [...new Set(types)], deltas: types.filter((t) => t === "delta").length, text: text.slice(0, 200) };
-});
+}, realModel ? 700_000 : 90_000);
+
+/* ------------------------------------------------------------------ checks: real model chat in the window (--real-model) */
+if (realModel) {
+  /** Types `text` into the Chat view's composer and presses Enter, as the page's own handlers see it. */
+  const sendFromComposer = (text) =>
+    wd.exec(
+      `const [t] = arguments;
+       const box = document.querySelector('textarea[aria-label="Message"]');
+       const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+       box.focus(); set.call(box, t); box.dispatchEvent(new Event("input", { bubbles: true }));
+       box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
+       return true;`,
+      [text],
+    );
+  const assistantTurns = () => wd.exec(`return [...document.querySelectorAll('article[aria-label="Assistant"]')].map((a) => ({ text: a.innerText, writing: !!a.querySelector('[aria-label="Writing"]') }));`);
+
+  await check(`real chat: the Chat view lists ${realModel}, a typed message streams a real reply, and a second message continues the conversation`, async () => {
+    await wd.click(`//nav[@aria-label='Main']//button[.//span[contains(@class,'nav-label') and normalize-space()='Chat']]`);
+    await waitFor(() => wd.exec(`return !!document.querySelector('textarea[aria-label="Message"]');`), 20_000, "the composer did not show");
+    const options = await waitFor(async () => {
+      const o = await wd.exec(`return [...document.querySelectorAll('select[aria-label="Model"] option')].map((o) => o.value);`);
+      return o.includes(realModel) ? o : null;
+    }, 60_000, () => `the Model list never showed ${realModel}`);
+    await wd.exec(`const sel = document.querySelector('select[aria-label="Model"]'); sel.value = arguments[0]; sel.dispatchEvent(new Event("change", { bubbles: true })); return true;`, [realModel]);
+    await sendFromComposer("Say hello in five words.");
+    const first = await waitFor(async () => {
+      const t = await assistantTurns();
+      return t.length >= 1 && !t[0].writing && t[0].text.trim().length > 0 ? t : null;
+    }, 600_000, "no finished reply to the first message");
+    await wd.screenshot("real-chat-1.png");
+    await sendFromComposer("Now say goodbye in five words.");
+    const second = await waitFor(async () => {
+      const t = await assistantTurns();
+      return t.length >= 2 && !t[1].writing && t[1].text.trim().length > 0 ? t : null;
+    }, 600_000, "no finished reply to the second message");
+    await wd.screenshot("real-chat-2.png");
+    return { models: options.length, first: first[0].text.slice(0, 200), second: second[1].text.slice(0, 200) };
+  }, 1_300_000);
+}
 
 /* ------------------------------------------------------------------ checks: every view, the settings export */
 
@@ -924,6 +971,201 @@ await check("moving to the allow button and pressing Return runs the action once
   expect(verify.value?.ok === true, JSON.stringify(verify));
   return { decisions, proxyOk: r.value.ok, entries: verify.value.entries };
 });
+
+/* ------------------------------------------------------------------ checks: safeguard friction (W6, --friction) */
+// Plan docs/qa/real-run-test-plan.md section 5.6: every approval is answered as a normal person would, with real key
+// presses in the real dialog, and the safeguards must neither wedge nor refuse legitimate use. Off by default
+// because the 120 s expiry check makes the run two minutes longer.
+if (process.argv.includes("--friction")) {
+  /** Starts `n` calls at once, each result kept in window.__burst[i]. */
+  const startBurst = (n, method, payload) =>
+    wd.exec(
+      `const [n, m, p] = arguments;
+       window.__burst = new Array(n).fill(null);
+       for (let i = 0; i < n; i++) {
+         window.__TAURI_INTERNALS__.invoke("bridge_call", { method: m, payload: p })
+           .then((v) => { window.__burst[i] = { value: v }; }, (e) => { window.__burst[i] = { error: String(e) }; });
+       }
+       return true;`,
+      [n, method, payload],
+    );
+  const burstResults = () => wd.exec("return window.__burst;");
+  /** Asks one sensitive question and answers it with `keys` (xdotool key names, one press each). */
+  async function askAndAnswer(method, payload, keys) {
+    const before = new Set(visibleWindows().map((w) => w.id));
+    await startPending(method, payload);
+    const dialog = await waitForDialog(before).catch(async (e) => {
+      throw new Error(`${e.message}; the call answered ${JSON.stringify(await pending()).slice(0, 400)}`);
+    });
+    const extra = visibleWindows().filter((w) => w.id !== mainWindow && !before.has(w.id) && w.id !== dialog.id);
+    expect(extra.length === 0, `more than one dialog appeared: ${JSON.stringify(extra)}`);
+    for (const key of keys) await press(dialog.id, key);
+    const answer = await waitFor(pending, 20_000, `no answer after ${keys.join(",")}`);
+    await waitFor(() => !visibleWindows().some((w) => w.id === dialog.id), 8_000, "the question stayed open");
+    return { answer: answer.value ?? { error: answer.error }, title: dialog.name };
+  }
+  const ANSWER_DECLINE = ["Escape"];
+  const ANSWER_ALLOW = ["Tab", "Return"]; // Cancel is the default; Tab moves to the allow button
+
+  await check("friction: a burst of 7 requests shows one dialog at a time, refuses only the overflow, and the queue is not wedged afterwards", async () => {
+    const before = new Set(visibleWindows().map((w) => w.id));
+    await startBurst(7, "proxy.call", { action: "statePrune", body: {} });
+    let answered = 0;
+    let maxDialogs = 0;
+    for (let guard = 0; guard < 12; guard++) {
+      const open = visibleWindows().filter((w) => w.id !== mainWindow && !before.has(w.id));
+      maxDialogs = Math.max(maxDialogs, open.length);
+      if (open.length === 0) {
+        const r = await burstResults();
+        if (r.every((x) => x !== null)) break;
+        await sleep(400);
+        continue;
+      }
+      await press(open[0].id, "Escape");
+      answered++;
+      await waitFor(() => !visibleWindows().some((w) => w.id === open[0].id), 8_000, "a question stayed open after Escape");
+    }
+    const results = await waitFor(async () => {
+      const r = await burstResults();
+      return r.every((x) => x !== null) ? r : null;
+    }, 20_000, "not every request in the burst was answered");
+    const declined = results.filter((r) => r.value?.declined === true).length;
+    const busy = results.filter((r) => /Too many confirmations/.test(r.value?.error ?? r.error ?? "")).length;
+    expect(maxDialogs <= 1, `${maxDialogs} dialogs were open at once`);
+    expect(declined + busy === 7, `declined ${declined}, busy ${busy}: ${JSON.stringify(results).slice(0, 400)}`);
+    expect(declined >= 5, `only ${declined} requests could be answered`);
+    // The queue must recover: a new question is shown and answered.
+    const again = await askAndAnswer("proxy.call", { action: "statePrune", body: {} }, ANSWER_DECLINE);
+    expect(again.answer.declined === true, `the queue stayed blocked: ${JSON.stringify(again)}`);
+    return { declined, refusedBusy: busy, answered, maxDialogs };
+  });
+
+  await check("friction: a connection can be added and removed with one dialog each; declining changes nothing", async () => {
+    const conn = { id: "friction-gw", name: "Friction gateway", kind: "p2p-ai", baseUrl: "https://gateway.example.net", secret: null };
+    const before = (await call("connections.list")).value;
+    const declinedRun = await askAndAnswer("connections.save", { connection: conn }, ANSWER_DECLINE);
+    expect(declinedRun.answer.declined === true || declinedRun.answer.ok === false, `decline: ${JSON.stringify(declinedRun.answer)}`);
+    const afterDecline = (await call("connections.list")).value;
+    expect(JSON.stringify(afterDecline) === JSON.stringify(before), "declining changed the connection list");
+    const allowRun = await askAndAnswer("connections.save", { connection: conn }, ANSWER_ALLOW);
+    expect(allowRun.answer.ok === true, `allow: ${JSON.stringify(allowRun.answer).slice(0, 300)}`);
+    const afterAllow = (await call("connections.list")).value;
+    const saved = JSON.stringify(afterAllow).includes("Friction gateway");
+    expect(saved, `the saved connection is missing: ${JSON.stringify(afterAllow).slice(0, 300)}`);
+    return { title: allowRun.title };
+  });
+
+  await check("friction: a file in an attached folder can be reviewed and saved with one dialog; declining leaves the file alone", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "friction-ws-"));
+    const file = join(folder, "notes.txt");
+    writeFileSync(file, "one\n");
+    const attach = await askAndAnswer("workspace.attach", { path: folder }, ANSWER_ALLOW);
+    expect(attach.answer.ok === true, `attach: ${JSON.stringify(attach.answer).slice(0, 300)}`);
+    const ws = attach.answer.workspace ?? attach.answer;
+    const id = ws.id ?? attach.answer.id;
+    const read = (await call("workspace.read", { id, path: "notes.txt" })).value;
+    expect(read?.ok === true, `read: ${JSON.stringify(read).slice(0, 300)}`);
+    const sha = read.sha256 ?? read.file?.sha256;
+    const declinedRun = await askAndAnswer("workspace.apply", { id, path: "notes.txt", content: "one\ntwo\n", expectedSha256: sha }, ANSWER_DECLINE);
+    expect(declinedRun.answer.declined === true || declinedRun.answer.ok === false, `decline: ${JSON.stringify(declinedRun.answer)}`);
+    expect(readFileSync(file, "utf8") === "one\n", "declining changed the file");
+    const allowRun = await askAndAnswer("workspace.apply", { id, path: "notes.txt", content: "one\ntwo\n", expectedSha256: sha }, ANSWER_ALLOW);
+    expect(allowRun.answer.ok === true, `allow: ${JSON.stringify(allowRun.answer).slice(0, 300)}`);
+    expect(readFileSync(file, "utf8") === "one\ntwo\n", "approving did not save the file");
+    await call("workspace.detach", { id });
+    return { saved: true };
+  });
+
+  await check("friction: a settings change that allows a new tool asks once, declining keeps the old settings, approving applies them; an ordinary change does not ask", async () => {
+    const cfg = (await call("config.get")).value;
+    const current = cfg.config ?? cfg;
+    const probe = "fixture:friction_probe";
+    const next = { ...current, mcp: { ...current.mcp, allowedTools: [...current.mcp.allowedTools, probe] } };
+    try {
+      const declinedRun = await askAndAnswer("config.set", { config: next }, ANSWER_DECLINE);
+      expect(declinedRun.answer.declined === true || declinedRun.answer.ok === false, `decline: ${JSON.stringify(declinedRun.answer).slice(0, 300)}`);
+      const unchanged = (await call("config.get")).value;
+      expect(!JSON.stringify(unchanged).includes(probe), "declining changed the settings");
+      const allowRun = await askAndAnswer("config.set", { config: next }, ANSWER_ALLOW);
+      expect(allowRun.answer.ok !== false && allowRun.answer.declined !== true, `allow: ${JSON.stringify(allowRun.answer).slice(0, 300)}`);
+      expect(JSON.stringify((await call("config.get")).value).includes(probe), "approving did not apply the change");
+    } finally {
+      // Taking a permission away never asks; this restores the settings for the checks that follow.
+      await call("config.set", { config: current });
+    }
+    // An ordinary change (appearance) saves without any dialog.
+    const before = new Set(visibleWindows().map((w) => w.id));
+    const plain = (await call("config.set", { config: { ...current, appearance: { ...current.appearance, density: current.appearance.density === "compact" ? "comfortable" : "compact" } } })).value;
+    expect(plain?.ok !== false && visibleWindows().every((w) => before.has(w.id)), `an appearance change was not saved quietly: ${JSON.stringify(plain).slice(0, 200)}`);
+    await call("config.set", { config: current });
+    return { sensitiveAsks: true };
+  });
+
+  await check("friction: first-run download with Offline Mode on (runtime not running) asks a one-time-exception question; declining downloads nothing, allowing starts the download", async () => {
+    // A stand-in for Ollama on its configured port, so the shell sees it as running (state "external").
+    const fake = http.createServer((req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(req.url?.startsWith("/api/pull") ? '{"status":"success"}\n' : '{"version":"0.13.0","models":[]}');
+    });
+    await new Promise((ok) => fake.listen(ports.ollama, "127.0.0.1", ok));
+    try {
+      await waitFor(async () => (await call("services.list")).value?.find?.((x) => x.id === "ollama")?.state === "external", 30_000, "Ollama was not seen as running");
+      const runtime = (await call("services.list")).value.find((x) => x.id === "runtime");
+      expect(!["running", "unhealthy"].includes(runtime.state), `the runtime is ${runtime.state}; this check needs it stopped`);
+      const declinedRun = await askAndAnswer("models.pull", { model: "llama3.2:1b" }, ANSWER_DECLINE);
+      expect(declinedRun.answer.declined === true, `decline: ${JSON.stringify(declinedRun.answer).slice(0, 300)}`);
+      const allowRun = await askAndAnswer("models.pull", { model: "llama3.2:1b" }, ANSWER_ALLOW);
+      expect(allowRun.answer.ok === true && typeof allowRun.answer.pullId === "string", `allow: ${JSON.stringify(allowRun.answer).slice(0, 300)}`);
+      const audit = (await call("audit.list", { limit: 50 })).value ?? [];
+      expect(audit.some((e) => e.action === "models.pull" && e.decision === "declined"), "the declined download is not in the activity log");
+      return { question: allowRun.title };
+    } finally {
+      fake.close();
+    }
+  });
+
+  await check("friction: a question nobody answers expires after 120 s, closes itself, and the next question works", async () => {
+    const before = new Set(visibleWindows().map((w) => w.id));
+    await startPending("proxy.call", { action: "statePrune", body: {} });
+    const dialog = await waitForDialog(before);
+    const t0 = Date.now();
+    const answer = await waitFor(pending, 150_000, "the question did not expire");
+    const seconds = (Date.now() - t0) / 1000;
+    expect(seconds > 100 && seconds < 140, `expired after ${seconds} s`);
+    expect(answer.value?.declined === true || answer.value?.expired === true || answer.value?.ok === false, `expiry answer: ${JSON.stringify(answer)}`);
+    const closedAfter = await (async () => {
+      const t1 = Date.now();
+      while (Date.now() - t1 < 30_000) {
+        if (!visibleWindows().some((w) => w.id === dialog.id)) return (Date.now() - t1) / 1000;
+        await sleep(250);
+      }
+      screenPicture("expired-question-still-open.png");
+      throw new Error(`the expired question was still on screen 30 s after it expired: ${JSON.stringify(visibleWindows())}`);
+    })();
+    const again = await askAndAnswer("proxy.call", { action: "statePrune", body: {} }, ANSWER_DECLINE);
+    expect(again.answer.declined === true, `the next question failed: ${JSON.stringify(again.answer)}`);
+    const audit = (await call("audit.list", { limit: 200 })).value ?? [];
+    expect(audit.some((e) => e.decision === "expired"), "the expiry is not in the activity log");
+    return { seconds, closedAfter };
+  }, 200_000);
+
+  await check("friction: the services answer on 127.0.0.1 and on localhost; a plain-http connection address on this computer is refused by design with a reason", async () => {
+    const results = {};
+    for (const host of ["127.0.0.1", "localhost"]) {
+      const r = await fetch(`http://${host}:${ports.gateway}/health`).then((x) => x.json(), (e) => ({ error: String(e) }));
+      results[host] = r?.status === "ok" ? "answers" : JSON.stringify(r).slice(0, 120);
+    }
+    expect(Object.values(results).every((v) => v === "answers"), `loopback names: ${JSON.stringify(results)}`);
+    // Informational: the services bind 127.0.0.1 only, so [::1] is not expected to answer (recorded, not asserted).
+    results["[::1]"] = await fetch(`http://[::1]:${ports.gateway}/health`).then(() => "answers", () => "no answer (the services bind 127.0.0.1 only)");
+    // Connections are for other services: a loopback address is refused before any question is shown, and says why.
+    const before = new Set(visibleWindows().map((w) => w.id));
+    const own = (await call("connections.save", { connection: { id: "own-box", name: "This computer", kind: "openai", baseUrl: "http://127.0.0.1:11434", secret: null } })).value;
+    expect(own?.ok === false && /https/.test(own?.error ?? "") && visibleWindows().every((w) => before.has(w.id)), `an address on this computer was not refused cleanly: ${JSON.stringify(own)}`);
+    results.connectionToThisComputer = String(own?.error ?? "").slice(0, 160);
+    return results;
+  });
+}
 
 const errorsBeforeHostile = await pageErrors().catch((e) => [`collector unreadable: ${e.message}`]);
 await check("no errors, rejections or CSP violations during normal use", async () => {
@@ -1224,7 +1466,7 @@ await check("skipping the setup saves only that it is done, then starts the prox
   expect(firstRunProxy.port === firstRunPorts.proxy && Number.isInteger(firstRunProxy.pid), JSON.stringify(firstRunProxy));
   const saved = JSON.parse(readFileSync(join(firstRunData, "claude-desktop.json"), "utf8"));
   expect(saved.setupDone === true, "the settings file does not say the setup is done");
-  expect(saved.mockUpstream === true && saved.services.proxy.port === firstRunPorts.proxy && saved.privacy.allowCatalogSearch === false, "skipping changed other settings");
+  expect(saved.mockUpstream === !realModel && saved.services.proxy.port === firstRunPorts.proxy && saved.privacy.allowCatalogSearch === false, "skipping changed other settings");
   await wd.screenshot("21-after-skip.png");
   return { proxyPid: firstRunProxy.pid, gatewayPid: firstRunGateway.pid };
 }, 90_000);

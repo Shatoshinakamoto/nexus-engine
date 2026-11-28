@@ -1,0 +1,45 @@
+# `scripts/real/fetch_models.py` — pinned downloader for real-run test models
+
+*Test tooling for the [real-run test plan](../qa/real-run-test-plan.md). Not a product feature; nothing in the crates, packages or desktop apps reads it.*
+
+## Overview
+Downloads the small public checkpoints the real-run tests need (tiny GGUF LMs, SmolLM2, Qwen2.5-0.5B, MiniLM, Whisper-tiny) into a folder **outside** the repository. Repo id, Hub commit, size and SHA-256 (or Git blob id for small non-LFS files) of every file are pinned in `scripts/real/models.lock.json`, so every test run records the same names, revisions and digests.
+
+## Synopsis
+`python3 -I scripts/real/fetch_models.py {list | fetch [ids] [--set S]... [--dest D] [--json] | verify [ids] [--set S] [--dest D] | path ID [--dest D] | pin}`
+
+| Command / flag | Meaning | Default |
+|---|---|---|
+| `list` | Show pinned models, size, licence, repo@revision | — |
+| `fetch ids…` | Download and verify (resumable via `.part`); already-verified files are skipped | all models if no id/set |
+| `--set smoke\|chat\|merge\|all` | Add a named group (repeatable): `smoke` = tiny-llama-260k + 15m; `chat` = SmolLM2 safetensors + GGUF; `merge` = SmolLM2 base + instruct + two public LoRA adapters | — |
+| `--dest D` | Destination root; refused if inside a Git work tree | `$NEXUS_REAL_MODELS`, else `~/.cache/nexus-real-models` |
+| `--json` | Machine-readable result list on stdout | off |
+| `verify` | Re-hash files on disk against the lock; exit 1 on any missing/bad file | — |
+| `path ID` | Print the model folder | — |
+| `pin` | **Dev only**: re-resolve repos to current commits and rewrite the lock. Review the diff and re-run the real runs before committing | — |
+
+Environment: `NEXUS_REAL_MODELS`; standard `HTTPS_PROXY`/`SSL_CERT_FILE` are honoured. Exit codes: 0 ok, 1 failure (download, digest, licence), 2 usage error. Needs no privileges.
+
+## How it is secure
+Only `https://huggingface.co` is contacted with TLS verification on (NIST SC-8); digest mismatch deletes the file and fails closed (CWE-494, SI-7); file names come only from the lock and cannot leave the model folder (CWE-22); nothing is extracted, executed or unpickled (CWE-502, no `.bin` in the lock); per-file and per-run size caps (CWE-400); licence gate skips models whose licence is not in the allowed list (`apache-2.0`, `mit`, `bsd-3-clause`, `cc-by-4.0`, `openrail++`); no credentials are read or sent, gated models unsupported.
+
+## Examples
+```
+export NEXUS_REAL_MODELS=/tmp/nexus-real-models
+python3 -I scripts/real/fetch_models.py fetch --set smoke --set chat
+python3 -I scripts/real/fetch_models.py verify tiny-llama-260k
+python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
+```
+
+## Dependencies
+Python standard library only (3.9+); no CVE surface. Pinned model licences were read from Hub cards on 2026-11-28. `ggml-org/tiny-llamas` has no licence field on its card; the lock records `mit` with a note (llama2.c checkpoints trained on TinyStories) — owner to confirm.
+
+## Limitations
+Pins are a snapshot; a re-pin changes expected outputs. Whisper/MiniLM/vision need runtime support before they can be exercised. BitNet is not yet in the lock; `pin [ids]` re-pins only the given ids.
+
+## Troubleshooting
+403/proxy errors: read `/root/.ccr/README.md`, never disable TLS verification. "digest mismatch": delete the folder and retry; if it persists the upstream file moved — report, do not edit the lock by hand. Interrupted download: re-run, it resumes.
+
+## Test evidence
+Offline checks: `python3 -I tests/real/runtime/test_fetch_models.py` (8 tests). Real download runs are archived under `HistoryTest/runs/` (linked from `docs/qa/real-run/w1-runtime.md`).

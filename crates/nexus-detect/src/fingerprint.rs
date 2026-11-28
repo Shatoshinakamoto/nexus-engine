@@ -262,23 +262,43 @@ fn gguf_decoder(f: &Facts) -> Option<FingerprintHit> {
 }
 
 /// Transformers-style decoder with a language-model head. Fixture: `tinyllama-1.1b-chat`.
+///
+/// A decoder with tied embeddings (`tie_word_embeddings: true`: SmolLM2, Qwen2.5-0.5B,
+/// Llama-3.2-1B and 3B, Gemma) stores no `lm_head.weight`. Real-run finding RRB-W2-01:
+/// requiring the head made the real SmolLM2-135M file come out `arch:unknown`. Without a
+/// head the hit needs three more structural facts (the final norm, the MLP down
+/// projection and the attention output projection) and carries a lower confidence, so a
+/// stray `model.layers.0.self_attn.q_proj` in a non-decoder is not enough.
 fn transformers_decoder(f: &Facts) -> Option<FingerprintHit> {
     let emb = shape_of(f, "model.embed_tokens.weight", 2)?;
     shape_of(f, "model.layers.0.self_attn.q_proj.weight", 2)?;
-    let head = shape_of(f, "lm_head.weight", 2)?;
-    Some(
-        FingerprintHit::new("text.decoder.transformers", "text", 0.95)
-            .role("llm")
-            .task("text-generation")
-            .prop("vocab_size", Some(emb[0]))
-            .prop("hidden_width", Some(emb[1]))
-            .prop("layers", layer_count(f, "model.layers."))
-            .saw(format!("model.embed_tokens.weight {}", dims(emb)))
-            .saw(format!(
-                "model.layers.N.self_attn.q_proj.weight and lm_head.weight {}",
-                dims(head)
-            )),
-    )
+    let head = shape_of(f, "lm_head.weight", 2);
+    if head.is_none() {
+        // SECURITY: stricter evidence when the head is absent, so a wrong "llm"
+        // claim stays hard to cause with a crafted header (CWE-345).
+        shape_of(f, "model.norm.weight", 1)?;
+        shape_of(f, "model.layers.0.mlp.down_proj.weight", 2)?;
+        shape_of(f, "model.layers.0.self_attn.o_proj.weight", 2)?;
+    }
+    let confidence = if head.is_some() { 0.95 } else { 0.9 };
+    let mut hit = FingerprintHit::new("text.decoder.transformers", "text", confidence)
+        .role("llm")
+        .task("text-generation")
+        .prop("vocab_size", Some(emb[0]))
+        .prop("hidden_width", Some(emb[1]))
+        .prop("layers", layer_count(f, "model.layers."))
+        .saw(format!("model.embed_tokens.weight {}", dims(emb)));
+    hit = match head {
+        Some(head) => hit.saw(format!(
+            "model.layers.N.self_attn.q_proj.weight and lm_head.weight {}",
+            dims(head)
+        )),
+        None => hit.saw(
+            "model.layers.N.self_attn.q_proj.weight, model.norm.weight and no lm_head.weight (tied embeddings)"
+                .to_string(),
+        ),
+    };
+    Some(hit)
 }
 
 /// State-space language model (Mamba). Fixture: `mamba-130m`.
@@ -945,6 +965,27 @@ mod tests {
         let h = unet(&f).unwrap();
         assert!(!h.props.contains_key("cross_attention_width"));
         assert!(h.base.is_none());
+    }
+
+    /// RRB-W2-01: a real tied-embedding decoder (SmolLM2-135M) has no `lm_head.weight`.
+    #[test]
+    fn tied_embedding_decoder_is_found_without_a_head() {
+        let tied = facts(&[
+            ("model.embed_tokens.weight", &[49152, 576]),
+            ("model.layers.0.self_attn.q_proj.weight", &[576, 576]),
+            ("model.layers.0.self_attn.o_proj.weight", &[576, 576]),
+            ("model.layers.0.mlp.down_proj.weight", &[576, 1536]),
+            ("model.norm.weight", &[576]),
+        ]);
+        let h = transformers_decoder(&tied).expect("tied decoder");
+        assert!(h.confidence < 0.95, "lower confidence than with a head");
+        // SECURITY: the thin evidence (an embedding and one projection, no norm,
+        // no MLP) must not be enough to claim an LLM when the head is absent.
+        let thin = facts(&[
+            ("model.embed_tokens.weight", &[49152, 576]),
+            ("model.layers.0.self_attn.q_proj.weight", &[576, 576]),
+        ]);
+        assert!(transformers_decoder(&thin).is_none());
     }
 
     #[test]

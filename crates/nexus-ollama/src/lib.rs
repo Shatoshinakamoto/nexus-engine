@@ -55,7 +55,7 @@ pub use container::{
 pub use error::{Error, Result};
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
 pub use nexus_format::{
-    ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusFile, NexusHeader,
+    ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusFile, NexusHeader, PayloadVerification,
     NexusManifest, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry, NexusTokenizer,
     NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE, NEXUS_MAGIC,
 };

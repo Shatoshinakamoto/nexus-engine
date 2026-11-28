@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ece7ffd228265520291a4e5dab381441387565a38f015f676159b83861e5e43",
+   "size": 1679
+  },
+  "artifacts/ws.log": {
+   "sha256": "376b42de50cd2a9017a09d04a770dc4faf3e1cda7516a5b220af56ae94dcd45f",
+   "size": 101013
+  },
+  "command.txt": {
+   "sha256": "403e09d410b32a65f208347d175f4493f9f5c015945cf37e7e5dee7d9b86b77a",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "f081687ed9c9c2f023d25a5a74ee179f5de0fa5d710ea1ab71f59ff8a671e42f",
+   "size": 221
+  },
+  "logs/output.log": {
+   "sha256": "7d3eea1c5895413890727e9b4e4714f7a0bfc5b1024251ef9b47bcbfbfebe5a9",
+   "size": 2250
+  },
+  "results/summary.txt": {
+   "sha256": "f70fe62e00f1605992fd0f1d9443f67f2ebdd5cc7971d95cdea63767931e47e9",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "14a9d3f81428143590fee34f9de1571e0b9bde309176b187287c957de10ec9ed",
+  "run_id": "2026-11-28_132213Z_w5-real-models_6e3f172"
+ },
+ "run": {
+  "area": "w5-cap-trace",
+  "branch_or_pr": "claude/project-thread-f10rc0",
+  "collected_utc": "",
+  "commit": "6e3f172f279b1c1c5c98b897c39577eb84ec5093",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:22:14Z",
+  "dirty": false,
+  "duration_s": 26.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132214Z_w5-cap-trace_6e3f172",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/ws.log": {
+    "secret": 23
+   }
+  },
+  "requested_by": "w5-production-safeguards",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 risk-sampled capability trace",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

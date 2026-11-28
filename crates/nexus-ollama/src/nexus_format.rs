@@ -194,6 +194,10 @@ pub struct NexusTokenizer {
     /// Source-declared pre-tokenizer identifier, if available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pre_tokenizer: Option<String>,
+    /// Whether the tokenizer prepends the BOS token to plain text. `None` (old files, GGUF) keeps the legacy
+    /// behaviour of always prepending it; safetensors compiles record the source `add_bos_token`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub add_bos: Option<bool>,
     /// Whether SentencePiece text fragments receive a leading space.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub add_space_prefix: Option<bool>,
@@ -360,6 +364,20 @@ pub struct NexusManifest {
     pub hardware_profiles: Vec<HardwareProfileHint>,
     /// Honest per-tensor quantization fidelity & compression report.
     pub conversion_report: ConversionReport,
+    /// Lower-case hex SHA-256 of the whole payload section (`payload_offset..+payload_len`),
+    /// written by the compiler (`RRB-W2-08`). Optional so files from older compilers still
+    /// open; [`NexusFile::verify_payload_digest`] reports `NotRecorded` for them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payload_sha256: Option<String>,
+}
+
+/// Result of [`NexusFile::verify_payload_digest`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PayloadVerification {
+    /// The payload bytes hash to the digest recorded in the manifest.
+    Verified,
+    /// The file predates the digest (old compiler); nothing could be checked.
+    NotRecorded,
 }
 
 /// Streaming `.nexus` v1 container writer.
@@ -481,6 +499,24 @@ impl NexusPayloadStaging {
             w.flush()?;
         }
 
+        // SECURITY (CWE-345, NIST SI-7, RRB-W2-08): record a SHA-256 of the whole payload in the
+        // manifest, which the header digest already covers, so a flipped weight byte is
+        // detectable. Hashed from the staged file before the manifest is serialised.
+        let mut manifest = manifest.clone();
+        {
+            let mut staged = File::open(&self.temp_path)?;
+            let mut h = Sha256::new();
+            let mut buf = vec![0u8; 256 * 1024];
+            loop {
+                let n = staged.read(&mut buf)?;
+                if n == 0 {
+                    break;
+                }
+                h.update(&buf[..n]);
+            }
+            manifest.payload_sha256 = Some(hex::encode(h.finalize()));
+        }
+        let manifest = &manifest;
         let manifest_bytes = serde_json::to_vec(manifest)?;
         let manifest_len = u32::try_from(manifest_bytes.len())
             .map_err(|_| Error::Format("manifest JSON exceeds u32 max".into()))?;
@@ -625,7 +661,48 @@ impl NexusFile {
         let file_len = meta.len();
         let len_usize = usize::try_from(file_len)
             .map_err(|_| Error::Format(".nexus file length exceeds address space".into()))?;
-        Self::open_range_from_handle(path_buf, file, 0, len_usize)
+        let opened = Self::open_range_from_handle(path_buf, file, 0, len_usize)?;
+        // SECURITY (CWE-345, RRB-W2-09): a standalone `.nexus` ends exactly where its payload
+        // ends. Bytes after it are refused so nothing can ride along unverified. (An embedded
+        // `.nxm` SEG 2 range is page-padded, so this check is not in the range opener.)
+        let end = (opened.header.payload_offset as u64).saturating_add(opened.header.payload_len);
+        if end != file_len {
+            return fmt_err(format!(
+                ".nexus file has {} unexpected trailing byte(s) after its payload",
+                file_len.saturating_sub(end)
+            ));
+        }
+        Ok(opened)
+    }
+
+    /// Hashes the payload section and compares it with `manifest.payload_sha256` (`RRB-W2-08`).
+    ///
+    /// Reads the whole payload, so it is separate from the zero-copy open; the runtime calls it
+    /// when weight verification is on.
+    ///
+    /// # Errors
+    /// [`Error::Digest`] when the payload does not match the recorded digest (fail closed).
+    pub fn verify_payload_digest(&self) -> Result<PayloadVerification> {
+        let Some(expected) = self.manifest.payload_sha256.as_deref() else {
+            return Ok(PayloadVerification::NotRecorded);
+        };
+        let start = self.header.payload_offset as usize;
+        let end = start
+            .checked_add(self.header.payload_len as usize)
+            .filter(|e| *e <= self.mmap.len())
+            .ok_or_else(|| Error::Format("payload range out of the mapped file".into()))?;
+        let actual = hex::encode(Sha256::digest(&self.mmap[start..end]));
+        if !actual.eq_ignore_ascii_case(expected) {
+            return Err(Error::Digest {
+                what: format!(
+                    "{}:payload",
+                    self.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+                ),
+                expected: expected.to_string(),
+                actual,
+            });
+        }
+        Ok(PayloadVerification::Verified)
     }
 
     /// Maps and cryptographically verifies a `.nexus` v1 container slice `[offset .. offset + len]`
@@ -691,7 +768,8 @@ impl NexusFile {
         let actual_digest: [u8; 32] = Sha256::digest(manifest_bytes).into();
         if actual_digest != header.manifest_sha256 {
             return Err(Error::Digest {
-                what: format!("{}:manifest", path_buf.display()),
+                // SECURITY: file name only; an absolute path leaks the host layout (CWE-200, RRB-W2-07).
+                what: format!("{}:manifest", path_buf.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
                 expected: hex::encode(header.manifest_sha256),
                 actual: hex::encode(actual_digest),
             });

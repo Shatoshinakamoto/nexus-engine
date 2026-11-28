@@ -1,0 +1,11 @@
+id: 2026-11-28_141901Z_w1-fetch-models_9d2f42e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.1
+commit: 9d2f42e8e4e446b97933db04da384b194ce4b0c3
+machine: cloud
