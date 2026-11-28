@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a8fde9690b53c25cf75486180dbda4019adba3d875c4a863836fb83dcbcf079e",
+   "size": 1474
+  },
+  "command.txt": {
+   "sha256": "ede89532a77f083987adbb6319117ab75b38ba953c6ba60c44b750b600e5f485",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "c0bafd022fefc493a1933bb082fcf8cb7b8f803eac6aa8176109dd4abb435453",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "df6509d2056c62a666407c443a60cb51eb2a2c93186d0402a6e7fccaf3a59cc3",
+   "size": 57799
+  },
+  "results/summary.txt": {
+   "sha256": "68333642960c5b3a4907fd721974d37ffba1b6effd6c9ad490da09e52ea810d7",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "05447b41448601f5159c8cf6bd26f566f6e4be1d1a236771846c625ea13bcd93",
+  "run_id": "2026-11-28_151102Z_w1-runtime-tools_7a963b1"
+ },
+ "run": {
+  "area": "w1-wgsl-and-isolation",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7a963b1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:11:57Z",
+  "dirty": false,
+  "duration_s": 73.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_151157Z_w1-wgsl-and-isolation_7a963b1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 589,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "w1-wgsl-and-isolation",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

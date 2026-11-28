@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3bb37d521bdc4e7b0a49630d8a2469da96bdc9f234ed0579813a575ef3c86a88",
+   "size": 1366
+  },
+  "command.txt": {
+   "sha256": "7bce85e2b12e976872c1784cf9bb37deb64320448f57a798d176c72fc534f7e0",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "6c05d81e03c372db1173d6d09fd0db0ac078460925d1553f8fc7781fed5dc73e",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "c2559ecaf14fd84b1267108d8ee08bf300210477cce6c35913b4bcf2ec91af9a",
+   "size": 1827
+  },
+  "results/summary.txt": {
+   "sha256": "46a0ede79e94f9aaa4d82bb203cd94eea9b14403e589cd41db43ed7022a79ac7",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aaa47bc33cd8635ed85b47c5a0bc2804013d95e3c5e924f1450e314d9214dcfd",
+  "run_id": "2026-11-28_150745Z_claude-rust_ce083f1"
+ },
+ "run": {
+  "area": "w1-runtime-faults",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7a963b1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:10:09Z",
+  "dirty": false,
+  "duration_s": 52.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_151009Z_w1-runtime-faults_7a963b1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "w1-runtime-faults",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

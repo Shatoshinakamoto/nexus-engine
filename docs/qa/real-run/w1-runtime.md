@@ -38,20 +38,27 @@ Measured on this CPU (SmolLM2-135M, 48 tokens, greedy): Q8_0 16.7 tok/s, Q4_0 6.
 kernel, F16 3.5 tok/s. Loading with payload verification costs one sequential read of the file (about 0.2 s for 270 MB,
 warm cache); `NEXUS_VERIFY_WEIGHTS=0` skips it (INSECURE, trusted local files only).
 
+Second pass (commit `7a963b1`): [faults, sampler, route sweep, shutdown](../../../HistoryTest/runs/2026-11-28_151009Z_w1-runtime-faults_7a963b1/RUN.md) (12 tests),
+[real tool call](../../../HistoryTest/runs/2026-11-28_151102Z_w1-runtime-tools_7a963b1/RUN.md),
+[WGSL validation, isolation, supervisor and unit tests](../../../HistoryTest/runs/2026-11-28_151157Z_w1-wgsl-and-isolation_7a963b1/RUN.md).
+
 ## 3. Findings
 
 | Id | Severity | Finding | Status |
 |---|---|---|---|
-| RRW1-01 | high | `compile` silently dropped Qwen2 q/k/v attention biases and the engine had no bias support: Qwen2.5 output was garbage. Compile also drops unknown tensors without a warning (still open, W2). | Fixed (`arch.rs`, `engine.rs`); test `test_greedy_real.py` |
+| RRW1-01 | high | `compile` silently dropped Qwen2 q/k/v attention biases and the engine had no bias support: Qwen2.5 output was garbage. Compile also dropped unknown tensors without a warning: now refused (`NEXUS_ALLOW_UNMAPPED_TENSORS=1` to warn and continue). | Fixed (`arch.rs`, `engine.rs`); test `test_greedy_real.py` |
 | RRW1-02 | high | Safetensors tokenizer extraction ignored `added_tokens` (no `<|im_start|>`, `<|im_end|>`; bos id fell outside the vocabulary) and never set the pre-tokenizer, so Qwen split `(n` wrongly. | Fixed (`safetensors.rs`) |
 | RRW1-03 | high | BOS always prepended, even when the tokenizer config says `add_bos_token` is false or absent (SmolLM2, Qwen, GGUF). Forward pass was right: with the same BOS the reference matched. | Fixed: new optional `add_bos` manifest field read from `tokenizer_config.json` and GGUF metadata; old files keep the legacy default |
 | RRW1-04 | high | No ChatML chat renderer: `--chat` and chat routes used a generic `User:/Assistant:` text and the model never stopped. | Fixed (`tokenizer.rs`): renders from the model's own template, default system turn read from the template, `<|im_end|>` stops generation, message text can not forge control tokens |
 | RRW1-05 | high | `.nexus` weights were not verified at load (flipped byte ran). | Fixed on top of W2's `payload_sha256`: verified by default, fail closed, `NEXUS_VERIFY_WEIGHTS=0` skips, files without a digest load with a warning |
 | RRW1-06 | medium | Runtime had no `/api/embed` and `/api/ps` (proxy answered 502, found by W4). | Fixed (`server.rs`) |
 | RRW1-07 | medium | Q4_0 matvec was scalar: half the speed of Q8_0. | Fixed: AVX2 kernel + unit test vs scalar reference |
-| RRW1-08 | low | Tool-call arguments are not validated against the declared parameter schema (a 0.5B model echoed `required` and `type` as arguments and they were returned). | Open |
+| RRW1-08 | low | Tool-call arguments are not validated against the declared parameter schema (a 0.5B model echoed `required` and `type` as arguments and they were returned). | Fixed (`tool_calls.rs`: required, unknown keys, type, enum). The tool prompt now matches Qwen's Hermes template (python-style JSON, tag token ids), and the real Qwen call returns `{"city": "Paris"}` |
 | RRW1-09 | medium | Modules not on the real inference path (see headline); no continuous batching, paged KV, real speculative decoding or tensor sharding exists in the served path. | Open: wire in or document as simulation |
 | RRW1-10 | info | `generation_config.json` of Qwen sets `repetition_penalty`; a reference built without overriding it is not plain greedy. Reference generation now overrides it. | Noted |
+| RRW1-11 | high | W7 on the PC: `q8_matvec.wgsl` used the reserved WGSL word `signed`, so every Q8_0 GPU kernel panicked on any adapter. | Fixed (`sval`); GPU-free naga test fails on the old shader and passes now. W7 re-runs gpu-test |
+| RRW1-12 | medium | W7: stopping the desktop app force-killed runtime and proxy after 5 s on Windows (no SIGTERM there). | Fixed: runtime and proxy handle CTRL_BREAK, CTRL_CLOSE, CTRL_SHUTDOWN and `POST /v1/nexus/shutdown` (proxy `/nexus/shutdown`, token and origin guarded). Linux real-process tests pass; the Windows console path is compile-only here, W7 re-tests |
+| RRW1-13 | low | W7: a spawn with `isolation = Some(..)` ran unhardened on Windows without any error. | Fixed: fails closed where hardening cannot be enforced (`isolation::require_spawn_hardening`) |
 
 ## 4. Not run (reason)
 
@@ -59,9 +66,10 @@ Speculative decoding equality, paged attention/KV, continuous batching, sharding
 `ulimit`, supervisor respawn with a real child (RRW1-09: not wired in); GPU paths (no GPU in the cloud, W7); vision,
 speech, realtime and voice cascade with real models (needs Whisper/CLIP-class support in the runtime; `all-MiniLM` and
 `whisper-tiny` are pinned but the runtime has no BERT or Whisper graph); embeddings against a real embedding model
-(only the mean-pool path over a decoder was tested); sampler variants beyond temperature 0, seeded sampling and stop
-sequences (top-k/top-p/min-p/repetition penalty effects); fault injection (kill mid-generation, disk full, port in
-use, corrupted file mid-load beyond the digest check); a full sweep of the 228 routes. These stay in scope for the next
+(only the mean-pool path over a decoder was tested); min-p and top-p effects (top-k, temperature, seed and repetition penalty were checked); disk-full fault injection
+(corrupt/truncated/flipped files, SIGKILL mid-generation and a port clash were checked, see `test_faults_real.py`). The
+route sweep checked that every declared route answers empty and garbage bodies without a 5xx; it did not check
+each route's meaning. These stay in scope for the next
 W1 pass or move to the ledger with W8.
 
 ## 5. How to reproduce

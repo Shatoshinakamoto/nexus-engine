@@ -1,0 +1,11 @@
+id: 2026-11-28_151102Z_w1-runtime-tools_7a963b1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 54.3
+commit: 7a963b1
+machine: cloud
