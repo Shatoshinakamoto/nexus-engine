@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "815f2897f97d1296b00cefa3ffefb82eafbdef12b6a600f4f40052a5814f37a2",
+   "size": 1383
+  },
+  "command.txt": {
+   "sha256": "77c369a545a7f052eb87b7a86e74b39f497cbab60681fc15eab29f0328df0af3",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "850cca44579988f40adb06e0ff5f9e8289b36f8f1ef54ce60d12419ecf06b9aa",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "63eab90632c4cc43812451a9ac873cf02b694e68c12885fe0c54b34e8f314d4d",
+   "size": 318
+  },
+  "results/summary.txt": {
+   "sha256": "d0e0d6aa15dfe27e7b9c9ce0000102e4ec899200cc0ca344879c594b08160dfb",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4c205af5c194685b2f6cc5c7761d3f4a2b6245616e96df60aa063050b045fc22",
+  "run_id": "2026-11-28_141857Z_w1-runtime-integrity_9d2f42e"
+ },
+ "run": {
+  "area": "w1-fetch-models",
+  "branch_or_pr": "claude/project-thread-vkwi0g",
+  "collected_utc": "",
+  "commit": "9d2f42e8e4e446b97933db04da384b194ce4b0c3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T14:19:01Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_141901Z_w1-fetch-models_9d2f42e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1-runtime-real-run",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W1 offline checks of the model downloader",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

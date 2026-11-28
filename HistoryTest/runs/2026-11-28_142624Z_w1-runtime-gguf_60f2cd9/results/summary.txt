@@ -1,0 +1,11 @@
+id: 2026-11-28_142624Z_w1-runtime-gguf_60f2cd9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 115.9
+commit: 60f2cd94615c7de802efe5677a97e80a0acce23d
+machine: cloud

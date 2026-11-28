@@ -148,9 +148,101 @@ cargo test --workspace ran on the reviewed main (fa52c63).
   UNX-SEC-03 and UNX-QA-08 per-platform escape runs, UNX-D10 before UNX-P4,
   SignPath steps, gitleaks (not installed in the cloud container).
 
+W8 REVIEW - 2026-11-28 (real-run plan, docs/qa/real-run-test-plan.md)
+- Evidence triage: MASTER-ROADMAP-EVIDENCE.txt (scripts/master-roadmap-evidence.py,
+  --check compares) classifies each of the 191 UNX rows by what exists: cited files,
+  and test functions named in the row that passed in HistoryTest run
+  2026-11-28_121624Z_workspace_8a63875. It is a triage and marks nothing. Result:
+  3 verified; 3 rows name passing tests and have no obvious extra need; 23 name passing
+  tests but need more than a unit test (real model, other platform, hardware, owner
+  action or a live service); 96 cite code with no named passing test; 29 cite only
+  documents or data; 37 cite no file or test.
+- UNX-DOC-04: the planned universal .nxm features are now registered in PROJECT.md as
+  F-32 to F-38 (docs/qa/real-run/README.md section 3). Their milestone text says
+  real-run verification is PLANNED, so the coverage audit lists them as "planned; no
+  test yet" (38 features, 228 routes, 13 CLI commands). The row is NOT marked verified:
+  its acceptance ("coverage audit passes with the new rows") now holds, but a
+  registration whose rows name no executed test is bookkeeping, and the page 09 note
+  keeps the row open until each id is named by a real-run test.
+- UNX-CMP-06 reviewed, NOT marked. Run 2026-11-28_123135Z_unx-cmp-06_0f7a1fd: the 10
+  nexus_detect license_aggregate tests pass (most restrictive reading, unknown parts
+  listed, hostile input capped). The composite half passes in the workspace run
+  (every_ledger_entry_carries_the_licence_aggregate in nexus-ollama), but that test
+  exercises create, add and remove only; the row claims ten generation changes (replace,
+  relink, rollback, compact, parity enable and repair, pipeline import untested here).
+  Mark it after tests cover them or the row text is narrowed.
+- UNX-FMT-14 and UNX-DET-03 reviewed from the row text, NOT marked: DET-03 says real-file
+  fixtures landed for two of four families only; FMT-14 recognises LiteRT-LM and
+  MediaPipe bundles by extension only ("not byte-verified").
+- Contradictions reconciled with dated notes (history kept): NXLLM-ROADMAP.md said
+  "no living feasibility notebook yet" and "planned, docs only ... no code, test or
+  endpoint exists" while linking the notebook and describing merged code; universal-nxm
+  README and page 01 say "docs only" (true on 2026-11-23; now marked historical);
+  page 09 UNX-DOC-04 quoted 34 routes where the audit now counts 228; ROADMAP_STATUS
+  quotes Windows-host figures (939 passed) that are not archived in HistoryTest and
+  that differ from the first full Linux run (954 passed after PR #246).
+- Totals unchanged by this pass: 3 of 17,718 independently verified.
+
 OWNER DECISION - 2026-11-28
 - UNX-D10 locked set chosen: only the child-safety block is locked; the
   other media rules are switchable safe defaults with legal warnings
   (page 09 UNX-D10 and UNX-SEC-07 rows, docs/SECURITY-LOG.md accepted
   risk). This clears the D10 prerequisite for UNX-P4 work.
   Evidence: HistoryTest/runs/2026-11-28_122844Z_workspace_2e230d0.
+
+W8 REVIEW OF W3 RESULTS - 2026-11-28 (docs/qa/real-run/w3-merge.md, runs 2026-11-28_124932Z to 125236Z, commit ad975ec)
+- The engine has no real merge, quantize-job or training backend (finding F1). The produce_* scaffolds
+  write constant scores and are called only by unit tests; the qa11 "re-runs to the same digest" lines
+  hash a JSON description. Neither counts as evidence.
+- Real evidence that does count: nexus-ollama compile quantisation (f16, q8_0, q4_0, ternary-hybrid held
+  by the gate), LoRA delta arithmetic on a real tensor, byte-identical repeats of two compiles, four merge
+  methods through a NumPy reference merger (research/merge-reference), composite create/verify/unpack/
+  rollback, and the 2,410-parameter training study.
+- UNX-QA-11: NOT marked. Its text claims the production job interface re-runs to the same digest and says
+  the re-run measurement awaits a conformant backend; the real repeats ran outside that interface (CLI
+  compile, a reference merger). The row's "Met" label rests on the scaffold and should read Partial.
+- UNX-QA-12: NOT marked. The gate held a 0.879-cosine ternary output, a corrupted output and a missing
+  measurement (real runs), but the row also claims both conversion paths, lineage records and
+  corpus-derived defaults; the defaults are still provisional (UNX-D15).
+- UNX-CMP-02: NOT marked. Create, remove, rollback, unpack and verify ran through the CLI; replace,
+  compact, pipeline export/import, check-links and the POST /v1/nexus/composites/operate route did not.
+- UNX-SEC-18: NOT marked. The consent gate with the D10 switch on and off ran (RR-W3-060..066); the
+  revocation-quarantine half was not named in W3's runs.
+- Open findings carried to the bug ledger: F1 (high), F6 (medium), F7 (low), F9 (gap).
+
+W8 REVIEW OF W5 RESULTS - 2026-11-28 (docs/qa/real-run/w5-production.md in PR #253, commit 6e3f172)
+- No production, speech, image, video or audio route produces real output in this build; every one ends with
+  the honest "no reviewed production backend" refusal. Every production row that needs a backend therefore
+  has no executed acceptance, whatever its source label says.
+- Fourth Mode catalog: 15,000 of the 16,860 CAP entries are template-generated; the capabilities/execute
+  receipts run one fixed self-test per domain (261 of 1,284 sampled ids map to a different domain than their
+  catalog section) and the checklist returns a constant 100 percent. The 16,860 "checked" entries remain
+  documentary claims; of the 1,284 sampled, 418 link to a Rust test that passed, 108 have code only, 758 have
+  no resolvable symbol (w5-cap-trace.csv). They are not independently verified.
+- UNX-SEC-18 should read Partial: revoking consent quarantines nothing (RRB-018).
+- UNX-SEC-15 content refusal: not executed, child-safety rule has no content hook (RRB-020).
+- Candidates W5 proposes for marking: UNX-SEC-07, UNX-SEC-19, the D10 switch. Deferred: the evidence runs are in
+  PR #253 and not yet on main, and a row is marked only against archived runs in the repository. Review after merge.
+- Defects RRB-016 to RRB-029 are in docs/qa/real-run/bug-ledger.md.
+
+W8 REVIEW OF W6 RESULTS - 2026-11-28 (docs/qa/real-run/w6-desktop.md in PR #254)
+- Real Tauri window on Xvfb, source build and installed .deb: friction suite 36/36 after four fixes; claude-ui
+  177/177, ui-smoke and tab tour 304/304 in light and dark. Four frictions found and fixed (RRB-030..033);
+  approvals, loopback and ordinary settings were checked and are not bugs.
+- Not run: chat with a real model and MCP tools, Windows installers, upgrade, settings import, screen reader,
+  Model Workshop convert/merge. Desktop rows (UNX-DSK-*, DR-*) that need those stay unverified.
+- Contradiction recorded, not resolved (needs the owner): SECURITY-LOG 2026-11-26 DR-28 vs the claude-rust
+  behaviour of Offline Mode on models.pull (RRB-034).
+- W6 claimed no rows; none marked.
+
+W8 REVIEW OF W4 RESULTS - 2026-11-28 (docs/qa/real-run/w4-middleware.md in PR #255, commit 3534a17)
+- Real runs without mock upstreams: proxy in front of a real nexus-runtime with SmolLM2-135M, gateway with the
+  official reference MCP servers, CLI flags and CLI honesty, P2P-AI profile, bind rule, offline mode. 52 of 54
+  new tests pass; the 2 expected failures are real gaps (RRB-036). The 234/234 four-tier E2E suite uses mock tool
+  output in places and is not evidence of real behaviour.
+- Rows W4 proposes (bind rule, gateway allow-list and write grant, airlock 250/251, P2P profile limits, offline
+  loopback rule, CLI flag honesty) are deferred until PR #255 merges, so the archived runs are in the repository.
+- W6 chat: the desktop window streamed a real model reply, 31/31; tool calls from the app through the gateway,
+  model switching and Model Workshop operations were not run.
+- Checklist staleness (W4-09): the committed MASTER-ROADMAP-CHECKLIST.txt/TOTALS.txt are regenerated in the W8
+  pull request; tests/test_master_roadmap_inventory.py passes there.

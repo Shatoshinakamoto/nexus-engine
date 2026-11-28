@@ -62,6 +62,8 @@ pub struct SafetensorsModel {
     pub config_json: Option<serde_json::Value>,
     /// Parsed sibling `tokenizer.json`, if present.
     pub tokenizer_json: Option<serde_json::Value>,
+    /// Parsed sibling `tokenizer_config.json`, if present (only `add_bos_token` is used).
+    pub tokenizer_config_json: Option<serde_json::Value>,
     /// Ordered tensor descriptors across all shards.
     pub tensors: Vec<SafetensorsTensorInfo>,
     /// Total size of all mapped shard files in bytes.
@@ -83,6 +85,8 @@ impl SafetensorsModel {
 
         let config_json = read_optional_json(&base_dir.join("config.json"))?;
         let tokenizer_json = read_optional_json(&base_dir.join("tokenizer.json"))?;
+        // SECURITY: size-capped like the other sidecars (CWE-400); parsed as data only.
+        let tokenizer_config_json = read_optional_json(&base_dir.join("tokenizer_config.json"))?;
 
         let mut metadata = BTreeMap::new();
         let mut tensors = Vec::new();
@@ -244,6 +248,7 @@ impl SafetensorsModel {
             metadata,
             config_json,
             tokenizer_json,
+            tokenizer_config_json,
             tensors,
             total_file_bytes,
             tensor_index,
@@ -372,6 +377,22 @@ impl SafetensorsModel {
         if pairs.is_empty() {
             return None;
         }
+        // `added_tokens` (special tokens such as <|im_start|>) live outside `model.vocab` in tokenizer.json.
+        // Dropping them removes chat control tokens and makes the bos id fall outside the vocabulary.
+        if let Some(added) = tok_json.get("added_tokens").and_then(|v| v.as_array()) {
+            for a in added {
+                let (Some(id), Some(content)) = (a.get("id").and_then(|v| v.as_u64()), a.get("content").and_then(|v| v.as_str())) else {
+                    continue;
+                };
+                // SECURITY: same sparse-id bound as the main vocabulary (CWE-400, B6).
+                if let Ok(id32) = u32::try_from(id) {
+                    if id32 <= MAX_TOKENIZER_VOCAB_ID {
+                        max_id = max_id.max(id32);
+                        pairs.push((id32, content.to_string()));
+                    }
+                }
+            }
+        }
         let mut vocab = vec![String::new(); (max_id as usize) + 1];
         for (id, tok) in pairs {
             vocab[id as usize] = tok;
@@ -418,9 +439,21 @@ impl SafetensorsModel {
             .and_then(|v| v.as_u64())
             .map(|v| v as u32);
 
+        // Recognise the Qwen2 pre-tokenizer from its regex (single-digit split + optional-prefix letters).
+        let pre_tokenizer = {
+            let text = tok_json.get("pre_tokenizer").map(|v| v.to_string()).unwrap_or_default();
+            (text.contains("p{N}|") && text.contains("[^\\\\r\\\\n\\\\p{L}\\\\p{N}]?\\\\p{L}+")).then(|| "qwen2".to_string())
+        };
+        // `add_bos_token` in tokenizer_config.json decides whether the tokenizer prepends BOS; absent means no.
+        let add_bos = self
+            .tokenizer_config_json
+            .as_ref()
+            .map(|c| c.get("add_bos_token").and_then(|v| v.as_bool()).unwrap_or(false));
+
         Some(NexusTokenizer {
             kind,
-            pre_tokenizer: None,
+            pre_tokenizer,
+            add_bos,
             add_space_prefix: None,
             vocab,
             scores: Vec::new(),
@@ -430,7 +463,14 @@ impl SafetensorsModel {
             unk_token_id,
             stop_sequences: Vec::new(),
             chat_renderer: None,
-            chat_template: None,
+            // Jinja chat template from tokenizer_config.json (string form only; bounded, stored as data).
+            chat_template: self
+                .tokenizer_config_json
+                .as_ref()
+                .and_then(|c| c.get("chat_template"))
+                .and_then(|v| v.as_str())
+                .filter(|t| t.len() <= 64 * 1024)
+                .map(str::to_owned),
             system_prompt: None,
         })
     }

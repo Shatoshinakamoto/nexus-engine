@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a3facc4ac569390ea690938ba34a4fd5552f45edb8ab6ae909c6bdff523afc1",
+   "size": 1536
+  },
+  "command.txt": {
+   "sha256": "180c0a32bb71cc15b7afa767538201b1e6b3f0bebe030cf7e27194925e4dc373",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "425f116f6f4f26064490bc0fdd5abbef3cbe040b4dcdb550f9d85a496ad2fa3e",
+   "size": 222
+  },
+  "logs/output.log": {
+   "sha256": "3fe9443b2f298e06d6b83ad537dce105791526d71f179609c80e6e7fe3d7175b",
+   "size": 7184
+  },
+  "results/summary.txt": {
+   "sha256": "a83ad3f848c05ccf0c16d12d365542ca96264ccf6d3c1636beb70e138d1ec37c",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6fa8eb55ebf3fdd21044e6220c3292899e7adc21291a3157b4598d45a77df8ad",
+  "run_id": "2026-11-28_125236Z_w3-train_ad975ec"
+ },
+ "run": {
+  "area": "w5-production",
+  "branch_or_pr": "claude/project-thread-f10rc0",
+  "collected_utc": "",
+  "commit": "6e3f172f279b1c1c5c98b897c39577eb84ec5093",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:22:10Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132210Z_w5-production_6e3f172",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "w5-production-safeguards",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 production job and media routes (live server)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

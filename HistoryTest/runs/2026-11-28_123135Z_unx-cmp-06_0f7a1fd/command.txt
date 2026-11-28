@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-detect license && cargo test -p nexus-runtime --lib every_ledger_entry_carries_the_licence_aggregate

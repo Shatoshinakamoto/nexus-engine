@@ -175,6 +175,8 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/api/pull` | p2p pull |
 | `GET` | `/api/tags` | api tags |
 | `POST` | `/api/show` | api show |
+| `POST` | `/api/embed` | api embed |
+| `GET` | `/api/ps` | api ps |
 | `POST` | `/api/chat` | api chat |
 | `POST` | `/api/generate` | api generate |
 | `POST` | `/sdapi/v1/txt2img` | v1 dialect txt2img |

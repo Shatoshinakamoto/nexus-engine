@@ -636,6 +636,18 @@ pub fn matvec_q4_0(
         });
     }
 
+    // SECURITY: sizes were validated above (data >= rows*row_bytes, x == cols, out == rows), which is the
+    // precondition of the unsafe AVX2 kernel; AVX2 presence is checked at run time (CWE-125).
+    #[cfg(target_arch = "x86_64")]
+    {
+        if std::arch::is_x86_feature_detected!("avx2") {
+            unsafe {
+                crate::simd::matvec_q4_0_avx2(rows, blocks_per_row, row_bytes, data, x, out);
+            }
+            return Ok(());
+        }
+    }
+
     for r in 0..rows {
         let row_data = &data[r * row_bytes..(r + 1) * row_bytes];
         let mut row_acc = 0.0f32;
@@ -835,6 +847,43 @@ mod tests {
         let weight_sum: f32 = selected.iter().map(|(_, w)| *w).sum();
         assert!((weight_sum - 1.0).abs() < 1e-5);
         assert!(selected[0].1 > selected[1].1);
+    }
+
+    /// RRB-W1: the AVX2 Q4_0 kernel must agree with a plain scalar reference on arbitrary block data.
+    #[test]
+    fn test_matvec_q4_0_matches_scalar_reference_on_pseudo_random_blocks() {
+        let (rows, cols) = (7usize, 96usize);
+        let blocks = cols / 32;
+        let mut state = 0x9e3779b9u32;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state
+        };
+        let mut data = Vec::new();
+        for _ in 0..rows * blocks {
+            data.extend_from_slice(&0x2e66u16.to_le_bytes()); // f16 scale ~0.1
+            for _ in 0..16 {
+                data.push((next() & 0xff) as u8);
+            }
+        }
+        let x: Vec<f32> = (0..cols).map(|i| ((next() % 2000) as f32 / 1000.0) - 1.0 + i as f32 * 1e-3).collect();
+        let mut got = vec![0.0f32; rows];
+        matvec_q4_0(rows, cols, &data, &x, &mut got).unwrap();
+        for r in 0..rows {
+            let mut acc = 0.0f64;
+            for b in 0..blocks {
+                let blk = &data[(r * blocks + b) * 18..(r * blocks + b + 1) * 18];
+                let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]])) as f64;
+                for j in 0..16 {
+                    let lo = ((blk[2 + j] & 0x0f) as i32 - 8) as f64;
+                    let hi = ((blk[2 + j] >> 4) as i32 - 8) as f64;
+                    acc += d * (lo * x[b * 32 + j] as f64 + hi * x[b * 32 + j + 16] as f64);
+                }
+            }
+            assert!((got[r] as f64 - acc).abs() <= 1e-3 * acc.abs().max(1.0), "row {r}: {} vs {acc}", got[r]);
+        }
     }
 
     #[test]

@@ -1,0 +1,80 @@
+"""Offline checks for scripts/real/fetch_models.py (TEST TOOLING; no network, no models).
+
+Purpose: keep the shared model downloader honest: the lock file is well formed, every pin has a digest, licences are
+in the allowed list, and the safety refusals work. Security: CWE-22 path escape, CWE-494 unverified bytes, repo hygiene.
+Run: python3 -I tests/real/runtime/test_fetch_models.py
+"""
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+spec = importlib.util.spec_from_file_location("fetch_models", ROOT / "scripts/real/fetch_models.py")
+fm = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fm)
+
+
+class LockTests(unittest.TestCase):
+    def setUp(self):
+        self.lock = fm.load_lock()
+
+    def test_every_file_has_digest_and_size(self):
+        for mid, m in self.lock["models"].items():
+            self.assertRegex(m["revision"], r"^[0-9a-f]{40}$", mid)
+            for f in m["files"]:
+                self.assertGreater(f["size"], 0)
+                self.assertTrue(("sha256" in f) != ("git_blob" in f), f)
+                # SECURITY: weight files are LFS and must carry a SHA-256, not only the Git blob id
+                if f["path"].endswith((".gguf", ".safetensors")):
+                    self.assertIn("sha256", f, f["path"])
+
+    def test_licences_allowed(self):
+        for mid, m in self.lock["models"].items():
+            self.assertIn(m["licence"].lower(), fm.ALLOWED_LICENCES, mid)
+
+    def test_no_pickle_in_lock(self):
+        for m in self.lock["models"].values():
+            for f in m["files"]:
+                self.assertFalse(f["path"].endswith((".bin", ".pt", ".pth", ".pkl", ".ckpt")), f["path"])
+
+    def test_sets_reference_known_models(self):
+        for ids in fm.SETS.values():
+            for i in ids:
+                self.assertIn(i, self.lock["models"])
+
+
+class SafetyTests(unittest.TestCase):
+    def test_refuses_destination_inside_git_worktree(self):
+        with self.assertRaises(SystemExit):
+            fm.dest_root(str(ROOT / "scratch-models"))
+
+    def test_accepts_destination_outside_repo(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(fm.dest_root(d), Path(d).resolve())
+
+    def test_lock_with_traversal_rejected(self):
+        bad = {"schema": 1, "models": {"x": {"files": [{"path": "../evil", "size": 1, "sha256": "0" * 64}]}}}
+        with tempfile.TemporaryDirectory() as d:
+            orig = fm.LOCK_PATH
+            fm.LOCK_PATH = Path(d) / "l.json"
+            fm.LOCK_PATH.write_text(json.dumps(bad))
+            try:
+                with self.assertRaises(SystemExit):
+                    fm.load_lock()
+            finally:
+                fm.LOCK_PATH = orig
+
+    def test_tampered_file_fails_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "a"
+            p.write_bytes(b"hello")
+            good = {"size": 5, "sha256": fm.sha256_file(p)}
+            self.assertTrue(fm.check_file(p, good))
+            p.write_bytes(b"hellO")
+            self.assertFalse(fm.check_file(p, good))
+
+
+if __name__ == "__main__":
+    unittest.main()

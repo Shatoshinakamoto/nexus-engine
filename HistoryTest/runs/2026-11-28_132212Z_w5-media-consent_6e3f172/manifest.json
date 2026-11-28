@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "25051d708116d4bf784672cb28f17bd8b9ee97497955b1a9046cf92447936c76",
+   "size": 1646
+  },
+  "command.txt": {
+   "sha256": "7a710eda1942d9a756b55fcde3d31af75aeec6a2436e4bb305cf6798df1ac286",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "2c3fbcd1f58eff7343dd01c9a7b4990b7d14f5fdb02e86c87a0528037f76ff3e",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "eb12e9c3ba3d207735c964004333c1d768b6aa4d773a9e6a9a0097baf1cec0a9",
+   "size": 13549
+  },
+  "results/summary.txt": {
+   "sha256": "e53b30cf6c01aa4eeda9d460328b32377c9412a40630ac71718241c370d77f90",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6ccafaeb922b80922b1644e8fa7ed246decfcee2cea55528be551ca3314e52bc",
+  "run_id": "2026-11-28_132210Z_w5-production_6e3f172"
+ },
+ "run": {
+  "area": "w5-media-consent",
+  "branch_or_pr": "claude/project-thread-f10rc0",
+  "collected_utc": "",
+  "commit": "6e3f172f279b1c1c5c98b897c39577eb84ec5093",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:22:12Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132212Z_w5-media-consent_6e3f172",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "w5-production-safeguards",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 media safeguards and consent (D10)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

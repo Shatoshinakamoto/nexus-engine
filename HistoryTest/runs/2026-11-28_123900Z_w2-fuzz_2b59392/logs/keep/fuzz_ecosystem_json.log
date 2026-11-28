@@ -1,0 +1,81 @@
+    Updating crates.io index
+     Locking 52 packages to highest compatible versions
+      Adding generic-array v0.14.7 (available: v0.14.9)
+ Downloading crates ...
+  Downloaded jobserver v0.1.35
+  Downloaded find-msvc-tools v0.1.16
+  Downloaded libfuzzer-sys v0.4.13
+  Downloaded arbitrary v1.5.0
+  Downloaded cc v1.12.0
+  Downloaded hashbrown v0.17.2
+   Compiling libc v0.2.191
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.16
+   Compiling quote v1.0.47
+   Compiling version_check v0.9.5
+   Compiling typenum v1.20.1
+   Compiling generic-array v0.14.7
+   Compiling pkg-config v0.3.34
+   Compiling memchr v2.8.3
+   Compiling jobserver v0.1.35
+   Compiling cc v1.12.0
+   Compiling vcpkg v0.2.15
+   Compiling serde_core v1.0.229
+   Compiling foldhash v0.2.0
+   Compiling zmij v1.0.23
+   Compiling hashbrown v0.17.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling aho-corasick v1.1.5
+   Compiling syn v2.0.119
+   Compiling libsqlite3-sys v0.40.0
+   Compiling syn v3.0.10
+   Compiling serde_json v1.0.154
+   Compiling regex-syntax v0.8.12
+   Compiling thiserror v1.0.69
+   Compiling serde v1.0.229
+   Compiling serde_derive v1.0.229
+   Compiling regex-automata v0.4.19
+   Compiling thiserror-impl v1.0.69
+   Compiling libfuzzer-sys v0.4.13
+   Compiling hashlink v0.12.2
+   Compiling digest v0.10.7
+   Compiling cpufeatures v0.2.17
+   Compiling fallible-iterator v0.3.0
+   Compiling itoa v1.0.19
+   Compiling cfg-if v1.0.5
+   Compiling smallvec v1.16.6
+   Compiling bitflags v2.13.2
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling sha2 v0.10.9
+   Compiling regex v1.13.2
+   Compiling arbitrary v1.5.0
+   Compiling rusqlite v0.43.0
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-engine-fuzz v0.0.0 (/home/user/nexus-engine/fuzz)
+error[E0599]: no associated function or constant named `from_json` found for struct `TaskRoles` in the current scope
+  --> fuzz_targets/fuzz_ecosystem_json.rs:21:50
+   |
+21 |     let _ = nexus_detect::task_roles::TaskRoles::from_json(text, &roles);
+   |                                                  ^^^^^^^^^ associated function or constant not found in `TaskRoles`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `nexus-engine-fuzz` (bin "fuzz_ecosystem_json") due to 1 previous error
+Error: failed to build fuzz script: ASAN_OPTIONS="detect_odr_violation=0" RUSTFLAGS=" -Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4 -Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table -Cllvm-args=-sanitizer-coverage-trace-compares --cfg fuzzing -Cllvm-args=-simplifycfg-branch-fold-threshold=0 -Zsanitizer=address -Cllvm-args=-sanitizer-coverage-stack-depth -Cdebug-assertions -Ccodegen-units=1" "cargo" "build" "--manifest-path" "/home/user/nexus-engine/fuzz/Cargo.toml" "--target" "x86_64-unknown-linux-gnu" "--release" "--config" "profile.release.debug=\"line-tables-only\"" "--bin" "fuzz_ecosystem_json"
+
+Stack backtrace:
+   0: <anyhow::Error>::msg::<alloc::string::String>
+   1: <cargo_fuzz::project::FuzzProject>::exec_build
+   2: <cargo_fuzz::project::FuzzProject>::exec_fuzz
+   3: cargo_fuzz::main
+   4: std::sys::backtrace::__rust_begin_short_backtrace::<fn() -> core::result::Result<(), anyhow::Error>, core::result::Result<(), anyhow::Error>>
+   5: std::rt::lang_start::<core::result::Result<(), anyhow::Error>>::{closure#0}
+   6: std::rt::lang_start_internal
+   7: main
+   8: __libc_start_call_main
+             at ./csu/../sysdeps/nptl/libc_start_call_main.h:58:16
+   9: __libc_start_main_impl
+             at ./csu/../csu/libc-start.c:360:3
+  10: _start

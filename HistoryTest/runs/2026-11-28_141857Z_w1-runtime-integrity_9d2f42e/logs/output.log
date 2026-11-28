@@ -1,0 +1,8 @@
+test_clean_file_loads (__main__.Integrity.test_clean_file_loads) ... ok
+test_flipped_byte_fails_closed (__main__.Integrity.test_flipped_byte_fails_closed) ... ok
+test_trailing_bytes_refused (__main__.Integrity.test_trailing_bytes_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.568s
+
+OK

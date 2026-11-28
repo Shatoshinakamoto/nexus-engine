@@ -384,7 +384,8 @@ fn open_nxm_v2_from_handle(
             let actual_root = compute_nxm_segments_root(&digests, encrypted_segments_mask);
             if actual_root != global_merkle_root {
                 return Err(Error::Digest {
-                    what: format!("{}:global_merkle_root", path_buf.display()),
+                    // SECURITY: file name only (CWE-200, RRB-W2-07).
+                    what: format!("{}:global_merkle_root", path_buf.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
                     expected: hex::encode(global_merkle_root),
                     actual: hex::encode(actual_root),
                 });
@@ -410,6 +411,26 @@ fn open_nxm_v2_from_handle(
         }
     } else {
         None
+    };
+
+    // RRB-W2-04: a `compile-nxm` file keeps its runnable `.nexus` v1 in the segment named by
+    // SEG 1 `executable_segment` (6). The segment lies inside the Merkle-covered extents; only
+    // segment 6 with the exact `.nexus` magic is accepted (CWE-345, CWE-20).
+    let embedded_nexus = match embedded_nexus {
+        Some(n) => Some(n),
+        None => {
+            let dag: serde_json::Value = serde_json::from_str(&seg1_execution_dag_json).unwrap_or_default();
+            let wants = dag.get("executable_segment").and_then(|v| v.as_u64()) == Some(6)
+                && dag.get("executable_format").and_then(|v| v.as_str()) == Some("nexus-v1");
+            let (off, len) = extents[6];
+            if wants && len >= NEXUS_HEADER_SIZE as u64 && read_exact_at(file, off, 8)? == NEXUS_MAGIC {
+                let len_usize = usize::try_from(len)
+                    .map_err(|_| Error::Format(".nxm SEG 6 length exceeds address space".into()))?;
+                Some(NexusFile::open_range_from_handle(path_buf.clone(), file, off, len_usize)?)
+            } else {
+                None
+            }
+        }
     };
 
     let extension_mismatch = !matches!(ext_lower, "" | "nxm");

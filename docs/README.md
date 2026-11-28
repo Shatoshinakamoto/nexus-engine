@@ -131,7 +131,10 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). This is the default desktop app. |
 
 ---
+- [`qa/real-run/w2-formats.md`](qa/real-run/w2-formats.md) - W2 real-run results: format detection, conversion round trips, TQ bridge, hostile files, sandbox, fuzz, live Hub lookup.
 - [`qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md) - W3 real-run results: merge, fuse, quantize and training tests, findings and how to reproduce.
+- [`qa/real-run/w5-production.md`](qa/real-run/w5-production.md) - W5 real-run results: production jobs, media safeguards and consent, Fourth Mode profiles, capability trace, findings.
+- [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.
 
 ## 4. Command Documentation (`docs/commands/`)
 
@@ -141,6 +144,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
 | [`docs/commands/benchmark-native.md`](./commands/benchmark-native.md) | Repeated native CPU measurements, rotated variant order and evidence limits. |
+| [`docs/commands/fetch-models.md`](./commands/fetch-models.md) | Pinned, digest-checked downloader for the real-run test models (`scripts/real/fetch_models.py`). |
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
@@ -153,6 +157,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/verify-con08-matrix.md`](./commands/verify-con08-matrix.md) | The page 05 §9 backward-compatibility matrix, automated (`UNX-CON-08`): every matrix claim pinned to the source that makes it true — the 64 MiB cap, above-cap listing behavior, the verify route, the no-rewrite rule and SEG 0 old-writer detection. |
 | [`docs/commands/verify-api15-decision.md`](./commands/verify-api15-decision.md) | The chat-template / tool-call rendering decision record, automated (`UNX-API-15`): backend by default, fixed renderers for native components, template text as untrusted input — every clause pinned to the source (inert scan, 1 MiB cap, no template engine, allowlisted tool scanner) and the hostile-template containment tests. |
 | [`docs/qa/unx-det03-table-confirmations.md`](./qa/unx-det03-table-confirmations.md) | Table confirmations for the four remaining fingerprint families (`UNX-DET-03`): textual inversion, residual-dense upscalers, HiFi-GAN vocoders and audio codecs, confirmed against reference code at pinned GitHub commits. |
+| [`docs/qa/real-run-test-plan.md`](./qa/real-run-test-plan.md) | Plan (not yet executed) for real-run testing of the engine, tooling and desktop apps: real small models, conversions, merges, safeguard-friction tests, eight parallel workstreams, check-off rule. |
 | [`docs/qa/unx-sec03-escape-review.md`](./qa/unx-sec03-escape-review.md) | Converter sandbox escape review (`UNX-SEC-03`): the reviewed isolation profile, escape-surface findings, residual risks and the honest build status. |
 | [`docs/commands/p2p-runtime-parity-gate.md`](./commands/p2p-runtime-parity-gate.md) | `scripts/p2p-runtime-parity-gate.py` & `nexus-ollama compile-nxm` / `composite-verify`: CI parity gate for `NX-P8`, `flow_core`, `NX-P9`, and `UNX-INV-05`, plus `.nxm` v2 / v2.1 CLI subcommands. |
 | [`docs/commands/docs-tests.md`](./commands/docs-tests.md) | `scripts/docs-tests.py`: run the five documentation tests directly after a docs-only change. |
