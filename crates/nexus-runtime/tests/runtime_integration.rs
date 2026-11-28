@@ -2058,10 +2058,10 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
     assert_eq!(handle["streamed"], true);
     assert_eq!(handle["sha256"].as_str().unwrap().len(), 64);
     // The staged file is private on disk.
-    let stored = models_dir.join("media").join(&handle_path);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
+        let stored = models_dir.join("media").join(&handle_path);
         let mode = fs::metadata(&stored).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o600);
     }
@@ -2181,6 +2181,8 @@ mod run03 {
 }
 
 #[test]
+// Where the Linux probes are compiled out, the early return is the last statement.
+#[cfg_attr(not(all(target_os = "linux", target_arch = "x86_64")), allow(clippy::needless_return))]
 fn isolation_self_probe() {
     // Child mode is selected by the environment (the libtest harness
     // refuses unknown CLI flags); the parent mode drives both probes.

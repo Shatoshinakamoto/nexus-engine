@@ -342,7 +342,7 @@ mod tests {
         assert_eq!(parse_p2p_join(&join_doc().replace("https://gw.example.net", "https://127.0.0.1"), NOW, false).unwrap_err().code(), "join_bad_attach_url");
         assert_eq!(parse_p2p_join(&join_doc().replace("\"tok-0123456789abcdefABCDEF-0123456789abcdef\"", "\"short\""), NOW, false).unwrap_err().code(), "join_bad_token");
         assert_eq!(parse_p2p_join(&join_doc().replace("null", "\"abc\""), NOW, false).unwrap_err().code(), "join_bad_ca_sha256");
-        assert_eq!(parse_p2p_join(&join_doc().replace(&format!("{}", NOW + 3600).as_str(), "\"soon\""), NOW, false).unwrap_err().code(), "join_bad_expiry");
+        assert_eq!(parse_p2p_join(&join_doc().replace(format!("{}", NOW + 3600).as_str(), "\"soon\""), NOW, false).unwrap_err().code(), "join_bad_expiry");
         assert_eq!(parse_p2p_join(&join_doc(), NOW + 4000, false).unwrap_err().code(), "join_expired");
     }
 

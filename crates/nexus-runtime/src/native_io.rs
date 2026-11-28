@@ -83,16 +83,22 @@ impl Dt {
 pub fn decode(dt: Dt, raw: &[u8]) -> Vec<f32> {
     match dt {
         Dt::F32 => raw
-            .chunks_exact(4)
-            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_le_bytes(*c))
             .collect(),
         Dt::F16 => raw
-            .chunks_exact(2)
-            .map(|c| nexus_ollama::quant::f16_to_f32(u16::from_le_bytes([c[0], c[1]])))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| nexus_ollama::quant::f16_to_f32(u16::from_le_bytes(*c)))
             .collect(),
         Dt::Bf16 => raw
-            .chunks_exact(2)
-            .map(|c| nexus_ollama::quant::bf16_to_f32(u16::from_le_bytes([c[0], c[1]])))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| nexus_ollama::quant::bf16_to_f32(u16::from_le_bytes(*c)))
             .collect(),
     }
 }

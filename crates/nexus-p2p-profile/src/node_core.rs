@@ -105,7 +105,7 @@ pub fn decode_canonical_base64_exact(s: &str, expected_len: usize) -> Option<Vec
     }
     let mut out = Vec::with_capacity((s.len() / 4) * 3);
     let raw = s.as_bytes();
-    for (idx, quad) in raw.chunks_exact(4).enumerate() {
+    for (idx, quad) in raw.as_chunks::<4>().0.iter().enumerate() {
         let is_last = (idx + 1) * 4 == raw.len();
         let pad = if quad[3] == b'=' {
             if !is_last {

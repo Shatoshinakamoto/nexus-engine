@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Clippy clean on Windows with Rust 1.99.1
+
+### Fixed
+- `cargo clippy --all-targets -- -D warnings` passes on Windows for both workspaces: `as_chunks` for constant chunk sizes, Windows-only unused items gated, and four small style lints. No behaviour change.
+
 ## 2026-11-28 - Fix: MSI folder override condition really applies (W6, F17)
 
 ### Fixed

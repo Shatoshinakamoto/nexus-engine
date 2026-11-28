@@ -212,16 +212,16 @@ pub fn strict_capability_surface(
         return Err("a capability surface needs at least one component".to_string());
     }
     let mut capabilities: Vec<String> = Vec::new();
-    let composition;
-    let explain;
-    if components.len() == 1 {
+    let (composition, explain) = if components.len() == 1 {
         let only = components[0];
         capabilities.push(only.task.clone());
-        composition = String::new();
-        explain = format!(
-            "single component '{}' with its own task '{}': the surface is the component's own capability, `any-to-any` included when the component itself declares it (page 03 section 9)",
-            only.id, only.task
-        );
+        (
+            String::new(),
+            format!(
+                "single component '{}' with its own task '{}': the surface is the component's own capability, `any-to-any` included when the component itself declares it (page 03 section 9)",
+                only.id, only.task
+            ),
+        )
     } else {
         for c in components {
             // The strict rule: a cascade never carries the Hub id.
@@ -232,12 +232,14 @@ pub fn strict_capability_surface(
         }
         capabilities.sort();
         capabilities.dedup();
-        composition = ORCHESTRATED.to_string();
-        explain = format!(
-            "a router over {} separate models yields the individual capabilities plus the composition note 'orchestrated' - never the Hub id 'any-to-any', so nobody mistakes the cascade for a jointly trained model (page 03 section 9, UNX-CMP-09)",
-            components.len()
-        );
-    }
+        (
+            ORCHESTRATED.to_string(),
+            format!(
+                "a router over {} separate models yields the individual capabilities plus the composition note 'orchestrated' - never the Hub id 'any-to-any', so nobody mistakes the cascade for a jointly trained model (page 03 section 9, UNX-CMP-09)",
+                components.len()
+            ),
+        )
+    };
     Ok(CompositionSurface {
         capabilities,
         composition,

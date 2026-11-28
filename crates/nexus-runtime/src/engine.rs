@@ -733,10 +733,10 @@ impl NexusEngine {
             .values()
             .map(|w| {
                 f32_bytes(&w.conv_weight)
-                    + w.conv_bias.as_ref().map(&f32_bytes).unwrap_or(0)
+                    + w.conv_bias.as_ref().map(f32_bytes).unwrap_or(0)
                     + f32_bytes(&w.x_proj_weight)
                     + f32_bytes(&w.dt_proj_weight)
-                    + w.dt_proj_bias.as_ref().map(&f32_bytes).unwrap_or(0)
+                    + w.dt_proj_bias.as_ref().map(f32_bytes).unwrap_or(0)
                     + f32_bytes(&w.a_log)
                     + f32_bytes(&w.d_skip)
             })
