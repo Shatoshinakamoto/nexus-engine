@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Serving: KV-budgeted batching, bounded queue, single engine per model
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-404
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`serving.rs`, `engine.rs`, `server.rs`)
+- **What changed:** optional scheduler enforces a hard KV page budget, bounded running set and queue, refuses prompts that can never fit, fails requests preempted repeatedly; engine load race fixed so a model has one budget.
+- **Why it is secure now:** bounded resources (SC-5); no duplicate engines or leaked scheduler threads (the thread holds only a weak engine reference when idle).
+- **Verification:** [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md) 631 passed; [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md); [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md). No new dependency.
+## 2026-11-28 — Real merge, quantise, LoRA and train backends with measured gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-22, CWE-59, CWE-20, CWE-400, CWE-200
+- **Severity:** not scored (closes real-run finding W3-F1 high); KEV no
+- **Affected:** `nexus-runtime` (`native_io.rs`, `merge_native.rs`, `lora_native.rs`, `quantize_native.rs`, `train_native.rs`, `native_work.rs`, `production_job.rs`, `merge_backend.rs`, `quant_convert_backend.rs`, `server.rs`)
+- **What changed:** the fabricated-score scaffolds are replaced by real backends; verdicts come from measured values only and a missing measurement is a hold.
+- **Why it is secure now:** checkpoints are parsed by the bounds-checked reader, safetensors only (no pickle, UNX-D18); output and dataset sizes are capped (SC-5); caller thresholds can only tighten the gate (UNX-QA-12); a held output is removed and gets no production record; errors are fixed and path-free (SI-11).
+- **Verification:** [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md) 14 passed, including real SmolLM2 parity. No new dependency; no live advisory lookup was needed.
 ## 2026-11-28 — Windows: services end with the app; installer stops services safely (W6, F12, F13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404, CWE-283, CWE-78, CWE-427, CWE-391

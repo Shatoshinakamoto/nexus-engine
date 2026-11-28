@@ -512,7 +512,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_152656Z_media-production_7787623,2026-11-28T15:26:56Z,media-production,7787623,claude/project-thread-imx9qx,cloud container,pass,1025,0,14,"PR1 content gate, provenance, output registry, text production: cargo test --workspace"
 2026-11-28_152853Z_runtime-sharded-greedy_7787623,2026-11-28T15:28:53Z,runtime-sharded-greedy,7787623,claude/project-thread-n5y0r4,cloud container,pass,5,0,1,Real-model greedy parity with sharded matvec
 2026-11-28_153011Z_w5-media-production_7787623,2026-11-28T15:30:11Z,w5-media-production,7787623,claude/project-thread-imx9qx,cloud container,pass,,,,"Live: real text production, content gate, provenance, consent quarantine"
+2026-11-28_153706Z_native-backends_3d44f22,2026-11-28T15:37:06Z,native-backends,3d44f22,claude/project-thread-od4h92,cloud container,pass,14,0,0,"Native merge, LoRA merge, quantise, train backends (real SmolLM2, NumPy parity)"
 2026-11-28_153818Z_runtime-paged-spec_92cf28b,2026-11-28T15:38:18Z,runtime-paged-spec,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,628,0,5,nexus-runtime + ternary-kernels cargo suites with paged KV and speculative sessions
+2026-11-28_153909Z_runtime_3d44f22,2026-11-28T15:39:09Z,runtime,3d44f22,claude/project-thread-od4h92,cloud container,fail,946,1,10,Full workspace suite with native backends
 2026-11-28_154008Z_runtime-paged-greedy_92cf28b,2026-11-28T15:40:08Z,runtime-paged-greedy,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,5,0,1,Real-model HF greedy parity with paged KV
 2026-11-28_154155Z_w1-real-portability_92cf28b,2026-11-28T15:41:55Z,w1-real-portability,92cf28b,,cloud container,pass,31,0,0,w1-real-portability
 2026-11-28_154206Z_runtime-spec-real_92cf28b,2026-11-28T15:42:06Z,runtime-spec-real,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,6,0,0,Real-model speculative decoding equals plain greedy
@@ -526,6 +528,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_154919Z_claude-ui_9a37959,2026-11-28T15:49:19Z,claude-ui,9a37959,w6-f11,cloud container,pass,178,0,0,UI unit tests and browser smoke after F11 fix
 2026-11-28_154932Z_media-production_c5cd6ee,2026-11-28T15:49:32Z,media-production,c5cd6ee,claude/project-thread-imx9qx,cloud container,pass,1044,0,14,"PR2 after merging main (paged KV, speculative decoding): cargo test --workspace"
 2026-11-28_155425Z_claude-ui_2059ee3,2026-11-28T15:54:25Z,claude-ui,2059ee3,w6-f10,cloud container,pass,179,0,0,UI unit tests and smoke after F7/F8/F10
+2026-11-28_155608Z_native-backends_3d44f22,2026-11-28T15:56:08Z,native-backends,3d44f22,claude/project-thread-od4h92,cloud container,pass,1,0,0,"Real SmolLM2 merge and quantise, debug build re-run"
+2026-11-28_155610Z_runtime-batching_7c2f9b9,2026-11-28T15:56:10Z,runtime-batching,7c2f9b9,claude/project-thread-n5y0r4,cloud container,pass,631,0,5,nexus-runtime cargo suite with the batching scheduler wired in
 2026-11-28_155725Z_claude-rust_a1347c8,2026-11-28T15:57:25Z,claude-rust,a1347c8,w6-f12,cloud container,pass,31,0,0,core and installer-hook tests after F12/F13
+2026-11-28_155801Z_runtime-batching-real_7c2f9b9,2026-11-28T15:58:01Z,runtime-batching-real,7c2f9b9,claude/project-thread-n5y0r4,cloud container,pass,4,0,0,Real model: concurrent chat equals serial under a tight KV budget
+2026-11-28_155945Z_runtime-server-batching_7c2f9b9,2026-11-28T15:59:45Z,runtime-server-batching,7c2f9b9,claude/project-thread-n5y0r4,cloud container,pass,11,0,0,Existing real-server suite with batching on
+2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9,2026-11-28T16:00:22Z,runtime-greedy-after-batching,7c2f9b9,claude/project-thread-n5y0r4,cloud container,pass,11,0,1,HF greedy parity and speculative equality after batching change
 2026-11-28_160836Z_w1-serving-portability_d30b15e,2026-11-28T16:08:36Z,w1-serving-portability,d30b15e,,cloud container,invalid,4,2,0,"INVALID (Run used a release binary built before the serving code (paged KV and speculative) was merged; the failing assertions came from the stale binary, not the test change. Re-run on a rebuilt bina"
 2026-11-28_161403Z_w1-serving-portability_d30b15e,2026-11-28T16:14:03Z,w1-serving-portability,d30b15e,,cloud container,pass,4,2,0,w1-serving-portability

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "05e98c080c65e5603f973e7d3425f5c72234d1d2cf2106a93d9c56e3b75f1c73",
+   "size": 1548
+  },
+  "command.txt": {
+   "sha256": "aaf8cdedf4744cb5886aff410afb118ee7328adfa5d40759c23b018382ff09b7",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "395ade23f3917fdc171ec43930cfc93365ffccf53ee2ac4efbcd16b5ae0f440c",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "cb3dbab2ba6a2530e1fcb31c06e9f9f2e6b0564b39af3cc8cd7e488a92019a5a",
+   "size": 1862
+  },
+  "results/summary.txt": {
+   "sha256": "f928aa9fc16f36e496dbe8a6af4654d13f908a69f93cda8e1fd9c709cda846ee",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "34a9b44fddaeae05ba29209219b27655f204844482b9285ca4a5f0a70b7d92a8",
+  "run_id": "2026-11-28_155945Z_runtime-server-batching_7c2f9b9"
+ },
+ "run": {
+  "area": "runtime-greedy-after-batching",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "7c2f9b95d697948ab621dd0d3a4eb7ba2a8e3e34",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:00:22Z",
+  "dirty": true,
+  "duration_s": 196.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "HF greedy parity and speculative equality after batching change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

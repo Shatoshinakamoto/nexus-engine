@@ -23,7 +23,7 @@ Entries from W1 to W7 are added below as they report. Source: [`w3-merge.md`](w3
 
 | Id | Area | Found by | Severity | Status | Fixing PR | Note |
 |---|---|---|---|---|---|---|
-| RRB-008 | merge/quantize/training | W3 F1 | high | open | none | No real backend; `produce_*` scaffolds fabricate scores (CWE-345) |
+| RRB-008 | merge/quantize/training | W3 F1 | high | fixed | native backends PR | No real backend; `produce_*` scaffolds fabricated scores (CWE-345); regression test `native_backends` (14 tests), run `2026-11-28_153706Z_native-backends_3d44f22`. W8: closed for native merge, LoRA merge, quantise and a small classifier train; mergekit, llama.cpp, projector training and LLM-scale fine-tuning remain unimplemented (see `RRB-066`) |
 | RRB-009 | safeguard-friction | W3 F2 (RR-W3-062/064) | medium | fixed | #251 | Training consent check ignored the D10 switch |
 | RRB-010 | cli | W3 F3 (RR-W3-206) | medium | fixed | #251 | `composite-verify` exited 0 on a tampered container |
 | RRB-011 | cli | W3 F4 (RR-W3-207) | low | fixed | #251 | `composite-verify` ignored `--store`; older copy passed |
@@ -106,3 +106,6 @@ Source: W2 results page `docs/qa/real-run/w2-formats.md` (PR #252, merged; runs 
 | RRB-063 | integrity | W2-08, 09 | medium | fixed | #252, #256 | `.nexus` payload digest recorded and checked at open by W2 and verified at load by W1 (`RRB-050`); trailing bytes refused. Re-run driver case R6-flip-weights after both merge |
 | RRB-064 | sandbox | W2-10 | high | fixed | #252 | An idle or stderr-flooding converter hung the runtime forever; wall-clock limit and draining reader added |
 | RRB-065 | qa | W2 not-covered list | info | open | none | Not run on real files: Ollama store, ComfyUI/A1111/Optuna stores, DDUF, ONNX, zip/tar; safetensors to GGUF to safetensors (no GGUF writer); GGUF to `.nxm` to GGUF and v2 to v2.1 (no command); perplexity; real pickle conversion |
+
+| RRB-066 | production | W8 review of #274 | medium | open | none | External production tools (mergekit, pinned llama.cpp step with imatrix and projectors, TRL/PEFT LLM fine-tuning, connector training `UNX-RUN-34`) are not run; native jobs run on a runtime thread, not under the supervisor, which the server does not call (`RRB-054`) |
+| RRB-067 | evidence | W8 | info | open | none | W7 reports the Windows workspace at `ec529be` (1017 passed, real tests pass, RAM correct); no PC run for it is in `HistoryTest/` on main yet, so it is a reported figure until archived |

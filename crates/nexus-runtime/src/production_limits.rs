@@ -389,6 +389,7 @@ mod run33_tests {
                     resume_from: None,
                     caps: ProductionCaps::default(),
                     device: "cpu".into(),
+                    native: None,
                 },
             ))
             .unwrap();

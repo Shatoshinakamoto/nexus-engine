@@ -128,3 +128,67 @@ model) and stochastic (sampled) speculation are not wired; the stochastic verifi
 and Qwen2.5-0.5B, Q8_0: speculative equals plain; on a repetitive prompt SmolLM2 accepted 30 of 30 proposed tokens).
 
 Runs: [`2026-11-28_153818Z_runtime-paged-spec_92cf28b`](../../HistoryTest/runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md) (cargo, 628 passed, 0 failed, 5 skipped), [`2026-11-28_154008Z_runtime-paged-greedy_92cf28b`](../../HistoryTest/runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md) (HF greedy parity, paged KV), [`2026-11-28_154206Z_runtime-spec-real_92cf28b`](../../HistoryTest/runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md) (speculative equals plain, real models).
+
+## 4. Continuous batching in the served path (`serving.rs`, `batch::BatchScheduler`) - implemented, tested with real models
+
+### Overview
+With `NEXUS_BATCHING=1` every `generate` / `generate_chat` call of a loaded engine (all OpenAI and Ollama chat and
+completion routes, streaming and not) is served by one scheduler thread instead of one free-running thread per request.
+The scheduler owns a `BatchScheduler` over a `PagedKvCache` page budget and one `GenSession` per running request.
+Each tick it (1) takes new requests, (2) preempts and admits under the KV budget, (3) advances every running request
+by one prefill chunk or one token. Callers keep the same blocking, streaming API: tokens come back over a channel and
+`on_token` returning `false` cancels the request.
+
+### How it works
+```mermaid
+flowchart LR
+  H1[HTTP handler thread] -->|submit| Q[scheduler thread]
+  H2[HTTP handler thread] -->|submit| Q
+  Q --> S[BatchScheduler + PagedKvCache budget]
+  S -->|admit| R[running GenSessions]
+  R -->|one chunk or token each per tick| R
+  S -->|pages exhausted: preempt latest arrival| W[waiting queue, recompute later]
+  R -->|tokens| H1
+  R -->|tokens| H2
+```
+Preemption is by recompute (vLLM style): the victim's session is dropped, its pages are freed, and it is re-run later
+from the start with the same seed; tokens already streamed are not sent twice, so the caller sees one uninterrupted,
+identical stream. A request preempted four times is failed instead of looping (its prompt plus output cannot fit the
+budget).
+
+### How to use it
+| Variable | Default | Meaning |
+|---|---|---|
+| `NEXUS_BATCHING` | off | `1` or `true` turns the scheduler on for every loaded model |
+| `NEXUS_BATCH_MAX_RUNNING` | 8 | requests advanced per tick (1..=128) |
+| `NEXUS_BATCH_MAX_QUEUED` | 128 | waiting requests before new ones are refused (1..=1024) |
+| `NEXUS_BATCH_KV_TOKENS` | 65536 | total KV budget in tokens, rounded to 16-token pages (64..=4194304) |
+| `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096) |
+
+Invalid values keep the defaults. `GET /api/ps` shows per model `nexus_serving`: `batching` counters (`admitted`,
+`preempted`, `finished`, `refused`, `peak_running`; `null` when off), `sharded_matvecs`, `matvec_threads`.
+
+### How it is secure
+Hard KV page budget, bounded running set and queue (CWE-400, NIST SC-5); a prompt that can never fit is refused at
+submit time with a clear error instead of waiting forever; request ids are generated, not taken from request text
+(CWE-20); all accounting happens on one thread (CWE-362); an error in one request is reported to that request only
+(CWE-754); the thread holds the engine only while busy, so unloading the engine stops it (CWE-404). While two requests
+race to load the same model, only one engine (one budget, one scheduler) is kept.
+
+### Limitations - read this
+This is **iteration-level** continuous batching. Every forward pass still handles one sequence, so total throughput is
+not higher than serial decoding; the gains are a hard memory budget, fair interleaving of long and short requests,
+back-pressure and preemption. A batched multi-sequence weight pass is not implemented. Speculation is off inside the
+scheduler. Prefix sharing between requests is not wired. Recompute preemption wastes the work done so far. The budget
+is counted in tokens, not bytes; set it from the model's KV bytes per token and the memory you can spare.
+
+### Troubleshooting
+`400` "does not fit the batching KV budget": raise `NEXUS_BATCH_KV_TOKENS` or shorten the prompt. Many `preempted`
+with low `peak_running`: the budget is too small for the load.
+
+### Test evidence
+`serving_batching` (synthetic model; 6 concurrent requests equal serial, a tight budget forces preemption and output is
+still identical, oversized prompt refused, cancel works). Real model: `tests/real/runtime/test_batching_real.py` (8
+concurrent chat requests against a 192-token budget, replies equal the plain server's replies, preemption observed).
+
+Runs: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md) (cargo 631 passed; real batching 4 passed; W1 real-server suite with batching on 11 passed; HF greedy and speculative 11 passed).

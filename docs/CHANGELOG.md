@@ -12,6 +12,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - `tests/real/runtime/test_serving_real.py` still looked for binaries without `.exe` and skipped on Windows even with `NEXUS_REAL_REQUIRE=1`; it now uses the shared lookup in `rr_common.py`. Evidence: [`w1-serving-portability`](../HistoryTest/runs/2026-11-28_161403Z_w1-serving-portability_d30b15e/RUN.md); an earlier run on a stale binary is kept and marked invalid.
 
+
+## 2026-11-28 - Serving: continuous batching scheduler in the served path (RRW1-09, part 3)
+
+### Added
+- `serving.rs`: with `NEXUS_BATCHING=1` all `generate`/`generate_chat` calls go through one scheduler thread (`BatchScheduler` over a `PagedKvCache` page budget, chunked prefill, iteration-level decoding, recompute preemption). Options `NEXUS_BATCH_MAX_RUNNING`, `NEXUS_BATCH_MAX_QUEUED`, `NEXUS_BATCH_KV_TOKENS`, `NEXUS_BATCH_PREFILL_CHUNK`. `/api/ps` reports `nexus_serving` counters.
+- Per-request output equals serial output (tests with a tight budget that forces preemption). Throughput is not higher than serial: no batched multi-sequence weight pass yet (see feature page).
+### Fixed
+- Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
+- Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+## 2026-11-28 - Fix: Windows build of the dialog code (W6)
+
+### Fixed
+- The Windows dialog-close helper from F8 (`CloseOnDrop`) sat in the Linux-only module, so main did not build on Windows (E0425). It is now in the macOS/Windows module. Found by W7.
+
+
+## 2026-11-28 - Real merge, LoRA merge, quantise and CPU train backends
+
+### Added
+- `native_io.rs`, `merge_native.rs`, `lora_native.rs`, `quantize_native.rs`, `train_native.rs`, `native_work.rs`: real backends behind the production job interface (`POST /v1/nexus/jobs/native`, merge and quant-convert routes). Merges (linear, slerp, TIES, DARE) are byte-identical to the NumPy reference; quantise uses the bundled compiler and the `UNX-QA-12` gate on measured numbers; train and LoRA fine-tune run on CPU from a recorded dataset.
+- Page: [`features/native-production-backends.md`](features/native-production-backends.md). Tests: `crates/nexus-runtime/tests/native_backends.rs` (14).
+- Evidence: [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md).
+
+### Changed
+- `merge_backend.rs`, `quant_convert_backend.rs`, `production_job.rs`: the native backend is selectable; a bad merge or a hold removes the output and records nothing.
+
+### Fixed
+- Real-run finding W3-F1 (RRB-008): scaffolds that fabricated scores (CWE-345).
 ## 2026-11-28 - Windows: no orphaned services, installer stops them (W6, F12, F13)
 
 ### Fixed
