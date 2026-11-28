@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5061212060affe0549b6b99c733c45454905c864046ab71220c6c8c458117ada",
+   "size": 1492
+  },
+  "command.txt": {
+   "sha256": "cd786dba9771a1586058a071fcdf8da910a2142934333ca81cb7233b77e7cde1",
+   "size": 208
+  },
+  "environment.md": {
+   "sha256": "c138698b473b45877eed67d560255307f137a1026d9990be4c1eca74e7741ac4",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "8f3615de98f2f560b947ea6b9a5347053459bec2744bf60032f3de64f4fae7f6",
+   "size": 550
+  },
+  "results/summary.txt": {
+   "sha256": "779556429576efffd0dfc40eb6d7c1cd01955be5a3cecb8cabf2f487340bed6b",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "66d7668a0ab511c350fef708829f0145ce4afe0d7f4ae9654bc5a0db1f590a27",
+  "run_id": "2026-11-28_121844Z_docs-tests_8a63875"
+ },
+ "run": {
+  "area": "docs-tests",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0f7a1fd0bab2b5510e71be8e544a2c9630b990b4",
+  "count_unit": "",
+  "date_utc": "2026-11-28T12:27:17Z",
+  "dirty": true,
+  "duration_s": 3.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_122717Z_docs-tests_0f7a1fd",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "real-run test plan thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "docs checks for the real-run test plan",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

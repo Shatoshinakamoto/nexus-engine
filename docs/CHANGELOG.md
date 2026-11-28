@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added (2026-11-28)
+
+- `docs/qa/real-run-test-plan.md`: plan for real-model, conversion, merge, runtime and desktop safeguard-friction testing, split into eight workstreams. Docs only; nothing in it has been executed yet.
 ### Fixed
 - **Training consent gate follows the `UNX-D10` switch (real-run W3, 2026-11-28).** `POST /v1/nexus/production/consent-check` still demanded consent for voice and face data after the owner's rule was switched off. It now asks `check_production_consent_switched` (`production_consent.rs`), which reads the media-safeguard registry. The gate stays on by default. Evidence: [`2026-11-28_125229Z_w3-routes_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-routes_ad975ec/RUN.md).
 - **`nexus-ollama composite-verify` exits 1 when the container is invalid** (it printed `"valid": false` and exited 0), and takes an optional `--store` so the anti-rollback ledger written by `composite-create/add/remove` is the one consulted. Evidence: [`2026-11-28_125229Z_w3-fuse_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-fuse_ad975ec/RUN.md).
