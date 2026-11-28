@@ -2020,6 +2020,81 @@ pub async fn handle_v1_nexus_media_job_check(
     }
 }
 
+// ----------------------------------------------------------------------------
+// `UNX-SEC-18` (P9): consent for training on a person's voice or
+// likeness - the consent step and the `sensitive:` tags extended to
+// production jobs, and revocation that quarantines the outputs.
+// ----------------------------------------------------------------------------
+
+/// `POST /v1/nexus/production/consent-check` body (`UNX-SEC-18`).
+#[derive(Debug, Deserialize)]
+pub struct ProductionConsentCheckRequest {
+    /// The `UNX-SEC-18` consent request for one production job.
+    pub request: crate::production_consent::ProductionConsentRequest,
+}
+
+/// `POST /v1/nexus/production/consent-check` (`UNX-SEC-18`): the consent
+/// gate a production job must pass. A job on a voice or face dataset is
+/// refused without a valid, unrevoked, scope-matching record; the
+/// `sensitive:` tags the produced model would carry are returned on
+/// success.
+pub async fn handle_v1_nexus_production_consent_check(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ProductionConsentCheckRequest>,
+) -> Response {
+    let ms = state.media_safety.read().await;
+    match crate::production_consent::check_production_consent(&ms.consents, &req.request) {
+        Ok(record) => Json(serde_json::json!({
+            "ok": true,
+            "consent_on_file": record.map(|r| r.id.clone()),
+            "sensitive_tags": crate::production_consent::sensitive_tags_for_job(&req.request)
+                .iter()
+                .map(|t| t.as_str())
+                .collect::<Vec<_>>(),
+        }))
+        .into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `POST /v1/nexus/production/consent/quarantine` body (`UNX-SEC-18`).
+#[derive(Debug, Deserialize)]
+pub struct ProductionConsentQuarantineRequest {
+    /// The consent to revoke.
+    pub consent_id: String,
+    /// The revocation date (`YYYY-MM-DD`).
+    pub date: String,
+}
+
+/// `POST /v1/nexus/production/consent/quarantine` (`UNX-SEC-18`): revoke
+/// one consent and quarantine the outputs it authorized. The record is
+/// marked revoked first (so later checks refuse it), then the outputs
+/// are quarantined and counted.
+pub async fn handle_v1_nexus_production_consent_quarantine(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ProductionConsentQuarantineRequest>,
+) -> Response {
+    let mut ms = state.media_safety.write().await;
+    let mut quarantine = state.production_consent.write().await;
+    match ms.consents.revoke(&req.consent_id, &req.date) {
+        Ok(()) => match quarantine.revoke(&req.consent_id, &req.date) {
+            Ok(n) => Json(serde_json::json!({
+                "ok": true,
+                "revoked": req.consent_id,
+                "quarantined_outputs": n,
+            }))
+            .into_response(),
+            Err(reason) => {
+                // The record is already revoked; the revocation stands and
+                // the reason is named.
+                Json(serde_json::json!({ "ok": false, "refused": reason }))
+                    .into_response()
+            }
+        },
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 /// `POST /v1/nexus/media/generation-record/verify` body (`UNX-SEC-08`).
 #[derive(Debug, Deserialize)]
 pub struct VerifyGenerationRecordRequest {

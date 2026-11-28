@@ -214,6 +214,9 @@ pub struct RuntimeAppState {
     /// Media safeguard registry and consent records (`UNX-SEC-07`); the
     /// locked core cannot be switched off (UNX-D10).
     pub media_safety: RwLock<crate::media_safeguards::MediaSafetyState>,
+    /// The outputs tied to each consent, quarantined on revocation
+    /// (`UNX-SEC-18`).
+    pub production_consent: RwLock<crate::production_consent::QuarantineRegistry>,
     /// Generation records for produced media (`UNX-SEC-08`); one record
     /// per output digest, bounded, in memory only.
     pub generation_records: RwLock<crate::generation_record::GenerationRecordStore>,
@@ -337,6 +340,7 @@ impl RuntimeAppState {
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
+            production_consent: RwLock::new(crate::production_consent::QuarantineRegistry::default()),
             generation_records: RwLock::new(crate::generation_record::GenerationRecordStore::default()),
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
@@ -1019,6 +1023,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/media/consent", post(crate::unx_routes::handle_v1_nexus_media_consent_post))
         .route("/v1/nexus/media/consent/revoke", post(crate::unx_routes::handle_v1_nexus_media_consent_revoke))
         .route("/v1/nexus/media/job-check", post(crate::unx_routes::handle_v1_nexus_media_job_check))
+        .route("/v1/nexus/production/consent-check", post(crate::unx_routes::handle_v1_nexus_production_consent_check))
+        .route("/v1/nexus/production/consent/quarantine", post(crate::unx_routes::handle_v1_nexus_production_consent_quarantine))
         .route("/v1/nexus/media/generation-record", get(crate::unx_routes::handle_v1_nexus_generation_record_get))
         .route("/v1/nexus/media/generation-record", post(crate::unx_routes::handle_v1_nexus_generation_record_post))
         .route("/v1/nexus/media/generation-record/verify", post(crate::unx_routes::handle_v1_nexus_generation_record_verify))
@@ -11605,6 +11611,142 @@ mod tests {
             .unwrap();
         assert_ne!(r.status(), reqwest::StatusCode::UNAUTHORIZED);
         assert_ne!(r.status(), reqwest::StatusCode::FORBIDDEN);
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run_sec18_production_consent_gate() {
+        // `UNX-SEC-18`: a job on a voice or face dataset without a consent
+        // record is refused, and revoking consent quarantines its outputs.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_sec18_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: serde_json::Value| {
+            client
+                .post(format!("{base_url}{path}"))
+                .json(&body)
+                .send()
+        };
+
+        // 1. A voice-dataset job without a consent record is refused.
+        let r = post(
+            "/v1/nexus/production/consent-check",
+            serde_json::json!({ "request": { "dataset_kind": "voice", "private_data": false } }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(false));
+        assert_eq!(body["refused"], serde_json::json!("production-consent-required:voice-cloning"));
+
+        // 2. A text-dataset job passes with no consent, and carries no
+        //    person tag.
+        let r = post(
+            "/v1/nexus/production/consent-check",
+            serde_json::json!({ "request": { "dataset_kind": "text", "private_data": false } }),
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+        assert_eq!(body["sensitive_tags"], serde_json::json!([]));
+
+        // 3. Record a written consent, then a voice job with it passes and
+        //    the produced model carries the sensitive tag.
+        let r = post(
+            "/v1/nexus/media/consent",
+            serde_json::json!({
+                "id": "consent-11111111111111111111111111111111",
+                "subject": "A. Person",
+                "purpose": "read the news aloud in the user's own voice",
+                "scope": "voice-cloning",
+                "granted_date": "2026-11-27",
+                "written": true,
+            }),
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+
+        let r = post(
+            "/v1/nexus/production/consent-check",
+            serde_json::json!({
+                "request": {
+                    "dataset_kind": "voice",
+                    "private_data": false,
+                    "consent_id": "consent-11111111111111111111111111111111",
+                }
+            }),
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+        assert_eq!(
+            body["sensitive_tags"],
+            serde_json::json!(["sensitive:voice-cloning"])
+        );
+
+        // 4. Revoking the consent quarantines its outputs. The consent
+        //    here has no recorded outputs yet, so the quarantine count is
+        //    zero but the record is revoked (the `UNX-SEC-07` revoke
+        //    succeeded and the reason names no outputs).
+        let r = post(
+            "/v1/nexus/production/consent/quarantine",
+            serde_json::json!({
+                "consent_id": "consent-11111111111111111111111111111111",
+                "date": "2026-11-28",
+            }),
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        // The consent had no recorded outputs here, so the quarantine
+        // count is zero but the record is revoked (the `UNX-SEC-07`
+        // revoke succeeded and the reason names no outputs).
+        assert_eq!(body["ok"], serde_json::json!(false));
+        assert_eq!(
+            body["refused"],
+            serde_json::json!("no-outputs-to-quarantine:consent-11111111111111111111111111111111")
+        );
+
+        // 5. After revocation the same voice job is refused, naming the
+        //    revocation.
+        let r = post(
+            "/v1/nexus/production/consent-check",
+            serde_json::json!({
+                "request": {
+                    "dataset_kind": "voice",
+                    "private_data": false,
+                    "consent_id": "consent-11111111111111111111111111111111",
+                }
+            }),
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(false));
+        assert_eq!(
+            body["refused"],
+            serde_json::json!("consent-revoked:consent-11111111111111111111111111111111")
+        );
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
