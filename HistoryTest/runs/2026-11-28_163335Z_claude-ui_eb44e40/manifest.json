@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5817411840d4cf3d0a13141c1c2f28befef22d61798b4b97f405db5dd6b7c520",
+   "size": 1414
+  },
+  "command.txt": {
+   "sha256": "1f0d0302a2ea9826811f9480a050eec9a9c467ba11e07cb8ec45867b2747b5bd",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "94001404362e2c34f37e1a88eb4306c5e8e88a9c3aebecfcb36d683993075de2",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "1f063328f48e4b0b679dac1f5615ec10225bd27e792226c42174e1a2174e0b36",
+   "size": 158
+  },
+  "results/summary.txt": {
+   "sha256": "8d4efbf8070eaf4e76d83f4b17dffb9c36717cff50331fe74d2be409597efec6",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07587904066696ec1a0c1965be80081265cd2fbac732bf8ee0490c69893ae454",
+  "run_id": "2026-11-28_162114Z_native-backends_f1cd8bb"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "w6-api",
+  "collected_utc": "",
+  "commit": "eb44e40ae58328396f662b63838729ceb0b8940a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:33:35Z",
+  "dirty": true,
+  "duration_s": 9.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_163335Z_claude-ui_eb44e40",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 179,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI tests and smoke after aria-pressed filters",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
