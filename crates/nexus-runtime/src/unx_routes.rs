@@ -2095,6 +2095,65 @@ pub async fn handle_v1_nexus_production_consent_quarantine(
     }
 }
 
+// ----------------------------------------------------------------------------
+// `UNX-SEC-19` (P9): the review of each production tool - the licence
+// table, advisories, pins with hashes, telemetry, the installer and the
+// copyleft separation; one recorded review per tool before it is offered.
+// ----------------------------------------------------------------------------
+
+/// `POST /v1/nexus/tools/review` (`UNX-SEC-19`): record one review of one
+/// production tool. A tool is offered only after one review exists; a
+/// copyleft tool may not be bundled and a pin needs a lockfile hash.
+pub async fn handle_v1_nexus_tools_review_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(review): Json<crate::tool_review::ToolReview>,
+) -> Response {
+    let mut reviews = state.tool_reviews.write().await;
+    match reviews.record_review(review) {
+        Ok(()) => Json(serde_json::json!({ "ok": true })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `GET /v1/nexus/tools/review` (`UNX-SEC-19`): the recorded reviews and
+/// each tool's offer status.
+pub async fn handle_v1_nexus_tools_review_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let reviews = state.tool_reviews.read().await;
+    let mut offered = Vec::new();
+    for review in reviews.reviews() {
+        offered.push(serde_json::json!({
+            "tool_id": review.tool_id,
+            "version": review.version,
+            "licence": review.licence.as_str(),
+            "copyleft": review.licence.is_copyleft(),
+            "connection_mode": review.connection_mode,
+            "offered": reviews.is_offered(&review.tool_id).unwrap_or(false),
+        }));
+    }
+    Json(serde_json::json!({
+        "reviews": reviews.reviews(),
+        "count": reviews.reviews().len(),
+        "offered": offered,
+        "not_used": crate::tool_review::NOT_USED_TOOLS,
+    }))
+    .into_response()
+}
+
+/// `GET /v1/nexus/tools/review/licence/:tool_id` (`UNX-SEC-19`): the
+/// licence named before install for one tool (`UNX-D13`).
+pub async fn handle_v1_nexus_tools_review_licence(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(tool_id): Path<String>,
+) -> Response {
+    let reviews = state.tool_reviews.read().await;
+    match reviews.licence_before_install(&tool_id) {
+        Ok(licence) => Json(serde_json::json!({ "ok": true, "tool_id": tool_id, "licence": licence })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 /// `POST /v1/nexus/media/generation-record/verify` body (`UNX-SEC-08`).
 #[derive(Debug, Deserialize)]
 pub struct VerifyGenerationRecordRequest {
