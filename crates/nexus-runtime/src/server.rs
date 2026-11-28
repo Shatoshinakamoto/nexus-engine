@@ -1087,6 +1087,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/jobs/quant-convert",
             post(handle_jobs_quant_convert_post),
         )
+        .route(
+            "/v1/nexus/jobs/:job_id/limits/check",
+            post(handle_jobs_limits_check_post),
+        )
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
         .route("/v1/nexus/jobs/preview", post(handle_jobs_preview_post))
@@ -3930,6 +3934,71 @@ async fn handle_jobs_quant_convert_post(
         "note": "a quantise/convert job runs offline with a fidelity report and a production record naming the calibration data; poll GET /v1/nexus/jobs/:job_id for progress",
     })))
     )
+}
+
+/// `POST /v1/nexus/jobs/:job_id/limits/check` body (`UNX-RUN-33`).
+#[derive(Debug, Deserialize)]
+struct LimitsCheckRequest {
+    pub disk_mb: u64,
+    pub memory_mb: u64,
+    pub gpu_memory_mb: u64,
+    pub gpu_temp_c: u32,
+    pub wall_secs_elapsed: u64,
+    #[serde(default)]
+    pub compressed_bytes: u64,
+    #[serde(default)]
+    pub inflated_bytes: u64,
+}
+
+/// `POST /v1/nexus/jobs/:job_id/limits/check` (`UNX-RUN-33`): evaluate a
+/// running job's sampled usage against its limits. Each limit that is
+/// crossed stops the job and the desktop is told why (the fixed stop cause
+/// and the sampled-vs-cap numbers). Returns `within limits` while every
+/// limit holds.
+async fn handle_jobs_limits_check_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    axum::extract::Path(job_id): axum::extract::Path<String>,
+    Json(req): Json<LimitsCheckRequest>,
+) -> std::result::Result<impl IntoResponse, ApiError> {
+    let limits = crate::production_limits::ProductionLimits::default();
+    limits.validate().map_err(|reason| {
+        ApiError(RuntimeError::InvalidInput(format!("the limits are invalid: {reason}")))
+    })?;
+    let sample = crate::production_job::CapSample {
+        disk_mb: req.disk_mb,
+        memory_mb: req.memory_mb,
+        gpu_memory_mb: req.gpu_memory_mb,
+        gpu_temp_c: req.gpu_temp_c,
+        wall_secs_elapsed: req.wall_secs_elapsed,
+    };
+    let decompression = crate::production_limits::DecompressionSample {
+        compressed_bytes: req.compressed_bytes,
+        inflated_bytes: req.inflated_bytes,
+    };
+    let stop = crate::production_limits::first_limit_stop(
+        &job_id,
+        &sample,
+        &limits.caps,
+        Some(&decompression),
+        limits.decompression_cap_bytes,
+    );
+    match stop {
+        None => Ok((StatusCode::OK, Json(serde_json::json!({
+            "job_id": job_id,
+            "stopped": false,
+            "report": "within limits",
+        })))),
+        Some(stop) => {
+            // Each limit stops the job; the cause is recorded so the
+            // desktop is told why.
+            let _ = crate::production_limits::stop_job_for_limit(&state.jobs, &stop);
+            Ok((StatusCode::OK, Json(serde_json::json!({
+                "job_id": job_id,
+                "stopped": true,
+                "stop": stop,
+            })))
+        }
+    }
 }
 
 /// `POST /v1/nexus/jobs/download` body (`UNX-RUN-20`).
@@ -6912,6 +6981,7 @@ mod tests {
             "/v1/nexus/jobs/voice-finetune",
             "/v1/nexus/jobs/merge",
             "/v1/nexus/jobs/quant-convert",
+            "/v1/nexus/jobs/job_1/limits/check",
             "/v1/nexus/jobs/x/cancel",
             "/v1/nexus/production/datasets/import",
             "/v1/nexus/offline",
@@ -11164,6 +11234,108 @@ mod tests {
 
         // 6. The quant-convert route is management-guarded.
         assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/quant-convert"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run33_production_limits_http() {
+        // `UNX-RUN-33`: each limit stops a job and the desktop is told why.
+        // A sample within limits reports `within limits`; a sample that
+        // crosses a limit stops the job and returns the fixed cause.
+        use sha2::{Digest, Sha256};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run33_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let recipe_sha = format!("{:x}", Sha256::digest(b"recipe"));
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+        let get = |path: &str| {
+            let url = format!("{base_url}{path}");
+            client.get(url).send()
+        };
+
+        // 1. A confirmed production job exists to stop.
+        let r = post("/v1/nexus/jobs/production", serde_json::json!({
+            "job_kind": "merge",
+            "tool": {"id": "mergekit", "version": "0.0.5.1",
+                     "spdx_license": "LGPL-3.0-only", "connection_mode": "user-installed-isolated"},
+            "recipe_blob_sha256": recipe_sha,
+            "input_digests": [format!("{:x}", Sha256::digest(b"a")), format!("{:x}", Sha256::digest(b"b"))],
+            "output_name": "merged-model", "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        let job_id = body["job"]["id"].as_str().unwrap().to_string();
+
+        // 2. A sample within limits reports `within limits`.
+        let r = post(&format!("/v1/nexus/jobs/{job_id}/limits/check"), serde_json::json!({
+            "disk_mb": 100, "memory_mb": 100, "gpu_memory_mb": 100,
+            "gpu_temp_c": 60, "wall_secs_elapsed": 10,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["stopped"], serde_json::json!(false));
+        assert_eq!(body["report"], "within limits");
+
+        // 3. A disk sample over the cap stops the job and tells why.
+        let r = post(&format!("/v1/nexus/jobs/{job_id}/limits/check"), serde_json::json!({
+            "disk_mb": 9_000_000, "memory_mb": 100, "gpu_memory_mb": 100,
+            "gpu_temp_c": 60, "wall_secs_elapsed": 10,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["stopped"], serde_json::json!(true));
+        assert_eq!(body["stop"]["limit"], "disk");
+        assert_eq!(body["stop"]["cause"], "disk-cap-exceeded");
+
+        // 4. The job is stopped with the cause the desktop is told.
+        let r = get(&format!("/v1/nexus/jobs/{job_id}")).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["state"], "failed");
+        assert_eq!(body["error"], "disk-cap-exceeded");
+
+        // 5. A decompression bomb stops the job with its own cause.
+        let r = post("/v1/nexus/jobs/production", serde_json::json!({
+            "job_kind": "merge",
+            "tool": {"id": "mergekit", "version": "0.0.5.1",
+                     "spdx_license": "LGPL-3.0-only", "connection_mode": "user-installed-isolated"},
+            "recipe_blob_sha256": recipe_sha,
+            "input_digests": [format!("{:x}", Sha256::digest(b"c")), format!("{:x}", Sha256::digest(b"d"))],
+            "output_name": "merged-model-2", "confirmed": true,
+        })).await.unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        let job2 = body["job"]["id"].as_str().unwrap().to_string();
+        let r = post(&format!("/v1/nexus/jobs/{job2}/limits/check"), serde_json::json!({
+            "disk_mb": 100, "memory_mb": 100, "gpu_memory_mb": 100,
+            "gpu_temp_c": 60, "wall_secs_elapsed": 10,
+            "compressed_bytes": 1024, "inflated_bytes": 4 * 1024 * 1024 * 1024,
+        })).await.unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["stopped"], serde_json::json!(true));
+        assert_eq!(body["stop"]["cause"], "decompression-cap-exceeded");
+
+        // 6. The limits route is management-guarded.
+        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/job_1/limits/check"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
