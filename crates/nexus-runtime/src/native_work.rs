@@ -1,0 +1,804 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/native_work.rs
+// Purpose: Glue between the production job interface (`UNX-RUN-27`) and the
+//          real native compute backends (`merge_native`, `lora_native`,
+//          `quantize_native`, `train_native`). A `NativeJob` is the validated
+//          work order a route attaches to a production job; `run_native_job`
+//          executes it under the job record, applies the quality gates,
+//          builds the validated `ProductionRecordV1` from MEASURED numbers and
+//          persists `result.json` in the job folder. It replaces the
+//          `produce_*` scaffolds that wrote constant scores (finding
+//          RRB-W3-01); those functions stay test-only and are not called here.
+// Inputs:  `NativeJob` from `POST /v1/nexus/jobs/native` (and the merge and
+//          quant-convert routes' native paths): operator-supplied, untrusted.
+// Outputs: `<job folder>/<output_name>.safetensors|.nexus`, `result.json`
+//          (report, gate verdict, production record), a terminal job state.
+// Trust boundary: every path is an untrusted string re-validated by
+//          `native_io::validate_input_file` at submit AND at run; each input's
+//          real SHA-256 must equal the digest the caller declared, so a swapped
+//          file cannot masquerade as a recorded component (CWE-345).
+// Security controls (all with the job's `UNX-SR-24` bounds):
+//   - UNX-SR-24: explicit confirmation is enforced by `submit_production_job`;
+//     disk, memory and wall-time caps are checked before and during the run;
+//     cancel removes the whole job folder; the work runs on a blocking thread
+//     with no network access (these backends open no sockets).
+//   - UNX-QA-10 / UNX-QA-12 / CWE-345: a record is built only when the gate
+//     PASSES on measured values; a failed gate removes the output, keeps the
+//     measurements in `result.json`, and fails the job with the gate's reason.
+//   - UNX-SR-11 / CWE-200: the record, the report and the job error carry
+//     digests and numbers only - never a local path.
+//   - UNX-LEG-01: parent licences default to `NOASSERTION`, which the record
+//     builder turns into the conservative `unknown-license` flag.
+//   - UNX-SEC-19: the tool is the bundled `nexus-native` build pinned in
+//     `REVIEWED_PRODUCTION_TOOLS`.
+// Dependencies: the four backends, `production` (record builder),
+//          `fidelity_gate`, `jobs`, `serde_json`.
+// =============================================================================
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Instant;
+
+use serde::{Deserialize, Serialize};
+
+use crate::lora_native::LoraParams;
+use crate::merge_native::{MergeParams, NativeMergeMethod};
+use crate::native_io::{sha256_file, validate_input_file, NResult};
+use crate::production::{
+    build_validated_production_record, EvaluationSummary, ProductionDatasetRef, ProductionParentRef,
+    ProductionToolRef,
+};
+use crate::production_job::{production_job_folder, ProductionJobSpec};
+use crate::server::RuntimeAppState;
+use crate::train_native::TrainParams;
+
+/// The bundled native tool id and its pinned version (`UNX-SEC-19`).
+pub const NATIVE_TOOL_ID: &str = "nexus-native";
+pub const NATIVE_TOOL_VERSION: &str = "0.1.0";
+
+/// Default and floor for the merge sanity gate: the mean cosine of the merged
+/// weights to the NEAREST-wrong parent. Measured W3 values: a good merge of
+/// base + instruct 0.9990; random weights 0.0005. A caller may only tighten it.
+pub const MERGE_MIN_MEAN_COSINE: f64 = 0.90;
+/// The LoRA-merge gate: the written tensor must equal the exact result.
+pub const LORA_MIN_COSINE_TO_EXACT: f64 = 0.99999;
+
+const MAX_CHECKPOINT_BYTES: u64 = 64 * 1024 * 1024 * 1024;
+
+fn half() -> f64 {
+    0.5
+}
+fn dflt_drop() -> f64 {
+    0.3
+}
+fn one() -> f32 {
+    1.0
+}
+fn g128() -> usize {
+    128
+}
+fn dflt_hidden() -> usize {
+    32
+}
+fn dflt_rank() -> usize {
+    4
+}
+fn dflt_alpha() -> f32 {
+    8.0
+}
+fn dflt_epochs() -> usize {
+    30
+}
+fn dflt_lr() -> f32 {
+    0.05
+}
+fn dflt_batch() -> usize {
+    32
+}
+
+/// The work a native production job performs. Every field is bounded by
+/// `NativeJob::validate`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "kebab-case")]
+pub enum NativeWork {
+    /// Merge two checkpoints (TIES/DARE add a base as the third path).
+    Merge {
+        method: String,
+        /// `[a, b]` or `[a, b, base]` for `ties` / `dare`.
+        input_paths: Vec<String>,
+        #[serde(default = "half")]
+        t: f64,
+        #[serde(default = "half")]
+        density: f64,
+        #[serde(default = "dflt_drop")]
+        drop: f64,
+        #[serde(default)]
+        seed: u64,
+        #[serde(default)]
+        min_mean_cosine: Option<f64>,
+    },
+    /// Fold a LoRA adapter into its base.
+    LoraMerge {
+        base_path: String,
+        adapter_path: String,
+        alpha: f32,
+        #[serde(default = "one")]
+        scale: f32,
+    },
+    /// Quantise through the bundled compiler: f16, q8_0, q4_0, ternary-*.
+    Quantize {
+        source_path: String,
+        policy: String,
+        #[serde(default = "g128")]
+        group_size: usize,
+        #[serde(default)]
+        min_mean_cosine: Option<f64>,
+        #[serde(default)]
+        accept_low_fidelity: bool,
+    },
+    /// Train a small MLP classifier from scratch.
+    Train {
+        dataset_path: String,
+        #[serde(default = "dflt_hidden")]
+        hidden: usize,
+        #[serde(default = "dflt_epochs")]
+        epochs: usize,
+        #[serde(default = "dflt_lr")]
+        lr: f32,
+        #[serde(default = "dflt_batch")]
+        batch: usize,
+        #[serde(default)]
+        seed: u64,
+    },
+    /// LoRA fine-tune of a frozen native MLP.
+    FineTune {
+        base_path: String,
+        dataset_path: String,
+        #[serde(default = "dflt_rank")]
+        rank: usize,
+        #[serde(default = "dflt_alpha")]
+        alpha: f32,
+        #[serde(default = "dflt_epochs")]
+        epochs: usize,
+        #[serde(default = "dflt_lr")]
+        lr: f32,
+        #[serde(default = "dflt_batch")]
+        batch: usize,
+        #[serde(default)]
+        seed: u64,
+    },
+}
+
+/// A work order plus the parent licences the record needs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NativeJob {
+    pub work: NativeWork,
+    /// SPDX id per input, in input order; missing entries are `NOASSERTION`.
+    #[serde(default)]
+    pub parent_licenses: Vec<String>,
+}
+
+impl NativeWork {
+    /// The stable op name.
+    pub fn op(&self) -> &'static str {
+        match self {
+            NativeWork::Merge { .. } => "merge",
+            NativeWork::LoraMerge { .. } => "lora-merge",
+            NativeWork::Quantize { .. } => "quantise",
+            NativeWork::Train { .. } => "train",
+            NativeWork::FineTune { .. } => "fine-tune",
+        }
+    }
+
+    /// The production job kind this op belongs to.
+    pub fn job_kind(&self) -> crate::production_job::ProductionJobKind {
+        use crate::production_job::ProductionJobKind as K;
+        match self {
+            NativeWork::Merge { .. } | NativeWork::LoraMerge { .. } => K::Merge,
+            NativeWork::Quantize { .. } => K::Quantize,
+            NativeWork::Train { .. } => K::Train,
+            NativeWork::FineTune { .. } => K::FineTune,
+        }
+    }
+
+    /// The input files in the order their digests are declared, with the
+    /// extension each must have.
+    pub fn input_files(&self) -> Vec<(&str, &'static str)> {
+        match self {
+            NativeWork::Merge { input_paths, .. } => {
+                input_paths.iter().map(|p| (p.as_str(), "safetensors")).collect()
+            }
+            NativeWork::LoraMerge { base_path, adapter_path, .. } => {
+                vec![(base_path.as_str(), "safetensors"), (adapter_path.as_str(), "safetensors")]
+            }
+            NativeWork::Quantize { source_path, .. } => vec![(source_path.as_str(), "safetensors")],
+            NativeWork::Train { dataset_path, .. } => vec![(dataset_path.as_str(), "jsonl")],
+            NativeWork::FineTune { base_path, dataset_path, .. } => {
+                vec![(base_path.as_str(), "safetensors"), (dataset_path.as_str(), "jsonl")]
+            }
+        }
+    }
+
+    /// File extension of the produced artefact.
+    fn output_ext(&self) -> &'static str {
+        match self {
+            NativeWork::Quantize { .. } => "nexus",
+            _ => "safetensors",
+        }
+    }
+
+    /// Structural and range validation, no file access (`CWE-20`).
+    pub fn validate(&self) -> Result<(), &'static str> {
+        match self {
+            NativeWork::Merge { method, input_paths, t, density, drop, seed, min_mean_cosine } => {
+                let m = NativeMergeMethod::parse(method).ok_or("unknown-merge-method")?;
+                let want = if m.needs_base() { 3 } else { 2 };
+                if input_paths.len() != want {
+                    return Err("merge-input-count-mismatch");
+                }
+                MergeParams { method: m, t: *t, density: *density, drop: *drop, seed: *seed }
+                    .validate()?;
+                if let Some(c) = min_mean_cosine {
+                    if !(0.0..=1.0).contains(c) {
+                        return Err("min-mean-cosine-out-of-range");
+                    }
+                }
+            }
+            NativeWork::LoraMerge { alpha, scale, .. } => {
+                LoraParams { alpha: *alpha, scale: *scale }.validate()?;
+            }
+            NativeWork::Quantize { policy, group_size, min_mean_cosine, .. } => {
+                if crate::quantize_native::parse_policy(policy).is_none() {
+                    return Err("unknown-quant-policy");
+                }
+                if !(1..=4096).contains(group_size) {
+                    return Err("group-size-out-of-range");
+                }
+                if let Some(c) = min_mean_cosine {
+                    if !(0.0..=1.0).contains(c) {
+                        return Err("min-mean-cosine-out-of-range");
+                    }
+                }
+            }
+            NativeWork::Train { hidden, epochs, lr, batch, seed, .. } => {
+                TrainParams { hidden: *hidden, rank: 1, alpha: 1.0, epochs: *epochs, lr: *lr, batch: *batch, seed: *seed }
+                    .validate()?;
+            }
+            NativeWork::FineTune { rank, alpha, epochs, lr, batch, seed, .. } => {
+                TrainParams { hidden: 1, rank: *rank, alpha: *alpha, epochs: *epochs, lr: *lr, batch: *batch, seed: *seed }
+                    .validate()?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl NativeJob {
+    /// Full validation at submit: structure, ranges, the files exist and are
+    /// acceptable inputs, and the declared digest count matches.
+    pub fn validate_for_submit(&self, input_digests: &[String]) -> Result<(), &'static str> {
+        self.work.validate()?;
+        let files = self.work.input_files();
+        if input_digests.len() != files.len() {
+            return Err("native-input-digest-count-mismatch");
+        }
+        if self.parent_licenses.len() > files.len() || self.parent_licenses.iter().any(|l| l.len() > 64 || l.chars().any(|c| c.is_control())) {
+            return Err("invalid-parent-licenses");
+        }
+        for (p, ext) in files {
+            let cap = if ext == "jsonl" { crate::train_native::MAX_DATASET_BYTES } else { MAX_CHECKPOINT_BYTES };
+            validate_input_file(p, ext, cap).map_err(|_| "native-input-refused")?;
+        }
+        Ok(())
+    }
+}
+
+/// The tool identity of the bundled native backend.
+pub fn native_tool() -> ProductionToolRef {
+    ProductionToolRef {
+        id: NATIVE_TOOL_ID.to_string(),
+        version: NATIVE_TOOL_VERSION.to_string(),
+        spdx_license: "MIT OR Apache-2.0".to_string(),
+        connection_mode: "bundled-permissive-native".to_string(),
+    }
+}
+
+/// The outcome the runner persists.
+struct Outcome {
+    report: serde_json::Value,
+    /// `pass` or `hold` and the gate's one-line reason.
+    verdict: String,
+    reason: Option<String>,
+    base_score: f64,
+    output_score: f64,
+    weight_cosine: Option<f64>,
+    metric: &'static str,
+    not_measured: Vec<String>,
+    output_sha256: String,
+    /// The user explicitly accepted a below-threshold result (quantise only).
+    accepted_below: bool,
+    /// Dataset inputs (indices into the input list) for the record.
+    dataset_inputs: Vec<usize>,
+}
+
+fn finite(x: f64) -> Option<f64> {
+    if x.is_finite() {
+        Some(x)
+    } else {
+        None
+    }
+}
+
+/// Executes the work synchronously (blocking thread). `out` is the artefact
+/// path inside the job folder.
+fn execute(
+    job: &NativeJob,
+    inputs: &[PathBuf],
+    out: &Path,
+    models_dir: &Path,
+    job_id: &str,
+    caps: &crate::production_job::ProductionCaps,
+    stop: &dyn Fn() -> Option<&'static str>,
+) -> NResult<Outcome> {
+    let max_bytes = caps.disk_mb.saturating_mul(1024 * 1024);
+    let mem_budget = caps.memory_mb.saturating_mul(1024 * 1024);
+    // Memory pre-check: a merge holds about ten f32 copies of its largest tensor.
+    let mem_check = |elements: usize, copies: usize| -> NResult<()> {
+        if (elements as u64).saturating_mul(4).saturating_mul(copies as u64) > mem_budget {
+            return Err("memory-cap-exceeded".into());
+        }
+        Ok(())
+    };
+    match &job.work {
+        NativeWork::Merge { method, t, density, drop, seed, min_mean_cosine, .. } => {
+            let m = NativeMergeMethod::parse(method).ok_or("unknown-merge-method")?;
+            let params = MergeParams { method: m, t: *t, density: *density, drop: *drop, seed: *seed };
+            let probe = crate::native_io::StSource::open(&inputs[0])?;
+            mem_check(probe.max_elements(), 10)?;
+            drop_probe(probe);
+            let base = if m.needs_base() { Some(inputs[2].as_path()) } else { None };
+            let rep = crate::merge_native::run_merge(&inputs[0], &inputs[1], base, &params, out, max_bytes, stop)?;
+            let measured = finite(rep.mean_cosine_to_a.min(rep.mean_cosine_to_b));
+            let threshold = MERGE_MIN_MEAN_COSINE.max(min_mean_cosine.unwrap_or(0.0));
+            let gate = crate::fidelity_gate::evaluate("merge", measured, Some(threshold))?;
+            let mut verdict = gate.verdict.clone();
+            let mut reason = gate.reason.clone();
+            if rep.non_finite > 0 {
+                verdict = "hold".into();
+                reason = Some(format!("the merged weights contain {} non-finite values", rep.non_finite));
+            }
+            Ok(Outcome {
+                report: serde_json::json!({
+                    "op": "merge", "method": rep.method, "tensors": rep.tensors, "parameters": rep.parameters,
+                    "mean_cosine_to_a": finite(rep.mean_cosine_to_a), "mean_cosine_to_b": finite(rep.mean_cosine_to_b),
+                    "worst_cosine": finite(rep.worst_cosine), "non_finite": rep.non_finite,
+                    "gate_threshold": threshold, "t": t, "density": density, "drop": drop, "seed": seed,
+                }),
+                verdict,
+                reason,
+                base_score: 1.0,
+                output_score: measured.unwrap_or(0.0),
+                weight_cosine: measured,
+                metric: "merge-weight-cosine-to-nearest-parent",
+                not_measured: vec![
+                    "generation-quality".into(),
+                    "perplexity".into(),
+                    "downstream-task-behaviour".into(),
+                ],
+                output_sha256: rep.output_sha256,
+                accepted_below: false,
+                dataset_inputs: vec![],
+            })
+        }
+        NativeWork::LoraMerge { alpha, scale, .. } => {
+            let params = LoraParams { alpha: *alpha, scale: *scale };
+            let probe = crate::native_io::StSource::open(&inputs[0])?;
+            mem_check(probe.max_elements(), 6)?;
+            drop_probe(probe);
+            let rep = crate::lora_native::run_lora_merge(&inputs[0], &inputs[1], &params, out, max_bytes, stop)?;
+            let gate = crate::fidelity_gate::evaluate(
+                "lora-merge",
+                finite(rep.mean_cosine_to_exact),
+                Some(LORA_MIN_COSINE_TO_EXACT),
+            )?;
+            let mut verdict = gate.verdict.clone();
+            let mut reason = gate.reason.clone();
+            if rep.non_finite > 0 {
+                verdict = "hold".into();
+                reason = Some(format!("the merged weights contain {} non-finite values", rep.non_finite));
+            }
+            Ok(Outcome {
+                report: serde_json::json!({
+                    "op": "lora-merge", "tensors": rep.tensors, "merged_tensors": rep.merged_tensors,
+                    "rank": rep.rank, "mean_cosine_to_exact": finite(rep.mean_cosine_to_exact),
+                    "max_relative_error": finite(rep.max_relative_error),
+                    "mean_delta_ratio": finite(rep.mean_delta_ratio), "non_finite": rep.non_finite,
+                    "alpha": alpha, "scale": scale,
+                }),
+                verdict,
+                reason,
+                base_score: 1.0,
+                output_score: finite(rep.mean_cosine_to_exact).unwrap_or(0.0),
+                weight_cosine: finite(rep.mean_cosine_to_exact),
+                metric: "lora-merge-agreement-with-exact-result",
+                not_measured: vec!["generation-quality".into(), "downstream-task-behaviour".into()],
+                output_sha256: rep.output_sha256,
+                accepted_below: false,
+                dataset_inputs: vec![],
+            })
+        }
+        NativeWork::Quantize { policy, group_size, min_mean_cosine, accept_low_fidelity, .. } => {
+            let rep = crate::quantize_native::run_quantize(
+                &inputs[0],
+                out,
+                policy,
+                *group_size,
+                *min_mean_cosine,
+                *accept_low_fidelity,
+                models_dir,
+                job_id,
+                max_bytes,
+            );
+            let r = rep?;
+            let held = r.verdict == "hold";
+            Ok(Outcome {
+                report: serde_json::json!({
+                    "op": "quantise", "policy": r.policy, "mean_cosine": r.mean_cosine, "mean_mse": r.mean_mse,
+                    "compression_ratio": r.compression_ratio, "source_bytes": r.source_bytes,
+                    "output_bytes": r.output_bytes, "gate_verdict": r.verdict, "gate_threshold": r.threshold,
+                }),
+                verdict: if held { "hold".into() } else { "pass".into() },
+                reason: r.reason.clone(),
+                base_score: 1.0,
+                output_score: r.mean_cosine.unwrap_or(0.0),
+                weight_cosine: r.mean_cosine,
+                metric: "quantisation-mean-cosine",
+                not_measured: vec![
+                    "generation-quality".into(),
+                    "latency".into(),
+                    "downstream-task-behaviour".into(),
+                ],
+                output_sha256: r.output_sha256,
+                accepted_below: r.verdict == "hold-accepted",
+                dataset_inputs: vec![],
+            })
+        }
+        NativeWork::Train { hidden, epochs, lr, batch, seed, .. } => {
+            let params = TrainParams { hidden: *hidden, rank: 1, alpha: 1.0, epochs: *epochs, lr: *lr, batch: *batch, seed: *seed };
+            let rep = crate::train_native::run_train(&inputs[0], &params, out, max_bytes, stop)?;
+            Ok(train_outcome(&rep, false))
+        }
+        NativeWork::FineTune { rank, alpha, epochs, lr, batch, seed, .. } => {
+            let params = TrainParams { hidden: 1, rank: *rank, alpha: *alpha, epochs: *epochs, lr: *lr, batch: *batch, seed: *seed };
+            let rep = crate::train_native::run_finetune(&inputs[0], &inputs[1], &params, out, max_bytes, stop)?;
+            Ok(train_outcome(&rep, true))
+        }
+    }
+}
+
+fn drop_probe(_p: crate::native_io::StSource) {}
+
+/// The training gate: held-out loss must fall; a from-scratch model must also
+/// beat the majority-class baseline; a fine-tune must not lose accuracy.
+fn train_outcome(rep: &crate::train_native::TrainReport, finetune: bool) -> Outcome {
+    let loss_ok = rep.val_loss_after < rep.val_loss_before;
+    let acc_ok = if finetune {
+        rep.val_acc_after + 0.02 >= rep.val_acc_before
+    } else {
+        rep.val_acc_after > rep.baseline_acc
+    };
+    let pass = loss_ok && acc_ok;
+    let reason = if pass {
+        None
+    } else {
+        Some(format!(
+            "the held-out check failed: loss {:.4} -> {:.4}, accuracy {:.4} -> {:.4}, majority baseline {:.4}",
+            rep.val_loss_before, rep.val_loss_after, rep.val_acc_before, rep.val_acc_after, rep.baseline_acc
+        ))
+    };
+    Outcome {
+        report: serde_json::json!({
+            "op": rep.kind, "rows_train": rep.rows_train, "rows_val": rep.rows_val,
+            "parameters_trained": rep.parameters_trained, "epochs": rep.epochs,
+            "val_loss_before": rep.val_loss_before, "val_loss_after": rep.val_loss_after,
+            "val_accuracy_before": rep.val_acc_before, "val_accuracy_after": rep.val_acc_after,
+            "baseline_accuracy": rep.baseline_acc,
+        }),
+        verdict: if pass { "pass".into() } else { "hold".into() },
+        reason,
+        base_score: if finetune { rep.val_acc_before } else { rep.baseline_acc },
+        output_score: rep.val_acc_after,
+        weight_cosine: None,
+        metric: "held-out-accuracy",
+        not_measured: vec![
+            "out-of-distribution-behaviour".into(),
+            "fairness-and-bias".into(),
+            "adversarial-robustness".into(),
+        ],
+        output_sha256: rep.output_sha256.clone(),
+        accepted_below: false,
+        dataset_inputs: vec![if finetune { 1 } else { 0 }],
+    }
+}
+
+/// UTC timestamp `YYYY-MM-DDTHH:MM:SSZ` from the system clock.
+fn utc_now() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let days = secs.div_euclid(86_400);
+    let rem = secs.rem_euclid(86_400);
+    // Civil-from-days (Howard Hinnant).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", rem / 3600, (rem % 3600) / 60, rem % 60)
+}
+
+fn write_result(folder: &Path, value: &serde_json::Value) {
+    if let Ok(bytes) = serde_json::to_vec_pretty(value) {
+        let _ = std::fs::write(folder.join("result.json"), bytes);
+    }
+}
+
+/// Reads `result.json` of a job (route helper). `job_id` must be a
+/// well-formed id (`job_` + hex), so it cannot traverse (`CWE-22`).
+pub fn read_result(models_dir: &Path, job_id: &str) -> Option<serde_json::Value> {
+    let ok = job_id.len() <= 64
+        && job_id.starts_with("job_")
+        && job_id[4..].chars().all(|c| c.is_ascii_alphanumeric());
+    if !ok {
+        return None;
+    }
+    let bytes = std::fs::read(production_job_folder(models_dir, job_id).join("result.json")).ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
+/// Runs a native production job to a terminal state.
+pub async fn run_native_job(state: Arc<RuntimeAppState>, id: String, spec: ProductionJobSpec, job: NativeJob) {
+    let folder = production_job_folder(&state.models_dir, &id);
+    let fail = |state: &Arc<RuntimeAppState>, id: &str, msg: &str| {
+        let _ = state.jobs.finish_failed(id, msg);
+        crate::jobs::on_job_terminal(state, id, false);
+    };
+    // Re-validate (defence in depth): work order, files, digests.
+    if job.validate_for_submit(&spec.input_digests).is_err() {
+        return fail(&state, &id, "native-work-order-refused");
+    }
+    let files = job.work.input_files();
+    let declared = spec.input_digests.clone();
+    let files_owned: Vec<(String, &'static str)> = files.iter().map(|(p, e)| (p.to_string(), *e)).collect();
+    let verify = tokio::task::spawn_blocking(move || -> NResult<Vec<PathBuf>> {
+        let mut out = Vec::new();
+        for ((p, ext), want) in files_owned.iter().zip(declared.iter()) {
+            let cap = if *ext == "jsonl" { crate::train_native::MAX_DATASET_BYTES } else { MAX_CHECKPOINT_BYTES };
+            let path = validate_input_file(p, ext, cap)?;
+            // SECURITY: the real digest must equal the declared one (CWE-345).
+            if !sha256_file(&path)?.eq_ignore_ascii_case(want) {
+                return Err("input-digest-mismatch".into());
+            }
+            out.push(path);
+        }
+        Ok(out)
+    })
+    .await;
+    let inputs: Vec<PathBuf> = match verify {
+        Ok(Ok(v)) => v,
+        Ok(Err(e)) => return fail(&state, &id, &e),
+        Err(_) => return fail(&state, &id, "native worker stopped unexpectedly"),
+    };
+    if state.jobs.is_cancelled(&id) {
+        crate::production_job::cleanup_job_folder(&state.models_dir, &id);
+        let _ = state.jobs.finish_cancelled(&id);
+        crate::jobs::on_job_terminal(&state, &id, false);
+        return;
+    }
+    state.jobs.progress(&id, 3, Some(4));
+
+    let out_path = folder.join(format!("{}.{}", spec.output_name, job.work.output_ext()));
+    let started = Instant::now();
+    let wall = spec.caps.wall_secs;
+    let stop_state = Arc::clone(&state);
+    let stop_id = id.clone();
+    let models_dir = state.models_dir.clone();
+    let job_c = job.clone();
+    let caps = spec.caps.clone();
+    let out_c = out_path.clone();
+    let id_c = id.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        let stop = move || -> Option<&'static str> {
+            if stop_state.jobs.is_cancelled(&stop_id) {
+                Some("cancelled")
+            } else if started.elapsed().as_secs() > wall {
+                Some("wall-time-cap-exceeded")
+            } else {
+                None
+            }
+        };
+        execute(&job_c, &inputs, &out_c, &models_dir, &id_c, &caps, &stop)
+    })
+    .await;
+
+    if state.jobs.is_cancelled(&id) {
+        crate::production_job::cleanup_job_folder(&state.models_dir, &id);
+        let _ = state.jobs.finish_cancelled(&id);
+        crate::jobs::on_job_terminal(&state, &id, false);
+        return;
+    }
+    let outcome = match result {
+        Ok(Ok(o)) => o,
+        Ok(Err(e)) => {
+            let _ = std::fs::remove_file(&out_path);
+            return fail(&state, &id, &e);
+        }
+        Err(_) => {
+            let _ = std::fs::remove_file(&out_path);
+            return fail(&state, &id, "native worker stopped unexpectedly");
+        }
+    };
+
+    let mut result_json = serde_json::json!({
+        "job_id": id,
+        "op": job.work.op(),
+        "report": outcome.report,
+        "gate": { "verdict": outcome.verdict, "reason": outcome.reason },
+        "not_measured": outcome.not_measured,
+        "measured_at": utc_now(),
+    });
+    if outcome.verdict != "pass" {
+        // SECURITY: a held output is never committed (UNX-QA-10, CWE-345).
+        let _ = std::fs::remove_file(&out_path);
+        write_result(&folder, &result_json);
+        let msg = outcome
+            .reason
+            .clone()
+            .unwrap_or_else(|| "the quality gate held the output; nothing was committed".to_string());
+        return fail(&state, &id, &msg);
+    }
+
+    // Build the production record from MEASURED numbers.
+    let output_bytes = std::fs::metadata(&out_path).map(|m| m.len()).unwrap_or(0);
+    let report_digest = {
+        use sha2::{Digest, Sha256};
+        format!("{:x}", Sha256::digest(serde_json::to_vec(&result_json["report"]).unwrap_or_default()))
+    };
+    let lic = |i: usize| job.parent_licenses.get(i).cloned().unwrap_or_else(|| "NOASSERTION".to_string());
+    let mut parents = Vec::new();
+    let mut datasets = Vec::new();
+    for (i, d) in spec.input_digests.iter().enumerate() {
+        if outcome.dataset_inputs.contains(&i) {
+            datasets.push((
+                ProductionDatasetRef {
+                    sha256: d.clone(),
+                    role: "training-set".to_string(),
+                    spdx_license: lic(i),
+                    private_data: false,
+                },
+                vec![],
+            ));
+        } else {
+            let relation = match &job.work {
+                NativeWork::Merge { .. } | NativeWork::LoraMerge { .. } => "merge",
+                NativeWork::Quantize { .. } => "quantized",
+                NativeWork::FineTune { .. } => "adapter",
+                NativeWork::Train { .. } => "finetune",
+            };
+            parents.push((
+                ProductionParentRef { sha256: d.clone(), relation: relation.to_string(), spdx_license: lic(i) },
+                vec![],
+            ));
+        }
+    }
+    // A from-scratch train has no parent model; the dataset is its only input.
+    // The record requires at least one parent, so a from-scratch model names
+    // the dataset digest as its (data) parent with relation `finetune`.
+    if parents.is_empty() {
+        if let Some(d) = spec.input_digests.first() {
+            parents.push((
+                ProductionParentRef { sha256: d.clone(), relation: "finetune".to_string(), spdx_license: lic(0) },
+                vec![],
+            ));
+        }
+    }
+    let job_kind = match &job.work {
+        NativeWork::Merge { method, .. } => format!("merge:{method}"),
+        NativeWork::LoraMerge { .. } => "merge:lora".to_string(),
+        NativeWork::Quantize { policy, .. } => format!("quantise:{policy}"),
+        NativeWork::Train { .. } => "train".to_string(),
+        NativeWork::FineTune { .. } => "fine-tune".to_string(),
+    };
+    let summary = EvaluationSummary {
+        suite_id: "native-measured-v1".to_string(),
+        primary_metric: outcome.metric.to_string(),
+        base_score: outcome.base_score,
+        output_score: outcome.output_score,
+        weight_cosine_diagnostic: outcome.weight_cosine,
+        passed_threshold: !outcome.accepted_below,
+        user_accepted_below_threshold: if outcome.accepted_below { Some(true) } else { None },
+        not_measured: outcome.not_measured.clone(),
+    };
+    let record = build_validated_production_record(
+        outcome.output_sha256.clone(),
+        4,
+        &job_kind,
+        "text",
+        false,
+        native_tool(),
+        spec.recipe_blob_sha256.clone(),
+        parents,
+        datasets,
+        vec![],
+        report_digest,
+        summary,
+        utc_now(),
+    );
+    match record {
+        Ok(rec) => {
+            result_json["output"] = serde_json::json!({
+                "name": out_path.file_name().and_then(|n| n.to_str()).unwrap_or(""),
+                "sha256": outcome.output_sha256,
+                "bytes": output_bytes,
+            });
+            result_json["production_record"] = serde_json::to_value(&rec).unwrap_or_default();
+            write_result(&folder, &result_json);
+            state.jobs.progress(&id, 4, Some(4));
+            let _ = state.jobs.finish_completed(&id, 4, 4);
+            crate::jobs::on_job_terminal(&state, &id, true);
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&out_path);
+            write_result(&folder, &result_json);
+            // The builder's refusal text is fixed repo text (no caller input).
+            let _ = e;
+            fail(&state, &id, "the production record was refused");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn merge(method: &str, n: usize) -> NativeWork {
+        NativeWork::Merge {
+            method: method.into(),
+            input_paths: (0..n).map(|i| format!("/tmp/m{i}.safetensors")).collect(),
+            t: 0.5,
+            density: 0.5,
+            drop: 0.3,
+            seed: 0,
+            min_mean_cosine: None,
+        }
+    }
+
+    #[test]
+    fn merge_input_counts_follow_the_method() {
+        assert!(merge("linear", 2).validate().is_ok());
+        assert_eq!(merge("linear", 3).validate(), Err("merge-input-count-mismatch"));
+        assert!(merge("ties", 3).validate().is_ok());
+        assert_eq!(merge("dare", 2).validate(), Err("merge-input-count-mismatch"));
+        assert_eq!(merge("evil", 2).validate(), Err("unknown-merge-method"));
+    }
+
+    #[test]
+    fn utc_timestamp_is_well_formed() {
+        let s = utc_now();
+        assert_eq!(s.len(), 20);
+        assert!(s.starts_with("20") && s.ends_with('Z'));
+    }
+
+    #[test]
+    fn result_ids_cannot_traverse() {
+        let dir = std::env::temp_dir();
+        assert!(read_result(&dir, "../etc/passwd").is_none());
+        assert!(read_result(&dir, "job_../x").is_none());
+    }
+}

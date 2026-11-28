@@ -51,7 +51,7 @@ use crate::production::{
     build_validated_production_record, EvaluationSummary, ProductionParentRef, ProductionRecordV1,
 };
 use crate::production_job::{
-    build_sr24_backend_env, production_job_folder, submit_production_job, ProductionJobKind,
+    build_sr24_backend_env, production_job_folder, ProductionJobKind,
     ProductionJobSubmitRequest,
 };
 
@@ -61,6 +61,10 @@ use crate::production_job::{
 pub enum MergeBackendId {
     /// mergekit: merge pre-trained models from a YAML recipe.
     Mergekit,
+    /// The in-process native backend (`merge_native`): linear, slerp, ties and
+    /// dare-linear, byte-compatible with the NumPy reference merger.
+    #[serde(rename = "nexus-native")]
+    NexusNative,
 }
 
 impl MergeBackendId {
@@ -68,12 +72,13 @@ impl MergeBackendId {
     pub fn as_str(self) -> &'static str {
         match self {
             MergeBackendId::Mergekit => "mergekit",
+            MergeBackendId::NexusNative => "nexus-native",
         }
     }
 
     /// All merge backends.
-    pub fn all() -> [MergeBackendId; 1] {
-        [MergeBackendId::Mergekit]
+    pub fn all() -> [MergeBackendId; 2] {
+        [MergeBackendId::Mergekit, MergeBackendId::NexusNative]
     }
 }
 
@@ -110,6 +115,21 @@ pub static MERGE_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<MergeBackendSpec>>
             requires_gpu: true,
             vram_overhead_mb: 4096,
             accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
+        },
+        // The bundled in-process native merger: permissive, no GPU, no
+        // external process, no network, no Python.
+        MergeBackendSpec {
+            id: MergeBackendId::NexusNative,
+            display_name: "NEXUS native merger (linear, slerp, ties, dare)".to_string(),
+            version: crate::native_work::NATIVE_TOOL_VERSION.to_string(),
+            spdx_license: "MIT OR Apache-2.0".to_string(),
+            connection_mode: "bundled-permissive-native".to_string(),
+            trust_remote_code: false,
+            telemetry_off: true,
+            min_ram_mb: 1024,
+            requires_gpu: false,
+            vram_overhead_mb: 0,
+            accelerators: vec![],
         }]
     });
 
@@ -142,7 +162,7 @@ pub fn merge_hardware_rows() -> Vec<MergeHardwareRow> {
             accelerators: spec.accelerators.clone(),
             trust_remote_code: spec.trust_remote_code,
             telemetry_off: spec.telemetry_off,
-            status: "user-installed-isolated".to_string(),
+            status: spec.connection_mode.clone(),
         })
         .collect()
 }
@@ -178,7 +198,7 @@ pub fn merge_backend_manifests() -> Vec<BackendManifest> {
             executable_sha256: None,
             requires_gpu: spec.requires_gpu,
             vram_overhead_mb: spec.vram_overhead_mb,
-            status: "user-installed-isolated".to_string(),
+            status: spec.connection_mode.clone(),
         })
         .collect()
 }
@@ -194,6 +214,8 @@ pub enum MergeMethod {
     TaskArithmetic,
     Ties,
     DareTies,
+    /// DARE with a linear combine (the native backend's `dare`).
+    DareLinear,
     Della,
     Breadcrumbs,
     ModelStock,
@@ -211,6 +233,7 @@ impl MergeMethod {
             MergeMethod::TaskArithmetic => "task-arithmetic",
             MergeMethod::Ties => "ties",
             MergeMethod::DareTies => "dare-ties",
+            MergeMethod::DareLinear => "dare-linear",
             MergeMethod::Della => "della",
             MergeMethod::Breadcrumbs => "breadcrumbs",
             MergeMethod::ModelStock => "model-stock",
@@ -220,7 +243,7 @@ impl MergeMethod {
     }
 
     /// Every method in the vocabulary.
-    pub fn all() -> [MergeMethod; 11] {
+    pub fn all() -> [MergeMethod; 12] {
         [
             MergeMethod::Linear,
             MergeMethod::Slerp,
@@ -228,6 +251,7 @@ impl MergeMethod {
             MergeMethod::TaskArithmetic,
             MergeMethod::Ties,
             MergeMethod::DareTies,
+            MergeMethod::DareLinear,
             MergeMethod::Della,
             MergeMethod::Breadcrumbs,
             MergeMethod::ModelStock,
@@ -386,6 +410,44 @@ pub struct MergeJobRequest {
     pub device: String,
     #[serde(default)]
     pub confirmed: bool,
+    /// Options of the native backend (`nexus-native`); ignored by mergekit.
+    #[serde(default)]
+    pub native: Option<NativeMergeOptions>,
+}
+
+fn half() -> f64 {
+    0.5
+}
+fn dflt_drop() -> f64 {
+    0.3
+}
+
+/// Parameters of the in-process native merger (`merge_native`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct NativeMergeOptions {
+    /// Weight toward the second model, `0..=1`.
+    #[serde(default = "half")]
+    pub t: f64,
+    /// TIES density, `(0, 1]`.
+    #[serde(default = "half")]
+    pub density: f64,
+    /// DARE drop probability, `[0, 1)`.
+    #[serde(default = "dflt_drop")]
+    pub drop: f64,
+    /// DARE mask seed.
+    #[serde(default)]
+    pub seed: u64,
+    /// A stricter-than-default cosine gate (can only tighten).
+    #[serde(default)]
+    pub min_mean_cosine: Option<f64>,
+    /// The base checkpoint for TIES and DARE (path and digest).
+    #[serde(default)]
+    pub base_model_path: Option<String>,
+    #[serde(default)]
+    pub base_model_digest: Option<String>,
+    /// SPDX id per input (inputs first, then the base); default NOASSERTION.
+    #[serde(default)]
+    pub parent_licenses: Vec<String>,
 }
 
 /// Submits a merge production job onto the `UNX-RUN-27` record: a merge
@@ -438,18 +500,64 @@ pub fn submit_merge_job(
     if !crate::production_job::tool_is_reviewed(&tool) {
         return Err("tool-not-reviewed");
     }
+    let mut input_digests = req.input_digests.clone();
+    let mut native_job = None;
+    if req.backend == MergeBackendId::NexusNative {
+        // The native merger: linear, slerp, ties and dare-linear only; the
+        // other mergekit methods are refused rather than approximated.
+        let method = match req.method {
+            MergeMethod::Linear => "linear",
+            MergeMethod::Slerp => "slerp",
+            MergeMethod::Ties => "ties",
+            MergeMethod::DareLinear => "dare",
+            _ => return Err("method-not-supported-by-native-backend"),
+        };
+        let opts = req.native.clone().unwrap_or(NativeMergeOptions {
+            t: 0.5,
+            density: 0.5,
+            drop: 0.3,
+            seed: 0,
+            min_mean_cosine: None,
+            base_model_path: None,
+            base_model_digest: None,
+            parent_licenses: vec![],
+        });
+        let mut paths = req.local_model_paths.clone();
+        if matches!(req.method, MergeMethod::Ties | MergeMethod::DareLinear) {
+            let (Some(bp), Some(bd)) = (opts.base_model_path.clone(), opts.base_model_digest.clone()) else {
+                return Err("merge-base-required");
+            };
+            if !is_sha256_hex(&bd) {
+                return Err("invalid-input-digest");
+            }
+            paths.push(bp);
+            input_digests.push(bd);
+        }
+        native_job = Some(crate::native_work::NativeJob {
+            work: crate::native_work::NativeWork::Merge {
+                method: method.to_string(),
+                input_paths: paths,
+                t: opts.t,
+                density: opts.density,
+                drop: opts.drop,
+                seed: opts.seed,
+                min_mean_cosine: opts.min_mean_cosine,
+            },
+            parent_licenses: opts.parent_licenses.clone(),
+        });
+    }
     let submit = ProductionJobSubmitRequest {
         job_kind: ProductionJobKind::Merge,
         tool,
         recipe_blob_sha256: req.recipe_blob_sha256.clone(),
-        input_digests: req.input_digests.clone(),
+        input_digests,
         output_name: req.output_name.clone(),
         resume_from: None,
         caps: None,
         device: req.device.clone(),
         confirmed: req.confirmed,
     };
-    submit_production_job(registry, models_dir, &submit)
+    crate::production_job::submit_production_job_with(registry, models_dir, &submit, native_job)
 }
 
 /// The deterministic content digest of a merged artifact: a pure function
@@ -470,6 +578,8 @@ pub fn merge_output_digest(
     sha256_hex(serde_json::to_vec(&artifact).unwrap_or_default().as_slice())
 }
 
+/// Superseded for real work by `native_work` (`merge_native`, `lora_native`,
+/// `quantize_native`, `train_native`), which compute, measure and gate for real.
 /// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
 /// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
 /// training: the "artifact" is a small JSON file and the evaluation/fidelity
@@ -655,20 +765,25 @@ mod run31_tests {
             output_name: "merged-model".into(),
             device: "cpu".into(),
             confirmed,
+            native: None,
         }
     }
 
     #[test]
     fn the_merge_backend_carries_a_hardware_row_and_the_policy() {
         let rows = merge_hardware_rows();
-        assert_eq!(rows.len(), 1);
+        // mergekit (user-installed) and the bundled native merger.
+        assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].backend_id, "mergekit");
+        assert_eq!(rows[1].backend_id, "nexus-native");
+        assert_eq!(rows[1].status, "bundled-permissive-native");
+        assert!(!rows[1].requires_gpu);
         assert_eq!(rows[0].version, "0.0.5.1");
         assert_eq!(rows[0].trust_remote_code, false);
         assert_eq!(rows[0].telemetry_off, true);
         assert_eq!(rows[0].status, "user-installed-isolated");
         let manifests = merge_backend_manifests();
-        assert_eq!(manifests.len(), 1);
+        assert_eq!(manifests.len(), 2);
         let features = &manifests[0].declared_features;
         for f in [
             "offline-merge",
@@ -691,7 +806,7 @@ mod run31_tests {
         assert_eq!(MergeMethod::parse("slerp"), Some(MergeMethod::Slerp));
         assert_eq!(MergeMethod::parse("linear"), Some(MergeMethod::Linear));
         assert_eq!(MergeMethod::parse("not-a-method"), None);
-        assert_eq!(MergeMethod::all().len(), 11);
+        assert_eq!(MergeMethod::all().len(), 12);
     }
 
     #[test]

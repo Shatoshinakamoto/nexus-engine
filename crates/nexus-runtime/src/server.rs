@@ -1152,6 +1152,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/jobs/quant-convert",
             post(handle_jobs_quant_convert_post),
         )
+        .route("/v1/nexus/jobs/native", post(handle_jobs_native_post))
+        .route("/v1/nexus/jobs/:job_id/result", get(handle_jobs_result_get))
         .route(
             "/v1/nexus/jobs/:job_id/limits/check",
             post(handle_jobs_limits_check_post),
@@ -4064,6 +4066,9 @@ struct MergeJobStartRequest {
     pub device: String,
     #[serde(default)]
     pub confirmed: bool,
+    /// Options of the bundled native merger (`backend: "nexus-native"`).
+    #[serde(default)]
+    pub native: Option<crate::merge_backend::NativeMergeOptions>,
 }
 
 /// `POST /v1/nexus/jobs/merge` (`UNX-RUN-31`): start a merge production
@@ -4084,6 +4089,7 @@ async fn handle_jobs_merge_post(
         output_name: req.output_name,
         device: req.device,
         confirmed: req.confirmed,
+        native: req.native,
     };
     let record = match crate::merge_backend::submit_merge_job(&state.jobs, &state.models_dir, &submit) {
         Ok(r) => r,
@@ -4114,7 +4120,10 @@ struct QuantConvertJobStartRequest {
     pub backend: crate::quant_convert_backend::QuantConvertBackendId,
     pub kind: crate::quant_convert_backend::QuantConvertKind,
     pub source_digest: String,
+    #[serde(default)]
     pub calibration_digest: String,
+    #[serde(default)]
+    pub native: Option<crate::quant_convert_backend::NativeQuantOptions>,
     #[serde(default)]
     pub method: Option<crate::quant_convert_backend::QuantMethod>,
     #[serde(default)]
@@ -4155,6 +4164,7 @@ async fn handle_jobs_quant_convert_post(
         output_name: req.output_name,
         device: req.device,
         confirmed: req.confirmed,
+        native: req.native,
     };
     let record = match crate::quant_convert_backend::submit_quant_convert_job(
         &state.jobs,
@@ -4181,6 +4191,85 @@ async fn handle_jobs_quant_convert_post(
         })),
     )
         .into_response()
+}
+
+/// `POST /v1/nexus/jobs/native` body: any native compute job (merge, LoRA
+/// merge, quantise, small CPU train, LoRA fine-tune) on the bundled backends.
+#[derive(Debug, Deserialize)]
+struct NativeJobStartRequest {
+    /// The work order (`op` selects merge | lora-merge | quantize | train | fine-tune).
+    pub job: crate::native_work::NativeJob,
+    /// The content digest of the sanitised recipe blob (`UNX-SR-11`).
+    pub recipe_blob_sha256: String,
+    /// The SHA-256 of each input file, in the order the op lists them; the
+    /// runner re-hashes the real files and refuses a mismatch.
+    pub input_digests: Vec<String>,
+    pub output_name: String,
+    #[serde(default)]
+    pub caps: Option<crate::production_job::ProductionCaps>,
+    #[serde(default = "default_cpu_device")]
+    pub device: String,
+    /// Explicit user confirmation (`UNX-SR-24`).
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+/// `POST /v1/nexus/jobs/native`: start a native production job. Runs the same
+/// `UNX-SR-24` / `UNX-SEC-19` gates as every production job, then the bundled
+/// backend computes real output, measures it, applies the quality gate and
+/// records the result (`GET /v1/nexus/jobs/:job_id/result`).
+async fn handle_jobs_native_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<NativeJobStartRequest>,
+) -> Response {
+    let submit = crate::production_job::ProductionJobSubmitRequest {
+        job_kind: req.job.work.job_kind(),
+        tool: crate::native_work::native_tool(),
+        recipe_blob_sha256: req.recipe_blob_sha256,
+        input_digests: req.input_digests,
+        output_name: req.output_name,
+        resume_from: None,
+        caps: req.caps,
+        device: req.device,
+        confirmed: req.confirmed,
+    };
+    let record = match crate::production_job::submit_production_job_with(
+        &state.jobs,
+        &state.models_dir,
+        &submit,
+        Some(req.job),
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "error": format!("the native job was refused: {reason}"),
+                })),
+            )
+                .into_response();
+        }
+    };
+    spawn_job_runner(&state, &record.id);
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "a native job runs in-process on the bundled backend, gated on measured numbers; poll GET /v1/nexus/jobs/:job_id, then read GET /v1/nexus/jobs/:job_id/result",
+        })),
+    )
+        .into_response()
+}
+
+/// `GET /v1/nexus/jobs/:job_id/result`: the measured report, the gate verdict
+/// and (for a passed job) the validated production record. Management route.
+async fn handle_jobs_result_get(
+    State(state): State<Arc<RuntimeAppState>>,
+    axum::extract::Path(job_id): axum::extract::Path<String>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    crate::native_work::read_result(&state.models_dir, &job_id)
+        .map(Json)
+        .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("no result for that job".into())))
 }
 
 /// `POST /v1/nexus/jobs/:job_id/limits/check` body (`UNX-RUN-33`).
@@ -7312,6 +7401,7 @@ mod tests {
             "/v1/nexus/jobs/voice-finetune",
             "/v1/nexus/jobs/merge",
             "/v1/nexus/jobs/quant-convert",
+            "/v1/nexus/jobs/native",
             "/v1/nexus/jobs/connector",
             "/v1/nexus/jobs/job_1/limits/check",
             "/v1/nexus/jobs/x/cancel",
@@ -11444,8 +11534,9 @@ mod tests {
         assert_eq!(r.status(), reqwest::StatusCode::OK);
         let body: serde_json::Value = r.json().await.unwrap();
         let rows = body["merge_production_hardware_rows"].as_array().unwrap();
-        assert_eq!(rows.len(), 1);
+        assert_eq!(rows.len(), 2);
         assert_eq!(rows[0]["backend_id"], "mergekit");
+        assert_eq!(rows[1]["backend_id"], "nexus-native");
         assert_eq!(rows[0]["version"], "0.0.5.1");
 
         // 2. A merge without confirmation is refused (`UNX-SR-24`).
