@@ -1,0 +1,12 @@
+test_chat_template_prompt_and_reply_match_hf (__main__.make_case.<locals>.Case.test_chat_template_prompt_and_reply_match_hf) ... ok
+test_greedy_tokens_match_reference (__main__.make_case.<locals>.Case.test_greedy_tokens_match_reference) ... ok
+test_prompt_tokens_match_hf_tokenizer (__main__.make_case.<locals>.Case.test_prompt_tokens_match_hf_tokenizer) ... ok
+setUpClass (__main__.make_case.<locals>.Case) ... skipped 'model smollm2-135m-base not fetched (scripts/real/fetch_models.py)'
+test_chat_template_prompt_and_reply_match_hf (__main__.make_case.<locals>.Case.test_chat_template_prompt_and_reply_match_hf) ... ok
+test_greedy_tokens_match_reference (__main__.make_case.<locals>.Case.test_greedy_tokens_match_reference) ... ok
+test_prompt_tokens_match_hf_tokenizer (__main__.make_case.<locals>.Case.test_prompt_tokens_match_hf_tokenizer) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 118.577s
+
+OK (skipped=1)

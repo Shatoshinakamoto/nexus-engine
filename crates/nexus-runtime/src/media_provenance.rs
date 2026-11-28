@@ -1,0 +1,447 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/media_provenance.rs
+// Purpose: The EU AI Act Article 50 machine-readable "AI-generated" mark that
+//          every produced output carries (rule `ms-synthetic-provenance-mark`,
+//          `UNX-SEC-08` record format). One mark per output, written INTO the
+//          file where the format allows it and into a sidecar JSON for every
+//          format.
+// Inputs:  The produced bytes (WAV, PNG, UTF-8 text), the generator facts.
+// Outputs: The marked bytes and the sidecar record; `read_mark` and
+//          `verify_sidecar` read them back.
+// Trust boundary: `read_mark` parses files that may have been edited by anyone
+//          (bounded, no allocation from untrusted lengths beyond the file size).
+// Security controls:
+//   - EU AI Act Art. 50(2) (machine-readable marking), UNX-SEC-08, NIST AU-10.
+//   - Integrity: the mark carries the SHA-256 of the unmarked payload, and the
+//     sidecar carries the SHA-256 of the marked file, so a swapped or altered
+//     payload is detected (NIST SI-7, CWE-345).
+//   - CWE-20 / CWE-125: chunk walkers are bounds-checked and refuse a length
+//     that runs past the buffer.
+//   - SECURITY-WARNING: the mark is metadata. Anyone who re-encodes the file
+//     can strip it, and it is not signed; it labels honest use and lets this
+//     installation recognise its own output. A signed C2PA manifest is the
+//     follow-up, TODO(security): sign the sidecar with the installation key.
+//   - No personal data: the record names the model and the tool, never the
+//     prompt, the user, a path or a host (CWE-200).
+// Dependencies: `serde_json`, `sha2`, `hex` (workspace). No new crates; the PNG
+//          CRC is a 20-line table implementation.
+// =============================================================================
+
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use sha2::{Digest, Sha256};
+
+/// Schema tag written into every mark.
+pub const MARK_SCHEMA: &str = "nexus-synthetic-mark/1";
+/// The PNG tEXt keyword and the WAV INFO/chunk id the mark uses.
+pub const PNG_KEYWORD: &str = "NexusProvenance";
+pub const WAV_CHUNK_ID: &[u8; 4] = b"nxPV";
+/// A mark is at most this many bytes (it is JSON of a few facts).
+pub const MAX_MARK_BYTES: usize = 4096;
+
+/// The facts a mark states.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SyntheticMark {
+    pub schema: String,
+    /// Always true: the output is AI generated or AI transformed.
+    pub ai_generated: bool,
+    /// `text`, `speech`, `transcript`, `image`.
+    pub media: String,
+    /// The generator, for example `nexus-engine 2.9.0`.
+    pub generator: String,
+    /// The model id, for example `openai/whisper-tiny`.
+    pub model: String,
+    /// SHA-256 of the model file(s) when known, else empty.
+    pub model_sha256: String,
+    /// The backend id, for example `candle-whisper`.
+    pub backend: String,
+    /// RFC 3339 UTC time of creation.
+    pub created_utc: String,
+    /// SHA-256 of the payload before the mark was embedded.
+    pub payload_sha256: String,
+}
+
+impl SyntheticMark {
+    pub fn new(media: &str, model: &str, model_sha256: &str, backend: &str, created_utc: &str, payload: &[u8]) -> Self {
+        Self {
+            schema: MARK_SCHEMA.into(),
+            ai_generated: true,
+            media: media.into(),
+            generator: format!("nexus-engine {}", env!("CARGO_PKG_VERSION")),
+            model: model.into(),
+            model_sha256: model_sha256.into(),
+            backend: backend.into(),
+            created_utc: created_utc.into(),
+            payload_sha256: sha256_hex(payload),
+        }
+    }
+
+    fn to_bytes(&self) -> Vec<u8> {
+        // Serialising a flat struct of strings cannot fail.
+        serde_json::to_vec(self).unwrap_or_default()
+    }
+
+    /// Parses and validates a mark found in a file.
+    fn from_bytes(b: &[u8]) -> Result<Self, &'static str> {
+        if b.len() > MAX_MARK_BYTES {
+            return Err("mark-too-large");
+        }
+        let m: SyntheticMark = serde_json::from_slice(b).map_err(|_| "mark-malformed")?;
+        if m.schema != MARK_SCHEMA || !m.ai_generated {
+            return Err("mark-schema-or-flag-invalid");
+        }
+        Ok(m)
+    }
+}
+
+/// SHA-256 as lower-case hex.
+pub fn sha256_hex(b: &[u8]) -> String {
+    hex::encode(Sha256::digest(b))
+}
+
+/// The container format of a payload, from its first bytes (never the name).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PayloadFormat {
+    Wav,
+    Png,
+    Text,
+}
+
+/// Sniffs the format. Text means valid UTF-8 without NUL bytes.
+pub fn sniff_format(b: &[u8]) -> Option<PayloadFormat> {
+    if b.len() >= 12 && &b[0..4] == b"RIFF" && &b[8..12] == b"WAVE" {
+        Some(PayloadFormat::Wav)
+    } else if b.len() >= 8 && b[0..8] == [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A] {
+        Some(PayloadFormat::Png)
+    } else if std::str::from_utf8(b).is_ok() && !b.contains(&0) {
+        Some(PayloadFormat::Text)
+    } else {
+        None
+    }
+}
+
+// ---- PNG -------------------------------------------------------------------
+
+fn crc32(data: &[u8]) -> u32 {
+    // Bitwise CRC-32 (IEEE), used by PNG chunks. Small inputs only (a mark).
+    let mut crc = 0xFFFF_FFFFu32;
+    for &byte in data {
+        crc ^= byte as u32;
+        for _ in 0..8 {
+            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+        }
+    }
+    !crc
+}
+
+fn png_chunk(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+    let mut c = Vec::with_capacity(12 + body.len());
+    c.extend_from_slice(&(body.len() as u32).to_be_bytes());
+    let mut crc_in = Vec::with_capacity(4 + body.len());
+    crc_in.extend_from_slice(kind);
+    crc_in.extend_from_slice(body);
+    c.extend_from_slice(&crc_in);
+    c.extend_from_slice(&crc32(&crc_in).to_be_bytes());
+    c
+}
+
+/// Inserts `tEXt AIGenerated=true` and `tEXt NexusProvenance=<json>` before `IEND`.
+fn embed_png(png: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> {
+    // Find IEND by walking the chunks (bounds-checked, CWE-125).
+    let mut pos = 8usize;
+    let mut iend = None;
+    while pos + 12 <= png.len() {
+        let len = u32::from_be_bytes([png[pos], png[pos + 1], png[pos + 2], png[pos + 3]]) as usize;
+        let end = pos.checked_add(12).and_then(|v| v.checked_add(len)).ok_or("png-chunk-length-invalid")?;
+        if end > png.len() {
+            return Err("png-chunk-runs-past-end");
+        }
+        if &png[pos + 4..pos + 8] == b"IEND" {
+            iend = Some(pos);
+            break;
+        }
+        pos = end;
+    }
+    let iend = iend.ok_or("png-has-no-iend")?;
+    let mut text_flag = Vec::new();
+    text_flag.extend_from_slice(b"AIGenerated\0true");
+    let mut text_mark = Vec::new();
+    text_mark.extend_from_slice(PNG_KEYWORD.as_bytes());
+    text_mark.push(0);
+    text_mark.extend_from_slice(&mark.to_bytes());
+    let mut out = Vec::with_capacity(png.len() + text_flag.len() + text_mark.len() + 24);
+    out.extend_from_slice(&png[..iend]);
+    out.extend_from_slice(&png_chunk(b"tEXt", &text_flag));
+    out.extend_from_slice(&png_chunk(b"tEXt", &text_mark));
+    out.extend_from_slice(&png[iend..]);
+    Ok(out)
+}
+
+fn read_png(png: &[u8]) -> Result<SyntheticMark, &'static str> {
+    let mut pos = 8usize;
+    while pos + 12 <= png.len() {
+        let len = u32::from_be_bytes([png[pos], png[pos + 1], png[pos + 2], png[pos + 3]]) as usize;
+        let end = pos.checked_add(12).and_then(|v| v.checked_add(len)).ok_or("png-chunk-length-invalid")?;
+        if end > png.len() {
+            return Err("png-chunk-runs-past-end");
+        }
+        if &png[pos + 4..pos + 8] == b"tEXt" {
+            let body = &png[pos + 8..pos + 8 + len];
+            if let Some(nul) = body.iter().position(|b| *b == 0) {
+                if &body[..nul] == PNG_KEYWORD.as_bytes() {
+                    return SyntheticMark::from_bytes(&body[nul + 1..]);
+                }
+            }
+        }
+        pos = end;
+    }
+    Err("no-mark")
+}
+
+// ---- WAV -------------------------------------------------------------------
+
+/// Appends a `nxPV` chunk and a `LIST/INFO` chunk (`ICMT`, `ISFT`) and fixes the RIFF size.
+fn embed_wav(wav: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> {
+    if wav.len() < 12 || wav.len() > u32::MAX as usize - 8192 {
+        return Err("wav-size-invalid");
+    }
+    let mut out = wav.to_vec();
+    let mut push_chunk = |out: &mut Vec<u8>, id: &[u8; 4], body: &[u8]| {
+        out.extend_from_slice(id);
+        out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        out.extend_from_slice(body);
+        if body.len() % 2 == 1 {
+            out.push(0); // RIFF chunks are word aligned
+        }
+    };
+    // A RIFF file must have an even length before another chunk is appended.
+    if out.len() % 2 == 1 {
+        out.push(0);
+    }
+    push_chunk(&mut out, WAV_CHUNK_ID, &mark.to_bytes());
+    let mut info = Vec::new();
+    info.extend_from_slice(b"INFO");
+    for (id, text) in [(b"ICMT", "AI-generated audio (EU AI Act Art. 50 mark)"), (b"ISFT", mark.generator.as_str())] {
+        info.extend_from_slice(id);
+        let mut t = text.as_bytes().to_vec();
+        t.push(0);
+        info.extend_from_slice(&(t.len() as u32).to_le_bytes());
+        info.extend_from_slice(&t);
+        if t.len() % 2 == 1 {
+            info.push(0);
+        }
+    }
+    push_chunk(&mut out, b"LIST", &info);
+    let riff_size = (out.len() - 8) as u32;
+    out[4..8].copy_from_slice(&riff_size.to_le_bytes());
+    Ok(out)
+}
+
+fn read_wav(wav: &[u8]) -> Result<SyntheticMark, &'static str> {
+    let mut pos = 12usize;
+    while pos + 8 <= wav.len() {
+        let len = u32::from_le_bytes([wav[pos + 4], wav[pos + 5], wav[pos + 6], wav[pos + 7]]) as usize;
+        let body_start = pos + 8;
+        let body_end = body_start.checked_add(len).ok_or("wav-chunk-length-invalid")?;
+        if body_end > wav.len() {
+            return Err("wav-chunk-runs-past-end");
+        }
+        if &wav[pos..pos + 4] == WAV_CHUNK_ID {
+            return SyntheticMark::from_bytes(&wav[body_start..body_end]);
+        }
+        pos = body_end + (len % 2);
+    }
+    Err("no-mark")
+}
+
+// ---- text ------------------------------------------------------------------
+
+/// Text carries its mark in the sidecar and in the API answer only; the
+/// bytes of the text are returned unchanged so that it stays usable.
+fn read_text_unmarked() -> Result<SyntheticMark, &'static str> {
+    Err("no-embedded-mark-for-text")
+}
+
+// ---- public API ---------------------------------------------------------------
+
+/// The result of marking one output.
+#[derive(Debug, Clone)]
+pub struct MarkedOutput {
+    /// The bytes to write (PNG and WAV: with the embedded mark; text: unchanged).
+    pub bytes: Vec<u8>,
+    /// The sidecar JSON text (`<file>.provenance.json`).
+    pub sidecar: String,
+    pub mark: SyntheticMark,
+    /// True when the mark is inside the file itself.
+    pub embedded: bool,
+    /// SHA-256 of `bytes`.
+    pub output_sha256: String,
+}
+
+/// Marks one output. `payload` must already be a valid WAV, PNG or UTF-8 text.
+pub fn mark_output(
+    payload: &[u8],
+    media: &str,
+    model: &str,
+    model_sha256: &str,
+    backend: &str,
+    created_utc: &str,
+) -> Result<MarkedOutput, &'static str> {
+    let fmt = sniff_format(payload).ok_or("unknown-payload-format")?;
+    let mark = SyntheticMark::new(media, model, model_sha256, backend, created_utc, payload);
+    let (bytes, embedded) = match fmt {
+        PayloadFormat::Png => (embed_png(payload, &mark)?, true),
+        PayloadFormat::Wav => (embed_wav(payload, &mark)?, true),
+        PayloadFormat::Text => (payload.to_vec(), false),
+    };
+    let output_sha256 = sha256_hex(&bytes);
+    let sidecar = serde_json::to_string_pretty(&json!({
+        "schema": "nexus-provenance-sidecar/1",
+        "mark": mark,
+        "embedded_in_file": embedded,
+        "output_sha256": output_sha256,
+        "limitations": "metadata only; removable by re-encoding; not signed (see docs/features/real-media-production.md)",
+    }))
+    .map_err(|_| "sidecar-serialise-failed")?;
+    Ok(MarkedOutput { bytes, sidecar, mark, embedded, output_sha256 })
+}
+
+/// Reads the mark embedded in a file.
+pub fn read_mark(bytes: &[u8]) -> Result<SyntheticMark, &'static str> {
+    match sniff_format(bytes) {
+        Some(PayloadFormat::Png) => read_png(bytes),
+        Some(PayloadFormat::Wav) => read_wav(bytes),
+        Some(PayloadFormat::Text) => read_text_unmarked(),
+        None => Err("unknown-payload-format"),
+    }
+}
+
+/// Checks a file against its sidecar: the digest of the file must equal the
+/// sidecar's `output_sha256`, and an embedded mark (when the sidecar says there
+/// is one) must equal the sidecar's mark.
+pub fn verify_sidecar(file_bytes: &[u8], sidecar_json: &str) -> Result<SyntheticMark, &'static str> {
+    let v: serde_json::Value = serde_json::from_str(sidecar_json).map_err(|_| "sidecar-malformed")?;
+    let digest = v.get("output_sha256").and_then(|d| d.as_str()).ok_or("sidecar-digest-missing")?;
+    if digest != sha256_hex(file_bytes) {
+        return Err("output-digest-mismatch");
+    }
+    let mark: SyntheticMark = serde_json::from_value(v.get("mark").cloned().ok_or("sidecar-mark-missing")?).map_err(|_| "sidecar-mark-malformed")?;
+    if v.get("embedded_in_file").and_then(|b| b.as_bool()).unwrap_or(false) && read_mark(file_bytes)? != mark {
+        return Err("embedded-mark-differs");
+    }
+    Ok(mark)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tiny_wav() -> Vec<u8> {
+        let data = [0u8, 0, 1, 0, 2, 0, 3, 0];
+        let mut w = Vec::new();
+        w.extend_from_slice(b"RIFF");
+        w.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+        w.extend_from_slice(b"WAVEfmt ");
+        w.extend_from_slice(&16u32.to_le_bytes());
+        w.extend_from_slice(&1u16.to_le_bytes());
+        w.extend_from_slice(&1u16.to_le_bytes());
+        w.extend_from_slice(&16000u32.to_le_bytes());
+        w.extend_from_slice(&32000u32.to_le_bytes());
+        w.extend_from_slice(&2u16.to_le_bytes());
+        w.extend_from_slice(&16u16.to_le_bytes());
+        w.extend_from_slice(b"data");
+        w.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        w.extend_from_slice(&data);
+        w
+    }
+
+    fn tiny_png() -> Vec<u8> {
+        let mut p = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        let mut ihdr = Vec::new();
+        ihdr.extend_from_slice(&1u32.to_be_bytes());
+        ihdr.extend_from_slice(&1u32.to_be_bytes());
+        ihdr.extend_from_slice(&[8, 2, 0, 0, 0]);
+        p.extend_from_slice(&png_chunk(b"IHDR", &ihdr));
+        p.extend_from_slice(&png_chunk(b"IDAT", &[0x78, 0x01, 0x01, 0, 0, 0xFF, 0xFF]));
+        p.extend_from_slice(&png_chunk(b"IEND", &[]));
+        p
+    }
+
+    #[test]
+    fn crc32_matches_the_known_check_value() {
+        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+    }
+
+    #[test]
+    fn a_wav_is_marked_in_the_file_and_the_riff_size_stays_correct() {
+        let w = tiny_wav();
+        let m = mark_output(&w, "speech", "test/model", "", "test-backend", "2026-11-28T00:00:00Z").unwrap();
+        assert!(m.embedded);
+        assert_eq!(&m.bytes[0..4], b"RIFF");
+        let riff = u32::from_le_bytes([m.bytes[4], m.bytes[5], m.bytes[6], m.bytes[7]]) as usize;
+        assert_eq!(riff, m.bytes.len() - 8);
+        let read = read_mark(&m.bytes).unwrap();
+        assert_eq!(read, m.mark);
+        assert!(read.ai_generated);
+        assert_eq!(read.payload_sha256, sha256_hex(&w));
+        // The original data chunk is untouched and still first.
+        assert!(m.bytes.windows(4).any(|x| x == b"data"));
+        verify_sidecar(&m.bytes, &m.sidecar).unwrap();
+    }
+
+    #[test]
+    fn a_png_gets_ai_generated_text_chunks_with_valid_crcs() {
+        let p = tiny_png();
+        let m = mark_output(&p, "image", "test/model", "ab", "test-backend", "2026-11-28T00:00:00Z").unwrap();
+        assert!(m.embedded);
+        assert_eq!(read_mark(&m.bytes).unwrap(), m.mark);
+        // The file still ends with IEND and every chunk CRC is valid.
+        let mut pos = 8;
+        let mut kinds = Vec::new();
+        while pos + 12 <= m.bytes.len() {
+            let len = u32::from_be_bytes([m.bytes[pos], m.bytes[pos + 1], m.bytes[pos + 2], m.bytes[pos + 3]]) as usize;
+            let crc_in = &m.bytes[pos + 4..pos + 8 + len];
+            let crc = u32::from_be_bytes([m.bytes[pos + 8 + len], m.bytes[pos + 9 + len], m.bytes[pos + 10 + len], m.bytes[pos + 11 + len]]);
+            assert_eq!(crc, crc32(crc_in));
+            kinds.push(String::from_utf8_lossy(&m.bytes[pos + 4..pos + 8]).to_string());
+            pos += 12 + len;
+        }
+        assert_eq!(kinds, vec!["IHDR", "IDAT", "tEXt", "tEXt", "IEND"]);
+        assert!(m.bytes.windows(16).any(|w| w == b"AIGenerated\0true"));
+    }
+
+    #[test]
+    fn text_is_unchanged_and_marked_by_sidecar_only() {
+        let m = mark_output(b"once upon a time", "text", "m", "", "b", "2026-11-28T00:00:00Z").unwrap();
+        assert!(!m.embedded);
+        assert_eq!(m.bytes, b"once upon a time");
+        assert_eq!(verify_sidecar(&m.bytes, &m.sidecar).unwrap(), m.mark);
+    }
+
+    #[test]
+    fn a_changed_output_fails_sidecar_verification() {
+        let mut m = mark_output(&tiny_wav(), "speech", "m", "", "b", "2026-11-28T00:00:00Z").unwrap();
+        let last = m.bytes.len() - 1;
+        m.bytes[last] ^= 1;
+        assert_eq!(verify_sidecar(&m.bytes, &m.sidecar), Err("output-digest-mismatch"));
+    }
+
+    #[test]
+    fn hostile_files_are_refused_without_panicking() {
+        assert_eq!(mark_output(&[0xFF, 0xFE, 0x00, 0x01], "text", "m", "", "b", "t").unwrap_err(), "unknown-payload-format");
+        // A PNG whose chunk length runs past the end.
+        let mut p = tiny_png();
+        p[8..12].copy_from_slice(&u32::MAX.to_be_bytes());
+        assert!(mark_output(&p, "image", "m", "", "b", "t").is_err());
+        assert!(read_mark(&p).is_err());
+        // A WAV whose chunk length runs past the end.
+        let mut w = tiny_wav();
+        let n = w.len();
+        w.extend_from_slice(b"nxPV");
+        w.extend_from_slice(&u32::MAX.to_le_bytes());
+        assert!(read_mark(&w).is_err());
+        let _ = n;
+        // A mark with the flag false is refused.
+        assert!(SyntheticMark::from_bytes(br#"{"schema":"nexus-synthetic-mark/1","ai_generated":false,"media":"","generator":"","model":"","model_sha256":"","backend":"","created_utc":"","payload_sha256":""}"#).is_err());
+    }
+}

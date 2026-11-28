@@ -232,6 +232,10 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/media/fetch` | v1 nexus media fetch |
 | `POST` | `/v1/nexus/production/consent-check` | v1 nexus production consent check |
 | `POST` | `/v1/nexus/production/consent/quarantine` | v1 nexus production consent quarantine |
+| `POST` | `/v1/nexus/production/text` | Real text production with a loaded model: prompt gate, output gate, provenance mark, stored output ([`real-media-production.md`](./real-media-production.md)). |
+| `GET` | `/v1/nexus/production/outputs` | Live and quarantined produced outputs. |
+| `GET` | `/v1/nexus/production/outputs/:id` | Bytes of one live output (410 when quarantined). |
+| `GET` | `/v1/nexus/production/safety-status` | Installed content classifiers; the locked rule and fail-closed state. |
 | `GET` | `/v1/nexus/production/modification-record` | v1 nexus modification record get |
 | `POST` | `/v1/nexus/production/eval-report` | v1 nexus eval report post |
 | `GET` | `/v1/nexus/production/eval-report/:output_digest` | v1 nexus eval report availability |

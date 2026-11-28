@@ -122,6 +122,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
 | [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
+| [`docs/features/serving-runtime.md`](./features/serving-runtime.md) | Sharded matvec, paged KV, batching, speculative decoding and supervisor on the served path. |
 | [`docs/features/nexus-runtime.md`](./features/nexus-runtime.md) | Native `.nexus` autoregressive runtime and API implementation/verification status (`F-23`). |
 | [`docs/features/nexus-cogentic.md`](./features/nexus-cogentic.md) | Cogentic-style proof-discovery harness (`CG-01`, arXiv:2609.40324): orchestration kernel, adversarial dual verification, verified ledger with receipts (`POST /v1/nexus/cogentic`). |
 | [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |
@@ -137,6 +138,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`qa/real-run/w2-formats.md`](qa/real-run/w2-formats.md) - W2 real-run results: format detection, conversion round trips, TQ bridge, hostile files, sandbox, fuzz, live Hub lookup.
 - [`qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md) - W3 real-run results: merge, fuse, quantize and training tests, findings and how to reproduce.
 - [`qa/real-run/w5-production.md`](qa/real-run/w5-production.md) - W5 real-run results: production jobs, media safeguards and consent, Fourth Mode profiles, capability trace, findings.
+- [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
 - [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.
 
 ## 4. Command Documentation (`docs/commands/`)

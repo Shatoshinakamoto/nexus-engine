@@ -217,6 +217,9 @@ pub struct RuntimeAppState {
     /// The outputs tied to each consent, quarantined on revocation
     /// (`UNX-SEC-18`).
     pub production_consent: RwLock<crate::production_consent::QuarantineRegistry>,
+    /// The content hook for prompts and outputs (W5-F6): the lexical baseline
+    /// plus any installed classifier. Fails closed for the locked rule.
+    pub content_gate: RwLock<crate::media_content_gate::ContentGate>,
     /// The recorded review of each production tool (`UNX-SEC-19`); a tool
     /// is offered only after one review exists.
     pub tool_reviews: RwLock<crate::tool_review::ToolReviewRegistry>,
@@ -361,6 +364,7 @@ impl RuntimeAppState {
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             production_consent: RwLock::new(crate::production_consent::QuarantineRegistry::default()),
+            content_gate: RwLock::new(crate::media_content_gate::ContentGate::new()),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             modification_records: RwLock::new(crate::modification_record::ModificationRecordStore::default()),
             qa_eval_gate: RwLock::new(crate::qa_eval_gate::QaEvalGate::default()),
@@ -1058,6 +1062,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/media/job-check", post(crate::unx_routes::handle_v1_nexus_media_job_check))
         .route("/v1/nexus/production/consent-check", post(crate::unx_routes::handle_v1_nexus_production_consent_check))
         .route("/v1/nexus/production/consent/quarantine", post(crate::unx_routes::handle_v1_nexus_production_consent_quarantine))
+        .route("/v1/nexus/production/text", post(crate::media_produce::handle_produce_text))
+        .route("/v1/nexus/production/outputs", get(crate::media_produce::handle_list_outputs))
+        .route("/v1/nexus/production/outputs/:id", get(crate::media_produce::handle_get_output))
+        .route("/v1/nexus/production/safety-status", get(crate::media_produce::handle_safety_status))
         .route("/v1/nexus/tools/review", get(crate::unx_routes::handle_v1_nexus_tools_review_get).post(crate::unx_routes::handle_v1_nexus_tools_review_post))
         .route("/v1/nexus/tools/review/licence/:tool_id", get(crate::unx_routes::handle_v1_nexus_tools_review_licence))
         .route("/v1/nexus/metadata/sanitize", post(crate::unx_routes::handle_v1_nexus_metadata_sanitize))
@@ -1653,6 +1661,26 @@ impl StopInput {
     }
 }
 
+/// The content hook for the chat routes (W5-F6): every prompt text passes the
+/// gate before an engine is loaded, and every non-streamed output passes it
+/// before it is returned. A block is a 400 `security_error`, so no
+/// client sees what the classifier matched.
+///
+/// SECURITY: the locked child-safety rule applies to plain text too
+/// (`ms-child-safety-block`, kind `all`); the switchable intimate rule does not
+/// (its kind is `image+video`). Streamed output cannot be un-sent, so streaming
+/// is gated on the prompt only; see docs/features/real-media-production.md.
+pub(crate) async fn gate_chat_text(
+    state: &RuntimeAppState,
+    text: &str,
+    stage: crate::media_content_gate::Stage,
+) -> std::result::Result<(), ApiError> {
+    crate::media_produce::gate_text(state, crate::media_safeguards::MediaKind::Voice, text, stage, "chat")
+        .await
+        .map(|_| ())
+        .map_err(|r| ApiError(RuntimeError::Security(r)))
+}
+
 pub(crate) async fn handle_v1_chat_completions(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OpenAiChatRequest>,
@@ -1675,6 +1703,10 @@ pub(crate) async fn handle_v1_chat_completions(
     let (mut messages, vision) = crate::embed_rerank::flatten_chat_messages(req.messages)?;
     let vision_json = vision.response_json();
     let clean_model = validate_model_name(&req.model)?;
+    // W5-F6: the prompt passes the content gate before an engine is loaded.
+    for m in &messages {
+        gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
+    }
     let engine = state.get_or_load_engine(&clean_model).await?;
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -1840,6 +1872,8 @@ pub(crate) async fn handle_v1_chat_completions(
         tokio::task::spawn_blocking(move || engine.generate_chat(&messages, &params, |_, _| true))
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+    // W5-F6: the output passes the content gate before it is returned.
+    gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
 
     let (assistant_content, extracted_calls) =
         crate::tool_calls::extract_tool_calls(&res.text, &tools, &tool_choice);
@@ -2140,6 +2174,8 @@ async fn handle_v1_completions(
         .map_err(RuntimeError::InvalidInput)
         .map_err(ApiError)?;
     let clean_model = validate_model_name(&req.model)?;
+    // W5-F6: the prompt passes the content gate before an engine is loaded.
+    gate_chat_text(&state, &req.prompt, crate::media_content_gate::Stage::Prompt).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -2210,6 +2246,8 @@ async fn handle_v1_completions(
     let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+    // W5-F6: the output passes the content gate before it is returned.
+    gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
 
     Ok(Json(serde_json::json!({
         "id": id,
