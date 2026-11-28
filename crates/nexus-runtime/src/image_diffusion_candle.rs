@@ -250,6 +250,19 @@ impl SdTurbo {
     /// Generates RGB8 pixels (`width * height * 3`). No guidance (SD-Turbo is
     /// distilled without it), Euler discrete steps with trailing spacing.
     pub fn generate(&self, prompt: &str, width: u32, height: u32, steps: u32, seed: u64) -> Result<Vec<u8>, String> {
+        self.generate_from(prompt, width, height, steps, seed, None)
+    }
+
+    /// Image-to-image: starts from `init` (RGB8, exactly `width * height * 3`)
+    /// noised to `strength` (0.05..=1.0; 1.0 ignores the picture).
+    pub fn generate_img2img(&self, prompt: &str, width: u32, height: u32, steps: u32, seed: u64, init: &[u8], strength: f64) -> Result<Vec<u8>, String> {
+        if !(0.05..=1.0).contains(&strength) || init.len() != (width as usize) * (height as usize) * 3 {
+            return Err("img2img-input-invalid".into());
+        }
+        self.generate_from(prompt, width, height, steps, seed, Some((init, strength)))
+    }
+
+    fn generate_from(&self, prompt: &str, width: u32, height: u32, steps: u32, seed: u64, init_image: Option<(&[u8], f64)>) -> Result<Vec<u8>, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
         if !(MIN_SIDE..=MAX_SIDE).contains(&width) || !(MIN_SIDE..=MAX_SIDE).contains(&height) || width % 64 != 0 || height % 64 != 0 {
             return Err("size-out-of-range".into());
@@ -261,7 +274,20 @@ impl SdTurbo {
         let ids = self.tokens(prompt)?;
         let t = Tensor::new(ids.as_slice(), &self.device).and_then(|t| t.unsqueeze(0)).map_err(e2s)?;
         let text = self.text_model.forward(&t).map_err(e2s)?;
-        let timesteps = trailing_timesteps(steps as usize);
+        let mut x0: Option<Tensor> = None;
+        let timesteps = match init_image {
+            None => trailing_timesteps(steps as usize),
+            Some((px, strength)) => {
+                // Encode the picture to latents, then start part-way down the schedule.
+                let t = Tensor::from_vec(px.iter().map(|&v| v as f32 / 127.5 - 1.0).collect::<Vec<f32>>(), (1, height as usize, width as usize, 3), &self.device)
+                    .and_then(|t| t.permute((0, 3, 1, 2)))
+                    .and_then(|t| t.contiguous())
+                    .map_err(e2s)?;
+                x0 = Some((self.vae.encode(&t).and_then(|d| d.sample()).map_err(e2s)? * VAE_SCALE).map_err(e2s)?);
+                let start = strength * TRAIN_STEPS as f64;
+                (0..steps as usize).map(|i| ((start * (1.0 - i as f64 / steps as f64)).round() as usize).saturating_sub(1).min(TRAIN_STEPS - 1)).collect()
+            }
+        };
         let sig: Vec<f64> = timesteps.iter().map(|&t| sigma_at(&self.sigmas, t as f64)).collect();
         // Trailing spacing starts from sigma_max (not sqrt(sigma_max^2 + 1)).
         let init = sig[0];
@@ -269,6 +295,9 @@ impl SdTurbo {
         let noise: Vec<f32> = (0..4 * lw * lh).map(|_| rng.normal()).collect();
         let mut x = Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)?;
         x = (x * init).map_err(e2s)?;
+        if let Some(l) = x0 {
+            x = (x + l).map_err(e2s)?;
+        }
         for (i, &t) in timesteps.iter().enumerate() {
             let s = sig[i];
             let s_next = if i + 1 < sig.len() { sig[i + 1] } else { 0.0 };
