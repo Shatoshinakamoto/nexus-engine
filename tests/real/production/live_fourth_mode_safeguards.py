@@ -176,17 +176,17 @@ with H.Server(BIN, 18753) as S:
 
     # --- receipts verify by recomputation ----------------------------------------------------------------------------
     j = get(S)
-    bad = [r["receipt_id"] for r in j["audit_log"] if receipt_ok(r) is None]
-    shape = all(re.fullmatch(r"nxguard_[0-9a-f]{24}", r["receipt_id"]) for r in j["audit_log"])
-    ids = [r["receipt_id"] for r in j["audit_log"]]
-    H.check("RR-W5-380", shape and not bad and len(set(ids)) == len(ids), {"records": len(ids), "unrecomputable": bad[:3], "unique": len(set(ids)) == len(ids)})
-    H.check("RR-W5-381", len(j["audit_log"]) <= 256, {"audit log is bounded (CWE-400)": len(j["audit_log"])})
-    seqs = sorted(receipt_ok(r) or 0 for r in j["audit_log"])
-    H.check("RR-W5-382", all(b > a for a, b in zip(seqs, seqs[1:])), {"sequence numbers strictly increase": seqs[:3] + ["..."] + seqs[-3:]})
-    H.finding("W5-F8", "medium", "nxguard_ receipts are unkeyed truncated SHA-256 values over fields that the caller can read and "
-              "recompute (done above) and they are not chained to the previous record: they detect accidental change only; "
-              "anyone who can edit the state file can forge or reorder history. The docs call them 'cryptographic audit receipts'.",
-              {"verified by recomputation without any secret": True})
+    log = j["audit_log"]
+    shape = all(re.fullmatch(r"nxguard_[0-9a-f]{24}", r["receipt_id"]) for r in log)
+    ids = [r["receipt_id"] for r in log]
+    H.check("RR-W5-380", shape and len(set(ids)) == len(ids), {"records": len(ids), "unique": len(set(ids)) == len(ids)})
+    H.check("RR-W5-381", len(log) <= 256, {"audit log is bounded (CWE-400)": len(log)})
+    # W5-F8 fix: receipts are HMAC-keyed (the old public-input SHA-256 formula no longer reproduces them) and chained.
+    unkeyed = [r["receipt_id"] for r in log if receipt_ok(r) is not None]
+    H.check("RR-W5-382", not unkeyed, {"no receipt can be recomputed from public fields alone": unkeyed[:3]})
+    linked = all(log[i].get("prev_receipt_id") == log[i - 1]["receipt_id"] for i in range(1, len(log)))
+    H.check("RR-W5-383", linked and all(log[i]["seq"] > log[i - 1]["seq"] for i in range(1, len(log))),
+            {"each record names the receipt before it; sequence strictly increases": len(log)})
 
 # --- restart: persistence and the tampered state file ------------------------------------------------------------------
 tmp = tempfile.mkdtemp(prefix="rr_w5_state_")
@@ -194,12 +194,25 @@ state_file = os.path.join(tmp, "fourth_mode_state.json")
 with H.Server(BIN, 18754, state_file=state_file) as S:
     S.call("POST", "/v1/nexus/safeguards/profile", {"profile_id": "autonomous_research_sandbox"})
     S.call("POST", "/v1/nexus/safeguards/toggle", {"id": "destructive_fs_and_infra", "enabled": False, "operator_note": "persist me"})
+    # With the key file the receipts DO recompute: HMAC-SHA-256 over event, material, seq and the previous receipt.
+    import hmac as _hmac
+    with open(state_file + ".receipt-key") as kf:
+        key = bytes.fromhex(kf.read().strip())
+    log2 = get(S)["audit_log"]
+    def keyed(r):
+        m = f"{r['safeguard_id']}:{r['decision']}:{r['detail']}"
+        d = _hmac.new(key, b"NX_SAFEGUARD_V2:" + r["event"].encode() + b":" + m.encode() + b":" + struct.pack("<Q", r["seq"]) + b":" + r["prev_receipt_id"].encode(), hashlib.sha256).hexdigest()
+        return "nxguard_" + d[:24]
+    badk = [r["receipt_id"] for r in log2 if keyed(r) != r["receipt_id"]]
+    H.check("RR-W5-384", log2 and not badk, {"records": len(log2), "do not match the keyed recomputation": badk[:3]})
+    mode = os.stat(state_file + ".receipt-key").st_mode & 0o777
+    H.check("RR-W5-385", mode == 0o600 and key.hex() not in open(state_file).read(), {"key file mode": oct(mode), "key is not in the state file": True})
 with H.Server(BIN, 18754, state_file=state_file) as S:
     d = by_id(get(S))
     H.check("RR-W5-390", not d["destructive_fs_and_infra"]["enabled"] and d["destructive_fs_and_infra"]["policy_note"] == "persist me"
             and not d["epistemic_high_stakes_abstention"]["enabled"], {"state survives a restart": True})
     j = get(S)
-    H.check("RR-W5-391", all(receipt_ok(r) for r in j["audit_log"]), "receipts still recompute after a restart")
+    H.check("RR-W5-391", j["audit_log"] and all(keyed(r) == r["receipt_id"] for r in j["audit_log"]), "receipts still verify with the same key after a restart")
 # Tamper: an attacker (or a bad sync) edits the state file to unlock the core invariant.
 snap = json.load(open(state_file))
 reg = snap["safeguards"]

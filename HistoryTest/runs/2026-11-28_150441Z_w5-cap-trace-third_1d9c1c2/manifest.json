@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f85c9224612c61c3742cf22ddcb4fe058b8f7843fc8b5aead6165ac0989fcf5",
+   "size": 1392
+  },
+  "command.txt": {
+   "sha256": "d3f1ed36d070022bc6031021bf4767cf7dc8834ebf771998fb03e6517ca09304",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "6c3b7cb08affd2ad19537348610ae54d5345db897f34f8a01fdd34093b2e6325",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "ea1e05d001236188fd0acfb267abbcbfeb5e8784facde11fe9472888cfa53d9c",
+   "size": 1748
+  },
+  "results/summary.txt": {
+   "sha256": "afc2b0f6ccc622e258835fee18332f52573ba8fc3853777d0dffc40fe8014ce6",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e540f24d050cf335beab19eccf18acc21c5a97e763131ccda92a3b5e4797b269",
+  "run_id": "2026-11-28_150441Z_w5-live_real_models-third_1d9c1c2"
+ },
+ "run": {
+  "area": "w5-cap-trace-third",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1d9c1c282bdb38f06b7594f45a0c95eab9954b16",
+  "count_unit": "",
+  "date_utc": "2026-11-28T15:04:41Z",
+  "dirty": true,
+  "duration_s": 25.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_150441Z_w5-cap-trace-third_1d9c1c2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 cap trace third pass",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

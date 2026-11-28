@@ -158,6 +158,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-28 15:07:45 | claude-rust | `ce083f1` | pass | [core unit tests after Windows CTRL_BREAK stop](runs/2026-11-28_150745Z_claude-rust_ce083f1/RUN.md) |
+| 2026-11-28 15:05:07 | w5-workspace-third | `1d9c1c2` | pass | [W5 third pass full workspace](runs/2026-11-28_150507Z_w5-workspace-third_1d9c1c2/RUN.md) |
+| 2026-11-28 15:04:41 | w5-live_real_models-third | `1d9c1c2` | pass | [W5 third pass live_real_models](runs/2026-11-28_150441Z_w5-live_real_models-third_1d9c1c2/RUN.md) |
+| 2026-11-28 15:04:41 | w5-cap-trace-third | `1d9c1c2` | pass | [W5 cap trace third pass](runs/2026-11-28_150441Z_w5-cap-trace-third_1d9c1c2/RUN.md) |
+| 2026-11-28 15:04:40 | w5-live_fourth_mode_safeguards-third | `1d9c1c2` | pass | [W5 third pass live_fourth_mode_safeguards](runs/2026-11-28_150440Z_w5-live_fourth_mode_safeguards-third_1d9c1c2/RUN.md) |
+| 2026-11-28 15:04:39 | w5-live_media_consent-third | `1d9c1c2` | pass | [W5 third pass live_media_consent](runs/2026-11-28_150439Z_w5-live_media_consent-third_1d9c1c2/RUN.md) |
+| 2026-11-28 15:04:38 | w5-live_production-third | `1d9c1c2` | pass | [W5 third pass live_production](runs/2026-11-28_150438Z_w5-live_production-third_1d9c1c2/RUN.md) |
 | 2026-11-28 15:00:10 | claude-rust | `13b6c36` | pass | [Tauri window: MCP tools through the app's gateway (reference servers) and settings import](runs/2026-11-28_150010Z_claude-rust_13b6c36/RUN.md) |
 | 2026-11-28 14:54:41 | claude-rust | `0057412` | pass | [Tauri window friction suite with Offline Mode off, source build and after a dpkg upgrade](runs/2026-11-28_145441Z_claude-rust_0057412/RUN.md) |
 | 2026-11-28 14:52:16 | w5-workspace-followup | `355d009` | pass | [W5 follow-up full workspace](runs/2026-11-28_145216Z_w5-workspace-followup_355d009/RUN.md) |

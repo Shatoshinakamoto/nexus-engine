@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** a service can close sockets and files instead of being force-ended; the event reaches only the child's own group, never another process (the pid is always a child this app started). The system `taskkill` is still run by absolute path with a list of arguments.
 - **Verification:** Linux unit tests pass; the Windows module compiles for `x86_64-pc-windows-gnu`. Real behaviour: W7 on the Windows PC. CVE check for `windows-sys 0.61.2`: not run live (no new crate in the build; already locked).
 
+## 2026-11-28 — Real-run W5 third pass: keyed, chained safeguard receipts
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-354 (forgeable audit receipts), CWE-312 (key kept out of the state file), CWE-1059 (false "verified" claim)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `fourth_mode_safeguards.rs`, `server.rs`, `fourth_mode_domains.rs`, `Cargo.toml` (`hmac` 0.12, `getrandom` 0.2)
+- **What changed:** receipts are HMAC-SHA-256 with a local random key and the previous receipt; the checklist route and receipt labels state what they cover.
+- **Why it is secure now:** only the key holder can mint a receipt and a deleted or reordered record breaks the chain (NIST AU-9, AU-10, SC-12). Accepted risk: the key is a 0600 file, not an OS keystore, so anyone with the user's file access can read it; the log is tamper-evident to others, not to the same user.
+- **Verification:** unit test `receipts_are_keyed_chained_and_a_deleted_record_is_detected`; live_fourth_mode_safeguards 63 checks, 0 failed. Dependency CVE lookup NOT performed live: run `cargo audit`.
+
 ## 2026-11-28 — Desktop: proxy write grants come from the person's allowed write tools (W6)
 - **Type:** hardening (removes a blocked legitimate path without widening grants)
 - **CVE / CWE / advisory:** none; CWE-269, CWE-74

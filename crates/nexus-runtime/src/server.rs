@@ -331,6 +331,16 @@ impl RuntimeAppState {
                 )
             }
         };
+        // SECURITY (W5-F8): the receipt key lives next to the state file, never inside it. Without a state path the
+        // registry makes a per-process key on first use.
+        let mut safeguards = safeguards;
+        if let Some(path) = state_file.as_ref() {
+            let mut key_path = path.clone().into_os_string();
+            key_path.push(".receipt-key");
+            if let Err(e) = safeguards.load_or_create_receipt_key(std::path::Path::new(&key_path)) {
+                eprintln!("safeguard receipt key unavailable, using an in-memory key: {e}");
+            }
+        }
         let arbiter_ceiling_bytes = ram_budget_mb
             .unwrap_or_else(|| (hardware.available_ram_bytes / (1024 * 1024)).max(512))
             .saturating_mul(1024 * 1024);
@@ -5674,13 +5684,17 @@ async fn handle_v1_nexus_capabilities_execute(
 }
 
 async fn handle_v1_nexus_capabilities_checklist() -> impl IntoResponse {
+    // HONESTY (W5-F14): this used to answer a constant "100 percent, all implemented and verified". The catalog holds
+    // this many entries and each of the 14 domains has ONE shared self-test; no capability is individually verified
+    // by this route. A real-run trace of a sample lives in docs/qa/real-run/w5-cap-trace.csv.
     Json(serde_json::json!({
         "total_capabilities": crate::fourth_mode_domains::TOTAL_FOURTH_MODE_CAPABILITIES,
-        "implemented_and_verified": crate::fourth_mode_domains::TOTAL_FOURTH_MODE_CAPABILITIES,
-        "completion_percentage": 100.0,
+        "cataloged": crate::fourth_mode_domains::TOTAL_FOURTH_MODE_CAPABILITIES,
         "domains_count": 14,
+        "domain_self_tests": 14,
+        "individually_verified": null,
         "api_endpoints_count": crate::fourth_mode_domains::V1_NEXUS_API_ENDPOINTS.len(),
-        "status": "ALL_16860_CAPABILITIES_IMPLEMENTED_AND_VERIFIED",
+        "status": "CATALOGED_WITH_DOMAIN_SELF_TESTS_NOT_INDIVIDUALLY_VERIFIED",
     }))
 }
 

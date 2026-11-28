@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - **Windows: stopping a service no longer waits 5 s and ends it with exit code 1.** Services start in their own process group (`CREATE_NEW_PROCESS_GROUP`) and a stop sends `CTRL_BREAK_EVENT` to that group; `taskkill /T` is the fallback when the event cannot be sent (for example a dev run from a console) and `taskkill /T /F` stays the force path. The runtime and proxy handle the break (W1). Linux/macOS behaviour is unchanged. Windows code is compile-checked only in the cloud; W7 re-tests on the PC.
 
+## 2026-11-28 - Real-run W5 third pass: keyed receipts, honest checklist
+
+### Changed
+- Safeguard `nxguard_` receipts are HMAC-keyed and chained; `SafeguardPolicyRegistry::verify_audit_chain` added; key stored beside the state file (W5-F8). New dependencies `hmac` 0.12, `getrandom` 0.2.
+- `GET /v1/nexus/capabilities/checklist` and capability receipts no longer claim per-capability verification (W5-F14).
+
 ## 2026-11-28 - Real-run W5 follow-up: tool review, metadata and evaluation gates
 
 ### Fixed
