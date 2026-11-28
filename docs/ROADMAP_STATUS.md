@@ -11,7 +11,7 @@ This page is the concise project-status landing page. The feature-by-feature led
 > Much of the failing code is `cfg(unix)` code, so the Windows build may have been genuinely clean, but the Windows
 > run is not archived under `HistoryTest/` (the newest PC runs there are dated 2026-11-24 and cover other areas), so it is treated as a reported figure, not as evidence. The
 > word "Verified" in those rows means "a run was reported", not "a row's acceptance was checked"; the row-level
-> status is in [`roadmap/MASTER-ROADMAP-TOTALS.txt`](roadmap/MASTER-ROADMAP-TOTALS.txt) (3 of 17,718 entries
+> status is in [`roadmap/MASTER-ROADMAP-TOTALS.txt`](roadmap/MASTER-ROADMAP-TOTALS.txt) (2 of 17,718 entries
 > independently verified) and the vocabulary is in [`qa/real-run/README.md`](qa/real-run/README.md).
 
 | Area | Repository state | What is not yet established |

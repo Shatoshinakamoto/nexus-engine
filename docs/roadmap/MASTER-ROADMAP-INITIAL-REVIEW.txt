@@ -258,3 +258,16 @@ W8 REVIEW OF W1 RESULTS - 2026-11-28 (docs/qa/real-run/w1-runtime.md in PR #256,
   spawns, probes and restarts real child processes, tested with a real failing binary), but the supervisor is
   not called by the engine or server, so nothing supervises a backend in a served runtime yet.
 - Candidate rows from W1 wait for PR #256 to merge so the archived runs are in the repository.
+
+W8 REVIEW OF W2 RESULTS - 2026-11-28 (docs/qa/real-run/w2-formats.md, merged in PR #252)
+- UNX-RUN-02 UN-MARKED and set to Partial (owner wants features to work in the product): the supervisor is not
+  called by the engine or server (RRB-054). Independently verified is now 2 of 17,718 (UNX-DOC-01, UNX-DET-10).
+- UNX-CON-13 was marked Met although compile-nxm wrote a .nxm the runtime could not load (RRB-059); fixed in
+  PR #252 and now loads and runs. This is the clearest case of a "Met" row that no real run had touched.
+- Real files, real hostile inputs, real sandboxed processes, 9 fuzz targets and the live Hub lookup ran; the
+  round-trip driver passed 35 of 36 (the last needs W1's weight verification, now fixed in PR #256).
+- Not covered on real files (RRB-065): Ollama store, image stores, DDUF, ONNX, archives, return-direction
+  conversions. Rows that claim those stay at their synthetic evidence.
+- UNX-DET-10 (verified): W2 re-ran the live Hub lookup, cache hit, consent, offline, allow-list and hostile URL
+  cases against the real service; this strengthens, not changes, the mark.
+- W2 claimed no rows; none newly marked.

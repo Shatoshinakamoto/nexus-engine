@@ -91,3 +91,18 @@ Source: W1 results page `docs/qa/real-run/w1-runtime.md` (PR #256; runs of commi
 | RRB-053 | tool calls | RRW1-08 | low | open | none | Tool-call arguments are not validated against the declared schema |
 | RRB-054 | runtime | RRW1-09 | medium | open | none | `decode_loop`, `paged_attention`, `paged_kv`, `batch`, `sharding`, `tensor_shards`, `shard_buffer` and `supervisor` are not called by the engine or server; speculative decoding is an analytic preview. Wire in or document as simulation |
 | RRB-055 | qa | W1 not-run list | info | open | none | Not run: speculative equality, paged KV, batching, sharding, memory arbiter, GPU, vision/speech/realtime, real embedding model, sampler variants, fault injection, full 228-route sweep |
+
+Source: W2 results page `docs/qa/real-run/w2-formats.md` (PR #252, merged; runs of commits `2b59392`, `f74ecca`, `44f63f3`). W2 ids in brackets.
+
+| Id | Area | Found by | Severity | Status | Fixing PR | Note |
+|---|---|---|---|---|---|---|
+| RRB-056 | detection | W2-01 | medium | fixed | #252 | Tied-embedding decoders (SmolLM2, Qwen2.5-0.5B, Llama-3.2) got no task: fingerprint required `lm_head.weight` |
+| RRB-057 | detection | W2-02 | low | open | none | GGUF without `general.file_type` reports encoding `unknown` although tensors show F32 |
+| RRB-058 | parser | W2-03 | high | fixed | #252 | `parse_json_no_dup_top` panicked on a `""` key and refused `{"a":"x","b":"x"}` as duplicate |
+| RRB-059 | convert | W2-04 | high | fixed | #252 | `compile-nxm` (`UNX-CON-13`) wrote a `.nxm` the runtime could not load, while the row said Met; now carries a runnable `.nexus` segment |
+| RRB-060 | convert | W2-05, 05b | medium | fixed | #252 | Safetensors without `config.json` compiled with a guessed head count; composite unpack dropped config JSON files |
+| RRB-061 | convert | W2-06 | high | fixed | #252 | A real BitNet GGUF compiled and ran as plain llama, producing fluent garbage; now refused with a named reason |
+| RRB-062 | security | W2-07 | low | fixed | #252 | Errors carried absolute file paths (CWE-200) |
+| RRB-063 | integrity | W2-08, 09 | medium | fixed | #252, #256 | `.nexus` payload digest recorded and checked at open by W2 and verified at load by W1 (`RRB-050`); trailing bytes refused. Re-run driver case R6-flip-weights after both merge |
+| RRB-064 | sandbox | W2-10 | high | fixed | #252 | An idle or stderr-flooding converter hung the runtime forever; wall-clock limit and draining reader added |
+| RRB-065 | qa | W2 not-covered list | info | open | none | Not run on real files: Ollama store, ComfyUI/A1111/Optuna stores, DDUF, ONNX, zip/tar; safetensors to GGUF to safetensors (no GGUF writer); GGUF to `.nxm` to GGUF and v2 to v2.1 (no command); perplexity; real pickle conversion |

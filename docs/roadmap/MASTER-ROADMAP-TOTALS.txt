@@ -10,8 +10,8 @@ SOURCE_UNCHECKED_CHECKBOXES = 76
 SOURCE_UNMARKED_ENTRIES = 384
 SOURCE_CHECKED_OR_CLAIMED_DONE = 17228
 SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 490
-INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 17715
+INDEPENDENTLY_VERIFIED = 2
+NOT_INDEPENDENTLY_VERIFIED = 17716
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -27,7 +27,7 @@ Historical/deprecated checkboxes: total=27; checked=7; claims-done=0; partial=0;
 Other linked document checkboxes: total=156; checked=128; claims-done=0; partial=0; unchecked=28; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
 UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=0; partial=0; unchecked=0; unmarked=181; independently-verified=0
-UNX task backlog: total=191; checked=0; claims-done=161; partial=30; unchecked=0; unmarked=0; independently-verified=3
+UNX task backlog: total=191; checked=0; claims-done=161; partial=30; unchecked=0; unmarked=0; independently-verified=2
 Unmarked plan actions and milestones: total=203; checked=0; claims-done=0; partial=0; unchecked=0; unmarked=203; independently-verified=0
 
 BY SOURCE DOCUMENT (source entries, not deduplicated)

@@ -5,12 +5,12 @@ reading the row, the code and the logs. 'tests pass' means a test function named
 passed in the run above; it does not mean the whole done-when text ran.
 
 COUNTS
-  VERIFIED (W8): 3
+  VERIFIED (W8): 2
   code cited, no passed test named: 95
   documents or data only: 29
   no file or test identified: 37
   tests pass, acceptance needs more than a unit test: 24
-  tests pass, acceptance not run (candidate for review): 3
+  tests pass, acceptance not run (candidate for review): 4
 
 ROWS
 UNX-DOC-01 | VERIFIED (W8) | named passed tests=0 | cited files found=1/1
@@ -104,7 +104,7 @@ UNX-CMP-11 | code cited, no passed test named: needs: live service | named passe
 UNX-CMP-12 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=3/3
 UNX-CMP-13 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
 UNX-RUN-01 | documents or data only | named passed tests=0 | cited files found=1/1
-UNX-RUN-02 | VERIFIED (W8) | named passed tests=1 | cited files found=2/2
+UNX-RUN-02 | tests pass, acceptance not run (candidate for review) | named passed tests=1 | cited files found=3/4
 UNX-RUN-03 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-04 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-05 | code cited, no passed test named: needs: review | named passed tests=0 | cited files found=3/3
