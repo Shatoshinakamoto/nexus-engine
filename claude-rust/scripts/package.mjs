@@ -338,6 +338,10 @@ function main() {
       license: "MIT OR Apache-2.0",
       linux: { deb: { section: "devel" }, rpm: { release: "1" } },
       windows: { nsis: { installMode: "currentUser", installerHooks: join(here, "src-tauri", "windows", "installer-hooks.nsh") }, allowDowngrades: false,
+        // WebView2: the small Microsoft bootstrapper is packed into the installer at build time, so the installer
+        // never downloads a program at install time and runs it from %TEMP% (CWE-427, CWE-494). It still fetches
+        // the WebView2 runtime itself, signed by Microsoft, only when the computer has none.
+        webviewInstallMode: { type: "embedBootstrapper", silent: true },
         // F17: a per-machine MSI must never take its folder from the per-user NSIS value in HKCU (CWE-732).
         wix: { fragmentPaths: [join(here, "src-tauri", "windows", "msi-install-dir.wxs")], componentRefs: ["NexusMsiInstallDirMarker"] }, ...(signing?.overlay.windows ?? {}) },
       ...(signing?.overlay.macOS ? { macOS: signing.overlay.macOS } : {}),

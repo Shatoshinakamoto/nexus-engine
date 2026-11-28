@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Windows installers: scoped folder override and embedded WebView2 bootstrapper (W6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-732, CWE-427, CWE-494
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/src-tauri/windows/msi-install-dir.wxs`, `claude-rust/scripts/package.mjs`
+- **What changed:** the MSI replaces INSTALLDIR only when it equals the per-user registry value; WebView2 bootstrapper is embedded at build time (`embedBootstrapper`) instead of downloaded at install time.
+- **Why it is secure now:** a per-user folder can never become the per-machine install folder, while an administrator's explicit folder is respected; the installer no longer fetches and runs an executable from the user-writable %TEMP% folder. Accepted risk: the bootstrapper is downloaded at build time; release builds must verify its Microsoft signature.
+- **Verification:** static tests pass (34); W7 re-tests the MSI on the PC.
+
 ## 2026-11-28 — Windows: MSI install folder finding and Defender follow-up
 - **Type:** finding (fixed in #301, re-test pending) and accepted risk (open)
 - **CVE / CWE / advisory:** none; CWE-732, CWE-427

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c93a91c07128f783cdc7dbb6ed50608d1cce9a4a4aac5e8af2f5d0724a1a984e",
+   "size": 1346
+  },
+  "command.txt": {
+   "sha256": "bab406f6113a96433600a93f6e45b02333ea17deab38efb114cefbaba84ece60",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "215de4b627f2c11f03f018cbba8a54fec231dd6baf72cb3966d0ecc0a45cf370",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "a4474a7d43d2efa1f17910fcb635e916b24d319b94b017c326fe5b15a01647f8",
+   "size": 19
+  },
+  "results/summary.txt": {
+   "sha256": "162a8fb728478d15e69910182a5318bb47d8f61b30773f7985dcdf6e76414c11",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b42314c6347d7e2fc53481c6958c4ef753ed29a28f501d2a3d32f1bca5f63fe8",
+  "run_id": "2026-11-28_201517Z_w4-live-model_53a11b1"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "w6-msi2",
+  "collected_utc": "",
+  "commit": "f0dd9cfd3e6a3452af235e20aa7f5f62322c4153",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T20:22:10Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_202210Z_claude-rust_f0dd9cf",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "installer static tests after MSI follow-up",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

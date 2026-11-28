@@ -9,15 +9,32 @@
        while registering for all users, so any local user could replace programs an administrator later runs
        (CWE-732, CWE-427).
   What it does: on a first install (NOT Installed) the INSTALLDIR directory is set to [ProgramFiles64Folder]NEXUS
+<<<<<<< HEAD
+       Desktop right after the registry search, but ONLY when INSTALLDIR just came from that per-user value. A folder
+       given on the command line (msiexec INSTALLDIR=...) is kept, as is the default when no per-user value exists.
+       An upgrade keeps the folder of the installed product. The per-user value is read only to recognise it; it is
+       never used as an install folder.
+=======
        Desktop right after the registry search, so the per-user value is ignored. An upgrade keeps the folder of the
        installed product. A per-machine install never reads a per-user location.
+>>>>>>> 67ce1776e58124d63412c0329aed5cb70bcaa4f0
   Inputs/trust: none from the user; the value is a constant folder. Dependencies: WiX Toolset 3 (the one the Tauri
        bundler downloads); SetDirectory is a core WiX 3 element.
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
+<<<<<<< HEAD
+    <!-- Read-only copy of the per-user value, so the override below can tell where INSTALLDIR came from. -->
+    <Property Id="NEXUS_USER_INSTALLDIR">
+      <RegistrySearch Id="NexusUserInstallDir" Root="HKCU" Key="Software\NEXUS Engine\NEXUS Desktop" Name="InstallDir" Type="raw" />
+    </Property>
+    <!-- SECURITY: a value that came from the per-user key is replaced by the protected Program Files folder (CWE-732).
+         An explicit command-line INSTALLDIR differs from it and is left alone. -->
+    <SetDirectory Id="INSTALLDIR" Value="[ProgramFiles64Folder]NEXUS Desktop" Sequence="both" Condition="NOT Installed AND NEXUS_USER_INSTALLDIR AND (INSTALLDIR = NEXUS_USER_INSTALLDIR)" />
+=======
     <!-- SECURITY: always the protected Program Files folder for a new per-machine install (CWE-732). -->
     <SetDirectory Id="INSTALLDIR" Value="[ProgramFiles64Folder]NEXUS Desktop" Sequence="both" Condition="NOT Installed" />
+>>>>>>> 67ce1776e58124d63412c0329aed5cb70bcaa4f0
     <!-- Referenced from tauri.conf (wix.componentRefs) so the linker keeps this fragment. -->
     <DirectoryRef Id="INSTALLDIR">
       <Component Id="NexusMsiInstallDirMarker" Guid="7d1f3f0e-5a3b-4a39-9d41-6c1b0b7e2a11">
