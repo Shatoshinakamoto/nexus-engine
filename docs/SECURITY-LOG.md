@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Whisper translation and subtitle output
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-20, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`speech_asr_candle.rs`, `speech_transcribe.rs`, `unx_routes.rs`)
+- **What changed:** translation and timestamped output added to the existing bounded transcription path; subtitle cue text is stripped of control characters, blank lines and `-->` so model output cannot add cues or timing lines; unknown `response_format` is a named 400; translation on an English-only model is a named 400. All text still passes the content gate before it is stored or returned.
+- **Why it is secure now:** no new dependency, no new process, same 600 s audio cap; output encoding for the subtitle formats (ASVS V5.3).
+- **Verification:** unit test for subtitle shape and injection; `live_media_speech.py` 40/40.
+
 ## 2026-11-28 — Streamed and Ollama-route output gating, dedicated minor detector
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-693, CWE-176, CWE-1333, CWE-532

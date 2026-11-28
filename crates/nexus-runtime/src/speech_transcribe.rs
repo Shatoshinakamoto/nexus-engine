@@ -36,7 +36,7 @@ use serde_json::json;
 use crate::media_content_gate::Stage;
 use crate::media_safeguards::MediaKind;
 use crate::server::RuntimeAppState;
-use crate::speech_asr_candle::{decode_wav_to_mono_16k, is_whisper_folder, WhisperAsr};
+use crate::speech_asr_candle::{Task, decode_wav_to_mono_16k, is_whisper_folder, WhisperAsr};
 
 /// True for `[A-Za-z0-9._-]{1,64}` without `..`.
 pub fn is_safe_model_name(name: &str) -> bool {
@@ -67,11 +67,12 @@ fn err(status: StatusCode, msg: &str, code: &str) -> Response {
 }
 
 /// Transcribes one WAV upload. `None` when no Whisper folder is installed.
-pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language: &str, response_format: &str, wav: Vec<u8>) -> Option<Response> {
+pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language: &str, response_format: &str, wav: Vec<u8>, task: Task) -> Option<Response> {
     let dir = find_whisper_dir(&state.models_dir, model)?;
-    if matches!(response_format, "srt" | "vtt") {
-        return Some(err(StatusCode::BAD_REQUEST, "response-format-unsupported:timestamps are not produced by this backend (use json, text or verbose_json)", "invalid-parameter"));
+    if !matches!(response_format, "json" | "text" | "verbose_json" | "srt" | "vtt") {
+        return Some(err(StatusCode::BAD_REQUEST, "response-format-unsupported:use json, text, verbose_json, srt or vtt", "invalid-parameter"));
     }
+    let want_segments = matches!(response_format, "srt" | "vtt" | "verbose_json");
     let key = dir.file_name()?.to_string_lossy().to_string();
     // 1. Decode (bounded, refuses hostile WAV files).
     let decoded = match tokio::task::spawn_blocking(move || decode_wav_to_mono_16k(&wav)).await {
@@ -103,14 +104,16 @@ pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language:
     let secs = decoded.input_secs;
     let result = tokio::task::spawn_blocking(move || {
         let mut g = eng2.lock().map_err(|_| "engine-poisoned".to_string())?;
-        let text = g.transcribe(&decoded.samples, lang.as_deref())?;
-        Ok::<(String, String, String), String>((text, g.model_sha256.clone(), g.model_name.clone()))
+        let t = g.run(&decoded.samples, lang.as_deref(), task, want_segments)?;
+        Ok::<(crate::speech_asr_candle::Transcription, String, String), String>((t, g.model_sha256.clone(), g.model_name.clone()))
     })
     .await;
-    let (text, sha, name) = match result {
+    let (tr, sha, name) = match result {
         Ok(Ok(t)) => t,
+        Ok(Err(e)) if e == "translate-needs-a-multilingual-model" => return Some(err(StatusCode::BAD_REQUEST, "translation-unsupported:the installed model is English-only; install a multilingual Whisper model", "invalid-parameter")),
         _ => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "transcription failed", "internal-error")),
     };
+    let text = tr.text.clone();
     // 4. The transcript passes the content gate before it is stored or returned.
     if let Err(reason) = crate::media_produce::gate_text(state, MediaKind::Voice, &text, Stage::Output, "speech-transcribe").await {
         return Some((StatusCode::FORBIDDEN, Json(crate::speech::openai_error(&reason, "content-blocked"))).into_response());
@@ -131,16 +134,69 @@ pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language:
         "output_id": record.as_ref().map(|r| r.id.clone()),
         "provenance": record.as_ref().map(|r| r.provenance.clone()),
     });
+    let task_name = if task == Task::Translate { "translate" } else { "transcribe" };
+    let seg_json: Vec<serde_json::Value> = tr.segments.iter().enumerate().map(|(i, g)| json!({ "id": i, "start": g.start, "end": g.end, "text": g.text })).collect();
     Some(match response_format {
+        "srt" => ([(axum::http::header::CONTENT_TYPE, "application/x-subrip; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], render_srt(&tr.segments)).into_response(),
+        "vtt" => ([(axum::http::header::CONTENT_TYPE, "text/vtt; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], render_vtt(&tr.segments)).into_response(),
         "text" => ([(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], text).into_response(),
-        "verbose_json" => Json(json!({ "task": "transcribe", "language": if language == "auto" { "en" } else { language }, "duration": secs, "text": text, "nexus_audio": nexus })).into_response(),
+        "verbose_json" => Json(json!({ "task": task_name, "language": tr.language, "duration": secs, "text": text, "segments": seg_json, "nexus_audio": nexus })).into_response(),
         _ => Json(json!({ "text": text, "nexus_audio": nexus })).into_response(),
     })
+}
+
+/// `HH:MM:SS<sep>mmm` for a time in seconds (sep `,` for SRT, `.` for WebVTT).
+fn clock(secs: f32, sep: char) -> String {
+    let ms = (secs.max(0.0) * 1000.0).round() as u64;
+    format!("{:02}:{:02}:{:02}{}{:03}", ms / 3_600_000, (ms / 60_000) % 60, (ms / 1000) % 60, sep, ms % 1000)
+}
+
+/// Cue text made safe for a subtitle file: control characters removed, no blank lines
+/// (which would end the cue) and no `-->` (which would start a new timing line).
+/// SECURITY: CWE-74, model output cannot inject structure into the file.
+fn cue_text(t: &str) -> String {
+    let cleaned: String = t.chars().filter(|c| !c.is_control() || *c == '\n').collect();
+    cleaned.replace("-->", "->").lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n")
+}
+
+/// SubRip rendering of timed segments.
+pub fn render_srt(segs: &[crate::speech_asr_candle::Segment]) -> String {
+    let mut out = String::new();
+    for (i, g) in segs.iter().enumerate() {
+        out.push_str(&format!("{}\n{} --> {}\n{}\n\n", i + 1, clock(g.start, ','), clock(g.end, ','), cue_text(&g.text)));
+    }
+    out
+}
+
+/// WebVTT rendering of timed segments.
+pub fn render_vtt(segs: &[crate::speech_asr_candle::Segment]) -> String {
+    let mut out = String::from("WEBVTT\n\n");
+    for g in segs {
+        out.push_str(&format!("{} --> {}\n{}\n\n", clock(g.start, '.'), clock(g.end, '.'), cue_text(&g.text)));
+    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::speech_asr_candle::Segment;
+
+    #[test]
+    fn subtitle_files_have_the_right_shape_and_resist_injection() {
+        let segs = vec![
+            Segment { start: 0.0, end: 2.5, text: "Hello there.".into() },
+            Segment { start: 3725.5, end: 3727.0, text: "a --> b\n\n99\n00:00:00,000 --> 00:00:01,000\nfake".into() },
+        ];
+        let srt = render_srt(&segs);
+        assert!(srt.starts_with("1\n00:00:00,000 --> 00:00:02,500\nHello there.\n\n2\n01:02:05,500 --> 01:02:07,000\n"), "{srt}");
+        // Exactly the timing arrows this renderer wrote, none from the cue text.
+        assert_eq!(srt.matches("-->").count(), 2, "{srt}");
+        assert!(!srt.contains("\n\n99"), "{srt}");
+        let vtt = render_vtt(&segs);
+        assert!(vtt.starts_with("WEBVTT\n\n00:00:00.000 --> 00:00:02.500\nHello there."), "{vtt}");
+        assert_eq!(clock(-1.0, ','), "00:00:00,000");
+    }
 
     #[test]
     fn model_names_are_allow_listed() {

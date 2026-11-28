@@ -137,8 +137,56 @@ with H.Server(BIN, 18758, token=TOKEN, models_dir=models, extra_env={"NEXUS_PIPE
         data, ctype = multipart(blob, {"model": "whisper-tiny"})
         s, out, _ = raw(S, "/v1/audio/transcriptions", data, ctype)
         H.check("RR-W5S-" + tid, s in (400, 415, 422) , {"status": s, "bytes": len(blob)})
-    s, out, _ = raw(S, "/v1/audio/translations", multipart(wav, {"model": "whisper-tiny"})[0], multipart(wav, {"model": "whisper-tiny"})[1])
-    H.check("RR-W5S-044", s == 503, {"status": s, "note": "translation is not built; the honest refusal stays"})
+    # --- translation, language detection and subtitles ------------------------------------------------------------------
+    data, ctype = multipart(wav, {"model": "whisper-tiny", "response_format": "verbose_json"})
+    s, out, _ = raw(S, "/v1/audio/translations", data, ctype)
+    j = json.loads(out) if out[:1] == b"{" else {}
+    H.check("RR-W5S-044", s == 200 and j.get("task") == "translate" and len(j.get("text", "")) > 10 and j.get("language") == "en",
+            {"status": s, "task": j.get("task"), "language": j.get("language"), "text": j.get("text")})
+    s2, sc = S.call("POST", "/v1/nexus/speech/score", {"pairs": [{"reference": SENT, "hypothesis": j.get("text", "")}]})
+    wer2 = (((sc.get("report", {}) or {}).get("aggregate", {}) or {}).get("mean_wer")) if isinstance(sc, dict) else None
+    H.check("RR-W5S-045", wer2 is not None and wer2 <= 0.35, {"wer": wer2, "note": "English speech translated to English stays English"})
+    data, ctype = multipart(wav, {"model": "whisper-tiny", "response_format": "verbose_json"})
+    s, out, _ = raw(S, "/v1/audio/transcriptions", data, ctype)
+    j = json.loads(out)
+    segs = j.get("segments", [])
+    ok_t = bool(segs) and all(g["end"] >= g["start"] >= 0 for g in segs) and all(segs[i]["start"] >= segs[i - 1]["start"] for i in range(1, len(segs))) and segs[-1]["end"] <= dur + 1.5
+    H.check("RR-W5S-046", s == 200 and ok_t and j.get("language") == "en" and " ".join(g["text"] for g in segs).split() == j["text"].split(),
+            {"segments": len(segs), "duration": round(dur, 2), "first": segs[:1]})
+    for fmt, tid in (("srt", "047"), ("vtt", "048")):
+        data, ctype = multipart(wav, {"model": "whisper-tiny", "response_format": fmt})
+        s, out, hd = raw(S, "/v1/audio/transcriptions", data, ctype)
+        txt = out.decode("utf-8", "replace")
+        import re
+        cues = re.findall(r"(\d\d):(\d\d):(\d\d)[,.](\d{3}) --> (\d\d):(\d\d):(\d\d)[,.](\d{3})", txt)
+        starts_ok = fmt == "vtt" and txt.startswith("WEBVTT\n\n") or fmt == "srt" and txt.startswith("1\n")
+        H.check("RR-W5S-" + tid, s == 200 and len(cues) >= 1 and starts_ok and ("," in txt.split("\n")[1] if fmt == "srt" else True),
+                {"status": s, "cues": len(cues), "type": hd.get("Content-Type"), "head": txt[:80]})
+    data, ctype = multipart(wav, {"model": "whisper-tiny", "response_format": "bogus"})
+    s, out, _ = raw(S, "/v1/audio/transcriptions", data, ctype)
+    H.check("RR-W5S-049", s == 400, {"status": s})
+    data, ctype = multipart(buf.getvalue(), {"model": "whisper-tiny", "response_format": "srt"})
+    s, out, _ = raw(S, "/v1/audio/transcriptions", data, ctype)
+    H.check("RR-W5S-051", s == 200, {"status": s, "note": "a tone makes a valid, possibly empty, subtitle file; never a crash"})
+    # Real non-English speech: a German Piper voice (CC0 recordings) makes the audio, made outside the server with the
+    # same worker binary; the product then detects the language and translates it to English.
+    de_dir = os.path.join(ROOT, "piper-thorsten-de-low", "de", "de_DE", "thorsten", "low")
+    if os.path.isdir(de_dir):
+        import subprocess
+        de_wav = os.path.join(models, "de.wav")
+        rr = subprocess.run([PIPER, "-m", os.path.join(de_dir, "de_DE-thorsten-low.onnx"), "-f", de_wav], input="Der schnelle braune Fuchs springt \u00fcber den faulen Hund.".encode(), capture_output=True)
+        wav_de = open(de_wav, "rb").read() if rr.returncode == 0 and os.path.isfile(de_wav) else b""
+        data, ctype = multipart(wav_de, {"model": "whisper-tiny", "response_format": "verbose_json"})
+        s, out, _ = raw(S, "/v1/audio/transcriptions", data, ctype)
+        jd = json.loads(out) if out[:1] == b"{" else {}
+        H.check("RR-W5S-052", s == 200 and jd.get("language") == "de" and len(jd.get("text", "")) > 10, {"status": s, "language": jd.get("language"), "text": jd.get("text")})
+        data, ctype = multipart(wav_de, {"model": "whisper-tiny", "response_format": "verbose_json"})
+        s, out, _ = raw(S, "/v1/audio/translations", data, ctype)
+        jt = json.loads(out) if out[:1] == b"{" else {}
+        tl = jt.get("text", "").lower()
+        H.check("RR-W5S-053", s == 200 and jt.get("task") == "translate" and any(w in tl for w in ("fox", "dog", "brown", "jump")), {"status": s, "language": jt.get("language"), "translated": jt.get("text"), "note": "whisper-tiny is small: the check is for sentence words, not exact text"})
+    else:
+        print(json.dumps({"skipped": "piper-thorsten-de-low not fetched; translation of real German speech not exercised"}))
     # The worker left nothing behind.
     left = os.listdir(os.path.join(models, "production-jobs")) if os.path.isdir(os.path.join(models, "production-jobs")) else []
     H.check("RR-W5S-050", left == [], {"left": left})
