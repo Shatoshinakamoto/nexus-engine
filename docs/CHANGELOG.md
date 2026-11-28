@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Fix: Windows build of the dialog code (W6)
+
+### Fixed
+- The Windows dialog-close helper from F8 (`CloseOnDrop`) sat in the Linux-only module, so main did not build on Windows (E0425). It is now in the macOS/Windows module. Found by W7.
+
+
 ## 2026-11-28 - Real merge, LoRA merge, quantise and CPU train backends
 
 ### Added
