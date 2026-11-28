@@ -516,6 +516,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_154008Z_runtime-paged-greedy_92cf28b,2026-11-28T15:40:08Z,runtime-paged-greedy,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,5,0,1,Real-model HF greedy parity with paged KV
 2026-11-28_154155Z_w1-real-portability_92cf28b,2026-11-28T15:41:55Z,w1-real-portability,92cf28b,,cloud container,pass,31,0,0,w1-real-portability
 2026-11-28_154206Z_runtime-spec-real_92cf28b,2026-11-28T15:42:06Z,runtime-spec-real,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,6,0,0,Real-model speculative decoding equals plain greedy
+2026-11-28_154525Z_media-production_c315915,2026-11-28T15:45:25Z,media-production,c315915,claude/project-thread-imx9qx,cloud container,pass,1038,0,14,"PR2 Whisper transcription, Piper worker, DistilBERT safety layer: cargo test --workspace"
+2026-11-28_154744Z_w5-live_media_speech_c315915,2026-11-28T15:47:44Z,w5-live_media_speech,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_media_speech (real models)
 2026-11-28_154754Z_w1-ram-probe_48a8747,2026-11-28T15:47:54Z,w1-ram-probe,48a8747,,cloud container,pass,2,0,0,w1-ram-probe
+2026-11-28_154755Z_w5-live_media_consent_c315915,2026-11-28T15:47:55Z,w5-live_media_consent,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_media_consent (real models)
+2026-11-28_154755Z_w5-live_media_production_c315915,2026-11-28T15:47:55Z,w5-live_media_production,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_media_production (real models)
+2026-11-28_154756Z_w5-live_real_models_c315915,2026-11-28T15:47:56Z,w5-live_real_models,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_real_models (real models)
+2026-11-28_154758Z_w5-live_production_c315915,2026-11-28T15:47:58Z,w5-live_production,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_production (real models)
 2026-11-28_154919Z_claude-ui_9a37959,2026-11-28T15:49:19Z,claude-ui,9a37959,w6-f11,cloud container,pass,178,0,0,UI unit tests and browser smoke after F11 fix
+2026-11-28_154932Z_media-production_c5cd6ee,2026-11-28T15:49:32Z,media-production,c5cd6ee,claude/project-thread-imx9qx,cloud container,pass,1044,0,14,"PR2 after merging main (paged KV, speculative decoding): cargo test --workspace"
 2026-11-28_155425Z_claude-ui_2059ee3,2026-11-28T15:54:25Z,claude-ui,2059ee3,w6-f10,cloud container,pass,179,0,0,UI unit tests and smoke after F7/F8/F10

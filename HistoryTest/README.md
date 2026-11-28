@@ -158,8 +158,15 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-28 15:54:25 | claude-ui | `2059ee3` | pass | [UI unit tests and smoke after F7/F8/F10](runs/2026-11-28_155425Z_claude-ui_2059ee3/RUN.md) |
+| 2026-11-28 15:49:32 | media-production | `c5cd6ee` | pass | [PR2 after merging main (paged KV, speculative decoding): cargo test --workspace](runs/2026-11-28_154932Z_media-production_c5cd6ee/RUN.md) |
 | 2026-11-28 15:49:19 | claude-ui | `9a37959` | pass | [UI unit tests and browser smoke after F11 fix](runs/2026-11-28_154919Z_claude-ui_9a37959/RUN.md) |
+| 2026-11-28 15:47:58 | w5-live_production | `c315915` | pass | [Live: live_production (real models)](runs/2026-11-28_154758Z_w5-live_production_c315915/RUN.md) |
+| 2026-11-28 15:47:56 | w5-live_real_models | `c315915` | pass | [Live: live_real_models (real models)](runs/2026-11-28_154756Z_w5-live_real_models_c315915/RUN.md) |
+| 2026-11-28 15:47:55 | w5-live_media_production | `c315915` | pass | [Live: live_media_production (real models)](runs/2026-11-28_154755Z_w5-live_media_production_c315915/RUN.md) |
+| 2026-11-28 15:47:55 | w5-live_media_consent | `c315915` | pass | [Live: live_media_consent (real models)](runs/2026-11-28_154755Z_w5-live_media_consent_c315915/RUN.md) |
 | 2026-11-28 15:47:54 | w1-ram-probe | `48a8747` | pass | [w1-ram-probe](runs/2026-11-28_154754Z_w1-ram-probe_48a8747/RUN.md) |
+| 2026-11-28 15:47:44 | w5-live_media_speech | `c315915` | pass | [Live: live_media_speech (real models)](runs/2026-11-28_154744Z_w5-live_media_speech_c315915/RUN.md) |
+| 2026-11-28 15:45:25 | media-production | `c315915` | pass | [PR2 Whisper transcription, Piper worker, DistilBERT safety layer: cargo test --workspace](runs/2026-11-28_154525Z_media-production_c315915/RUN.md) |
 | 2026-11-28 15:42:06 | runtime-spec-real | `92cf28b` | pass | [Real-model speculative decoding equals plain greedy](runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md) |
 | 2026-11-28 15:41:55 | w1-real-portability | `92cf28b` | pass | [w1-real-portability](runs/2026-11-28_154155Z_w1-real-portability_92cf28b/RUN.md) |
 | 2026-11-28 15:40:08 | runtime-paged-greedy | `92cf28b` | pass | [Real-model HF greedy parity with paged KV](runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md) |

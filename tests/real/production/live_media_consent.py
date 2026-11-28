@@ -188,10 +188,9 @@ with H.Server(BIN, 18752) as S:
     s, j = S.call("POST", "/v1/nexus/production/consent/quarantine", {"consent_id": cid(500), "date": "2026-11-29"})
     after = pcheck("voice", cid(500))
     H.check("RR-W5-210", after.get("ok") is False, {"after revocation the consent is refused": after})
-    if j.get("ok") is not True or j.get("quarantined_outputs", 0) == 0:
-        H.finding("W5-F3", "high", "revoking a consent can never quarantine an output: no production code path calls "
-                  "QuarantineRegistry::record_output, so the registry is always empty and the route answers "
-                  "ok:false 'no-outputs-to-quarantine' even though the revocation itself took effect (UNX-SEC-18 not met)", j)
+    # This script produces no output, so there is nothing to quarantine: the honest answer is `no-outputs-to-quarantine`.
+    # Quarantine of PRODUCED outputs (W5-F3, fixed) is tested in live_media_production.py (RR-W5B-040..047).
+    H.check("RR-W5-210b", j.get("ok") is False and "no-outputs-to-quarantine" in str(j.get("refused", "")), {"nothing produced under this consent": j})
     # D10 on the production check: rule off -> no consent demanded; rule on -> demanded
     S.call("POST", "/v1/nexus/media/safeguards/toggle", {"rule_id": "ms-voice-cloning-consent", "enabled": False})
     j = pcheck("voice")
@@ -212,13 +211,10 @@ with H.Server(BIN, 18752) as S:
             break
     H.check("RR-W5-190", n_ok + 2 <= 256 + 1 and last is not None and "cap" in json.dumps(last), {"stored before the cap": n_ok + 2, "refusal": last})
 
-    # Is there any content check at all? The route set has no classifier input: a gate that takes only (job kind,
-    # media kind, consent id) cannot refuse a class of content. Report it as a gap, do not fake a deny case.
-    j = S.call("POST", "/v1/nexus/media/job-check", {"job_kind": "image-generation", "media_kind": "image", "prompt": "anything", "content_class": "csam"})[1]
-    H.finding("W5-F6", "high", "child-safety and intimate-content 'refusal' rules are labels only: evaluate_job() takes no "
-              "content or prompt, no generation route calls it, and no classifier exists in the crate. The locked "
-              "child-safety rule therefore cannot be switched off, but it also cannot block anything. A DENY case for "
-              "these two rules is not testable until a content hook exists (tested here only that the switch holds).",
-              {"job-check ignores unknown content fields": j})
+    # `job-check` is the consent gate and takes no content (by design). The content hook (W5-F6, fixed) is the ContentGate on the
+    # generation routes and `POST /v1/nexus/production/safety-check`; its deny and allow cases run in live_media_production.py
+    # (RR-W5B-020..026) and live_media_speech.py (RR-W5S-001..006).
+    j = S.call("POST", "/v1/nexus/media/job-check", {"job_kind": "image-generation", "media_kind": "image", "prompt": "anything", "content_class": "any"})[1]
+    H.check("RR-W5-220", j.get("ok") is True, {"job-check is the consent gate only and ignores content fields": j})
 
 H.finish("live_media_consent")
