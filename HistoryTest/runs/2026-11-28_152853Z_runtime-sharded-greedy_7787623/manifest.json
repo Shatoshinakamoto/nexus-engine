@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7c9d1746edc8198aa7e9dfcbef82d24b17fc14f70479c0fdc09c6d0f8da9b514",
+   "size": 1652
+  },
+  "command.txt": {
+   "sha256": "1a25e8650daace69f732b4ff7e95a427c928269c97d8e69249eedcabc2b8a9ad",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "69580ce6ecadb91fa0891aae59849e6801070f1fdf73e5b7996e90132741e04a",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "09d0b71a850dff300fcca000a37894d0d2a560217e9c548cc7e31d8588137e55",
+   "size": 963
+  },
+  "results/summary.txt": {
+   "sha256": "99251fa45bf926b97c5673da96b4c128f666a3fe305bba39e6e9c22f32589adb",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f885273909931a3e4e0027aadc3883223c9e4b7ec35e130632d818928e5c724c",
+  "run_id": "2026-11-28_152655Z_runtime-sharded-matvec_7787623"
+ },
+ "run": {
+  "area": "runtime-sharded-greedy",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "7787623e93140535a2d51c8e55889e66d3cac9e5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:28:53Z",
+  "dirty": true,
+  "duration_s": 119.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_152853Z_runtime-sharded-greedy_7787623",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real-model greedy parity with sharded matvec",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

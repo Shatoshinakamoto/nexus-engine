@@ -20,6 +20,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `live_real_models.py` check RR-W5-510 now expects a real transcription; `live_media_consent.py` replaces the two open findings (W5-F3, W5-F6) with checks that point to the new live tests.
 - Still open: image and video backends, an image safety classifier, translation, srt and vtt output.
 
+
+## 2026-11-28 - Serving: paged KV cache, stepwise sessions, greedy speculative decoding (RRW1-09, part 2)
+
+### Added
+- `KvLayerCache` is paged (16 tokens per page, `truncate` rollback) and attention gathers through `gqa_attention_step_paged`, bit-identical to the contiguous kernel.
+- `NexusEngine::begin_session` / `GenSession` (chunked `prefill`, `step`, `finish`); serial `generate*` now runs on it.
+- Opt-in prompt-lookup speculative decoding (`NEXUS_SPECULATIVE=prompt-lookup`, `NEXUS_SPEC_NGRAM`, `NEXUS_SPEC_DRAFT`) for greedy attention-only models; `speculative` counters in results. Output is identical to plain greedy. No speed-up yet (no batched verification pass), documented in the feature page.
+- `tests/real/runtime/test_serving_real.py` (real SmolLM2-135M and Qwen2.5-0.5B).
+- Evidence: [`2026-11-28_153818Z_runtime-paged-spec_92cf28b`](../HistoryTest/runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md), [`2026-11-28_154008Z_runtime-paged-greedy_92cf28b`](../HistoryTest/runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md), [`2026-11-28_154206Z_runtime-spec-real_92cf28b`](../HistoryTest/runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md).
+
+## 2026-11-28 - Serving: row-sharded parallel matvec (RRW1-09, part 1)
+
+### Added
+- `matvec_tensor` splits matrices of 512 K elements or more into row shards (`sharding::plan_row_shards`) and runs them on scoped threads; output is bit-identical to the serial kernel. `NEXUS_MATVEC_THREADS` (1..=16, default CPU count capped at 8). `matvec_tensor_threads`, `sharded_matvec_count`.
+- Page: [`features/serving-runtime.md`](features/serving-runtime.md). Qwen2.5-0.5B Q8_0 on 4 cores: 4.4 to 11.7 tok/s, identical greedy tokens.
+- Evidence: [`2026-11-28_152655Z_runtime-sharded-matvec_7787623`](../HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md), [`2026-11-28_152853Z_runtime-sharded-greedy_7787623`](../HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md).
 ## 2026-11-28 - Real media production, content gate, provenance mark, output quarantine (PR 1 of 3)
 
 ### Added

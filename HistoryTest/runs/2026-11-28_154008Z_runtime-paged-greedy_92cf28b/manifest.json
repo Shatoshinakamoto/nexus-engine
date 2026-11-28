@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07df3c5b555c39e5617c286909d782cef07ef03b8752289a783fcf174a260195",
+   "size": 1532
+  },
+  "command.txt": {
+   "sha256": "1a25e8650daace69f732b4ff7e95a427c928269c97d8e69249eedcabc2b8a9ad",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "9dda27c86034d23f78be514d24e7ef0caa94f1d62f7b45943fb26501c614ab13",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "f146fc51337573909088d539cd20e8cb325657bddbd30b273b13df705af5d3bf",
+   "size": 963
+  },
+  "results/summary.txt": {
+   "sha256": "d702a965b58ebf8ef8fbb58ce5f2ead8dd35b1d3b802798f70d70534cd6c4297",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c49e2111f50c18d445f8523f9a89ea82a15db8e53aabfdfa58518564424b6759",
+  "run_id": "2026-11-28_153818Z_runtime-paged-spec_92cf28b"
+ },
+ "run": {
+  "area": "runtime-paged-greedy",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "92cf28bef40f8b1862870c925b90a8acd76406a9",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:40:08Z",
+  "dirty": true,
+  "duration_s": 118.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_154008Z_runtime-paged-greedy_92cf28b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real-model HF greedy parity with paged KV",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

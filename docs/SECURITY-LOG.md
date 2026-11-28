@@ -11,6 +11,24 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** no copyleft code is linked (UNX-LEG-02); no shell, no network from the worker (SC-7, CWE-78); unsafe-free model loading from safetensors (CWE-119, UNX-D18); every transcript and every spoken text passes the locked child-safety rule before it is stored or returned.
 - **Verification:** live OSV.dev lookup 2026-11-28 for the five crates and two PyPI packages: no advisory returned. `cargo audit` and `pip-audit` were not installed here; run them on a full machine. Tests: `live_media_speech.py` 32/32, workspace suite (HistoryTest `media-production` runs).
 
+
+## 2026-11-28 — Serving: paged KV bounds checks and fail-closed speculation
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-754, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`engine.rs`, `stream.rs`), `nexus-ternary-kernels` (`ops.rs`)
+- **What changed:** paged attention kernel checks page count and page length before slicing; speculation runs only for greedy attention-only decoding and bounds draft length to the token budget; verifier errors fall back to zero accepted.
+- **Why it is secure now:** no out-of-range page access (SI-10); speculation cannot alter sampled output (SI-7 integrity of results).
+- **Verification:** [`2026-11-28_153818Z_runtime-paged-spec_92cf28b`](../HistoryTest/runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md) 628 passed; [`2026-11-28_154206Z_runtime-spec-real_92cf28b`](../HistoryTest/runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md). No new dependency.
+
+## 2026-11-28 — Serving: bounded row-sharded matvec threads
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-125
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`engine.rs`, `lib.rs`)
+- **What changed:** matvec shards run on scoped threads over disjoint output slices; thread count bounded to 16 (`NEXUS_MATVEC_THREADS`).
+- **Why it is secure now:** shard plan validated against real tensor length before slicing; no shared mutable state; bounded threads (SC-5, SI-10).
+- **Verification:** [`2026-11-28_152655Z_runtime-sharded-matvec_7787623`](../HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md) 570 passed; [`2026-11-28_152853Z_runtime-sharded-greedy_7787623`](../HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md). No new dependency.
 ## 2026-11-28 — Content gate, fail-closed child-safety rule, provenance mark, consent quarantine
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-636, CWE-693, CWE-176, CWE-1333, CWE-532, CWE-22, CWE-59

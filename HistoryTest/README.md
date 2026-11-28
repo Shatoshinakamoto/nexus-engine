@@ -163,8 +163,13 @@ runs.
 | 2026-11-28 15:47:55 | w5-live_media_consent | `c315915` | pass | [Live: live_media_consent (real models)](runs/2026-11-28_154755Z_w5-live_media_consent_c315915/RUN.md) |
 | 2026-11-28 15:47:44 | w5-live_media_speech | `c315915` | pass | [Live: live_media_speech (real models)](runs/2026-11-28_154744Z_w5-live_media_speech_c315915/RUN.md) |
 | 2026-11-28 15:45:25 | media-production | `c315915` | pass | [PR2 Whisper transcription, Piper worker, DistilBERT safety layer: cargo test --workspace](runs/2026-11-28_154525Z_media-production_c315915/RUN.md) |
+| 2026-11-28 15:42:06 | runtime-spec-real | `92cf28b` | pass | [Real-model speculative decoding equals plain greedy](runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md) |
+| 2026-11-28 15:40:08 | runtime-paged-greedy | `92cf28b` | pass | [Real-model HF greedy parity with paged KV](runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md) |
+| 2026-11-28 15:38:18 | runtime-paged-spec | `92cf28b` | pass | [nexus-runtime + ternary-kernels cargo suites with paged KV and speculative sessions](runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md) |
 | 2026-11-28 15:30:11 | w5-media-production | `7787623` | pass | [Live: real text production, content gate, provenance, consent quarantine](runs/2026-11-28_153011Z_w5-media-production_7787623/RUN.md) |
+| 2026-11-28 15:28:53 | runtime-sharded-greedy | `7787623` | pass | [Real-model greedy parity with sharded matvec](runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md) |
 | 2026-11-28 15:26:56 | media-production | `7787623` | pass | [PR1 content gate, provenance, output registry, text production: cargo test --workspace](runs/2026-11-28_152656Z_media-production_7787623/RUN.md) |
+| 2026-11-28 15:26:55 | runtime-sharded-matvec | `7787623` | pass | [nexus-runtime cargo suite with row-sharded matvec](runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md) |
 | 2026-11-28 15:11:57 | w1-wgsl-and-isolation | `7a963b1` | pass | [w1-wgsl-and-isolation](runs/2026-11-28_151157Z_w1-wgsl-and-isolation_7a963b1/RUN.md) |
 | 2026-11-28 15:11:02 | w1-runtime-tools | `7a963b1` | pass | [w1-runtime-tools](runs/2026-11-28_151102Z_w1-runtime-tools_7a963b1/RUN.md) |
 | 2026-11-28 15:10:09 | w1-runtime-faults | `7a963b1` | pass | [w1-runtime-faults](runs/2026-11-28_151009Z_w1-runtime-faults_7a963b1/RUN.md) |

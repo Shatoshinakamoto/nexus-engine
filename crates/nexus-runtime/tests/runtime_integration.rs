@@ -867,6 +867,54 @@ fn test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion() {
     }
 }
 
+/// Served-path row sharding (`matvec_tensor_threads`) must be bit-identical to the serial kernel for every dtype.
+#[test]
+fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
+    let before = nexus_runtime::sharded_matvec_count();
+    let scratch = ScratchDir::new("threaded_matvec");
+    let source = scratch.path().join("source.gguf");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    for (policy, dtype) in [
+        (QuantPolicy::TernaryHybrid, NexusTensorDtype::Ternary2BitGrouped),
+        (QuantPolicy::Q8_0, NexusTensorDtype::Q8_0),
+        (QuantPolicy::Q4_0, NexusTensorDtype::Q4_0),
+        (QuantPolicy::F16, NexusTensorDtype::F16),
+    ] {
+        let path = scratch.path().join(format!("threads_{policy}.nexus"));
+        compile_gguf(
+            &source,
+            &path,
+            &CompileOptions { policy, group_size: 32, verify_digest: false },
+        )
+        .unwrap();
+        let file = NexusFile::open(&path).unwrap();
+        let entry = file
+            .manifest()
+            .tensors
+            .iter()
+            .find(|e| e.dtype == dtype && e.shape.len() == 2 && e.shape[0] >= 8)
+            .expect("fixture must contain the requested matrix dtype");
+        let (rows, cols) = (entry.shape[0], entry.shape[1]);
+        let x: Vec<f32> = (0..cols).map(|i| ((i * 7 % 13) as f32 - 6.0) / 9.0).collect();
+        let mut serial = vec![0.0; rows];
+        nexus_runtime::matvec_tensor_threads(&file, &entry.name, &x, &mut serial, 1).unwrap();
+        for threads in [2usize, 3, 4] {
+            if rows < 2 * threads {
+                continue;
+            }
+            let mut got = vec![f32::NAN; rows];
+            nexus_runtime::matvec_tensor_threads(&file, &entry.name, &x, &mut got, threads).unwrap();
+            assert_eq!(
+                got.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                serial.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                "{policy}: {threads} threads differ from serial"
+            );
+        }
+    }
+    // 4 dtypes x up to 3 thread counts really took the sharded path (not a silent serial fallback).
+    assert!(nexus_runtime::sharded_matvec_count() >= before + 4, "sharded path never ran");
+}
+
 #[test]
 fn experimental_sharded_matvec_matches_existing_kernels_and_plan_cli() {
     let scratch = ScratchDir::new("sharded_matvec");
@@ -5531,4 +5579,125 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
         "the reserve route is declared"
     );
     server_handle.abort();
+}
+
+// ---------------------------------------------------------------------------
+// Serving: paged KV, stepwise sessions, greedy speculative decoding (RRW1-09)
+// ---------------------------------------------------------------------------
+mod serving_session {
+    use super::*;
+    use nexus_runtime::{SpecOptions, KV_PAGE_TOKENS};
+
+    fn engine(scratch: &ScratchDir) -> NexusEngine {
+        let source = scratch.path().join("source.gguf");
+        build_synthetic_transformer_gguf(&source).unwrap();
+        let out = scratch.path().join("m.nexus");
+        compile_gguf(
+            &source,
+            &out,
+            &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false },
+        )
+        .unwrap();
+        NexusEngine::load(&out, Some(256)).unwrap()
+    }
+
+    fn run(eng: &NexusEngine, prompt: &[u32], n: usize, spec: SpecOptions) -> nexus_runtime::GenerationResult {
+        let params = GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() };
+        let mut s = eng.begin_session(prompt.to_vec(), &params, spec).unwrap();
+        s.prefill(usize::MAX).unwrap();
+        let mut cb = |_: u32, _: &str| true;
+        while !s.is_done() {
+            s.step(&mut cb).unwrap();
+        }
+        s.finish(&mut cb)
+    }
+
+    fn spec_on() -> SpecOptions {
+        let mut o = SpecOptions::off();
+        o.enabled = true;
+        o.lookup.ngram_n = 2;
+        o.lookup.draft_m = 4;
+        o
+    }
+
+    #[test]
+    fn speculative_greedy_output_equals_plain_and_rolls_back_kv() {
+        let scratch = ScratchDir::new("spec_equal");
+        let eng = engine(&scratch);
+        // A repeating prompt makes the n-gram drafter propose.
+        let prompt: Vec<u32> = (0..40).map(|i| 4 + (i % 4)).collect();
+        let plain = run(&eng, &prompt, 24, SpecOptions::off());
+        let spec = run(&eng, &prompt, 24, spec_on());
+        assert_eq!(spec.token_ids, plain.token_ids, "speculative greedy must equal plain greedy");
+        assert_eq!(spec.finish_reason, plain.finish_reason);
+        assert!(spec.speculative.rounds > 0, "drafter never proposed: test is vacuous");
+        assert_eq!(plain.speculative.rounds, 0);
+        assert_eq!(
+            spec.speculative.proposed,
+            spec.speculative.accepted + spec.speculative.rolled_back
+        );
+    }
+
+    #[test]
+    fn speculation_is_disabled_for_sampling_and_penalties() {
+        let scratch = ScratchDir::new("spec_off");
+        let eng = engine(&scratch);
+        let prompt: Vec<u32> = (0..40).map(|i| 4 + (i % 4)).collect();
+        let params = GenParams { max_tokens: 12, temperature: 0.8, ..GenParams::default() };
+        let mut s = eng.begin_session(prompt, &params, spec_on()).unwrap();
+        s.prefill(usize::MAX).unwrap();
+        let mut cb = |_: u32, _: &str| true;
+        while !s.is_done() {
+            s.step(&mut cb).unwrap();
+        }
+        assert_eq!(s.spec_report().rounds, 0);
+    }
+
+    #[test]
+    fn interleaved_chunked_sessions_match_serial_runs() {
+        let scratch = ScratchDir::new("interleave");
+        let eng = engine(&scratch);
+        let p1: Vec<u32> = vec![4, 5, 6, 7, 8, 9, 10];
+        let p2: Vec<u32> = (0..40).map(|i| 4 + (i % 5)).collect();
+        let want1 = run(&eng, &p1, 16, SpecOptions::off());
+        let want2 = run(&eng, &p2, 16, SpecOptions::off());
+        let params = GenParams { max_tokens: 16, temperature: 0.0, ..GenParams::default() };
+        let mut a = eng.begin_session(p1, &params, SpecOptions::off()).unwrap();
+        let mut b = eng.begin_session(p2, &params, SpecOptions::off()).unwrap();
+        let mut cb = |_: u32, _: &str| true;
+        // Chunked prefill of 3 tokens per tick, decode one token per tick, alternating sessions.
+        while !(a.is_done() && b.is_done()) {
+            for s in [&mut a, &mut b] {
+                if s.is_done() {
+                    continue;
+                }
+                if s.needs_prefill() {
+                    s.prefill(3).unwrap();
+                } else {
+                    s.step(&mut cb).unwrap();
+                }
+            }
+        }
+        assert_eq!(a.finish(&mut cb).token_ids, want1.token_ids);
+        assert_eq!(b.finish(&mut cb).token_ids, want2.token_ids);
+    }
+
+    #[test]
+    fn kv_pages_are_claimed_per_page_and_released_on_truncate() {
+        let scratch = ScratchDir::new("kv_pages");
+        let eng = engine(&scratch);
+        let mut st = eng.new_state().unwrap();
+        for pos in 0..(KV_PAGE_TOKENS + 1) {
+            eng.forward_token(4, pos, &mut st).unwrap();
+        }
+        let kv = st.kv_caches.iter().flatten().next().unwrap();
+        assert_eq!(kv.seq_len, KV_PAGE_TOKENS + 1);
+        assert_eq!(kv.page_count(), 2);
+        let mut kv2 = kv.clone();
+        kv2.truncate(KV_PAGE_TOKENS);
+        assert_eq!(kv2.page_count(), 1);
+        kv2.truncate(0);
+        assert_eq!(kv2.page_count(), 0);
+        assert!(kv2.key_row(0).is_none());
+    }
 }
