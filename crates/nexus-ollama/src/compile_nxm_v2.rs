@@ -215,6 +215,10 @@ fn compile_to_nxm_v2(
     })();
     let _ = fs::remove_file(&staged_v1);
     let (manifest, mut staged_bytes) = stage_result?;
+    // RRB-W2-04: keep the executable `.nexus` v1 bytes (they carry the tokenizer, the layer graph
+    // and the payload digest). They are stored in SEG 6 so the runtime can load and run this
+    // file; before this change a `compile-nxm` file could not be loaded at all.
+    let executable_v1 = staged_bytes.clone();
 
     // STEP 2: build SEG 2 dual-storage slots from the staged v1 payload bytes
     // and the honest per-tensor conversion metrics.
@@ -236,7 +240,7 @@ fn compile_to_nxm_v2(
 
     // STEP 3: assemble the 8-segment page-aligned container and compute hashes.
     let (file_bytes, file_sha256, seg2_sha256, seg2_payload_bytes) =
-        assemble_nxm_v2(&manifest, &slots, &fidelity_entries, max_bytes)?;
+        assemble_nxm_v2(&manifest, &slots, &fidelity_entries, &executable_v1, max_bytes)?;
 
     // STEP 4: write exclusively to a sibling temp path, verify on-disk digest,
     // and atomically rename into `output` (UNX-SR-14).
@@ -484,12 +488,17 @@ fn assemble_nxm_v2(
     manifest: &NexusManifest,
     slots: &[NxmTensorSlot],
     fidelity_entries: &[FidelityEntry],
+    executable_v1: &[u8],
     max_bytes: u64,
 ) -> Result<(Vec<u8>, String, String, u64)> {
     let seg1_json = serde_json::to_string(&serde_json::json!({
         "version": 2,
         "profiles": ["native_nexus"],
-        "seg2_encoding": "safe_tensors_nx_polyglot_dual_storage"
+        "seg2_encoding": "safe_tensors_nx_polyglot_dual_storage",
+        // The runnable model: a complete `.nexus` v1 file (RRB-W2-04). It sits inside the
+        // eight segments, so `global_merkle_root` covers it.
+        "executable_segment": 6,
+        "executable_format": "nexus-v1"
     }))?;
 
     let seg3_ssm = if let Some(d) = manifest.architecture.ssm_d_state {
@@ -524,7 +533,7 @@ fn assemble_nxm_v2(
             },
             &[],
             seg5_contracts.as_bytes(),
-            &[],
+            executable_v1,
             &[],
         ];
         let seg_lens: [u64; 8] = [
@@ -538,7 +547,7 @@ fn assemble_nxm_v2(
             },
             0,
             seg5_contracts.len() as u64,
-            0,
+            executable_v1.len() as u64,
             0,
         ];
 

@@ -581,6 +581,24 @@ fn gguf_rope_interleaved(family: &str) -> bool {
     )
 }
 
+/// Tensors the native `.nexus` graph has no operator for (`RRB-W2-06`).
+///
+/// A BitNet b1.58 GGUF carries `attn_sub_norm` and `ffn_sub_norm` (the extra RMS norm before
+/// the attention output and FFN down projections). The compiler used to drop them and the
+/// runtime then ran the file as a plain llama and produced fluent-looking garbage ("help.
+/// help. help."), the worst kind of failure for a converter. The file is refused instead.
+///
+/// # Security
+/// Fail closed on a model whose semantics the engine cannot execute (CWE-754, NIST SI-10).
+fn unsupported_tensor_reason(name: &str) -> Option<&'static str> {
+    if name.ends_with(".attn_sub_norm.weight") || name.ends_with(".ffn_sub_norm.weight") {
+        return Some(
+            "sub-layer norms (BitNet b1.58 `attn_sub_norm`/`ffn_sub_norm`) are not implemented by the native graph",
+        );
+    }
+    None
+}
+
 /// Classifies a [`GgufFile`] into a canonical [`ArchitectureConfig`] and per-layer graph.
 pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
     let family = gguf.architecture().unwrap_or("llama").to_lowercase();
@@ -622,6 +640,11 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let mut packed_counts = BTreeMap::<usize, usize>::new();
 
     for t in &gguf.tensors {
+        if let Some(why) = unsupported_tensor_reason(&t.name) {
+            return Err(Error::Unsupported(format!(
+                "architecture '{family}' is not supported: {why}"
+            )));
+        }
         if let Some(packed) = packed_experts(&t.name, &t.row_major_shape)? {
             packed_role_count = packed_role_count
                 .checked_add(packed.experts)
@@ -875,7 +898,20 @@ pub fn classify_safetensors(
     let num_attention_heads = if kind == ModelArchitectureKind::MambaSsm {
         0
     } else {
-        cfg_usize(&["num_attention_heads"]).unwrap_or(4)
+        // SECURITY: fail closed (CWE-754, RRB-W2-05). The head count cannot be read from
+        // tensor shapes; the old silent default of 4 compiled a model that then failed at
+        // load ("matvec shape mismatch") or, worse, ran with the wrong geometry.
+        match cfg_usize(&["num_attention_heads"]) {
+            Some(n) if n > 0 => n,
+            // A file with no layer tensors has nothing to run; later checks name its real fault.
+            _ if layers.is_empty() => 4,
+            _ => {
+                return fmt_err(
+                    "num_attention_heads is missing: it cannot be inferred from a bare safetensors file; \
+                     provide config.json next to the weights",
+                )
+            }
+        }
     };
     let num_kv_heads = if kind == ModelArchitectureKind::MambaSsm {
         0
@@ -929,7 +965,18 @@ pub fn classify_safetensors(
 
 #[cfg(test)]
 mod packed_expert_tests {
-    use super::{canonicalize_tensor_name, gguf_rope_interleaved, packed_experts};
+    use super::{
+        canonicalize_tensor_name, gguf_rope_interleaved, packed_experts, unsupported_tensor_reason,
+    };
+
+    /// RRB-W2-06: a real BitNet GGUF must be refused, not compiled into garbage.
+    #[test]
+    fn bitnet_sub_norms_are_refused_not_dropped() {
+        assert!(unsupported_tensor_reason("blk.0.attn_sub_norm.weight").is_some());
+        assert!(unsupported_tensor_reason("blk.23.ffn_sub_norm.weight").is_some());
+        assert!(unsupported_tensor_reason("blk.0.attn_norm.weight").is_none());
+        assert!(unsupported_tensor_reason("blk.0.ffn_norm.weight").is_none());
+    }
 
     #[test]
     fn qwen3_uses_head_norm_roles_and_split_half_rope() {

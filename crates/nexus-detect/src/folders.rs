@@ -286,6 +286,7 @@ fn parse_json_no_dup_top(bytes: &[u8]) -> Result<Value> {
     // the top-level key. We keep a `String` copy of the last key we read.
     let mut depth: i32 = 0;
     let mut in_str = false;
+    let mut str_start = 0usize;
     let mut esc = false;
     let mut last_top_key: Option<String> = None;
     let mut top_level_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -301,15 +302,22 @@ fn parse_json_no_dup_top(bytes: &[u8]) -> Result<Value> {
             } else if b == b'"' {
                 in_str = false;
                 // Just closed a string.
-                // If depth == 1, that string was a top-level key.
-                if depth == 1 {
+                // If depth == 1 and a `:` follows, that string was a top-level key.
+                // RRB-W2-03: the old code backed up to the previous `"` (an empty
+                // key `""` made the slice start after its end and panicked, found by
+                // `fuzz_folders`) and treated every depth-1 string VALUE as a key (a
+                // config with the same string value twice was refused as a duplicate).
+                let next = bytes[i + 1..]
+                    .iter()
+                    .copied()
+                    .find(|c| !matches!(c, b' ' | b'\t' | b'\r' | b'\n'));
+                if depth == 1 && next == Some(b':') {
                     let key_end = i;
-                    // Find the opening quote of this string (back up over the string body).
-                    let mut key_start = key_end;
-                    while key_start > 0 && bytes[key_start - 1] != b'"' {
-                        key_start -= 1;
-                    }
-                    let key = &text[key_start + 1..key_end];
+                    // SECURITY: `str_start` was recorded when the string opened and
+                    // always satisfies `str_start < key_end` on a char boundary
+                    // (both are ASCII quote positions), so this slice cannot panic
+                    // (CWE-129, CWE-248).
+                    let key = &text[str_start + 1..key_end];
                     if top_level_keys.contains(key) {
                         // SECURITY: duplicate top-level key is a malformed file.
                         return Err(DetectError::Limit(format!(
@@ -324,7 +332,10 @@ fn parse_json_no_dup_top(bytes: &[u8]) -> Result<Value> {
             continue;
         }
         match b {
-            b'"' => in_str = true,
+            b'"' => {
+                in_str = true;
+                str_start = i;
+            }
             b'{' => depth += 1,
             b'}' => depth = depth.saturating_sub(1),
             _ => {}
@@ -892,6 +903,30 @@ mod tests {
         let files = scan_names(&["random.bin", "notes.txt"]);
         let report = build_report(&files, &reg, Default::default(), None, FrontMatter::default());
         assert_eq!(report.layout, None);
+    }
+
+    /// RRB-W2-03: found by `fuzz_folders` (a `""` key made the slice start after its end).
+    #[test]
+    fn config_json_with_empty_and_escaped_keys_never_panics() {
+        for text in [
+            r#"{"": 1}"#,
+            r#"{"" : "", "a": ""}"#,
+            r#"{"a\"b": 1, "c": 2}"#,
+            r#"{"é": 1, "": 2, "ü": 3}"#,
+            r#"{"a": ["x", "y"], "b": {"": ""}}"#,
+        ] {
+            // The result may be Ok or Err; the point is that it returns.
+            let _ = parse_json_no_dup_top(text.as_bytes());
+        }
+        assert!(parse_json_no_dup_top(br#"{"": 1, "": 2}"#).is_err(), "real duplicate");
+    }
+
+    /// RRB-W2-03: a string VALUE equal to an earlier value is not a duplicate key.
+    #[test]
+    fn config_json_repeated_string_values_are_not_duplicate_keys() {
+        let ok = br#"{"model_type": "llama", "tokenizer_class": "llama", "a": ["llama", "llama"]}"#;
+        assert!(parse_json_no_dup_top(ok).is_ok());
+        assert!(parse_json_no_dup_top(br#"{"a": 1, "a": 2}"#).is_err());
     }
 
     #[test]

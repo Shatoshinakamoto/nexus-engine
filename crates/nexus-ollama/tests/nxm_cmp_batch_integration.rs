@@ -787,7 +787,8 @@ fn folder_import_becomes_components_and_bindings_and_refuses_custom_code() {
         None,
     )
     .unwrap();
-    // The layout became components: backbone + tokenizer.
+    // The layout became components: backbone + tokenizer, and the small config.json is kept
+    // as a `data` component so unpack returns the folder (RRB-W2-05b).
     let ids: Vec<&str> = opened
         .directory
         .identity
@@ -795,11 +796,18 @@ fn folder_import_becomes_components_and_bindings_and_refuses_custom_code() {
         .iter()
         .map(|c| c.id.as_str())
         .collect();
-    assert_eq!(ids, ["model", "tokenizer"]);
-    assert_eq!(
-        opened.directory.identity.components[0].role, "backbone",
-        "the weight file is the backbone"
-    );
+    assert_eq!(ids, ["config", "model", "tokenizer"]);
+    let by_id = |id: &str| {
+        opened
+            .directory
+            .identity
+            .components
+            .iter()
+            .find(|c| c.id == id)
+            .unwrap()
+    };
+    assert_eq!(by_id("model").role, "backbone", "the weight file is the backbone");
+    assert_eq!(by_id("config").role, "data");
     // Synthesized binding and pipeline over the connected pair.
     assert_eq!(report.bindings, vec!["tokenizer->model:tokens".to_string()]);
     assert_eq!(report.imported_from, "folder-layout:transformers-repo");
@@ -810,14 +818,14 @@ fn folder_import_becomes_components_and_bindings_and_refuses_custom_code() {
         opened.directory.identity.pipelines[0].stages,
         vec!["tokenizer".to_string(), "model".to_string()]
     );
-    // Declared metadata was skipped, not imported.
-    assert!(report
+    // config.json is imported as data, not skipped.
+    assert!(!report
         .skipped
         .iter()
         .any(|s| s.starts_with("config.json ")));
     assert!(report.licence_family.is_none());
     // Packed blobs carry the store's digests.
-    let blob = &opened.directory.identity.components[0].blob_sha256;
+    let blob = &by_id("model").blob_sha256;
     assert_eq!(blob, &sha256_hex(&vec![0x42u8; 8192]));
 
     // Custom Python code is refused (page 04 4.2), nothing written.

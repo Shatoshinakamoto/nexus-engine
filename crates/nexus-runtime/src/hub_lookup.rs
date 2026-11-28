@@ -747,4 +747,62 @@ mod tests {
         let e = NoTransport.fetch("https://huggingface.co/api/models/x").unwrap_err();
         assert!(e.contains("no outbound transport configured"), "{e}");
     }
+
+    /// W2 real run (`UNX-DET-10`): the opt-in HTTPS transport against the real Hub.
+    /// Runs only when `NEXUS_LIVE_HUB=1` (the real-run driver sets it) so a plain
+    /// `cargo test` never touches the network (`UNX-D7`).
+    #[test]
+    fn live_hub_lookup_cache_consent_and_allowlist_paths() {
+        if std::env::var_os("NEXUS_LIVE_HUB").is_none() {
+            eprintln!("SKIPPED: set NEXUS_LIVE_HUB=1 for the live lookup");
+            return;
+        }
+        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let dir = std::env::temp_dir().join(format!("nexus_live_hub_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = HubLookupConfig {
+            allowed_owners: vec!["HuggingFaceTB".to_string()],
+            cache_dir: dir.clone(),
+            ..HubLookupConfig::default()
+        };
+        let repo = "HuggingFaceTB/SmolLM2-135M-Instruct";
+        let consent = HubConsent { granted: true, repo: repo.to_string() };
+        let t = HttpsTransport::new(cfg.max_body_bytes).unwrap();
+        let (cfg2, c2) = (cfg.clone(), consent.clone());
+        let first = rt
+            .block_on(async move {
+                tokio::task::spawn_blocking(move || run_lookup(&cfg2, false, &t, repo, None, &c2))
+                    .await
+                    .unwrap()
+            })
+            .expect("live lookup");
+        assert_eq!(first.outcome, "miss", "{first:?}");
+        let sum = first.summary.as_ref().expect("summary");
+        assert_eq!(sum.pipeline_tag.as_deref(), Some("text-generation"));
+        assert!(sum.files.unwrap_or(0) > 0);
+        // Second call is served from the cache with a failing transport: no network.
+        let second = run_lookup(&cfg, false, &FailingFetcher, repo, None, &consent).unwrap();
+        assert_eq!(second.outcome, "hit");
+        // Refusals make no request.
+        let no_consent = HubConsent { granted: false, repo: repo.to_string() };
+        assert_eq!(run_lookup(&cfg, false, &FailingFetcher, repo, None, &no_consent).unwrap().outcome, "consent-refused");
+        assert_eq!(run_lookup(&cfg, true, &FailingFetcher, repo, None, &consent).unwrap().outcome, "offline-refused");
+        let other = HubConsent { granted: true, repo: "evil/x".into() };
+        assert_eq!(run_lookup(&cfg, false, &FailingFetcher, "evil/x", None, &other).unwrap().outcome, "not-allow-listed");
+        // A repository that does not exist is a typed refusal, never a panic.
+        let ghost_cfg = HubLookupConfig { allowed_owners: vec!["HuggingFaceTB".into()], cache_dir: dir.clone(), ..HubLookupConfig::default() };
+        let ghost = "HuggingFaceTB/this-repository-does-not-exist-w2";
+        let gc = HubConsent { granted: true, repo: ghost.into() };
+        let t2 = HttpsTransport::new(ghost_cfg.max_body_bytes).unwrap();
+        let r = rt.block_on(async move {
+            tokio::task::spawn_blocking(move || run_lookup(&ghost_cfg, false, &t2, ghost, None, &gc)).await.unwrap()
+        });
+        let msg = format!("{r:?}");
+        assert!(msg.contains("404") || msg.contains("transport-refused"), "{msg}");
+        // The URL must be fixed: a redirect off-host or a hostile host is refused.
+        assert!(HttpsTransport::check_url("https://huggingface.co@evil.example/api/models/a/b").is_err());
+        assert!(HttpsTransport::check_url("https://huggingface.co:8080/api/models/a/b").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -1,0 +1,16 @@
+{"id": "RR-W3-100:linear-arithmetic", "pass": true, "detail": {"tensors_sampled": 9, "max_rel_err_vs_float64": 0.0036101083032490976, "bf16_half_ulp": 0.001953125}}
+{"id": "RR-W3-101:linear-reproducible", "pass": true, "detail": {"sha256": "d1378477b2c98ab5f858af6f107df81e40be862446861fb44065deb5828511c1"}}
+{"id": "RR-W3-100:slerp-arithmetic", "pass": true, "detail": {"tensors_sampled": 9, "max_rel_err_vs_float64": 0.002890809246125222, "bf16_half_ulp": 0.001953125}}
+{"id": "RR-W3-101:slerp-reproducible", "pass": true, "detail": {"sha256": "d3e28b2b69091d5b206d67a63a58238fc80a01c58bad0efde1a8144fe8ed15de"}}
+{"id": "RR-W3-102:linear-t0.0", "pass": true, "detail": {}}
+{"id": "RR-W3-102:linear-t1.0", "pass": true, "detail": {}}
+{"id": "RR-W3-103:ties-reproducible", "pass": true, "detail": {}}
+{"id": "RR-W3-104:dare-seeded", "pass": true, "detail": {}}
+{"id": "RR-W3-110:refuses-renamed-tensor", "pass": true, "detail": {"returncode": 1}}
+{"id": "RR-W3-110:refuses-changed-shape", "pass": true, "detail": {"returncode": 1}}
+{"id": "RR-W3-111:refuses-truncated", "pass": true, "detail": {"returncode": 1}}
+{"id": "RR-W3-120:good-merge-passes-0.98", "pass": true, "detail": {"mean_min_cosine_to_parents": 0.9990177181520843}}
+{"id": "RR-W3-121:corrupted-merge-fails-0.98", "pass": true, "detail": {"mean_cosine_random_weights": 0.0005494589240867375}}
+{"id": "RR-W3-130:linear-generates-coherent-text", "pass": true, "detail": {"output": "the city of Paris. Paris is the capital of France and the largest city in"}}
+{"id": "RR-W3-130:slerp-generates-coherent-text", "pass": true, "detail": {"output": "the city of Paris. Paris is the capital of France and the largest city in"}}
+{"id": "RR-W3-131:missing-config-not-silently-wrong", "pass": true, "detail": {"compile_rc": 0, "run_rc": 1, "note": "compile guessed a wrong architecture (num_kv_heads) and the failure only surfaced at load"}}

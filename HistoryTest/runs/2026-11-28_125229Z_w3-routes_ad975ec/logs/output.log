@@ -1,0 +1,11 @@
+{"id": "RR-W3-050", "pass": true, "detail": {"status": 422, "body": {"error": "the merge job was refused: confirmation-required"}}}
+{"id": "RR-W3-051", "pass": true, "detail": {"status": 202, "state": "failed", "error": "no reviewed production backend is available in this build; install a reviewed, pinned production tool to run this job", "files_in_models_dir": [".nexus-jobs-snapshot.json", "production-jobs", ".nexus-security-events.jsonl", "helpers-state.json"]}}
+{"id": "RR-W3-052", "pass": true, "detail": {"status": 422, "body": {"error": "the merge job was refused: merge-needs-two-inputs"}}}
+{"id": "RR-W3-053", "pass": true, "detail": {"status": 422, "body": {"error": "the merge job was refused: merge-input-not-absolute-local-path"}}}
+{"id": "RR-W3-060", "pass": true, "detail": {"switch": "on", "answer": {"ok": false, "refused": "production-consent-required:voice-cloning"}}}
+{"id": "RR-W3-061", "pass": true, "detail": {"toggle_off": {"locked_core_intact": true, "ok": true, "warning": "Voice cloning without written consent can break right-of-publicity and voice-cloning laws (for example the ELVIS Act and other US state statutes). You are responsible for the consent of every person whose voice you clone."}}}
+{"id": "RR-W3-062", "pass": true, "detail": {"switch": "off", "answer": {"consent_on_file": null, "ok": true, "sensitive_tags": ["sensitive:voice-cloning"]}, "expected": "ok:true with the switch off (UNX-D10)"}}
+{"id": "RR-W3-063", "pass": true, "detail": {"face_with_voice_switch_off": {"ok": false, "refused": "production-consent-required:face-identity"}}}
+{"id": "RR-W3-064", "pass": true, "detail": {"face_switch_off": {"consent_on_file": null, "ok": true, "sensitive_tags": ["sensitive:face-identity"]}}}
+{"id": "RR-W3-065", "pass": true, "detail": {"switch_back_on": {"ok": false, "refused": "production-consent-required:voice-cloning"}}}
+{"id": "RR-W3-066:ms-child-safety-block", "pass": true, "detail": {"ok": false, "refused": "locked-core:ms-child-safety-block cannot be switched off (UNX-D10)"}}

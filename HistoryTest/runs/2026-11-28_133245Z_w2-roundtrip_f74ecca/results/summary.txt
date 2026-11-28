@@ -1,0 +1,11 @@
+id: 2026-11-28_133245Z_w2-roundtrip_f74ecca
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 26.0
+commit: f74ecca73fc1f9b91c8c5e3c93f4bd24ca7b134e
+machine: cloud
