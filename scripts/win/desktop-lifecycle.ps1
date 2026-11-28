@@ -66,7 +66,7 @@ try {
 
   # View tour: names for screen readers, selected state, keyboard reach, no errors.
   & node (Join-Path $here 'desktop-views.mjs') $port *> (Join-Path $Work 'views.log')
-  $bad = @(Select-String (Join-Path $Work 'views.log') -Pattern '^FAIL' | ForEach-Object Line)
+  $bad = @(Select-String (Join-Path $Work 'views.log') -CaseSensitive -Pattern '^FAIL' | ForEach-Object Line)
   Assert-Check 'view tour has no failure' ($bad.Count -eq 0) ($bad -join ' ; ')
 
   # Page isolation in the real WebView2 window.
