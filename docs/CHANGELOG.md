@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Desktop: Backends & Stores no longer blanks the window (W6, F11)
+
+### Fixed
+- **Models > Backends & Stores crashed the window (React error #31)** when the runtime was running: the taxonomy route sends formats as objects and the rules as `capability_rules`, and the page rendered the objects. A helper (`taxonomyLabels`) now turns either shape into plain text, the demo bridge uses the real shape, a UI test and a browser smoke step cover it.
+- A view that fails to render now shows a short "hit a problem" message with "Try again" (new `ErrorBoundary`) instead of a blank window; the sidebar keeps working.
+
 ## 2026-11-28 - Serving: paged KV cache, stepwise sessions, greedy speculative decoding (RRW1-09, part 2)
 
 ### Added
