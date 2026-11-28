@@ -217,6 +217,9 @@ pub struct RuntimeAppState {
     /// The outputs tied to each consent, quarantined on revocation
     /// (`UNX-SEC-18`).
     pub production_consent: RwLock<crate::production_consent::QuarantineRegistry>,
+    /// The recorded review of each production tool (`UNX-SEC-19`); a tool
+    /// is offered only after one review exists.
+    pub tool_reviews: RwLock<crate::tool_review::ToolReviewRegistry>,
     /// Generation records for produced media (`UNX-SEC-08`); one record
     /// per output digest, bounded, in memory only.
     pub generation_records: RwLock<crate::generation_record::GenerationRecordStore>,
@@ -341,6 +344,7 @@ impl RuntimeAppState {
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             production_consent: RwLock::new(crate::production_consent::QuarantineRegistry::default()),
+            tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             generation_records: RwLock::new(crate::generation_record::GenerationRecordStore::default()),
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
@@ -1025,6 +1029,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/media/job-check", post(crate::unx_routes::handle_v1_nexus_media_job_check))
         .route("/v1/nexus/production/consent-check", post(crate::unx_routes::handle_v1_nexus_production_consent_check))
         .route("/v1/nexus/production/consent/quarantine", post(crate::unx_routes::handle_v1_nexus_production_consent_quarantine))
+        .route("/v1/nexus/tools/review", get(crate::unx_routes::handle_v1_nexus_tools_review_get).post(crate::unx_routes::handle_v1_nexus_tools_review_post))
+        .route("/v1/nexus/tools/review/licence/:tool_id", get(crate::unx_routes::handle_v1_nexus_tools_review_licence))
         .route("/v1/nexus/media/generation-record", get(crate::unx_routes::handle_v1_nexus_generation_record_get))
         .route("/v1/nexus/media/generation-record", post(crate::unx_routes::handle_v1_nexus_generation_record_post))
         .route("/v1/nexus/media/generation-record/verify", post(crate::unx_routes::handle_v1_nexus_generation_record_verify))
@@ -11747,6 +11753,118 @@ mod tests {
             body["refused"],
             serde_json::json!("consent-revoked:consent-11111111111111111111111111111111")
         );
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run_sec19_tool_review_gate() {
+        // `UNX-SEC-19`: one recorded review per tool before it is offered;
+        // copyleft tools are offered only as user-installed connections;
+        // LLaMA-Factory is offered only at 0.9.4+ and only after the
+        // GHSA-xj56-p8mm-qmxj advisory is confirmed.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_sec19_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let h = "a".repeat(64);
+        let review = |tool_id: &str, version: &str, licence: &str,
+                      mode: &str, advisories: serde_json::Value| {
+            serde_json::json!({
+                "tool_id": tool_id,
+                "version": version,
+                "licence": licence,
+                "telemetry_off": true,
+                "installer_pinned": true,
+                "connection_mode": mode,
+                "advisories": advisories,
+                "lockfile_hashes": [h],
+            })
+        };
+
+        // 1. A tool is not offered before one recorded review.
+        let r = client
+            .get(format!("{base_url}/v1/nexus/tools/review/licence/trl"))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(false));
+        assert_eq!(body["refused"], serde_json::json!("tool-unreviewed:trl"));
+
+        // 2. A copyleft tool may not be bundled.
+        let r = client
+            .post(format!("{base_url}/v1/nexus/tools/review"))
+            .json(&review("one-trainer", "1.0.0", "AGPL-3.0", "bundled-permissive-native", serde_json::json!([])))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(false));
+        assert!(body["refused"].as_str().unwrap().starts_with("copyleft-not-bundled:"));
+
+        // 3. A copyleft tool as a user-installed connection records, and the
+        //    licence is named before install.
+        let r = client
+            .post(format!("{base_url}/v1/nexus/tools/review"))
+            .json(&review("one-trainer", "1.0.0", "AGPL-3.0", "user-installed-isolated", serde_json::json!([])))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+
+        let r = client
+            .get(format!("{base_url}/v1/nexus/tools/review/licence/one-trainer"))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+        assert!(body["licence"].as_str().unwrap().contains("AGPL-3.0"));
+        assert!(body["licence"].as_str().unwrap().contains("never bundled"));
+
+        // 4. LLaMA-Factory is refused below 0.9.4.
+        let r = client
+            .post(format!("{base_url}/v1/nexus/tools/review"))
+            .json(&review("llama-factory", "0.9.3", "AGPL-3.0", "user-installed-isolated",
+                serde_json::json!([{ "id": "GHSA-xj56-p8mm-qmxj", "status": "confirmed-clear" }])))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.json().await.unwrap()["ok"], serde_json::json!(true));
+        let r = client
+            .get(format!("{base_url}/v1/nexus/tools/review"))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        let lf = body["offered"].as_array().unwrap().iter().find(|o| o["tool_id"] == "llama-factory").unwrap();
+        assert_eq!(lf["offered"], serde_json::json!(false));
+
+        // 5. A not-used tool is refused.
+        let r = client
+            .get(format!("{base_url}/v1/nexus/tools/review/licence/autoawq"))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(false));
+        assert_eq!(body["refused"], serde_json::json!("tool-unreviewed:autoawq"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
