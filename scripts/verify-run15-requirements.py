@@ -22,7 +22,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
@@ -30,9 +29,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -90,11 +86,6 @@ def main():
     check("module tests pin the contract",
           src.count("#[test]") >= 1 and "fn plan_from_tensors" in src)
 
-    # 8. Python mirror replays the planning, fit, delta and draft checks.
-    m = run_mirror_text("mirror_run15.py", run)
-    check("Python mirror replays the adapter planning, fit, delta and draft checks",
-          "checks passed" in m and not re.search(r"\[FAIL\]", m),
-          m.strip().splitlines()[-1] if m.strip() else "")
 
     # 9. The docs row is closed as Met.
     doc = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

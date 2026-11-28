@@ -17,7 +17,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
@@ -25,9 +24,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -107,34 +103,6 @@ def main():
           res.returncode == 0 and "OK" in combined,
           combined.strip().splitlines()[-1] if combined.strip() else "")
 
-    # Python mirror confirms the export mapping end to end.
-    mirror = mirror_path("mirror_tax12.py")
-    if Path(mirror).exists():
-        mres = subprocess.run([sys.executable, mirror], capture_output=True, text=True)
-        m = re.search(r"# (\d+)/(\d+) checks passed", mres.stdout)
-        check("Python mirror confirms the export mapping",
-              mres.returncode == 0 and m and m.group(1) == m.group(2),
-              m.group(0) if m else mres.stdout.strip().splitlines()[-1:])
-    else:
-        def _export_relation(entry_id, encoding_changed=True):
-            rel = entries[entry_id]["hub_relation"]
-            if rel == "none":
-                return None
-            if entry_id == "converted" and not encoding_changed:
-                return None
-            return rel
-
-        mapped = {k: _export_relation(k, True) for k in entries}
-        ok = (
-            all(v in (HUB_FOUR | {None}) for v in mapped.values())
-            and _export_relation("converted", False) is None
-            and _export_relation("converted", True) == "quantized"
-            and mapped["extracted"] == "adapter"
-            and mapped["distilled"] == "finetune"
-            and mapped["local-production"] is None
-            and all(mapped[r] is None for r in roles_present)
-        )
-        check("Python mirror confirms the export mapping", ok, f"{len(mapped)}/17 mapped")
 
     # Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

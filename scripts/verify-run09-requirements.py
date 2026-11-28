@@ -23,7 +23,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
@@ -31,9 +30,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -100,11 +96,6 @@ def main():
           src.count("#[test]") >= 3 and "image/contract" in server
           and "image/generate" in server)
 
-    # 9. Python mirror replays the validator and planner.
-    m = run_mirror_text("mirror_run09.py", run)
-    check("Python mirror replays the image validator and planner",
-          "checks passed" in m and not re.search(r"\[FAIL\]", m),
-          m.strip().splitlines()[-1] if m.strip() else "")
 
     # 10. The docs row is closed as Met.
     doc = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

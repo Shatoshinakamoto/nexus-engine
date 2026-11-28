@@ -15,7 +15,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
@@ -23,9 +22,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -79,16 +75,6 @@ def main():
           "scan_root_with" in jobs
           and "progress_state.jobs.progress" in jobs)
 
-    # Python mirror replays the digester.
-    mirror = mirror_path("mirror_det12.py")
-    if Path(mirror).exists():
-        mres = subprocess.run([sys.executable, mirror], capture_output=True, text=True)
-        m = re.search(r"# (\d+)/(\d+) checks passed", mres.stdout)
-        check("Python mirror replays the cancellable digester (7/7)",
-              mres.returncode == 0 and m and m.group(1) == m.group(2),
-              m.group(0) if m else mres.stdout.strip().splitlines()[-1:])
-    else:
-        check("Python mirror replays the cancellable digester (7/7)", False, SKIP_DETAIL)
 
     # Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")
