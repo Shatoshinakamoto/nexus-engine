@@ -1,0 +1,29 @@
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ERROR
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ERROR
+
+======================================================================
+ERROR: test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_serving_real.py", line 64, in test_speculative_equals_plain_on_repetitive_prompt
+    self.assertGreater(spec["speculative"]["rounds"], 0, "drafter never proposed: vacuous test")
+                       ~~~~^^^^^^^^^^^^^^^
+KeyError: 'speculative'
+
+======================================================================
+ERROR: test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_serving_real.py", line 64, in test_speculative_equals_plain_on_repetitive_prompt
+    self.assertGreater(spec["speculative"]["rounds"], 0, "drafter never proposed: vacuous test")
+                       ~~~~^^^^^^^^^^^^^^^
+KeyError: 'speculative'
+
+----------------------------------------------------------------------
+Ran 6 tests in 86.579s
+
+FAILED (errors=2)

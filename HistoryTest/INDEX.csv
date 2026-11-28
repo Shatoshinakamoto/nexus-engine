@@ -527,3 +527,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_154932Z_media-production_c5cd6ee,2026-11-28T15:49:32Z,media-production,c5cd6ee,claude/project-thread-imx9qx,cloud container,pass,1044,0,14,"PR2 after merging main (paged KV, speculative decoding): cargo test --workspace"
 2026-11-28_155425Z_claude-ui_2059ee3,2026-11-28T15:54:25Z,claude-ui,2059ee3,w6-f10,cloud container,pass,179,0,0,UI unit tests and smoke after F7/F8/F10
 2026-11-28_155725Z_claude-rust_a1347c8,2026-11-28T15:57:25Z,claude-rust,a1347c8,w6-f12,cloud container,pass,31,0,0,core and installer-hook tests after F12/F13
+2026-11-28_160836Z_w1-serving-portability_d30b15e,2026-11-28T16:08:36Z,w1-serving-portability,d30b15e,,cloud container,invalid,4,2,0,"INVALID (Run used a release binary built before the serving code (paged KV and speculative) was merged; the failing assertions came from the stale binary, not the test change. Re-run on a rebuilt bina"
+2026-11-28_161403Z_w1-serving-portability_d30b15e,2026-11-28T16:14:03Z,w1-serving-portability,d30b15e,,cloud container,pass,4,2,0,w1-serving-portability
