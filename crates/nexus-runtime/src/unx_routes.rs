@@ -2154,6 +2154,32 @@ pub async fn handle_v1_nexus_tools_review_licence(
     }
 }
 
+/// `POST /v1/nexus/metadata/sanitize` body (`UNX-SEC-20`).
+#[derive(Debug, Deserialize)]
+pub struct MetadataSanitizeRequest {
+    /// The corpus files to sanitize before packing or export, keyed by
+    /// file name.
+    pub files: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>,
+}
+
+/// `POST /v1/nexus/metadata/sanitize` (`UNX-SEC-20`): sanitize a corpus's
+/// producer metadata before packing or export - every field that names a
+/// folder, caption, prompt, person or machine is stripped or hashed, and
+/// the report says whether any local detail remains.
+pub async fn handle_v1_nexus_metadata_sanitize(
+    Json(req): Json<MetadataSanitizeRequest>,
+) -> Response {
+    let report = crate::metadata_hygiene::sanitize_corpus(&req.files);
+    Json(serde_json::json!({
+        "ok": true,
+        "files": report.files,
+        "stripped": report.stripped,
+        "hashed": report.hashed,
+        "no_local_detail": report.no_local_detail,
+    }))
+    .into_response()
+}
+
 /// `POST /v1/nexus/media/generation-record/verify` body (`UNX-SEC-08`).
 #[derive(Debug, Deserialize)]
 pub struct VerifyGenerationRecordRequest {
