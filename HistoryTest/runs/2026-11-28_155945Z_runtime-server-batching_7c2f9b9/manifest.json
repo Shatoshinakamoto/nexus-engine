@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4cb041d71fe3152f69308c6e549c67bb85e34fd8350be5c42b67ffe9f8dc6995",
+   "size": 1591
+  },
+  "command.txt": {
+   "sha256": "16053b6c356f2ba3abf097008d4b355fb5e5909ca2f6c315cca9c09d7ee4bd9f",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "0aa78503128b217c9f391af7ddf0485ae90b8a914b99f5776329cf2474ae3642",
+   "size": 236
+  },
+  "logs/output.log": {
+   "sha256": "f631e62524319a70e1c3b400a7acbb630489fb36e7fdf2417e3f75fb8432e3f6",
+   "size": 1525
+  },
+  "results/summary.txt": {
+   "sha256": "081cb0b926f58f88c515f3b0ec1290b6f31453e4da368dd93c4a685b923790fb",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "36e0fb54767ed302f4732d2559cc1b268f8d8c15c3d6e5c46b70fe9a23356cd4",
+  "run_id": "2026-11-28_155801Z_runtime-batching-real_7c2f9b9"
+ },
+ "run": {
+  "area": "runtime-server-batching",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "7c2f9b95d697948ab621dd0d3a4eb7ba2a8e3e34",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:59:45Z",
+  "dirty": true,
+  "duration_s": 36.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_155945Z_runtime-server-batching_7c2f9b9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Existing real-server suite with batching on",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

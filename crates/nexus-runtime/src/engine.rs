@@ -286,6 +286,8 @@ pub struct NexusEngine {
     /// Pre-loaded sensitive SSM parameters indexed by layer position in `manifest.layers`.
     ssm_weights: HashMap<usize, OwnedSsmLayerWeights>,
     gpu_q8: Option<GpuQ8Offload>,
+    /// Continuous-batching front end, when enabled (`serving.rs`).
+    pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
 }
 
 /// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
@@ -443,6 +445,7 @@ impl NexusEngine {
             rope_factors,
             ssm_weights,
             gpu_q8: None,
+            batcher: std::sync::OnceLock::new(),
         })
     }
 
@@ -1032,6 +1035,11 @@ impl NexusEngine {
     where
         F: FnMut(u32, &str) -> bool,
     {
+        if let Some(batch) = self.batcher.get() {
+            // Served through the continuous-batching scheduler (`serving.rs`); same session logic, same tokens.
+            params.validate()?;
+            return batch.run(prompt_ids, params, on_token);
+        }
         let mut session = self.begin_session(prompt_ids, params, SpecOptions::from_env())?;
         session.prefill(usize::MAX)?;
         while !session.is_done() {

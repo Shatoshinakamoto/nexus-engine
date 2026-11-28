@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Serving: continuous batching scheduler in the served path (RRW1-09, part 3)
+
+### Added
+- `serving.rs`: with `NEXUS_BATCHING=1` all `generate`/`generate_chat` calls go through one scheduler thread (`BatchScheduler` over a `PagedKvCache` page budget, chunked prefill, iteration-level decoding, recompute preemption). Options `NEXUS_BATCH_MAX_RUNNING`, `NEXUS_BATCH_MAX_QUEUED`, `NEXUS_BATCH_KV_TOKENS`, `NEXUS_BATCH_PREFILL_CHUNK`. `/api/ps` reports `nexus_serving` counters.
+- Per-request output equals serial output (tests with a tight budget that forces preemption). Throughput is not higher than serial: no batched multi-sequence weight pass yet (see feature page).
+### Fixed
+- Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
+- Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+
 ## 2026-11-28 - Serving: paged KV cache, stepwise sessions, greedy speculative decoding (RRW1-09, part 2)
 
 ### Added

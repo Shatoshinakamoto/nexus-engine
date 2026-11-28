@@ -1,0 +1,11 @@
+id: 2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 11
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 196.8
+commit: 7c2f9b95d697948ab621dd0d3a4eb7ba2a8e3e34
+machine: cloud

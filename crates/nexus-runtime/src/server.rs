@@ -494,6 +494,16 @@ impl RuntimeAppState {
 
         let arc = Arc::new(engine);
         let mut guard = self.engines.write().await;
+        // SECURITY/consistency: concurrent first requests may each have loaded the file; keep the first engine so
+        // one model has exactly one KV budget and one scheduler (CWE-362). The extra copy is dropped.
+        if let Some(existing) = guard.get(&clean) {
+            return Ok(Arc::clone(existing));
+        }
+        // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
+        let batching = crate::serving::BatchingConfig::from_env();
+        if batching.enabled {
+            arc.enable_batching(batching)?;
+        }
         guard.insert(clean, Arc::clone(&arc));
         Ok(arc)
     }
@@ -2056,6 +2066,13 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                 "details": { "format": "nexus", "family": eng.manifest().architecture.family },
                 "expires_at": "",
                 "size_vram": 0,
+                // Serving counters (RRW1-09): batching scheduler and row-sharded matvec activity.
+                "nexus_serving": {
+                    "batching": eng.batching_stats().map(|b| b.snapshot()),
+                    "sharded_matvecs": crate::engine::sharded_matvec_count(),
+                    "matvec_threads": crate::matvec_threads(),
+                    "kv_page_tokens": crate::engine::KV_PAGE_TOKENS,
+                },
             })
         })
         .collect();
