@@ -50,6 +50,11 @@ reqwest.workspace = true
 wgpu = { version = "0.20", default-features = false, features = ["wgsl"] }
 pollster = "0.3"
 hmac = "0.12"
+# Real media backends (W5-F12): native CPU Whisper transcription and text/image classifiers.
+candle-core.workspace = true
+candle-nn.workspace = true
+candle-transformers.workspace = true
+tokenizers.workspace = true
 getrandom = "0.2"
 
 [dev-dependencies]

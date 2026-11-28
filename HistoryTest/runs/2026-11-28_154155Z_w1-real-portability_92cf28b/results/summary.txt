@@ -1,0 +1,11 @@
+id: 2026-11-28_154155Z_w1-real-portability_92cf28b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 31
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 167.9
+commit: 92cf28b
+machine: cloud

@@ -15,6 +15,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
 - Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+## 2026-11-28 - Windows: no orphaned services, installer stops them (W6, F12, F13)
+
+### Fixed
+- **F12:** on Windows the proxy and runtime now run inside a Job Object with kill-on-close, so a crash or kill of the app ends them too; no more "Running (external)" orphans after a relaunch. Windows also gets a real process identity (program path + creation time) and liveness check, so a service left over from an older build is taken over by the app and can be stopped.
+- **F13:** the NSIS installer and uninstaller stop any program running from `<install folder>\bin` before files are replaced or removed. If one cannot be stopped, the installer shows a message (silent: exit code 5) instead of reporting success and leaving the files behind. New file `claude-rust/src-tauri/windows/installer-hooks.nsh`, wired by `scripts/package.mjs`. MSI is not covered. Windows code is compile-checked only in the cloud; W7 re-tests on the PC.
+
+## 2026-11-28 - Desktop: W7 Windows findings F7, F8, F10 (W6)
+
+### Fixed
+- **F7:** saving Settings now restarts a running service whose launch settings changed (turning off "Offline demo replies" restarts the proxy) and says so; a chat that names a model the proxy no longer serves moves to the first served model, with a notice, instead of failing its first send with 404.
+- **F8:** on Windows an expired or declined approval dialog is closed (WM_CLOSE to this app's own dialog window); the Chat footer and the Mode/Tier bar show the setting that is really in force when the change was declined or refused.
+- **F10:** the Chat Mode and Tier buttons are two named groups (`Chat mode`, `Quality tier`) of toggle buttons with `aria-pressed`, so a screen reader announces the choice. Windows code is compile-checked only in the cloud; W7 re-tests on the PC.
+
+## 2026-11-28 - Real speech, transcription and model safety layer (PR 2 of 3)
+
+### Added
+- **Real speech-to-text:** `speech_asr_candle.rs` runs OpenAI Whisper natively with `candle` (WAV decoder with bounds checks and resampling, Slaney mel filters, greedy 30-second windows); `speech_transcribe.rs` connects it to `/v1/audio/transcriptions` (json, text, verbose_json). Transcripts pass the gate, carry the mark and are stored.
+- **Real text-to-speech:** `speech_tts_worker.rs` runs Piper as an isolated one-shot worker (`NEXUS_PIPER_BIN`, cleared environment, `GpuHelper` isolation profile, timeout, size caps); `speech_synthesize.rs` connects it to `/v1/audio/speech` (WAV, marked and stored).
+- **Model safety layer:** `media_safety_models.rs` loads a DistilBERT `safe`/`nsfw` classifier from `<models>/safety/distilbert-nsfw-text/`; a folder that cannot be loaded denies everything (fail closed). `POST /v1/nexus/production/safety-check`.
+- Pinned models in `scripts/real/models.lock.json`: `piper-ljspeech-medium`, `distilbert-nsfw-text`, `vit-nsfw-image`.
+- `tests/real/production/live_media_speech.py` (32 checks, real Piper, Whisper and DistilBERT).
+- Dependencies: `candle-core`, `candle-nn`, `candle-transformers` 0.11.1, `tokenizers` 0.23.2 (exact pins; OSV query 2026-11-28: no advisory).
+### Changed
+- `live_real_models.py` check RR-W5-510 now expects a real transcription; `live_media_consent.py` replaces the two open findings (W5-F3, W5-F6) with checks that point to the new live tests.
+- Still open: image and video backends, an image safety classifier, translation, srt and vtt output.
+
+## 2026-11-28 - Desktop: Backends & Stores no longer blanks the window (W6, F11)
+
+### Fixed
+- **Models > Backends & Stores crashed the window (React error #31)** when the runtime was running: the taxonomy route sends formats as objects and the rules as `capability_rules`, and the page rendered the objects. A helper (`taxonomyLabels`) now turns either shape into plain text, the demo bridge uses the real shape, a UI test and a browser smoke step cover it.
+- A view that fails to render now shows a short "hit a problem" message with "Try again" (new `ErrorBoundary`) instead of a blank window; the sidebar keeps working.
 
 ## 2026-11-28 - Serving: paged KV cache, stepwise sessions, greedy speculative decoding (RRW1-09, part 2)
 
@@ -44,6 +75,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `/v1/chat/completions` and `/v1/completions` pass the prompt through the gate before an engine loads and the non-streamed output before it is returned.
 - Both revocation routes (`/v1/nexus/media/consent/revoke`, `/v1/nexus/production/consent/quarantine`) quarantine the outputs of the consent.
 - Still open: speech, transcription, image and video backends (PR 2 and 3), model-backed classifiers, streamed-output gating.
+
+## 2026-11-28 - Real-run W1: real RAM on Windows and macOS
+
+### Fixed
+- `probe_system_ram` read only `/proc/meminfo`, so Windows and macOS always reported the 4 GiB / 2 GiB fallback and every tier showed "Fits: No" (W7: PC has 96 GiB). Windows now uses `GlobalMemoryStatusEx` (kernel32, no new crate); macOS uses `sysctl -n hw.memsize` and `vm_stat`. Parsers are unit-tested on Linux; the Windows and macOS calls themselves are compile-unverified in the cloud, W7 re-checks on the PC.
+
+## 2026-11-28 - Real-run W1: tests build and run on Windows
+
+### Fixed
+- `cargo test --workspace` compiled only on Unix: `runtime_integration.rs` used `std::os::unix` without `#[cfg(unix)]` (found by W7).
+- The real-model Python tests looked for `nexus-runtime` without `.exe`, so on Windows every one skipped silently. They now resolve `.exe` (`tests/real/runtime/rr_common.py`). With `NEXUS_REAL_REQUIRE=1` a missing binary or model fails the run instead of skipping. The oversize-body test also accepts `ConnectionAbortedError`, and the kill test no longer needs `signal.SIGKILL`.
 
 ## 2026-11-28 - Real-run W1 second pass: tools, faults, Windows stop, WGSL
 

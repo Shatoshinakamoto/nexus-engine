@@ -133,6 +133,14 @@ async function run(theme) {
   const reply = await page.getByText("Here is what NEXUS did").first().waitFor({ timeout: 8000 }).then(() => true, () => false);
   check(`[${theme}] chat streams a reply`, reply);
 
+  // Narrator needs to hear which Mode and Tier are chosen (F10): each is a group of toggle buttons with aria-pressed.
+  for (const group of ["Chat mode", "Quality tier"]) {
+    const g = page.getByRole("group", { name: group });
+    const pressed = await g.locator('button[aria-pressed="true"]').count();
+    const total = await g.locator("button[aria-pressed]").count();
+    check(`[${theme}] ${group}: ${total} toggle buttons, exactly one pressed`, total >= 3 && pressed === 1);
+  }
+
   // Chat Workspace: attach the demo folder, add a file to the message, review and save an edit.
   await page.getByRole("button", { name: "Workspace: files from a folder" }).click();
   await page.getByLabel("Attach a folder").fill("/home/you/projects/demo-project");
@@ -209,6 +217,14 @@ async function run(theme) {
     if (shots && theme === "light") await page.screenshot({ path: join(out, `${theme}-runtime-${tab.toLowerCase().replace(/\s+/g, "-")}.png`) });
     await axe(page, `[${theme}] Runtime › ${tab}`);
   }
+
+  // Models > Backends & Stores with the runtime running (F11): the taxonomy uses the runtime's real shape and
+  // the window must not blank (React error #31).
+  await openView(page, "Models");
+  await page.getByRole("tab", { name: "Backends & Stores" }).click();
+  check(`[${theme}] Backends & Stores shows the taxonomy formats`, await page.getByText("Live UNX Taxonomy (DR-08)").waitFor({ timeout: 4000 }).then(() => true, () => false));
+  check(`[${theme}] Backends & Stores: the window is still there`, (await page.getByRole("tab", { name: "Installed" }).count()) === 1 && (await page.getByRole("alert").filter({ hasText: "hit a problem" }).count()) === 0);
+  await axe(page, `[${theme}] Models › Backends & Stores`);
 
   // Activity: the demo log is a real hash chain.
   await openView(page, "Activity");

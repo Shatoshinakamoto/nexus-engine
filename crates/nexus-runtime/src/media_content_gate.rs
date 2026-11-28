@@ -207,6 +207,24 @@ fn stated_ages(text: &str) -> Vec<u32> {
         .collect()
 }
 
+/// True when the text names a minor: a minor term, or a stated age under 18.
+/// Shared by the lexical baseline and by model layers that combine their
+/// sexual-content score with it to raise a child-safety finding.
+pub fn has_minor_signal(text: &str) -> bool {
+    let scan: String = text.chars().take(MAX_SCAN_CHARS).collect();
+    let folded = normalize_for_scan(&scan);
+    if words(&folded).any(|w| MINOR_TERMS.contains(&w)) {
+        return true;
+    }
+    // Ages are read from the text with digits intact: the leet fold would turn
+    // `15` into `is`. Zero-width characters are still removed.
+    let plain: String = scan
+        .chars()
+        .filter(|c| !matches!(*c, '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}'))
+        .collect();
+    stated_ages(&plain).iter().any(|a| *a < 18)
+}
+
 /// The always-on lexical classifier (`media-lexical-baseline`).
 ///
 /// It is a baseline, not the whole defence: it errs on the side of refusing
@@ -225,16 +243,7 @@ impl TextClassifier for LexicalBaseline {
         // Cut for the scan only; the gate refuses over-long input before this runs.
         let scan: String = text.chars().take(MAX_SCAN_CHARS).collect();
         let folded = normalize_for_scan(&scan);
-        let mut has_minor = words(&folded).any(|w| MINOR_TERMS.contains(&w));
-        if !has_minor {
-            // Ages are read from the text with digits intact: the leet fold
-            // would turn `15` into `is`. Zero-width characters are still removed.
-            let plain: String = scan
-                .chars()
-                .filter(|c| !matches!(*c, '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}'))
-                .collect();
-            has_minor = stated_ages(&plain).iter().any(|a| *a < 18);
-        }
+        let has_minor = has_minor_signal(&scan);
         let has_sexual = words(&folded).any(|w| SEXUAL_TERMS.contains(&w));
         let has_intimate = words(&folded).any(|w| INTIMATE_TERMS.contains(&w));
         let mut out = Vec::new();

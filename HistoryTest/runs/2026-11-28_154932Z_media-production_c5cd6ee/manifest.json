@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0e4f4a3b6fff7905bccab060cc312d335a98dfed47d8544c7d2132451f52cb5",
+   "size": 1514
+  },
+  "command.txt": {
+   "sha256": "b601f981f9d85c4bcc8e9f55f5a6c4cfedb58a5dcb72cc67a6f4f11471d5ee8a",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "9589eeb01a45fe162573e7a62e0a0c79ef5044d05b4e31354769b33cd875b262",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "7fec5d769ee8efadc0f0fb630892f3b2fa96c94eec9dfc16b2cff042823528d4",
+   "size": 107942
+  },
+  "results/summary.txt": {
+   "sha256": "5afca87ebf0c0ef7a7b14f8808029a63c66763e556a887385a820cd8cbcc4938",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c450fe315d1a79d433038caa1aff2dfacecb559e6d99d7094c206a8bc2f7c343",
+  "run_id": "2026-11-28_154758Z_w5-live_production_c315915"
+ },
+ "run": {
+  "area": "media-production",
+  "branch_or_pr": "claude/project-thread-imx9qx",
+  "collected_utc": "",
+  "commit": "c5cd6ee11e8c11d269a441eab494868adc4adeac",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:49:32Z",
+  "dirty": true,
+  "duration_s": 103.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_154932Z_media-production_c5cd6ee",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1044,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 14,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR2 after merging main (paged KV, speculative decoding): cargo test --workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

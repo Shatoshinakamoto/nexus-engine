@@ -13,14 +13,14 @@ import json
 import os
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rr_common import BIN, MODELS, ROOT, absent, exe, need_binaries  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[3]
-BIN = Path(os.environ.get("NEXUS_BIN_DIR", ROOT / "target/release"))
-MODELS = Path(os.environ.get("NEXUS_REAL_MODELS", Path.home() / ".cache/nexus-real-models"))
 MODEL = "smollm2"
 CHAT = [{"role": "user", "content": "What is the capital of France? Answer in one word."}]
 
@@ -34,15 +34,15 @@ def free_port():
 class ServerReal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not (BIN / "nexus-runtime").exists() or not (BIN / "nexus-ollama").exists():
-            raise unittest.SkipTest("release binaries missing")
+        if not (exe("nexus-runtime")).exists() or not (exe("nexus-ollama")).exists():
+            raise absent("release binaries missing")
         if not (MODELS / "smollm2-135m-instruct").is_dir():
-            raise unittest.SkipTest("smollm2-135m-instruct not fetched")
+            raise absent("smollm2-135m-instruct not fetched")
         cls.tmp = tempfile.TemporaryDirectory(prefix="nexus-rr-srv-")
-        subprocess.run([str(BIN / "nexus-ollama"), "compile", str(MODELS / "smollm2-135m-instruct"), "--output",
+        subprocess.run([str(exe("nexus-ollama")), "compile", str(MODELS / "smollm2-135m-instruct"), "--output",
                         str(Path(cls.tmp.name) / f"{MODEL}.nexus"), "--policy", "q8_0"], check=True, capture_output=True, timeout=600)
         cls.port = free_port()
-        cls.proc = subprocess.Popen([str(BIN / "nexus-runtime"), "serve", "--models-dir", cls.tmp.name, "--port", str(cls.port)],
+        cls.proc = subprocess.Popen([str(exe("nexus-runtime")), "serve", "--models-dir", cls.tmp.name, "--port", str(cls.port)],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try:
@@ -167,7 +167,7 @@ class ServerReal(unittest.TestCase):
         try:
             st, _ = self.call("POST", "/v1/chat/completions", raw=b'{"model":"%s","messages":[{"role":"user","content":"%s"}]}' % (MODEL.encode(), b"a" * (6 * 1024 * 1024)))
             self.assertEqual(st, 413)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):  # Windows reports WinError 10053/10054 here
             pass
         self.assertEqual(self.call("GET", "/health")[0], 200)
 

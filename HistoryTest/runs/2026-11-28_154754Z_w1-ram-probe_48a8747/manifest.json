@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2edf8bbf6638442a04041abd60975cd57f9c6cc40064b86834ebc3b5ddb993a3",
+   "size": 1371
+  },
+  "command.txt": {
+   "sha256": "b41619ca0e980d81856f0ecfc935b6cc2d5518f6f7de55fe7fd7d51b4d7a2bf0",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "cc72ea3bc10db3757ed59ce11914d0c73d85fa2d5c332f8c3555062ae4482eef",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "bd2b172bc613f41653fca0593c2686e414e5c303c07e84c941ae94ae8fe51b80",
+   "size": 28895
+  },
+  "results/summary.txt": {
+   "sha256": "eca29bbf78dfb8a9b5177be7c11229b9a1ddb68dff4f1ea5974d6259bcecb3f0",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "765759537dd1beb6aef04f2b798aa80ce0b8a10113c5a250bb3e6b0289370a22",
+  "run_id": "2026-11-28_154206Z_runtime-spec-real_92cf28b"
+ },
+ "run": {
+  "area": "w1-ram-probe",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "48a8747",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:47:54Z",
+  "dirty": false,
+  "duration_s": 48.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_154754Z_w1-ram-probe_48a8747",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "w1-ram-probe",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

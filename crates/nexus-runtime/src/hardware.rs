@@ -473,9 +473,108 @@ impl TierPlanner {
     }
 }
 
-/// Parses Linux `/proc/meminfo` for `(total_ram_bytes, available_ram_bytes)` with
-/// safe cross-platform fallback.
+/// Windows `MEMORYSTATUSEX` (documented layout); filled by `GlobalMemoryStatusEx` from kernel32, which std already links,
+/// so no new crate is needed. SECURITY: the struct is plain data and `dwLength` is set before the call as the API requires.
+#[cfg(windows)]
+#[repr(C)]
+struct MemoryStatusEx {
+    dw_length: u32,
+    dw_memory_load: u32,
+    ull_total_phys: u64,
+    ull_avail_phys: u64,
+    ull_total_page_file: u64,
+    ull_avail_page_file: u64,
+    ull_total_virtual: u64,
+    ull_avail_virtual: u64,
+    ull_avail_extended_virtual: u64,
+}
+
+#[cfg(windows)]
+extern "system" {
+    fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+}
+
+/// Windows: physical RAM from `GlobalMemoryStatusEx`. `None` when the call fails or reports zero.
+#[cfg(windows)]
+fn probe_ram_windows() -> Option<(u64, u64)> {
+    let mut st = MemoryStatusEx {
+        dw_length: std::mem::size_of::<MemoryStatusEx>() as u32,
+        dw_memory_load: 0,
+        ull_total_phys: 0,
+        ull_avail_phys: 0,
+        ull_total_page_file: 0,
+        ull_avail_page_file: 0,
+        ull_total_virtual: 0,
+        ull_avail_virtual: 0,
+        ull_avail_extended_virtual: 0,
+    };
+    // SAFETY: `st` is a valid, correctly sized MEMORYSTATUSEX with `dw_length` set; the call only writes into it.
+    let ok = unsafe { GlobalMemoryStatusEx(&mut st) };
+    (ok != 0 && st.ull_total_phys > 0).then(|| (st.ull_total_phys, st.ull_avail_phys.min(st.ull_total_phys)))
+}
+
+/// Parses `sysctl -n hw.memsize` output (bytes). Pure so it is testable on every platform.
+#[allow(dead_code)]
+fn parse_macos_memsize(out: &str) -> Option<u64> {
+    out.trim().parse::<u64>().ok().filter(|v| *v > 0)
+}
+
+/// Parses `vm_stat` output into available bytes: (free + inactive + speculative) pages times the page size in the
+/// header line. Pure so it is testable on every platform.
+#[allow(dead_code)]
+fn parse_macos_vm_stat(out: &str) -> Option<u64> {
+    let page = out
+        .lines()
+        .next()?
+        .split("page size of ")
+        .nth(1)?
+        .split_whitespace()
+        .next()?
+        .parse::<u64>()
+        .ok()
+        .filter(|p| *p > 0)?;
+    let mut pages: u64 = 0;
+    let mut seen = false;
+    for line in out.lines() {
+        let Some((k, v)) = line.split_once(':') else { continue };
+        if matches!(k.trim(), "Pages free" | "Pages inactive" | "Pages speculative") {
+            if let Ok(n) = v.trim().trim_end_matches('.').parse::<u64>() {
+                pages = pages.saturating_add(n);
+                seen = true;
+            }
+        }
+    }
+    seen.then(|| pages.saturating_mul(page))
+}
+
+/// macOS: total from `sysctl -n hw.memsize`, available from `vm_stat`. Fixed absolute-free argv, no shell (CWE-78).
+#[cfg(target_os = "macos")]
+fn probe_ram_macos() -> Option<(u64, u64)> {
+    let run = |bin: &str, args: &[&str]| {
+        Command::new(bin)
+            .args(args)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    };
+    let total = parse_macos_memsize(&run("/usr/sbin/sysctl", &["-n", "hw.memsize"])?)?;
+    let avail = run("/usr/bin/vm_stat", &[]).and_then(|o| parse_macos_vm_stat(&o)).unwrap_or(total / 2);
+    Some((total, avail.min(total)))
+}
+
+/// Probes `(total_ram_bytes, available_ram_bytes)`: Linux `/proc/meminfo`, Windows `GlobalMemoryStatusEx`, macOS
+/// `sysctl`/`vm_stat`; a conservative fallback only when the platform probe fails. (Before, Windows and macOS always
+/// got the 4 GiB fallback, so every tier showed "Fits: No" on a 96 GiB PC.)
 fn probe_system_ram() -> (u64, u64) {
+    #[cfg(windows)]
+    if let Some(r) = probe_ram_windows() {
+        return r;
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(r) = probe_ram_macos() {
+        return r;
+    }
     if let Ok(contents) = fs::read_to_string("/proc/meminfo") {
         let mut total_kb: Option<u64> = None;
         let mut avail_kb: Option<u64> = None;
@@ -1534,5 +1633,31 @@ mod tests {
         let rec = plan.recommended.as_ref().expect("should recommend candidate");
         assert!(rec.feasible);
         assert!(rec.analytic_optimistic_tps_bound >= 15.0);
+    }
+}
+
+#[cfg(test)]
+mod ram_probe_tests {
+    use super::*;
+
+    #[test]
+    fn macos_memsize_and_vm_stat_parse() {
+        assert_eq!(parse_macos_memsize("103079215104\n"), Some(103_079_215_104));
+        assert_eq!(parse_macos_memsize("garbage"), None);
+        assert_eq!(parse_macos_memsize("0"), None);
+        let vm = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               100.\nPages active:                             999.\nPages inactive:                            50.\nPages speculative:                         10.\n";
+        assert_eq!(parse_macos_vm_stat(vm), Some(160 * 16384));
+        assert_eq!(parse_macos_vm_stat("nonsense"), None);
+    }
+
+    #[test]
+    fn probe_reports_a_real_machine_not_the_fallback_on_this_platform() {
+        let (total, avail) = probe_system_ram();
+        assert!(total > 0 && avail <= total);
+        // Linux CI has /proc/meminfo; Windows and macOS use their own probes. Either way this must not be the
+        // 4 GiB placeholder unless the machine really has exactly that.
+        if cfg!(any(target_os = "linux", windows, target_os = "macos")) {
+            assert!(total != FALLBACK_TOTAL_RAM_BYTES || avail != FALLBACK_AVAILABLE_RAM_BYTES);
+        }
     }
 }

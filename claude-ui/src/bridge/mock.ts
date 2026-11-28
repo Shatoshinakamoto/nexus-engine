@@ -543,7 +543,12 @@ export function createMockBridge(): Bridge {
       case "modelLabelSet":
         return ok({ ok: true, source_badge: "You said", user_label: body ?? {} });
       case "taxonomyGet":
-        return ok({ formats: ["nxm", "nexus", "safetensors", "gguf", "onnx"], capabilities: ["chat", "tool-use", "vision-qa", "image-generation", "speech-to-text", "text-to-speech"] });
+        return ok({
+          nx_taxonomy_version: 1,
+          lists: {},
+          capability_rules: ["chat", "tool-use", "vision-qa", "image-generation", "speech-to-text", "text-to-speech"].map((id) => ({ id, task: id })),
+          formats: ["nxm", "nexus", "safetensors", "gguf", "onnx"].map((id) => ({ id, name: id.toUpperCase(), safety_class: id === "gguf" ? "S2" : "S1", default_action: "allow" })),
+        });
       case "offlineGet":
         return ok({ offline_mode: offlineMode, allow_loopback_backends: true, allow_lan_p2p: false, blocked_outbound_attempts: blockedOutboundAttempts });
       case "offlineSet": {

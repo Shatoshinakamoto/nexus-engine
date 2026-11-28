@@ -107,6 +107,11 @@ pub mod media_content_gate;
 pub mod media_provenance;
 pub mod media_output_registry;
 pub mod media_produce;
+pub mod media_safety_models;
+pub mod speech_asr_candle;
+pub mod speech_transcribe;
+pub mod speech_tts_worker;
+pub mod speech_synthesize;
 pub mod memory_arbiter;
 pub mod voice_cascade;
 

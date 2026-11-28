@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da991dc08f42ea547a2278b779966f72bf014660056cd1067549249d39cc49ba",
+   "size": 1383
+  },
+  "command.txt": {
+   "sha256": "1f0d0302a2ea9826811f9480a050eec9a9c467ba11e07cb8ec45867b2747b5bd",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "b9833f7b84978b513a946d5db0d632419391e5d9093794bcf2d3766969631634",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "5e04b14349fe82a87fd3f78e99ec4ee0243f5cf77c9f7d906b496668d4c00de6",
+   "size": 158
+  },
+  "results/summary.txt": {
+   "sha256": "a560d3e3696227be9eed43af77c576f03e17ba237af2cd2039f835c541870b55",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "765759537dd1beb6aef04f2b798aa80ce0b8a10113c5a250bb3e6b0289370a22",
+  "run_id": "2026-11-28_154206Z_runtime-spec-real_92cf28b"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "w6-f11",
+  "collected_utc": "",
+  "commit": "9a37959f7b8459ef0c05e627f5cf5142e5942ffa",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:49:19Z",
+  "dirty": false,
+  "duration_s": 9.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_154919Z_claude-ui_9a37959",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 178,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI unit tests and browser smoke after F11 fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

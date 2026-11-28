@@ -10,6 +10,33 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** optional scheduler enforces a hard KV page budget, bounded running set and queue, refuses prompts that can never fit, fails requests preempted repeatedly; engine load race fixed so a model has one budget.
 - **Why it is secure now:** bounded resources (SC-5); no duplicate engines or leaked scheduler threads (the thread holds only a weak engine reference when idle).
 - **Verification:** [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md) 631 passed; [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md); [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md). No new dependency.
+## 2026-11-28 — Windows: services end with the app; installer stops services safely (W6, F12, F13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-404, CWE-283, CWE-78, CWE-427, CWE-391
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/spawn.rs`, `claude-rust/src-tauri/windows/installer-hooks.nsh`, `claude-rust/scripts/package.mjs`, `windows-sys =0.61.2` features
+- **What changed:** children join the app's Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`); Windows `proc_identity` (path + creation time) and `pid_alive`; the NSIS hook stops programs inside `$INSTDIR\bin` only, by path and not by name, passing the folder through an environment variable, and fails loudly.
+- **Why it is secure now:** no orphaned services holding ports and files after a crash; the identity check keeps a reused PID from being adopted or stopped; the installer cannot be steered by a folder name or kill an unrelated program.
+- **Verification:** Linux unit tests and the hook's static tests pass; the Windows module compiles for windows-gnu on its own; behaviour is checked by W7 on the PC. A small known gap: a service that starts a grandchild before it joins the job (a few milliseconds) is not in the job.
+
+## 2026-11-28 — Desktop: expired approval dialogs close on Windows (W6, F8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/src-tauri/src/dialog.rs`, `claude-rust/Cargo.toml` (`windows-sys` features)
+- **What changed:** when a question expires or is declined, the Windows dialog is closed by posting WM_CLOSE to the dialog-class window of this process with the dialog's exact title; the core then moves on to the next question.
+- **Why it is secure now:** closing is the Cancel path, so it can never count as consent; only windows of this process are touched. A stale dialog that could still be clicked after the app had refused is gone.
+- **Verification:** Linux core tests pass; the Windows code compiles for `x86_64-pc-windows-gnu` on its own; real behaviour is checked by W7.
+
+## 2026-11-28 — Real speech backends, isolated Piper worker, model safety layer
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-250, CWE-636, CWE-78, CWE-20, CWE-125, CWE-190, CWE-400, CWE-426
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`speech_asr_candle.rs`, `speech_transcribe.rs`, `speech_tts_worker.rs`, `speech_synthesize.rs`, `media_safety_models.rs`), `Cargo.toml` (new dependencies)
+- **What changed:** transcription and speech now produce real output. The WAV parser is bounds-checked and caps channels, rate and length; the Piper worker is a separate GPL process started only from an explicit absolute path, with a cleared environment, the no-network seccomp profile, a timeout and output caps, text on stdin only; the DistilBERT safety layer fails closed when its folder is broken. Dependencies added: candle 0.11.1 and tokenizers 0.23.2 (exact pins).
+- **Why it is secure now:** no copyleft code is linked (UNX-LEG-02); no shell, no network from the worker (SC-7, CWE-78); unsafe-free model loading from safetensors (CWE-119, UNX-D18); every transcript and every spoken text passes the locked child-safety rule before it is stored or returned.
+- **Verification:** live OSV.dev lookup 2026-11-28 for the five crates and two PyPI packages: no advisory returned. `cargo audit` and `pip-audit` were not installed here; run them on a full machine. Tests: `live_media_speech.py` 32/32, workspace suite (HistoryTest `media-production` runs).
+
 
 ## 2026-11-28 — Serving: paged KV bounds checks and fail-closed speculation
 - **Type:** hardening

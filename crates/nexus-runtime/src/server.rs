@@ -220,6 +220,8 @@ pub struct RuntimeAppState {
     /// The content hook for prompts and outputs (W5-F6): the lexical baseline
     /// plus any installed classifier. Fails closed for the locked rule.
     pub content_gate: RwLock<crate::media_content_gate::ContentGate>,
+    /// Loaded Whisper models by folder name (`speech_transcribe.rs`); loaded on first use.
+    pub asr_engines: RwLock<HashMap<String, Arc<std::sync::Mutex<crate::speech_asr_candle::WhisperAsr>>>>,
     /// The recorded review of each production tool (`UNX-SEC-19`); a tool
     /// is offered only after one review exists.
     pub tool_reviews: RwLock<crate::tool_review::ToolReviewRegistry>,
@@ -364,7 +366,8 @@ impl RuntimeAppState {
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             production_consent: RwLock::new(crate::production_consent::QuarantineRegistry::default()),
-            content_gate: RwLock::new(crate::media_content_gate::ContentGate::new()),
+            content_gate: RwLock::new(crate::media_safety_models::build_gate(&models_dir_pb)),
+            asr_engines: RwLock::new(HashMap::new()),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             modification_records: RwLock::new(crate::modification_record::ModificationRecordStore::default()),
             qa_eval_gate: RwLock::new(crate::qa_eval_gate::QaEvalGate::default()),
@@ -1076,6 +1079,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/production/outputs", get(crate::media_produce::handle_list_outputs))
         .route("/v1/nexus/production/outputs/:id", get(crate::media_produce::handle_get_output))
         .route("/v1/nexus/production/safety-status", get(crate::media_produce::handle_safety_status))
+        .route("/v1/nexus/production/safety-check", post(crate::media_produce::handle_safety_check))
         .route("/v1/nexus/tools/review", get(crate::unx_routes::handle_v1_nexus_tools_review_get).post(crate::unx_routes::handle_v1_nexus_tools_review_post))
         .route("/v1/nexus/tools/review/licence/:tool_id", get(crate::unx_routes::handle_v1_nexus_tools_review_licence))
         .route("/v1/nexus/metadata/sanitize", post(crate::unx_routes::handle_v1_nexus_metadata_sanitize))

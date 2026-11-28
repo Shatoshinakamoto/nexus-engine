@@ -1,0 +1,71 @@
+test_corrupt_models_fail_closed_and_good_model_keeps_working (__main__.FaultsReal.test_corrupt_models_fail_closed_and_good_model_keeps_working) ... ok
+test_every_declared_route_survives_empty_and_garbage_bodies (__main__.FaultsReal.test_every_declared_route_survives_empty_and_garbage_bodies) ... ok
+test_out_of_range_sampler_values_are_refused (__main__.FaultsReal.test_out_of_range_sampler_values_are_refused) ... ok
+test_repetition_penalty_reduces_repeats (__main__.FaultsReal.test_repetition_penalty_reduces_repeats) ... ok
+test_second_server_on_same_port_exits_nonzero (__main__.FaultsReal.test_second_server_on_same_port_exits_nonzero) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_seed_changes_hot_sampling (__main__.FaultsReal.test_seed_changes_hot_sampling) ... ok
+test_shutdown_route_proxy_needs_token_and_local_origin (__main__.FaultsReal.test_shutdown_route_proxy_needs_token_and_local_origin) ... ok
+test_shutdown_route_runtime_needs_token_and_local_origin (__main__.FaultsReal.test_shutdown_route_runtime_needs_token_and_local_origin) ... ok
+test_shutdown_route_stops_proxy_gracefully (__main__.FaultsReal.test_shutdown_route_stops_proxy_gracefully) ... ok
+test_shutdown_route_stops_runtime_gracefully (__main__.FaultsReal.test_shutdown_route_stops_runtime_gracefully) ... ok
+test_sigkill_mid_generation_then_restart (__main__.FaultsReal.test_sigkill_mid_generation_then_restart) ... ok
+test_top_k_1_equals_greedy_and_temperature_zero_ignores_seed (__main__.FaultsReal.test_top_k_1_equals_greedy_and_temperature_zero_ignores_seed) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 38.066s
+
+OK
+test_chat_stops_at_end_of_turn_not_length (__main__.ServerReal.test_chat_stops_at_end_of_turn_not_length) ... ok
+test_client_disconnect_does_not_wedge_server (__main__.ServerReal.test_client_disconnect_does_not_wedge_server) ... ok
+test_concurrent_requests_all_correct (__main__.ServerReal.test_concurrent_requests_all_correct) ... ok
+test_greedy_is_deterministic_and_answers (__main__.ServerReal.test_greedy_is_deterministic_and_answers) ... ok
+test_hostile_input_fails_closed (__main__.ServerReal.test_hostile_input_fails_closed) ... /home/user/nexus-engine/tests/real/runtime/test_server_real.py:171: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 50834)>
+  pass
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_max_tokens_is_honoured (__main__.ServerReal.test_max_tokens_is_honoured) ... ok
+test_ollama_ndjson_stream (__main__.ServerReal.test_ollama_ndjson_stream) ... ok
+test_ollama_routes_embed_and_ps (__main__.ServerReal.test_ollama_routes_embed_and_ps) ... ok
+test_seeded_sampling_is_reproducible_and_differs_from_greedy_possible (__main__.ServerReal.test_seeded_sampling_is_reproducible_and_differs_from_greedy_possible) ... ok
+test_sse_stream_framing_and_equals_nonstream (__main__.ServerReal.test_sse_stream_framing_and_equals_nonstream) ... ok
+test_stop_sequence_truncates (__main__.ServerReal.test_stop_sequence_truncates) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 34.215s
+
+OK
+test_clean_file_loads (__main__.Integrity.test_clean_file_loads) ... ok
+test_flipped_byte_fails_closed (__main__.Integrity.test_flipped_byte_fails_closed) ... ok
+test_trailing_bytes_refused (__main__.Integrity.test_trailing_bytes_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.236s
+
+OK
+test_f16_is_exact (__main__.GgufReal.test_f16_is_exact) ... ok
+test_q4_k_m_runs_and_tokenizes_like_reference (__main__.GgufReal.test_q4_k_m_runs_and_tokenizes_like_reference) ... ok
+test_q8_0_is_close (__main__.GgufReal.test_q8_0_is_close) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 65.312s
+
+OK
+/home/user/nexus-engine/tests/real/runtime/test_tools_real.py:39: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 57990), raddr=('127.0.0.1', 47455)>
+  http.client.HTTPConnection("127.0.0.1", cls.port, timeout=2).request("GET", "/health")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_declared_tool_is_called (__main__.ToolsReal.test_declared_tool_is_called) ... /home/user/nexus-engine/tests/real/runtime/test_tools_real.py:57: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 57992), raddr=('127.0.0.1', 47455)>
+  st, d = self.post({"model": "qwen", "messages": [{"role": "user", "content": "What is the weather in Paris? Use the tool."}],
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_tool_choice_none_returns_text (__main__.ToolsReal.test_tool_choice_none_returns_text) ... /home/user/nexus-engine/tests/real/runtime/test_tools_real.py:68: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 42088), raddr=('127.0.0.1', 47455)>
+  st, d = self.post({"model": "qwen", "messages": [{"role": "user", "content": "Say hi."}], "max_tokens": 16, "temperature": 0,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 25.940s
+
+OK

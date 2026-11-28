@@ -599,7 +599,7 @@ function BackendsAndStores() {
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
   const backends = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<{ backends?: { id: string; display_name: string; spdx_license: string; connection_mode: string; status: string; unlocks?: string[] }[] }>("backendsGet")) : Promise.resolve({ ok: true as const, data: { backends: [] } })), [runtimeUp]);
   const stores = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<{ models_dir?: string; scanned_files?: number; ollama_store_entries?: unknown[]; shard_and_sidecar_groups?: unknown[] }>("modelStores")) : Promise.resolve({ ok: true as const, data: null })), [runtimeUp]);
-  const taxonomy = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<{ formats?: string[]; capabilities?: string[] }>("taxonomyGet")) : Promise.resolve({ ok: true as const, data: null })), [runtimeUp]);
+  const taxonomy = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<TaxonomyBody>("taxonomyGet")) : Promise.resolve({ ok: true as const, data: null })), [runtimeUp]);
 
   if (!runtimeUp) {
     return (
@@ -666,11 +666,11 @@ function BackendsAndStores() {
             <div className="stack small">
               <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                 <span className="muted">Formats:</span>
-                {(taxonomy.data.formats ?? []).map((f) => <Badge key={f}>{f}</Badge>)}
+                {taxonomyLabels(taxonomy.data).formats.map((f) => <Badge key={f}>{f}</Badge>)}
               </div>
               <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                 <span className="muted">Capabilities:</span>
-                {(taxonomy.data.capabilities ?? []).map((c) => <Badge key={c} tone="accent">{c}</Badge>)}
+                {taxonomyLabels(taxonomy.data).capabilities.map((c) => <Badge key={c} tone="accent">{c}</Badge>)}
               </div>
             </div>
           ) : (
@@ -680,6 +680,32 @@ function BackendsAndStores() {
       </div>
     </div>
   );
+}
+
+/** The runtime's `GET /v1/nexus/taxonomy` body: formats are objects, capabilities are rule ids (`capability_rules`). */
+export interface TaxonomyBody {
+  formats?: Array<string | { id?: string; name?: string }>;
+  capability_rules?: Array<string | { id?: string; task?: string }>;
+  capabilities?: string[];
+}
+
+/**
+ * Plain text labels for the taxonomy card. Accepts the real shape and the older string lists, and drops anything
+ * else, so a body of an unexpected shape can never be handed to React as an object (React error #31).
+ * Security: the values are only ever rendered as text (CWE-79 stays closed by React escaping).
+ */
+export function taxonomyLabels(t: TaxonomyBody | null | undefined): { formats: string[]; capabilities: string[] } {
+  const label = (v: unknown): string | null => {
+    if (typeof v === "string") return v;
+    if (v && typeof v === "object") {
+      const o = v as { id?: unknown; name?: unknown };
+      if (typeof o.id === "string") return o.id;
+      if (typeof o.name === "string") return o.name;
+    }
+    return null;
+  };
+  const list = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.map(label).filter((x): x is string => x !== null))] : []);
+  return { formats: list(t?.formats), capabilities: list(t?.capability_rules ?? t?.capabilities) };
 }
 
 export function ModelsView() {
