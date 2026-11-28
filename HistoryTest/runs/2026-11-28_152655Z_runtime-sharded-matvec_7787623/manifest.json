@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3caa7d24dc1425095ee0a0f1f61c07c69389573ae47ecd59b7e03f85bb4ae886",
+   "size": 1675
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "b80795bd38dff4d6cfd35472d1b227ea6910d3eb05f989757a1ce276828f8a83",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "13dbc70dfdd8419e2bb639b515bd76515ac9b79b9c333ad79d91af97c9e0c63a",
+   "size": 58146
+  },
+  "results/summary.txt": {
+   "sha256": "4a4c1e41c8df37a33a24c0685d6c5d981f59d4cc0b7cd362b06cd57e20ff5492",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f582970f4c382937f54f291a1fe289d7e0c2af23a24cfc030c2510c52a06c639",
+  "run_id": "2026-11-28_151157Z_w1-wgsl-and-isolation_7a963b1"
+ },
+ "run": {
+  "area": "runtime-sharded-matvec",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "7787623e93140535a2d51c8e55889e66d3cac9e5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:26:55Z",
+  "dirty": true,
+  "duration_s": 111.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_152655Z_runtime-sharded-matvec_7787623",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 570,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime cargo suite with row-sharded matvec",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

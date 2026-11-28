@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Serving: row-sharded parallel matvec (RRW1-09, part 1)
+
+### Added
+- `matvec_tensor` splits matrices of 512 K elements or more into row shards (`sharding::plan_row_shards`) and runs them on scoped threads; output is bit-identical to the serial kernel. `NEXUS_MATVEC_THREADS` (1..=16, default CPU count capped at 8). `matvec_tensor_threads`, `sharded_matvec_count`.
+- Page: [`features/serving-runtime.md`](features/serving-runtime.md). Qwen2.5-0.5B Q8_0 on 4 cores: 4.4 to 11.7 tok/s, identical greedy tokens.
+- Evidence: [`2026-11-28_152655Z_runtime-sharded-matvec_7787623`](../HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md), [`2026-11-28_152853Z_runtime-sharded-greedy_7787623`](../HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md).
+
 ## 2026-11-28 - Real-run W1 second pass: tools, faults, Windows stop, WGSL
 
 ### Added

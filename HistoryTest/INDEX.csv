@@ -508,3 +508,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_151009Z_w1-runtime-faults_7a963b1,2026-11-28T15:10:09Z,w1-runtime-faults,7a963b1,,cloud container,pass,12,0,0,w1-runtime-faults
 2026-11-28_151102Z_w1-runtime-tools_7a963b1,2026-11-28T15:11:02Z,w1-runtime-tools,7a963b1,,cloud container,pass,2,0,0,w1-runtime-tools
 2026-11-28_151157Z_w1-wgsl-and-isolation_7a963b1,2026-11-28T15:11:57Z,w1-wgsl-and-isolation,7a963b1,,cloud container,pass,589,0,2,w1-wgsl-and-isolation
+2026-11-28_152655Z_runtime-sharded-matvec_7787623,2026-11-28T15:26:55Z,runtime-sharded-matvec,7787623,claude/project-thread-n5y0r4,cloud container,pass,570,0,4,nexus-runtime cargo suite with row-sharded matvec
+2026-11-28_152853Z_runtime-sharded-greedy_7787623,2026-11-28T15:28:53Z,runtime-sharded-greedy,7787623,claude/project-thread-n5y0r4,cloud container,pass,5,0,1,Real-model greedy parity with sharded matvec

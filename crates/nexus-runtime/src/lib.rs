@@ -106,7 +106,7 @@ pub mod memory_arbiter;
 pub mod voice_cascade;
 
 pub use engine::{
-    embed_lookup, matvec_tensor, GenerationResult, InferenceState, KvLayerCache, NexusEngine,
+    embed_lookup, matvec_tensor, matvec_tensor_threads, sharded_matvec_count, GenerationResult, InferenceState, KvLayerCache, NexusEngine,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
@@ -173,3 +173,25 @@ pub use tensor_shards::{
     plan_tensor_shards, BufferedShardOptions, RoutedMatvecStats,
 };
 pub use tokenizer::{ChatMessageInput, RuntimeTokenizer};
+
+/// Hard cap on row-shard threads per matvec (`CWE-400`).
+pub const MATVEC_MAX_THREADS: usize = 16;
+/// Matrices smaller than this many elements stay serial: thread start-up would cost more than it saves.
+pub const MATVEC_PARALLEL_MIN_ELEMS: usize = 512 * 1024;
+
+/// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=16), else the CPU count capped at 8.
+/// `1` disables sharding. Read once per process; an invalid value falls back to the default (fail safe).
+///
+/// Security: bounded by [`MATVEC_MAX_THREADS`] (`CWE-400`); the value only chooses how many threads share one
+/// request's matvec and never changes the numbers computed.
+pub fn matvec_threads() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        let default = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
+        std::env::var("NEXUS_MATVEC_THREADS")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .filter(|n| (1..=MATVEC_MAX_THREADS).contains(n))
+            .unwrap_or(default)
+    })
+}

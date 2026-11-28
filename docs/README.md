@@ -122,6 +122,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
 | [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
+| [`docs/features/serving-runtime.md`](./features/serving-runtime.md) | Sharded matvec, paged KV, batching, speculative decoding and supervisor on the served path. |
 | [`docs/features/nexus-runtime.md`](./features/nexus-runtime.md) | Native `.nexus` autoregressive runtime and API implementation/verification status (`F-23`). |
 | [`docs/features/nexus-cogentic.md`](./features/nexus-cogentic.md) | Cogentic-style proof-discovery harness (`CG-01`, arXiv:2609.40324): orchestration kernel, adversarial dual verification, verified ledger with receipts (`POST /v1/nexus/cogentic`). |
 | [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |

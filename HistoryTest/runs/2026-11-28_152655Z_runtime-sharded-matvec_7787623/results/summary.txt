@@ -1,0 +1,11 @@
+id: 2026-11-28_152655Z_runtime-sharded-matvec_7787623
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 570
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 111.3
+commit: 7787623e93140535a2d51c8e55889e66d3cac9e5
+machine: cloud
