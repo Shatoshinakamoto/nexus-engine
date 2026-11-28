@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ca81a5f6988d88430080bb0a96af4d42532ee57b3a7e5ac5be6ce79d78d23c5",
+   "size": 1425
+  },
+  "command.txt": {
+   "sha256": "2a85af666e883f763be5343a812504061cc9a4fb90b875d3b67198fee8d00daf",
+   "size": 145
+  },
+  "environment.md": {
+   "sha256": "399a4f556de71b5e4258bc73cf818bfe0ba5cbabf521b75454870e46fe5b4d75",
+   "size": 217
+  },
+  "logs/output.log": {
+   "sha256": "9aafed839a6045b8b87ca81e019a6a87668a58ca661388c51a3f1b72d615d6d1",
+   "size": 6321
+  },
+  "results/summary.txt": {
+   "sha256": "f52e05c7cdbd7cda4b669e05ac87553094a58d815198edf7e6461ef4f21e9c56",
+   "size": 308
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1d563574881ff99a7ba4f58ab224eeff17d01af6204a643336fd8ca028122181",
+  "run_id": "2026-11-28_145111Z_w5-live_media_consent-followup_355d009"
+ },
+ "run": {
+  "area": "w5-live_real_models-followup",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "355d0094663624b76f2e3d682839778c8bc6dd73",
+  "count_unit": "",
+  "date_utc": "2026-11-28T14:51:12Z",
+  "dirty": true,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_145112Z_w5-live_real_models-followup_355d009",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 follow-up live_real_models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

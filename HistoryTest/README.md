@@ -158,6 +158,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-28 14:54:41 | claude-rust | `0057412` | pass | [Tauri window friction suite with Offline Mode off, source build and after a dpkg upgrade](runs/2026-11-28_145441Z_claude-rust_0057412/RUN.md) |
+| 2026-11-28 14:52:16 | w5-workspace-followup | `355d009` | pass | [W5 follow-up full workspace](runs/2026-11-28_145216Z_w5-workspace-followup_355d009/RUN.md) |
+| 2026-11-28 14:51:42 | w5-cap-trace-followup | `355d009` | pass | [W5 cap trace follow-up](runs/2026-11-28_145142Z_w5-cap-trace-followup_355d009/RUN.md) |
+| 2026-11-28 14:51:12 | w5-live_real_models-followup | `355d009` | pass | [W5 follow-up live_real_models](runs/2026-11-28_145112Z_w5-live_real_models-followup_355d009/RUN.md) |
+| 2026-11-28 14:51:11 | w5-live_media_consent-followup | `355d009` | pass | [W5 follow-up live_media_consent](runs/2026-11-28_145111Z_w5-live_media_consent-followup_355d009/RUN.md) |
+| 2026-11-28 14:51:11 | w5-live_fourth_mode_safeguards-followup | `355d009` | pass | [W5 follow-up live_fourth_mode_safeguards](runs/2026-11-28_145111Z_w5-live_fourth_mode_safeguards-followup_355d009/RUN.md) |
+| 2026-11-28 14:51:09 | w5-live_production-followup | `355d009` | pass | [W5 follow-up live_production](runs/2026-11-28_145109Z_w5-live_production-followup_355d009/RUN.md) |
 | 2026-11-28 14:44:40 | w4-proxy-gateway-cli | `d033fc3` | pass | [W4 suite re-run on main with W1 runtime routes (54 of 54)](runs/2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3/RUN.md) |
 | 2026-11-28 14:32:30 | w1-runtime-tools | `7bf0152` | pass | [RR-W1 tool calls with real Qwen2.5-0.5B over HTTP](runs/2026-11-28_143230Z_w1-runtime-tools_7bf0152/RUN.md) |
 | 2026-11-28 14:26:24 | w1-runtime-gguf | `60f2cd9` | pass | [RR-W1 real GGUF (SmolLM2 F16/Q8_0/Q4_K_M) through compile and runtime](runs/2026-11-28_142624Z_w1-runtime-gguf_60f2cd9/RUN.md) |

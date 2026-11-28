@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Real-run W5 follow-up: tool review, metadata and evaluation gates
+
+### Fixed
+- Production jobs need a recorded `UNX-SEC-19` tool review (W5-F11); `ToolLicence` accepts `Apache-2.0` and `MIT`.
+- Metadata sanitiser is case-insensitive, covers `general.author/url/repo_url/quantized_by` and `ss_output_name`, and hashes local-looking values under any key (W5-F13).
+- The `UNX-QA-10` gate checks the scores (5 % regression tolerance, lower is better) instead of trusting `passed_threshold` (W5-F15).
+
 ## 2026-11-28 - Real-run verification, workstream W8 (roadmap rows and bug ledger)
 
 ### Added

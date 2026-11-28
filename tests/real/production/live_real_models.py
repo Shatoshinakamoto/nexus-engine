@@ -180,11 +180,11 @@ with H.Server(BIN, 18755, models_dir=models) as S:
     D = lambda c: c * 64
     s, j = S.call("POST", "/v1/nexus/jobs/production", dict(job_kind="fine-tune", tool={"id": "unsloth", "version": "0.7.4", "spdx_license": "Apache-2.0",
                   "connection_mode": "user-installed-isolated"}, recipe_blob_sha256=D("a"), input_digests=[D("b")], output_name="w5-nr", device="cpu", confirmed=True))
-    if s == 202:
-        H.finding("W5-F11", "medium", "a production job is accepted for a tool that has no recorded UNX-SEC-19 review: submit_production_job() "
-                  "checks only the compiled-in pin list, not the review registry ('one recorded review per tool before it is offered')", {"tool": "unsloth", "status": s})
-    else:
-        H.check("RR-W5-541", True, {"job for an unreviewed tool refused": s})
+    H.check("RR-W5-541", s == 422 and "tool-review-not-recorded" in json.dumps(j), {"deny: pinned tool with no recorded review": [s, j]})
+    j = review("unsloth", licence="Apache-2.0", connection_mode="user-installed-isolated")
+    s, j = S.call("POST", "/v1/nexus/jobs/production", dict(job_kind="fine-tune", tool={"id": "unsloth", "version": "0.7.4", "spdx_license": "Apache-2.0",
+                  "connection_mode": "user-installed-isolated"}, recipe_blob_sha256=D("a"), input_digests=[D("b")], output_name="w5-nr", device="cpu", confirmed=True))
+    H.check("RR-W5-542", s == 202, {"allow: the same job once the review is recorded": [s, j]})
 
     # --- (5) metadata hygiene with the key names real files use -----------------------------------------------------
     meta = {"general.name": "stories260K", "general.author": "Jane Q. Public", "general.url": "https://example.invalid/jane", "general.repo_url": "https://example.invalid/r",
