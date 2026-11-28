@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "53ca069164a151b5e8066fa400f474973d30fc206ef85039eb8070ccd17b8300",
+   "size": 1820
+  },
+  "command.txt": {
+   "sha256": "c6086535dd607ac42fe10d4baafaceb70c8faf6cb490a2956db64d44bccd33cf",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "21bf6419fd377a90973c7fbf3e1800a4df86f3e36e10ed113b9e64c8d947bba1",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "e39125b6f39cbc2d9a3545b543739326342359243ca26b2f1e93f6a64a52925e",
+   "size": 460
+  },
+  "results/summary.txt": {
+   "sha256": "e391314ef432c1f78b3bdfa1c9f908e147da3b83cc4b756f43524b0d61cb9ce3",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9bea5898e33820d7140c300ce62fde1d484e5f4c118a8efaeedaef0a86eea501",
+  "run_id": "2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9"
+ },
+ "run": {
+  "area": "w1-batched-forward",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7b864acf1fc2b1aff43480f0c1706b2d6737caab",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:31:44Z",
+  "dirty": true,
+  "duration_s": 155.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_163144Z_w1-batched-forward_7b864ac",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Batched multi-sequence weight pass: identical output and speed-up on real models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

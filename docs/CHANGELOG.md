@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Serving: batched multi-sequence weight pass (RRW1-09, part 5)
+
+### Added
+- `NexusEngine::forward_batch`, `forward_chain`, `matvec_tensor_batch`, `BatchToken`, `StepPlan`, `GenSession::begin_step/complete_step/state_mut`: layer-by-layer forward over many tokens so each weight matrix is read once per layer for the whole batch; results are bit-identical to `forward_token`. `NEXUS_BATCHED_FORWARD=0` turns it off.
+- `tests/real/runtime/test_batched_forward_real.py` (real SmolLM2-135M and Qwen2.5-0.5B, A/B against the old path).
+### Changed
+- Chunked prefill, speculative verification and the batching scheduler tick now use the batched pass. Measured on real models: prefill x3.3, speculation x2.9-3.0, 8 concurrent requests x1.4-1.9, identical output. See `docs/features/serving-runtime.md` section 6.
+### Security
+- Batch size capped (`MAX_BATCH_ITEMS`), token/position/state validation before work (CWE-20, CWE-125, CWE-400).
+
 ## 2026-11-28 - Desktop: filter buttons announce their state (W6)
 
 ### Fixed

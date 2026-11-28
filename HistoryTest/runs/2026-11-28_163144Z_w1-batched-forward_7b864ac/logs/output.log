@@ -1,0 +1,10 @@
+test_identical_output_and_faster (__main__.BatchedForwardReal.test_identical_output_and_faster) ... 
+[smollm2-135m-instruct] serial 17.35/6.64/6.46s batched 5.64/3.82/2.37s gain prefill x3.08 concurrent x1.74 speculative x2.73
+
+[qwen2.5-0.5b-instruct] serial 34.94/19.78/12.89s batched 10.70/13.57/4.50s gain prefill x3.27 concurrent x1.46 speculative x2.86
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 155.236s
+
+OK

@@ -30,7 +30,8 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Weak};
 
 use crate::batch::{BatchConfig, BatchRequest, BatchScheduler, VictimPolicy, BATCH_MAX_NEW};
-use crate::engine::{GenSession, GenerationResult, NexusEngine, SpecOptions, KV_PAGE_TOKENS};
+use crate::engine::{BatchToken, GenSession, GenerationResult, InferenceState, NexusEngine, SpecOptions, StepPlan, KV_PAGE_TOKENS};
+use crate::MAX_BATCH_ITEMS;
 use crate::error::{Result, RuntimeError};
 use crate::paged_kv::{PagedKvCache, PagedKvConfig};
 use crate::sampler::GenParams;
@@ -310,8 +311,12 @@ fn scheduler_thread(
                 }
             }
             stats.peak_running.fetch_max(active.len() as u64, Ordering::Relaxed);
-            // 3. One iteration: every running request advances by one prefill chunk or one token.
+            // 3. One iteration. Prefill chunks run per request (each is already one batched weight pass over its
+            //    chunk); every decoding request then joins ONE batched forward over all of them, so the weights
+            //    are read once per tick instead of once per request (the CPU form of continuous batching).
             let ids: Vec<String> = active.iter().map(|(i, _)| i.clone()).collect();
+            let mut plans: Vec<(String, StepPlan)> = Vec::new();
+            let mut finished: Vec<(String, std::result::Result<(), RuntimeError>)> = Vec::new();
             for id in ids {
                 let Some(pos) = active.iter().position(|(i, _)| *i == id) else { continue };
                 let needs_prefill = active[pos].1.session.needs_prefill();
@@ -319,6 +324,7 @@ fn scheduler_thread(
                     // Decode needs one KV token of headroom; preempt (latest arrival first) if the pool is dry.
                     for victim in sched.ensure_decode_headroom() {
                         active.retain(|(a, _)| *a != victim);
+                        plans.retain(|(i, _)| *i != victim);
                         stats.preempted.fetch_add(1, Ordering::Relaxed);
                     }
                     if !active.iter().any(|(i, _)| *i == id) {
@@ -332,49 +338,134 @@ fn scheduler_thread(
                 let Some(p) = pending.get_mut(&id) else { continue };
                 let (_, act) = &mut active[pos];
                 let Active { session, produced } = act;
+                let mut cb = |tok: u32, piece: &str| -> bool {
+                    *produced += 1;
+                    if *produced <= p.delivered {
+                        return !p.cancel.load(Ordering::Relaxed); // replay after preemption: already sent
+                    }
+                    p.delivered += 1;
+                    if p.tx.send(Event::Token(tok, piece.to_string())).is_err() {
+                        return false;
+                    }
+                    !p.cancel.load(Ordering::Relaxed)
+                };
                 let outcome = if needs_prefill {
                     session.prefill(cfg.prefill_chunk).map(|_| ())
                 } else {
-                    let mut cb = |tok: u32, piece: &str| -> bool {
-                        *produced += 1;
-                        if *produced <= p.delivered {
-                            return !p.cancel.load(Ordering::Relaxed); // replay after preemption: already sent
+                    match session.begin_step(&mut cb) {
+                        Ok(Some(plan)) => {
+                            plans.push((id.clone(), plan));
+                            continue;
                         }
-                        p.delivered += 1;
-                        if p.tx.send(Event::Token(tok, piece.to_string())).is_err() {
-                            return false;
-                        }
-                        !p.cancel.load(Ordering::Relaxed)
-                    };
-                    session.step(&mut cb)
+                        Ok(None) => Ok(()),
+                        Err(e) => Err(e),
+                    }
                 };
-                let finished_or_err = match outcome {
-                    Err(e) => Some(Err(e)),
-                    Ok(()) if session.is_done() => Some(Ok(())),
-                    Ok(()) => None,
-                };
-                if let Some(res) = finished_or_err {
-                    let (_, act) = active.remove(pos);
-                    let p = pending.remove(&id).expect("pending present");
-                    let msg = match res {
-                        Err(e) => Event::Done(Err(e)),
-                        Ok(()) => {
-                            let delivered = p.delivered;
-                            let mut produced = act.produced;
-                            let mut cb = |tok: u32, piece: &str| -> bool {
-                                produced += 1;
-                                if produced > delivered {
-                                    let _ = p.tx.send(Event::Token(tok, piece.to_string()));
-                                }
-                                true
-                            };
-                            Event::Done(Ok(act.session.finish(&mut cb)))
-                        }
-                    };
-                    let _ = p.tx.send(msg);
-                    let _ = sched.retire(&id);
-                    stats.finished.fetch_add(1, Ordering::Relaxed);
+                match outcome {
+                    Err(e) => finished.push((id, Err(e))),
+                    Ok(()) if session.is_done() => finished.push((id, Ok(()))),
+                    Ok(()) => {}
                 }
+            }
+            // 3b. One batched weight pass for every planned decode step, in groups bounded by MAX_BATCH_ITEMS
+            //     (SECURITY: bounded work per call, CWE-400).
+            let mut start = 0;
+            while start < plans.len() {
+                let mut end = start;
+                let mut items = 0usize;
+                while end < plans.len() && (end == start || items + plans[end].1.tokens.len() <= MAX_BATCH_ITEMS) {
+                    items += plans[end].1.tokens.len();
+                    end += 1;
+                }
+                let group = &plans[start..end];
+                let mut batch: Vec<BatchToken> = Vec::with_capacity(items);
+                for (k, (_, plan)) in group.iter().enumerate() {
+                    for (i, &t) in plan.tokens.iter().enumerate() {
+                        batch.push(BatchToken { state: k, token: t, pos: plan.pos + i, want_logits: true });
+                    }
+                }
+                let group_ids: Vec<&String> = group.iter().map(|(i, _)| i).collect();
+                let mut states: Vec<&mut InferenceState> = Vec::with_capacity(group.len());
+                // Pick each group member's state in group order (iteration order of `active` may differ).
+                let mut by_id: HashMap<&str, &mut InferenceState> = active
+                    .iter_mut()
+                    .filter(|(i, _)| group_ids.iter().any(|g| *g == i))
+                    .map(|(i, a)| (i.as_str(), a.session.state_mut()))
+                    .collect();
+                for gid in &group_ids {
+                    match by_id.remove(gid.as_str()) {
+                        Some(st) => states.push(st),
+                        None => break,
+                    }
+                }
+                let result = if states.len() == group.len() {
+                    engine.forward_batch(&mut states, &batch)
+                } else {
+                    Err(RuntimeError::InvalidInput("batched step lost a session".into()))
+                };
+                drop(states);
+                drop(by_id);
+                match result {
+                    Err(e) => {
+                        let msg = e.to_string();
+                        for (id, _) in group {
+                            finished.push((id.clone(), Err(RuntimeError::InvalidInput(msg.clone()))));
+                        }
+                    }
+                    Ok(mut logits) => {
+                        let mut off = 0usize;
+                        for (id, plan) in group {
+                            let n = plan.tokens.len();
+                            let chain: Vec<Vec<f32>> =
+                                logits[off..off + n].iter_mut().map(|l| l.take().unwrap_or_default()).collect();
+                            off += n;
+                            let Some(p) = pending.get_mut(id) else { continue };
+                            let Some((_, act)) = active.iter_mut().find(|(i, _)| i == id) else { continue };
+                            let Active { session, produced } = act;
+                            let mut cb = |tok: u32, piece: &str| -> bool {
+                                *produced += 1;
+                                if *produced <= p.delivered {
+                                    return !p.cancel.load(Ordering::Relaxed);
+                                }
+                                p.delivered += 1;
+                                if p.tx.send(Event::Token(tok, piece.to_string())).is_err() {
+                                    return false;
+                                }
+                                !p.cancel.load(Ordering::Relaxed)
+                            };
+                            match session.complete_step(plan.clone(), chain, &mut cb) {
+                                Err(e) => finished.push((id.clone(), Err(e))),
+                                Ok(()) if session.is_done() => finished.push((id.clone(), Ok(()))),
+                                Ok(()) => {}
+                            }
+                        }
+                    }
+                }
+                start = end;
+            }
+            // 3c. Retire finished or failed requests.
+            for (id, res) in finished {
+                let Some(pos) = active.iter().position(|(i, _)| *i == id) else { continue };
+                let (_, act) = active.remove(pos);
+                let Some(p) = pending.remove(&id) else { continue };
+                let msg = match res {
+                    Err(e) => Event::Done(Err(e)),
+                    Ok(()) => {
+                        let delivered = p.delivered;
+                        let mut produced = act.produced;
+                        let mut cb = |tok: u32, piece: &str| -> bool {
+                            produced += 1;
+                            if produced > delivered {
+                                let _ = p.tx.send(Event::Token(tok, piece.to_string()));
+                            }
+                            true
+                        };
+                        Event::Done(Ok(act.session.finish(&mut cb)))
+                    }
+                };
+                let _ = p.tx.send(msg);
+                let _ = sched.retire(&id);
+                stats.finished.fetch_add(1, Ordering::Relaxed);
             }
             if active.is_empty() && sched.queued_ids().is_empty() && backlog.is_empty() {
                 // Idle again: drop the engine reference and block for the next request.

@@ -116,10 +116,8 @@ the request silently decodes plainly, so it can never change a sampled or penali
 Draft length is bounded (CWE-400) and clipped to the remaining token budget and context length (CWE-125).
 
 ### Limitations - read this
-**No speed-up yet.** The verification chain runs the target model sequentially, one forward per drafted token, because
-the engine has no batched multi-token weight pass. Accepted drafts save nothing and rejected drafts cost extra
-forwards, which is why it is opt-in. What is proven is correctness: identical output and exact KV rollback. A batched
-forward (one weight read for k+1 tokens) is the missing piece for a real gain. Model-based drafting (a second small
+The verification chain now runs as ONE batched weight pass over `tok` plus the drafts (section 6), so accepted drafts
+are nearly free; it stays opt-in because a rejected draft still costs its share of the pass. Model-based drafting (a second small
 model) and stochastic (sampled) speculation are not wired; the stochastic verifier exists in `speculative.rs` only.
 
 ### Test evidence
@@ -176,10 +174,9 @@ submit time with a clear error instead of waiting forever; request ids are gener
 race to load the same model, only one engine (one budget, one scheduler) is kept.
 
 ### Limitations - read this
-This is **iteration-level** continuous batching. Every forward pass still handles one sequence, so total throughput is
-not higher than serial decoding; the gains are a hard memory budget, fair interleaving of long and short requests,
-back-pressure and preemption. A batched multi-sequence weight pass is not implemented. Speculation is off inside the
-scheduler. Prefix sharing between requests is not wired. Recompute preemption wastes the work done so far. The budget
+This is **iteration-level** continuous batching; since section 6 every decoding request of a tick shares one weight
+pass. Prefill chunks of different requests still run one request at a time. Speculation is off inside the scheduler.
+Prefix sharing between requests is not wired. Recompute preemption wastes the work done so far. The budget
 is counted in tokens, not bytes; set it from the model's KV bytes per token and the memory you can spare.
 
 ### Troubleshooting
@@ -234,3 +231,48 @@ State `down` with "restart budget spent": the helper crashed more than `max_rest
 `tests/real/runtime/test_supervisor_real.py` (real server, SIGKILL twice, real SmolLM2 chat still answers).
 
 Runs: [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md), [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md), [`2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9`](../../HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md) (cargo 674 passed, 0 failed, 5 skipped; real supervisor 4 passed; real server and fault suites 10 passed, 1 skipped).
+
+## 6. Batched multi-sequence weight pass (`NexusEngine::forward_batch`) - implemented, tested with real models
+
+### Overview
+Decoding a token reads every weight matrix once; with one token per pass that is the whole cost on CPU (memory
+bound). `forward_batch` runs several tokens through the model layer by layer so each matrix is read **once per layer
+for all of them**. It serves three callers: chunked prefill (a chunk of up to 64 prompt tokens, logits only for the
+last), speculative verification (`tok` plus drafts in one pass) and the batching scheduler (one pass per tick for all
+decoding requests).
+
+### How it works
+`matvec_tensor_batch` walks the weight matrix in row chunks of about 256 KiB; each chunk is applied to every input of
+the batch while it is hot in cache, using the same per-row kernels as the single-vector path, so every output is
+bit-identical to `forward_token`. Threads split disjoint row ranges as in section 1. Items of the same sequence appear
+in position order and share its KV cache: the Q/K/V of all items are computed first, then each item appends its key and
+attends over the prefix (`attn_post_qkv`, the same code the single-token path uses). Models that are not dense attention
+(MoE, SSM) or use the GPU path fall back to one `forward_token` per item. `GenSession::step` is split into
+`begin_step` / `complete_step` so the scheduler can run many sessions' steps in one `forward_batch`.
+
+### How it is secure
+Batch size is capped (`MAX_BATCH_ITEMS` = 128, CWE-400); token ids, positions and state indices are validated before any
+work (CWE-20, CWE-125, ASVS V5.1); results equal the serial path bit for bit, so batching cannot change an answer or
+leak one request's data into another (each item only touches its own state; tested). `NEXUS_BATCHED_FORWARD=0` switches
+it off.
+
+### How to use it
+On by default. `NEXUS_BATCHED_FORWARD=0` restores one token per weight pass (for A/B measurements and bisecting).
+
+### Measured gain (real models, 4 vCPU cloud container, Q8_0, greedy)
+| model | prefill 360 words | 8 concurrent requests | prompt-lookup speculation |
+|---|---|---|---|
+| SmolLM2-135M | 17.3 s -> 5.2 s (x3.3) | 6.6 s -> 3.5 s (x1.9) | 6.6 s -> 2.2 s (x3.0) |
+| Qwen2.5-0.5B | 32.1 s -> 9.7 s (x3.3) | 17.9 s -> 12.4 s (x1.4) | 11.9 s -> 4.1 s (x2.9) |
+Output text was identical in every case. The gain on other machines depends on memory bandwidth and core count.
+
+### Limitations
+Per-token attention, norms and RoPE are not batched (they are small next to the weights). The concurrent gain is
+smaller than the prefill gain because decode batches hold at most one token per request. Prefill chunks of different
+requests still run separately. GPU and non-dense models do not use it.
+
+### Test evidence
+`serving_session::forward_batch_is_bit_identical_to_forward_token`, the existing session/batching tests (now on the
+batched path) and `tests/real/runtime/test_batched_forward_real.py`.
+
+Runs: [`2026-11-28_163144Z_w1-batched-forward_7b864ac`](../../HistoryTest/runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md) (real models, identical output, gains x3.1/x1.7/x2.7 SmolLM2 and x3.3/x1.5/x2.9 Qwen), [`2026-11-28_163428Z_runtime-batched-forward_7b864ac`](../../HistoryTest/runs/2026-11-28_163428Z_runtime-batched-forward_7b864ac/RUN.md) (cargo 646 passed, 0 failed, 4 skipped), [`2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac`](../../HistoryTest/runs/2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac/RUN.md) (real serving, batching, supervisor and server suites, 25 passed).
