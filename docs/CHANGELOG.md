@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
 - Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+## 2026-11-28 - Fix: Windows build of the dialog code (W6)
+
+### Fixed
+- The Windows dialog-close helper from F8 (`CloseOnDrop`) sat in the Linux-only module, so main did not build on Windows (E0425). It is now in the macOS/Windows module. Found by W7.
+
+
 ## 2026-11-28 - Real merge, LoRA merge, quantise and CPU train backends
 
 ### Added
