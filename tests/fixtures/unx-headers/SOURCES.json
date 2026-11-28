@@ -225,6 +225,24 @@
    "path": "sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors",
    "license": "other",
    "purpose": "SD 3.5 medium single file: MMDiT, autoencoder, two CLIP and one T5 encoder"
+  },
+  {
+   "id": "textual-inversion-embedding",
+   "repo_id": "nArn0/sdxl-embedding-converter",
+   "revision": "7f08540b604262389c724cd32c297fbb54676563",
+   "path": "test/test-input.safetensors",
+   "license": "mit",
+   "purpose": "textual-inversion embedding, A1111 single-embedding safetensors form (one rank-2 tensor keyed by the token; UNX-DET-03 family 1)",
+   "source_host": "github"
+  },
+  {
+   "id": "upscaler-esrgan-legacy",
+   "repo_id": "gqgs/upscalejs",
+   "revision": "4ead647b5dbb9d031e96d59d8a4d373722e38547",
+   "path": "scripts/models/2xHFA2kShallowESRGAN.safetensors",
+   "license": "mit",
+   "purpose": "residual-dense upscaler, ESRGAN legacy model.N.sub.M.RDB1.conv layout (UNX-DET-03 family 2)",
+   "source_host": "github"
   }
  ]
 }

@@ -1,0 +1,25 @@
+{
+ "source": {
+  "id": "textual-inversion-embedding",
+  "repo_id": "nArn0/sdxl-embedding-converter",
+  "revision": "7f08540b604262389c724cd32c297fbb54676563",
+  "path": "test/test-input.safetensors",
+  "license": "mit",
+  "purpose": "textual-inversion embedding, A1111 single-embedding safetensors form (one rank-2 tensor keyed by the token; UNX-DET-03 family 1)",
+  "source_host": "github"
+ },
+ "format": "safetensors",
+ "header_bytes": 80,
+ "header_sha256": "01e099eb98136a9b10bf1020df1c9438ae0bb9b2871c4d51581643b082fc7eb4",
+ "metadata_keys": [],
+ "metadata": {},
+ "tensors": {
+  "emb_params": [
+   "F32",
+   [
+    37,
+    768
+   ]
+  ]
+ }
+}

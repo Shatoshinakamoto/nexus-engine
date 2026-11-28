@@ -119,22 +119,25 @@ fn expected() -> BTreeMap<&'static str, Vec<&'static str>> {
             "sd3.5-medium-bundle",
             vec!["text.encoder.clip-text", "image.vae"],
         ),
+        // UNX-DET-03: real-file fixtures for the two families whose published
+        // checkpoints are safetensors (generated from pinned GitHub commits by
+        // scripts/unx-gen-github-fixtures.py). The other two families stay
+        // table-confirmed (see table_confirmed below).
+        (
+            "textual-inversion-embedding",
+            vec!["image.textual-inversion"],
+        ),
+        ("upscaler-esrgan-legacy", vec!["image.upscaler"]),
     ])
 }
 
 /// Fingerprints confirmed on tensor-name tables from pinned reference code
 /// rather than on a real-file fixture. Each maps to the pinned sources it was
 /// read from; docs/qa/unx-det03-table-confirmations.md holds the full log.
+/// The textual-inversion and upscaler families now have real-file fixtures
+/// (scripts/unx-gen-github-fixtures.py) and are no longer table-confirmed only.
 fn table_confirmed() -> BTreeMap<&'static str, &'static str> {
     BTreeMap::from([
-        (
-            "image.textual-inversion",
-            "AUTOMATIC1111/stable-diffusion-webui@82a973c04367123ae98bd9abdf80d9eda9b910e2 modules/textual_inversion/textual_inversion.py",
-        ),
-        (
-            "image.upscaler",
-            "xinntao/ESRGAN RRDBNet_arch.py (master), legacy model.N.sub.M. layout per transer_RRDB_models.py",
-        ),
         (
             "speech.vocoder",
             "jik876/hifi-gan@4769534d45265d52a904b850da5a622601885777 models.py; Comfy-Org/ComfyUI@7c78b5641ab2d6cb7f7766a183a8a43a59de0a8b comfy/sd.py",
@@ -201,11 +204,15 @@ fn every_fixture_gets_exactly_its_fingerprints() {
         "image.controlnet",
         "adapter.lora",
         "bundle.checkpoint",
+        // UNX-DET-03: the two families with real-file fixtures from pinned
+        // GitHub commits now have passing real fixtures.
+        "image.textual-inversion",
+        "image.upscaler",
     ] {
         assert!(fired_somewhere.contains(fp), "{fp} has a passing fixture");
     }
-    // Every table-confirmed fingerprint stays silent on all 28 real fixtures
-    // (they are its failing fixtures until its real-file fixture is generated).
+    // Every table-confirmed fingerprint stays silent on all 30 real fixtures
+    // (they are its failing fixtures until their real-file fixtures are generated).
     for (fp, src) in table_confirmed() {
         assert!(
             !fired_somewhere.contains(fp),
@@ -298,6 +305,27 @@ fn upscaler_residual_dense_layouts() {
         }
     }
     assert!(ids_of(&few).is_empty(), "upscaler must refuse few RDB groups");
+}
+
+#[test]
+fn det03_real_file_fixtures_fire_their_fingerprints() {
+    // UNX-DET-03: the textual-inversion and upscaler families now have real-file
+    // fixtures generated from pinned GitHub commits (scripts/unx-gen-github-fixtures.py),
+    // not just inline tensor tables. Each must fire exactly its fingerprint and
+    // measure the expected properties on the real tensor names.
+    let ti = load("textual-inversion-embedding");
+    let hits = fingerprint(&ti);
+    assert_eq!(ids_of(&ti), vec!["image.textual-inversion"]);
+    assert_eq!(hits[0].props["embedding_width"], 768);
+    assert_eq!(hits[0].props["tokens"], 37);
+
+    let up = load("upscaler-esrgan-legacy");
+    let hits = fingerprint(&up);
+    assert_eq!(ids_of(&up), vec!["image.upscaler"]);
+    // The legacy ESRGAN layout: 6 RDB groups, 90 RDB conv keys, no upconv names
+    // (so no upscale factor is measured - fail closed).
+    assert_eq!(hits[0].props["rdb_blocks"], 6);
+    assert!(!hits[0].props.contains_key("upscale_factor"));
 }
 
 #[test]

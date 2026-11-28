@@ -1,0 +1,1458 @@
+{
+ "source": {
+  "id": "upscaler-esrgan-legacy",
+  "repo_id": "gqgs/upscalejs",
+  "revision": "4ead647b5dbb9d031e96d59d8a4d373722e38547",
+  "path": "scripts/models/2xHFA2kShallowESRGAN.safetensors",
+  "license": "mit",
+  "purpose": "residual-dense upscaler, ESRGAN legacy model.N.sub.M.RDB1.conv layout (UNX-DET-03 family 2)",
+  "source_host": "github"
+ },
+ "format": "safetensors",
+ "header_bytes": 19264,
+ "header_sha256": "2df68c6bdf664f49e01154f9ab6c6fa357daa1333acae972212edc67700a7da1",
+ "metadata_keys": [],
+ "metadata": {},
+ "tensors": {
+  "model.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.0.weight": [
+   "F32",
+   [
+    64,
+    12,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.0.RDB1.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.0.RDB2.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.0.RDB3.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.1.RDB1.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.1.RDB2.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.1.RDB3.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.2.RDB1.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.2.RDB2.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.2.RDB3.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.3.RDB1.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.3.RDB2.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.3.RDB3.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.4.RDB1.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.4.RDB2.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.4.RDB3.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.5.RDB1.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.5.RDB2.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv1.0.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv2.0.weight": [
+   "F32",
+   [
+    32,
+    96,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv3.0.weight": [
+   "F32",
+   [
+    32,
+    128,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv4.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv4.0.weight": [
+   "F32",
+   [
+    32,
+    160,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv5.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.5.RDB3.conv5.0.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "model.1.sub.6.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.1.sub.6.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.10.bias": [
+   "F32",
+   [
+    3
+   ]
+  ],
+  "model.10.weight": [
+   "F32",
+   [
+    3,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.3.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.3.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.6.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.6.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "model.8.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "model.8.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ]
+ }
+}
