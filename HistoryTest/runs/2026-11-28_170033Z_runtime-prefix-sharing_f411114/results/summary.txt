@@ -1,0 +1,11 @@
+id: 2026-11-28_170033Z_runtime-prefix-sharing_f411114
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 680
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 139.2
+commit: f41111432156dccf9bb488508bbd1aef42125459
+machine: cloud

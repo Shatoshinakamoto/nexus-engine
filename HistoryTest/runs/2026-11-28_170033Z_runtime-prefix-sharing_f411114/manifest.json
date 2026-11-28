@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "61771a6d60e6673008db9111546f6685078d7e10e78f1ee71ea4c8aff6c54beb",
+   "size": 1495
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "bdc686cbb694bfffa644c2c0da38875eff9829f95d5cf6b1389f5e86dcfac4af",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "61b55ed053d1bb1c1acf57afbe8026121c18b7846d98b0c264db7c2cf7faa6d0",
+   "size": 68537
+  },
+  "results/summary.txt": {
+   "sha256": "1927e72497a1aebd12a10f9ca35ea69b205f7f98becc237e9135235685af7f45",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40b8540e4740370e0318995a37df25f3e5020c7377ab6f4b185471fbb2185e02",
+  "run_id": "2026-11-28_165154Z_runtime-health-probe-real-final_7d830c4"
+ },
+ "run": {
+  "area": "runtime-prefix-sharing",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f41111432156dccf9bb488508bbd1aef42125459",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T17:00:33Z",
+  "dirty": true,
+  "duration_s": 139.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170033Z_runtime-prefix-sharing_f411114",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 680,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo test nexus-runtime (prefix sharing)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

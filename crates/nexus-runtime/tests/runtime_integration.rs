@@ -5622,6 +5622,54 @@ mod serving_session {
         o
     }
 
+    /// Prefix sharing: whole KV pages of an earlier prompt are reused (shared, copy-on-write) and the output equals a
+    /// cold run bit for bit; the cache is bounded and never serves the last prompt token (CWE-400, ASVS V5).
+    #[test]
+    fn prefix_sharing_reuses_pages_and_equals_cold_runs() {
+        let scratch = ScratchDir::new("prefix_share");
+        let eng = engine(&scratch);
+        let cold = engine(&ScratchDir::new("prefix_cold"));
+        let base: Vec<u32> = (0..70).map(|i| 4 + (i * 7 % 11)).collect();
+        let mut a = base.clone();
+        a.extend([5, 6, 7]);
+        let mut b = base[..53].to_vec(); // shares 53 tokens = 3 whole pages (48) with `a`
+        b.extend([9, 9, 9, 8, 8]);
+        eng.enable_prefix_cache(2, 4096);
+        let want_a = run(&cold, &a, 16, SpecOptions::off());
+        let want_b = run(&cold, &b, 16, SpecOptions::off());
+        let got_a = run(&eng, &a, 16, SpecOptions::off());
+        assert_eq!(got_a.token_ids, want_a.token_ids);
+        assert_eq!(eng.prefix_cache_stats().hits, 0, "first prompt cannot hit");
+        let got_b = run(&eng, &b, 16, SpecOptions::off());
+        assert_eq!(got_b.token_ids, want_b.token_ids, "shared prefix must not change the output");
+        let st = eng.prefix_cache_stats();
+        assert_eq!((st.hits, st.reused_tokens), (1, 48), "{st:?}");
+        // The same prompt again reuses all but the last page-aligned chunk below len-1 and still matches.
+        let again = run(&eng, &a, 16, SpecOptions::off());
+        assert_eq!(again.token_ids, want_a.token_ids);
+        assert!(eng.prefix_cache_stats().reused_tokens >= 48 + 64);
+        // Sharing is real: a session started from the cache holds pages shared with it, and appending (copy-on-write)
+        // leaves the cached pages untouched.
+        let params = GenParams { max_tokens: 4, temperature: 0.0, ..GenParams::default() };
+        let mut s = eng.begin_session(a.clone(), &params, SpecOptions::off()).unwrap();
+        assert!(s.shared_kv_pages() >= 4, "pages must be shared, not copied");
+        s.prefill(usize::MAX).unwrap();
+        let mut cb = |_: u32, _: &str| true;
+        while !s.is_done() { s.step(&mut cb).unwrap(); }
+        let r = s.finish(&mut cb);
+        assert_eq!(r.token_ids[..], want_a.token_ids[..4]);
+        let after = run(&eng, &a, 16, SpecOptions::off());
+        assert_eq!(after.token_ids, want_a.token_ids, "copy-on-write must keep cached pages intact");
+        // Bounds: at most `entries` entries; disabling clears.
+        for k in 0..5u32 {
+            let p: Vec<u32> = (0..40).map(|i| 4 + ((i + k * 3) % 13)).collect();
+            run(&eng, &p, 2, SpecOptions::off());
+        }
+        assert!(eng.prefix_cache_stats().entries <= 2);
+        eng.enable_prefix_cache(0, 0);
+        assert_eq!(eng.prefix_cache_stats().entries, 0);
+    }
+
     /// SECURITY: the batched pass must be bit-identical to the serial one (no divergence an attacker could use to
     /// make batched and unbatched answers differ, ASVS V5) and must refuse out-of-range inputs (CWE-20/125).
     #[test]

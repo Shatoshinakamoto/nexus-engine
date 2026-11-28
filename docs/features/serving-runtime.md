@@ -176,7 +176,7 @@ race to load the same model, only one engine (one budget, one scheduler) is kept
 ### Limitations - read this
 This is **iteration-level** continuous batching; since section 6 every decoding request of a tick shares one weight
 pass. Prefill chunks of different requests still run one request at a time. Speculation is off inside the scheduler.
-Prefix sharing between requests is not wired. Recompute preemption wastes the work done so far. The budget
+Prefix sharing is section 8 (opt-in). Recompute preemption wastes the work done so far. The budget
 is counted in tokens, not bytes; set it from the model's KV bytes per token and the memory you can spare.
 
 ### Troubleshooting
@@ -303,4 +303,43 @@ separate thread while its work is stuck looks healthy. Stdout of a probed helper
 killed and replaced; the server keeps answering).
 
 Runs: [`2026-11-28_164451Z_runtime-health-probe_d74bd20`](../../HistoryTest/runs/2026-11-28_164451Z_runtime-health-probe_d74bd20/RUN.md) and [`2026-11-28_164702Z_runtime-health-probe-real_d74bd20`](../../HistoryTest/runs/2026-11-28_164702Z_runtime-health-probe-real_d74bd20/RUN.md) (first pass, before the batched pass was merged into the branch); final: see the two `runtime-health-probe*-final` runs in `HistoryTest/runs/` (cargo 679 passed, 0 failed, 5 skipped; real supervisor, batching and serving suites 15 passed).
+
+## 8. Prefix sharing (`NEXUS_PREFIX_CACHE`) - implemented, tested with a real model
+
+### Overview
+Chat requests often start with the same long system prompt. Recomputing its KV for every request wastes the most
+expensive part of a short answer. With `NEXUS_PREFIX_CACHE=<entries>` (1..=64; default off) the engine keeps the KV
+pages of recent prompts and a new session whose prompt starts the same way **shares** those pages and prefills only the
+rest. `NEXUS_PREFIX_CACHE_TOKENS` (default 16384) caps the total cached prompt tokens.
+
+### How it works
+`KvLayerCache` pages are `Arc`-shared. At the end of prefill a session offers its whole-page prompt prefix to the
+cache (an `Arc` clone per page, no copy). `begin_session` finds the entry with the longest common whole-page prefix
+(never the last prompt token, so the session always has logits to start from), clones its page list and starts
+prefilling after it. Appending to a shared page copies it first (copy-on-write), so no session can change another's
+cache. Only attention-only models take part (an SSM state cannot be shared page-wise). Works in the serial path, in
+the batching scheduler and after a preemption restart. Counters: `/api/ps` -> `nexus_serving.prefix_cache`
+(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`).
+
+### How it is secure
+Bounded by entry count and total tokens with LRU eviction (CWE-400). Reuse is exact: causal attention makes a token's
+KV depend only on the tokens before it, and the batched pass is bit-identical to the serial one, so output equals a cold
+run (tested). Copy-on-write prevents cross-request writes (CWE-362). **Accepted risk:** a request that reuses another
+user's prefix is faster, a timing signal that can reveal that a prompt prefix was seen before (CWE-208). It is off by
+default and meant for a single-user or single-tenant server; do not enable it where mutually distrusting users share
+one model without accepting that.
+
+### Limitations
+Whole 16-token pages only. The batching scheduler still counts a shared prefix in its own KV budget (conservative).
+Entries live as long as the engine; there is no TTL. Not used for SSM or hybrid models.
+
+### Measured (real SmolLM2-135M, Q8_0, chat with a ~450 token system prompt, 4 vCPU)
+First request 2.7 to 3.0 s, later requests with the same system prompt 0.49 s; replies identical to a server without the
+cache, serial and with batching on.
+
+### Test evidence
+`serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs` (pages shared, copy-on-write keeps cached pages
+intact, bounds) and `tests/real/runtime/test_prefix_sharing_real.py`.
+
+Runs: [`2026-11-28_170033Z_runtime-prefix-sharing_f411114`](../../HistoryTest/runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) (cargo 680 passed, 0 failed, 5 skipped), [`2026-11-28_170253Z_runtime-prefix-sharing-real_f411114`](../../HistoryTest/runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) (real prefix sharing plus serving, batching, supervisor and batched-forward suites, 18 passed).
 
