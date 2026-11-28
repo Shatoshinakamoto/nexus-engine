@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added (2026-11-28)
+
+- `docs/qa/real-run-test-plan.md`: plan for real-model, conversion, merge, runtime and desktop safeguard-friction testing, split into eight workstreams. Docs only; nothing in it has been executed yet.
 ### Fixed
 - **Real-run W2 fixes for formats and conversion (2026-11-28).** Tied-embedding decoders (SmolLM2, Qwen2.5-0.5B, Llama-3.2) are now recognised from a bare safetensors header (`fingerprint.rs`, RRB-W2-01). `config.json` reading no longer panics on an empty key and no longer refuses a repeated string value as a duplicate key (found by `fuzz_folders`, RRB-W2-03). `nexus-ollama compile` refuses BitNet GGUFs that need sub-layer norms (they compiled into garbage, RRB-W2-06) and a bare safetensors without `num_attention_heads` (RRB-W2-05). Digest and format errors name the file, not its absolute path (RRB-W2-07). The sandboxed converter has a wall-clock limit and drains stderr (RRB-W2-10). `fuzz_ecosystem_json` compiles again. Results: [`qa/real-run/w2-formats.md`](qa/real-run/w2-formats.md).
 - **Training consent gate follows the `UNX-D10` switch (real-run W3, 2026-11-28).** `POST /v1/nexus/production/consent-check` still demanded consent for voice and face data after the owner's rule was switched off. It now asks `check_production_consent_switched` (`production_consent.rs`), which reads the media-safeguard registry. The gate stays on by default. Evidence: [`2026-11-28_125229Z_w3-routes_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-routes_ad975ec/RUN.md).

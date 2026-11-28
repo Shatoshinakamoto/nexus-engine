@@ -175,6 +175,8 @@ runs.
 | 2026-11-28 12:49:32 | w3-quantize | `ad975ec` | pass | [RR-W3-010..040 real quantize, LoRA equivalence, gate (SmolLM2-135M-Instruct)](runs/2026-11-28_124932Z_w3-quantize_ad975ec/RUN.md) |
 | 2026-11-28 12:39:00 | w2-fuzz | `2b59392` | pass | [W2 fuzz budget: 9 nexus-detect targets, 90 s each](runs/2026-11-28_123900Z_w2-fuzz_2b59392/RUN.md) |
 | 2026-11-28 12:28:44 | workspace | `2e230d0` | pass | [Full Rust workspace run for the UNX-D10 locked-set change](runs/2026-11-28_122844Z_workspace_2e230d0/RUN.md) |
+| 2026-11-28 12:27:27 | docs-tests | `0f7a1fd` | pass | [docs checks for the real-run test plan (after inventory regenerated)](runs/2026-11-28_122727Z_docs-tests_0f7a1fd/RUN.md) |
+| 2026-11-28 12:27:17 | docs-tests | `0f7a1fd` | fail | [docs checks for the real-run test plan](runs/2026-11-28_122717Z_docs-tests_0f7a1fd/RUN.md) |
 | 2026-11-28 12:18:44 | docs-tests | `8a63875` | pass | [Coverage audit regression tests and the UNX doc checks](runs/2026-11-28_121844Z_docs-tests_8a63875/RUN.md) |
 | 2026-11-28 12:16:24 | workspace | `8a63875` | pass | [Full Rust workspace run after the build, seccomp, supervisor and Hub transport fixes](runs/2026-11-28_121624Z_workspace_8a63875/RUN.md) |
 | 2026-11-28 12:13:40 | hub-lookup | `fa52c63` | pass | [UNX-DET-10 live Hub lookup over the new HTTPS transport](runs/2026-11-28_121340Z_hub-lookup_fa52c63/RUN.md) |

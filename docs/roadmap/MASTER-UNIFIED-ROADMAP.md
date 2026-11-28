@@ -120,6 +120,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Decision record: who renders chat templates and parses tool calls (`UNX-API-15`)](../architecture/chat-template-and-tool-call-rendering.md) and its automated proof ([command reference](../commands/verify-api15-decision.md))
 - [Table confirmations for the four remaining fingerprint families (`UNX-DET-03`)](../qa/unx-det03-table-confirmations.md)
 - [Converter sandbox escape review (`UNX-SEC-03`)](../qa/unx-sec03-escape-review.md)
+- [Real-run test and validation plan for engine and desktop (2026-11-28, planned)](../qa/real-run-test-plan.md)
 - [Command Reference: build all binaries and the desktop installers (`build-all`)](../commands/build-all.md)
 - [Command reference: local HTTP inference measurements](../commands/benchmark-http.md)
 - [Command reference: native CPU measurements](../commands/benchmark-native.md)
