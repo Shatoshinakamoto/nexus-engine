@@ -12,6 +12,18 @@
 # =============================================================================
 set -euo pipefail
 
+# SECURITY: the script takes no arguments. Without this guard `--help` (or a typo) silently started
+# a full install (npm ci, pip install) in the repository (CWE-20: fail closed on unexpected input).
+case "${1:-}" in
+  "") ;;
+  -h|--help)
+    echo "usage: bash scripts/setup-dev.sh   (no options; installs Node and Python dev dependencies, then runs smoke tests)"
+    exit 0 ;;
+  *)
+    echo "setup-dev.sh: unknown argument '$1'; the script takes no options (see --help)" >&2
+    exit 2 ;;
+esac
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${REPO_ROOT}"

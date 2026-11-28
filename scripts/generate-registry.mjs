@@ -149,6 +149,19 @@ export function renderRegistryMarkdown(toolkitsCatalog, quorumsCatalog) {
 }
 
 export function runGenerator(argv = process.argv.slice(2)) {
+  // SECURITY: refuse unknown flags instead of silently regenerating (writing) the manifests (CWE-20, fail closed).
+  if (argv.includes('-h') || argv.includes('--help')) {
+    console.log('usage: node scripts/generate-registry.mjs [--check] [--merge <pack.json>]');
+    return { ok: true };
+  }
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--merge') { i += 1; continue; }
+    if (argv[i] !== '--check') {
+      console.error(`generate-registry: unknown argument ${JSON.stringify(argv[i])}; usage: [--check] [--merge <pack.json>]`);
+      process.exitCode = 2;
+      return { ok: false };
+    }
+  }
   const checkOnly = argv.includes('--check');
   const mergeIdx = argv.indexOf('--merge');
   const mergePath = mergeIdx >= 0 ? argv[mergeIdx + 1] : null;

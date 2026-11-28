@@ -108,7 +108,7 @@ UNX-RUN-02 | tests pass, acceptance not run (candidate for review) | named passe
 UNX-RUN-03 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-04 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-05 | code cited, no passed test named: needs: review | named passed tests=0 | cited files found=3/3
-UNX-RUN-06 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=4/6
+UNX-RUN-06 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=4/7
 UNX-RUN-07 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-08 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-09 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=4/6
@@ -136,7 +136,7 @@ UNX-RUN-30 | tests pass, acceptance needs: hardware, owner action, live service 
 UNX-RUN-31 | tests pass, acceptance needs: other platform, hardware, owner action, live service | named passed tests=1 | cited files found=3/5
 UNX-RUN-32 | tests pass, acceptance needs: hardware, owner action, live service | named passed tests=1 | cited files found=2/6
 UNX-RUN-33 | tests pass, acceptance needs: hardware, live service | named passed tests=1 | cited files found=2/2
-UNX-RUN-34 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
+UNX-RUN-34 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/4
 UNX-API-01 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-API-02 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-API-03 | no file or test identified | named passed tests=0 | cited files found=0/0

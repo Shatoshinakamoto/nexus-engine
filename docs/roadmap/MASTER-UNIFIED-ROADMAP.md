@@ -137,6 +137,8 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`scripts/desktop-sbom.mjs` - SBOM for a NEXUS Desktop installer](../commands/desktop-sbom.md)
 - [Root desktop commands - `npm run desktop:test`, `make desktop` and the other desktop targets](../commands/desktop-scripts.md)
 - [`scripts/docs-tests.py` - run the five documentation tests directly](../commands/docs-tests.md)
+- [`scripts/script-sweep.py` - run every offline-safe script and check its exit code](../commands/script-sweep.md)
+- [Python mirror scripts for the verify checks](../files/verify-mirror-scripts.md)
 - [`external-signing.mjs` - check installers signed by SignPath](../commands/external-signing.md)
 - [`claude-rust/scripts/fido-signing-key.py`: a signing key only your FIDO2 security key can unlock](../commands/fido-signing-key.md)
 - [`scripts/gen-container-token.sh` — generate the container bearer token secret](../commands/gen-container-token.md)

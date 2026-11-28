@@ -474,7 +474,12 @@ def main():
         print(f"unknown tasks: {unknown}; known: {sorted(SUITES)}")
         return 2
 
-    results = [run_suite(task, transport) for task in tasks]
+    # SECURITY: fail closed with a short message (no traceback, no internals) when the runtime is unreachable (CWE-209).
+    try:
+        results = [run_suite(task, transport) for task in tasks]
+    except (urllib.error.URLError, OSError) as e:
+        print(f"conformance-suite: cannot reach {args.base_url}: {getattr(e, 'reason', e)}", file=sys.stderr)
+        return 3
     lines = ["# Conformance report (`UNX-QA-03`)", "",
              f"Base URL: `{args.base_url}`; suites: {len(results)}", ""]
     failed = False

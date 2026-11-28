@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Scripts fail closed on unexpected arguments; mirror path no longer hard-coded
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-209, CWE-427
+- **Severity:** not scored; KEV no
+- **Affected:** `scripts/setup-dev.sh`, `scripts/release-check.sh`, `scripts/generate-registry.mjs`, `scripts/conformance-suite.py`, `scripts/_mirror.py` and the `verify-*-requirements.py` scripts
+- **What changed:** unknown flags are refused instead of triggering an install or a file write; the tier list is allow-listed; connection errors print one line instead of a traceback; mirror scripts are found through `NEXUS_MIRROR_DIR` with a strict name pattern instead of an absolute path under a home folder.
+- **Why it is secure now:** fail-closed input handling (ASVS V5.1), no internals in errors (CWE-209), no fixed out-of-repository code path (CWE-427). Accepted risk: a skipped mirror check is unverified (RRB-070).
+- **Verification:** `python3 scripts/script-sweep.py`; HistoryTest run named in the changelog.
+
 ## 2026-11-28 — Audio generation: bounded backend, opt-in non-commercial weights
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-502
@@ -9,7 +18,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `nexus-runtime` (`audio_musicgen_candle.rs`, `audio_produce.rs`, `server.rs`), `scripts/real/fetch_models.py`, `models.lock.json`
 - **What changed:** a real music backend. Duration 1 to 30 s, temperature and top-k ranges are checked before any tensor is built; one run at a time; weights are safetensors only, read through a 4 GiB cap, never mapped. The prompt passes the gate before the model runs; the output is signed, marked and linked to consent. MusicGen's CC-BY-NC 4.0 weights are an opt-in licence and are never fetched without `--accept-licence`.
 - **Why it is secure now:** bounded resources (SC-5), input validation (SI-10), no unsafe deserialization, locked child-safety rule on the prompt. Accepted risk: no audio classifier exists, so only the prompt is checked; the model makes instrumental music without intelligible words.
-- **Verification:** [live audio run](HistoryTest/runs/2026-11-28_173719Z_w5-live_93d3592/RUN.md) 29 checks, 0 failed; [workspace and fetch tests](HistoryTest/runs/2026-11-28_173925Z_media-production_93d3592/RUN.md) 744 passed, 0 failed.
+- **Verification:** [live audio run](../HistoryTest/runs/2026-11-28_173719Z_w5-live_93d3592/RUN.md) 29 checks, 0 failed; [workspace and fetch tests](../HistoryTest/runs/2026-11-28_173925Z_media-production_93d3592/RUN.md) 744 passed, 0 failed.
 
 ## 2026-11-28 — Image-to-image gate, outside-picture consent, opt-in licence rule
 - **Type:** hardening
@@ -18,7 +27,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `nexus-runtime` (`image_codec.rs`, `image_produce.rs`, `image_diffusion_candle.rs`, `server.rs`), `scripts/real/fetch_models.py`, `models.lock.json`
 - **What changed:** image-to-image starts from one of our own outputs, or from an outside PNG that needs a face-identity consent. The in-tree PNG and base64 decoder caps size (8 MiB input, 4096 per side, 16M pixels, bounded inflate output), checks CRCs and refuses other formats. The starting picture passes the same pixel gate with the prompt as the result does. The sd-turbo licence is now recorded as `stabilityai-community` with its terms; opt-in licences are never fetched without `--accept-licence`.
 - **Why it is secure now:** fail closed on every undecodable or oversized picture (SI-10); a real person's photo cannot be reworked without a recorded consent (the face-identity rule); the child-safety rule applies to input pixels; outputs stay marked, signed and linked to consent.
-- **Verification:** [live image run](HistoryTest/runs/2026-11-28_171631Z_w5-live_c7c1573/RUN.md) 62 checks; [workspace and fetch tests](HistoryTest/runs/2026-11-28_172055Z_media-production_c7c1573/RUN.md).
+- **Verification:** [live image run](../HistoryTest/runs/2026-11-28_171631Z_w5-live_c7c1573/RUN.md) 62 checks; [workspace and fetch tests](../HistoryTest/runs/2026-11-28_172055Z_media-production_c7c1573/RUN.md).
 ## 2026-11-28 — Windows real run: Defender quarantine of an unsigned build and test tooling
 - **Type:** accepted risk (open, owner decision) and test tooling
 - **CVE / CWE / advisory:** none. Microsoft Defender detection `Trojan:Win32/Bearfoos.A!ml` (machine-learning heuristic)

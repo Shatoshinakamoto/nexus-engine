@@ -15,12 +15,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
+
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
 passes = []
 
 
 def check(name, ok, detail=""):
+    if SKIP_DETAIL in str(detail):
+        print(f"[SKIP] {name}  ({detail})")
+        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -76,7 +81,7 @@ def main():
           "future_writer_block" in test or "min_reader_version" in test)
 
     # 8. Python mirror replays the logic.
-    mirror = "/home/user/patches/mirror_con09.py"
+    mirror = mirror_path("mirror_con09.py")
     if Path(mirror).exists():
         res = subprocess.run([sys.executable, mirror], capture_output=True, text=True)
         m = re.search(r"# (\d+)/(\d+) checks passed", res.stdout)

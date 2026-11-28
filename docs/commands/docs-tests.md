@@ -26,7 +26,7 @@ python3 -I scripts/docs-tests.py [REPO_ROOT]
 |---|---|---|
 | `REPO_ROOT` | path, default the repository that contains the script | The repository whose docs are checked and whose `tests/e2e` package is imported. |
 
-There are no options, and no environment variables are read.
+`-h` / `--help` prints the usage and exits 0 (before 2026-11-28 it was taken as the repository root and the script crashed with `No module named 'tests'`). There are no other options, and no environment variables are read.
 
 ## Output and exit codes
 

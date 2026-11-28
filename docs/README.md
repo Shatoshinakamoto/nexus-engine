@@ -169,6 +169,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/qa/unx-sec03-escape-review.md`](./qa/unx-sec03-escape-review.md) | Converter sandbox escape review (`UNX-SEC-03`): the reviewed isolation profile, escape-surface findings, residual risks and the honest build status. |
 | [`docs/commands/p2p-runtime-parity-gate.md`](./commands/p2p-runtime-parity-gate.md) | `scripts/p2p-runtime-parity-gate.py` & `nexus-ollama compile-nxm` / `composite-verify`: CI parity gate for `NX-P8`, `flow_core`, `NX-P9`, and `UNX-INV-05`, plus `.nxm` v2 / v2.1 CLI subcommands. |
 | [`docs/commands/docs-tests.md`](./commands/docs-tests.md) | `scripts/docs-tests.py`: run the five documentation tests directly after a docs-only change. |
+| [`docs/commands/script-sweep.md`](./commands/script-sweep.md) | `scripts/script-sweep.py`: run every offline-safe script and check its exit code, failure paths included. |
 | [`docs/commands/unx-qa02-evaluate.md`](./commands/unx-qa02-evaluate.md) | `scripts/unx-qa02-evaluate.py`: tagger accuracy report over the pinned corpus (page 04 section 12, `UNX-QA-02`), static mirror of the in-engine test. |
 | [`docs/commands/advisory-scan.md`](./commands/advisory-scan.md) | `scripts/advisory-scan.py`: advisory (GitHub Advisory Database), known-exploited (KEV snapshot) and secret scan over every lockfile, with a run log (`UNX-SEC-11`). |
 | [`docs/commands/build-all.md`](./commands/build-all.md) | `scripts/build-all.py`: one command that builds all five release binaries, the NEXUS Desktop installers and a SHA-256 artifact manifest, mirroring the release and desktop workflows. |
@@ -202,6 +203,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/files/verify-mirror-scripts.md`](./files/verify-mirror-scripts.md) | Optional Python mirror scripts used by the verify scripts: where they are looked up and what a SKIP means. |
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
 | [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |
