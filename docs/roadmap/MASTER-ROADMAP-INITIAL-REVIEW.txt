@@ -320,3 +320,14 @@ W8 REVIEW OF SERVING WIRING - 2026-11-28 (PRs #267, #268, #275, #280; runs 15265
   or speculative decoding, so no other row changes.
 - Not run: draft-model speculation, tensor shards, memory arbiter under ulimit, GPU.
 - Totals unchanged: 3 of 17,718 independently verified.
+
+W8 REVIEW OF REAL MEDIA PRODUCTION AND CONTENT SAFEGUARDS - 2026-11-28 (PRs #266, #269, #282; live runs 161645Z to 161958Z at 28cad9f)
+- W5-F6 (child-safety content hook), W5-F3 (revocation quarantine) and W5-F12 (no production backend) are fixed for
+  text, speech, transcription and image generation, shown by live scripts against real servers: child-safety
+  prompts refused 403 with every switchable rule off, the locked rule holds, blocked requests store nothing,
+  revocation quarantines outputs (410), a real SD-Turbo PNG carries the provenance mark, a Piper sentence
+  round-trips through Whisper at 11 percent WER. Full suite 1057 passed, 0 failed.
+- Rows: UNX-SEC-18, UNX-RUN-06 and UNX-API-07 stay Partial and unmarked (training-output quarantine, translation,
+  VAD and voice cloning are not built); dated notes added to page 09. UNX-SEC-07 stays verified.
+- Residual gaps are RRB-069. Video and audio generation are not built.
+- Totals unchanged: 3 of 17,718 independently verified.
