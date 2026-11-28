@@ -2016,9 +2016,26 @@ pub async fn handle_v1_nexus_media_consent_revoke(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<RevokeRequest>,
 ) -> Response {
-    let mut ms = state.media_safety.write().await;
-    match ms.consents.revoke(&req.id, &req.date) {
-        Ok(()) => Json(serde_json::json!({ "ok": true, "revoked": req.id })).into_response(),
+    let revoked = {
+        let mut ms = state.media_safety.write().await;
+        ms.consents.revoke(&req.id, &req.date)
+    };
+    match revoked {
+        Ok(()) => {
+            // SECURITY (W5-F3, UNX-SEC-18): revocation also quarantines the
+            // outputs the consent authorised. Copies already exported cannot
+            // be recalled (UNX-SR-25), and the answer says so.
+            match crate::media_produce::quarantine_consent_outputs(&state, &req.id, &req.date).await {
+                Ok(n) => Json(serde_json::json!({
+                    "ok": true,
+                    "revoked": req.id,
+                    "quarantined_outputs": n,
+                    "note": "copies already exported cannot be recalled (UNX-SR-25)",
+                }))
+                .into_response(),
+                Err(reason) => Json(serde_json::json!({ "ok": true, "revoked": req.id, "quarantine_error": reason })).into_response(),
+            }
+        }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -2090,22 +2107,22 @@ pub async fn handle_v1_nexus_production_consent_quarantine(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ProductionConsentQuarantineRequest>,
 ) -> Response {
-    let mut ms = state.media_safety.write().await;
-    let mut quarantine = state.production_consent.write().await;
-    match ms.consents.revoke(&req.consent_id, &req.date) {
-        Ok(()) => match quarantine.revoke(&req.consent_id, &req.date) {
-            Ok(n) => Json(serde_json::json!({
+    let revoked = {
+        let mut ms = state.media_safety.write().await;
+        ms.consents.revoke(&req.consent_id, &req.date)
+    };
+    match revoked {
+        Ok(()) => match crate::media_produce::quarantine_consent_outputs(&state, &req.consent_id, &req.date).await {
+            Ok(n) if n > 0 => Json(serde_json::json!({
                 "ok": true,
                 "revoked": req.consent_id,
                 "quarantined_outputs": n,
             }))
             .into_response(),
-            Err(reason) => {
-                // The record is already revoked; the revocation stands and
-                // the reason is named.
-                Json(serde_json::json!({ "ok": false, "refused": reason }))
-                    .into_response()
-            }
+            // The record is already revoked; the revocation stands and the
+            // reason is named (nothing was produced under this consent).
+            Ok(_) => Json(serde_json::json!({ "ok": false, "refused": format!("no-outputs-to-quarantine:{}", req.consent_id) })).into_response(),
+            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
         },
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }

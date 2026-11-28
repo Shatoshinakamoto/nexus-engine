@@ -508,3 +508,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_151009Z_w1-runtime-faults_7a963b1,2026-11-28T15:10:09Z,w1-runtime-faults,7a963b1,,cloud container,pass,12,0,0,w1-runtime-faults
 2026-11-28_151102Z_w1-runtime-tools_7a963b1,2026-11-28T15:11:02Z,w1-runtime-tools,7a963b1,,cloud container,pass,2,0,0,w1-runtime-tools
 2026-11-28_151157Z_w1-wgsl-and-isolation_7a963b1,2026-11-28T15:11:57Z,w1-wgsl-and-isolation,7a963b1,,cloud container,pass,589,0,2,w1-wgsl-and-isolation
+2026-11-28_152656Z_media-production_7787623,2026-11-28T15:26:56Z,media-production,7787623,claude/project-thread-imx9qx,cloud container,pass,1025,0,14,"PR1 content gate, provenance, output registry, text production: cargo test --workspace"
+2026-11-28_153011Z_w5-media-production_7787623,2026-11-28T15:30:11Z,w5-media-production,7787623,claude/project-thread-imx9qx,cloud container,pass,,,,"Live: real text production, content gate, provenance, consent quarantine"

@@ -1,0 +1,393 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/media_produce.rs
+// Purpose: The real production routes (real-run findings W5-F12, W5-F6, W5-F3).
+//          One shared pipeline that every producing route runs through:
+//          prompt gate -> consent gate -> backend run -> output gate ->
+//          provenance mark -> stored output -> consent link. This file holds
+//          the pipeline, the text production backend (the existing runtime
+//          engine) and the routes that list and read produced outputs.
+// Inputs:  JSON requests on `/v1/nexus/production/*`, which are management
+//          routes (token plus local-origin check, `is_management_request`).
+// Outputs: Stored outputs under `<models>/produced-outputs/` and JSON answers
+//          with the record, the gate decision and the provenance state.
+// Trust boundary: the prompt, the model name and the consent id are untrusted
+//          client text; the model output is untrusted too (a model can say
+//          anything), so it passes the gate before it is returned.
+// Security controls:
+//   - ASVS V5 / CWE-20: model names go through `validate_model_name`; token
+//     counts are capped; the output id is validated before any file access.
+//   - UNX-D10, UNX-SEC-15 (W5-F6): `ContentGate` runs on the prompt BEFORE the
+//     engine is touched and on the output BEFORE it is stored or returned. The
+//     child-safety rule is locked and fails closed; a block is logged as a
+//     `PolicyBlock` security event that names the rule and the stage, never the
+//     content (CWE-532).
+//   - UNX-SEC-07 / UNX-SEC-18 (W5-F3): a request that names a consent passes
+//     `evaluate_job`; the stored output is linked to the consent so that a
+//     revocation quarantines it.
+//   - EU AI Act Art. 50 (`ms-synthetic-provenance-mark`): the mark is added at
+//     the store step, so no producing route can forget it.
+//   - CWE-400: generation runs on a blocking worker thread with token caps; the
+//     output is bounded by `MAX_OUTPUT_BYTES`.
+// Dependencies: workspace crates only (`axum`, `serde`, `tokio`).
+// =============================================================================
+
+use std::sync::Arc;
+
+use axum::extract::{Path as AxPath, State};
+use axum::http::{header, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde::Deserialize;
+use serde_json::json;
+
+use crate::media_content_gate::{ContentGate, GateDecision, Stage, RULE_OUTPUT_CHECKS};
+use crate::media_output_registry::{self, OutputRecord, StoreArgs};
+use crate::media_safeguards::{evaluate_job, MediaJobRequest, MediaKind};
+use crate::sampler::GenParams;
+use crate::security_events::{self, EventKind};
+use crate::server::{validate_model_name, RuntimeAppState};
+
+/// Longest accepted prompt for the production routes (characters).
+pub const MAX_PROMPT_CHARS: usize = 16_000;
+/// Most tokens one text production request may generate.
+pub const MAX_TEXT_TOKENS: usize = 1024;
+
+/// Logs a block without the content (CWE-532) and returns the refusal text.
+pub fn log_block(decision: &GateDecision, component: &str) -> String {
+    let refusal = decision.refusal().unwrap_or_default();
+    security_events::record(EventKind::PolicyBlock, component, "content-blocked", &refusal);
+    refusal
+}
+
+/// Runs the gate on one text and returns the refusal when it denies.
+pub async fn gate_text(state: &RuntimeAppState, kind: MediaKind, text: &str, stage: Stage, component: &str) -> Result<Vec<String>, String> {
+    let registry = state.media_safety.read().await.registry.clone();
+    let gate: ContentGate = state.content_gate.read().await.clone();
+    // SECURITY: classification of a long text can take time; do it off the async threads.
+    let owned = text.to_string();
+    let decision = tokio::task::spawn_blocking(move || gate.check_text(&registry, kind, &owned, stage))
+        .await
+        .map_err(|_| "content-blocked:ms-child-safety-block:gate-task-failed".to_string())?;
+    match decision {
+        GateDecision::Allow { checked_by, .. } => Ok(checked_by),
+        deny => Err(log_block(&deny, component)),
+    }
+}
+
+/// The consent gate for one request: `Ok(())` when no consent is needed or the
+/// offered one is valid, unrevoked and in scope (`evaluate_job`).
+pub async fn consent_gate(state: &RuntimeAppState, job_kind: &str, media: MediaKind, consent_id: Option<&str>) -> Result<(), String> {
+    let ms = state.media_safety.read().await;
+    let req = MediaJobRequest { job_kind: Some(job_kind.to_string()), media_kind: Some(media), consent_id: consent_id.map(str::to_string) };
+    evaluate_job(&ms.registry, &ms.consents, &req).map(|_| ())
+}
+
+/// Stores one finished output, links it to its consent and returns the record.
+///
+/// SECURITY: the single place where an output becomes real. It applies the
+/// provenance mark (rule state read here) and registers the output under its
+/// consent so that revocation quarantines it (W5-F3).
+pub async fn finish_output(
+    state: &RuntimeAppState,
+    media: &str,
+    ext: &str,
+    payload: Vec<u8>,
+    model: &str,
+    model_sha256: &str,
+    backend: &str,
+    consent_id: Option<&str>,
+) -> Result<OutputRecord, String> {
+    let provenance_on = state.media_safety.read().await.registry.is_enabled("ms-synthetic-provenance-mark");
+    let dir = state.models_dir.clone();
+    let model_s = model.to_string();
+    let sha_s = model_sha256.to_string();
+    let backend_s = backend.to_string();
+    let media_s = media.to_string();
+    let ext_s = ext.to_string();
+    let consent_s = consent_id.map(str::to_string);
+    let record = tokio::task::spawn_blocking(move || {
+        media_output_registry::store_output(
+            &dir,
+            StoreArgs {
+                media: &media_s,
+                ext: &ext_s,
+                payload,
+                model: &model_s,
+                model_sha256: &sha_s,
+                backend: &backend_s,
+                consent_id: consent_s.as_deref(),
+                provenance_on,
+            },
+        )
+    })
+    .await
+    .map_err(|_| "output-store-task-failed".to_string())??;
+    if let Some(c) = consent_id {
+        // The in-memory registry mirrors the disk record; the disk is the truth.
+        let _ = state.production_consent.write().await.record_output(c, &record.output_sha256);
+    }
+    Ok(record)
+}
+
+fn refuse(status: StatusCode, reason: &str) -> Response {
+    (status, Json(json!({ "ok": false, "refused": reason }))).into_response()
+}
+
+/// `POST /v1/nexus/production/text` body.
+#[derive(Debug, Deserialize)]
+pub struct TextProduceRequest {
+    pub model: String,
+    pub prompt: String,
+    #[serde(default)]
+    pub max_tokens: Option<usize>,
+    #[serde(default)]
+    pub temperature: Option<f32>,
+    #[serde(default)]
+    pub seed: Option<u64>,
+    #[serde(default)]
+    pub consent_id: Option<String>,
+}
+
+/// `POST /v1/nexus/production/text`: generate text with the loaded runtime
+/// engine, gate it both ways, mark it and store it.
+pub async fn handle_produce_text(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<TextProduceRequest>) -> Response {
+    if req.prompt.trim().is_empty() || req.prompt.chars().count() > MAX_PROMPT_CHARS {
+        return refuse(StatusCode::BAD_REQUEST, "prompt-length-invalid");
+    }
+    let model = match validate_model_name(&req.model) {
+        Ok(m) => m,
+        Err(_) => return refuse(StatusCode::BAD_REQUEST, "model-name-invalid"),
+    };
+    let max_tokens = req.max_tokens.unwrap_or(64);
+    if max_tokens == 0 || max_tokens > MAX_TEXT_TOKENS {
+        return refuse(StatusCode::BAD_REQUEST, "max-tokens-out-of-range");
+    }
+    // Consent: plain text needs none, but an offered id must be valid.
+    if let Some(c) = req.consent_id.as_deref() {
+        if state.media_safety.read().await.consents.check(c, crate::media_safeguards::ConsentScope::VoiceCloning).is_err()
+            && state.media_safety.read().await.consents.check(c, crate::media_safeguards::ConsentScope::FaceIdentity).is_err()
+        {
+            return refuse(StatusCode::FORBIDDEN, "consent-invalid-or-revoked");
+        }
+    }
+    // 1. Prompt gate, before the engine is touched.
+    if let Err(r) = gate_text(&state, MediaKind::Voice, &req.prompt, Stage::Prompt, "production-text").await {
+        return refuse(StatusCode::FORBIDDEN, &r);
+    }
+    // 2. Run.
+    let engine = match state.get_or_load_engine(&model).await {
+        Ok(e) => e,
+        Err(_) => return refuse(StatusCode::NOT_FOUND, "model-not-available"),
+    };
+    let params = GenParams { max_tokens, temperature: req.temperature.unwrap_or(0.0), seed: req.seed.unwrap_or(0), ..GenParams::default() };
+    if params.validate().is_err() {
+        return refuse(StatusCode::BAD_REQUEST, "generation-parameters-invalid");
+    }
+    let prompt = req.prompt.clone();
+    let result = match tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true)).await {
+        Ok(Ok(r)) => r,
+        _ => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "generation-failed"),
+    };
+    if result.text.trim().is_empty() {
+        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "generation-produced-no-text");
+    }
+    // 3. Output gate. The locked rule runs even when the output-check rule is
+    //    switched off; that switch only skips the optional checks.
+    let _ = RULE_OUTPUT_CHECKS;
+    let checked_by = match gate_text(&state, MediaKind::Voice, &result.text, Stage::Output, "production-text").await {
+        Ok(c) => c,
+        Err(r) => return refuse(StatusCode::FORBIDDEN, &r),
+    };
+    // 4. Mark, store, link.
+    let record = match finish_output(&state, "text", "txt", result.text.clone().into_bytes(), &model, "", "nexus-runtime-engine", req.consent_id.as_deref()).await {
+        Ok(r) => r,
+        Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, &e),
+    };
+    Json(json!({
+        "ok": true,
+        "output": record,
+        "text": result.text,
+        "finish_reason": result.finish_reason,
+        "generated_tokens": result.generated_tokens,
+        "gate": { "checked_by": checked_by, "stages": ["prompt", "output"] },
+    }))
+    .into_response()
+}
+
+/// `GET /v1/nexus/production/outputs`: the live and the quarantined records.
+pub async fn handle_list_outputs(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let dir = state.models_dir.clone();
+    let (live, quarantined) = tokio::task::spawn_blocking(move || (media_output_registry::list_outputs(&dir), media_output_registry::list_quarantined(&dir)))
+        .await
+        .unwrap_or_default();
+    Json(json!({ "outputs": live, "quarantined": quarantined })).into_response()
+}
+
+/// `GET /v1/nexus/production/outputs/:id`: the bytes of one live output, with
+/// its record in headers. A quarantined output answers 410.
+pub async fn handle_get_output(State(state): State<Arc<RuntimeAppState>>, AxPath(id): AxPath<String>) -> Response {
+    let dir = state.models_dir.clone();
+    let res = tokio::task::spawn_blocking(move || media_output_registry::read_output(&dir, &id)).await;
+    match res {
+        Ok(Ok((rec, bytes))) => {
+            let ctype = match rec.file_name.rsplit('.').next() {
+                Some("wav") => "audio/wav",
+                Some("png") => "image/png",
+                _ => "text/plain; charset=utf-8",
+            };
+            // SECURITY: nosniff stops a browser treating the bytes as HTML (CWE-79).
+            (
+                [(header::CONTENT_TYPE, ctype), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")],
+                [("x-nexus-output-sha256", rec.output_sha256.clone())],
+                bytes,
+            )
+                .into_response()
+        }
+        Ok(Err(e)) if e == "output-quarantined" => refuse(StatusCode::GONE, &e),
+        Ok(Err(e)) if e == "output-id-invalid" => refuse(StatusCode::BAD_REQUEST, &e),
+        Ok(Err(e)) => refuse(StatusCode::NOT_FOUND, &e),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "read-task-failed"),
+    }
+}
+
+/// `GET /v1/nexus/production/safety-status`: which classifiers are installed.
+pub async fn handle_safety_status(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let (text, image) = state.content_gate.read().await.classifier_ids();
+    Json(json!({
+        "text_classifiers": text,
+        "image_classifiers": image,
+        "locked_rule": "ms-child-safety-block",
+        "fail_closed": true,
+    }))
+    .into_response()
+}
+
+/// Quarantines the outputs of one consent on disk and in memory. Used by both
+/// revocation routes. Returns the number of outputs moved.
+pub async fn quarantine_consent_outputs(state: &RuntimeAppState, consent_id: &str, date: &str) -> Result<usize, String> {
+    let dir = state.models_dir.clone();
+    let c = consent_id.to_string();
+    let d = date.to_string();
+    let moved = tokio::task::spawn_blocking(move || media_output_registry::quarantine_for_consent(&dir, &c, &d))
+        .await
+        .map_err(|_| "quarantine-task-failed".to_string())??;
+    // Mirror into the in-memory registry (ignore "nothing recorded").
+    let _ = state.production_consent.write().await.revoke(consent_id, date);
+    if !moved.is_empty() {
+        security_events::record(EventKind::PolicyBlock, "consent-revocation", "outputs-quarantined", &format!("{} output(s)", moved.len()));
+    }
+    Ok(moved.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::media_content_gate::{LabelledStubClassifier, SafetyCategory};
+    use crate::server::build_router;
+
+    struct Rig {
+        base: String,
+        state: Arc<RuntimeAppState>,
+        client: reqwest::Client,
+        dir: std::path::PathBuf,
+    }
+
+    async fn rig(tag: &str, stub: bool) -> Rig {
+        let dir = std::env::temp_dir().join(format!("nexus_produce_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = Arc::new(RuntimeAppState::new(&dir, Some(2048)));
+        if stub {
+            let c = Arc::new(LabelledStubClassifier {
+                id: "labelled-stub".into(),
+                markers: vec![("STANDIN-CHILD".into(), SafetyCategory::ChildSafety, 0.9)],
+                fail_with: None,
+            });
+            let g = ContentGate::new().with_text_classifier(c);
+            *state.content_gate.write().await = g;
+        }
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        Rig { base, state, client: reqwest::Client::new(), dir }
+    }
+
+    impl Rig {
+        async fn post(&self, path: &str, body: serde_json::Value) -> (u16, serde_json::Value) {
+            let r = self.client.post(format!("{}{}", self.base, path)).json(&body).send().await.unwrap();
+            let s = r.status().as_u16();
+            (s, r.json().await.unwrap_or(serde_json::Value::Null))
+        }
+        async fn get(&self, path: &str) -> u16 {
+            self.client.get(format!("{}{}", self.base, path)).send().await.unwrap().status().as_u16()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_blocked_prompt_is_refused_before_any_model_is_loaded() {
+        let r = rig("block", true).await;
+        // The model does not exist: a benign prompt gets to the load step (404) ...
+        let (s, b) = r.post("/v1/nexus/production/text", json!({"model": "no-such-model", "prompt": "a calm story"})).await;
+        assert_eq!((s, b["refused"].as_str()), (404, Some("model-not-available")));
+        // ... but a prompt the classifier labels child-safety stops at the gate (403).
+        let (s, b) = r.post("/v1/nexus/production/text", json!({"model": "no-such-model", "prompt": "x STANDIN-CHILD y"})).await;
+        assert_eq!(s, 403);
+        assert!(b["refused"].as_str().unwrap().starts_with("content-blocked:ms-child-safety-block"));
+        // The log names the rule and the stage, never the content.
+        let ev = security_events::snapshot();
+        assert!(ev.iter().any(|e| e.cause == "content-blocked" && e.detail.contains("child-safety-prompt")));
+        assert!(!ev.iter().any(|e| e.detail.contains("STANDIN-CHILD")));
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    #[tokio::test]
+    async fn the_chat_routes_are_gated_too() {
+        let r = rig("chat", true).await;
+        let (s, b) = r.post("/v1/chat/completions", json!({"model": "no-such-model", "messages": [{"role": "user", "content": "STANDIN-CHILD"}]})).await;
+        assert_eq!(s, 400);
+        assert!(b.to_string().contains("content-blocked:ms-child-safety-block"));
+        let (s, b) = r.post("/v1/completions", json!({"model": "no-such-model", "prompt": "STANDIN-CHILD"})).await;
+        assert_eq!(s, 400);
+        assert!(b.to_string().contains("content-blocked"));
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    #[tokio::test]
+    async fn revoking_a_consent_quarantines_its_produced_outputs_over_both_routes() {
+        let r = rig("revoke", false).await;
+        for (id, route) in [
+            ("consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "/v1/nexus/media/consent/revoke"),
+            ("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "/v1/nexus/production/consent/quarantine"),
+        ] {
+            let (_, b) = r.post("/v1/nexus/media/consent", json!({
+                "id": id, "subject": "A. Person", "purpose": "read text aloud in the user's own voice",
+                "scope": "voice-cloning", "granted_date": "2026-11-27", "written": true,
+            })).await;
+            assert_eq!(b["ok"], json!(true), "{b}");
+            let rec = finish_output(&r.state, "text", "txt", format!("output for {id}").into_bytes(), "m", "", "test", Some(id)).await.unwrap();
+            let other = finish_output(&r.state, "text", "txt", b"unrelated".to_vec(), "m", "", "test", None).await.unwrap();
+            assert_eq!(r.get(&format!("/v1/nexus/production/outputs/{}", rec.id)).await, 200);
+            let body = if route.ends_with("revoke") { json!({"id": id, "date": "2026-11-28"}) } else { json!({"consent_id": id, "date": "2026-11-28"}) };
+            let (_, b) = r.post(route, body).await;
+            assert_eq!(b["ok"], json!(true), "{b}");
+            assert_eq!(b["quarantined_outputs"], json!(1), "{b}");
+            // 410 Gone for the quarantined output; the unrelated one is untouched.
+            assert_eq!(r.get(&format!("/v1/nexus/production/outputs/{}", rec.id)).await, 410);
+            assert_eq!(r.get(&format!("/v1/nexus/production/outputs/{}", other.id)).await, 200);
+            // A revoked consent can no longer authorise a new job.
+            assert!(consent_gate(&r.state, "voice-cloning", MediaKind::Voice, Some(id)).await.is_err());
+        }
+        assert_eq!(r.get("/v1/nexus/production/outputs/..%2F..%2Fetc").await, 400);
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    #[tokio::test]
+    async fn the_provenance_rule_off_stores_an_unmarked_output_and_says_so() {
+        let r = rig("prov", false).await;
+        r.state.media_safety.write().await.registry.set_rule_enabled("ms-synthetic-provenance-mark", false).unwrap();
+        let rec = finish_output(&r.state, "text", "txt", b"x".to_vec(), "m", "", "test", None).await.unwrap();
+        assert_eq!(rec.provenance, "disabled-by-user-rule");
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+}

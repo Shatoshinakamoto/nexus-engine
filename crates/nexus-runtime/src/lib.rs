@@ -102,6 +102,10 @@ pub mod vision;
 pub mod av;
 pub mod generation_record;
 pub mod media_safeguards;
+pub mod media_content_gate;
+pub mod media_provenance;
+pub mod media_output_registry;
+pub mod media_produce;
 pub mod memory_arbiter;
 pub mod voice_cascade;
 

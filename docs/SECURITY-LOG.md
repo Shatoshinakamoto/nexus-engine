@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Content gate, fail-closed child-safety rule, provenance mark, consent quarantine
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-693, CWE-176, CWE-1333, CWE-532, CWE-22, CWE-59
+- **Severity:** not scored (closes real-run findings W5-F6 high and W5-F3 high); KEV no
+- **Affected:** `nexus-runtime` (`media_content_gate.rs`, `media_provenance.rs`, `media_output_registry.rs`, `media_produce.rs`, `server.rs` chat routes, `unx_routes.rs` revocation routes)
+- **What changed:** prompts and outputs of the chat routes and the new production text route pass a content gate; the locked child-safety rule fails closed; every stored output carries the Art. 50 mark (unless the switchable rule is off, recorded); revoking a consent moves its outputs to quarantine on disk.
+- **Why it is secure now:** a missing or failing classifier denies (NIST SC-24); the locked rule ignores switches (UNX-D10); logs carry rule and stage, not content (AU-3, CWE-532); output ids validated and files re-hashed on read (CWE-22, SI-7). Known gaps: baseline is word level, streamed output is not gated, mark is unsigned (see the feature page, section 6).
+- **Verification:** `cargo test --workspace` (HistoryTest run `media-production`, see changelog) and `tests/real/production/live_media_production.py` 29/29. No new dependency; no live advisory lookup was needed.
+
 ## 2026-11-28 — Real-run W1: graceful stop route, fail-closed isolation, schema-checked tool calls
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-636, CWE-20, CWE-404
