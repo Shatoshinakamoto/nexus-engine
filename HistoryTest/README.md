@@ -160,6 +160,8 @@ runs.
 | 2026-11-28 16:17:19 | runtime-server-after-supervisor | `0d47df9` | pass | [Existing real-server suite after supervisor wiring](runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md) |
 | 2026-11-28 16:17:13 | runtime-supervisor-real | `0d47df9` | pass | [Real server: SIGKILLed helper is restarted, server keeps serving](runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md) |
 | 2026-11-28 16:15:04 | runtime-supervisor | `0d47df9` | pass | [nexus-runtime cargo suite with the supervisor wired into the server](runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md) |
+| 2026-11-28 16:14:03 | w1-serving-portability | `d30b15e` | pass | [w1-serving-portability](runs/2026-11-28_161403Z_w1-serving-portability_d30b15e/RUN.md) |
+| 2026-11-28 16:08:36 | w1-serving-portability | `d30b15e` | invalid | [INVALID (Run used a release binary built before the serving code (paged KV and speculative) was merged; the failing assertions came from the stale binary, not the test change. Re-run on a rebuilt bina](runs/2026-11-28_160836Z_w1-serving-portability_d30b15e/RUN.md) |
 | 2026-11-28 16:00:22 | runtime-greedy-after-batching | `7c2f9b9` | pass | [HF greedy parity and speculative equality after batching change](runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md) |
 | 2026-11-28 15:59:45 | runtime-server-batching | `7c2f9b9` | pass | [Existing real-server suite with batching on](runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md) |
 | 2026-11-28 15:58:01 | runtime-batching-real | `7c2f9b9` | pass | [Real model: concurrent chat equals serial under a tight KV budget](runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md) |

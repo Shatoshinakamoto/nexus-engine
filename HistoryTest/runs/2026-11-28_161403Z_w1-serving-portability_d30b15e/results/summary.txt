@@ -1,0 +1,11 @@
+id: 2026-11-28_161403Z_w1-serving-portability_d30b15e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 81.0
+commit: d30b15e
+machine: cloud
