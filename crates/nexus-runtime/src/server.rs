@@ -1031,6 +1031,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/production/consent/quarantine", post(crate::unx_routes::handle_v1_nexus_production_consent_quarantine))
         .route("/v1/nexus/tools/review", get(crate::unx_routes::handle_v1_nexus_tools_review_get).post(crate::unx_routes::handle_v1_nexus_tools_review_post))
         .route("/v1/nexus/tools/review/licence/:tool_id", get(crate::unx_routes::handle_v1_nexus_tools_review_licence))
+        .route("/v1/nexus/metadata/sanitize", post(crate::unx_routes::handle_v1_nexus_metadata_sanitize))
         .route("/v1/nexus/media/generation-record", get(crate::unx_routes::handle_v1_nexus_generation_record_get))
         .route("/v1/nexus/media/generation-record", post(crate::unx_routes::handle_v1_nexus_generation_record_post))
         .route("/v1/nexus/media/generation-record/verify", post(crate::unx_routes::handle_v1_nexus_generation_record_verify))
@@ -11865,6 +11866,72 @@ mod tests {
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["ok"], serde_json::json!(false));
         assert_eq!(body["refused"], serde_json::json!("tool-unreviewed:autoawq"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run_sec20_metadata_hygiene() {
+        // `UNX-SEC-20`: corpus files with `ss_dataset_dirs`,
+        // `quantize.imatrix.file` and ComfyUI `prompt` keys are packed and
+        // exported with no local detail left.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_sec20_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        let r = client
+            .post(format!("{base_url}/v1/nexus/metadata/sanitize"))
+            .json(&serde_json::json!({
+                "files": {
+                    "kohya-lora.safetensors": {
+                        "ss_dataset_dirs": "/home/user/private/dataset-a",
+                        "ss_tag_frequency": "cat:120, dog:90",
+                        "steps": "3000",
+                    },
+                    "gguf-q4.gguf": {
+                        "quantize.imatrix.file": "/home/user/private/imatrix.txt",
+                        "general.architecture": "llama",
+                    },
+                    "comfyui-workflow.json": {
+                        "prompt": "a photo of my private place",
+                        "workflow": "load:/home/user/private/ckpt",
+                    },
+                }
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+        assert_eq!(body["no_local_detail"], serde_json::json!(true));
+
+        // The folder fields are hashed (the field stays, no local detail).
+        let kohya = &body["files"]["kohya-lora.safetensors"];
+        assert_ne!(kohya["ss_dataset_dirs"], "/home/user/private/dataset-a");
+        assert_eq!(kohya["ss_dataset_dirs"].as_str().unwrap().len(), 64);
+        // The prompt field is stripped.
+        assert!(body["files"]["comfyui-workflow.json"].get("prompt").is_none());
+        // A non-sensitive field is kept.
+        assert_eq!(kohya["steps"], serde_json::json!("3000"));
+        // No local detail survives anywhere.
+        let text = body.to_string();
+        assert!(!text.contains("/home/user/private"));
+        assert!(!text.contains("my private place"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
