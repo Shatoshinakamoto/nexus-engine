@@ -1,6 +1,6 @@
 # Real-run verification: status vocabulary, evidence rules and index
 
-*Maintained by workstream W8 of [`docs/qa/real-run-test-plan.md`](../real-run-test-plan.md). Written 2026-11-28.*
+*Maintained by workstream W8 of `docs/qa/real-run-test-plan.md` (PR #247; link it here once merged). Written 2026-11-28.*
 
 ## 1. Why this page exists
 
