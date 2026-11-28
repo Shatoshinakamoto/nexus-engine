@@ -489,3 +489,19 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_141902Z_w1-runtime-cargo_9d2f42e,2026-11-28T14:19:02Z,w1-runtime-cargo,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,675,0,5,cargo test nexus-runtime nexus-ollama nexus-ternary-kernels (release)
 2026-11-28_142624Z_w1-runtime-gguf_60f2cd9,2026-11-28T14:26:24Z,w1-runtime-gguf,60f2cd9,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 real GGUF (SmolLM2 F16/Q8_0/Q4_K_M) through compile and runtime
 2026-11-28_143230Z_w1-runtime-tools_7bf0152,2026-11-28T14:32:30Z,w1-runtime-tools,7bf0152,claude/project-thread-vkwi0g,cloud container,pass,2,0,0,RR-W1 tool calls with real Qwen2.5-0.5B over HTTP
+2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3,2026-11-28T14:44:40Z,w4-proxy-gateway-cli,d033fc3,claude/w4-followup,cloud container,pass,54,0,0,W4 suite re-run on main with W1 runtime routes (54 of 54)
+2026-11-28_145109Z_w5-live_production-followup_355d009,2026-11-28T14:51:09Z,w5-live_production-followup,355d009,,cloud container,pass,,,,W5 follow-up live_production
+2026-11-28_145111Z_w5-live_fourth_mode_safeguards-followup_355d009,2026-11-28T14:51:11Z,w5-live_fourth_mode_safeguards-followup,355d009,,cloud container,pass,,,,W5 follow-up live_fourth_mode_safeguards
+2026-11-28_145111Z_w5-live_media_consent-followup_355d009,2026-11-28T14:51:11Z,w5-live_media_consent-followup,355d009,,cloud container,pass,,,,W5 follow-up live_media_consent
+2026-11-28_145112Z_w5-live_real_models-followup_355d009,2026-11-28T14:51:12Z,w5-live_real_models-followup,355d009,,cloud container,pass,,,,W5 follow-up live_real_models
+2026-11-28_145142Z_w5-cap-trace-followup_355d009,2026-11-28T14:51:42Z,w5-cap-trace-followup,355d009,,cloud container,pass,,,,W5 cap trace follow-up
+2026-11-28_145216Z_w5-workspace-followup_355d009,2026-11-28T14:52:16Z,w5-workspace-followup,355d009,,cloud container,pass,993,0,,W5 follow-up full workspace
+2026-11-28_145441Z_claude-rust_0057412,2026-11-28T14:54:41Z,claude-rust,0057412,claude/project-thread-4k41l7,cloud container,pass,76,0,,"Tauri window friction suite with Offline Mode off, source build and after a dpkg upgrade"
+2026-11-28_150010Z_claude-rust_13b6c36,2026-11-28T15:00:10Z,claude-rust,13b6c36,w6-mcp,cloud container,pass,36,0,,Tauri window: MCP tools through the app's gateway (reference servers) and settings import
+2026-11-28_150438Z_w5-live_production-third_1d9c1c2,2026-11-28T15:04:38Z,w5-live_production-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_production
+2026-11-28_150439Z_w5-live_media_consent-third_1d9c1c2,2026-11-28T15:04:39Z,w5-live_media_consent-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_media_consent
+2026-11-28_150440Z_w5-live_fourth_mode_safeguards-third_1d9c1c2,2026-11-28T15:04:40Z,w5-live_fourth_mode_safeguards-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_fourth_mode_safeguards
+2026-11-28_150441Z_w5-cap-trace-third_1d9c1c2,2026-11-28T15:04:41Z,w5-cap-trace-third,1d9c1c2,,cloud container,pass,,,,W5 cap trace third pass
+2026-11-28_150441Z_w5-live_real_models-third_1d9c1c2,2026-11-28T15:04:41Z,w5-live_real_models-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_real_models
+2026-11-28_150507Z_w5-workspace-third_1d9c1c2,2026-11-28T15:05:07Z,w5-workspace-third,1d9c1c2,,cloud container,pass,994,0,,W5 third pass full workspace
+2026-11-28_150745Z_claude-rust_ce083f1,2026-11-28T15:07:45Z,claude-rust,ce083f1,w6-kill,cloud container,pass,176,0,0,core unit tests after Windows CTRL_BREAK stop

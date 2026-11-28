@@ -8,7 +8,7 @@ commit `3534a17`. Nothing here uses `--mock-ollama`, `mock_output` or a canned u
 - **The proxy, the gateway and the CLI work for real.** The proxy chats through a real `nexus-runtime` serving SmolLM2-135M-Instruct
   (compiled to `.nexus` q8_0). The gateway runs the official reference filesystem and memory MCP servers: real file reads, paths
   outside the root denied, a write without the operator grant answered 403, caller-supplied `mock_output` ignored, an injection-style
-  file kept out of the answer by the airlock. 54 new tests: 52 pass, 2 expected failures that are real gaps.
+  file kept out of the answer by the airlock. 54 new tests: 52 passed on the first run, and all 54 pass after W1 added `/api/embed` and `/api/ps`.
 - **Cost of the proxy on a CPU runtime: 14 times slower.** A 2-token user message becomes 562 packed tokens (virtual tool
   definitions). Median wall time for 16 generated tokens: 1.36 s straight to the runtime, 19.5 s through the proxy. Prefill is about
   17 tokens/s here. This is a design cost, not a bug, but it makes small CPU models feel broken through the proxy.
@@ -24,7 +24,7 @@ commit `3534a17`. Nothing here uses `--mock-ollama`, `mock_output` or a canned u
 | Area | Tests | Result |
 |---|---|---|
 | Proxy chat in front of real runtime: `/api/chat` (stream and not), `/v1/chat/completions` (JSON and SSE with `[DONE]`), tags, show, v1/models, unknown model fails closed, malformed JSON | 8 | pass |
-| `/api/embed`, `/api/ps` | 2 | **expected failure**: runtime has `/v1/embeddings` only, no `/api/embed` or `/api/ps`; proxy answers 502 (RRB-W4-01, -02) |
+| `/api/embed`, `/api/ps` | 2 | first run: expected failures (runtime lacked both, proxy answered 502, RRB-W4-01, -02). After W1 added the routes (#249) both pass, 54 of 54 (re-run archived) |
 | Airlock 250 passes through, 251 is intercepted, query by `lines:`, unknown artifact refused, artifact list | 1 | pass |
 | Memory round trip and session isolation, config all-or-nothing, state summary, token ledger, events carry no content | 4 | pass |
 | Gateway with reference servers: exact allow-list discovery, token required, read and list, path traversal and siblings denied, write needs grant, unlisted real tool refused, schema errors, secret redaction, injection stays in airlock, cache hit, failure memory, 48 concurrent calls, real file written | 12 | pass |
@@ -57,8 +57,8 @@ Reasoning, code and fill-in-middle stay blocked (no check written).
 
 | Id | Severity | Status | Finding |
 |---|---|---|---|
-| RRB-W4-01 | medium | open | Proxy `/api/embed` forwards to the runtime's `/api/embed`, which does not exist (the runtime serves `/v1/embeddings`). Embeddings through the proxy do not work with the native runtime. |
-| RRB-W4-02 | low | open | Same for `/api/ps`. |
+| RRB-W4-01 | medium | **fixed** (W1, #249; re-run 2026-11-28 passes) | Proxy `/api/embed` forwards to the runtime's `/api/embed`, which does not exist (the runtime serves `/v1/embeddings`). Embeddings through the proxy do not work with the native runtime. |
+| RRB-W4-02 | low | **fixed** (W1, #249; re-run passes) | Same for `/api/ps`. |
 | RRB-W4-03 | low | open | `POST /nexus/offline` accepts unknown fields (HTTP 200); docs say it takes exactly two. |
 | RRB-W4-04 | high | **fixed** | Fixed 30 s upstream timeout cut off any chat through the proxy on a CPU runtime (HTTP 502). Now `NEXUS_UPSTREAM_TIMEOUT_SECS`. |
 | RRB-W4-05 | medium | open | Proxy packs about 560 tokens around a 2-token message. The 260K tiny model (context 128) cannot be used through the proxy at all; small models answer worse behind it ("Paris" directly, rambling through it). |

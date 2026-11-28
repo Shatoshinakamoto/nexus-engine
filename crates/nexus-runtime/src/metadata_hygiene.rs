@@ -91,6 +91,18 @@ pub fn sensitive_fields() -> &'static [(&'static str, SensitiveKind)] {
         ("prompt_text", SensitiveKind::Prompt),
         ("workflow", SensitiveKind::Prompt),
         ("author", SensitiveKind::Person),
+        // W5-F13: the real GGUF / model-card names for the same facts.
+        ("general.author", SensitiveKind::Person),
+        ("general.quantized_by", SensitiveKind::Person),
+        ("general.organization", SensitiveKind::Person),
+        ("general.url", SensitiveKind::Machine),
+        ("general.repo_url", SensitiveKind::Machine),
+        ("general.source.repo_url", SensitiveKind::Machine),
+        ("general.source.huggingface.repository", SensitiveKind::Machine),
+        ("ss_output_name", SensitiveKind::Folder),
+        ("ss_output_dir", SensitiveKind::Folder),
+        ("ss_sd_model_name", SensitiveKind::Folder),
+        ("ss_vae_name", SensitiveKind::Folder),
         ("general.source", SensitiveKind::Machine),
         ("general.source.name", SensitiveKind::Machine),
         ("general.source.url", SensitiveKind::Machine),
@@ -107,10 +119,31 @@ pub fn sensitive_fields() -> &'static [(&'static str, SensitiveKind)] {
 /// The class of a metadata key, or `None` when it is not a sensitive
 /// producer-metadata field.
 pub fn classify_key(key: &str) -> Option<SensitiveKind> {
+    // SECURITY: case-insensitive (W5-F13) - `Author` and `AUTHOR` name the same person as `author`
+    // (CWE-200, UNX-SR-25).
     sensitive_fields()
         .iter()
-        .find(|(k, _)| *k == key)
+        .find(|(k, _)| k.eq_ignore_ascii_case(key.trim()))
         .map(|(_, k)| *k)
+}
+
+/// True when a VALUE looks like a local path, a home folder, a UNC share or a URL, whatever its key is called.
+///
+/// SECURITY: key names are an allow-list of known producers; values are the real leak. A producer-specific
+/// key not on the list (W5-F13) must still not carry `/home/jane` or `C:\Users\jane` out (CWE-200, UNX-SR-25).
+pub fn value_looks_local(value: &str) -> bool {
+    let v = value.trim();
+    let lower = v.to_ascii_lowercase();
+    if lower.contains("://") || v.starts_with("~/") || v.starts_with("\\\\") {
+        return true;
+    }
+    let b = v.as_bytes();
+    if b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/') {
+        return true;
+    }
+    ["/home/", "/users/", "/root/", "/mnt/", "/media/", "/tmp/", "/var/", "\\users\\", "\\home\\"]
+        .iter()
+        .any(|m| lower.contains(m))
 }
 
 /// True when a key is a sensitive producer-metadata field.
@@ -152,7 +185,13 @@ pub fn sanitize_metadata(map: &BTreeMap<String, String>) -> SanitizeReport {
     for (key, value) in map {
         match classify_key(key) {
             None => {
-                clean.insert(key.clone(), value.clone());
+                if value_looks_local(value) {
+                    // Unlisted key, local-looking value: hash it, keep the field.
+                    clean.insert(key.clone(), digest_value(value));
+                    hashed.push(key.clone());
+                } else {
+                    clean.insert(key.clone(), value.clone());
+                }
             }
             Some(kind) => {
                 if kind.action() == HygieneAction::Strip {
@@ -172,7 +211,7 @@ pub fn sanitize_metadata(map: &BTreeMap<String, String>) -> SanitizeReport {
 /// detail values (the hygiene acceptance: no local detail left).
 pub fn has_local_detail(clean: &BTreeMap<String, String>, original: &BTreeMap<String, String>) -> bool {
     original.iter().any(|(k, v)| {
-        if !is_sensitive_key(k) {
+        if !is_sensitive_key(k) && !value_looks_local(v) {
             return false;
         }
         clean.get(k).map(|c| c == v).unwrap_or(false)
@@ -351,5 +390,26 @@ mod tests {
         }
         // A plain field is not.
         assert!(!is_sensitive_key("general.architecture"));
+    }
+
+    #[test]
+    fn real_producer_keys_case_and_local_values_do_not_leak() {
+        // W5-F13: general.* keys, any letter case, and a local path under an unlisted key.
+        let mut m = BTreeMap::new();
+        for (k, v) in [
+            ("general.author", "Jane Q. Public"), ("general.url", "https://example.invalid/jane"),
+            ("general.quantized_by", "jane"), ("AUTHOR", "Jane"), ("Author", "Jane"),
+            ("ss_output_name", "C:\\Users\\jane\\out"), ("custom.note", "/home/jane/photos"),
+            ("general.architecture", "llama"),
+        ] {
+            m.insert(k.to_string(), v.to_string());
+        }
+        let r = sanitize_metadata(&m);
+        let text = format!("{:?}", r.clean);
+        for leak in ["Jane", "jane", "example.invalid", "/home/"] {
+            assert!(!text.contains(leak), "{leak} leaked: {text}");
+        }
+        assert_eq!(r.clean["general.architecture"], "llama");
+        assert!(!has_local_detail(&r.clean, &m));
     }
 }

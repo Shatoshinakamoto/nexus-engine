@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a41c3e2470cf3220eaca0be29759d893d00a0aee3dc3391cd1a5e20003594009",
+   "size": 1533
+  },
+  "command.txt": {
+   "sha256": "6435d5200212b8607c6551381454c67fcfbffbab5499ac0bfc3bf6263b720733",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "7052a4bbadfca7b7d56d9953be0d5a44426f93d3ec0d693cece65fc18ab63a76",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "2666dc5c7cce206735d28700266f1587cfbca121798c6e6a01188d886c3efd51",
+   "size": 7998
+  },
+  "results/summary.txt": {
+   "sha256": "ac63bf5636c11f4f2c67b602ba940d04dc4bcceebdb42d74bfe87d39b2fd6388",
+   "size": 316
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ecaba7b10602fb86b7827071ec94ebe3bde421e5e3201f945a42975e7b592a59",
+  "run_id": "2026-11-28_150439Z_w5-live_media_consent-third_1d9c1c2"
+ },
+ "run": {
+  "area": "w5-live_fourth_mode_safeguards-third",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1d9c1c282bdb38f06b7594f45a0c95eab9954b16",
+  "count_unit": "",
+  "date_utc": "2026-11-28T15:04:40Z",
+  "dirty": true,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_150440Z_w5-live_fourth_mode_safeguards-third_1d9c1c2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 2
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 third pass live_fourth_mode_safeguards",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

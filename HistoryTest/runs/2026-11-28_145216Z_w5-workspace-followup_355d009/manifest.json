@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5252e167397a21a3c200d544f396d48622d31d64de02c5ab1b9ece05cbb9f276",
+   "size": 1483
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a823af92b9d62fe06f364d2d0c605e186583931c48e16f06687430d2413dd008",
+   "size": 140
+  },
+  "logs/ws.log": {
+   "sha256": "9431fafe6a46bd93c2cd0572d1ddb667c8cb84d8d5c9d3a052c2809370243160",
+   "size": 102224
+  },
+  "results/summary.txt": {
+   "sha256": "6b2e212a961d11a9f74d852896f304a947882c7225f01962641a0c7dfa248cd1",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "583f109f21452f663e786c62d2512c589c1e76c91a621dee11ceb20f0bdef157",
+  "run_id": "2026-11-28_145142Z_w5-cap-trace-followup_355d009"
+ },
+ "run": {
+  "area": "w5-workspace-followup",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-28T14:52:16Z",
+  "commit": "355d009",
+  "count_unit": "",
+  "date_utc": "2026-11-28T14:52:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_145216Z_w5-workspace-followup_355d009",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 993,
+  "record": "imported",
+  "redactions": {
+   "logs/ws.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 follow-up full workspace",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

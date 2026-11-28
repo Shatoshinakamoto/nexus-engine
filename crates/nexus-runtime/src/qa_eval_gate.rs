@@ -39,6 +39,11 @@ use std::collections::BTreeMap;
 /// The suite id every `UNX-QA-10` report carries.
 pub const QA10_SUITE_ID: &str = "qa-10-eval-suite";
 
+/// How much worse than the base (relative) an output may score and still
+/// pass: 5 %. A recommended default; all four primary metrics are
+/// lower-is-better.
+pub const REGRESSION_TOLERANCE: f64 = 0.05;
+
 /// The modality a produced model is evaluated in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -136,11 +141,23 @@ impl EvaluationReport {
         Ok(())
     }
 
+    /// True when the output is no worse than the base by more than
+    /// [`REGRESSION_TOLERANCE`] (relative). Every primary metric here
+    /// (held-out loss, FID, FVD, WER) is lower-is-better.
+    pub fn scores_within_tolerance(&self) -> bool {
+        self.output_score <= self.base_score + REGRESSION_TOLERANCE * self.base_score.abs()
+    }
+
     /// The availability this report authorizes: `available` only when the
     /// output passed the threshold, or a below-threshold output was
     /// explicitly accepted.
     pub fn authorize(&self) -> Availability {
-        if self.passed_threshold || self.user_accepted_below_threshold == Some(true) {
+        // SECURITY (W5-F15): the caller's `passed_threshold` is a claim, not evidence. It is honoured only when
+        // the recorded scores agree with it, so a report that says "passed" over a clearly worse output is still
+        // `blocked` unless a person accepted it (UNX-QA-10; CWE-345, NIST SI-10).
+        if (self.passed_threshold && self.scores_within_tolerance())
+            || self.user_accepted_below_threshold == Some(true)
+        {
             Availability::Available
         } else {
             Availability::Blocked
@@ -371,5 +388,17 @@ mod tests {
         let mut report = text_report(8.5, true);
         report.suite_id = "some-other-suite".to_string();
         assert_eq!(report.validate().unwrap_err(), "qa10-suite-mismatch:some-other-suite");
+    }
+
+    #[test]
+    fn a_claimed_pass_over_a_worse_output_is_blocked() {
+        // W5-F15: lower is better; output 5.0 vs base 1.0 cannot be "passed".
+        let worse = build_report(Modality::Text, 1.0, 5.0, true, None, vec!["x".to_string()]).unwrap();
+        assert_eq!(availability_gate(Some(&worse)).unwrap(), Availability::Blocked);
+        let better = build_report(Modality::Text, 1.0, 0.9, true, None, vec!["x".to_string()]).unwrap();
+        assert_eq!(availability_gate(Some(&better)).unwrap(), Availability::Available);
+        // A person may still accept a regression explicitly.
+        let accepted = build_report(Modality::Text, 1.0, 5.0, false, Some(true), vec!["x".to_string()]).unwrap();
+        assert_eq!(availability_gate(Some(&accepted)).unwrap(), Availability::Available);
     }
 }

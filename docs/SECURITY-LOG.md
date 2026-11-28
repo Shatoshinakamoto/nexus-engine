@@ -2,6 +2,42 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Desktop: services stop gracefully on Windows (W6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-404, CWE-283
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/spawn.rs`, `claude-rust/Cargo.toml` (`windows-sys =0.61.2`, already in the lock file)
+- **What changed:** services start with `CREATE_NEW_PROCESS_GROUP`; `Signal::Term` attaches briefly to the service's hidden console and sends `CTRL_BREAK_EVENT` to its group (serialised by a mutex, the app ignores the event itself meanwhile). Failure falls back to `taskkill /T`; `Kill` is unchanged (`taskkill /T /F`).
+- **Why it is secure now:** a service can close sockets and files instead of being force-ended; the event reaches only the child's own group, never another process (the pid is always a child this app started). The system `taskkill` is still run by absolute path with a list of arguments.
+- **Verification:** Linux unit tests pass; the Windows module compiles for `x86_64-pc-windows-gnu`. Real behaviour: W7 on the Windows PC. CVE check for `windows-sys 0.61.2`: not run live (no new crate in the build; already locked).
+
+## 2026-11-28 — Real-run W5 third pass: keyed, chained safeguard receipts
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-354 (forgeable audit receipts), CWE-312 (key kept out of the state file), CWE-1059 (false "verified" claim)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `fourth_mode_safeguards.rs`, `server.rs`, `fourth_mode_domains.rs`, `Cargo.toml` (`hmac` 0.12, `getrandom` 0.2)
+- **What changed:** receipts are HMAC-SHA-256 with a local random key and the previous receipt; the checklist route and receipt labels state what they cover.
+- **Why it is secure now:** only the key holder can mint a receipt and a deleted or reordered record breaks the chain (NIST AU-9, AU-10, SC-12). Accepted risk: the key is a 0600 file, not an OS keystore, so anyone with the user's file access can read it; the log is tamper-evident to others, not to the same user.
+- **Verification:** unit test `receipts_are_keyed_chained_and_a_deleted_record_is_detected`; live_fourth_mode_safeguards 63 checks, 0 failed. Dependency CVE lookup NOT performed live: run `cargo audit`.
+
+## 2026-11-28 — Desktop: proxy write grants come from the person's allowed write tools (W6)
+- **Type:** hardening (removes a blocked legitimate path without widening grants)
+- **CVE / CWE / advisory:** none; CWE-269, CWE-74
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/launch.rs` (proxy launch plan), `core/tests/parity.rs`
+- **What changed:** the proxy gets `NEXUS_ALLOW_WRITE_TOOLS` listing the exact tool names that are in `mcp.allowedTools` and saved as `write`. Destructive tools get no grant; names with commas or spaces are skipped.
+- **Why it is secure now:** allowing a tool is already a native-confirmed settings change, each execution asks again, and the proxy still matches exact names only.
+- **Verification:** unit test `write_grant_tests`; Tauri window run with the reference filesystem and memory servers (`HistoryTest` run named in `docs/qa/real-run/w6-desktop.md`).
+
+## 2026-11-28 — Real-run W5 follow-up: review gate, metadata hygiene, evaluation gate
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1357 (unreviewed tool), CWE-200 (metadata leak), CWE-345 (caller-supplied verdict)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `production_job.rs`, `server.rs`, `tool_review.rs`, `metadata_hygiene.rs`, `qa_eval_gate.rs`
+- **What changed:** job needs a recorded review; sanitiser matches keys case-insensitively and hashes local-looking values; gate recomputes pass from the scores.
+- **Why it is secure now:** fail-closed gates on server-held facts (NIST SA-9, SI-10; SSDF PW.4).
+- **Verification:** new unit tests; live scripts live_production (60), live_media_consent (71), live_fourth_mode_safeguards (60), live_real_models (40) with 0 failed; HistoryTest runs in this PR.
+
 ## 2026-11-28 — Real-run W1: weights verified at load, wrong-model output fixed
 - **Type:** patch / hardening
 - **CVE / CWE / advisory:** none; CWE-345 (unverified weights), CWE-754 (dropped tensors, wrong BOS policy), CWE-74 (chat control tokens)

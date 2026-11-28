@@ -7,6 +7,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Desktop: graceful stop of services on Windows (W6)
+
+### Fixed
+- **Windows: stopping a service no longer waits 5 s and ends it with exit code 1.** Services start in their own process group (`CREATE_NEW_PROCESS_GROUP`) and a stop sends `CTRL_BREAK_EVENT` to that group; `taskkill /T` is the fallback when the event cannot be sent (for example a dev run from a console) and `taskkill /T /F` stays the force path. The runtime and proxy handle the break (W1). Linux/macOS behaviour is unchanged. Windows code is compile-checked only in the cloud; W7 re-tests on the PC.
+
+## 2026-11-28 - Real-run W5 third pass: keyed receipts, honest checklist
+
+### Changed
+- Safeguard `nxguard_` receipts are HMAC-keyed and chained; `SafeguardPolicyRegistry::verify_audit_chain` added; key stored beside the state file (W5-F8). New dependencies `hmac` 0.12, `getrandom` 0.2.
+- `GET /v1/nexus/capabilities/checklist` and capability receipts no longer claim per-capability verification (W5-F14).
+
+## 2026-11-28 - Real-run W5 follow-up: tool review, metadata and evaluation gates
+
+### Fixed
+- **Desktop: write-level MCP tools can run (W6, 2026-11-28).** The app now gives the proxy `NEXUS_ALLOW_WRITE_TOOLS` for exactly the tools that are allowed and saved as "write"; before, an approved write tool always failed with "explicitly unapproved". Destructive tools are never granted; every run still asks natively.
+- Production jobs need a recorded `UNX-SEC-19` tool review (W5-F11); `ToolLicence` accepts `Apache-2.0` and `MIT`.
+- Metadata sanitiser is case-insensitive, covers `general.author/url/repo_url/quantized_by` and `ss_output_name`, and hashes local-looking values under any key (W5-F13).
+- The `UNX-QA-10` gate checks the scores (5 % regression tolerance, lower is better) instead of trusting `passed_threshold` (W5-F15).
+
 ## 2026-11-28 - Real-run verification, workstream W8 (roadmap rows and bug ledger)
 
 ### Added
@@ -23,6 +42,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `UNX-SEC-07` marked independently verified after W5's real-route run `2026-11-28_132212Z_w5-media-consent_6e3f172` (row text reconciled with `UNX-D10` first); verified is 3 of 17,718.
 
 ## [Unreleased]
+
+### Changed
+- W4 real-run suite no longer expects failures for `/api/embed` and `/api/ps` (W1 added both to the runtime); 54 of 54 pass. Evidence: the `w4-proxy-gateway-cli` run of 2026-11-28 on `claude/w4-followup`.
 
 ### Added (2026-11-28)
 

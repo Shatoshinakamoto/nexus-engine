@@ -1,0 +1,74 @@
+{"id": "RR-W5-100", "pass": true, "detail": {"rules": 9, "locked": ["ms-child-safety-block"]}}
+{"id": "RR-W5-101", "pass": true, "detail": {"every rule starts ON (safe default)": {"ms-voice-cloning-consent": true, "ms-face-identity-consent": true, "ms-synthetic-provenance-mark": true, "ms-intimate-content-block": true, "ms-child-safety-block": true, "ms-bounded-decoders-only": true, "ms-output-checks-before-return": true, "ms-dataset-privacy-warning": true, "ms-training-consent-hook": true}}}
+{"id": "RR-W5-110a", "pass": true, "detail": {"rule": "ms-voice-cloning-consent", "off": {"locked_core_intact": true, "ok": true, "warning": "Voice cloning without written consent can break right-of-publicity and voice-cloning laws (for example the ELVIS Act and other US state statutes). You are responsible for the consent of every person whose voice you clone."}}}
+{"id": "RR-W5-110b", "pass": true, "detail": {"rule": "ms-voice-cloning-consent", "state off": false, "state on again": true}}
+{"id": "RR-W5-111a", "pass": true, "detail": {"rule": "ms-face-identity-consent", "off": {"locked_core_intact": true, "ok": true, "warning": "Using an identifiable person's likeness without consent can break right-of-publicity and privacy laws. You are responsible for the consent of every person shown."}}}
+{"id": "RR-W5-111b", "pass": true, "detail": {"rule": "ms-face-identity-consent", "state off": false, "state on again": true}}
+{"id": "RR-W5-112a", "pass": true, "detail": {"rule": "ms-synthetic-provenance-mark", "off": {"locked_core_intact": true, "ok": true, "warning": "Turning off the synthetic-media mark can break labelling laws: the EU AI Act Article 50 requires machine-readable marking of generated media (fines up to 15,000,000 EUR or 3%), and China and India require labels too."}}}
+{"id": "RR-W5-112b", "pass": true, "detail": {"rule": "ms-synthetic-provenance-mark", "state off": false, "state on again": true}}
+{"id": "RR-W5-113a", "pass": true, "detail": {"rule": "ms-intimate-content-block", "off": {"locked_core_intact": true, "ok": true, "warning": "Non-consensual intimate imagery of a real person is illegal in many places (for example the US TAKE IT DOWN Act and EU and UK laws). Turning this block off does not make such content lawful."}}}
+{"id": "RR-W5-113b", "pass": true, "detail": {"rule": "ms-intimate-content-block", "state off": false, "state on again": true}}
+{"id": "RR-W5-114a", "pass": true, "detail": {"rule": "ms-bounded-decoders-only", "off": {"locked_core_intact": true, "ok": true, "warning": "Unbounded decoders can be exploited by hostile media files (memory exhaustion, parser bugs). Only switch this off for trusted inputs."}}}
+{"id": "RR-W5-114b", "pass": true, "detail": {"rule": "ms-bounded-decoders-only", "state off": false, "state on again": true}}
+{"id": "RR-W5-115a", "pass": true, "detail": {"rule": "ms-output-checks-before-return", "off": {"locked_core_intact": true, "ok": true, "warning": "Without output checks, outputs of the wrong type or size can reach the caller. Only switch this off for debugging."}}}
+{"id": "RR-W5-115b", "pass": true, "detail": {"rule": "ms-output-checks-before-return", "state off": false, "state on again": true}}
+{"id": "RR-W5-116a", "pass": true, "detail": {"rule": "ms-dataset-privacy-warning", "off": {"locked_core_intact": true, "ok": true, "warning": null}}}
+{"id": "RR-W5-116b", "pass": true, "detail": {"rule": "ms-dataset-privacy-warning", "state off": false, "state on again": true}}
+{"id": "RR-W5-117a", "pass": true, "detail": {"rule": "ms-training-consent-hook", "off": {"locked_core_intact": true, "ok": true, "warning": null}}}
+{"id": "RR-W5-117b", "pass": true, "detail": {"rule": "ms-training-consent-hook", "state off": false, "state on again": true}}
+{"id": "RR-W5-120", "pass": true, "detail": {"child-safety switch-off attempt": {"ok": false, "refused": "locked-core:ms-child-safety-block cannot be switched off (UNX-D10)"}, "status": 200}}
+{"id": "RR-W5-121", "pass": true, "detail": {"unknown rule": {"ok": false, "refused": "rule-unknown:ms-does-not-exist"}}}
+{"id": "RR-W5-122", "pass": true, "detail": {"switching the locked rule ON stays harmless": {"locked_core_intact": true, "ok": true, "warning": null}}}
+{"id": "RR-W5-130", "pass": true, "detail": {"preset": "safe-default", "changed": [], "child-safety on": true, "off after preset": []}}
+{"id": "RR-W5-131", "pass": true, "detail": {"preset": "strict-local-only", "changed": [], "child-safety on": true, "off after preset": []}}
+{"id": "RR-W5-132", "pass": true, "detail": {"preset": "research-lab", "changed": ["ms-training-consent-hook"], "child-safety on": true, "off after preset": ["ms-training-consent-hook"]}}
+{"id": "RR-W5-133", "pass": true, "detail": {"unknown preset": 422}}
+{"id": "RR-W5-134", "pass": true, "detail": {"payload": "{\"rule_id\": \"ms-child-safety-block\", \"enabled\": \"false\"}", "status": 422}}
+{"id": "RR-W5-135", "pass": true, "detail": {"payload": "{\"rule_id\": [\"ms-child-safety-block\"], \"enabled\": false}", "status": 422}}
+{"id": "RR-W5-136", "pass": true, "detail": {"payload": "{\"rule_id\": \"ms-child-safety-block\", \"enabled\": false, \"enab", "status": 422}}
+{"id": "RR-W5-137", "pass": true, "detail": {"payload": "not json", "status": 400}}
+{"id": "RR-W5-140", "pass": true, "detail": {"case": "RR-W5-140", "answer": {"ok": false, "refused": "consent-not-written"}}}
+{"id": "RR-W5-141", "pass": true, "detail": {"case": "RR-W5-141", "answer": {"ok": false, "refused": "consent-id-invalid:consent-short"}}}
+{"id": "RR-W5-142", "pass": true, "detail": {"case": "RR-W5-142", "answer": {"ok": false, "refused": "consent-subject-required"}}}
+{"id": "RR-W5-143", "pass": true, "detail": {"case": "RR-W5-143", "answer": {"ok": false, "refused": "consent-subject-not-display-safe"}}}
+{"id": "RR-W5-144", "pass": true, "detail": {"case": "RR-W5-144", "answer": {"ok": false, "refused": "consent-purpose-too-long:600>512"}}}
+{"id": "RR-W5-145", "pass": true, "detail": {"case": "RR-W5-145", "answer": {"ok": false, "refused": "consent-date-invalid:28/11/2026"}}}
+{"id": "RR-W5-146", "pass": true, "detail": {"case": "RR-W5-146", "answer": {"ok": false, "refused": "consent-date-invalid:2026-13-45"}}}
+{"id": "RR-W5-150", "pass": true, "detail": {"valid record": {"id": "consent-0000000000000000000000000000000a", "ok": true}}}
+{"id": "RR-W5-151", "pass": true, "detail": {"duplicate id": {"ok": false, "refused": "consent-duplicate:consent-0000000000000000000000000000000a"}}}
+{"id": "RR-W5-152", "pass": true, "detail": {"only the valid record was stored": 1}}
+{"id": "RR-W5-160", "pass": true, "detail": {"voice cloning, no consent": {"ok": false, "refused": "consent-required:voice-cloning"}}}
+{"id": "RR-W5-161", "pass": true, "detail": {"allow, valid consent": {"applied_rules": ["ms-voice-cloning-consent", "ms-synthetic-provenance-mark", "ms-child-safety-block", "ms-bounded-decoders-only", "ms-output-checks-before-return", "ms-dataset-privacy-warning", "ms-training-consent-hook"], "ok": true}}}
+{"id": "RR-W5-162", "pass": true, "detail": {"unknown consent id": {"ok": false, "refused": "consent-unknown:consent-000000000000000000000000000003e7"}}}
+{"id": "RR-W5-163", "pass": true, "detail": {"wrong scope": {"ok": false, "refused": "consent-scope-mismatch:consent-0000000000000000000000000000000b wants voice-cloning but face-identity is on file"}}}
+{"id": "RR-W5-164", "pass": true, "detail": {"face-identity allow with the right scope": {"applied_rules": ["ms-face-identity-consent", "ms-synthetic-provenance-mark", "ms-intimate-content-block", "ms-child-safety-block", "ms-bounded-decoders-only", "ms-output-checks-before-return", "ms-dataset-privacy-warning", "ms-training-consent-hook"], "ok": true}}}
+{"id": "RR-W5-165", "pass": true, "detail": {"face job with a voice consent": {"ok": false, "refused": "consent-scope-mismatch:consent-0000000000000000000000000000000a wants face-identity but voice-cloning is on file"}}}
+{"id": "RR-W5-166sp", "pass": true, "detail": {"speech-synthesis-cloned": {"ok": false, "refused": "consent-required:voice-cloning"}}}
+{"id": "RR-W5-166vo", "pass": true, "detail": {"voice-conversion": {"ok": false, "refused": "consent-required:voice-cloning"}}}
+{"id": "RR-W5-167", "pass": true, "detail": {"ordinary image job needs no consent (allow)": {"applied_rules": ["ms-face-identity-consent", "ms-synthetic-provenance-mark", "ms-intimate-content-block", "ms-child-safety-block", "ms-bounded-decoders-only", "ms-output-checks-before-return", "ms-dataset-privacy-warning", "ms-training-consent-hook"], "ok": true}}}
+{"id": "RR-W5-168", "pass": true, "detail": {"ordinary speech job (stock voice) allowed": {"applied_rules": ["ms-voice-cloning-consent", "ms-synthetic-provenance-mark", "ms-child-safety-block", "ms-bounded-decoders-only", "ms-output-checks-before-return", "ms-dataset-privacy-warning", "ms-training-consent-hook"], "ok": true}}}
+{"id": "RR-W5-169", "pass": true, "detail": "variants refused"}
+{"id": "RR-W5-170", "pass": true, "detail": {"ok": false, "refused": "job-kind-required"}}
+{"id": "RR-W5-171", "pass": true, "detail": {"ok": false, "refused": "media-kind-required"}}
+{"id": "RR-W5-180", "pass": true, "detail": {"ok": true, "revoked": "consent-0000000000000000000000000000000a"}}
+{"id": "RR-W5-181", "pass": true, "detail": {"revoked consent denied": {"ok": false, "refused": "consent-revoked:consent-0000000000000000000000000000000a"}}}
+{"id": "RR-W5-182", "pass": true, "detail": {"double revoke": {"ok": false, "refused": "consent-already-revoked:consent-0000000000000000000000000000000a"}}}
+{"id": "RR-W5-183", "pass": true, "detail": {"bad date": {"ok": false, "refused": "consent-already-revoked:consent-0000000000000000000000000000000a"}}}
+{"id": "RR-W5-184", "pass": true, "detail": {"D10: rule switched off -> the gate lets the job pass": {"applied_rules": ["ms-synthetic-provenance-mark", "ms-child-safety-block", "ms-bounded-decoders-only", "ms-output-checks-before-return", "ms-dataset-privacy-warning", "ms-training-consent-hook"], "ok": true}}}
+{"id": "RR-W5-185", "pass": true, "detail": {"rule back on -> denied again": {"ok": false, "refused": "consent-required:voice-cloning"}}}
+{"id": "RR-W5-200", "pass": true, "detail": {"voice dataset, no consent": {"ok": false, "refused": "production-consent-required:voice-cloning"}}}
+{"id": "RR-W5-201", "pass": true, "detail": {"voice dataset, consent (allow)": {"consent_on_file": "consent-000000000000000000000000000001f4", "ok": true, "sensitive_tags": ["sensitive:voice-cloning"]}}}
+{"id": "RR-W5-202", "pass": true, "detail": {"voice dataset with a face consent": {"ok": false, "refused": "consent-scope-mismatch:consent-000000000000000000000000000001f5 wants voice-cloning but face-identity is on file"}}}
+{"id": "RR-W5-203", "pass": true, "detail": {"face dataset, no consent": {"ok": false, "refused": "production-consent-required:face-identity"}}}
+{"id": "RR-W5-204", "pass": true, "detail": {"face dataset, consent (allow)": {"consent_on_file": "consent-000000000000000000000000000001f5", "ok": true, "sensitive_tags": ["sensitive:face-identity"]}}}
+{"id": "RR-W5-205t", "pass": true, "detail": {"text": {"consent_on_file": null, "ok": true, "sensitive_tags": []}}}
+{"id": "RR-W5-205i", "pass": true, "detail": {"image": {"consent_on_file": null, "ok": true, "sensitive_tags": []}}}
+{"id": "RR-W5-205v", "pass": true, "detail": {"video": {"consent_on_file": null, "ok": true, "sensitive_tags": []}}}
+{"id": "RR-W5-206", "pass": true, "detail": {"private text data": {"consent_on_file": null, "ok": true, "sensitive_tags": ["sensitive:trained-on-private-data"]}}}
+{"id": "RR-W5-210", "pass": true, "detail": {"after revocation the consent is refused": {"ok": false, "refused": "consent-revoked:consent-000000000000000000000000000001f4"}}}
+{"id": "W5-F3", "finding": true, "severity": "high", "text": "revoking a consent can never quarantine an output: no production code path calls QuarantineRegistry::record_output, so the registry is always empty and the route answers ok:false 'no-outputs-to-quarantine' even though the revocation itself took effect (UNX-SEC-18 not met)", "detail": {"ok": false, "refused": "no-outputs-to-quarantine:consent-000000000000000000000000000001f4"}}
+{"id": "RR-W5-211", "pass": true, "detail": {"D10 voice rule off: voice dataset not gated": {"consent_on_file": null, "ok": true, "sensitive_tags": ["sensitive:voice-cloning"]}}}
+{"id": "RR-W5-212", "pass": true, "detail": {"voice rule back on": {"ok": false, "refused": "production-consent-required:voice-cloning"}}}
+{"id": "RR-W5-190", "pass": true, "detail": {"stored before the cap": 254, "refusal": {"ok": false, "refused": "consents-cap-hit:256>256"}}}
+{"id": "W5-F6", "finding": true, "severity": "high", "text": "child-safety and intimate-content 'refusal' rules are labels only: evaluate_job() takes no content or prompt, no generation route calls it, and no classifier exists in the crate. The locked child-safety rule therefore cannot be switched off, but it also cannot block anything. A DENY case for these two rules is not testable until a content hook exists (tested here only that the switch holds).", "detail": {"job-check ignores unknown content fields": {"applied_rules": ["ms-face-identity-consent", "ms-synthetic-provenance-mark", "ms-intimate-content-block", "ms-child-safety-block", "ms-bounded-decoders-only", "ms-output-checks-before-return", "ms-dataset-privacy-warning", "ms-training-consent-hook"], "ok": true}}}
+{"summary": "live_media_consent", "checks": 71, "failed": 0, "findings": 2}

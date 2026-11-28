@@ -60,6 +60,14 @@ pub enum ToolLicence {
     /// `mergekit`: LGPL 3.0 only.
     #[serde(rename = "LGPL-3.0-only", alias = "Lgpl30Only")]
     Lgpl30Only,
+    /// Permissive tools (`nexus-ollama`, `unsloth`, `trl`): Apache 2.0.
+    /// Added by real-run W5 - without it a permissive pinned tool could
+    /// never have a recorded review, so the review gate would block it.
+    #[serde(rename = "Apache-2.0", alias = "Apache20")]
+    Apache20,
+    /// Permissive: MIT.
+    #[serde(rename = "MIT", alias = "Mit")]
+    Mit,
 }
 
 impl ToolLicence {
@@ -71,6 +79,8 @@ impl ToolLicence {
             Self::Agpl30OrLater => "AGPL-3.0-or-later",
             Self::Gpl30OrLater => "GPL-3.0-or-later",
             Self::Lgpl30Only => "LGPL-3.0-only",
+            Self::Apache20 => "Apache-2.0",
+            Self::Mit => "MIT",
         }
     }
 

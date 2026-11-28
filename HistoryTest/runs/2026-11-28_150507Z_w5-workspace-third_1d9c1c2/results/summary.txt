@@ -1,0 +1,11 @@
+id: 2026-11-28_150507Z_w5-workspace-third_1d9c1c2
+verdict: pass
+verdict_reason: not recorded
+passed: 994
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1d9c1c2
+machine: cloud

@@ -421,6 +421,29 @@ fn default_cpu() -> String {
     "cpu".to_string()
 }
 
+/// `submit_production_job` plus the `UNX-SEC-19` review gate: a job is
+/// accepted only when the registry holds a recorded, offered review for the
+/// tool, not merely when the tool is in the compiled-in pin list.
+///
+/// SECURITY: "one recorded review per tool before it is offered" - the pin
+/// list says which builds are *allowed*, the registry says a person
+/// *reviewed* them on this installation (telemetry off, installer pinned,
+/// licence named). Without this check a job started for a tool nobody had
+/// reviewed (NIST SA-9, SSDF PW.4, CWE-1357). The earlier refusals
+/// (confirmation, pin list) keep their reasons and order.
+pub fn submit_production_job_reviewed(
+    registry: &JobRegistry,
+    models_dir: &Path,
+    req: &ProductionJobSubmitRequest,
+    reviews: &crate::tool_review::ToolReviewRegistry,
+) -> Result<JobRecord, &'static str> {
+    if req.confirmed && tool_is_reviewed(&req.tool) && reviews.is_offered(&req.tool.id).is_err() {
+        // Reason text is fixed (no echo of caller input, CWE-209).
+        return Err("tool-review-not-recorded");
+    }
+    submit_production_job(registry, models_dir, req)
+}
+
 /// Submits a production job onto the `UNX-RUN-20` record, after every
 /// `UNX-SR-24` / `UNX-D18` / `UNX-SEC-19` gate. Refuses with a fixed,
 /// path-free reason; creates the job folder and the record on success.

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c41d2cc2a69c73cd22c9f4584463ea8be8d9a6d26775cc4e2ef23e59ea554fb6",
+   "size": 1786
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c9d36dce9149a7faffbaa7808d965a2a6cce87a9aa697f6d19f23f8631bf1aa0",
+   "size": 130
+  },
+  "logs/installed2.log": {
+   "sha256": "9ced9fe9db7e3f0a2a9e471488c7fa39acf87670673b4fc457f027a6ef5bc585",
+   "size": 3443
+  },
+  "logs/moff.log": {
+   "sha256": "49c2984f86e111995331139d45b47d8692992eca3102d0af3a7543567fc23603",
+   "size": 3421
+  },
+  "logs/package-deb2.log": {
+   "sha256": "62fb91b509c7647d8768190fdb999cc5cade7ef6d7064befd2923a9c3444130e",
+   "size": 4786
+  },
+  "results/summary.txt": {
+   "sha256": "ac176cfe6703014d0cffc9c38330ef3c90c54f19dcd00798da0bca5244a1a150",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f52f3f14feffd818c8ec036b04e66968c1847b2829e87a9fb668a989232ce01",
+  "run_id": "2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4k41l7",
+  "collected_utc": "2026-11-28T14:54:41Z",
+  "commit": "0057412a7ccf7f19d4bae6b2b6a8559e3a032d64",
+  "count_unit": "",
+  "date_utc": "2026-11-28T14:54:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_145441Z_claude-rust_0057412",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 76,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri window friction suite with Offline Mode off, source build and after a dpkg upgrade",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
