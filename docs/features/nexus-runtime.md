@@ -160,6 +160,211 @@ structured tool-call definitions are not implemented. Actual Llama, Qwen and
 Codestral token and answer parity must still be measured against their source
 models.
 
+## HTTP route surface
+
+Every route registered by `build_router` in `crates/nexus-runtime/src/server.rs`.
+Management routes refuse cross-origin calls with 403 and, when `NEXUS_MANAGEMENT_TOKEN`
+is set, unauthorised calls with 401 (`UNX-API-06`); OpenAI/Ollama-compatible inference
+routes are never management. This table is the `UNX-API-12` route documentation; the
+coverage audit (`scripts/coverage-audit.py`) checks every row against the source.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/health` | health |
+| `GET` | `/api/version` | api version |
+| `POST` | `/api/pull` | p2p pull |
+| `GET` | `/api/tags` | api tags |
+| `POST` | `/api/show` | api show |
+| `POST` | `/api/chat` | api chat |
+| `POST` | `/api/generate` | api generate |
+| `POST` | `/sdapi/v1/txt2img` | v1 dialect txt2img |
+| `GET` | `/nexus/p2p/profile` | profile |
+| `GET` | `/nexus/models/list` | nexus models list |
+| `GET` | `/nexus/models/inspect` | nexus models inspect |
+| `POST` | `/nexus/models/convert` | nexus models convert |
+| `GET` | `/nexus/models/explain` | nexus models explain |
+| `GET` | `/nexus/models/fit` | nexus models fit |
+| `POST` | `/nexus/models/label` | nexus models label |
+| `GET` | `/nexus/models/stores` | nexus models stores |
+| `GET` | `/nexus/generation/schema` | nexus generation schema |
+| `GET` | `/nexus/hardware/profile` | nexus hardware profile |
+| `GET` | `/v1/models` | v1 models |
+| `POST` | `/v1/chat/completions` | v1 chat completions |
+| `POST` | `/v1/completions` | v1 completions |
+| `POST` | `/v1/embeddings` | v1 embeddings |
+| `POST` | `/v1/rerank` | v1 rerank |
+| `POST` | `/v1/messages` | v1 dialect anthropic messages |
+| `POST` | `/v1/responses` | v1 dialect responses |
+| `POST` | `/v1/audio/transcriptions` | v1 audio transcriptions |
+| `POST` | `/v1/audio/translations` | v1 audio translations |
+| `POST` | `/v1/audio/speech` | v1 audio speech |
+| `POST` | `/v1/nexus/adapters/validate` | v1 nexus adapters validate |
+| `POST` | `/v1/nexus/adapters/bind` | v1 nexus adapter bind |
+| `POST` | `/v1/nexus/adapters/merge` | v1 nexus adapter merge |
+| `POST` | `/v1/nexus/adapters/bindings/remove` | v1 nexus adapter binding remove |
+| `GET` | `/v1/nexus/backends/catalog` | v1 nexus backend catalog |
+| `POST` | `/v1/nexus/backends/install-plan` | v1 nexus backend install plan |
+| `GET` | `/v1/nexus/backends/installed` | v1 nexus backend installed |
+| `GET` | `/v1/nexus/backends/conformance` | v1 nexus backend conformance get |
+| `POST` | `/v1/nexus/backends/load-plan` | v1 nexus backend load plan post |
+| `GET` | `/v1/nexus/backends` | v1 nexus backends get |
+| `POST` | `/v1/nexus/documents/ingest` | v1 nexus documents ingest |
+| `GET` | `/v1/nexus/documents/search` | v1 nexus documents search |
+| `POST` | `/v1/nexus/documents/vector-search` | v1 nexus documents vector search |
+| `POST` | `/v1/nexus/documents/attach` | v1 nexus documents attach |
+| `POST` | `/v1/nexus/documents/remember` | v1 nexus documents remember |
+| `GET` | `/v1/nexus/documents/stats` | v1 nexus documents stats |
+| `GET` | `/v1/nexus/dialects` | v1 nexus dialects get |
+| `POST` | `/v1/nexus/dialects` | v1 nexus dialects post |
+| `GET` | `/v1/nexus/media/safeguards` | v1 nexus media safeguards |
+| `POST` | `/v1/nexus/media/safeguards/toggle` | v1 nexus media toggle |
+| `POST` | `/v1/nexus/media/safeguards/preset` | v1 nexus media preset |
+| `GET` | `/v1/nexus/media/consent` | v1 nexus media consent get |
+| `POST` | `/v1/nexus/media/consent` | v1 nexus media consent post |
+| `POST` | `/v1/nexus/media/consent/revoke` | v1 nexus media consent revoke |
+| `POST` | `/v1/nexus/media/job-check` | v1 nexus media job check |
+| `GET` | `/v1/nexus/media/generation-record` | v1 nexus generation record get |
+| `POST` | `/v1/nexus/media/generation-record` | v1 nexus generation record post |
+| `POST` | `/v1/nexus/media/generation-record/verify` | v1 nexus generation record verify |
+| `POST` | `/v1/nexus/media/upload` | v1 nexus media upload |
+| `GET` | `/v1/nexus/media/fetch` | v1 nexus media fetch |
+| `POST` | `/v1/nexus/production/consent-check` | v1 nexus production consent check |
+| `POST` | `/v1/nexus/production/consent/quarantine` | v1 nexus production consent quarantine |
+| `GET` | `/v1/nexus/production/modification-record` | v1 nexus modification record get |
+| `POST` | `/v1/nexus/production/eval-report` | v1 nexus eval report post |
+| `GET` | `/v1/nexus/production/eval-report/:output_digest` | v1 nexus eval report availability |
+| `POST` | `/v1/nexus/production/datasets/import` | v1 nexus production dataset import |
+| `GET` | `/v1/nexus/production/records` | v1 nexus production records get |
+| `POST` | `/v1/nexus/production/eu-ai-act-export` | v1 nexus production eu export |
+| `POST` | `/v1/nexus/production/components` | v1 nexus production component register |
+| `POST` | `/v1/nexus/production/components/decision` | v1 nexus production component decision |
+| `GET` | `/v1/nexus/tools/review` | v1 nexus tools review get |
+| `GET` | `/v1/nexus/tools/review/licence/:tool_id` | v1 nexus tools review licence |
+| `POST` | `/v1/nexus/router/components` | v1 nexus router components |
+| `POST` | `/v1/nexus/router/policy` | v1 nexus router policy |
+| `POST` | `/v1/nexus/router/plan` | v1 nexus router plan |
+| `POST` | `/v1/nexus/router/surface` | v1 nexus router surface |
+| `GET` | `/v1/nexus/router/state` | v1 nexus router state |
+| `POST` | `/v1/nexus/graphs/import` | v1 nexus graphs import |
+| `POST` | `/v1/nexus/graphs/run` | v1 nexus graphs run |
+| `POST` | `/v1/nexus/datasets/import` | v1 nexus datasets import |
+| `POST` | `/v1/nexus/datasets/append` | v1 nexus datasets append |
+| `GET` | `/v1/nexus/datasets/ledger` | v1 nexus datasets ledger |
+| `POST` | `/v1/nexus/datasets/ledger-export` | v1 nexus datasets ledger export |
+| `POST` | `/v1/nexus/datasets/ledger-export/withdraw` | v1 nexus datasets ledger export withdraw |
+| `POST` | `/v1/nexus/datasets/ledger-export/output` | v1 nexus datasets ledger export output |
+| `POST` | `/v1/nexus/datasets/unlearn` | v1 nexus datasets unlearn |
+| `GET` | `/v1/nexus/memory/state` | v1 nexus memory state |
+| `POST` | `/v1/nexus/memory/policy` | v1 nexus memory policy |
+| `POST` | `/v1/nexus/memory/plan` | v1 nexus memory plan |
+| `POST` | `/v1/nexus/memory/reserve` | v1 nexus memory reserve |
+| `POST` | `/v1/nexus/memory/release` | v1 nexus memory release |
+| `GET` | `/v1/nexus/jobs` | jobs list |
+| `GET` | `/v1/nexus/jobs/events` | jobs events |
+| `POST` | `/v1/nexus/jobs/scan` | jobs scan post |
+| `POST` | `/v1/nexus/jobs/convert` | jobs convert post |
+| `POST` | `/v1/nexus/jobs/production` | jobs production post |
+| `POST` | `/v1/nexus/jobs/text-adapter` | jobs text adapter post |
+| `POST` | `/v1/nexus/jobs/media-adapter` | jobs media adapter post |
+| `POST` | `/v1/nexus/jobs/voice-finetune` | jobs voice finetune post |
+| `POST` | `/v1/nexus/jobs/merge` | jobs merge post |
+| `POST` | `/v1/nexus/jobs/quant-convert` | jobs quant convert post |
+| `POST` | `/v1/nexus/jobs/:job_id/limits/check` | jobs limits check post |
+| `POST` | `/v1/nexus/jobs/connector` | jobs connector post |
+| `POST` | `/v1/nexus/jobs/download` | jobs download post |
+| `POST` | `/v1/nexus/jobs/preview` | jobs preview post |
+| `POST` | `/v1/nexus/jobs/image` | jobs image post |
+| `POST` | `/v1/nexus/jobs/video` | jobs video post |
+| `POST` | `/v1/nexus/jobs/audio` | jobs audio post |
+| `POST` | `/v1/nexus/jobs/array` | jobs array post |
+| `POST` | `/v1/nexus/jobs/queue/policy` | jobs queue policy post |
+| `GET` | `/v1/nexus/jobs/:job_id` | jobs get |
+| `POST` | `/v1/nexus/jobs/:job_id/cancel` | jobs cancel |
+| `POST` | `/v1/nexus/jobs/:job_id/resume` | jobs resume |
+| `POST` | `/v1/nexus/composites/operate` | composites operate |
+| `POST` | `/v1/nexus/composites/prompt-help/plan` | v1 nexus composites prompt help post |
+| `POST` | `/v1/nexus/composites/create` | v1 nexus composites create |
+| `POST` | `/v1/nexus/composites/verify` | v1 nexus composites verify |
+| `POST` | `/v1/nexus/composites/add-component` | composites mutate add |
+| `POST` | `/v1/nexus/composites/remove-component` | composites mutate remove |
+| `POST` | `/v1/nexus/composites/relink` | composites mutate relink |
+| `POST` | `/v1/nexus/composites/compact` | composites mutate compact |
+| `POST` | `/v1/nexus/composites/rollback` | composites mutate rollback |
+| `POST` | `/v1/nexus/state/fork` | v1 nexus state fork |
+| `POST` | `/v1/nexus/state/revert` | v1 nexus state revert |
+| `POST` | `/v1/nexus/state/diff` | v1 nexus state diff |
+| `POST` | `/v1/nexus/state/merge` | v1 nexus state merge |
+| `GET` | `/v1/nexus/state/commits` | v1 nexus state commits |
+| `POST` | `/v1/nexus/state/persist` | v1 nexus state persist |
+| `POST` | `/v1/nexus/distributed/cluster/configure` | v1 nexus distributed cluster configure |
+| `GET` | `/v1/nexus/distributed/clusters` | v1 nexus distributed clusters |
+| `POST` | `/v1/nexus/distributed/nodes/register` | v1 nexus distributed nodes register |
+| `POST` | `/v1/nexus/distributed/schedule` | v1 nexus distributed schedule |
+| `POST` | `/v1/nexus/distributed/prompt/execute` | v1 nexus distributed prompt execute |
+| `POST` | `/v1/nexus/distributed/grow` | v1 nexus distributed grow |
+| `GET` | `/v1/nexus/distributed/sweep/peers` | v1 nexus sweep peers get |
+| `DELETE` | `/v1/nexus/distributed/sweep/peers/:peer_id` | v1 nexus sweep peer delete |
+| `POST` | `/v1/nexus/distributed/sweep/plan` | v1 nexus sweep plan |
+| `GET` | `/v1/nexus/safeguards` | v1 nexus safeguards get |
+| `POST` | `/v1/nexus/safeguards/toggle` | v1 nexus safeguards toggle |
+| `POST` | `/v1/nexus/safeguards/profile` | v1 nexus safeguards profile |
+| `POST` | `/v1/nexus/safeguards/evaluate` | v1 nexus safeguards evaluate |
+| `POST` | `/v1/nexus/capabilities/execute` | v1 nexus capabilities execute |
+| `GET` | `/v1/nexus/capabilities/checklist` | v1 nexus capabilities checklist |
+| `GET` | `/v1/nexus/speech/contract` | v1 nexus speech contract |
+| `POST` | `/v1/nexus/speech/score` | v1 nexus speech score |
+| `GET` | `/v1/nexus/speech/protocol` | v1 nexus speech protocol |
+| `GET` | `/v1/nexus/speech/reports` | v1 nexus speech reports get |
+| `POST` | `/v1/nexus/speech/reports` | v1 nexus speech reports post |
+| `POST` | `/v1/nexus/voice/cascade` | v1 nexus voice cascade post |
+| `GET` | `/v1/nexus/voice/cascade` | v1 nexus voice cascade get |
+| `GET` | `/v1/nexus/vision/contract` | v1 nexus vision contract |
+| `POST` | `/v1/nexus/vision/zero-shot` | v1 nexus vision zero shot |
+| `GET` | `/v1/nexus/av/contract` | v1 nexus av contract |
+| `POST` | `/v1/nexus/av/plan` | v1 nexus av plan |
+| `GET` | `/v1/nexus/realtime/contract` | realtime contract get |
+| `POST` | `/v1/nexus/realtime/channel` | realtime channel post |
+| `POST` | `/v1/nexus/p2p/flows/validate` | v1 nexus p2p flows validate |
+| `GET` | `/v1/nexus/p2p/flows/traces` | v1 nexus p2p flows traces get |
+| `POST` | `/v1/nexus/slices/configure` | v1 nexus slices configure |
+| `POST` | `/v1/nexus/sweeps/start` | v1 nexus sweeps start |
+| `POST` | `/v1/nexus/sweeps/step` | v1 nexus sweeps step |
+| `GET` | `/v1/nexus/sweeps/certificates` | v1 nexus sweeps certificates |
+| `POST` | `/v1/nexus/tuner/sla` | v1 nexus tuner sla |
+| `POST` | `/v1/nexus/ports/evaluate` | v1 nexus ports evaluate |
+| `POST` | `/v1/nexus/grow/determined-size` | v1 nexus grow determined size |
+| `GET` | `/v1/nexus/quorums` | v1 nexus quorums get |
+| `DELETE` | `/v1/nexus/quorums/:quorum_id` | v1 nexus quorums delete |
+| `POST` | `/v1/nexus/quorums/evaluate` | v1 nexus quorums evaluate |
+| `GET` | `/v1/nexus/governor/config` | v1 nexus governor config get |
+| `POST` | `/v1/nexus/governor/evaluate` | v1 nexus governor evaluate |
+| `POST` | `/v1/nexus/speculative/preview` | v1 nexus speculative preview |
+| `POST` | `/v1/nexus/cogentic` | v1 nexus cogentic |
+| `GET` | `/v1/nexus/runtime/config` | v1 nexus runtime config get |
+| `POST` | `/v1/nexus/runtime/config/reset` | v1 nexus runtime config reset |
+| `POST` | `/v1/nexus/format/verify` | v1 nexus format verify |
+| `GET` | `/v1/nexus/isolation` | v1 nexus isolation |
+| `GET` | `/v1/nexus/api/surface` | v1 nexus api surface |
+| `POST` | `/v1/nexus/hub/lookup` | v1 nexus hub lookup |
+| `GET` | `/v1/nexus/taxonomy` | v1 nexus taxonomy |
+| `GET` | `/v1/nexus/offline` | v1 nexus offline get |
+| `GET` | `/v1/nexus/helpers` | v1 nexus helpers |
+| `GET` | `/v1/nexus/handoff/plan` | v1 nexus handoff plan |
+| `GET` | `/v1/nexus/conversions/lineage` | conversions lineage |
+| `POST` | `/v1/nexus/dispatch` | v1 nexus dispatch |
+| `POST` | `/v1/nexus/auto-configure` | v1 nexus auto configure |
+| `GET` | `/v1/nexus/audio/contract` | audio contract get |
+| `POST` | `/v1/nexus/audio/generate` | audio generate post |
+| `POST` | `/v1/nexus/converter/sandboxed` | v1 nexus converter sandboxed |
+| `POST` | `/v1/nexus/growth/unlearn` | v1 nexus datasets unlearn |
+| `GET` | `/v1/nexus/image/contract` | image contract get |
+| `POST` | `/v1/nexus/image/generate` | image generate post |
+| `POST` | `/v1/nexus/metadata/sanitize` | v1 nexus metadata sanitize |
+| `GET` | `/v1/nexus/records/remote` | v1 nexus records remote get |
+| `POST` | `/v1/nexus/tune-for-device` | v1 nexus tune for device |
+| `GET` | `/v1/nexus/video/contract` | video contract get |
+| `POST` | `/v1/nexus/video/generate` | video generate post |
+
 ## Troubleshooting
 
 Inspect the model and conversion reports, compare direct Ollama and runtime
