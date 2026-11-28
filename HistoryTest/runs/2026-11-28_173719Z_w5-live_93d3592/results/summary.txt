@@ -1,0 +1,11 @@
+id: 2026-11-28_173719Z_w5-live_93d3592
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 125.9
+commit: 93d3592eaa562014de6489a1acd2a14cf93aebe2
+machine: cloud

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6def33f56dd33cff0afff5dad1ebd0336d3e6602dd6097b07d7ac026a4dcf544",
+   "size": 1558
+  },
+  "command.txt": {
+   "sha256": "abac434a193541629046f4c6e4b43d76e0055819ef7e8b01ca3541499b7b2578",
+   "size": 145
+  },
+  "environment.md": {
+   "sha256": "6d593c35d83075127c400a6a9b387f17c5e2a95f62eb9620476b0af020f1dc8e",
+   "size": 266
+  },
+  "logs/output.log": {
+   "sha256": "3c274a26f9e0c2bf821aa2482ef28c1cc32867d48a27aa1f06b4290f89da51de",
+   "size": 3886
+  },
+  "results/summary.txt": {
+   "sha256": "8f7464d8a19f50a7ba69415811ba20c193bee668c9b0d3f4b2d73059846e0967",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e78fa10e6ba753d2b3bd213797536d7169e5898d048850f1c867d269d8122502",
+  "run_id": "2026-11-28_172055Z_media-production_c7c1573"
+ },
+ "run": {
+  "area": "w5-live",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "93d3592eaa562014de6489a1acd2a14cf93aebe2",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:37:19Z",
+  "dirty": false,
+  "duration_s": 125.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_173719Z_w5-live_93d3592",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Text-to-music live run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

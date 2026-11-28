@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be4cb26533cb2d219fbc283945b43e163e24d70b1d170bb80e647593ed181773",
+   "size": 1554
+  },
+  "command.txt": {
+   "sha256": "18fc5e1dde7fb2d9e3ec7849ed852f8e7b18f382d65ccd3102649c2a24574cd4",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "65e811cb8d06466c80076389f5cf87907d10b4cb14104af30ba452819d9dd849",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "d8ba8f998236deaf2c0db9f4d03e4ad5de5de4939396e29982fee13938c3e520",
+   "size": 23277
+  },
+  "results/summary.txt": {
+   "sha256": "39fc2550c9b9270d9a6884e0fe9bbc702964924b77d77b47a2c864520d96a3ad",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4131a73cc50b9bf60a0b7148316ebdb01c25314fbc3d1809723becad7e00b301",
+  "run_id": "2026-11-28_173719Z_w5-live_93d3592"
+ },
+ "run": {
+  "area": "media-production",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "93d3592eaa562014de6489a1acd2a14cf93aebe2",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T17:39:25Z",
+  "dirty": false,
+  "duration_s": 108.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_173925Z_media-production_93d3592",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workspace tests with audio generation",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

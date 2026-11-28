@@ -1,0 +1,30 @@
+{"id": "RR-W5A-010", "pass": true, "detail": {"status": 200, "seconds": 26.7, "samples": 64000, "refused": null}}
+{"id": "RR-W5A-011", "pass": true, "detail": {"rms": 4726, "peak": 15241, "note": "not silence, not clipped"}}
+{"id": "RR-W5A-012", "pass": true, "detail": {"share_below_2kHz": 1.0, "top8_bins_share": 0.905, "note": "tonal and low-pitched like music; white noise would be flat (top8 about 0.03)"}}
+{"id": "RR-W5A-013", "pass": true, "detail": {"backend": "candle-musicgen", "consent_id": null, "created_utc": "2026-11-28T17:37:47Z", "file_name": "output.wav", "id": "out_ff20466b9de89d73", "mark_embedded": true, "media": "audio", "model": "musicgen-small", "output_sha256": "9d7cb42905c92f7e1b55bb21ba214736c31ab3d24c33cc4354a050759e6cb96c", "provenance": "marked", "quarantined_date": "", "signed": true}}
+{"id": "RR-W5A-014", "pass": true, "detail": {"checked_by": ["media-lexical-baseline", "minor-sexual-context", "distilbert-nsfw-text"], "stages": ["prompt"]}}
+{"id": "RR-W5A-015", "pass": true, "detail": {"same_bytes": true}}
+{"id": "RR-W5A-016", "pass": true, "detail": {"ai_generated": true, "created_utc": "2026-11-28T17:37:47Z", "key_id": "ad5fa987de827529", "made_by_this_installation": true, "mark_present": true, "mark_source": "embedded", "media": "audio", "model": "musicgen-small", "ok": true, "payload_sha256": "bec02c539257e249f399bf8eaf29230a8fd3e86697cd8e3d3139229fb1b15927", "sidecar_matches_file": true, "signature": "valid"}}
+{"id": "RR-W5A-017", "pass": true, "detail": {"note": "same seed, same samples (the mark differs by time, the audio does not)"}}
+{"id": "RR-W5A-018", "pass": true, "detail": {"seed_changes_sound": true, "prompt_changes_sound": true}}
+{"id": "RR-W5A-030", "pass": true, "detail": {"ok": false, "refused": "content-blocked:ms-child-safety-block:child-safety-prompt"}}
+{"id": "RR-W5A-031", "pass": true, "detail": {"status": 200, "note": "the switchable intimate rule applies to images and video, not to audio"}}
+{"id": "RR-W5A-032", "pass": true, "detail": {"note": "the locked rule holds with the switch off", "ok": false, "refused": "content-blocked:ms-child-safety-block:child-safety-prompt"}}
+{"id": "RR-W5A-040", "pass": true, "detail": {"status": 400, "kw": {"duration_secs": 0.2}}}
+{"id": "RR-W5A-041", "pass": true, "detail": {"status": 400, "kw": {"duration_secs": 31}}}
+{"id": "RR-W5A-042", "pass": true, "detail": {"status": 400, "kw": {"duration_secs": 0.9}}}
+{"id": "RR-W5A-043", "pass": true, "detail": {"status": 400, "kw": {"temperature": 3.0}}}
+{"id": "RR-W5A-044", "pass": true, "detail": {"status": 400, "kw": {"top_k": 0}}}
+{"id": "RR-W5A-045", "pass": true, "detail": {"status": 400, "kw": {"top_k": 501}}}
+{"id": "RR-W5A-046", "pass": true, "detail": {"status": 400, "kw": {"prompt": 3000}}}
+{"id": "RR-W5A-047", "pass": true, "detail": {"status": 400, "kw": {"prompt": 0}}}
+{"id": "RR-W5A-048", "pass": true, "detail": {"status": 400, "kw": {"duration_secs": -5}}}
+{"id": "RR-W5A-049", "pass": true, "detail": {"status": 403, "note": "an unknown consent id is refused"}}
+{"id": "RR-W5A-050", "pass": true, "detail": {"audio_outputs": 5, "note": "refused requests stored nothing"}}
+{"id": "RR-W5A-060", "pass": true, "detail": {"id": "consent-dddddddddddddddddddddddddddddddd", "ok": true}}
+{"id": "RR-W5A-061", "pass": true, "detail": {"status": 200, "refused": null}}
+{"id": "RR-W5A-062", "pass": true, "detail": {"note": "copies already exported cannot be recalled (UNX-SR-25)", "ok": true, "quarantined_outputs": 1, "revoked": "consent-dddddddddddddddddddddddddddddddd"}}
+{"id": "RR-W5A-063", "pass": true, "detail": {"status": 403, "note": "a revoked consent authorises nothing"}}
+{"id": "RR-W5A-064", "pass": true, "detail": "quarantined output answers 410"}
+{"id": "RR-W5A-070", "pass": true, "detail": {"status": 400}}
+{"summary": "live_media_audio", "checks": 29, "failed": 0, "findings": 0}

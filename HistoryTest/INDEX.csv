@@ -593,3 +593,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_171631Z_w5-live_c7c1573,2026-11-28T17:16:31Z,w5-live,c7c1573,,cloud container,pass,,,,Image-to-image live run
 2026-11-28_171746Z_docs-coverage_0c003a0,2026-11-28T17:17:46Z,docs-coverage,0c003a0,,cloud container,pass,,,,coverage-audit --check after documenting 11 routes
 2026-11-28_172055Z_media-production_c7c1573,2026-11-28T17:20:55Z,media-production,c7c1573,,cloud container,pass,9,0,0,Workspace tests with image-to-image and licence rule
+2026-11-28_173719Z_w5-live_93d3592,2026-11-28T17:37:19Z,w5-live,93d3592,,cloud container,pass,,,,Text-to-music live run
+2026-11-28_173925Z_media-production_93d3592,2026-11-28T17:39:25Z,media-production,93d3592,,cloud container,pass,9,0,0,Workspace tests with audio generation

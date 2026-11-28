@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Audio generation (MusicGen small)
+
+### Added
+- Real text-to-music on `POST /v1/nexus/audio/generate` (`text-to-audio`): MusicGen small written on candle (`audio_musicgen_candle.rs`: T5 text encoder, 24-layer decoder with cache and guidance, delay pattern, top-k sampling, EnCodec decoder) and wired with the gate, consent link, signed mark and output registry (`audio_produce.rs`). Opt-in weights `musicgen-small` (CC-BY-NC 4.0) in `fetch_models.py` and the lock; `cc-by-nc-4.0` joins `OPT_IN_LICENCES`.
+- `live_media_audio.py` (29 checks).
+
+### Not built
+- Video generation (not feasible on the CPU) and a C2PA manifest, both documented in the feature page.
+
 ## 2026-11-28 - Image-to-image
 
 ### Added
