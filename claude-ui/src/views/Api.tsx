@@ -19,9 +19,18 @@
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Page, Select, TableWrap, TextArea } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
-import { useApp } from "../lib/store";
+import { toast, useApp } from "../lib/store";
 import { curlCommand, parseBody, playgroundActions, sampleBody, type PlaygroundAction, type PlaygroundTable } from "../shared/playground";
 import type { CallResult, ProxyAction, RuntimeAction } from "../bridge/types";
+
+type FamilyFilter = "all" | "models" | "tools" | "safety" | "state";
+
+function actionFamily(a: PlaygroundAction): FamilyFilter {
+  if (/model|tag|ps|show|embed|format|tune|autoConfigure|backend|composite|production|apiSurface/i.test(a.action)) return "models";
+  if (/tool|workflow|packer|cogentic/i.test(a.action)) return "tools";
+  if (/safeguard|quorum|offline|p2p|sweep/i.test(a.action)) return "safety";
+  return "state";
+}
 
 /** Longest answer text shown; the rest is cut with a note, so a huge answer cannot freeze the window (CWE-400). */
 const MAX_SHOWN = 200_000;
@@ -37,11 +46,13 @@ export function ApiView() {
   const ports = useApp((s) => s.config?.services);
   const actions = useMemo(() => playgroundActions(), []);
   const [table, setTable] = useState<PlaygroundTable>("proxy");
-  const shown = actions.filter((a) => a.table === table);
-  const [selected, setSelected] = useState<PlaygroundAction>(shown[0]);
-  const [body, setBody] = useState(() => sampleBody("proxy", shown[0].action));
+  const [family, setFamily] = useState<FamilyFilter>("all");
+  const shown = actions.filter((a) => a.table === table && (family === "all" || actionFamily(a) === family));
+  const [selected, setSelected] = useState<PlaygroundAction>(shown[0] ?? actions[0]);
+  const [body, setBody] = useState(() => sampleBody("proxy", (shown[0] ?? actions[0]).action));
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<{ text: string; ok: boolean; ms: number } | null>(null);
+  const [surface, setSurface] = useState<Record<string, unknown> | null>(null);
 
   const parsed = parseBody(body);
   const port = table === "proxy" ? ports?.proxy.port ?? 11435 : ports?.runtime.port ?? 11436;
@@ -54,7 +65,13 @@ export function ApiView() {
   };
   const switchTable = (t: PlaygroundTable) => {
     setTable(t);
+    setFamily("all");
     choose(actions.find((a) => a.table === t) ?? actions[0]);
+  };
+  const inspectSurface = async () => {
+    const r = await bridge.runtime.call<Record<string, unknown>>("apiSurface");
+    if (r.ok) setSurface(r.data);
+    else toast("danger", "Start NEXUS Runtime to inspect /v1/nexus/api/surface", r.error);
   };
 
   const run = async () => {
@@ -88,6 +105,13 @@ export function ApiView() {
               ]}
             />
           </Field>
+          <div className="row" style={{ gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+            {(["all", "models", "tools", "safety", "state"] as FamilyFilter[]).map((fam) => (
+              <Button key={fam} size="sm" variant={family === fam ? "primary" : "ghost"} onClick={() => setFamily(fam)}>
+                {fam === "all" ? "All" : fam === "models" ? "Models & Build" : fam === "tools" ? "Tools & Flow" : fam === "safety" ? "Safety & P2P" : "State & Config"}
+              </Button>
+            ))}
+          </div>
           <TableWrap label="Allowed requests">
             <table className="table">
               <thead>
@@ -142,6 +166,17 @@ export function ApiView() {
           </Card>
           <Card title="Answer" subtitle={answer ? `${answer.ok ? "Succeeded" : "Failed"} in ${answer.ms} ms` : "Run a request to see its answer."}>
             {answer ? <CodeBlock code={answer.text} label="Answer" /> : null}
+          </Card>
+          <Card
+            title="Declared runtime surface (DR-37)"
+            subtitle="Live route table, body caps & streaming flags reported by /v1/nexus/api/surface"
+            actions={
+              <Button size="sm" icon="refresh" onClick={() => void inspectSurface()}>
+                Load surface
+              </Button>
+            }
+          >
+            {surface ? <CodeBlock code={JSON.stringify(surface, null, 2)} label="Declared API surface" /> : <div className="small muted">Click Load surface when nexus-runtime is running.</div>}
           </Card>
         </div>
       </div>

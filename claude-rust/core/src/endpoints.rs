@@ -316,6 +316,39 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "p2pFlowValidate" => EndpointCall::post("/v1/nexus/p2p/flows/validate", Value::Object(o)),
         "cogenticAct" => EndpointCall::post("/v1/nexus/cogentic", Value::Object(o)),
         "p2pFlowTraces" => EndpointCall::get("/v1/nexus/p2p/flows/traces"),
+        "safeguardsEvaluate" => {
+            EndpointCall::post("/v1/nexus/safeguards/evaluate", Value::Object(o))
+        }
+        // SECURITY: the preview can never apply; applying is the separate, confirmed action below.
+        "autoConfigure" => {
+            let mut m = o;
+            m.insert("apply".into(), Value::Bool(false));
+            EndpointCall::post("/v1/nexus/auto-configure", Value::Object(m))
+        }
+        "autoConfigureApply" => {
+            let mut m = o;
+            m.insert("apply".into(), Value::Bool(true));
+            EndpointCall::post("/v1/nexus/auto-configure", Value::Object(m))
+        }
+        "modelsConvert" => EndpointCall::post("/v1/nexus/jobs/convert", Value::Object(o)),
+        "sweepsStart" => EndpointCall::post("/v1/nexus/sweeps/start", Value::Object(o)),
+        "sweepsStep" => EndpointCall::post("/v1/nexus/sweeps/step", Value::Object(o)),
+        "quorumsSave" => EndpointCall::post("/v1/nexus/quorums", Value::Object(o)),
+        "quorumsDelete" => {
+            let id = units_lossy(&param(o.get("quorum_id"), ""));
+            // SECURITY: a quorum id is one path segment; separators are refused instead of encoded (CWE-22).
+            if !PEER_ID.is_match(&id) {
+                return Err("Invalid quorum_id".to_string());
+            }
+            EndpointCall {
+                method: "DELETE",
+                path: format!("/v1/nexus/quorums/{}", enc(&utf16_units(&id))?),
+                body: None,
+            }
+        }
+        "stateDiff" => EndpointCall::post("/v1/nexus/state/diff", Value::Object(o)),
+        "stateFork" => EndpointCall::post("/v1/nexus/state/fork", Value::Object(o)),
+        "apiSurface" => EndpointCall::get("/v1/nexus/api/surface"),
         _ => return Err(not_allowed(action)),
     })
 }

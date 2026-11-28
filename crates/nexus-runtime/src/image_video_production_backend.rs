@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/image_video_production_backend.rs
+// @security CWE-94 / CWE-502 / NIST SP 800-53 SI-7: supervised offline LoRA backend with safetensors-only output.
 // Purpose: Image and video production backend (`UNX-RUN-29`, P9): LoRA and
 //          related adapters and fine-tunes through kohya sd-scripts,
 //          musubi-tuner, AI Toolkit or the Diffusers examples; output
@@ -104,60 +105,63 @@ pub struct MediaBackendSpec {
 
 /// The four image/video production backends. `trust_remote_code` is off
 /// and telemetry is off for every one.
-pub const MEDIA_PRODUCTION_BACKENDS: &[MediaBackendSpec] = &[
-    MediaBackendSpec {
-        id: MediaBackendId::KohyaSdScripts,
-        display_name: "kohya sd-scripts (image/video LoRA trainer)".to_string(),
-        version: "24.11.0".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 16384,
-        requires_gpu: true,
-        vram_overhead_mb: 4096,
-        accelerators: vec!["cuda".into(), "rocm".into()],
-    },
-    MediaBackendSpec {
-        id: MediaBackendId::MusubiTuner,
-        display_name: "musubi-tuner (image/video LoRA trainer)".to_string(),
-        version: "1.3.0".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 16384,
-        requires_gpu: true,
-        vram_overhead_mb: 4096,
-        accelerators: vec!["cuda".into(), "rocm".into()],
-    },
-    MediaBackendSpec {
-        id: MediaBackendId::AiToolkit,
-        display_name: "AI Toolkit (image/video LoRA trainer)".to_string(),
-        version: "1.0.0".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 16384,
-        requires_gpu: true,
-        vram_overhead_mb: 4096,
-        accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
-    },
-    MediaBackendSpec {
-        id: MediaBackendId::DiffusersExamples,
-        display_name: "Diffusers examples (image/video LoRA trainer)".to_string(),
-        version: "0.32.2".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 16384,
-        requires_gpu: true,
-        vram_overhead_mb: 4096,
-        accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
-    },
-];
+pub static MEDIA_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<MediaBackendSpec>> =
+    std::sync::LazyLock::new(|| {
+        vec![
+            MediaBackendSpec {
+                id: MediaBackendId::KohyaSdScripts,
+                display_name: "kohya sd-scripts (image/video LoRA trainer)".to_string(),
+                version: "24.11.0".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 16384,
+                requires_gpu: true,
+                vram_overhead_mb: 4096,
+                accelerators: vec!["cuda".into(), "rocm".into()],
+            },
+            MediaBackendSpec {
+                id: MediaBackendId::MusubiTuner,
+                display_name: "musubi-tuner (image/video LoRA trainer)".to_string(),
+                version: "1.3.0".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 16384,
+                requires_gpu: true,
+                vram_overhead_mb: 4096,
+                accelerators: vec!["cuda".into(), "rocm".into()],
+            },
+            MediaBackendSpec {
+                id: MediaBackendId::AiToolkit,
+                display_name: "AI Toolkit (image/video LoRA trainer)".to_string(),
+                version: "1.0.0".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 16384,
+                requires_gpu: true,
+                vram_overhead_mb: 4096,
+                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
+            },
+            MediaBackendSpec {
+                id: MediaBackendId::DiffusersExamples,
+                display_name: "Diffusers examples (image/video LoRA trainer)".to_string(),
+                version: "0.32.2".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 16384,
+                requires_gpu: true,
+                vram_overhead_mb: 4096,
+                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
+            },
+        ]
+    });
 
 /// The hardware row of one image/video tool for the `UNX-RUN-23` platform
 /// table.
@@ -236,8 +240,10 @@ pub fn media_backend_manifests() -> Vec<BackendManifest> {
 #[serde(rename_all = "kebab-case")]
 pub enum MediaAdapterKind {
     /// An image LoRA.
+    #[serde(rename = "image-lora", alias = "image-lo-ra")]
     ImageLoRA,
     /// A video LoRA (produced after the P6 gate).
+    #[serde(rename = "video-lora", alias = "video-lo-ra")]
     VideoLoRA,
 }
 
@@ -470,6 +476,10 @@ pub fn produce_media_adapter(
     );
     let adapter_bytes = serde_json::to_vec(&config)
         .map_err(|e| format!("the adapter recipe could not be built: {e}"))?;
+    if let Some(parent) = out_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("the adapter artifact could not be written: {e}"))?;
+    }
     std::fs::write(&out_path, &adapter_bytes)
         .map_err(|e| format!("the adapter artifact could not be written: {e}"))?;
     let output_component_sha256 = sha256_hex(&adapter_bytes);
@@ -521,7 +531,7 @@ pub fn produce_media_adapter(
         output_component_sha256.clone(),
         4,
         &format!("fine-tune:{}", adapter_kind.as_str()),
-        "image".to_string(),
+        "image",
         false,
         tool,
         recipe_blob_sha256.to_string(),
@@ -579,7 +589,7 @@ mod run29_tests {
 
     #[test]
     fn trust_remote_code_is_off_and_telemetry_is_off_for_every_backend() {
-        for spec in MEDIA_PRODUCTION_BACKENDS {
+        for spec in MEDIA_PRODUCTION_BACKENDS.iter() {
             assert!(!spec.trust_remote_code, "{}", spec.id.as_str());
             assert!(spec.telemetry_off, "{}", spec.id.as_str());
             assert_eq!(spec.connection_mode, "user-installed-isolated");

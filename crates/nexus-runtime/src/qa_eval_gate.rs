@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/qa_eval_gate.rs
+// @security CWE-345 / NIST SP 800-53 CA-7 / SI-7: mandatory pre-release evaluation availability gate.
 // Purpose: Evaluation gate for produced models (`UNX-QA-10`, P9): the same
 //          suite run on the base and on the output per modality, with the
 //          results in the production record; no produced model reaches

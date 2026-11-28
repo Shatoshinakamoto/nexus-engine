@@ -25,6 +25,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as UpdateCheckResult } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
+import { setAppearanceExtras, useAppearanceExtras, type AccentId, type UiScale } from "../lib/layoutPrefs";
 import { getState, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
@@ -394,9 +395,14 @@ function Tuning({ config, update }: SectionProps) {
         </TableWrap>
       </Card>
       <Card title="Reset the running proxy" subtitle="Puts the live proxy back to its built-in defaults until the next start. Your saved values stay; asks you to confirm.">
-        <Button variant="danger" icon="refresh" disabled={!proxyUp} onClick={() => void resetProxy()}>
-          Reset live tuning
-        </Button>
+        <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <Button variant="danger" icon="refresh" disabled={!proxyUp} onClick={() => void resetProxy()}>
+            Reset live tuning
+          </Button>
+          <Badge tone={Object.keys(tuning).length > 0 ? "info" : "neutral"}>
+            {Object.keys(tuning).length} saved override(s) vs. proxy defaults
+          </Badge>
+        </div>
       </Card>
     </div>
   );
@@ -658,8 +664,17 @@ function Keys() {
 
 /* ------------------------------------------------------------------ Appearance */
 
+const ACCENT_CHOICES: { value: AccentId; label: string; color: string }[] = [
+  { value: "indigo", label: "Indigo", color: "#5b4bf5" },
+  { value: "emerald", label: "Emerald", color: "#047857" },
+  { value: "cyan", label: "Cyan", color: "#0e7490" },
+  { value: "amber", label: "Amber", color: "#b45309" },
+  { value: "rose", label: "Rose", color: "#be123c" },
+];
+
 function Appearance({ config, update }: SectionProps) {
   const a = config.appearance;
+  const extras = useAppearanceExtras();
   const set = (patch: Partial<typeof a>) => update((c) => ({ ...c, appearance: { ...c.appearance, ...patch } }));
   return (
     <Card title="Appearance">
@@ -672,6 +687,29 @@ function Appearance({ config, update }: SectionProps) {
             { value: "system", label: "System", icon: "monitor" },
             { value: "light", label: "Light", icon: "sun" },
             { value: "dark", label: "Dark", icon: "moon" },
+          ]}
+        />
+      </SettingRow>
+      <SettingRow title="Accent colour" description="All accents meet WCAG 2.2 AA contrast in light and dark modes.">
+        <div className="row" style={{ gap: 6, flexWrap: "wrap" }} role="group" aria-label="Accent colour">
+          {ACCENT_CHOICES.map((c) => (
+            <Button key={c.value} size="sm" variant={extras.accent === c.value ? "primary" : "default"} aria-pressed={extras.accent === c.value} onClick={() => setAppearanceExtras({ accent: c.value })}>
+              <span className="accent-swatch" style={{ background: c.color }} aria-hidden="true" />
+              {c.label}
+            </Button>
+          ))}
+        </div>
+      </SettingRow>
+      <SettingRow title="Text size" description="Adjust interface readability scale without zooming browser frames.">
+        <Segmented<StringScale>
+          label="Text size"
+          value={String(extras.uiScale) as StringScale}
+          onChange={(v) => setAppearanceExtras({ uiScale: Number(v) as UiScale })}
+          options={[
+            { value: "95", label: "95%" },
+            { value: "100", label: "100%" },
+            { value: "105", label: "105%" },
+            { value: "110", label: "110%" },
           ]}
         />
       </SettingRow>
@@ -692,6 +730,7 @@ function Appearance({ config, update }: SectionProps) {
     </Card>
   );
 }
+type StringScale = "95" | "100" | "105" | "110";
 
 /* ------------------------------------------------------------------ Backup */
 

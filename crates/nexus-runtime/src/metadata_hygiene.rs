@@ -294,9 +294,14 @@ mod tests {
         let report = sanitize_corpus(&corpus);
         assert!(report.no_local_detail, "no local detail may remain");
         // The acceptance fields are all sensitive.
-        assert!(report.hashed.iter().any(|k| k == "ss_dataset_dirs"));
-        assert!(report.hashed.iter().any(|k| k == "quantize.imatrix.file"));
-        assert!(report.stripped.iter().any(|k| k == "prompt"));
+        let lora = sanitize_metadata(&corpus["kohya-lora.safetensors"]);
+        let gguf = sanitize_metadata(&corpus["gguf-q4.gguf"]);
+        let comfy = sanitize_metadata(&corpus["comfyui-workflow.json"]);
+        assert!(lora.hashed.iter().any(|k| k == "ss_dataset_dirs"));
+        assert!(gguf.hashed.iter().any(|k| k == "quantize.imatrix.file"));
+        assert!(comfy.stripped.iter().any(|k| k == "prompt"));
+        assert!(report.hashed >= 4);
+        assert!(report.stripped >= 3);
         // No original local string survives anywhere.
         for (name, file) in &report.files {
             let text = format!("{name}:{}", file.values().cloned().collect::<Vec<_>>().join(","));

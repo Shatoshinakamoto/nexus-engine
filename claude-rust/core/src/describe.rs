@@ -554,6 +554,61 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Record provenance",
         ),
+        "autoConfigureApply" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("quality_tier"), Some(&s("auto"))), 80),
+            "Apply the auto-configured runtime preset?".into(),
+            vec![
+                "Updates active execution mode, quality tier, KV cache, threads, and RAM budget on the runtime.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Apply preset",
+        ),
+        "modelsConvert" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("output_name"), Some(&s("model"))), 80),
+            "Start a model conversion job?".into(),
+            vec![
+                "Converts a local model inside the runtime models directory and writes the output bundle.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Start conversion",
+        ),
+        "quorumsSave" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("id"), Some(&s("quorum"))), 80),
+            "Save a custom community quorum definition?".into(),
+            vec![
+                "Adds or updates a custom quorum policy in the runtime registry.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Save quorum",
+        ),
+        "quorumsDelete" => {
+            let id = call.path.rsplit('/').next().unwrap_or("").to_string();
+            req(
+                act,
+                body,
+                quote(&id, 80),
+                format!("Delete the custom quorum {}?", quote(&id, FULL)),
+                vec!["Removes this custom quorum from the runtime registry.".into()],
+                "Delete quorum",
+            )
+        }
+        "stateFork" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("branch_name"), Some(&s("branch"))), 80),
+            "Fork a Cognitive Git state branch?".into(),
+            vec![
+                "Creates a new named cognitive state commit on the runtime branch log.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Fork branch",
+        ),
         _ => req(
             act,
             body,

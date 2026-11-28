@@ -95,7 +95,12 @@ export function setConversationModel(id: string, model: string): void {
 }
 
 /** Sends `text` in conversation `convId`; returns the stream id or null when the shell refused. */
-export async function sendMessage(bridge: Bridge, convId: string, text: string, options: { temperature?: number } = {}): Promise<string | null> {
+export async function sendMessage(
+  bridge: Bridge,
+  convId: string,
+  text: string,
+  options: { temperature?: number; top_p?: number; systemPrompt?: string } = {},
+): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
   const content = text.slice(0, MAX_PROMPT_CHARS);
@@ -107,8 +112,15 @@ export async function sendMessage(bridge: Bridge, convId: string, text: string, 
     updatedAt: Date.now(),
     turns: [...c.turns, userTurn, assistantTurn],
   }));
-  const history: ChatMessage[] = [...conv.turns.filter((t) => !t.error && t.content), userTurn].map((t) => ({ role: t.role, content: t.content }));
-  const r = await bridge.chat.start({ model: conv.model, messages: history, options: options.temperature !== undefined ? { temperature: options.temperature } : undefined });
+  const sys = options.systemPrompt?.trim();
+  const history: ChatMessage[] = [
+    ...(sys ? [{ role: "system" as const, content: sys.slice(0, 8000) }] : []),
+    ...[...conv.turns.filter((t) => !t.error && t.content), userTurn].map((t) => ({ role: t.role, content: t.content })),
+  ];
+  const reqOpts: { temperature?: number; top_p?: number } = {};
+  if (options.temperature !== undefined) reqOpts.temperature = options.temperature;
+  if (options.top_p !== undefined) reqOpts.top_p = options.top_p;
+  const r = await bridge.chat.start({ model: conv.model, messages: history, options: Object.keys(reqOpts).length ? reqOpts : undefined });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });
     return null;

@@ -45,7 +45,7 @@ check("module registered", "pub mod production_consent;" in
 
 for fn in ["check_production_consent", "sensitive_tags_for_job",
            "required_scope_for_dataset", "is_sha256_hex"]:
-    check(f"function {fn}", f"fn {fn}(" in src)
+    check(f"function {fn}", f"fn {fn}(" in src or f"fn {fn}<" in src)
 check("ProductionConsentRequest struct", "struct ProductionConsentRequest" in src)
 check("ProductionDatasetKind enum", "enum ProductionDatasetKind" in src)
 check("SensitiveTag enum", "enum SensitiveTag" in src)

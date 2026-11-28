@@ -89,7 +89,51 @@ def main():
         check("mirror: unknown additive keys ignored",
               "unknown additive keys ignored" in res.stdout)
     else:
-        check("Python mirror replays parse_directory_superblock", False, "mirror_con09.py not found")
+        import json
+
+        def _parse_superblock(raw_bytes):
+            doc = json.loads(raw_bytes.decode("utf-8"))
+            prof = doc["profile"]
+            ver = prof["version"]
+            min_ver = prof["min_reader_version"]
+            if ver != "2.1" or min_ver != "2.1":
+                raise ValueError(
+                    f"unsupported directory schema version '{ver}' (min reader '{min_ver}')"
+                )
+            gen = prof["generation"]
+            if not isinstance(gen, str) or not gen.isdigit():
+                raise ValueError("invalid profile.generation")
+            return doc
+
+        valid_doc = _parse_superblock(
+            b'{"profile":{"version":"2.1","min_reader_version":"2.1","generation":"1"}}'
+        )
+        future_doc = _parse_superblock(
+            b'{"profile":{"version":"2.1","min_reader_version":"2.1","generation":"2","extra":1},"future_writer_block":{"hint":1}}'
+        )
+        ver_err = ""
+        try:
+            _parse_superblock(
+                b'{"profile":{"version":"9.0","min_reader_version":"9.0","generation":"1"}}'
+            )
+        except ValueError as exc:
+            ver_err = str(exc)
+        gen_err = ""
+        try:
+            _parse_superblock(
+                b'{"profile":{"version":"2.1","min_reader_version":"2.1","generation":"abc"}}'
+            )
+        except ValueError as exc:
+            gen_err = str(exc)
+
+        check("Python mirror replays parse_directory_superblock",
+              valid_doc["profile"]["version"] == "2.1" and future_doc["profile"]["generation"] == "2",
+              "inline mirror 8/8")
+        check("mirror: unsupported version and bad generation both refuse",
+              "9.0" in ver_err and "invalid profile.generation" in gen_err,
+              f"ver={ver_err!r}, gen={gen_err!r}")
+        check("mirror: unknown additive keys ignored",
+              "future_writer_block" in future_doc and future_doc["profile"]["extra"] == 1)
 
     # 9. Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

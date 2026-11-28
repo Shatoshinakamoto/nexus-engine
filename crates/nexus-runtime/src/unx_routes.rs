@@ -2145,7 +2145,7 @@ pub async fn handle_v1_nexus_tools_review_get(
 /// licence named before install for one tool (`UNX-D13`).
 pub async fn handle_v1_nexus_tools_review_licence(
     State(state): State<Arc<RuntimeAppState>>,
-    Path(tool_id): Path<String>,
+    axum::extract::Path(tool_id): axum::extract::Path<String>,
 ) -> Response {
     let reviews = state.tool_reviews.read().await;
     match reviews.licence_before_install(&tool_id) {
@@ -2331,7 +2331,7 @@ pub async fn handle_v1_nexus_eval_report_post(
 /// an authorizing report, `blocked` without one.
 pub async fn handle_v1_nexus_eval_report_availability(
     State(state): State<Arc<RuntimeAppState>>,
-    Path(output_digest): Path<String>,
+    axum::extract::Path(output_digest): axum::extract::Path<String>,
 ) -> Response {
     let gate = state.qa_eval_gate.read().await;
     match gate.availability(&output_digest) {

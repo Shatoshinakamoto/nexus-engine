@@ -17,6 +17,7 @@
 import { useEffect, useMemo, useState } from "react";
 import registry from "../../../registry/mcp-toolkits.json";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtNumber, TableWrap } from "../components/ui";
+import { McpStudioCard } from "../components/McpStudioCard";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { setState, toast, useApp, useAsync } from "../lib/store";
@@ -441,6 +442,7 @@ function Toolkits() {
           </div>
         ) : null}
       </Dialog>
+      <McpStudioCard />
     </>
   );
 }

@@ -22,7 +22,9 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Badge, Button, Callout, Card, Dialog, EmptyState, Field, Input, KeyValues, Page, Select, SettingRow, Skeleton, Stat, Switch, Tabs, TextArea, fmtBytes, fmtNumber, type Tone, TableWrap } from "../components/ui";
+import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Select, SettingRow, Skeleton, Stat, Switch, Tabs, TextArea, fmtBytes, fmtNumber, type Tone, TableWrap } from "../components/ui";
+import { AutoMatrixPanel, RooflineBarSvg } from "../components/RuntimeStudioPanels";
+import { QuorumStudio, type QuorumDef } from "../components/QuorumStudio";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
 import { LINKS } from "../shared/links";
@@ -177,43 +179,6 @@ interface SafeguardsResponse {
   active_profile: string;
   profiles: { id: string; name: string; summary: string; intended_audience: string }[];
   safeguards: Safeguard[];
-}
-
-interface QuorumMember {
-  id: string;
-  role_name: string;
-  archetype: string;
-  weight: number;
-  has_veto: boolean;
-  instructions: string;
-}
-
-interface Quorum {
-  id: string;
-  name: string;
-  description: string;
-  author: string;
-  version: string;
-  voting_rule: string;
-  pass_threshold: number;
-  min_concurrency_m: number;
-  is_builtin: boolean;
-  is_community: boolean;
-  members: QuorumMember[];
-  tags: string[];
-}
-
-interface QuorumReport {
-  quorum_id: string;
-  quorum_name: string;
-  approved: boolean;
-  pass_ratio: number;
-  pass_threshold: number;
-  veto_triggered_by: string | null;
-  jsd_divergence_estimate: number;
-  summary: string;
-  receipt_id: string;
-  member_outcomes: { member_id: string; role_name: string; support_score: number; weight: number; approved_seat: boolean; vetoed: boolean; rationale: string }[];
 }
 
 export interface PeerDraft {
@@ -506,6 +471,8 @@ function Overview() {
           <Skeleton lines={4} />
         )}
       </Card>
+
+      <AutoMatrixPanel onApplied={cfg.refresh} />
     </div>
   );
 }
@@ -573,6 +540,12 @@ function Tuner() {
               <Select id="tune-mode" value={mode} onChange={(e) => setMode(e.target.value)} options={[{ value: "", label: "Let the tuner choose" }, ...Object.entries(MODE_LABELS).map(([value, l]) => ({ value, label: l }))]} />
             </Field>
             <NumberField id="tune-ram" label="Memory limit (MiB, optional)" value={ram} onChange={setRam} min={256} hint="Leave empty to use what this computer has free." />
+            <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+              <span className="small muted">Presets:</span>
+              <Button size="sm" variant="ghost" onClick={() => (setSize("3"), setTps("12"), setCtx("4096"))}>Edge 3B</Button>
+              <Button size="sm" variant="ghost" onClick={() => (setSize("32"), setTps("25"), setCtx("16384"))}>Workstation 32B</Button>
+              <Button size="sm" variant="ghost" onClick={() => (setSize("600"), setTps("10"), setCtx("32768"))}>Swarm 600B</Button>
+            </div>
             <div className="row">
               <Button variant="primary" icon="gauge" busy={busy === "estimate"} onClick={() => void estimate()}>
                 Estimate
@@ -626,7 +599,9 @@ function Tuner() {
       </div>
       {/* The options table gets the full width so every column stays readable without scrolling sideways. */}
       {plan && plan.candidates.length > 0 ? (
-        <Card title="Every option the tuner compared" subtitle="Speeds are calculated upper bounds, not measurements.">
+        <>
+          <RooflineBarSvg candidates={plan.candidates} />
+          <Card title="Every option the tuner compared" subtitle="Speeds are calculated upper bounds, not measurements.">
           <TableWrap>
             <table className="table">
               <thead>
@@ -654,6 +629,7 @@ function Tuner() {
             </table>
           </TableWrap>
         </Card>
+        </>
       ) : null}
     </div>
   );
@@ -873,6 +849,24 @@ function Safeguards() {
   const sg = useAsync(() => asLoad(bridge.runtime.call<SafeguardsResponse>("safeguardsGet")), []);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [catFilter, setCatFilter] = useState("all");
+  const [evalId, setEvalId] = useState("pentesting_offensive_security");
+  const [evalAction, setEvalAction] = useState("Verify local test harness on 127.0.0.1:8080");
+  const [evalScope, setEvalScope] = useState("127.0.0.1/8");
+  const [evalResult, setEvalResult] = useState<Record<string, unknown> | null>(null);
+
+  const dryRunEval = async () => {
+    setBusy("eval");
+    const r = await bridge.runtime.call<Record<string, unknown>>("safeguardsEvaluate", {
+      safeguard_id: evalId,
+      action_summary: evalAction,
+      target_scope: evalScope.trim() || undefined,
+      confirmed: false,
+    });
+    setBusy(null);
+    if (r.ok) setEvalResult(r.data);
+    else toast("danger", "Dry-run failed", r.error);
+  };
 
   const toggle = async (s: Safeguard, enabled: boolean) => {
     setBusy(s.id);
@@ -892,9 +886,38 @@ function Safeguards() {
   if (!sg.data) return null;
   const { safeguards, profiles, active_profile } = sg.data;
   const on = safeguards.filter((s) => s.enabled).length;
+  const categories = ["all", ...new Set(safeguards.map((s) => s.category))];
+  const shownSafeguards = catFilter === "all" ? safeguards : safeguards.filter((s) => s.category === catFilter);
 
   return (
     <div className="stack">
+      <Card title="Dry-Run Policy Evaluator (nxguard_)" subtitle="Test whether an action and scope would pass the active safeguard profile without mutating settings">
+        <div className="stack">
+          <div className="grid cols-3">
+            <Field label="Safeguard" htmlFor="sg-eval-id">
+              <Select id="sg-eval-id" value={evalId} onChange={(e) => setEvalId(e.target.value)} options={safeguards.map((s) => ({ value: s.id, label: s.title }))} />
+            </Field>
+            <Field label="Action summary" htmlFor="sg-eval-act">
+              <Input id="sg-eval-act" value={evalAction} onChange={(e) => setEvalAction(e.target.value)} />
+            </Field>
+            <Field label="Target scope (optional)" htmlFor="sg-eval-scope">
+              <Input id="sg-eval-scope" value={evalScope} onChange={(e) => setEvalScope(e.target.value)} />
+            </Field>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <Button size="sm" variant="primary" icon="shield" busy={busy === "eval"} onClick={() => void dryRunEval()}>
+              Evaluate policy
+            </Button>
+            {evalResult ? (
+              <Badge tone={Boolean(evalResult.permitted ?? evalResult.allowed) ? "ok" : "warn"}>
+                {Boolean(evalResult.permitted ?? evalResult.allowed) ? "Allowed" : "Blocked"} · {String(evalResult.audit_receipt ?? evalResult.receipt_id ?? "")}
+              </Badge>
+            ) : null}
+          </div>
+          {evalResult ? <div className="small muted">{String(evalResult.explanation ?? evalResult.reason ?? "")}</div> : null}
+        </div>
+      </Card>
+
       <Card title="Safety profile" subtitle={`${on} of ${safeguards.length} safeguards are on${active_profile === "custom" ? " · Custom: you changed switches after picking a profile" : ""}.`}>
         <div className="grid cols-2">
           {profiles.map((p) => {
@@ -923,9 +946,13 @@ function Safeguards() {
         </div>
       </Card>
 
-      <Card title="Safeguards" subtitle="Turning a safeguard off asks you to confirm and is written to the activity log.">
+      <Card
+        title="Safeguards"
+        subtitle="Turning a safeguard off asks you to confirm and is written to the activity log."
+        actions={<Select aria-label="Filter safeguards by category" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} options={categories.map((c) => ({ value: c, label: c === "all" ? "All categories" : c.replace(/_/g, " ") }))} />}
+      >
         <div className="stack">
-          {safeguards.map((s) => (
+          {shownSafeguards.map((s) => (
             <div key={s.id} className="setting-row" style={{ alignItems: "flex-start" }}>
               <div className="setting-text">
                 <div className="setting-title row">
@@ -968,25 +995,7 @@ function Safeguards() {
 
 function Quorums() {
   const bridge = useBridge();
-  const list = useAsync(() => asLoad(bridge.runtime.call<{ quorums: Quorum[] }>("quorumsList")), []);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [prompt, setPrompt] = useState("");
-  const [report, setReport] = useState<QuorumReport | null>(null);
-  const [busy, setBusy] = useState(false);
-  const quorums = list.data?.quorums ?? [];
-  const q = quorums.find((x) => x.id === selected) ?? quorums[0] ?? null;
-
-  const evaluate = async () => {
-    if (!q) return;
-    if (prompt.length > 4000) return toast("danger", "Keep the prompt under 4,000 characters.");
-    setBusy(true);
-    const body: Record<string, unknown> = { quorum_id: q.id };
-    if (prompt.trim()) body.prompt = prompt.trim();
-    const r = await bridge.runtime.call<QuorumReport>("quorumsEvaluate", body);
-    setBusy(false);
-    if (r.ok) setReport(r.data);
-    else toast("danger", "Could not evaluate", r.error);
-  };
+  const list = useAsync(() => asLoad(bridge.runtime.call<{ quorums: QuorumDef[] }>("quorumsList")), []);
 
   if (list.loading && !list.data) return <Skeleton lines={5} />;
   if (list.error && !list.data) return <LoadError what="quorums" error={list.error} onRetry={list.refresh} />;
@@ -996,82 +1005,7 @@ function Quorums() {
       <Callout tone="info" title="Simulated.">
         Quorum results are worked out from a fingerprint of the prompt, not by running models. Use them to compare voting rules, not to judge an answer.
       </Callout>
-      <div className="grid cols-2">
-        <Card title="Quorums" subtitle="Groups of roles that vote on a result.">
-          <ul className="stack unstyled">
-            {quorums.map((x) => (
-              <li key={x.id}>
-                <button type="button" className={`card flat select-card${q?.id === x.id ? " selected" : ""}`} aria-pressed={q?.id === x.id} onClick={() => (setSelected(x.id), setReport(null))}>
-                  <span className="row">
-                    <strong style={{ flex: 1, textAlign: "left" }}>{x.name}</strong>
-                    {x.is_builtin ? <Badge>Built in</Badge> : x.is_community ? <Badge tone="info">Community</Badge> : <Badge tone="accent">Yours</Badge>}
-                  </span>
-                  <span className="small muted" style={{ display: "block", textAlign: "left" }}>
-                    {x.members.length} roles · passes at {Math.round(x.pass_threshold * 100)} % · {x.voting_rule.replace(/_/g, " ")}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        {q ? (
-          <Card title={q.name} subtitle={`${q.author} · version ${q.version}`}>
-            <div className="stack">
-              <div className="small">{q.description}</div>
-              <TableWrap>
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Role</th>
-                      <th scope="col">Weight</th>
-                      <th scope="col">Veto</th>
-                      {report ? <th scope="col">Support</th> : null}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {q.members.map((m) => {
-                      const o = report?.member_outcomes.find((x) => x.member_id === m.id);
-                      return (
-                        <tr key={m.id}>
-                          <td>
-                            <div>{m.role_name}</div>
-                            <div className="small muted">{m.instructions}</div>
-                          </td>
-                          <td className="num">{fmtNumber(m.weight)}</td>
-                          <td>{m.has_veto ? "Yes" : "No"}</td>
-                          {report ? <td>{o ? <Badge tone={o.vetoed ? "danger" : o.approved_seat ? "ok" : "warn"}>{Math.round(o.support_score * 100)} %</Badge> : "—"}</td> : null}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </TableWrap>
-              <Field label="Prompt to deliberate on (optional)" htmlFor="q-prompt">
-                <TextArea id="q-prompt" rows={2} maxLength={4000} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Verify repository patch under active quorum policy" />
-              </Field>
-              <div className="row">
-                <Button variant="primary" icon="users" busy={busy} onClick={() => void evaluate()}>
-                  Simulate a vote
-                </Button>
-                {report ? (
-                  <Badge tone={report.approved ? "ok" : "danger"} icon={report.approved ? "check" : "x"}>
-                    {report.approved ? "Approved" : "Rejected"} at {Math.round(report.pass_ratio * 100)} %
-                  </Badge>
-                ) : null}
-              </div>
-              {report ? (
-                <div className="small muted">
-                  {report.summary} {report.veto_triggered_by ? `Vetoed by ${report.veto_triggered_by}.` : ""} Receipt <span className="mono">{report.receipt_id}</span>.
-                </div>
-              ) : null}
-            </div>
-          </Card>
-        ) : (
-          <Card>
-            <EmptyState icon="users" title="No quorums" />
-          </Card>
-        )}
-      </div>
+      <QuorumStudio quorums={list.data?.quorums ?? []} onRefresh={list.refresh} />
     </div>
   );
 }
@@ -1321,42 +1255,84 @@ function Peers() {
 function Commits() {
   const bridge = useBridge();
   const data = useAsync(() => asLoad(bridge.runtime.call<{ commits: StateCommit[]; head_commit_id: string; branches: Record<string, string[]> }>("stateCommits")), []);
+  const [branchName, setBranchName] = useState("experiment");
+  const [diffResult, setDiffResult] = useState<Record<string, unknown> | null>(null);
+  const [busy, setBusy] = useState(false);
+
   if (data.loading && !data.data) return <Skeleton lines={3} />;
   if (data.error && !data.data) return <LoadError what="state commits" error={data.error} onRetry={data.refresh} />;
   const commits = data.data?.commits ?? [];
+
+  const forkBranch = async () => {
+    const clean = branchName.trim();
+    if (!clean) return;
+    setBusy(true);
+    const r = await act(bridge.runtime.call("stateFork", { branch_name: clean }), `Forked branch ${clean}`);
+    setBusy(false);
+    if (r !== null) data.refresh();
+  };
+
+  const diffLatest = async () => {
+    if (commits.length < 1) return;
+    setBusy(true);
+    const a = commits[0].commit_id;
+    const b = commits[1]?.commit_id ?? a;
+    const r = await bridge.runtime.call<Record<string, unknown>>("stateDiff", { commit_a: a, commit_b: b });
+    setBusy(false);
+    if (r.ok) setDiffResult(r.data);
+    else toast("danger", "Could not compute state diff", r.error);
+  };
+
   return (
-    <Card title="State commits" subtitle={`Snapshots of what the runtime learned. ${Object.keys(data.data?.branches ?? {}).length} branch(es).`}>
-      {commits.length === 0 ? (
-        <EmptyState icon="layers" title="No commits yet" />
-      ) : (
-        <TableWrap>
-          <table className="table">
-            <thead>
-              <tr>
-                <th scope="col">Commit</th>
-                <th scope="col">Branch</th>
-                <th scope="col">Parent</th>
-                <th scope="col">Lessons</th>
-                <th scope="col">Bindings</th>
-              </tr>
-            </thead>
-            <tbody>
-              {commits.map((c) => (
-                <tr key={c.commit_id}>
-                  <td>
-                    <span className="mono small">{c.commit_id}</span> {c.commit_id === data.data?.head_commit_id ? <Badge tone="accent">Current</Badge> : null}
-                  </td>
-                  <td>{c.branch_name}</td>
-                  <td className="mono small">{c.parent_commit_id ?? "—"}</td>
-                  <td className="num">{fmtNumber(c.lessons_count)}</td>
-                  <td className="num">{fmtNumber(c.bindings_count)}</td>
+    <div className="stack">
+      <Card
+        title="State commits"
+        subtitle={`Snapshots of what the runtime learned. ${Object.keys(data.data?.branches ?? {}).length} branch(es).`}
+        actions={
+          <div className="row" style={{ gap: 6 }}>
+            <Input aria-label="New branch name" value={branchName} maxLength={64} onChange={(e) => setBranchName(e.target.value)} style={{ width: 150 }} />
+            <Button size="sm" variant="primary" busy={busy} onClick={() => void forkBranch()}>
+              Fork branch
+            </Button>
+            <Button size="sm" busy={busy} disabled={commits.length === 0} onClick={() => void diffLatest()}>
+              Diff commits
+            </Button>
+          </div>
+        }
+      >
+        {commits.length === 0 ? (
+          <EmptyState icon="layers" title="No commits yet" />
+        ) : (
+          <TableWrap>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Commit</th>
+                  <th scope="col">Branch</th>
+                  <th scope="col">Parent</th>
+                  <th scope="col">Lessons</th>
+                  <th scope="col">Bindings</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
-      )}
-    </Card>
+              </thead>
+              <tbody>
+                {commits.map((c) => (
+                  <tr key={c.commit_id}>
+                    <td>
+                      <span className="mono small">{c.commit_id}</span> {c.commit_id === data.data?.head_commit_id ? <Badge tone="accent">Current</Badge> : null}
+                    </td>
+                    <td>{c.branch_name}</td>
+                    <td className="mono small">{c.parent_commit_id ?? "—"}</td>
+                    <td className="num">{fmtNumber(c.lessons_count)}</td>
+                    <td className="num">{fmtNumber(c.bindings_count)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        )}
+      </Card>
+      {diffResult ? <CodeBlock code={JSON.stringify(diffResult, null, 2)} label="Cognitive Git state diff" /> : null}
+    </div>
   );
 }
 

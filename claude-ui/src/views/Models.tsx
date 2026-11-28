@@ -13,7 +13,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtRelative, TableWrap } from "../components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtNumber, fmtRelative, TableWrap } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
 import { ModelWorkshop } from "./ModelWorkshop";
@@ -196,10 +196,20 @@ function Installed() {
 function UniversalInspectorCard({ targetName }: { targetName: string }) {
   const bridge = useBridge();
   const explain = useAsync(() => asLoad(bridge.runtime.call<ExplainedModelPayload>("modelExplain", { path: targetName })), [targetName]);
+  const [fitDetail, setFitDetail] = useState<Record<string, unknown> | null>(null);
+  const [fitBusy, setFitBusy] = useState(false);
   const [customNote, setCustomNote] = useState("");
   const [savingLabel, setSavingLabel] = useState(false);
   // DR-03: "Help classify" reveals the explainer above the local-note field.
   const [helpClassifyOpen, setHelpClassifyOpen] = useState(false);
+
+  const checkLiveFit = async () => {
+    setFitBusy(true);
+    const r = await bridge.runtime.call<Record<string, unknown>>("modelFit", { path: targetName });
+    setFitBusy(false);
+    if (r.ok) setFitDetail(r.data);
+    else toast("danger", "Could not run hardware fit check", r.error);
+  };
 
   if (explain.loading && !explain.data) return <Skeleton lines={4} />;
   if (explain.error) return <Callout tone="warn" title={`Could not inspect ${targetName}`}>{explain.error}</Callout>;
@@ -276,11 +286,19 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
 
         {ex.fit ? (
           <div className="card flat" style={{ padding: 12 }}>
-            <div className="row" style={{ gap: 8 }}>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <strong>Will it fit?</strong>
               <Badge tone={fitBadgeTone(ex.fit.level)}>{ex.fit.badge ?? ex.fit.level ?? "Unknown"}</Badge>
-              <span className="small muted">{ex.fit.headline}</span>
+              <span className="small muted" style={{ flex: 1 }}>{ex.fit.headline}</span>
+              <Button size="sm" variant="ghost" busy={fitBusy} onClick={() => void checkLiveFit()}>
+                Live fit check
+              </Button>
             </div>
+            {fitDetail?.fit ? (
+              <div className="small muted" style={{ marginTop: 6 }}>
+                Context len: {fmtNumber(Number((fitDetail.fit as { context_len_used?: number }).context_len_used ?? 0))} · Estimated total: {fmtBytes(Number((fitDetail.fit as { estimated_total_bytes?: number }).estimated_total_bytes ?? 0))}
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -576,8 +594,96 @@ function Verify() {
   );
 }
 
+function BackendsAndStores() {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const backends = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<{ backends?: { id: string; display_name: string; spdx_license: string; connection_mode: string; status: string; unlocks?: string[] }[] }>("backendsGet")) : Promise.resolve({ ok: true as const, data: { backends: [] } })), [runtimeUp]);
+  const stores = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<{ models_dir?: string; scanned_files?: number; ollama_store_entries?: unknown[]; shard_and_sidecar_groups?: unknown[] }>("modelStores")) : Promise.resolve({ ok: true as const, data: null })), [runtimeUp]);
+  const taxonomy = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<{ formats?: string[]; capabilities?: string[] }>("taxonomyGet")) : Promise.resolve({ ok: true as const, data: null })), [runtimeUp]);
+
+  if (!runtimeUp) {
+    return (
+      <Card>
+        <EmptyState icon="cpu" title="NEXUS Runtime is not running" action={<Button variant="primary" icon="play" onClick={() => void bridge.services.start("runtime")}>Start runtime</Button>}>
+          Start the runtime to inspect execution backends, store discovery (`DR-05`), and the live UNX capability taxonomy (`DR-08`).
+        </EmptyState>
+      </Card>
+    );
+  }
+  const bList = backends.data?.backends ?? [];
+  return (
+    <div className="stack">
+      <Card title="Execution Backends & Isolation (DR-13)" subtitle="Declared local inference workers, licences, and unlocked capabilities">
+        {bList.length === 0 ? (
+          <Skeleton lines={3} />
+        ) : (
+          <TableWrap>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Backend</th>
+                  <th>Mode</th>
+                  <th>Licence</th>
+                  <th>Unlocks</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bList.map((b) => (
+                  <tr key={b.id}>
+                    <td>
+                      <strong>{b.display_name}</strong>
+                      <div className="mono small muted">{b.id}</div>
+                    </td>
+                    <td>{b.connection_mode}</td>
+                    <td>{b.spdx_license}</td>
+                    <td className="small">{(b.unlocks ?? []).join(", ") || "—"}</td>
+                    <td>
+                      <Badge tone={b.status === "ready" ? "ok" : b.status === "declared-not-installed" ? "neutral" : "info"}>{b.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        )}
+      </Card>
+      <div className="grid cols-2">
+        <Card title="Discovered Model Stores (DR-05)" subtitle="Read-only store discovery reported by the runtime">
+          {stores.data ? (
+            <div className="stack small">
+              <div>Root folder: <code className="code-inline">{stores.data.models_dir ?? "—"}</code></div>
+              <div>Scanned files: <strong>{fmtNumber(stores.data.scanned_files ?? 0)}</strong></div>
+              <div>Ollama store entries: <strong>{fmtNumber(stores.data.ollama_store_entries?.length ?? 0)}</strong></div>
+              <div>Shard / sidecar groups: <strong>{fmtNumber(stores.data.shard_and_sidecar_groups?.length ?? 0)}</strong></div>
+            </div>
+          ) : (
+            <Skeleton lines={2} />
+          )}
+        </Card>
+        <Card title="Live UNX Taxonomy (DR-08)" subtitle="Formats and capabilities registered by nexus-runtime">
+          {taxonomy.data ? (
+            <div className="stack small">
+              <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                <span className="muted">Formats:</span>
+                {(taxonomy.data.formats ?? []).map((f) => <Badge key={f}>{f}</Badge>)}
+              </div>
+              <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                <span className="muted">Capabilities:</span>
+                {(taxonomy.data.capabilities ?? []).map((c) => <Badge key={c} tone="accent">{c}</Badge>)}
+              </div>
+            </div>
+          ) : (
+            <Skeleton lines={2} />
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 export function ModelsView() {
-  const [tab, setTab] = useState<"installed" | "disk" | "get" | "verify" | "workshop">("installed");
+  const [tab, setTab] = useState<"installed" | "disk" | "get" | "verify" | "workshop" | "backends">("installed");
   return (
     <Page title="Models" description="What is installed, whether it fits on your hardware, and how to bundle or verify models." actions={<OfflineModeBar />}>
       <Tabs
@@ -590,9 +696,10 @@ export function ModelsView() {
           { value: "get", label: "Get models" },
           { value: "verify", label: "Verify NEXUS files" },
           { value: "workshop", label: "Convert / Fuse / Compose" },
+          { value: "backends", label: "Backends & Stores" },
         ]}
       />
-      {tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : tab === "verify" ? <Verify /> : <ModelWorkshop />}
+      {tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : tab === "verify" ? <Verify /> : tab === "backends" ? <BackendsAndStores /> : <ModelWorkshop />}
     </Page>
   );
 }

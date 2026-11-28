@@ -6,10 +6,24 @@
  *          shell). No component here reads or writes secrets.
  */
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "../components/Icon";
-import { Badge, Button, Dialog, Dot } from "../components/ui";
+import { Badge, Button, Dialog, Dot, Drawer, Field, Segmented, Select } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
+import {
+  PRESET_DEFINITIONS,
+  applyAppearanceExtras,
+  applyLayoutPreset,
+  canHideNavItem,
+  moveNavItem,
+  resetLayoutPrefs,
+  setDisplayMode,
+  toggleNavHidden,
+  useLayoutPrefs,
+  visibleNavItems,
+  type DisplayMode,
+  type LayoutPreset,
+} from "../lib/layoutPrefs";
 import { dismissToast, getState, navigate, setSidebarCollapsed, setState, useApp, useAsync, useNow, type ViewId } from "../lib/store";
 import { NAV, SHORTCUTS, navItem } from "./nav";
 import { t } from "../strings/en";
@@ -35,10 +49,15 @@ export const STATE_LABEL: Record<ServiceStatus["state"], string> = {
 function Sidebar() {
   const view = useApp((s) => s.view);
   const collapsed = useApp((s) => s.sidebarCollapsed);
+  const tuning = useApp((s) => s.config?.tuning);
+  const prefs = useLayoutPrefs();
+  const visible = visibleNavItems(prefs);
   // `now` ticks once a minute, so the selector stays pure (no Date.now() inside it) and the count still ages out.
   const now = useNow(60_000);
   const auditCount = useApp((s) => s.audit.filter((a) => now - a.ts < 3_600_000 && a.decision === "declined").length);
   const groups = ["Work", "Engine", "App"] as const;
+  const activeMode = String(tuning?.active_model_mode ?? "standard_proxy").replace(/_/g, " ");
+  const activeTier = String(tuning?.quality_tier ?? "medium").toUpperCase();
   return (
     <nav className="sidebar" aria-label="Main">
       <div className="brand">
@@ -50,38 +69,46 @@ function Sidebar() {
           <small>Engine control center</small>
         </div>
       </div>
-      {groups.map((g) => (
-        <div key={g}>
-          <div className="nav-group-label">{g}</div>
-          {NAV.filter((n) => n.group === g).map((n) => {
-            const index = NAV.indexOf(n) + 1;
-            return (
-              <button
-                key={n.id}
-                type="button"
-                className="nav-item"
-                aria-current={view === n.id ? "page" : undefined}
-                title={collapsed ? n.label : `${n.description}${index <= 9 ? ` (Ctrl+${index})` : ""}`}
-                onClick={() => navigate(n.id)}
-              >
-                <Icon name={n.icon} />
-                <span className="nav-label">{n.label}</span>
-                {n.badge ? (
-                  <span className="nav-badge">
-                    <Badge tone="warn">Exp</Badge>
-                  </span>
-                ) : null}
-                {n.id === "activity" && auditCount > 0 ? (
-                  <span className="nav-badge">
-                    <Badge tone="accent">{auditCount}</Badge>
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      ))}
+      {groups.map((g) => {
+        const items = visible.filter((n) => n.group === g);
+        if (items.length === 0) return null;
+        return (
+          <div key={g}>
+            <div className="nav-group-label">{g}</div>
+            {items.map((n) => {
+              const index = visible.indexOf(n) + 1;
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  className="nav-item"
+                  aria-current={view === n.id ? "page" : undefined}
+                  title={collapsed ? n.label : `${n.description}${index <= 9 ? ` (Ctrl+${index})` : ""}`}
+                  onClick={() => navigate(n.id)}
+                >
+                  <Icon name={n.icon} />
+                  <span className="nav-label">{n.label}</span>
+                  {n.badge ? (
+                    <span className="nav-badge">
+                      <Badge tone="warn">Exp</Badge>
+                    </span>
+                  ) : null}
+                  {n.id === "activity" && auditCount > 0 ? (
+                    <span className="nav-badge">
+                      <Badge tone="accent">{auditCount}</Badge>
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
       <div className="sidebar-footer">
+        <button type="button" className="mode-ribbon" onClick={() => navigate("settings")} title="Active model mode and quality tier (Settings › Engine tuning)">
+          <span className="truncate">{activeMode}</span>
+          <Badge tone="accent">{activeTier}</Badge>
+        </button>
         <button type="button" className="nav-item" onClick={() => setSidebarCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
           <Icon name={collapsed ? "chevronRight" : "chevronLeft"} />
           <span className="nav-label">Collapse</span>
@@ -147,12 +174,25 @@ function ServicePills() {
   );
 }
 
-function TopBar({ title }: { title: string }) {
+function TopBar({ title, onCustomize }: { title: string; onCustomize: () => void }) {
   const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
+  const prefs = useLayoutPrefs();
   return (
     <header className="topbar">
       <h1>{title}</h1>
       <span className="spacer" />
+      <Segmented<DisplayMode>
+        label="Display mode"
+        value={prefs.displayMode}
+        onChange={setDisplayMode}
+        options={[
+          { value: "simple", label: "Simple" },
+          { value: "advanced", label: "Advanced" },
+        ]}
+      />
+      <Button size="sm" variant="ghost" icon="panel" onClick={onCustomize} title="Customize sidebar order, hidden tabs and presets">
+        Layout
+      </Button>
       {/* The visible text is the accessible name (WCAG 2.5.3), so no aria-label is set here. */}
       <button type="button" className="search-trigger" onClick={() => setState({ paletteOpen: true })}>
         <Icon name="search" size={15} />
@@ -161,6 +201,53 @@ function TopBar({ title }: { title: string }) {
       </button>
       <ServicePills />
     </header>
+  );
+}
+
+function LayoutCustomizerDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const prefs = useLayoutPrefs();
+  const hiddenSet = new Set(prefs.hidden);
+  return (
+    <Drawer open={open} title="Customize workspace layout" onClose={onClose}>
+      <div className="stack">
+        <Field label="Display preset" htmlFor="layout-preset">
+          <Select
+            id="layout-preset"
+            value={prefs.preset}
+            onChange={(e) => applyLayoutPreset(e.target.value as LayoutPreset)}
+            options={Object.entries(PRESET_DEFINITIONS).map(([value, d]) => ({ value, label: `${d.label} — ${d.description}` }))}
+          />
+        </Field>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <strong className="small">Sidebar items</strong>
+          <Button size="sm" variant="ghost" icon="refresh" onClick={resetLayoutPrefs}>
+            Reset layout
+          </Button>
+        </div>
+        <ul className="stack unstyled">
+          {prefs.order.map((id, idx) => {
+            const item = navItem(id);
+            const hidden = hiddenSet.has(id);
+            return (
+              <li key={id} className="row" style={{ padding: "6px 10px", border: "1px solid var(--border)", borderRadius: 8 }}>
+                <span style={{ flex: 1 }} className={hidden ? "muted" : undefined}>
+                  {item.label} <span className="small muted">({item.group})</span>
+                </span>
+                <Button size="sm" variant="ghost" icon="chevronUp" label={`Move ${item.label} up`} disabled={idx === 0} onClick={() => moveNavItem(id, -1)} />
+                <Button size="sm" variant="ghost" icon="chevronDown" label={`Move ${item.label} down`} disabled={idx === prefs.order.length - 1} onClick={() => moveNavItem(id, 1)} />
+                {canHideNavItem(id) ? (
+                  <Button size="sm" variant="ghost" onClick={() => toggleNavHidden(id, !hidden)}>
+                    {hidden ? "+ Show" : "Hide"}
+                  </Button>
+                ) : (
+                  <Badge>Locked</Badge>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </Drawer>
   );
 }
 
@@ -240,7 +327,11 @@ export function Shell({ children, onNewChat }: { children: ReactNode; onNewChat:
   const view = useApp((s) => s.view);
   const collapsed = useApp((s) => s.sidebarCollapsed);
   const bridge = useBridge();
+  const [customizerOpen, setCustomizerOpen] = useState(false);
   useShortcuts(onNewChat);
+  useEffect(() => {
+    applyAppearanceExtras();
+  }, []);
   return (
     <div className="shell" data-collapsed={collapsed}>
       {/* WCAG 2.4.1 bypass blocks: the first Tab stop jumps past the sidebar. */}
@@ -254,13 +345,14 @@ export function Shell({ children, onNewChat }: { children: ReactNode; onNewChat:
             <Icon name="info" size={14} /> Demo data: this is the browser preview. Open NEXUS Desktop to manage real services.
           </div>
         ) : null}
-        <TopBar title={navItem(view as ViewId).label} />
+        <TopBar title={navItem(view as ViewId).label} onCustomize={() => setCustomizerOpen(true)} />
         <main className="content" id="main" tabIndex={-1}>
           {children}
         </main>
       </div>
       <Toasts />
       <ShortcutsDialog />
+      <LayoutCustomizerDrawer open={customizerOpen} onClose={() => setCustomizerOpen(false)} />
     </div>
   );
 }

@@ -105,7 +105,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 34] = [
+pub const RUNTIME_ACTIONS: [&str; 45] = [
     "health",
     "models",
     "safeguardsGet",
@@ -140,6 +140,17 @@ pub const RUNTIME_ACTIONS: [&str; 34] = [
     "p2pFlowValidate",
     "p2pFlowTraces",
     "cogenticAct",
+    "safeguardsEvaluate",
+    "autoConfigure",
+    "autoConfigureApply",
+    "modelsConvert",
+    "sweepsStart",
+    "sweepsStep",
+    "quorumsSave",
+    "quorumsDelete",
+    "stateDiff",
+    "stateFork",
+    "apiSurface",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -155,7 +166,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 10] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 15] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -166,6 +177,11 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 10] = [
     "offlineSet",
     "compositeCreate",
     "productionRecordCreate",
+    "autoConfigureApply",
+    "modelsConvert",
+    "quorumsSave",
+    "quorumsDelete",
+    "stateFork",
 ];
 
 /// Named slots of the encrypted vault.

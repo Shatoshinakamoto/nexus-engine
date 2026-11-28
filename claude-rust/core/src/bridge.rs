@@ -2086,6 +2086,7 @@ mod tests {
         {
             let body = match action {
                 "sweepPeersRemove" => json!({"peer_id": "peer-1"}),
+                "quorumsDelete" => json!({"quorum_id": "quorum-1"}),
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
                 _ => json!({}),
             };

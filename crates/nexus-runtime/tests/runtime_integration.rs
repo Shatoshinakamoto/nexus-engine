@@ -2278,7 +2278,7 @@ async fn backend_distribution_catalog_plan_and_installed_routes() {
     });
     let client = reqwest::Client::new();
 
-    // The catalogue: three declared backends, no packages published yet.
+    // The catalogue: declared backends (core + P9 production backends), no packages published yet.
     let resp = client
         .get(format!("{base}/v1/nexus/backends/catalog"))
         .send()
@@ -2286,9 +2286,9 @@ async fn backend_distribution_catalog_plan_and_installed_routes() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["declared_without_package"].as_array().unwrap().len(), 3);
+    assert_eq!(body["declared_without_package"].as_array().unwrap().len(), 15);
     let rows = body["platform_support_table"].as_array().unwrap();
-    assert_eq!(rows.len(), 3);
+    assert_eq!(rows.len(), 15);
     assert!(rows
         .iter()
         .all(|r| r["status"] == "descriptor-pending" && r["digest_present"] == false));

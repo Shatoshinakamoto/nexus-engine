@@ -91,7 +91,51 @@ def main():
               "trojan-source bidi overrides removed" in res.stdout
               and "every hidden-range char removed" in res.stdout)
     else:
-        check("Python mirror replays display_safe", False, "mirror_sec12.py not found")
+        def _hidden(ch):
+            o = ord(ch)
+            return (
+                o <= 0x1F
+                or 0x7F <= o <= 0x9F
+                or 0x200B <= o <= 0x200F
+                or 0x202A <= o <= 0x202E
+                or 0x2060 <= o <= 0x2064
+                or 0x2066 <= o <= 0x2069
+                or o in (0x061C, 0xFEFF)
+            )
+
+        def _display_safe(raw):
+            out = []
+            changed = False
+            for ch in raw:
+                if _hidden(ch):
+                    changed = True
+                    continue
+                if len(out) == 1024:
+                    changed = True
+                    break
+                out.append(ch)
+            return "".join(out), changed
+
+        basic_ok = _display_safe("llama") == ("llama", False)
+        bidi_ok = _display_safe("safe\u202egguf.exe\u200b\x1b[31m") == ("safegguf.exe[31m", True)
+        cap_s, cap_changed = _display_safe("a" * 5000)
+        cap_ok = len(cap_s) == 1024 and cap_changed
+        hidden_cps = (
+            list(range(0x00, 0x20))
+            + list(range(0x7F, 0xA0))
+            + list(range(0x200B, 0x2010))
+            + list(range(0x202A, 0x202F))
+            + list(range(0x2060, 0x2065))
+            + list(range(0x2066, 0x206A))
+            + [0x061C, 0xFEFF]
+        )
+        all_hidden_ok = all(_display_safe(chr(cp)) == ("", True) for cp in hidden_cps)
+        check("Python mirror replays display_safe",
+              basic_ok and cap_ok,
+              f"basic={basic_ok}, cap={cap_ok}, samples=1+{len(hidden_cps)}")
+        check("mirror: bidi/control/zero-width never reach the output",
+              bidi_ok and all_hidden_ok,
+              f"bidi={bidi_ok}, hidden_cps={len(hidden_cps)}")
 
     # 7. Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

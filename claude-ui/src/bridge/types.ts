@@ -123,6 +123,18 @@ export const RUNTIME_ACTIONS = [
   "p2pFlowValidate",
   "p2pFlowTraces",
   "cogenticAct",
+  // Ported Studio / Fourth Mode / Playground routes (UIP-03..UIP-11)
+  "safeguardsEvaluate",
+  "autoConfigure",
+  "autoConfigureApply",
+  "modelsConvert",
+  "sweepsStart",
+  "sweepsStep",
+  "quorumsSave",
+  "quorumsDelete",
+  "stateDiff",
+  "stateFork",
+  "apiSurface",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -155,6 +167,11 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "offlineSet",
   "compositeCreate",
   "productionRecordCreate",
+  "autoConfigureApply",
+  "modelsConvert",
+  "quorumsSave",
+  "quorumsDelete",
+  "stateFork",
 ];
 
 /**

@@ -11,12 +11,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
-import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Input, KeyValues, Select, Tabs, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
+import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { activeStream, conversationMarkdown, deleteConversation, newConversation, renameConversation, retryLast, sendMessage, setConversationModel } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { WorkspacePanel } from "../components/WorkspacePanel";
+
+const VISION_RE = /vision|\bvl\b|llava|minicpm|pixtral|gemma-3|qwen2\.5-vl|moondream/i;
+const QUICK_MODES = [
+  { value: "standard_proxy", label: "Standard" },
+  { value: "native_nexus", label: "Native" },
+  { value: "mamba_hybrid", label: "Mamba" },
+  { value: "fourth_mode", label: "Fourth" },
+] as const;
+const QUICK_TIERS = ["low", "medium", "high", "ultra"] as const;
 
 function ReceiptChips({ turn, onInspect }: { turn: ChatTurn; onInspect: () => void }) {
   const r = turn.receipt;
@@ -45,16 +54,45 @@ function ReceiptChips({ turn, onInspect }: { turn: ChatTurn; onInspect: () => vo
   );
 }
 
-function Inspector({ turn, prompt, onClose }: { turn: ChatTurn | null; prompt: string; onClose: () => void }) {
+function PipelineFlowSvg({ turn }: { turn: ChatTurn }) {
+  const stages = [
+    { label: "1. Ingress", sub: turn.receipt?.originalTokens ? `${fmtNumber(turn.receipt.originalTokens)} tok` : "Prompt" },
+    { label: "2. Packer", sub: turn.receipt?.packedTokens ? `${fmtNumber(turn.receipt.packedTokens)} tok` : "RTK+Mem" },
+    { label: "3. Router", sub: "ToolCards" },
+    { label: "4. Airlock", sub: turn.receipt?.imagesDeduped ? `${turn.receipt.imagesDeduped} dedup` : "Scrub" },
+    { label: "5. Model", sub: turn.receipt?.executionMode ?? "Local" },
+  ];
+  return (
+    <svg viewBox="0 0 560 92" width="100%" height={92} role="img" aria-label="Five-stage NEXUS pipeline flow">
+      {stages.map((st, idx) => {
+        const x = 6 + idx * 112;
+        return (
+          <g key={st.label}>
+            {idx > 0 ? <line x1={x - 14} y1={42} x2={x} y2={42} stroke="var(--accent)" strokeWidth={2} /> : null}
+            <rect x={x} y={12} width={96} height={60} rx={8} fill="var(--surface-2)" stroke="var(--accent)" strokeWidth={1.5} />
+            <text x={x + 48} y={36} textAnchor="middle" fontSize={11} fontWeight={600} fill="currentColor">
+              {st.label}
+            </text>
+            <text x={x + 48} y={55} textAnchor="middle" fontSize={10} fill="var(--text-3)">
+              {st.sub}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Inspector({ turn, prompt, savingsSeries, onClose }: { turn: ChatTurn | null; prompt: string; savingsSeries: number[]; onClose: () => void }) {
   const bridge = useBridge();
-  const [tab, setTab] = useState<"receipt" | "packed">("receipt");
+  const [tab, setTab] = useState<"receipt" | "packed" | "pipeline">("receipt");
   const preview = useAsync(
     () => (turn ? asLoad(bridge.proxy.call<{ sections?: Record<string, string>; original_tokens?: number; packed_tokens?: number }>("packerPreview", { messages: [{ role: "user", content: prompt }] })) : Promise.resolve({ ok: true as const, data: null })),
     [turn?.id],
   );
   return (
     <Drawer open={turn !== null} title="Turn inspector" onClose={onClose}>
-      <Tabs value={tab} onChange={setTab} label="Inspector" tabs={[{ value: "receipt", label: "Receipt" }, { value: "packed", label: "Packed prompt" }]} />
+      <Tabs value={tab} onChange={setTab} label="Inspector" tabs={[{ value: "receipt", label: "Receipt" }, { value: "packed", label: "Packed prompt" }, { value: "pipeline", label: "5-Stage pipeline" }]} />
       <div style={{ marginTop: 16 }} className="stack">
         {tab === "receipt" && turn ? (
           <>
@@ -95,12 +133,26 @@ function Inspector({ turn, prompt, onClose }: { turn: ChatTurn | null; prompt: s
             </>
           )
         ) : null}
+        {tab === "pipeline" && turn ? (
+          <div className="stack">
+            <div className="small muted">Request lifecycle through the local proxy:</div>
+            <PipelineFlowSvg turn={turn} />
+            {savingsSeries.length >= 2 ? (
+              <div>
+                <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>
+                  Conversation tokens saved per turn
+                </div>
+                <Sparkline values={savingsSeries} label="Tokens saved per turn" />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </Drawer>
   );
 }
 
-function Message({ turn, onInspect, onRetry }: { turn: ChatTurn; onInspect: () => void; onRetry: () => void }) {
+function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: { turn: ChatTurn; isLatestAssistant: boolean; onInspect: () => void; onRetry: () => void; onRegenerate: () => void }) {
   const bridge = useBridge();
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
   const assistant = turn.role === "assistant";
@@ -133,7 +185,16 @@ function Message({ turn, onInspect, onRetry }: { turn: ChatTurn; onInspect: () =
             </div>
           ) : null}
         </div>
-        {assistant && showReceipts && !turn.streaming ? <ReceiptChips turn={turn} onInspect={onInspect} /> : null}
+        {assistant && showReceipts && !turn.streaming ? (
+          <div className="row" style={{ gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+            <ReceiptChips turn={turn} onInspect={onInspect} />
+            {isLatestAssistant && !turn.error ? (
+              <Button size="sm" variant="ghost" icon="refresh" onClick={onRegenerate}>
+                Regenerate
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </article>
   );
@@ -145,6 +206,8 @@ export function ChatView() {
   const activeId = useApp((s) => s.activeConversation);
   const defaultModel = useApp((s) => s.config?.chat.defaultModel || "llama3.2");
   const temperature = useApp((s) => s.config?.chat.temperature ?? 0.7);
+  const activeMode = useApp((s) => String(s.config?.tuning?.active_model_mode ?? "standard_proxy"));
+  const activeTier = useApp((s) => String(s.config?.tuning?.quality_tier ?? "medium"));
   const vaultAvailable = useApp((s) => s.vaultAvailable);
   const proxyState = useApp((s) => s.services.find((x) => x.id === "proxy")?.state);
   const [draft, setDraft] = useState("");
@@ -153,11 +216,20 @@ export function ChatView() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [paramsOpen, setParamsOpen] = useState(false);
+  const [systemPrompt, setSystemPrompt] = useState("");
+  const [topP, setTopP] = useState("0.92");
+  const [attachedImages, setAttachedImages] = useState<{ name: string; bytes: number }[]>([]);
+  const [quickMode, setQuickMode] = useState(activeMode);
+  const [quickTier, setQuickTier] = useState(activeTier);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const conv = conversations.find((c) => c.id === activeId) ?? null;
   const streaming = conv ? conv.turns.some((t) => t.streaming) : false;
+  const selectedModel = conv?.model ?? defaultModel;
+  const visionCapable = VISION_RE.test(selectedModel);
 
   const models = useAsync(async () => {
     const r = await bridge.proxy.call<{ models?: { name?: string }[] }>("tags");
@@ -183,8 +255,33 @@ export function ChatView() {
     const text = draft.trim();
     if (!text || streaming) return;
     const id = conv?.id ?? newConversation(modelOptions[0]?.value || defaultModel);
+    const imgPrefix = attachedImages.length > 0 ? `[Attached images: ${attachedImages.map((x) => `${x.name} (${Math.round(x.bytes / 1024)} KiB)`).join(", ")}]\n` : "";
+    const parsedTopP = Number(topP);
     setDraft("");
-    void sendMessage(bridge, id, text, { temperature });
+    setAttachedImages([]);
+    void sendMessage(bridge, id, `${imgPrefix}${text}`, {
+      temperature,
+      top_p: Number.isFinite(parsedTopP) && parsedTopP > 0 && parsedTopP <= 1 ? parsedTopP : undefined,
+      systemPrompt: systemPrompt.trim() || undefined,
+    });
+  };
+
+  const applyQuickAuto = async (mode: string, tier: string) => {
+    setQuickMode(mode);
+    setQuickTier(tier);
+    const r = await bridge.proxy.call("configSet", { active_model_mode: mode, quality_tier: tier });
+    if (r.ok) toast("ok", `Applied ${mode.replace(/_/g, " ")} · ${tier}`);
+    else if (!r.declined) toast("info", `Selected ${mode.replace(/_/g, " ")} · ${tier} (start proxy to sync live)`);
+  };
+
+  const exportJson = () => {
+    if (!conv) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(conv, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nexus-chat-${conv.id}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const stop = () => {
@@ -198,6 +295,8 @@ export function ChatView() {
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
 
   const lastUserPrompt = conv ? [...conv.turns].reverse().find((t) => t.role === "user")?.content ?? "" : "";
+  const latestAssistantId = conv ? [...conv.turns].reverse().find((t) => t.role === "assistant")?.id ?? null : null;
+  const savingsSeries = useMemo(() => (conv?.turns ?? []).filter((t) => t.role === "assistant").map((t) => t.receipt?.tokensSaved ?? 0), [conv?.turns]);
 
   return (
     <div className="chat-layout">
@@ -237,9 +336,11 @@ export function ChatView() {
           {models.error ? <Badge tone="warn">Models unavailable</Badge> : null}
           {proxyState !== "running" && proxyState !== "external" ? <Badge tone="danger">Proxy is not running</Badge> : null}
           <span style={{ flex: 1 }} />
+          <Button size="sm" variant="ghost" icon="settings" label="Generation parameters" onClick={() => setParamsOpen(true)} />
           <Button size="sm" variant="ghost" icon="folder" label="Workspace: files from a folder" onClick={() => setWorkspaceOpen(true)} />
           {conv ? (
             <>
+              <Button size="sm" variant="ghost" icon="download" label="Export JSON" onClick={exportJson} />
               <Button size="sm" variant="ghost" icon="edit" label="Rename" onClick={() => setRenaming(conv.title)} />
               <Button
                 size="sm"
@@ -252,6 +353,31 @@ export function ChatView() {
             </>
           ) : null}
         </div>
+        <div className="row" style={{ padding: "6px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface-2)", gap: 6, flexWrap: "wrap", alignItems: "center" }} aria-label="Quick 4-Mode Auto-Run Bar">
+          <span className="small muted">Mode:</span>
+          {QUICK_MODES.map((m) => (
+            <Button key={m.value} size="sm" variant={quickMode === m.value ? "primary" : "ghost"} onClick={() => void applyQuickAuto(m.value, quickTier)}>
+              {m.label}
+            </Button>
+          ))}
+          <span className="small muted" style={{ marginLeft: 8 }}>Tier:</span>
+          {QUICK_TIERS.map((tier) => (
+            <Button key={tier} size="sm" variant={quickTier === tier ? "primary" : "ghost"} onClick={() => void applyQuickAuto(quickMode, tier)}>
+              {tier}
+            </Button>
+          ))}
+        </div>
+
+        <Drawer open={paramsOpen} title="Generation parameters" onClose={() => setParamsOpen(false)}>
+          <div className="stack">
+            <Field label="Per-chat system prompt" htmlFor="chat-sys-prompt" hint="Sent as the first system message for this session.">
+              <TextArea id="chat-sys-prompt" rows={4} maxLength={8000} placeholder="You are a concise engineering assistant." value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} />
+            </Field>
+            <Field label="top_p sampling" htmlFor="chat-top-p" hint="0.05 to 1.00">
+              <Input id="chat-top-p" type="number" min={0.05} max={1} step={0.05} value={topP} onChange={(e) => setTopP(e.target.value)} />
+            </Field>
+          </div>
+        </Drawer>
 
         <Drawer open={workspaceOpen} title="Workspace" onClose={() => setWorkspaceOpen(false)}>
           <WorkspacePanel
@@ -271,7 +397,16 @@ export function ChatView() {
                 Messages go through the NEXUS proxy on this computer. Under each reply you will see how many prompt tokens context packing saved.
               </EmptyState>
             ) : (
-              conv.turns.map((t) => <Message key={t.id} turn={t} onInspect={() => setInspect(t)} onRetry={() => void retryLast(bridge, conv.id)} />)
+              conv.turns.map((t) => (
+                <Message
+                  key={t.id}
+                  turn={t}
+                  isLatestAssistant={t.id === latestAssistantId}
+                  onInspect={() => setInspect(t)}
+                  onRetry={() => void retryLast(bridge, conv.id)}
+                  onRegenerate={() => void retryLast(bridge, conv.id)}
+                />
+              ))
             )}
           </div>
         </div>
@@ -296,8 +431,35 @@ export function ChatView() {
                 }
               }}
             />
+            {attachedImages.length > 0 ? (
+              <div className="row" style={{ gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
+                {attachedImages.map((img, i) => (
+                  <Badge key={`${img.name}-${i}`} tone="info">
+                    {img.name} ({Math.round(img.bytes / 1024)} KiB)
+                  </Badge>
+                ))}
+                {!visionCapable ? <Badge tone="warn">This model may not see images</Badge> : <Badge tone="ok">Vision ready</Badge>}
+                <Button size="sm" variant="ghost" icon="x" label="Clear images" onClick={() => setAttachedImages([])} />
+              </div>
+            ) : null}
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              aria-label="Attach image"
+              onChange={(e) => {
+                const list = Array.from(e.target.files ?? []).slice(0, 4).map((f) => ({ name: f.name, bytes: f.size }));
+                e.target.value = "";
+                if (list.length) setAttachedImages((cur) => [...cur, ...list].slice(0, 4));
+              }}
+            />
             <div className="composer-row">
-              <span className="small muted">Temperature {temperature}</span>
+              <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision (DR-15)"}>
+                Image
+              </Button>
+              <span className="small muted">Temperature {temperature} · {quickMode.replace(/_/g, " ")}</span>
               <span style={{ flex: 1 }} />
               {streaming ? (
                 <Button icon="stop" onClick={stop}>
@@ -313,7 +475,7 @@ export function ChatView() {
         </div>
       </section>
 
-      <Inspector turn={inspect} prompt={lastUserPrompt} onClose={() => setInspect(null)} />
+      <Inspector turn={inspect} prompt={lastUserPrompt} savingsSeries={savingsSeries} onClose={() => setInspect(null)} />
 
       <Dialog
         open={renaming !== null}

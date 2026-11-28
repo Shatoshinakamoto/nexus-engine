@@ -2,7 +2,7 @@
 // File: crates/nexus-detect/tests/rule_pack_v1.rs
 // Purpose: Accuracy test of the built-in tagger (structural fingerprints plus
 //          rule pack v1, `UNX-DET-05`) against the measures of page 04
-//          section 12, on the 28 real header fixtures in
+//          section 12, on the 30 real header fixtures in
 //          `tests/fixtures/unx-headers/`.
 //
 //          The task measure compares against the Hub's own `pipeline_tag`.
@@ -347,6 +347,24 @@ fn expectations() -> Vec<Expect> {
             &["checkpoint-bundle", "denoiser-dit", "text-encoder", "vae"],
             &["text"],
             &["image"],
+            None,
+        ),
+        e(
+            "textual-inversion-embedding",
+            "adapter",
+            None,
+            &["textual-inversion"],
+            &[],
+            &[],
+            None,
+        ),
+        e(
+            "upscaler-esrgan-legacy",
+            "image",
+            None,
+            &["upscaler"],
+            &[],
+            &[],
             None,
         ),
     ]

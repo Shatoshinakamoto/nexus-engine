@@ -180,6 +180,23 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // counts and ids; nothing here is confirmed as sensitive because the loop makes no model calls
   // and writes no files).
   cogenticAct: (b) => ({ method: "POST", path: "/v1/nexus/cogentic", body: obj(b) }),
+  safeguardsEvaluate: (b) => ({ method: "POST", path: "/v1/nexus/safeguards/evaluate", body: obj(b) }),
+  // SECURITY: the preview can never mutate stored runtime tuning; applying goes through autoConfigureApply.
+  autoConfigure: (b) => ({ method: "POST", path: "/v1/nexus/auto-configure", body: { ...obj(b), apply: false } }),
+  autoConfigureApply: (b) => ({ method: "POST", path: "/v1/nexus/auto-configure", body: { ...obj(b), apply: true } }),
+  modelsConvert: (b) => ({ method: "POST", path: "/v1/nexus/jobs/convert", body: obj(b) }),
+  sweepsStart: (b) => ({ method: "POST", path: "/v1/nexus/sweeps/start", body: obj(b) }),
+  sweepsStep: (b) => ({ method: "POST", path: "/v1/nexus/sweeps/step", body: obj(b) }),
+  quorumsSave: (b) => ({ method: "POST", path: "/v1/nexus/quorums", body: obj(b) }),
+  quorumsDelete: (b) => {
+    const id = param(obj(b).quorum_id, "");
+    // SECURITY: a quorum id is a single path segment; separators are refused instead of encoded (CWE-22).
+    if (!/^[A-Za-z0-9._-]{1,64}$/.test(id)) throw new Error("Invalid quorum_id");
+    return { method: "DELETE", path: `/v1/nexus/quorums/${enc(id)}` };
+  },
+  stateDiff: (b) => ({ method: "POST", path: "/v1/nexus/state/diff", body: obj(b) }),
+  stateFork: (b) => ({ method: "POST", path: "/v1/nexus/state/fork", body: obj(b) }),
+  apiSurface: () => ({ method: "GET", path: "/v1/nexus/api/surface" }),
 };
 
 /**

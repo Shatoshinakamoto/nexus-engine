@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/production_consent.rs
+// @security CWE-359 / NIST SP 800-53 SI-12 / AU-10: voice/likeness consent gate and quarantine registry.
 // Purpose: Consent for training on a person's voice or likeness (`UNX-SEC-18`,
 //          P9): the voice-cloning consent step and the `sensitive:` tags
 //          extended to production jobs, and revocation that quarantines the
@@ -126,10 +127,10 @@ pub fn required_scope_for_dataset(kind: &ProductionDatasetKind) -> Option<Consen
 /// dataset is refused without a valid, unvoked, scope-matching consent
 /// record. The refusal names the missing consent. Returns the consent
 /// record on file, or `None` when the dataset needs none.
-pub fn check_production_consent(
-    consents: &ConsentRegistry,
+pub fn check_production_consent<'a>(
+    consents: &'a ConsentRegistry,
     req: &ProductionConsentRequest,
-) -> Result<Option<&ConsentRecord>, String> {
+) -> Result<Option<&'a ConsentRecord>, String> {
     let Some(scope) = required_scope_for_dataset(&req.dataset_kind) else {
         // No person's likeness: no consent record is required.
         return Ok(None);
@@ -376,7 +377,8 @@ mod tests {
             .record(written_consent("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", ConsentScope::VoiceCloning))
             .unwrap();
         state
-            .revoke_consent_quarantines("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "2026-11-28")
+            .consents
+            .revoke("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "2026-11-28")
             .unwrap();
         // After revocation the job is refused, naming the revocation.
         let err = state
@@ -390,11 +392,11 @@ mod tests {
         let mut state = ProductionConsentState::new();
         state
             .consents
-            .record(written_consent("consent-cccccccccccccccccccccccccccccccccc", ConsentScope::FaceIdentity))
+            .record(written_consent("consent-cccccccccccccccccccccccccccccccc", ConsentScope::FaceIdentity))
             .unwrap();
         // A voice job offers a face-identity record: scope mismatch.
         let err = state
-            .check_job(&voice_request(Some("consent-cccccccccccccccccccccccccccccccccc")))
+            .check_job(&voice_request(Some("consent-cccccccccccccccccccccccccccccccc")))
             .unwrap_err();
         assert!(err.starts_with("consent-scope-mismatch:"), "{err}");
         assert!(err.contains("voice-cloning"));

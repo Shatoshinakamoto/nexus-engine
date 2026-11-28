@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/text_production_backend.rs
+// @security CWE-94 / CWE-400 / NIST SP 800-53 SI-7: isolated offline text adapter production backend.
 // Purpose: Text production backend (`UNX-RUN-28`, P9): TRL with PEFT as the
 //          reference, with Unsloth, Axolotl, LLaMA-Factory and MLX LM as
 //          optional user-installed connections. `trust_remote_code` is off,
@@ -122,78 +123,81 @@ pub struct TextBackendSpec {
 /// The five text production backends: TRL + PEFT is the reference; the
 /// rest are optional user-installed connections. `trust_remote_code` is
 /// off and telemetry is off for every one.
-pub const TEXT_PRODUCTION_BACKENDS: &[TextBackendSpec] = &[
-    TextBackendSpec {
-        id: TextBackendId::TrlPeft,
-        display_name: "TRL + PEFT (reference text trainer)".to_string(),
-        version: "0.15.0".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        reference: true,
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 8192,
-        requires_gpu: false,
-        vram_overhead_mb: 512,
-        accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
-    },
-    TextBackendSpec {
-        id: TextBackendId::Unsloth,
-        display_name: "Unsloth (optional text trainer)".to_string(),
-        version: "0.7.4".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        reference: false,
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 8192,
-        requires_gpu: true,
-        vram_overhead_mb: 2048,
-        accelerators: vec!["cuda".into(), "rocm".into()],
-    },
-    TextBackendSpec {
-        id: TextBackendId::Axolotl,
-        display_name: "Axolotl (optional text trainer)".to_string(),
-        version: "0.7.4".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        reference: false,
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 16384,
-        requires_gpu: true,
-        vram_overhead_mb: 2048,
-        accelerators: vec!["cuda".into(), "rocm".into(), "vulkan".into()],
-    },
-    TextBackendSpec {
-        id: TextBackendId::LlamaFactory,
-        display_name: "LLaMA-Factory (optional text trainer)".to_string(),
-        version: "0.9.4".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        reference: false,
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 8192,
-        requires_gpu: true,
-        vram_overhead_mb: 2048,
-        accelerators: vec!["cuda".into(), "rocm".into()],
-    },
-    TextBackendSpec {
-        id: TextBackendId::MlxLm,
-        display_name: "MLX LM (optional Apple-silicon text trainer)".to_string(),
-        version: "0.22.0".to_string(),
-        spdx_license: "MIT".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        reference: false,
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 16384,
-        requires_gpu: false,
-        vram_overhead_mb: 0,
-        accelerators: vec!["metal".into()],
-    },
-];
+pub static TEXT_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<TextBackendSpec>> =
+    std::sync::LazyLock::new(|| {
+        vec![
+            TextBackendSpec {
+                id: TextBackendId::TrlPeft,
+                display_name: "TRL + PEFT (reference text trainer)".to_string(),
+                version: "0.15.0".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                reference: true,
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 8192,
+                requires_gpu: false,
+                vram_overhead_mb: 512,
+                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
+            },
+            TextBackendSpec {
+                id: TextBackendId::Unsloth,
+                display_name: "Unsloth (optional text trainer)".to_string(),
+                version: "0.7.4".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                reference: false,
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 8192,
+                requires_gpu: true,
+                vram_overhead_mb: 2048,
+                accelerators: vec!["cuda".into(), "rocm".into()],
+            },
+            TextBackendSpec {
+                id: TextBackendId::Axolotl,
+                display_name: "Axolotl (optional text trainer)".to_string(),
+                version: "0.7.4".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                reference: false,
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 16384,
+                requires_gpu: true,
+                vram_overhead_mb: 2048,
+                accelerators: vec!["cuda".into(), "rocm".into(), "vulkan".into()],
+            },
+            TextBackendSpec {
+                id: TextBackendId::LlamaFactory,
+                display_name: "LLaMA-Factory (optional text trainer)".to_string(),
+                version: "0.9.4".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                reference: false,
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 8192,
+                requires_gpu: true,
+                vram_overhead_mb: 2048,
+                accelerators: vec!["cuda".into(), "rocm".into()],
+            },
+            TextBackendSpec {
+                id: TextBackendId::MlxLm,
+                display_name: "MLX LM (optional Apple-silicon text trainer)".to_string(),
+                version: "0.22.0".to_string(),
+                spdx_license: "MIT".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                reference: false,
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 16384,
+                requires_gpu: false,
+                vram_overhead_mb: 0,
+                accelerators: vec!["metal".into()],
+            },
+        ]
+    });
 
 /// The hardware row of one tool for the `UNX-RUN-23` platform table.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -467,6 +471,10 @@ pub fn produce_text_adapter(
         adapter_kind,
     ))
     .map_err(|e| format!("the adapter recipe could not be built: {e}"))?;
+    if let Some(parent) = out_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("the adapter artifact could not be written: {e}"))?;
+    }
     std::fs::write(&out_path, &adapter_bytes)
         .map_err(|e| format!("the adapter artifact could not be written: {e}"))?;
     let output_component_sha256 = sha256_hex(&adapter_bytes);
@@ -558,7 +566,7 @@ mod run28_tests {
 
     #[test]
     fn trust_remote_code_is_off_and_telemetry_is_off_for_every_backend() {
-        for spec in TEXT_PRODUCTION_BACKENDS {
+        for spec in TEXT_PRODUCTION_BACKENDS.iter() {
             assert!(!spec.trust_remote_code, "{} trust_remote_code", spec.id.as_str());
             assert!(spec.telemetry_off, "{} telemetry", spec.id.as_str());
             assert_eq!(spec.connection_mode, "user-installed-isolated");
@@ -567,7 +575,7 @@ mod run28_tests {
 
     #[test]
     fn every_backend_is_permissive_and_carries_a_hardware_row() {
-        for spec in TEXT_PRODUCTION_BACKENDS {
+        for spec in TEXT_PRODUCTION_BACKENDS.iter() {
             // No copyleft tool is offered (`UNX-LEG-02`).
             assert!(
                 !spec.spdx_license.to_ascii_uppercase().contains("GPL"),

@@ -51,7 +51,7 @@ pub struct AdapterBinding {
 }
 
 /// The result of a merge: the new component and its production record.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MergedAdapter {
     pub binding_id: String,
     pub merged_component_sha256: String,
@@ -104,10 +104,11 @@ pub fn bind_adapter_to_base(
     if registry.bindings.len() >= MAX_ADAPTER_BINDINGS {
         return Err(FormatRefusal::new("registry-full", base_component_id));
     }
-    let binding_id = format!(
-        "adbind_{}",
-        &format!("{:x}", sha2_digest(format!("{base_sha256}:{adapter_sha256}").as_bytes()))[..16]
-    );
+    let binding_digest: String = sha2_digest(format!("{base_sha256}:{adapter_sha256}").as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let binding_id = format!("adbind_{}", &binding_digest[..16]);
     if registry.bindings.contains_key(&binding_id) {
         return Err(FormatRefusal::new("binding-exists", binding_id));
     }
@@ -140,7 +141,7 @@ pub fn merge_adapter(
     record: &ProductionRecordV1,
     chunk_size_bytes: u32,
 ) -> Result<MergedAdapter, FormatRefusal> {
-    let Some(binding) = registry.bindings.get(binding_id) else {
+    let Some(binding) = registry.bindings.get(binding_id).cloned() else {
         return Err(FormatRefusal::new("binding-not-found", binding_id));
     };
     if binding.status != BINDING_BOUND {
@@ -302,7 +303,7 @@ mod cmp13_tests {
             &binding.binding_id,
             &out,
             &rec,
-            4096,
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
         )
         .unwrap();
         assert_eq!(merged.merged_component_sha256, out_sha);
@@ -367,16 +368,38 @@ mod cmp13_tests {
 
         // Digest mismatch.
         let bad = record(&"f".repeat(64));
-        let err = merge_adapter(&mut registry, &store, &binding.binding_id, &out, &bad, 4096)
-            .unwrap_err();
+        let err = merge_adapter(
+            &mut registry,
+            &store,
+            &binding.binding_id,
+            &out,
+            &bad,
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap_err();
         assert_eq!(err.reason, "output-digest-mismatch");
 
         // Merge the correct one, then a second merge is refused (not bound).
         let out_sha = sha2_hex(b"actual-merged");
         let rec = record(&out_sha);
-        merge_adapter(&mut registry, &store, &binding.binding_id, &out, &rec, 4096).unwrap();
-        let err = merge_adapter(&mut registry, &store, &binding.binding_id, &out, &rec, 4096)
-            .unwrap_err();
+        merge_adapter(
+            &mut registry,
+            &store,
+            &binding.binding_id,
+            &out,
+            &rec,
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap();
+        let err = merge_adapter(
+            &mut registry,
+            &store,
+            &binding.binding_id,
+            &out,
+            &rec,
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap_err();
         assert_eq!(err.reason, "binding-not-bound");
         let _ = std::fs::remove_dir_all(&dir);
     }

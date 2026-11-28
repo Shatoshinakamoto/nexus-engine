@@ -129,36 +129,39 @@ pub struct ConnectorBackendSpec {
 
 /// The connector-training backends: `connector-peft` is the reference; the
 /// projector trainer is an optional user-installed connection.
-pub const CONNECTOR_TRAINING_BACKENDS: &[ConnectorBackendSpec] = &[
-    ConnectorBackendSpec {
-        id: ConnectorBackendId::ConnectorPeft,
-        display_name: "PEFT/LoRA connector trainer (reference)".to_string(),
-        version: "0.15.0".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        reference: true,
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 8192,
-        requires_gpu: false,
-        vram_overhead_mb: 512,
-        accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
-    },
-    ConnectorBackendSpec {
-        id: ConnectorBackendId::ConnectorProjector,
-        display_name: "Projector (MLP) connector trainer (optional)".to_string(),
-        version: "0.2.1".to_string(),
-        spdx_license: "Apache-2.0".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        reference: false,
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 8192,
-        requires_gpu: true,
-        vram_overhead_mb: 1024,
-        accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
-    },
-];
+pub static CONNECTOR_TRAINING_BACKENDS: std::sync::LazyLock<Vec<ConnectorBackendSpec>> =
+    std::sync::LazyLock::new(|| {
+        vec![
+            ConnectorBackendSpec {
+                id: ConnectorBackendId::ConnectorPeft,
+                display_name: "PEFT/LoRA connector trainer (reference)".to_string(),
+                version: "0.15.0".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                reference: true,
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 8192,
+                requires_gpu: false,
+                vram_overhead_mb: 512,
+                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
+            },
+            ConnectorBackendSpec {
+                id: ConnectorBackendId::ConnectorProjector,
+                display_name: "Projector (MLP) connector trainer (optional)".to_string(),
+                version: "0.2.1".to_string(),
+                spdx_license: "Apache-2.0".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                reference: false,
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 8192,
+                requires_gpu: true,
+                vram_overhead_mb: 1024,
+                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
+            },
+        ]
+    });
 
 /// The hardware row of one connector tool for the `UNX-RUN-23` platform
 /// table.
@@ -430,6 +433,10 @@ pub fn produce_connector(
         connector_kind,
     ))
     .map_err(|e| format!("the connector recipe could not be built: {e}"))?;
+    if let Some(parent) = out_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("the connector artifact could not be written: {e}"))?;
+    }
     std::fs::write(&out_path, &connector_bytes)
         .map_err(|e| format!("the connector artifact could not be written: {e}"))?;
     let output_component_sha256 = sha256_hex(&connector_bytes);
@@ -669,7 +676,7 @@ mod run34_tests {
 
     #[test]
     fn trust_remote_code_is_off_and_telemetry_is_off_for_every_backend() {
-        for spec in CONNECTOR_TRAINING_BACKENDS {
+        for spec in CONNECTOR_TRAINING_BACKENDS.iter() {
             assert!(!spec.trust_remote_code, "{} trust_remote_code", spec.id.as_str());
             assert!(spec.telemetry_off, "{} telemetry", spec.id.as_str());
             assert_eq!(spec.connection_mode, "user-installed-isolated");
@@ -678,7 +685,7 @@ mod run34_tests {
 
     #[test]
     fn every_backend_is_permissive_and_carries_a_hardware_row() {
-        for spec in CONNECTOR_TRAINING_BACKENDS {
+        for spec in CONNECTOR_TRAINING_BACKENDS.iter() {
             assert!(
                 !spec.spdx_license.to_ascii_uppercase().contains("GPL"),
                 "{} is copyleft",

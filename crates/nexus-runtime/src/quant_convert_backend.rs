@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/quant_convert_backend.rs
+// @security CWE-400 / CWE-200 / NIST SP 800-53 SI-7: bounded offline quantisation and conversion backend.
 // Purpose: Quantise and convert production backend (`UNX-RUN-32`, P9): one
 //          pinned llama.cpp step (`convert_hf_to_gguf.py`, `llama-imatrix`,
 //          `llama-quantize`) with separate projector files for multimodal
@@ -105,34 +106,37 @@ pub struct QuantConvertBackendSpec {
 /// The quantise/convert backends. `trust_remote_code` is off and telemetry
 /// is off for the user-installed llama.cpp step; the native compiler is a
 /// bundled, permissive, native build.
-pub const QUANT_CONVERT_BACKENDS: &[QuantConvertBackendSpec] = &[
-    QuantConvertBackendSpec {
-        id: QuantConvertBackendId::LlamaCpp,
-        display_name: "llama.cpp (GGUF conversion and quantisation)".to_string(),
-        version: "6d8a8886".to_string(),
-        spdx_license: "MIT".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 8192,
-        requires_gpu: false,
-        vram_overhead_mb: 0,
-        accelerators: vec!["cpu".into(), "cuda".into(), "rocm".into(), "metal".into()],
-    },
-    QuantConvertBackendSpec {
-        id: QuantConvertBackendId::NexusOllama,
-        display_name: "nexus-ollama (native .nxm compiler)".to_string(),
-        version: "0.1.0".to_string(),
-        spdx_license: "MIT".to_string(),
-        connection_mode: "bundled-permissive-native".to_string(),
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 4096,
-        requires_gpu: false,
-        vram_overhead_mb: 0,
-        accelerators: vec!["cpu".into(), "cuda".into(), "rocm".into(), "metal".into()],
-    },
-];
+pub static QUANT_CONVERT_BACKENDS: std::sync::LazyLock<Vec<QuantConvertBackendSpec>> =
+    std::sync::LazyLock::new(|| {
+        vec![
+            QuantConvertBackendSpec {
+                id: QuantConvertBackendId::LlamaCpp,
+                display_name: "llama.cpp (GGUF conversion and quantisation)".to_string(),
+                version: "6d8a8886".to_string(),
+                spdx_license: "MIT".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 8192,
+                requires_gpu: false,
+                vram_overhead_mb: 0,
+                accelerators: vec!["cpu".into(), "cuda".into(), "rocm".into(), "metal".into()],
+            },
+            QuantConvertBackendSpec {
+                id: QuantConvertBackendId::NexusOllama,
+                display_name: "nexus-ollama (native .nxm compiler)".to_string(),
+                version: "0.1.0".to_string(),
+                spdx_license: "MIT".to_string(),
+                connection_mode: "bundled-permissive-native".to_string(),
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 4096,
+                requires_gpu: false,
+                vram_overhead_mb: 0,
+                accelerators: vec!["cpu".into(), "cuda".into(), "rocm".into(), "metal".into()],
+            },
+        ]
+    });
 
 /// The hardware row of one quantise/convert tool for the `UNX-RUN-23`
 /// platform table.
@@ -213,6 +217,7 @@ pub fn quant_convert_backend_manifests() -> Vec<BackendManifest> {
 #[serde(rename_all = "kebab-case")]
 pub enum QuantConvertKind {
     /// A calibrated GGUF quantisation through the pinned llama.cpp step.
+    #[serde(rename = "quantise", alias = "quantize")]
     Quantize,
     /// A native `.nxm` conversion through `nexus-ollama`.
     Convert,
@@ -242,17 +247,29 @@ impl QuantConvertKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum QuantMethod {
+    #[serde(rename = "q4_0", alias = "q40")]
     Q40,
+    #[serde(rename = "q4_1", alias = "q41")]
     Q41,
+    #[serde(rename = "q5_0", alias = "q50")]
     Q50,
+    #[serde(rename = "q5_1", alias = "q51")]
     Q51,
+    #[serde(rename = "q6_0", alias = "q60")]
     Q60,
+    #[serde(rename = "q8_0", alias = "q80")]
     Q80,
+    #[serde(rename = "q2_k", alias = "q2k")]
     Q2K,
+    #[serde(rename = "q3_k", alias = "q3k")]
     Q3K,
+    #[serde(rename = "q4_k", alias = "q4k")]
     Q4K,
+    #[serde(rename = "q5_k", alias = "q5k")]
     Q5K,
+    #[serde(rename = "q6_k", alias = "q6k")]
     Q6K,
+    #[serde(rename = "q8_k", alias = "q8k")]
     Q8K,
 }
 
@@ -619,7 +636,6 @@ fn build_quant_convert_record(
         datasets,
         vec![],
         String::new(),
-        String::new(),
         evaluation_from_fidelity(fidelity),
         "2026-11-27T00:00:00Z".to_string(),
     )
@@ -658,6 +674,10 @@ pub fn produce_gguf_quantisation(
     });
     let artifact_bytes = serde_json::to_vec(&artifact)
         .map_err(|e| format!("the quantisation artifact could not be built: {e}"))?;
+    if let Some(parent) = out_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("the quantisation artifact could not be written: {e}"))?;
+    }
     std::fs::write(&out_path, &artifact_bytes)
         .map_err(|e| format!("the quantisation artifact could not be written: {e}"))?;
     let output_component_sha256 = sha256_hex(&artifact_bytes);
@@ -725,6 +745,10 @@ pub fn produce_native_conversion(
     });
     let artifact_bytes = serde_json::to_vec(&artifact)
         .map_err(|e| format!("the conversion artifact could not be built: {e}"))?;
+    if let Some(parent) = out_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("the conversion artifact could not be written: {e}"))?;
+    }
     std::fs::write(&out_path, &artifact_bytes)
         .map_err(|e| format!("the conversion artifact could not be written: {e}"))?;
     let output_component_sha256 = sha256_hex(&artifact_bytes);
@@ -816,7 +840,7 @@ mod run32_tests {
         assert_eq!(steps[0], "convert_hf_to_gguf.py");
         assert_eq!(steps[1], "llama-quantize q4_k");
         // With an importance matrix the imatrix step runs before quantise.
-        let with_imatrix = llama_cpp_step(QuantMethod::Q8_0, true);
+        let with_imatrix = llama_cpp_step(QuantMethod::Q80, true);
         assert_eq!(with_imatrix[0], "convert_hf_to_gguf.py");
         assert_eq!(with_imatrix[1], "llama-imatrix");
         assert_eq!(with_imatrix[2], "llama-quantize q8_0");
@@ -825,7 +849,7 @@ mod run32_tests {
     #[test]
     fn the_quant_method_vocabulary_is_bounded() {
         assert_eq!(QuantMethod::Q4K.as_str(), "q4_k");
-        assert_eq!(QuantMethod::Q8_0.as_str(), "q8_0");
+        assert_eq!(QuantMethod::Q80.as_str(), "q8_0");
         assert_eq!(QuantMethod::parse("q4_k"), Some(QuantMethod::Q4K));
         assert_eq!(QuantMethod::parse("q8_0"), Some(QuantMethod::Q80));
         assert_eq!(QuantMethod::parse("not-a-method"), None);
