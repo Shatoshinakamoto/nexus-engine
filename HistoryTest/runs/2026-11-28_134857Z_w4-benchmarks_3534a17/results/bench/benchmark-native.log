@@ -1,0 +1,11 @@
+smollm2-q8.nexus: warmups 1/1
+smollm2-q4.nexus: warmups 1/1
+smollm2-q8.nexus: trials 1/3
+smollm2-q4.nexus: trials 1/3
+smollm2-q4.nexus: trials 2/3
+smollm2-q8.nexus: trials 2/3
+smollm2-q8.nexus: trials 3/3
+smollm2-q4.nexus: trials 3/3
+completed: /tmp/claude-0/bench/native.json
+
+--- stderr ---

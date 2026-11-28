@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "measurement_kind": "http_endpoint_measurement",
+  "status": "completed",
+  "generated_at_utc": "2026-11-28T13:46:39.373305+00:00",
+  "limitations": [
+    "HTTP requests and timings are observed; server identity, inference execution, token counts and settings are server-reported and not independently verified.",
+    "Proxy prompt packing, templates, model weights, hardware, cache and server settings may differ. No equivalence, speedup, quality or GPU claim follows from these timings.",
+    "First visible content is not necessarily the first generated token. Output tokens per wall second uses server-reported count divided by client wall time, including loading and network.",
+    "Warmups and samples run sequentially; socket timeout is per operation. An optional worker deadline applies per request, not to the whole run. Older or unmarked mock servers cannot be detected reliably.",
+    "Optional catalog checks observe server-reported fields before/after only; digest meanings can differ by endpoint and cannot establish file identity or model equivalence.",
+    "An optional response-model check only compares server-reported strings; it does not verify the model actually used."
+  ],
+  "environment": {
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "repository": {
+      "head": "16e66b7a15bfffb951ba7e1afa4b3119d97d31f1",
+      "tracked_files_dirty": true,
+      "note": "Untracked files are not included in dirty status; HEAD alone does not identify a dirty tree."
+    }
+  },
+  "workload": {
+    "prompt_sha256": "bbaff4d2ecd5892d4a442b0f53131641bf6e6f284761dd20fc0664bc97145762",
+    "prompt_characters": 24,
+    "expected_sha256": null,
+    "num_predict_requested": 16,
+    "seed_requested": 42,
+    "temperature_requested": 0,
+    "top_k_requested": 40,
+    "top_p_requested": 0.9,
+    "repeat_penalty_requested": 1.0,
+    "warmups": 1,
+    "repetitions": 3,
+    "socket_timeout_seconds": 600.0,
+    "request_deadline_seconds": null,
+    "require_stable_catalog": false,
+    "require_response_model": false
+  },
+  "endpoints": [
+    {
+      "name": "runtime",
+      "url": "http://127.0.0.1:37883",
+      "model": "smollm2-q8",
+      "warmups": [
+        {
+          "status": "completed",
+          "http_status": 200,
+          "wall_seconds": 1.4468046500001037,
+          "first_visible_content_seconds": 0.6068561930001124,
+          "response_model_reported": "smollm2-q8",
+          "prompt_tokens_reported": 12,
+          "generated_tokens_reported": 16,
+          "output_tokens_per_wall_second": 11.058853038659263,
+          "done_reason": "length",
+          "output_sha256": "5a73d74ed92dd344dd95d903084981094bb4ae92e3058f9e5735140e0a08257a",
+          "output_characters": 69,
+          "expected_exact_match": null,
+          "round": 1
+        }
+      ],
+      "trials": [
+        {
+          "status": "completed",
+          "http_status": 200,
+          "wall_seconds": 1.7226919409999937,
+          "first_visible_content_seconds": 0.7682132219999858,
+          "response_model_reported": "smollm2-q8",
+          "prompt_tokens_reported": 12,
+          "generated_tokens_reported": 16,
+          "output_tokens_per_wall_second": 9.28778942955539,
+          "done_reason": "length",
+          "output_sha256": "5a73d74ed92dd344dd95d903084981094bb4ae92e3058f9e5735140e0a08257a",
+          "output_characters": 69,
+          "expected_exact_match": null,
+          "round": 1
+        },
+        {
+          "status": "completed",
+          "http_status": 200,
+          "wall_seconds": 1.7365763740001512,
+          "first_visible_content_seconds": 0.7846286200001487,
+          "response_model_reported": "smollm2-q8",
+          "prompt_tokens_reported": 12,
+          "generated_tokens_reported": 16,
+          "output_tokens_per_wall_second": 9.213530852745903,
+          "done_reason": "length",
+          "output_sha256": "5a73d74ed92dd344dd95d903084981094bb4ae92e3058f9e5735140e0a08257a",
+          "output_characters": 69,
+          "expected_exact_match": null,
+          "round": 2
+        },
+        {
+          "status": "completed",
+          "http_status": 200,
+          "wall_seconds": 1.5910494970000855,
+          "first_visible_content_seconds": 0.7798676479999358,
+          "response_model_reported": "smollm2-q8",
+          "prompt_tokens_reported": 12,
+          "generated_tokens_reported": 16,
+          "output_tokens_per_wall_second": 10.056255339741414,
+          "done_reason": "length",
+          "output_sha256": "5a73d74ed92dd344dd95d903084981094bb4ae92e3058f9e5735140e0a08257a",
+          "output_characters": 69,
+          "expected_exact_match": null,
+          "round": 3
+        }
+      ],
+      "summary": {
+        "trials_requested": 3,
+        "trials_completed": 3,
+        "trials_failed": 0,
+        "trials_skipped": 0,
+        "wall_seconds": {
+          "median": 1.7226919409999937,
+          "min": 1.5910494970000855,
+          "max": 1.7365763740001512
+        },
+        "first_visible_content_seconds": {
+          "median": 0.7798676479999358,
+          "min": 0.7682132219999858,
+          "max": 0.7846286200001487
+        },
+        "output_tokens_per_wall_second": {
+          "median": 9.28778942955539,
+          "min": 9.213530852745903,
+          "max": 10.056255339741414
+        },
+        "exact_matches": null
+      }
+    },
+    {
+      "name": "proxy",
+      "url": "http://127.0.0.1:33963",
+      "model": "smollm2-q8",
+      "warmups": [
+        {
+          "status": "completed",
+          "http_status": 200,
+          "wall_seconds": 22.54368402099999,
+          "first_visible_content_seconds": 21.53376201800006,
+          "response_model_reported": "smollm2-q8",
+          "prompt_tokens_reported": 356,
+          "generated_tokens_reported": 16,
+          "output_tokens_per_wall_second": 0.7097331556410926,
+          "done_reason": "length",
+          "output_sha256": "8589e61024fe16121034ffc9bfa836c02c44e351e4eacb3d2940ae191fedd98e",
+          "output_characters": 64,
+          "expected_exact_match": null,
+          "round": 1
+        }
+      ],
+      "trials": [
+        {
+          "status": "completed",
+          "http_status": 200,
+          "wall_seconds": 24.503785416000028,
+          "first_visible_content_seconds": 23.50563873200008,
+          "response_model_reported": "smollm2-q8",
+          "prompt_tokens_reported": 356,
+          "generated_tokens_reported": 16,
+          "output_tokens_per_wall_second": 0.652960337693482,
+          "done_reason": "length",
+          "output_sha256": "8589e61024fe16121034ffc9bfa836c02c44e351e4eacb3d2940ae191fedd98e",
+          "output_characters": 64,
+          "expected_exact_match": null,
+          "round": 1
+        },
+        {
+          "status": "completed",
+          "http_status": 200,
+          "wall_seconds": 21.16069583300009,
+          "first_visible_content_seconds": 20.152316503000065,
+          "response_model_reported": "smollm2-q8",
+          "prompt_tokens_reported": 356,
+          "generated_tokens_reported": 16,
+          "output_tokens_per_wall_second": 0.7561188028159268,
+          "done_reason": "length",
+          "output_sha256": "8589e61024fe16121034ffc9bfa836c02c44e351e4eacb3d2940ae191fedd98e",
+          "output_characters": 64,
+          "expected_exact_match": null,
+          "round": 2
+        },
+        {
+          "status": "completed",
+          "http_status": 200,
+          "wall_seconds": 19.606621788999973,
+          "first_visible_content_seconds": 18.832239326000035,
+          "response_model_reported": "smollm2-q8",
+          "prompt_tokens_reported": 356,
+          "generated_tokens_reported": 16,
+          "output_tokens_per_wall_second": 0.8160508307951644,
+          "done_reason": "length",
+          "output_sha256": "8589e61024fe16121034ffc9bfa836c02c44e351e4eacb3d2940ae191fedd98e",
+          "output_characters": 64,
+          "expected_exact_match": null,
+          "round": 3
+        }
+      ],
+      "summary": {
+        "trials_requested": 3,
+        "trials_completed": 3,
+        "trials_failed": 0,
+        "trials_skipped": 0,
+        "wall_seconds": {
+          "median": 21.16069583300009,
+          "min": 19.606621788999973,
+          "max": 24.503785416000028
+        },
+        "first_visible_content_seconds": {
+          "median": 20.152316503000065,
+          "min": 18.832239326000035,
+          "max": 23.50563873200008
+        },
+        "output_tokens_per_wall_second": {
+          "median": 0.7561188028159268,
+          "min": 0.652960337693482,
+          "max": 0.8160508307951644
+        },
+        "exact_matches": null
+      }
+    }
+  ]
+}

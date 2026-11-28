@@ -19,12 +19,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `docs/COVERAGE.md` regenerated (38 features, 228 routes, 13 CLI commands).
 - Review record in `docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt`: `UNX-CMP-06` reviewed and not marked (run `2026-11-28_123135Z_unx-cmp-06_0f7a1fd`).
 
+- `UNX-RUN-02` un-marked and set to Partial (the supervisor is not called by the served runtime); independently verified is now 2 of 17,718. Bug ledger extended to `RRB-065` from the W1 to W6 results.
+- `UNX-SEC-07` marked independently verified after W5's real-route run `2026-11-28_132212Z_w5-media-consent_6e3f172` (row text reconciled with `UNX-D10` first); verified is 3 of 17,718.
+
 ## [Unreleased]
 
 ### Added (2026-11-28)
 
 - `docs/qa/real-run-test-plan.md`: plan for real-model, conversion, merge, runtime and desktop safeguard-friction testing, split into eight workstreams. Docs only; nothing in it has been executed yet.
 ### Fixed
+- **Real-run W1 runtime fixes (2026-11-28).** Qwen2 attention biases are compiled and applied (Qwen2.5 produced garbage before). Safetensors compiles keep `added_tokens`, recognise the Qwen pre-tokenizer and record `add_bos`; GGUF `add_bos_token` is honoured, so BOS is no longer always prepended. A ChatML renderer builds chat prompts from the model's own template (SmolLM2, Qwen2.5 ids equal `apply_chat_template`) and stops at `<|im_end|>`. Q4_0 matvec has an AVX2 kernel (6.9 to 10.2 tok/s). Results: [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md).
+- **Proxy upstream timeout is configurable (real-run W4, 2026-11-28).** The proxy cut every upstream request at a fixed 30 s, so a chat through it failed with HTTP 502 on a CPU runtime. `NEXUS_UPSTREAM_TIMEOUT_SECS` (1 to 3600, default 30) sets it; an invalid value stops the start. See [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md).
+- `scripts/conformance-suite.py` no longer crashes on `tool-use` and takes `--model` to run real generation, embedding and rerank checks instead of always reporting "blocked".
+- `research/merge-reference/merge_reference.py`: reworded a comment that matched the weak-crypto scan T2-F20-02.
+- **Desktop real-run W6 (2026-11-28):** an expired approval dialog now closes at once on Linux; long chats send the newest messages inside the shell's caps instead of being refused; Help no longer steals focus from the Guides tab; the first-run wizard explains a refused download; the Tauri shell refuses `models.pull` while the runtime's Offline Mode is on or unreadable (`E_OFFLINE`, fail closed). Results: [`w6-desktop.md`](qa/real-run/w6-desktop.md).
 - **Real-run W5 (2026-11-28): safeguards and consent.** The safeguard scope matcher compares parsed addresses and path segments (`127.attacker.example` no longer matches `127.0.0.1/8`); a state file cannot switch off or remove the non-disableable core (re-imposed on load, repair audited); `/v1/nexus/safeguards/profile` and `/evaluate` need the management token; the voice fine-tune route checks the consent id against the recorded consents (and the `UNX-D10` switch); consent dates must be real calendar days; media job kinds are matched without regard to spelling; a tool review with telemetry on or an unpinned installer is refused. Each has a regression test. Evidence: [`w5-production`](../HistoryTest/runs/2026-11-28_132210Z_w5-production_6e3f172/RUN.md), [`w5-fourth-mode`](../HistoryTest/runs/2026-11-28_132212Z_w5-fourth-mode_6e3f172/RUN.md), [`w5-workspace`](../HistoryTest/runs/2026-11-28_132309Z_w5-workspace_6e3f172/RUN.md) (969 passed, 0 failed).
 
 ### Added
@@ -37,6 +45,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `research/weight-compiler/requirements.txt` lists scikit-learn, which `qat_ternary_study.py` imports.
 
 ### Added
+- **Weight verification at load and two Ollama routes (real-run W1, 2026-11-28).** `NexusEngine::load_universal` checks the manifest `payload_sha256` before use and fails closed; `NEXUS_VERIFY_WEIGHTS=0` skips it (INSECURE), files without a digest load with a warning. The runtime serves `POST /api/embed` and `GET /api/ps`. New real-model tests in `tests/real/runtime/` and the pinned downloader `scripts/real/fetch_models.py` ([`commands/fetch-models.md`](commands/fetch-models.md)).
+### Added
+- **Real-run tests for proxy, gateway, CLI, P2P and benchmarks (workstream W4).** `tests/e2e/real_w4/` (fixture, 54-test suite, `stack_up.py`, `run_benchmarks.py`) and the results page [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md). Four archived runs; ten findings, six open.
 - **`.nexus` payload digest, loadable `compile-nxm`, folder metadata (W2 follow-up, 2026-11-28).** The `.nexus` manifest records an optional `payload_sha256` and `NexusFile::verify_payload_digest` checks it (fails closed; old files report not-recorded). A standalone `.nexus` with trailing bytes is refused. `nexus-ollama compile-nxm` stores the runnable `.nexus` in SEG 6 so the runtime can load it. Folder import keeps `config.json` and the other small top-level JSON files as `data` components so `composite-unpack` returns them. The golden container corpus was regenerated for the additive manifest field.
 - **Real-run tests for formats and conversion (workstream W2).** `nexus-detect/tests/real_models.rs`, `nexus-ollama/tests/real_tq_bridge.rs` (real upstream TQ1_0 and TQ2_0 blocks), a live Hub lookup test (`NEXUS_LIVE_HUB=1`), six real-process sandbox escape tests, and the driver `tests/fixtures/w2/real_run_w2.py`.
 - **Real-run tests for merge, fuse, quantize and training (workstream W3).** `crates/nexus-runtime/tests/real_merge_quant.rs`, `tests/real/merge/{merge_pipeline,live_routes,fuse_composite}.py`, the NumPy reference merger `research/merge-reference/merge_reference.py` (linear, slerp, TIES, DARE) and the results page [`docs/qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md). Five archived runs, all passing; ten findings listed on the results page, three of them open (no real merge/quantize-job backend, composite components not loadable for inference, silent architecture guess without `config.json`).

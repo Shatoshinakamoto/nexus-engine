@@ -76,3 +76,33 @@ Source: W4 results page `docs/qa/real-run/w4-middleware.md` (PR #255; runs of co
 | RRB-043 | docs | W4-09 | info | fixed | #250 | `test_master_roadmap_inventory` failed on main because the roadmap checklist was stale; regenerated in this PR, `pytest tests/test_master_roadmap_inventory.py` passes (8) |
 | RRB-044 | coverage | W4-10 | info | open | none | Not covered: live Ollama, `live-model-validation.py`, session roots, long chats, IPv6 |
 | RRB-045 | runtime | W4 benchmark | low | open | none | q4_0 decode (6.7 tok/s) is slower than q8_0 (14.2); a W1 matter |
+
+Source: W1 results page `docs/qa/real-run/w1-runtime.md` (PR #256; runs of commits `9d2f42e`, `60f2cd9`, `7bf0152`). W1 ids in brackets.
+
+| Id | Area | Found by | Severity | Status | Fixing PR | Note |
+|---|---|---|---|---|---|---|
+| RRB-046 | runtime | RRW1-01 | high | fixed | #256 | Qwen2.5 q/k/v biases dropped at compile and unsupported in the engine: garbage output. Compile still drops unknown tensors without a warning (open, W2) |
+| RRB-047 | runtime | RRW1-02 | high | fixed | #256 | Safetensors tokenizer ignored `added_tokens` and the pre-tokenizer |
+| RRB-048 | runtime | RRW1-03 | high | fixed | #256 | BOS always prepended; new optional `add_bos` manifest field |
+| RRB-049 | runtime | RRW1-04 | high | fixed | #256 | No ChatML renderer; model never stopped |
+| RRB-050 | integrity | RRW1-05 | high | fixed | #256 | `.nexus` weights were not verified at load (flipped byte ran); verified by default, `NEXUS_VERIFY_WEIGHTS=0` skips |
+| RRB-051 | runtime | RRW1-06 | medium | fixed | #256 | Runtime lacked `/api/embed` and `/api/ps` (closes the runtime half of RRB-036; re-check the proxy path) |
+| RRB-052 | runtime | RRW1-07 | medium | fixed | #256 | Q4_0 matvec was scalar (about half the speed of Q8_0); AVX2 kernel added (6.9 to 10.2 tok/s) |
+| RRB-053 | tool calls | RRW1-08 | low | open | none | Tool-call arguments are not validated against the declared schema |
+| RRB-054 | runtime | RRW1-09 | medium | open | none | `decode_loop`, `paged_attention`, `paged_kv`, `batch`, `sharding`, `tensor_shards`, `shard_buffer` and `supervisor` are not called by the engine or server; speculative decoding is an analytic preview. Wire in or document as simulation |
+| RRB-055 | qa | W1 not-run list | info | open | none | Not run: speculative equality, paged KV, batching, sharding, memory arbiter, GPU, vision/speech/realtime, real embedding model, sampler variants, fault injection, full 228-route sweep |
+
+Source: W2 results page `docs/qa/real-run/w2-formats.md` (PR #252, merged; runs of commits `2b59392`, `f74ecca`, `44f63f3`). W2 ids in brackets.
+
+| Id | Area | Found by | Severity | Status | Fixing PR | Note |
+|---|---|---|---|---|---|---|
+| RRB-056 | detection | W2-01 | medium | fixed | #252 | Tied-embedding decoders (SmolLM2, Qwen2.5-0.5B, Llama-3.2) got no task: fingerprint required `lm_head.weight` |
+| RRB-057 | detection | W2-02 | low | open | none | GGUF without `general.file_type` reports encoding `unknown` although tensors show F32 |
+| RRB-058 | parser | W2-03 | high | fixed | #252 | `parse_json_no_dup_top` panicked on a `""` key and refused `{"a":"x","b":"x"}` as duplicate |
+| RRB-059 | convert | W2-04 | high | fixed | #252 | `compile-nxm` (`UNX-CON-13`) wrote a `.nxm` the runtime could not load, while the row said Met; now carries a runnable `.nexus` segment |
+| RRB-060 | convert | W2-05, 05b | medium | fixed | #252 | Safetensors without `config.json` compiled with a guessed head count; composite unpack dropped config JSON files |
+| RRB-061 | convert | W2-06 | high | fixed | #252 | A real BitNet GGUF compiled and ran as plain llama, producing fluent garbage; now refused with a named reason |
+| RRB-062 | security | W2-07 | low | fixed | #252 | Errors carried absolute file paths (CWE-200) |
+| RRB-063 | integrity | W2-08, 09 | medium | fixed | #252, #256 | `.nexus` payload digest recorded and checked at open by W2 and verified at load by W1 (`RRB-050`); trailing bytes refused. Re-run driver case R6-flip-weights after both merge |
+| RRB-064 | sandbox | W2-10 | high | fixed | #252 | An idle or stderr-flooding converter hung the runtime forever; wall-clock limit and draining reader added |
+| RRB-065 | qa | W2 not-covered list | info | open | none | Not run on real files: Ollama store, ComfyUI/A1111/Optuna stores, DDUF, ONNX, zip/tar; safetensors to GGUF to safetensors (no GGUF writer); GGUF to `.nxm` to GGUF and v2 to v2.1 (no command); perplexity; real pickle conversion |

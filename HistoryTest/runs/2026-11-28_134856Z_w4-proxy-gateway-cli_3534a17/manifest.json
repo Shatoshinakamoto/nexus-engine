@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "64608fd8fa7111d8ac047ff41085c21067060fb9c68b9985c80ba896cb35aa39",
+   "size": 2018
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4a5623db8b8eb41c5ca386f9708c00e53e4db78a813c412a3ef073c70e61d3e6",
+   "size": 332
+  },
+  "logs/real-w4.log": {
+   "sha256": "289caf0b65ca3d9383a747cfd2042f32c9109a81084c37178fcf075afe33d567",
+   "size": 6348
+  },
+  "results/summary.txt": {
+   "sha256": "4af9ce10d3f782a2064e8274bdc94a413132c02671967b58d51503a366a1bf83",
+   "size": 332
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6fa8eb55ebf3fdd21044e6220c3292899e7adc21291a3157b4598d45a77df8ad",
+  "run_id": "2026-11-28_125236Z_w3-train_ad975ec"
+ },
+ "run": {
+  "area": "w4-proxy-gateway-cli",
+  "branch_or_pr": "claude/project-thread-lxmm9h",
+  "collected_utc": "2026-11-28T13:48:56Z",
+  "commit": "3534a176552db75ff696193fcfe923031f14b03f",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:48:56Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 52,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "real-run W4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W4 real runtime, gateway, CLI and P2P suite (54 tests)",
+  "verdict": "partial",
+  "verdict_reason": "All checks pass; two documented routes do not work against the real runtime."
+ },
+ "schema": 1
+}

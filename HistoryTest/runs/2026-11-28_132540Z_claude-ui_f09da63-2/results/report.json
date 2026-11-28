@@ -1,0 +1,481 @@
+{
+  "startedAt": "2026-11-28T13:17:24.179Z",
+  "checks": [
+    {
+      "name": "[light] Home: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Chat: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Models › Installed: opens with content",
+      "ok": true,
+      "detail": "658 characters"
+    },
+    {
+      "name": "[light] Models › On this computer: opens with content",
+      "ok": true,
+      "detail": "243 characters"
+    },
+    {
+      "name": "[light] Models › Get models: opens with content",
+      "ok": true,
+      "detail": "553 characters"
+    },
+    {
+      "name": "[light] Models › Verify NEXUS files: opens with content",
+      "ok": true,
+      "detail": "364 characters"
+    },
+    {
+      "name": "[light] Models › Convert / Fuse / Compose: opens with content",
+      "ok": true,
+      "detail": "243 characters"
+    },
+    {
+      "name": "[light] Models › Backends & Stores: opens with content",
+      "ok": true,
+      "detail": "403 characters"
+    },
+    {
+      "name": "[light] Models: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Models: visited 6 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Tools › Registered8: opens with content",
+      "ok": true,
+      "detail": "1252 characters"
+    },
+    {
+      "name": "[light] Tools › Why these tools?: opens with content",
+      "ok": true,
+      "detail": "380 characters"
+    },
+    {
+      "name": "[light] Tools › Toolkits: opens with content",
+      "ok": true,
+      "detail": "5188 characters"
+    },
+    {
+      "name": "[light] Tools › Gateway: opens with content",
+      "ok": true,
+      "detail": "562 characters"
+    },
+    {
+      "name": "[light] Tools › Share (planned): opens with content",
+      "ok": true,
+      "detail": "821 characters"
+    },
+    {
+      "name": "[light] Tools: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Tools: visited 5 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Workflows › Build and run: opens with content",
+      "ok": true,
+      "detail": "940 characters"
+    },
+    {
+      "name": "[light] Workflows › Saved0: opens with content",
+      "ok": true,
+      "detail": "331 characters"
+    },
+    {
+      "name": "[light] Workflows › Templates4: opens with content",
+      "ok": true,
+      "detail": "941 characters"
+    },
+    {
+      "name": "[light] Workflows › Missions0: opens with content",
+      "ok": true,
+      "detail": "788 characters"
+    },
+    {
+      "name": "[light] Workflows › History0: opens with content",
+      "ok": true,
+      "detail": "320 characters"
+    },
+    {
+      "name": "[light] Workflows: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Workflows: visited 5 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Memory › Memories: opens with content",
+      "ok": true,
+      "detail": "680 characters"
+    },
+    {
+      "name": "[light] Memory › Failures: opens with content",
+      "ok": true,
+      "detail": "466 characters"
+    },
+    {
+      "name": "[light] Memory › Airlock: opens with content",
+      "ok": true,
+      "detail": "639 characters"
+    },
+    {
+      "name": "[light] Memory › Task graph: opens with content",
+      "ok": true,
+      "detail": "404 characters"
+    },
+    {
+      "name": "[light] Memory › Storage: opens with content",
+      "ok": true,
+      "detail": "434 characters"
+    },
+    {
+      "name": "[light] Memory: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Memory: visited 5 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Runtime: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] API: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Connections: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Activity › Approvals and changes4: opens with content",
+      "ok": true,
+      "detail": "1059 characters"
+    },
+    {
+      "name": "[light] Activity › Service output: opens with content",
+      "ok": true,
+      "detail": "1471 characters"
+    },
+    {
+      "name": "[light] Activity: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Activity: visited 2 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Help › Guides: opens with content",
+      "ok": true,
+      "detail": "2412 characters"
+    },
+    {
+      "name": "[light] Help › Interactive tutorials: opens with content",
+      "ok": true,
+      "detail": "2866 characters"
+    },
+    {
+      "name": "[light] Help › Connect a client: opens with content",
+      "ok": true,
+      "detail": "824 characters"
+    },
+    {
+      "name": "[light] Help › Shortcuts: opens with content",
+      "ok": true,
+      "detail": "468 characters"
+    },
+    {
+      "name": "[light] Help › About: opens with content",
+      "ok": true,
+      "detail": "913 characters"
+    },
+    {
+      "name": "[light] Help: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Help: visited 5 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Settings: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] no CSP violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Home: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Chat: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Models › Installed: opens with content",
+      "ok": true,
+      "detail": "658 characters"
+    },
+    {
+      "name": "[dark] Models › On this computer: opens with content",
+      "ok": true,
+      "detail": "243 characters"
+    },
+    {
+      "name": "[dark] Models › Get models: opens with content",
+      "ok": true,
+      "detail": "553 characters"
+    },
+    {
+      "name": "[dark] Models › Verify NEXUS files: opens with content",
+      "ok": true,
+      "detail": "364 characters"
+    },
+    {
+      "name": "[dark] Models › Convert / Fuse / Compose: opens with content",
+      "ok": true,
+      "detail": "243 characters"
+    },
+    {
+      "name": "[dark] Models › Backends & Stores: opens with content",
+      "ok": true,
+      "detail": "403 characters"
+    },
+    {
+      "name": "[dark] Models: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Models: visited 6 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Tools › Registered8: opens with content",
+      "ok": true,
+      "detail": "1252 characters"
+    },
+    {
+      "name": "[dark] Tools › Why these tools?: opens with content",
+      "ok": true,
+      "detail": "380 characters"
+    },
+    {
+      "name": "[dark] Tools › Toolkits: opens with content",
+      "ok": true,
+      "detail": "5188 characters"
+    },
+    {
+      "name": "[dark] Tools › Gateway: opens with content",
+      "ok": true,
+      "detail": "562 characters"
+    },
+    {
+      "name": "[dark] Tools › Share (planned): opens with content",
+      "ok": true,
+      "detail": "821 characters"
+    },
+    {
+      "name": "[dark] Tools: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Tools: visited 5 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Workflows › Build and run: opens with content",
+      "ok": true,
+      "detail": "940 characters"
+    },
+    {
+      "name": "[dark] Workflows › Saved0: opens with content",
+      "ok": true,
+      "detail": "331 characters"
+    },
+    {
+      "name": "[dark] Workflows › Templates4: opens with content",
+      "ok": true,
+      "detail": "941 characters"
+    },
+    {
+      "name": "[dark] Workflows › Missions0: opens with content",
+      "ok": true,
+      "detail": "788 characters"
+    },
+    {
+      "name": "[dark] Workflows › History0: opens with content",
+      "ok": true,
+      "detail": "320 characters"
+    },
+    {
+      "name": "[dark] Workflows: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Workflows: visited 5 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Memory › Memories: opens with content",
+      "ok": true,
+      "detail": "680 characters"
+    },
+    {
+      "name": "[dark] Memory › Failures: opens with content",
+      "ok": true,
+      "detail": "466 characters"
+    },
+    {
+      "name": "[dark] Memory › Airlock: opens with content",
+      "ok": true,
+      "detail": "639 characters"
+    },
+    {
+      "name": "[dark] Memory › Task graph: opens with content",
+      "ok": true,
+      "detail": "404 characters"
+    },
+    {
+      "name": "[dark] Memory › Storage: opens with content",
+      "ok": true,
+      "detail": "434 characters"
+    },
+    {
+      "name": "[dark] Memory: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Memory: visited 5 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Runtime: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] API: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Connections: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Activity › Approvals and changes4: opens with content",
+      "ok": true,
+      "detail": "1059 characters"
+    },
+    {
+      "name": "[dark] Activity › Service output: opens with content",
+      "ok": true,
+      "detail": "1471 characters"
+    },
+    {
+      "name": "[dark] Activity: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Activity: visited 2 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Help › Guides: opens with content",
+      "ok": true,
+      "detail": "2412 characters"
+    },
+    {
+      "name": "[dark] Help › Interactive tutorials: opens with content",
+      "ok": true,
+      "detail": "2866 characters"
+    },
+    {
+      "name": "[dark] Help › Connect a client: opens with content",
+      "ok": true,
+      "detail": "824 characters"
+    },
+    {
+      "name": "[dark] Help › Shortcuts: opens with content",
+      "ok": true,
+      "detail": "468 characters"
+    },
+    {
+      "name": "[dark] Help › About: opens with content",
+      "ok": true,
+      "detail": "913 characters"
+    },
+    {
+      "name": "[dark] Help: arrow key moves to the next tab (list 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Help: visited 5 tab(s) in 1 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Settings: visited 0 tab(s) in 0 list(s)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] no CSP violations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console or page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "problems": []
+}

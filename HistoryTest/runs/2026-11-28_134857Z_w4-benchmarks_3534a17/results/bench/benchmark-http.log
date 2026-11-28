@@ -1,0 +1,11 @@
+Report: /tmp/claude-0/bench/http.json (completed); no model identity, quality or speedup guarantee.
+
+--- stderr ---
+warmups 1/1: runtime
+warmups 1/1: proxy
+trials 1/3: runtime
+trials 1/3: proxy
+trials 2/3: proxy
+trials 2/3: runtime
+trials 3/3: runtime
+trials 3/3: proxy

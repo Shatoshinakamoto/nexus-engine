@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "febf538c7b2631e9c3c0a679089b2435e72565c82e67a0cf252ec58d91e762e9",
+   "size": 1867
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "927d08f016f625d5769e26ae7011b6bdebb48ad548a127bb4cd48b95e0ea984c",
+   "size": 130
+  },
+  "logs/final.log": {
+   "sha256": "6fc50e1c1dc5481021f8fc8958b3c5c758d4aed2d3b2828541d6b9e8f50c4db8",
+   "size": 3220
+  },
+  "results/results.json": {
+   "sha256": "bbf3a5284b7b0a1a3029068c1cf16debcc385bddc85dfd1aae462abddc98c440",
+   "size": 14196
+  },
+  "results/summary.txt": {
+   "sha256": "97feee1ad1d8c88b9de7870ea10c98636fff5a9a112c6afb3d82a7702afc3907",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df48df5ed445dafce06ce61e67fc1b5a91c62b183ac37a2616a32464614177f1",
+  "run_id": "2026-11-28_132540Z_claude-ui_f09da63-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4k41l7",
+  "collected_utc": "2026-11-28T13:25:40Z",
+  "commit": "f09da63f196dab6b1ec96bf9b240d0d88e78e801",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:25:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132540Z_claude-rust_f09da63",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri window on Xvfb: smoke plus safeguard-friction suite (source build)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

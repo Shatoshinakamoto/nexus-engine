@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-189 reachable local Markdown documents traced recursively from
+193 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -151,9 +151,13 @@ docs/files/unx-taxonomy-and-format-registries.md | checkbox-only | total=0 | sou
 docs/qa/advisory-scan-log.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/bug-ledger.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w1-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w2-formats.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w3-merge.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w4-middleware.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w5-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w6-desktop-chat.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -415,7 +419,7 @@ tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | need
 [x] UNX-RUN-01 | Backend protocol specification
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:209 | source-claims-done | independently-verified=no | phase=P0, final in P3; dependencies=`UNX-D3`; label=P0 draft done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):
 [x] UNX-RUN-02 | Supervisor: start, verify, isolate, limit, restart
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:210 | source-claims-done | independently-verified=yes | phase=P3; dependencies=`UNX-RUN-01`; label=Met on 2026-11-28:
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:210 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-RUN-01`; label=Met on 2026-11-28:
 [x] UNX-RUN-03 | Isolation profiles for Windows, Linux and macOS
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:211 | source-claims-done | independently-verified=no | phase=P3; dependencies=none; label=Met on 2026-11-28:
 [x] UNX-RUN-04 | Capability router and load policy across component kinds
@@ -543,7 +547,7 @@ tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | need
 [x] UNX-SEC-06 | Review of each candidate backend: licence, advisories, build, bill of materials, pin
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:288 | source-claims-done | independently-verified=no | phase=P3 onward; dependencies=`UNX-D6`; label=Source done on 2026-11-26 for every backend that is bundled:
 [x] UNX-SEC-07 | Media safeguard presets and consent records
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:289 | source-claims-done | independently-verified=no | phase=P4, P5; dependencies=`UNX-D10`; label=Source done on 2026-11-26:
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:289 | source-claims-done | independently-verified=yes | phase=P4, P5; dependencies=`UNX-D10`; label=Source done on 2026-11-26:
 [ ] UNX-SEC-08 | Generation record format and choice of provenance marking: the record format and speech in P4 (review F-G33), image and video specifics in P5
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:290 | source-partial | independently-verified=no | phase=P4, P5; dependencies=none; label=Source done on 2026-11-26 (Partial per the F-G33 split: the record format and speech in P4 - this row; image and video specifics in P5):
 [x] UNX-SEC-09 | Licence flag table and its upkeep
