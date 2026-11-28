@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Serving: paged KV bounds checks and fail-closed speculation
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-754, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`engine.rs`, `stream.rs`), `nexus-ternary-kernels` (`ops.rs`)
+- **What changed:** paged attention kernel checks page count and page length before slicing; speculation runs only for greedy attention-only decoding and bounds draft length to the token budget; verifier errors fall back to zero accepted.
+- **Why it is secure now:** no out-of-range page access (SI-10); speculation cannot alter sampled output (SI-7 integrity of results).
+- **Verification:** [`2026-11-28_153818Z_runtime-paged-spec_92cf28b`](../HistoryTest/runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md) 628 passed; [`2026-11-28_154206Z_runtime-spec-real_92cf28b`](../HistoryTest/runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md). No new dependency.
+
 ## 2026-11-28 — Serving: bounded row-sharded matvec threads
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-125

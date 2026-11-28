@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c78eae761e697e58e05ff5938a3a4d508641335229f585907e8e584d6b10129a",
+   "size": 1584
+  },
+  "command.txt": {
+   "sha256": "b4f7935135c20832914ed8b541643123c82ca41e5e2ce467f2452f4c71d33633",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "4fe97d70034e5a1ab0a614907fc46a1d15391e6eea32e55fd38dcb0242f73a8e",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "0b271f8ebb9b947399cc079a7a58db902ad1c7c7ab669657f3973f52920f5249",
+   "size": 899
+  },
+  "results/summary.txt": {
+   "sha256": "5005790e9d7d48e93ce0d3f8bc529d40c2d87baaf766f1e730a496383bfc1c3f",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d3ef9d6c5b3f483dc42bb36b862c5a770d2d9ca14c415b81ba5646b01cb0c129",
+  "run_id": "2026-11-28_154008Z_runtime-paged-greedy_92cf28b"
+ },
+ "run": {
+  "area": "runtime-spec-real",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "92cf28bef40f8b1862870c925b90a8acd76406a9",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:42:06Z",
+  "dirty": true,
+  "duration_s": 80.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_154206Z_runtime-spec-real_92cf28b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real-model speculative decoding equals plain greedy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

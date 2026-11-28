@@ -455,6 +455,74 @@ pub fn gqa_attention_step(
     Ok(())
 }
 
+/// Paged-KV variant of [`gqa_attention_step`]: keys and values live in fixed-size pages of `page_tokens` tokens
+/// (`k_pages[i]`/`v_pages[i]` each hold `page_tokens * num_kv_heads * head_dim` floats) instead of one contiguous
+/// buffer. The arithmetic and its order are identical to the contiguous kernel, so results are bit-identical
+/// (PagedAttention, Kwon et al. 2023, block-table gather).
+///
+/// # Security
+/// Every page access is bounds-checked against `seq_len` and the page count before slicing (`CWE-125`).
+#[allow(clippy::too_many_arguments)]
+pub fn gqa_attention_step_paged(
+    q: &[f32],
+    k_pages: &[&[f32]],
+    v_pages: &[&[f32]],
+    page_tokens: usize,
+    seq_len: usize,
+    num_q_heads: usize,
+    num_kv_heads: usize,
+    head_dim: usize,
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
+    if seq_len == 0 || num_q_heads == 0 || num_kv_heads == 0 || head_dim == 0 || page_tokens == 0 {
+        return Err(TernaryError::ZeroDimensions { rows: num_q_heads, cols: head_dim });
+    }
+    if num_q_heads % num_kv_heads != 0 {
+        return Err(TernaryError::CorruptData(format!(
+            "num_q_heads ({num_q_heads}) must be divisible by num_kv_heads ({num_kv_heads})"
+        )));
+    }
+    let q_len = num_q_heads * head_dim;
+    let kv_stride = num_kv_heads * head_dim;
+    let pages_needed = seq_len.div_ceil(page_tokens);
+    if q.len() != q_len || out.len() != q_len {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: q_len,
+            found: if q.len() != q_len { q.len() } else { out.len() },
+        });
+    }
+    if k_pages.len() < pages_needed
+        || v_pages.len() < pages_needed
+        || k_pages[..pages_needed].iter().any(|p| p.len() < page_tokens * kv_stride)
+        || v_pages[..pages_needed].iter().any(|p| p.len() < page_tokens * kv_stride)
+    {
+        return Err(TernaryError::InputLengthMismatch { expected: pages_needed, found: k_pages.len().min(v_pages.len()) });
+    }
+    let group_size = num_q_heads / num_kv_heads;
+    let scale = 1.0 / (head_dim as f32).sqrt();
+    let mut scores = vec![0.0f32; seq_len];
+    for qh in 0..num_q_heads {
+        let kvh = qh / group_size;
+        let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
+        for (t, score) in scores.iter_mut().enumerate() {
+            let off = (t % page_tokens) * kv_stride + kvh * head_dim;
+            let k_slice = &k_pages[t / page_tokens][off..off + head_dim];
+            *score = dot_f32_dispatch(q_slice, k_slice) * scale;
+        }
+        softmax_inplace(&mut scores);
+        let out_slice = &mut out[qh * head_dim..(qh + 1) * head_dim];
+        out_slice.fill(0.0);
+        for (t, &w) in scores.iter().enumerate() {
+            let off = (t % page_tokens) * kv_stride + kvh * head_dim;
+            let v_slice = &v_pages[t / page_tokens][off..off + head_dim];
+            for d in 0..head_dim {
+                out_slice[d] += w * v_slice[d];
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Selects the top-`k` Mixture-of-Experts (MoE) experts from router `logits`,
 /// returning `(expert_index, normalized_weight)` pairs sorted in descending weight order.
 ///
@@ -672,6 +740,31 @@ pub fn matvec_q4_0(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn paged_gqa_is_bit_identical_to_contiguous() {
+        let (nq, nkv, hd, pt, seq) = (6usize, 2usize, 8usize, 4usize, 11usize);
+        let stride = nkv * hd;
+        let rnd = |i: usize| (((i * 2654435761) % 1000) as f32 - 500.0) / 250.0;
+        let q: Vec<f32> = (0..nq * hd).map(rnd).collect();
+        let k: Vec<f32> = (0..seq * stride).map(|i| rnd(i + 7)).collect();
+        let v: Vec<f32> = (0..seq * stride).map(|i| rnd(i + 99)).collect();
+        let mut want = vec![0.0; nq * hd];
+        gqa_attention_step(&q, &k, &v, seq, nq, nkv, hd, &mut want).unwrap();
+        let pages = seq.div_ceil(pt);
+        let mut kp = vec![vec![0.0f32; pt * stride]; pages];
+        let mut vp = kp.clone();
+        for t in 0..seq {
+            kp[t / pt][(t % pt) * stride..(t % pt + 1) * stride].copy_from_slice(&k[t * stride..(t + 1) * stride]);
+            vp[t / pt][(t % pt) * stride..(t % pt + 1) * stride].copy_from_slice(&v[t * stride..(t + 1) * stride]);
+        }
+        let kr: Vec<&[f32]> = kp.iter().map(|p| p.as_slice()).collect();
+        let vr: Vec<&[f32]> = vp.iter().map(|p| p.as_slice()).collect();
+        let mut got = vec![0.0; nq * hd];
+        gqa_attention_step_paged(&q, &kr, &vr, pt, seq, nq, nkv, hd, &mut got).unwrap();
+        assert_eq!(want.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), got.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+        assert!(gqa_attention_step_paged(&q, &kr[..1], &vr, pt, seq, nq, nkv, hd, &mut got).is_err());
+    }
+
     use super::*;
 
     #[test]
