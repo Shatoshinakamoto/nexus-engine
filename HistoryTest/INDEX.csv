@@ -518,3 +518,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_154206Z_runtime-spec-real_92cf28b,2026-11-28T15:42:06Z,runtime-spec-real,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,6,0,0,Real-model speculative decoding equals plain greedy
 2026-11-28_154754Z_w1-ram-probe_48a8747,2026-11-28T15:47:54Z,w1-ram-probe,48a8747,,cloud container,pass,2,0,0,w1-ram-probe
 2026-11-28_154919Z_claude-ui_9a37959,2026-11-28T15:49:19Z,claude-ui,9a37959,w6-f11,cloud container,pass,178,0,0,UI unit tests and browser smoke after F11 fix
+2026-11-28_155425Z_claude-ui_2059ee3,2026-11-28T15:54:25Z,claude-ui,2059ee3,w6-f10,cloud container,pass,179,0,0,UI unit tests and smoke after F7/F8/F10

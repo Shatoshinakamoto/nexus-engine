@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e72d9a75e22156d94f88a297b79974ffeeb15add6cb4dfd8353df0efc5cd4e33",
+   "size": 1400
+  },
+  "command.txt": {
+   "sha256": "1f0d0302a2ea9826811f9480a050eec9a9c467ba11e07cb8ec45867b2747b5bd",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "02e517bbcd8903920c98d048f72729337e15afd92aa28d92c08788eb8136144f",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "6fc9fc636c7654a950c2b838906860e930819bb53a91bde661bb806d98ba51b9",
+   "size": 158
+  },
+  "results/summary.txt": {
+   "sha256": "38cae862d18d3289a68b9c4a24bd883f564b2fdfc3f554733aa552fa041561d6",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "871b80b46ca73bb9f1f6842c9a5f7feb66d65f5efa620386119886c2898ec58e",
+  "run_id": "2026-11-28_154919Z_claude-ui_9a37959"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "w6-f10",
+  "collected_utc": "",
+  "commit": "2059ee35cf2d779bed6b41ac73d44a710e7bc699",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:54:25Z",
+  "dirty": true,
+  "duration_s": 9.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_155425Z_claude-ui_2059ee3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 179,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI unit tests and smoke after F7/F8/F10",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
