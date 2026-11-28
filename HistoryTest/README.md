@@ -165,6 +165,12 @@ runs.
 | 2026-11-28 14:13:04 | w1-runtime-greedy | `9d2f42e` | pass | [RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)](runs/2026-11-28_141304Z_w1-runtime-greedy_9d2f42e/RUN.md) |
 | 2026-11-28 13:32:45 | w2-roundtrip | `f74ecca` | pass | [W2 round trips re-run after the follow-up fixes](runs/2026-11-28_133245Z_w2-roundtrip_f74ecca/RUN.md) |
 | 2026-11-28 13:28:00 | w2-followup-workspace | `44f63f3` | pass | [W2 follow-up: workspace tests after payload digest, trailing-byte refusal, loadable compile-nxm, metadata import](runs/2026-11-28_132800Z_w2-followup-workspace_44f63f3/RUN.md) |
+| 2026-11-28 13:23:09 | w5-workspace | `6e3f172` | pass | [Full workspace cargo test after the W5 fixes](runs/2026-11-28_132309Z_w5-workspace_6e3f172/RUN.md) |
+| 2026-11-28 13:22:14 | w5-cap-trace | `6e3f172` | partial | [W5 risk-sampled capability trace](runs/2026-11-28_132214Z_w5-cap-trace_6e3f172/RUN.md) |
+| 2026-11-28 13:22:13 | w5-real-models | `6e3f172` | partial | [W5 real small-model runs and production records](runs/2026-11-28_132213Z_w5-real-models_6e3f172/RUN.md) |
+| 2026-11-28 13:22:12 | w5-media-consent | `6e3f172` | partial | [W5 media safeguards and consent (D10)](runs/2026-11-28_132212Z_w5-media-consent_6e3f172/RUN.md) |
+| 2026-11-28 13:22:12 | w5-fourth-mode | `6e3f172` | partial | [W5 Fourth Mode safeguard profiles and locked core](runs/2026-11-28_132212Z_w5-fourth-mode_6e3f172/RUN.md) |
+| 2026-11-28 13:22:10 | w5-production | `6e3f172` | pass | [W5 production job and media routes (live server)](runs/2026-11-28_132210Z_w5-production_6e3f172/RUN.md) |
 | 2026-11-28 13:15:27 | w2-roundtrip | `2b59392` | pass | [W2 real-model conversion round trips, load-and-run, tamper and hostile files](runs/2026-11-28_131527Z_w2-roundtrip_2b59392/RUN.md) |
 | 2026-11-28 13:13:48 | w2-sandbox-hub | `2b59392` | pass | [W2 sandbox escape attempts and live Hub lookup](runs/2026-11-28_131348Z_w2-sandbox-hub_2b59392/RUN.md) |
 | 2026-11-28 13:12:14 | w2-detect-ollama | `2b59392` | pass | [W2 detect + ollama tests with real models and real TQ blocks](runs/2026-11-28_131214Z_w2-detect-ollama_2b59392/RUN.md) |
