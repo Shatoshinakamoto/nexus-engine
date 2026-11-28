@@ -281,10 +281,10 @@ async function setupFinish(browser, theme) {
 
   await step("Choose a model", "Models", page.getByRole("button", { name: /Download llama3\.2:1b/ }));
   await page.getByRole("button", { name: /Download llama3\.2:1b/ }).click();
-  check(`${name("Models")}: the download finishes`, await shows(page.getByText("Downloaded."), 10000));
-  const pulled = page.getByRole("radio", { name: /^llama3\.2:1b/ });
-  check(`${name("Models")}: the downloaded model becomes the default`, await pulled.isChecked().catch(() => false));
-  await axe(page, name("Models after the download"));
+  // Offline Mode is on by default, so the download is refused; the wizard says why and where to change it (friction F1).
+  check(`${name("Models")}: the refused download explains Offline Mode`, await shows(page.getByText("Offline Mode is on, so nothing was downloaded."), 5000));
+  check(`${name("Models")}: nothing is chosen as the default model`, !(await page.getByRole("radio", { name: /^llama3\.2:1b/ }).count()));
+  await axe(page, name("Models after the refused download"));
   await next();
 
   await step("Decide what may leave this computer", "Privacy");
@@ -300,7 +300,7 @@ async function setupFinish(browser, theme) {
   await page.getByRole("button", { name: "Finish setup" }).click();
   check(`[${theme}] Setup › Finish opens a chat`, await shows(page.getByRole("heading", { level: 1, name: "Chat", exact: true }), 6000));
   check(`[${theme}] Setup › Finish confirms`, await shows(page.getByText("Setup finished")));
-  check(`[${theme}] Setup › Finish uses the downloaded model`, (await page.getByLabel("Model", { exact: true }).inputValue().catch(() => "")) === "llama3.2:1b");
+  check(`[${theme}] Setup › Finish without a download leaves the model to choose in Chat`, (await page.getByLabel("Model", { exact: true }).inputValue().catch(() => "")) !== "llama3.2:1b");
   check(`[${theme}] Setup › Finish starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
   await axe(page, `[${theme}] Chat after setup`);
   await collectCsp(page, theme);

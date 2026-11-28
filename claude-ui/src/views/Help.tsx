@@ -53,12 +53,18 @@ function Guides() {
   const [readingMode, setReadingMode] = useState<"indepth" | "plain">("indepth");
   const [pendingAnchor, setPendingAnchor] = useState<string | null>(null);
   const article = useRef<HTMLElement>(null);
+  // The first run of the effect below is the mount: focus must stay on the Guides tab the person just reached by arrow key.
+  const mounted = useRef(false);
   const results = useMemo(() => searchTopics(HELP_TOPICS, q), [q]);
   const groups = ["Start here", "How NEXUS works", "Reference"] as const;
   const plain = PLAIN_ENGLISH_SUMMARIES[current.id];
 
   // After switching topics, scroll to the requested heading (or the top) and move focus for screen readers.
   useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
     const el = pendingAnchor ? document.getElementById(`md-${pendingAnchor}`) : null;
     if (el) el.scrollIntoView({ block: "start" });
     else article.current?.scrollTo?.({ top: 0 });

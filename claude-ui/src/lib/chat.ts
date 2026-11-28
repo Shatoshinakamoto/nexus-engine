@@ -13,10 +13,13 @@
 
 import type { Bridge, ChatEvent, ChatMessage } from "../bridge/types";
 import { parseReceipt } from "../shared/stream";
+import { fitHistory } from "./chat-history";
 import { getState, newId, recordSavings, setState, toast, type ChatTurn, type Conversation } from "./store";
 
 export const MAX_PROMPT_CHARS = 100_000;
 const MAX_CONVERSATIONS = 200;
+/** Conversations already told that old messages are left out of requests (once each, so a long chat is not nagged). */
+const trimNotified = new Set<string>();
 /** streamId → { conversation id, assistant turn id } */
 const live = new Map<string, { conv: string; turn: string }>();
 
@@ -113,10 +116,17 @@ export async function sendMessage(
     turns: [...c.turns, userTurn, assistantTurn],
   }));
   const sys = options.systemPrompt?.trim();
-  const history: ChatMessage[] = [
+  const full: ChatMessage[] = [
     ...(sys ? [{ role: "system" as const, content: sys.slice(0, 8000) }] : []),
     ...[...conv.turns.filter((t) => !t.error && t.content), userTurn].map((t) => ({ role: t.role, content: t.content })),
   ];
+  // SECURITY: the shell's message-count and size caps stay (CWE-400); a long chat sends its newest messages instead of
+  // being refused (friction F2 of the W6 desktop run).
+  const { messages: history, dropped } = fitHistory(full);
+  if (dropped > 0 && !trimNotified.has(convId)) {
+    trimNotified.add(convId);
+    toast("info", "Long chat", `The ${dropped} oldest messages were left out of this request so it fits what the app sends at once.`);
+  }
   const reqOpts: { temperature?: number; top_p?: number } = {};
   if (options.temperature !== undefined) reqOpts.temperature = options.temperature;
   if (options.top_p !== undefined) reqOpts.top_p = options.top_p;
