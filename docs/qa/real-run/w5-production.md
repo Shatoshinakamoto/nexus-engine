@@ -27,7 +27,7 @@ Counts: 232 live checks in four scripts, all pass after the fixes; 969 Rust test
 | RR-W5-510..515 | real 1 s WAV with whisper-tiny present: honest refusal, no invented text; truncated, zero, executable and 30 MB uploads refused | pass |
 | RR-W5-520..526 | WER and CER on hand-computed pairs (identical 0, one substitution in six 0.1667, kitten to sitting CER 0.5) | pass |
 | RR-W5-530..541 | tool review: allow, duplicate, copyleft bundle, missing or bad hash, telemetry on, unpinned installer, not-used tool, LLaMA-Factory gate, licence before install | pass after F10 |
-| RR-W5-550..576 | metadata hygiene, modification record, evaluation gate | pass (F13, F15 open) |
+| RR-W5-550..576 | metadata hygiene, modification record, evaluation gate | pass (F13, F15 fixed in follow-up) |
 | RR-W5-600..605 | capability trace, section 4 | see below |
 
 ## 3. Archived runs
@@ -61,11 +61,11 @@ The shared receipt check does not count. `POST /v1/nexus/capabilities/execute` a
 | W5-F8 | medium | open | `nxguard_` receipts are unkeyed, truncated SHA-256 over readable fields, unchained: they detect accident, not forgery. Needs an HMAC or signed chain (decision for the owner). |
 | W5-F9 | high | **fixed** | A tampered state file switched the non-disableable core off, or removed it. Core re-imposed on load, repair audited. |
 | W5-F10 | medium | **fixed** | A tool review with telemetry on or an unpinned installer was recorded and offered. |
-| W5-F11 | medium | open | Production jobs are accepted for a pinned tool with no recorded `UNX-SEC-19` review (`production_job.rs`/`server.rs` check only the compiled list). |
+| W5-F11 | medium | fixed (follow-up PR) | Production jobs are accepted for a pinned tool with no recorded `UNX-SEC-19` review (`production_job.rs`/`server.rs` check only the compiled list). |
 | W5-F12 | info | open | No speech, image, video, audio or text production backend exists (see headline). |
-| W5-F13 | medium | open | Metadata sanitiser matches exact keys: `general.author`, `general.url`, `Author`, `ss_output_name` keep names, URLs and a Windows user path while the report says `no_local_detail` (`metadata_hygiene.rs`, W2 file). |
+| W5-F13 | medium | fixed (follow-up PR) | Metadata sanitiser matches exact keys: `general.author`, `general.url`, `Author`, `ss_output_name` keep names, URLs and a Windows user path while the report says `no_local_detail` (`metadata_hygiene.rs`, W2 file). |
 | W5-F14 | high | open | Shared capability receipts and the constant 100 percent checklist are not evidence (section 4). Documentation that cites them as "verified" should say so. |
-| W5-F15 | medium | open | The `UNX-QA-10` gate trusts `passed_threshold` from the request: a model three times worse than its base becomes `available` (`qa_eval_gate.rs`, W3 file). |
+| W5-F15 | medium | fixed (follow-up PR) | The `UNX-QA-10` gate trusts `passed_threshold` from the request: a model three times worse than its base becomes `available` (`qa_eval_gate.rs`, W3 file). |
 
 ## 6. Rows W5 believes W8 can review
 
@@ -74,3 +74,7 @@ The shared receipt check does not count. `POST /v1/nexus/capabilities/execute` a
 ## 7. Reproduce
 
 See [`docs/commands/real-run-production-tests.md`](../../commands/real-run-production-tests.md).
+
+## Follow-up (2026-11-28, second pull request)
+
+F11, F13 and F15 are fixed. F11: `submit_production_job_reviewed` refuses `tool-review-not-recorded` unless the registry holds an offered review (`ToolLicence` gained `Apache-2.0` and `MIT`, otherwise permissive pinned tools could never be reviewed). F13: key match is case-insensitive, the GGUF `general.*` and `ss_output_name` keys are listed, and any value that looks like a local path or URL is hashed whatever its key. F15: `passed_threshold` is honoured only when the output is within 5 % of the base score (all four metrics are lower-is-better), unless a person accepted it. Still open: F3, F6, F8, F12, F14 (need a producing backend, a content classifier, a key policy).

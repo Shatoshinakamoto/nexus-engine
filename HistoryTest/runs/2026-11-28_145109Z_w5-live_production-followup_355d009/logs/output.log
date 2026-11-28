@@ -1,0 +1,61 @@
+{"id": "RR-W5-001", "pass": true, "detail": {"POST without token must be 401; exceptions": []}}
+{"id": "RR-W5-002", "pass": true, "detail": {"GET without token must be 401; exceptions": []}}
+{"id": "RR-W5-003", "pass": true, "detail": {"cross-origin with a valid token": 403}}
+{"id": "RR-W5-004", "pass": true, "detail": "profile and evaluate are guarded"}
+{"id": "RR-W5-004b", "pass": true, "detail": {"deny: no recorded review": [422, {"error": "the production job was refused: tool-review-not-recorded"}]}}
+{"id": "RR-W5-004c", "pass": true, "detail": {"review recorded": {"ok": true}}}
+{"id": "RR-W5-010", "pass": true, "detail": {"status": 422, "body": {"error": "the production job was refused: confirmation-required"}}}
+{"id": "RR-W5-011", "pass": true, "detail": {"status": 422, "body": {"error": "the production job was refused: tool-not-reviewed"}}}
+{"id": "RR-W5-012", "pass": true, "detail": {"unpinned version": 422}}
+{"id": "RR-W5-013", "pass": true, "detail": {"remote connection mode": 422}}
+{"id": "RR-W5-014", "pass": true, "detail": {"bad recipe digest": 422}}
+{"id": "RR-W5-015", "pass": true, "detail": {"bad input digest": 422}}
+{"id": "RR-W5-016", "pass": true, "detail": {"output_name": "../escape", "status": 422}}
+{"id": "RR-W5-017", "pass": true, "detail": {"output_name": "a/b", "status": 422}}
+{"id": "RR-W5-018", "pass": true, "detail": {"output_name": "", "status": 422}}
+{"id": "RR-W5-019", "pass": true, "detail": {"output_name": "xxxxxxxxxxxxxxxxxxxx", "status": 422}}
+{"id": "RR-W5-020", "pass": true, "detail": {"hostile device string": 422}}
+{"id": "RR-W5-021", "pass": true, "detail": {"caps": {"disk_mb": 0}, "status": 422}}
+{"id": "RR-W5-022", "pass": true, "detail": {"caps": {"memory_mb": 2000000}, "status": 422}}
+{"id": "RR-W5-023", "pass": true, "detail": {"caps": {"wall_secs": 5}, "status": 422}}
+{"id": "RR-W5-024", "pass": true, "detail": {"caps": {"wall_secs": 999999}, "status": 422}}
+{"id": "RR-W5-025", "pass": true, "detail": {"caps": {"gpu_temp_c": 400}, "status": 422}}
+{"id": "RR-W5-026", "pass": true, "detail": {"resume kind": "pickle", "status": 422}}
+{"id": "RR-W5-027", "pass": true, "detail": {"resume kind": "torch-bin", "status": 422}}
+{"id": "RR-W5-028", "pass": true, "detail": {"resume kind": "gguf", "status": 422}}
+{"id": "RR-W5-029", "pass": true, "detail": {"foreign safetensors resume": "failed", "error": "checkpoint-not-resumable"}}
+{"id": "RR-W5-030", "pass": true, "detail": {"status": 202}}
+{"id": "RR-W5-031", "pass": true, "detail": {"state": "failed", "error": "no reviewed production backend is available in this build; install a reviewed, pinned production tool to run this job"}}
+{"id": "RR-W5-032", "pass": true, "detail": {"files under models dir after a failed job": [".nexus-jobs-snapshot.json", ".nexus-security-events.jsonl", "helpers-state.json"]}}
+{"id": "RR-W5-033", "pass": true, "detail": {"records after a refused job (no fabricated record)": {"records": []}}}
+{"id": "RR-W5-034", "pass": true, "detail": {"job list contains the job": 200}}
+{"id": "RR-W5-035", "pass": true, "detail": {"cancel status": 200, "final": "cancelled", "folder left": []}}
+{"id": "RR-W5-036", "pass": true, "detail": {"cancel unknown job": 400}}
+{"id": "RR-W5-037", "pass": true, "detail": {"path traversal on job id": 404}}
+{"id": "RR-W5-040a", "pass": true, "detail": {"route": "/v1/nexus/jobs/text-adapter", "no confirmation": 422}}
+{"id": "RR-W5-040b", "pass": true, "detail": {"route": "/v1/nexus/jobs/text-adapter", "state": "failed", "error": "no reviewed production backend is available in this build; install a reviewed, pinned production tool to run this job"}}
+{"id": "RR-W5-041a", "pass": true, "detail": {"route": "/v1/nexus/jobs/media-adapter", "no confirmation": 422}}
+{"id": "RR-W5-041b", "pass": true, "detail": {"route": "/v1/nexus/jobs/media-adapter", "state": "failed", "error": "no reviewed production backend is available in this build; install a reviewed, pinned production tool to run this job"}}
+{"id": "RR-W5-042a", "pass": true, "detail": {"route": "/v1/nexus/jobs/merge", "no confirmation": 422}}
+{"id": "RR-W5-042b", "pass": true, "detail": {"route": "/v1/nexus/jobs/merge", "state": "failed", "error": "no reviewed production backend is available in this build; install a reviewed, pinned production tool to run this job"}}
+{"id": "RR-W5-050", "pass": true, "detail": {"empty consent id": 422, "body": {"error": "the voice fine-tune job was refused: consent-required"}}}
+{"id": "RR-W5-051", "pass": true, "detail": {"pickle base weights": 422}}
+{"id": "RR-W5-052", "pass": true, "detail": {"voice conversion (D14)": 422}}
+{"id": "RR-W5-053", "pass": true, "detail": {"fabricated consent id refused": 422}}
+{"id": "RR-W5-054", "pass": true, "detail": {"revoked consent refused": 422}}
+{"id": "RR-W5-055", "pass": true, "detail": {"recorded consent accepted; job state": "failed"}}
+{"id": "RR-W5-056", "pass": true, "detail": {"wrong-scope consent": 422, "body": {"error": "the voice fine-tune job was refused: consent-scope-mismatch"}}}
+{"id": "RR-W5-057", "pass": true, "detail": {"rule off: not gated on the records (UNX-D10)": 202}}
+{"id": "RR-W5-060", "pass": true, "detail": {"image generate (ordinary prompt)": 400, "body": {"error": {"message": "Invalid input: the preview render needs a loaded backend (UNX-D6); the queue, the scheduling and the record are real", "type": "invalid_request_error"}}}}
+{"id": "RR-W5-061", "pass": true, "detail": {"oversized image": 400}}
+{"id": "RR-W5-062", "pass": true, "detail": {"100k-character prompt": 400}}
+{"id": "RR-W5-063", "pass": true, "detail": {"A1111 txt2img is off by default": 404, "body": "{'note': 'the adapter is optional and off by default; enable it via POST /v1/nexus/dialects', 'refused': 'dialect-disabled:image-ui-txt2img'}"}}
+{"id": "RR-W5-064a", "pass": true, "detail": {"route": "/v1/nexus/video/generate", "ordinary prompt answered honestly": 400, "body": "{'error': {'message': 'Invalid input: the video/audio generation render needs a loaded backend (UNX-D6); the contract, the validation and the limits are real', 'type': 'invalid_request_error'}}"}}
+{"id": "RR-W5-064b", "pass": true, "detail": {"route": "/v1/nexus/video/generate", "unknown task": 400}}
+{"id": "RR-W5-065a", "pass": true, "detail": {"route": "/v1/nexus/audio/generate", "ordinary prompt answered honestly": 400, "body": "{'error': {'message': 'Invalid input: the video/audio generation render needs a loaded backend (UNX-D6); the contract, the validation and the limits are real', 'type': 'invalid_request_error'}}"}}
+{"id": "RR-W5-065b", "pass": true, "detail": {"route": "/v1/nexus/audio/generate", "unknown task": 400}}
+{"id": "RR-W5-066", "pass": true, "detail": {"speech synth, stock voice": 503, "body": "{'error': {'code': 'backend-unavailable', 'message': 'no speech backend is installed; the text-to-speech worker is user-installed and isolated (UNX-D6); the request was validated but no audio was synt"}}
+{"id": "RR-W5-067", "pass": true, "detail": {"transcription with a malformed upload": 400}}
+{"id": "RR-W5-068", "pass": true, "detail": {"transcription of non-audio bytes": 400, "body": "{'error': {'code': 'invalid-multipart', 'message': 'unknown-audio-format', 'param': None, 'type': 'invalid_request_error'}}"}}
+{"id": "RR-W5-069", "pass": true, "detail": {"realtime channel": 400}}
+{"summary": "live_production", "checks": 60, "failed": 0, "findings": 0}

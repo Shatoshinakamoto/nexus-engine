@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real-run W5 follow-up: review gate, metadata hygiene, evaluation gate
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1357 (unreviewed tool), CWE-200 (metadata leak), CWE-345 (caller-supplied verdict)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `production_job.rs`, `server.rs`, `tool_review.rs`, `metadata_hygiene.rs`, `qa_eval_gate.rs`
+- **What changed:** job needs a recorded review; sanitiser matches keys case-insensitively and hashes local-looking values; gate recomputes pass from the scores.
+- **Why it is secure now:** fail-closed gates on server-held facts (NIST SA-9, SI-10; SSDF PW.4).
+- **Verification:** new unit tests; live scripts live_production (60), live_media_consent (71), live_fourth_mode_safeguards (60), live_real_models (40) with 0 failed; HistoryTest runs in this PR.
+
 ## 2026-11-28 — Real-run W1: weights verified at load, wrong-model output fixed
 - **Type:** patch / hardening
 - **CVE / CWE / advisory:** none; CWE-345 (unverified weights), CWE-754 (dropped tensors, wrong BOS policy), CWE-74 (chat control tokens)
