@@ -225,6 +225,8 @@ pub struct RuntimeAppState {
     /// The resident SD-Turbo pipeline (loaded on first use; the mutex also
     /// allows one generation at a time, CWE-400).
     pub image_engine: std::sync::Mutex<Option<crate::image_diffusion_candle::SdTurbo>>,
+    /// The MusicGen engine; loaded on first audio request, one run at a time.
+    pub audio_engine: std::sync::Mutex<Option<crate::audio_musicgen_candle::MusicGen>>,
     /// The recorded review of each production tool (`UNX-SEC-19`); a tool
     /// is offered only after one review exists.
     pub tool_reviews: RwLock<crate::tool_review::ToolReviewRegistry>,
@@ -374,6 +376,7 @@ impl RuntimeAppState {
             content_gate: RwLock::new(crate::media_safety_models::build_gate(&models_dir_pb)),
             asr_engines: RwLock::new(HashMap::new()),
             image_engine: std::sync::Mutex::new(None),
+            audio_engine: std::sync::Mutex::new(None),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             modification_records: RwLock::new(crate::modification_record::ModificationRecordStore::default()),
             qa_eval_gate: RwLock::new(crate::qa_eval_gate::QaEvalGate::default()),
@@ -5098,6 +5101,9 @@ struct MediaGenerationRequest {
     model: Option<String>,
     #[serde(default)]
     init_image_handle: Option<String>,
+    /// Optional consent record to link the output to (revoking it quarantines the file).
+    #[serde(default)]
+    consent_id: Option<String>,
 }
 
 fn media_generation_refusal_response(
@@ -5172,9 +5178,36 @@ async fn handle_video_generate_post(
 async fn handle_audio_generate_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<MediaGenerationRequest>,
-) -> std::result::Result<StatusCode, ApiError> {
-    let _ = state;
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let real = req.task.as_deref() == Some("text-to-audio") && crate::audio_produce::backend_installed(&state);
+    let areq = crate::audio_produce::AudioRequest {
+        prompt: req.prompt.clone().unwrap_or_default(),
+        seconds: req.duration_secs.unwrap_or(10.0),
+        seed: req.seed,
+        temperature: req.temperature.unwrap_or(1.0) as f32,
+        top_k: req.top_k.unwrap_or(250) as usize,
+        consent_id: req.consent_id.clone(),
+    };
     media_generation_refusal_response(req)?;
+    if real {
+        if let Some(done) = crate::audio_produce::produce_audio(&state, areq).await {
+            return Ok(match done {
+                Ok(o) => (
+                    StatusCode::OK,
+                    Json(serde_json::json!({
+                        "ok": true,
+                        "output": o.record,
+                        "seed": o.seed,
+                        "format": "wav",
+                        "sample_rate": crate::audio_musicgen_candle::SAMPLE_RATE,
+                        "audio_base64": crate::image_produce::base64_encode(&o.wav),
+                        "gate": { "checked_by": o.checked_by, "stages": ["prompt"] },
+                    })),
+                ),
+                Err((status, reason)) => (status, Json(serde_json::json!({ "ok": false, "refused": reason }))),
+            });
+        }
+    }
     Err(ApiError(RuntimeError::InvalidInput(
         crate::video_audio_backend::render_refusal().to_string(),
     )))
