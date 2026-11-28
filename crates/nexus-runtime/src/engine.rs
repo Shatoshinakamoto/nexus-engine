@@ -237,6 +237,14 @@ pub struct NexusEngine {
     gpu_q8: Option<GpuQ8Offload>,
 }
 
+/// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
+fn verify_weights_enabled() -> bool {
+    !matches!(
+        std::env::var("NEXUS_VERIFY_WEIGHTS").ok().as_deref().map(str::to_ascii_lowercase).as_deref(),
+        Some("0" | "off" | "false")
+    )
+}
+
 impl NexusEngine {
     /// Opens a `.nexus` v1 model container zero-copy via `memmap2`, probes host
     /// hardware, plans layer tiering, and prepares norm/SSM parameter views.
@@ -275,6 +283,19 @@ impl NexusEngine {
                 )));
             }
         };
+        // SECURITY: weights are verified against the payload SHA-256 recorded by the compiler before first use, so a
+        // flipped byte fails closed instead of silently producing wrong output (CWE-345, NIST SI-7). Files from older
+        // compilers carry no digest: they still load, with a warning. Setting NEXUS_VERIFY_WEIGHTS=0 skips the check
+        // (INSECURE, trusted local files only); the cost is one sequential read of the model file.
+        if verify_weights_enabled() {
+            match file.verify_payload_digest()? {
+                nexus_ollama::nexus_format::PayloadVerification::Verified => {}
+                nexus_ollama::nexus_format::PayloadVerification::NotRecorded => eprintln!(
+                    "[nexus-runtime] warning: '{}' records no payload digest (older compiler); weights were not verified. Recompile to enable verification.",
+                    path_ref.display()
+                ),
+            }
+        }
         Self::from_nexus_file(file, ram_budget_mb)
     }
 
