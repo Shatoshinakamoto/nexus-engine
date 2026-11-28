@@ -677,7 +677,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/unlearn",
     "/v1/nexus/quorums",
     "/v1/nexus/runtime/config",
-    "/v1/nexus/safeguards/toggle",
+    // SECURITY: the whole safeguard POST family (toggle, profile, evaluate) needs the management token (W5-F1).
+    "/v1/nexus/safeguards/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     "/v1/nexus/sweeps/step",
@@ -3886,11 +3887,16 @@ async fn handle_jobs_voice_finetune_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = match crate::speech_production_backend::submit_voice_fine_tune_job(
+    // SECURITY: the consent id is checked against the recorded consents, not only for its shape (W5-F2).
+    let media = state.media_safety.read().await;
+    let result = crate::speech_production_backend::submit_voice_fine_tune_job_checked(
         &state.jobs,
         &state.models_dir,
         &submit,
-    ) {
+        &media,
+    );
+    drop(media);
+    let record = match result {
         Ok(r) => r,
         Err(reason) => {
             return (
@@ -11197,6 +11203,15 @@ mod tests {
         assert_eq!(rows[0]["trust_remote_code"], serde_json::json!(false));
         assert_eq!(rows[0]["telemetry_off"], serde_json::json!(true));
 
+        // The consent the later steps use must exist on this installation (W5-F2).
+        let r = post("/v1/nexus/media/consent", serde_json::json!({
+            "id": "consent-0000000000000000000000000a11ce01", "subject": "Test Person",
+            "purpose": "unit test of the voice fine-tune route", "scope": "voice-cloning",
+            "granted_date": "2026-11-28", "written": true,
+        })).await.unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+
         // 2. A voice fine-tune job without consent is refused (`UNX-SEC-18`).
         let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
             "base_weights_digest": base_sha, "base_weights_kind": "safetensors",
@@ -11211,7 +11226,7 @@ mod tests {
         // 3. A pickle base is not offered (`UNX-D18`).
         let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
             "base_weights_digest": base_sha, "base_weights_kind": "ckpt",
-            "sample_set_digest": sample_sha, "consent_record_id": "consent-spk-20261124a",
+            "sample_set_digest": sample_sha, "consent_record_id": "consent-0000000000000000000000000a11ce01",
             "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
             "confirmed": true,
         })).await.unwrap();
@@ -11222,7 +11237,7 @@ mod tests {
         // 4. A confirmed voice fine-tune job with safetensors base starts.
         let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
             "base_weights_digest": base_sha, "base_weights_kind": "safetensors",
-            "sample_set_digest": sample_sha, "consent_record_id": "consent-spk-20261124a",
+            "sample_set_digest": sample_sha, "consent_record_id": "consent-0000000000000000000000000a11ce01",
             "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
             "device": "cpu", "confirmed": true,
         })).await.unwrap();
