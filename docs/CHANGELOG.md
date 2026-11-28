@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Windows: gate the unix-only serving supervisor tests
+
+### Fixed
+- `crates/nexus-runtime/tests/runtime_integration.rs`: the `serving_supervisor` test module (shell scripts, `std::os::unix`) is `#[cfg(unix)]`, so `cargo check --workspace --all-targets` builds on Windows. The `T1-F20-04` header finding on `train_native.rs` was already fixed in [#284](https://github.com/Shatoshinakamoto/nexus-engine/pull/284); the E2E suite was 234 of 234 there ([`2026-11-28_162011Z_e2e_f1cd8bb`](../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md)).
+
 ## 2026-11-28 - Real connector training backend (UNX-RUN-34), E2E and audit
 
 ### Added
