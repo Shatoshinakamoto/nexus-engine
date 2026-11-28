@@ -854,6 +854,27 @@ impl Bridge {
         }
     }
 
+    /// True only when the running runtime answers `GET /v1/nexus/offline` with `offline_mode: false`.
+    /// Security: every other outcome (not running, timeout, error status, missing or non-boolean field) is "on".
+    async fn offline_mode_is_off(&self) -> bool {
+        let svc = self.service(ServiceId::Runtime);
+        if !svc.state.is_up() {
+            return false;
+        }
+        let mut req = HttpRequest::new(svc.port, "GET", "/v1/nexus/offline", None);
+        req.timeout = Duration::from_millis(5_000);
+        let Ok(reply) = self.deps.http.request(req).await else {
+            return false;
+        };
+        if !(200..300).contains(&reply.status) {
+            return false;
+        }
+        matches!(
+            reply_data(&reply).ok().and_then(|d| d.get("offline_mode").and_then(Value::as_bool)),
+            Some(false)
+        )
+    }
+
     async fn pull(&self, model: Option<&Value>) -> Result<Value, BridgeError> {
         let model = match Pulls::check(model) {
             Ok(m) => m,
@@ -863,6 +884,24 @@ impl Bridge {
             return Ok(
                 json!({ "ok": false, "error": "Ollama is not running. Start Ollama, then try again.", "code": "E_UNAVAILABLE" }),
             );
+        }
+        // SECURITY: a download leaves this computer, so it follows the runtime's Offline Mode (DR-28, NIST SC-7).
+        // Fail closed: when the state cannot be read (runtime not running, no answer, odd answer) it counts as
+        // on, the runtime's own default, and the message says how to turn it off (CWE-636).
+        if !self.offline_mode_is_off().await {
+            self.audit(NewAuditEntry {
+                action: "models.pull".into(),
+                target: utf16_prefix(&model, 120),
+                decision: "declined".into(),
+                detail: "Blocked by Offline Mode (DR-28)".into(),
+                digest: NO_DIGEST.into(),
+            })
+            .await;
+            return Ok(json!({
+                "ok": false,
+                "error": "Offline Mode is on, so model downloads are refused. To download, start the Runtime on Home, open Models and turn Offline Mode off with the switch at the top, then try again.",
+                "code": "E_OFFLINE"
+            }));
         }
         let answer = self.deps.approvals.request(&describe_pull(&model)).await?;
         if answer.decision != Decision::Allowed {
@@ -2481,7 +2520,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_approvals_inbox_lists_and_declines_only_ids_the_app_made() {
-        let s = setup("bridge-inbox", vec![]);
+        let s = setup("bridge-inbox", vec![(200, "application/json", "{\"offline_mode\":false}", vec![])]);
         assert_eq!(s.ok("approvals.pending", json!(null)).await, json!([]));
         s.answers(None);
         let asking = s.ok("models.pull", json!({"model": "llama3.2"}));
@@ -2530,8 +2569,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_download_is_refused_while_offline_mode_is_on_or_unreadable() {
+        // Offline Mode on, then an unreadable answer, then a stopped runtime: all refuse, none asks (DR-28).
+        let s = setup(
+            "bridge-offline-pull",
+            vec![
+                (200, "application/json", "{\"offline_mode\":true}", vec![]),
+                (200, "application/json", "{\"nothing\":1}", vec![]),
+            ],
+        );
+        s.answers(Some(true));
+        for _ in 0..2 {
+            let r = s.ok("models.pull", json!({"model": "llama3.2"})).await;
+            assert_eq!(code(&r), "E_OFFLINE", "{r}");
+            assert!(r["error"].as_str().unwrap().contains("turn Offline Mode off"));
+        }
+        s.services.list.lock().unwrap()[1].state = ServiceState::Stopped;
+        let r = s.ok("models.pull", json!({"model": "llama3.2"})).await;
+        assert_eq!(code(&r), "E_OFFLINE", "{r}");
+        assert_eq!(s.asked(), 0);
+    }
+
+    #[tokio::test]
     async fn downloads_limits_catalog_and_diagnostics() {
-        let s = setup("bridge-misc", vec![]);
+        let s = setup("bridge-misc", vec![(200, "application/json", "{\"offline_mode\":false}", vec![]), (200, "application/json", "{\"offline_mode\":false}", vec![])]);
         assert_eq!(
             s.ok("models.pull", json!({"model": "bad name; rm -rf"}))
                 .await["ok"],

@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Fixed
+- **Desktop real-run W6 (2026-11-28):** an expired approval dialog now closes at once on Linux; long chats send the newest messages inside the shell's caps instead of being refused; Help no longer steals focus from the Guides tab; the first-run wizard explains a refused download; the Tauri shell refuses `models.pull` while the runtime's Offline Mode is on or unreadable (`E_OFFLINE`, fail closed). Results: [`w6-desktop.md`](qa/real-run/w6-desktop.md).
 - **Training consent gate follows the `UNX-D10` switch (real-run W3, 2026-11-28).** `POST /v1/nexus/production/consent-check` still demanded consent for voice and face data after the owner's rule was switched off. It now asks `check_production_consent_switched` (`production_consent.rs`), which reads the media-safeguard registry. The gate stays on by default. Evidence: [`2026-11-28_125229Z_w3-routes_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-routes_ad975ec/RUN.md).
 - **`nexus-ollama composite-verify` exits 1 when the container is invalid** (it printed `"valid": false` and exited 0), and takes an optional `--store` so the anti-rollback ledger written by `composite-create/add/remove` is the one consulted. Evidence: [`2026-11-28_125229Z_w3-fuse_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-fuse_ad975ec/RUN.md).
 - `research/weight-compiler/requirements.txt` lists scikit-learn, which `qat_ternary_study.py` imports.

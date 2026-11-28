@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Desktop: model downloads follow Offline Mode; expired approval dialogs close (W6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636 (fail closed), CWE-451 (stale dialog), NIST SC-7
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/bridge.rs` (`pull`), `core/src/approvals.rs`, `src-tauri/src/dialog.rs`
+- **What changed:** the shell now reads the runtime's `/v1/nexus/offline` before a download and refuses with a message on how to turn Offline Mode off when it is on, unreadable or the runtime is stopped (the 2026-11-26 DR-28 entry said the shells did this; only the demo bridge did). On GTK an expired or declined approval dialog is closed by dropping its future instead of staying on screen.
+- **Why it is secure now:** downloads cannot leave the computer under Offline Mode; a dialog that was refused cannot be clicked later (CWE-451).
+- **Verification:** `cargo test --workspace` (new tests `a_download_is_refused_while_offline_mode_is_on_or_unreadable`, `an_expired_question_is_closed_where_dropping_closes_it`); Tauri window friction run, see `HistoryTest/runs/2026-11-28_132540Z_claude-rust_f09da63`.
+
 ## 2026-11-28 — Real-run W3: consent gate vs D10 switch, composite-verify exit code and rollback store
 - **Type:** patch (and one accepted-until-fixed risk)
 - **CVE / CWE / advisory:** none; CWE-754 and CWE-345 (verifier exit code, anti-rollback ledger), CWE-359 (consent), CWE-345 (constant scores in scaffold)

@@ -39,10 +39,10 @@ The tab tour (`tests/real/desktop/tab-tour.mjs`) clicks every tab of every view.
 
 ## Open observations for the owner/coordinator
 
-- `docs/SECURITY-LOG.md` (2026-11-26, DR-28) says the shells refuse `models.pull`/`catalog.search` while Offline Mode
-  is on. In `claude-rust` the real pull is gated by the approval dialog and the privacy switch, not by the runtime's
-  Offline Mode; only the demo bridge refuses. Either the shell should read the runtime's Offline state or the log
-  wording should change. Not changed here (needs an owner decision).
+- Resolved on the coordinator's instruction: the shell now refuses `models.pull` while the runtime's Offline Mode is
+  on or unreadable (`E_OFFLINE`, fail closed), so the DR-28 security-log claim is true. Because the runtime is not
+  running before setup, the first-run download is refused with the guidance shown in the wizard (F1). Unit tests
+  cover on, unreadable and stopped-runtime; a real-window check with the live runtime is still to do.
 - Ollama is reached on `127.0.0.1` only; an Ollama bound only to `[::1]` is not found.
 
 ## Not run
