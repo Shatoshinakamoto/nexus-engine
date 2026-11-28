@@ -1,0 +1,23 @@
+{
+  "http_status": 200,
+  "response": {
+    "models": [
+      {
+        "details": {
+          "family": "llama",
+          "format": "nexus-v1",
+          "quantization_level": "q8_0"
+        },
+        "digest": "0a49d38e03d0086bb86bbc8da7d99dd2f185370f39c762cf604252d6df56f339",
+        "model": "smollm2_135m-q8_0",
+        "name": "smollm2_135m-q8_0",
+        "size": 144208256
+      }
+    ],
+    "offline": true,
+    "provider_declared_hidden_offline": 0
+  },
+  "elapsed_seconds": 0.017,
+  "expected_model": "smollm2_135m-q8_0",
+  "model_found": true
+}

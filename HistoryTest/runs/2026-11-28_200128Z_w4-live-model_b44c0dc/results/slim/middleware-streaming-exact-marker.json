@@ -1,0 +1,174 @@
+{
+  "request": {
+    "name": "exact_marker",
+    "prompt": "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319",
+    "expected": "NEXUS_LIVE_OK_7319"
+  },
+  "chunks": [
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.279778958Z",
+      "message": {
+        "role": "assistant",
+        "content": "N"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.292858185Z",
+      "message": {
+        "role": "assistant",
+        "content": "EX"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.304514483Z",
+      "message": {
+        "role": "assistant",
+        "content": "US"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.31610791Z",
+      "message": {
+        "role": "assistant",
+        "content": "_"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.326511613Z",
+      "message": {
+        "role": "assistant",
+        "content": "L"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.336373236Z",
+      "message": {
+        "role": "assistant",
+        "content": "IVE"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.346344456Z",
+      "message": {
+        "role": "assistant",
+        "content": "_"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.356421082Z",
+      "message": {
+        "role": "assistant",
+        "content": "OK"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.366594136Z",
+      "message": {
+        "role": "assistant",
+        "content": "_"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.376245398Z",
+      "message": {
+        "role": "assistant",
+        "content": "7"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.385900452Z",
+      "message": {
+        "role": "assistant",
+        "content": "3"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.395466214Z",
+      "message": {
+        "role": "assistant",
+        "content": "1"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.405438151Z",
+      "message": {
+        "role": "assistant",
+        "content": "9"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.414920734Z",
+      "message": {
+        "role": "assistant",
+        "content": "\n"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.42442522Z",
+      "message": {
+        "role": "assistant",
+        "content": "\n"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.434094406Z",
+      "message": {
+        "role": "assistant",
+        "content": "N"
+      },
+      "done": false
+    },
+    {
+      "model": "smollm2:135m",
+      "created_at": "2026-11-28T20:00:04.43505319Z",
+      "message": {
+        "role": "assistant",
+        "content": ""
+      },
+      "done": true,
+      "done_reason": "length",
+      "total_duration": 226012078,
+      "load_duration": 588164,
+      "prompt_eval_count": 379,
+      "prompt_eval_cached_count": 352,
+      "prompt_eval_duration": 66186000,
+      "eval_count": 16,
+      "eval_duration": 154421000
+    }
+  ],
+  "assembled_text": "NEXUS_LIVE_OK_7319\n\nN",
+  "elapsed_seconds": 0.227,
+  "expected_marker_found": true,
+  "exact_response_match": false
+}

@@ -1,0 +1,129 @@
+{
+  "request": {
+    "name": "exact_marker",
+    "prompt": "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319",
+    "expected": "NEXUS_LIVE_OK_7319"
+  },
+  "chunks": [
+    {
+      "done": false,
+      "message": {
+        "content": "N",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "EX",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "US",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "_",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "L",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "IVE",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "_",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "OK",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "_",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "7",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "3",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "1",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": false,
+      "message": {
+        "content": "9",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0"
+    },
+    {
+      "done": true,
+      "done_reason": "stop",
+      "eval_count": 13,
+      "message": {
+        "content": "",
+        "role": "assistant"
+      },
+      "model": "smollm2_135m-q8_0",
+      "prompt_eval_count": 51,
+      "total_duration": 3584057825
+    }
+  ],
+  "assembled_text": "NEXUS_LIVE_OK_7319",
+  "elapsed_seconds": 3.587,
+  "expected_marker_found": true,
+  "exact_response_match": true
+}

@@ -1,0 +1,48 @@
+# Command: /home/user/nexus-engine/target/release/nexus-ollama compile smollm2:135m --output /tmp/claude-0/lmv/out/converted-model/smollm2_135m-q8_0.nexus --policy q8_0 --verify-digest --models-dir /tmp/claude-0/-home-user/545ab27a-5866-5ab3-a2ac-ac6fb3b78748/scratchpad/ollama/models
+# Exit code: 0
+
+# stdout
+{
+  "architecture": {
+    "family": "llama",
+    "head_dim": 64,
+    "hidden_size": 576,
+    "intermediate_size": 1536,
+    "kind": "dense_transformer",
+    "max_seq_len": 8192,
+    "num_attention_heads": 9,
+    "num_kv_heads": 3,
+    "num_layers": 30,
+    "rms_norm_eps": 9.999999747378752e-6,
+    "rope_interleaved": true,
+    "rope_theta": 100000.0,
+    "tie_word_embeddings": true,
+    "vocab_size": 49152
+  },
+  "container_format": "nexus-v1",
+  "conversion_report": {
+    "compression_ratio": 1.8814858965478358,
+    "mean_cosine_similarity": 0.9999878369898698,
+    "mean_mse": 9.252574407431164e-7,
+    "policy": "q8_0",
+    "preserved_tensor_count": 272,
+    "ternary_tensor_count": 0,
+    "total_source_bytes": 269100288,
+    "total_target_bytes": 143025408
+  },
+  "format_version": 1,
+  "layer_count": 30,
+  "output": "/tmp/claude-0/lmv/out/converted-model/smollm2_135m-q8_0.nexus",
+  "source": {
+    "digest": "sha256:f535f83ec568d040f88ddc04a199fa6da90923bbb41d4dcaed02caa924d6ef57",
+    "format": "ollama",
+    "origin": "smollm2:135m",
+    "quant_policy": "q8_0"
+  },
+  "tensor_count": 272
+}
+
+# stderr
+
+# runner diagnostics
+

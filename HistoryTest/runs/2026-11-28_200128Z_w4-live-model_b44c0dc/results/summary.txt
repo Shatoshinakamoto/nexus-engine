@@ -1,0 +1,11 @@
+id: 2026-11-28_200128Z_w4-live-model_b44c0dc
+verdict: partial
+verdict_reason: Run completed with real Ollama; verdict partial because failures mix model weakness and two product faults.
+passed: 11
+failed: 28
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b44c0dcd31ee0b91ee79e686827eef15a2c9e3be
+machine: cloud

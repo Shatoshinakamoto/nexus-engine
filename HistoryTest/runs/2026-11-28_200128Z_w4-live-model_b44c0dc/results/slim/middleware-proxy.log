@@ -1,0 +1,1 @@
+Starting nexus-proxy on 127.0.0.1:38519 -> upstream http://127.0.0.1:11434 (mock_ollama: false)

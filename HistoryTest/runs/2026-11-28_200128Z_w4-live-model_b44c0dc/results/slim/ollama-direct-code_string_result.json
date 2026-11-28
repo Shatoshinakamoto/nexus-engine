@@ -1,0 +1,27 @@
+{
+  "request": {
+    "name": "code_string_result",
+    "prompt": "What does this Python expression evaluate to? Reply with the resulting lowercase string only: 'abc'[::-1]",
+    "expected": "cba"
+  },
+  "response": {
+    "model": "smollm2:135m",
+    "created_at": "2026-11-28T20:00:02.136352909Z",
+    "message": {
+      "role": "assistant",
+      "content": "This Python expression evaluates to 'abc'.\n\nThe `[::-1]`"
+    },
+    "done": true,
+    "done_reason": "length",
+    "total_duration": 170681196,
+    "load_duration": 2799304,
+    "prompt_eval_count": 53,
+    "prompt_eval_cached_count": 36,
+    "prompt_eval_duration": 39143000,
+    "eval_count": 16,
+    "eval_duration": 117278000
+  },
+  "elapsed_seconds": 0.171,
+  "expected_marker_found": false,
+  "exact_response_match": false
+}
