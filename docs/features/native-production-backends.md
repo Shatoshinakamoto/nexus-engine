@@ -1,0 +1,181 @@
+# Native production backends: merge, LoRA merge, quantise, train, fine-tune
+
+## 1. Overview
+
+Until 2026-11-28 the engine accepted merge, quantise and training jobs and then ended them as `failed` with "no
+reviewed production backend is available in this build". The `produce_*` functions that looked like a backend wrote a
+small JSON file and attached constant scores (finding `RRB-W3-01` / F1 in
+[`qa/real-run/w3-merge.md`](../qa/real-run/w3-merge.md)). This feature replaces that with **real compute inside
+`nexus-runtime`**, on the bundled tool `nexus-native 0.1.0`:
+
+| Op | What it does | Public reference |
+|---|---|---|
+| `merge` | `linear`, `slerp`, `ties`, `dare` (DARE-linear) of two same-architecture `.safetensors` checkpoints (TIES and DARE take a base as a third input) | mergekit method definitions; the NumPy oracle `research/merge-reference/merge_reference.py` |
+| `lora-merge` | folds a PEFT-style LoRA adapter into its base, `W' = W + scale * (alpha / r) * B A` | Hugging Face PEFT `merge_and_unload` |
+| `quantize` | `f16`, `q8_0`, `q4_0`, `ternary-hybrid`, `ternary-all` through the bundled compiler, then the `UNX-QA-12` fidelity gate | llama.cpp ggml Q8_0 / Q4_0 block layouts |
+| `train` | trains a small one-hidden-layer ReLU classifier on a numeric JSONL dataset | PyTorch `nn.Linear`, cross-entropy, SGD with momentum |
+| `fine-tune` | trains a LoRA adapter (PEFT key names) on a frozen base MLP; the adapter can then be folded back with `lora-merge` | PEFT LoRA (A random, B zero) |
+
+Every result is **measured**, then **gated**. A merge that is far from its parents, a quantisation below its
+threshold, a training run that does not beat the majority-class baseline, or an adapter that does not fit its base
+fails the job, removes the output and leaves no production record. Nothing is a constant.
+
+**Scope, stated plainly.** `train` and `fine-tune` are a small CPU trainer for classifier heads and study-sized
+models (the W3 digits-study class). They are not an LLM fine-tuner; LLM-scale training stays with the reviewed
+user-installed tools (TRL / PEFT / unsloth) on `POST /v1/nexus/jobs/production`. Projector / connector training
+(`UNX-RUN-34`) and the mergekit-only methods (`nuslerp`, `della`, `breadcrumbs`, `model-stock`, `arcee-fusion`,
+`passthrough`, `dare-ties`, `task-arithmetic`) are not implemented natively: the native merger refuses them
+(`method-not-supported-by-native-backend`) rather than approximate them.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  R[POST /v1/nexus/jobs/native<br/>or /jobs/merge, /jobs/quant-convert with native options] --> G[submit gates: confirmation, pinned tool,<br/>digests, caps, input files]
+  G --> J[(job record UNX-RUN-20)]
+  J --> V[runner: re-validate, hash each input,<br/>compare to declared digest]
+  V --> C[blocking thread: merge_native / lora_native /<br/>quantize_native / train_native]
+  C --> M[measured report]
+  M --> Q{quality gate}
+  Q -- pass --> P[production record UNX-PRO-01<br/>+ result.json]
+  Q -- hold --> X[output removed, result.json keeps numbers,<br/>job failed with the gate reason]
+```
+
+| File | Role |
+|---|---|
+| `crates/nexus-runtime/src/native_io.rs` | validated input paths, F32/F16/BF16 codecs, cosine, deterministic streaming `.safetensors` writer that hashes what it writes |
+| `merge_native.rs` | the four merge kernels and a NumPy-compatible PCG64 generator for the DARE mask |
+| `lora_native.rs` | PEFT adapter folding with f64 accumulation and a measured agreement with the exact result |
+| `quantize_native.rs` | wraps the bundled `nexus-ollama` compiler, reads its measured fidelity, applies the gate, writes the lineage entry |
+| `train_native.rs` | dataset loader, seeded MLP trainer, LoRA fine-tune, held-out evaluation |
+| `native_work.rs` | the `NativeJob` work order, the runner, the gates, the production record and `result.json` |
+| `production_job.rs` | `submit_production_job_with` attaches a work order to the existing production job; the runner dispatches to `native_work` |
+
+**Routes** (all management routes: the token and origin rules of `UNX-API-06` / `UNX-API-16` apply):
+
+| Route | Purpose |
+|---|---|
+| `POST /v1/nexus/jobs/native` | start any native job. Body: `job` (`{"work": {"op": ..., ...}, "parent_licenses": [...]}`), `recipe_blob_sha256`, `input_digests` (SHA-256 of each input file, in the order the op lists them), `output_name`, optional `caps`, `device`, `confirmed` |
+| `POST /v1/nexus/jobs/merge` | with `"backend": "nexus-native"` and optional `native` options (`t`, `density`, `drop`, `seed`, `min_mean_cosine`, `base_model_path`, `base_model_digest`, `parent_licenses`); `"backend": "mergekit"` still refuses honestly because mergekit is a user-installed external tool |
+| `POST /v1/nexus/jobs/quant-convert` | with a `native` object (`local_source_path`, `policy`, `group_size`, `min_mean_cosine`, `accept_low_fidelity`) |
+| `GET /v1/nexus/jobs/:job_id` | the job record (state, progress, fixed error) |
+| `GET /v1/nexus/jobs/:job_id/result` | `result.json`: the measured report, the gate verdict and, for a passed job, the validated production record |
+
+Output lands in `<models_dir>/production-jobs/<job id>/<output_name>.safetensors` (`.nexus` for `quantize`) next to
+`result.json`. Cancel removes the whole folder.
+
+**Quality gates.**
+
+| Op | Measured | Gate (passes when) |
+|---|---|---|
+| `merge` | mean cosine of the written weights to each parent over every tensor with 2 or more dimensions; count of non-finite values | the lower of the two means is at least `0.90` (a caller may only raise this) and nothing is non-finite. W3 measured 0.9990 for a good merge of base and instruct and 0.0005 for random weights. |
+| `lora-merge` | cosine of the written tensor to the exact f64 `W + delta`, largest relative error, `delta / W` norm ratio | mean cosine at least `0.99999`, nothing non-finite, every adapter module merged |
+| `quantize` | the compiler's per-tensor cosine and MSE, compression ratio | the registry threshold of the policy in `registry/unx-fidelity-thresholds.json` (`q8_0` 0.999, `q4_0` 0.98, `ternary-*` 0.98; `f16` is lossless / not applicable); a caller may only raise it; a hold may be accepted explicitly and is then recorded as `hold-accepted` with `user_accepted_below_threshold: true` |
+| `train` | held-out loss and accuracy before and after, majority-class baseline | loss falls and accuracy beats the baseline |
+| `fine-tune` | held-out loss and accuracy of the frozen base alone and with the adapter | loss falls and accuracy does not drop by more than 0.02 |
+
+**Compatibility with the NumPy oracle.** The Rust merger is arithmetic-compatible with
+`research/merge-reference/merge_reference.py` (NumPy 2 promotion rules): the output files are **byte-identical** for
+all four methods in F32 and BF16 (header, order, metadata and rounding included). The DARE mask uses NumPy's
+`default_rng` stream (SeedSequence and PCG64 XSL-RR, reimplemented and unit-tested against NumPy values).
+
+## 3. How it is secure
+
+Threat model: the operator-supplied paths, the digests and the checkpoint / dataset bytes are untrusted; the job runs
+on the user's machine with their rights.
+
+| Threat | Control | Standard |
+|---|---|---|
+| Path traversal, symlink and device-file tricks in input paths | absolute path, no `..`, no NUL, regular non-symlink file, required extension, size cap; re-checked when the job runs; output opened with `create_new` inside the job folder | CWE-22, CWE-59, ASVS V12 |
+| A file swapped after submit, or a wrong digest on the record | the runner hashes every input and refuses a mismatch (`input-digest-mismatch`) | CWE-345, NIST SI-7 |
+| Malformed or hostile safetensors | only the bounds-checked `nexus-ollama` reader is used; shapes are checked against byte lengths; unsupported dtypes and sharded inputs are refused | CWE-125, CWE-190, CWE-20 |
+| A merge of unlike architectures half-applied | name sets, shapes and dtypes must match exactly, else refusal before writing; adapters with an unknown key, a missing half or a wrong shape are refused | CWE-20 |
+| Fabricated quality numbers | every score is computed from the written bytes; a hold removes the output and writes no record; the older `produce_*` scaffolds stay test-only and are marked `SECURITY-WARNING` | CWE-345, UNX-QA-10, UNX-QA-12 |
+| Resource exhaustion | disk cap bounds the output, a memory pre-check uses the largest tensor, a compute budget caps training, the stop callback polls cancel and the wall-time cap; one tensor is resident at a time | CWE-400, UNX-SR-24, NIST SC-5 |
+| Unattended or model-initiated jobs | `confirmed: true` is required; the tool must be the pinned `nexus-native 0.1.0` bundled build | UNX-SR-24, UNX-SEC-19, NIST CM-7 |
+| Leaking local paths | job errors are fixed strings; `result.json`, the record and responses carry digests and numbers only; the work order (which holds paths) is never serialised into a response | CWE-200, CWE-209, UNX-SR-11 |
+| Pickle checkpoints | only `.safetensors` is read or written; resume from a checkpoint is not accepted by the native backends | CWE-502, UNX-D18 |
+| Licence loss | parent licences default to `NOASSERTION`, which the record builder turns into the conservative `unknown-license` flag; pass `parent_licenses` to record real ones | UNX-LEG-01 |
+
+The consent switch for voice and face data (D10) applies to the media production routes, not to these numeric and
+weight-space ops; the child-safety rule stays locked. Records name a dataset by digest and mark it
+`private_data: false`; flag personal data yourself before training on it.
+
+## 4. How to use it
+
+Merge two fine-tunes of one base with TIES (the management token is only needed when one is configured):
+
+```bash
+A=/models/a.safetensors; B=/models/b.safetensors; BASE=/models/base.safetensors
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/jobs/native -H 'content-type: application/json' -d "{
+  \"job\": {\"work\": {\"op\": \"merge\", \"method\": \"ties\", \"input_paths\": [\"$A\", \"$B\", \"$BASE\"],
+                     \"t\": 0.5, \"density\": 0.5}},
+  \"recipe_blob_sha256\": \"$(printf recipe | sha256sum | cut -d' ' -f1)\",
+  \"input_digests\": [\"$(sha256sum $A | cut -d' ' -f1)\", \"$(sha256sum $B | cut -d' ' -f1)\", \"$(sha256sum $BASE | cut -d' ' -f1)\"],
+  \"output_name\": \"merged\", \"confirmed\": true}"
+curl -s http://127.0.0.1:11436/v1/nexus/jobs/<job id>          # state
+curl -s http://127.0.0.1:11436/v1/nexus/jobs/<job id>/result   # numbers, gate, production record
+```
+
+Other ops, same envelope (only the `work` object changes):
+
+```json
+{"op": "lora-merge", "base_path": "/models/base.safetensors", "adapter_path": "/models/adapter.safetensors", "alpha": 16}
+{"op": "quantize", "source_path": "/models/m/model.safetensors", "policy": "q8_0", "min_mean_cosine": 0.9995}
+{"op": "train", "dataset_path": "/data/blobs.jsonl", "hidden": 32, "epochs": 30, "lr": 0.05, "batch": 32, "seed": 1}
+{"op": "fine-tune", "base_path": "/jobs/.../mlp.safetensors", "dataset_path": "/data/task2.jsonl", "rank": 4, "alpha": 8}
+```
+
+Input digests go in the order the op lists them: merge `[a, b, (base)]`, lora-merge `[base, adapter]`, quantize
+`[source]`, train `[dataset]`, fine-tune `[base, dataset]`. A dataset is JSONL, one `{"x": [numbers], "y": class}` per
+line (at most 200,000 rows, 4,096 features, 256 classes). `quantize` needs `config.json` beside the source.
+
+Limits and defaults: `caps` default to 4 GiB disk, 8 GiB memory, one hour; training is limited to about 3e10
+multiply-adds. Hyper-parameters are range-checked and out-of-range values are refused with HTTP 422.
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| `nexus-ollama` (workspace crate) | 0.1.0 | bounds-checked safetensors reader, f16/bf16 conversion, compiler | in-tree |
+| `sha2`, `serde_json`, `tokio` (already in the lock file) | as locked | digests, JSON, blocking worker | no new crate was added; no live advisory lookup was run for this change (no new dependency to look up) |
+| NumPy (test oracle only, not shipped) | 2.5.3 | byte-parity reference | not shipped; no lookup |
+
+## 6. Limitations and known risks
+
+- Merge methods: four of the twelve in the vocabulary; the rest refuse. Merges are weight-space only: perplexity and
+  task behaviour are not measured (`not_measured` says so in every record); the cosine gate catches broken merges, not
+  poor ones.
+- Memory: a tensor is decoded to `f32` whole, so peak memory is about ten copies of the largest tensor.
+- Training is single-threaded `f32`. Output is byte-identical on the same build and platform; `exp` comes from the
+  platform's libm, so bytes may differ across platforms.
+- `train` / `fine-tune` do not resume from a checkpoint; a job with `resume_from` is not run by the native tool.
+- The quantiser is the existing `nexus-ollama` compiler, so its limits apply (the architectures it knows; a missing
+  `config.json` is refused). Post-training ternary of SmolLM2 is held by the gate (mean cosine 0.879); it needs QAT.
+- A symlinked parent directory of an input is not detected (the file itself must not be a symlink).
+- `connector_training.rs` (projector training, `UNX-RUN-34`) is still a scaffold and stays marked `SECURITY-WARNING`.
+
+## 7. Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `the native job was refused: native-input-refused` (422) | a path is relative, has `..`, is a symlink, has the wrong extension, does not exist, or is over the size cap |
+| `native-input-digest-count-mismatch` | the digest list does not match the op's input list (see the order above) |
+| job failed `input-digest-mismatch` | the file changed or the digest was computed for another file |
+| job failed `tensor name sets differ: refusing to merge unlike architectures` | the checkpoints are not the same architecture |
+| job failed with `... mean cosine similarity of 0.7183, below the 0.9000 threshold` | the gate held the merge or quantisation; read `result.json` for the numbers, choose related parents, or for `quantize` pass `accept_low_fidelity: true` to accept and record it |
+| job failed `a config.json next to the source is required` | put the model's `config.json` beside the `.safetensors` file |
+| job failed `training diverged` | lower `lr`; gradients are clipped at norm 5 but a very large `lr` still diverges |
+| job failed `the training budget exceeds the compute cap` | reduce epochs, hidden size or rows |
+| `memory-cap-exceeded` | raise `caps.memory_mb` or merge smaller checkpoints |
+
+## 8. Test evidence
+
+- [`HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22`](../../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md):
+  14 passed, 0 failed, 0 skipped. Highlights (from `logs/output.log`): all 12 synthetic merges (F32 and BF16 x linear,
+  slerp, two TIES, two DARE) byte-identical to the NumPy oracle; all 4 methods on real SmolLM2-135M +
+  SmolLM2-135M-Instruct byte-identical to the oracle (mean cosine to the parents 0.9991 linear, 0.9966 / 0.9998 TIES);
+  quantisation read-back of the written file matches W3's earlier numbers (f16 1.000000, q8_0 0.999984, q4_0 0.996017,
+  ternary-hybrid 0.879274, held by the gate); unrelated random models fail the merge gate (cosine 0.718); LoRA merge
+  equals the exact f64 result (F32 5.9e-8 max error); train, fine-tune and LoRA merge chain end to end.
+- Unit tests: `merge_native` (PCG64 equals NumPy values), `lora_native`, `train_native`, `native_work`.
