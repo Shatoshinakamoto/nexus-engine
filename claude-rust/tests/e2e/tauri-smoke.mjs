@@ -368,6 +368,11 @@ writeFileSync(join(home, ".config", "user-dirs.dirs"), 'XDG_DOWNLOAD_DIR="$HOME/
 // --real-model <name> --ollama-port <port> (W6 real chat): a real runtime already listens on <port> as the app's
 // "Ollama", the proxy talks to it instead of the mock upstream, and the chat check uses <name> with long timeouts.
 const realModel = option("--real-model", "");
+// --reference-mcp <folder>: the official filesystem and memory MCP servers (installed there with
+// `npm install --ignore-scripts @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-memory`) run
+// behind the app's own gateway instead of the echo fixture.
+const referenceMcp = option("--reference-mcp", "");
+const referenceFsRoot = referenceMcp ? mkdtempSync(join(tmpdir(), "nexus-ref-fs-")) : "";
 const realOllamaPort = Number(option("--ollama-port", "0"));
 if (realModel && !(realOllamaPort > 0)) cannotStart("--real-model needs --ollama-port, the port of the running runtime");
 const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: realOllamaPort || (await freePort()) };
@@ -400,11 +405,20 @@ function writeSettings(folder, p, setupDone) {
         privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
         shortcuts: { quickAsk: null },
         // The echo fixture: the gateway runs it with this test's Node.js and allows its one read-only tool.
-        mcp: {
-          servers: [{ name: "fixture", type: "stdio", command: process.execPath, args: [echoServer], env: {} }],
-          allowedTools: ["fixture:echo"],
-          toolPolicies: { "fixture:echo": "readonly" },
-        },
+        mcp: referenceMcp
+          ? {
+              servers: [
+                { name: "fs", type: "stdio", command: process.execPath, args: [join(referenceMcp, "node_modules/@modelcontextprotocol/server-filesystem/dist/index.js"), referenceFsRoot], env: {} },
+                { name: "mem", type: "stdio", command: process.execPath, args: [join(referenceMcp, "node_modules/@modelcontextprotocol/server-memory/dist/index.js")], env: { MEMORY_FILE_PATH: join(referenceFsRoot, "memory.jsonl") } },
+              ],
+              allowedTools: ["fs:read_file", "fs:list_directory", "fs:write_file", "mem:read_graph", "mem:create_entities"],
+              toolPolicies: { "fs:read_file": "readonly", "fs:list_directory": "readonly", "fs:write_file": "write", "mem:read_graph": "readonly", "mem:create_entities": "write" },
+            }
+          : {
+              servers: [{ name: "fixture", type: "stdio", command: process.execPath, args: [echoServer], env: {} }],
+              allowedTools: ["fixture:echo"],
+              toolPolicies: { "fixture:echo": "readonly" },
+            },
         tuning: {},
       },
       null,
@@ -808,7 +822,7 @@ await check(bundledGateway ? "the bundled single-executable MCP gateway runs wit
   expect(tools.status === 401, `the tool list answered ${tools.status} without a token`);
   const log = await call("services.logs", { id: "gateway" });
   const text = JSON.stringify(log.value ?? log.error);
-  expect(/listening on 127\.0\.0\.1:/.test(text) && /1 configured server/.test(text), "the gateway log does not show the fixture server");
+  expect(/listening on 127\.0\.0\.1:/.test(text) && (referenceMcp ? /2 configured server/ : /1 configured server/).test(text), "the gateway log does not show the configured servers");
   const exe = readlinkSync(`/proc/${gatewayStatus.pid}/exe`);
   if (bundledGateway) expect(exe === join(resourcesDir, "gateway", "nexus-gateway"), `the gateway runs as ${exe}, not the bundled program`);
   else expect(/node/.test(exe), `the gateway runs as ${exe}, not Node.js`);
@@ -868,6 +882,64 @@ if (process.argv.includes("--offline-off")) {
   });
 }
 
+/* ------------------------------------------------------------------ checks: MCP tools through the app's gateway (--reference-mcp) */
+if (referenceMcp) {
+  writeFileSync(join(referenceFsRoot, "hello.txt"), "hello from the reference filesystem server\n");
+  /** Asks one sensitive question and answers it with `keys`; returns the call's answer. */
+  async function askOnce(method, payload, keys) {
+    const before = new Set(visibleWindows().map((w) => w.id));
+    await startPending(method, payload);
+    const dialog = await waitForDialog(before);
+    for (const key of keys) await press(dialog.id, key);
+    const answer = await waitFor(pending, 30_000, `no answer after ${keys.join(",")}`);
+    await waitFor(() => !visibleWindows().some((w) => w.id === dialog.id), 8_000, "the question stayed open");
+    return answer.value ?? { error: answer.error };
+  }
+  const toolText = (r) => JSON.stringify(r?.data ?? r).slice(0, 600);
+
+  await check("MCP: the app's gateway lists the reference filesystem and memory tools", async () => {
+    const r = await waitFor(async () => {
+      const x = await call("proxy.call", { action: "toolsList", body: null });
+      const names = JSON.stringify(x.value?.data ?? "");
+      return names.includes("fs:read_file") && names.includes("mem:read_graph") ? x.value : null;
+    }, 60_000, "the tool list never showed fs:read_file and mem:read_graph");
+    return { bytes: JSON.stringify(r.data).length };
+  });
+
+  await check("MCP: a read-only tool asks once; declining runs nothing, allowing returns the file's text", async () => {
+    const args = { path: join(referenceFsRoot, "hello.txt") };
+    const declined = await askOnce("proxy.call", { action: "toolsExecute", body: { tool_name: "fs:read_file", args } }, ["Escape"]);
+    expect(declined.declined === true, `decline: ${JSON.stringify(declined).slice(0, 300)}`);
+    const allowed = await askOnce("proxy.call", { action: "toolsExecute", body: { tool_name: "fs:read_file", args } }, ["Tab", "Return"]);
+    expect(allowed.ok === true && toolText(allowed).includes("hello from the reference filesystem server"), `allow: ${toolText(allowed)}`);
+    return { text: toolText(allowed).slice(0, 200) };
+  });
+
+  await check("MCP: a write tool asks, and an approved write changes the file; a declined one does not", async () => {
+    const file = join(referenceFsRoot, "written.txt");
+    const body = { tool_name: "fs:write_file", args: { path: file, content: "written through the desktop app\n" } };
+    const declined = await askOnce("proxy.call", { action: "toolsExecute", body }, ["Escape"]);
+    expect(declined.declined === true && !existsSync(file), `decline: ${JSON.stringify(declined).slice(0, 300)}`);
+    const allowed = await askOnce("proxy.call", { action: "toolsExecute", body }, ["Tab", "Return"]);
+    expect(allowed.ok === true && existsSync(file) && readFileSync(file, "utf8") === "written through the desktop app\n", `allow: ${toolText(allowed)}; file exists: ${existsSync(file)}`);
+    return { written: true };
+  });
+
+  await check("MCP: the memory server stores an entity and reads it back through the gateway", async () => {
+    const create = await askOnce("proxy.call", { action: "toolsExecute", body: { tool_name: "mem:create_entities", args: { entities: [{ name: "w6-friction", entityType: "test", observations: ["asked through the desktop app"] }] } } }, ["Tab", "Return"]);
+    expect(create.ok === true, `create: ${toolText(create)}`);
+    const graph = await askOnce("proxy.call", { action: "toolsExecute", body: { tool_name: "mem:read_graph", args: {} } }, ["Tab", "Return"]);
+    expect(graph.ok === true && toolText(graph).includes("w6-friction"), `graph: ${toolText(graph)}`);
+    return { entity: "w6-friction" };
+  });
+
+  await check("MCP: a tool outside the allowed list is refused", async () => {
+    const r = await askOnce("proxy.call", { action: "toolsExecute", body: { tool_name: "fs:delete_everything", args: {} } }, ["Tab", "Return"]);
+    expect(r.ok === false || r.error, `a tool that is not allowed ran: ${toolText(r)}`);
+    return { refused: String(r.error ?? "").slice(0, 160) };
+  });
+}
+
 /* ------------------------------------------------------------------ checks: real model chat in the window (--real-model) */
 if (realModel) {
   /** Types `text` into the Chat view's composer and presses Enter, as the page's own handlers see it. */
@@ -906,6 +978,33 @@ if (realModel) {
     return { models: options.length, first: first[0].text.slice(0, 200), second: second[1].text.slice(0, 200) };
   }, 1_300_000);
 }
+
+/* ------------------------------------------------------------------ checks: settings import from the earlier apps */
+
+await check("settings import: NEXUS Studio's and the earlier app's settings are previewed from their real files, security switches are not carried over, and nothing is saved by previewing", async () => {
+  const studioDir = join(home, ".nexus-studio");
+  mkdirSync(studioDir, { recursive: true, mode: 0o700 });
+  const models = join(work, "studio-models");
+  mkdirSync(models, { recursive: true });
+  writeFileSync(join(studioDir, "studio-settings.json"), JSON.stringify({ proxyUrl: "http://127.0.0.1:12435", modelsDir: models, allowWriteTools: true, fsRoot: "/", mockTools: true, theme: "midnight", tokenBudget: 4096 }), { mode: 0o600 });
+  const current = (await call("config.get")).value;
+  const base = current.config ?? current;
+  const otherDir = join(home, ".config", "dev.nexusengine.claude-electron");
+  mkdirSync(otherDir, { recursive: true, mode: 0o700 });
+  writeFileSync(join(otherDir, "claude-desktop.json"), JSON.stringify({ ...base, appearance: { ...base.appearance, theme: "dark" }, chat: { ...base.chat, defaultModel: "from-the-earlier-app" } }), { mode: 0o600 });
+  const before = JSON.stringify((await call("config.get")).value);
+  const studio = (await call("setup.importPreview", { source: "studio" })).value;
+  expect(studio?.ok === true, `studio: ${JSON.stringify(studio).slice(0, 400)}`);
+  expect(JSON.stringify(studio.config).includes('"port":12435'), "Studio's proxy port was not mapped");
+  const items = JSON.stringify(studio.items);
+  expect(/allowWriteTools[^}]*not-imported|not-imported[^}]*allowWriteTools/.test(items), `allowWriteTools was not marked as not imported: ${items.slice(0, 500)}`);
+  const other = (await call("setup.importPreview", { source: "other" })).value;
+  expect(other?.ok === true && JSON.stringify(other.config).includes("from-the-earlier-app"), `other: ${JSON.stringify(other).slice(0, 400)}`);
+  expect(JSON.stringify((await call("config.get")).value) === before, "previewing changed the saved settings");
+  const missing = (await call("setup.importPreview", { source: "nope" })).value;
+  expect(missing?.ok === false, `an unknown source was accepted: ${JSON.stringify(missing).slice(0, 200)}`);
+  return { studioItems: studio.items.length, otherItems: other.items.length };
+});
 
 /* ------------------------------------------------------------------ checks: every view, the settings export */
 
