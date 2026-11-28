@@ -59,6 +59,7 @@ Second pass (commit `7a963b1`): [faults, sampler, route sweep, shutdown](../../.
 | RRW1-11 | high | W7 on the PC: `q8_matvec.wgsl` used the reserved WGSL word `signed`, so every Q8_0 GPU kernel panicked on any adapter. | Fixed (`sval`); GPU-free naga test fails on the old shader and passes now. W7 re-runs gpu-test |
 | RRW1-12 | medium | W7: stopping the desktop app force-killed runtime and proxy after 5 s on Windows (no SIGTERM there). | Fixed: runtime and proxy handle CTRL_BREAK, CTRL_CLOSE, CTRL_SHUTDOWN and `POST /v1/nexus/shutdown` (proxy `/nexus/shutdown`, token and origin guarded). Linux real-process tests pass; the Windows console path is compile-only here, W7 re-tests |
 | RRW1-13 | low | W7: a spawn with `isolation = Some(..)` ran unhardened on Windows without any error. | Fixed: fails closed where hardening cannot be enforced (`isolation::require_spawn_hardening`) |
+| RRW1-14 | high | W7: the workspace tests did not compile on Windows and the real Python tests all skipped silently there. | Fixed; strict mode `NEXUS_REAL_REQUIRE=1`; run [`w1-real-portability`](../../../HistoryTest/runs/2026-11-28_154155Z_w1-real-portability_92cf28b/RUN.md); W7 re-runs on the PC |
 
 ## 4. Not run (reason)
 

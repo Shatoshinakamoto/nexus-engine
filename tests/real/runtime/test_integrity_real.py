@@ -8,30 +8,30 @@ Security: CWE-345 / NIST SI-7 (verify before use). Run: python3 -I tests/real/ru
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rr_common import BIN, MODELS, ROOT, absent, exe, need_binaries  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[3]
-BIN = Path(os.environ.get("NEXUS_BIN_DIR", ROOT / "target/release"))
-MODELS = Path(os.environ.get("NEXUS_REAL_MODELS", Path.home() / ".cache/nexus-real-models"))
 
 
 class Integrity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not (BIN / "nexus-runtime").exists() or not (BIN / "nexus-ollama").exists():
-            raise unittest.SkipTest("release binaries missing")
+        if not (exe("nexus-runtime")).exists() or not (exe("nexus-ollama")).exists():
+            raise absent("release binaries missing")
         if not (MODELS / "smollm2-135m-instruct").is_dir():
-            raise unittest.SkipTest("smollm2-135m-instruct not fetched")
+            raise absent("smollm2-135m-instruct not fetched")
         cls.tmp = tempfile.TemporaryDirectory(prefix="nexus-rr-int-")
         cls.good = Path(cls.tmp.name) / "good.nexus"
-        subprocess.run([str(BIN / "nexus-ollama"), "compile", str(MODELS / "smollm2-135m-instruct"), "--output", str(cls.good), "--policy", "f16"],
+        subprocess.run([str(exe("nexus-ollama")), "compile", str(MODELS / "smollm2-135m-instruct"), "--output", str(cls.good), "--policy", "f16"],
                        check=True, capture_output=True, timeout=600)
 
     def run_model(self, path, env=None):
         e = dict(os.environ, **(env or {}))
-        return subprocess.run([str(BIN / "nexus-runtime"), "run", str(path), "--prompt", "hi", "--max-tokens", "1", "--temp", "0"],
+        return subprocess.run([str(exe("nexus-runtime")), "run", str(path), "--prompt", "hi", "--max-tokens", "1", "--temp", "0"],
                               capture_output=True, text=True, timeout=300, env=e)
 
     def test_clean_file_loads(self):
