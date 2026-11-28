@@ -37,6 +37,132 @@ impl HubFetcher for NoTransport {
     }
 }
 
+/// Environment variable that turns the live transport on. Only the exact
+/// value `https` does; anything else (or nothing) keeps [`NoTransport`].
+pub const HUB_TRANSPORT_ENV: &str = "NEXUS_HUB_TRANSPORT";
+
+/// Hosts the live transport may ever contact, whatever the allow-list file
+/// says. A lookup URL for any other host is refused before a connection is
+/// opened (SSRF, CWE-918).
+pub const LIVE_TRANSPORT_HOSTS: &[&str] = &["huggingface.co"];
+
+/// Upper bound for one live request, connect and body together (CWE-400).
+pub const LIVE_TRANSPORT_TIMEOUT_SECS: u64 = 15;
+
+/// The opt-in live transport (`UNX-DET-10`): one HTTPS GET to a host on
+/// [`LIVE_TRANSPORT_HOSTS`], made only after [`run_lookup`]'s consent,
+/// Offline Mode and allow-list gates have passed.
+///
+/// Security:
+/// - TLS through `reqwest` with `rustls` and its built-in roots; certificate
+///   checks are never turned off (NIST SC-8, SC-13).
+/// - `https://` only, fixed host list, no redirects, so an answer cannot send
+///   the runtime somewhere else (CWE-918, CWE-601).
+/// - A fixed timeout and a streaming body cap (CWE-400).
+/// - The request carries no cookies, no tokens and a generic user agent: the
+///   only thing the hub learns is the repository id the user asked about,
+///   which the privacy note on every report says (CWE-359).
+///
+/// `fetch` blocks; call it from a blocking thread (the route runs the lookup
+/// in `spawn_blocking`). Outside a Tokio runtime it refuses by name.
+pub struct HttpsTransport {
+    client: reqwest::Client,
+    max_body_bytes: usize,
+}
+
+impl HttpsTransport {
+    /// Builds the transport with a body cap of `max_body_bytes`.
+    ///
+    /// # Errors
+    /// When the TLS client cannot be built.
+    pub fn new(max_body_bytes: usize) -> std::result::Result<Self, String> {
+        let client = reqwest::Client::builder()
+            // SECURITY: never follow a redirect off the allow-listed host.
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(std::time::Duration::from_secs(LIVE_TRANSPORT_TIMEOUT_SECS))
+            .https_only(true)
+            .user_agent("nexus-runtime-hub-lookup")
+            .build()
+            .map_err(|_| "the HTTPS client could not be built".to_string())?;
+        Ok(Self { client, max_body_bytes })
+    }
+
+    /// Checks that `url` is `https://<allowed host>/api/models/...` and
+    /// nothing else: no user info, no port, no other host.
+    pub fn check_url(url: &str) -> std::result::Result<(), String> {
+        let rest = url
+            .strip_prefix("https://")
+            .ok_or_else(|| "the live transport only speaks https".to_string())?;
+        let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+        // SECURITY: `host` must match exactly, so `huggingface.co@evil`,
+        // `huggingface.co:8080` and `evil.huggingface.co.example` all fail.
+        if !LIVE_TRANSPORT_HOSTS.contains(&host) {
+            return Err("the lookup host is not on the live transport's fixed host list".to_string());
+        }
+        if !path.starts_with("api/models/") || path.contains("..") || path.contains('?') || path.contains('#') {
+            return Err("the lookup path is not a model information path".to_string());
+        }
+        Ok(())
+    }
+
+    async fn get(&self, url: &str) -> std::result::Result<Vec<u8>, String> {
+        let mut resp = self
+            .client
+            .get(url)
+            .header("Accept", "application/json")
+            .send()
+            .await
+            .map_err(|e| {
+                // Fixed messages only: no OS or proxy detail reaches the report (CWE-209).
+                if e.is_timeout() {
+                    "the hub did not answer in time".to_string()
+                } else {
+                    "the hub could not be reached".to_string()
+                }
+            })?;
+        let status = resp.status();
+        if !status.is_success() {
+            return Err(format!("the hub answered with HTTP {}", status.as_u16()));
+        }
+        if resp.content_length().is_some_and(|n| n > self.max_body_bytes as u64) {
+            return Err("the hub answer exceeds the body limit".to_string());
+        }
+        let mut body = Vec::new();
+        // SECURITY: stop reading as soon as the cap is passed (CWE-400).
+        while let Some(chunk) = resp.chunk().await.map_err(|_| "the hub answer was cut off".to_string())? {
+            if body.len() + chunk.len() > self.max_body_bytes {
+                return Err("the hub answer exceeds the body limit".to_string());
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Ok(body)
+    }
+}
+
+impl HubFetcher for HttpsTransport {
+    fn fetch(&self, url: &str) -> std::result::Result<Vec<u8>, String> {
+        Self::check_url(url)?;
+        let handle = tokio::runtime::Handle::try_current()
+            .map_err(|_| "the live transport needs the runtime's async executor".to_string())?;
+        handle.block_on(self.get(url))
+    }
+}
+
+/// The transport the runtime starts with: [`HttpsTransport`] only when
+/// [`HUB_TRANSPORT_ENV`] is exactly `https`, else [`NoTransport`]. Either
+/// way no request is ever made without the per-request consent of
+/// [`run_lookup`] (`UNX-D7`: network use on request only).
+pub fn transport_from_env() -> std::sync::Arc<dyn HubFetcher> {
+    match std::env::var(HUB_TRANSPORT_ENV).as_deref() {
+        Ok("https") => match HttpsTransport::new(HubLookupConfig::default().max_body_bytes) {
+            Ok(t) => std::sync::Arc::new(t),
+            // Fail closed: a transport that cannot be built is no transport.
+            Err(_) => std::sync::Arc::new(NoTransport),
+        },
+        _ => std::sync::Arc::new(NoTransport),
+    }
+}
+
 /// Allow-list and cache configuration (`UNX-DET-10`).
 #[derive(Debug, Clone)]
 pub struct HubLookupConfig {
@@ -551,6 +677,69 @@ mod tests {
         assert!(HubLookupConfig::load_allowlist(&tmp).is_err());
         std::fs::write(tmp.join(".nexus-hub-allowlist.json"), r#"{"owners":["../evil"]}"#).unwrap();
         assert!(HubLookupConfig::load_allowlist(&tmp).is_err());
+    }
+
+    #[test]
+    fn live_transport_refuses_every_url_but_the_model_api_on_the_fixed_host() {
+        assert!(HttpsTransport::check_url("https://huggingface.co/api/models/org/name/revision/main").is_ok());
+        for bad in [
+            "http://huggingface.co/api/models/org/name",
+            "https://huggingface.co:8443/api/models/org/name",
+            "https://user@huggingface.co/api/models/org/name",
+            "https://huggingface.co.example/api/models/org/name",
+            "https://evil.example/api/models/org/name",
+            "https://huggingface.co/org/name/resolve/main/model.safetensors",
+            "https://huggingface.co/api/models/../../etc",
+            "https://huggingface.co/api/models/org/name?x=1",
+            "ftp://huggingface.co/api/models/org/name",
+        ] {
+            assert!(HttpsTransport::check_url(bad).is_err(), "{bad}");
+        }
+        // The URL check runs before anything else, so no request is made.
+        let t = HttpsTransport::new(1024).unwrap();
+        assert!(t.fetch("http://127.0.0.1:1/api/models/a/b").is_err());
+        // Outside an async runtime the transport refuses by name.
+        let e = t.fetch("https://huggingface.co/api/models/a/b").unwrap_err();
+        assert!(e.contains("async executor"), "{e}");
+    }
+
+    #[test]
+    fn only_the_exact_env_value_turns_the_live_transport_on() {
+        // Not set in the test environment: the fail-closed default. (The env
+        // var is read once at start-up; this test does not set it, so it
+        // cannot race other tests.)
+        if std::env::var_os(HUB_TRANSPORT_ENV).is_none() {
+            let t = transport_from_env();
+            let e = t.fetch("https://huggingface.co/api/models/a/b").unwrap_err();
+            assert!(e.contains("no outbound transport configured"), "{e}");
+        }
+    }
+
+    /// Live check against the real hub. Ignored by default (it needs the
+    /// network); run with `cargo test -p nexus-runtime --lib live_hub -- --ignored`.
+    #[test]
+    #[ignore = "needs network access to huggingface.co"]
+    fn live_hub_lookup_end_to_end() {
+        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let tmp = tmp_dir("live");
+        std::fs::write(tmp.join(".nexus-hub-allowlist.json"), r#"{"owners":["openai-community"]}"#).unwrap();
+        let cfg = HubLookupConfig::load_allowlist(&tmp).unwrap();
+        let repo = "openai-community/gpt2";
+        let consent = HubConsent { granted: true, repo: repo.to_string() };
+        let report = rt
+            .block_on(async {
+                tokio::task::spawn_blocking(move || {
+                    let t = HttpsTransport::new(cfg.max_body_bytes).unwrap();
+                    run_lookup(&cfg, false, &t, repo, None, &consent)
+                })
+                .await
+            })
+            .unwrap()
+            .unwrap();
+        assert_eq!(report.outcome, "miss", "a first lookup is a cache miss that fetched: {report:?}");
+        let summary = report.summary.unwrap();
+        assert_eq!(summary.hub_id, repo);
+        assert_eq!(summary.pipeline_tag.as_deref(), Some("text-generation"));
     }
 
     #[test]

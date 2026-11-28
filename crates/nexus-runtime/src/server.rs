@@ -259,7 +259,8 @@ pub struct RuntimeAppState {
     /// require it and refuse unauthorised calls; none = local-only mode.
     pub management_token: Option<String>,
     /// Outbound Hub transport (`UNX-DET-10`): fail-closed `NoTransport` by
-    /// default; a connector swaps it at runtime.
+    /// default, `HttpsTransport` when `NEXUS_HUB_TRANSPORT=https`; a
+    /// connector can swap it at runtime.
     pub hub_fetcher: RwLock<std::sync::Arc<dyn crate::hub_lookup::HubFetcher>>,
 }
 
@@ -419,7 +420,7 @@ impl RuntimeAppState {
                 ],
             },
             management_token: None,
-            hub_fetcher: RwLock::new(std::sync::Arc::new(crate::hub_lookup::NoTransport)),
+            hub_fetcher: RwLock::new(crate::hub_lookup::transport_from_env()),
             capability_router: RwLock::new(crate::capability_router::CapabilityRouter::default()),
         }
     }

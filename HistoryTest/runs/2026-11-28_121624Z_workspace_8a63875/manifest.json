@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "52de18e80be28e0288a971d3c95746298764982699e762d7607a090ca2eba395",
+   "size": 1707
+  },
+  "command.txt": {
+   "sha256": "b601f981f9d85c4bcc8e9f55f5a6c4cfedb58a5dcb72cc67a6f4f11471d5ee8a",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "e59c2bf9e5954ba4bda2d3f2b4bc2f214dfc563bea40c72cf425e5a012bcad8b",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "78f8b793ce7935c3e5e73fe889eebcc53d626b043a38be065a598fe6bc0421ec",
+   "size": 98551
+  },
+  "results/summary.txt": {
+   "sha256": "fe38a675e50c25656d7988a12380c3bd330c33b4654c5525ee89be5080e4baf0",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91caa566c0937a0c303a285afa562fd0463fe4c2c2d090b28f0d90faffe9dcf2",
+  "run_id": "2026-11-28_121340Z_hub-lookup_fa52c63"
+ },
+ "run": {
+  "area": "workspace",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8a638752bdf750487842970288738f3e4ea286ba",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T12:16:24Z",
+  "dirty": true,
+  "duration_s": 33.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_121624Z_workspace_8a63875",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 954,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 23
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 14,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full Rust workspace run after the build, seccomp, supervisor and Hub transport fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

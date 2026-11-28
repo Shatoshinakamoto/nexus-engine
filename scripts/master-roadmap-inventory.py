@@ -34,7 +34,19 @@ UNX_ROW = re.compile(r'^\|\s*`(UNX-[A-Z]+-\d+)`\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s
 PAR_ROW = re.compile(r'^\|\s*`((?:PAR-[A-Z]\d+|BR-\d+|DR-\d+))`\s*\|\s*(.*?)\s*\|')
 CAP_ID = re.compile(r'\bCAP-(\d+)\b')
 # Independent review applies only to the exact reviewed row, not future edits.
-REVIEWED_ROWS = {'UNX-DOC-01': '218620968e3ac7a62783e81cee7b4e2cf711ca94b4371faa5f4ae0311f299f23'}
+# A row is "independently verified" only while its text is exactly the text
+# that was reviewed: any later edit drops the mark until it is reviewed again.
+# Each entry names the review that checked it.
+REVIEWED_ROWS = {
+    # Owner decisions recorded; checked in the initial source review.
+    'UNX-DOC-01': '218620968e3ac7a62783e81cee7b4e2cf711ca94b4371faa5f4ae0311f299f23',
+    # Executed review 2026-11-28 (see MASTER-ROADMAP-INITIAL-REVIEW.txt, "EXECUTED REVIEW"):
+    # unit, route and live Hub tests run; HistoryTest 2026-11-28_121340Z and 121624Z.
+    'UNX-DET-10': '78efb9c4d47aac7edbe0e6094fff005ae8ebe13be7b1be97077e7ab944db7b27',
+    # Executed review 2026-11-28: crash loop, budget, backoff, health probe and
+    # sweep tests run after the respawn fix; HistoryTest 2026-11-28_121624Z.
+    'UNX-RUN-02': '4ba9f14fa47a12bfea3dc4cf20dcd8957932fd6a211053608ecfc4e72a95783a',
+}
 
 # Other non-checkbox plans need explicit section boundaries; prose is not a
 # reliable task language. Headings are included in the output for context.

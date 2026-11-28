@@ -46,3 +46,10 @@ variables in this version.
 | `NEXUS_FS_ALLOWED_PARENTS` | nexus-proxy | unset (feature off) | OS path list of folders under which a per-session folder may be set | keep it narrow; never `/` or a whole home folder without need |
 | `NEXUS_MCP_APPROVAL_TOOLS` | MCP gateway | unset | write/destructive tools that wait for the owner's approval | |
 | `NEXUS_MCP_APPROVER_TOKEN` | MCP gateway | unset | the owner's app's secret for deciding approvals (at least 32 bytes, differs from the gateway token) | from a secret store; never in logs |
+
+## Added 2026-11-28 (master roadmap review)
+
+| Variable | Read by | Default | Meaning | Security note |
+|---|---|---|---|---|
+| `NEXUS_HUB_TRANSPORT` | nexus-runtime `serve` (read once at start) | unset (no transport) | `https` turns on the live Hub lookup transport (`UNX-DET-10`); any other value, or none, keeps the fail-closed transport that sends nothing | Even with `https`, a request is made only for an explicit per-repository consent, with Offline Mode off and the owner on `.nexus-hub-allowlist.json` (`UNX-D7`). The transport talks only to `huggingface.co` over TLS, follows no redirects, stops after 15 s and caps the body (CWE-918, CWE-400). Recommended: leave unset unless the owner wants Hub lookups |
+| `NEXUS_SANDBOXED_CONVERTER_BIN` | nexus-runtime `POST /v1/nexus/converter/sandboxed` | unset (route refuses) | one absolute path to the converter run under the sandbox profile for S2 (code-carrying) formats | the converter gets a fixed argv, a cleared environment, no network and rlimits; its output is accepted only if it is a safe format (CWE-78, CWE-502) |

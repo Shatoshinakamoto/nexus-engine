@@ -1,0 +1,11 @@
+id: 2026-11-28_121624Z_workspace_8a63875
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 954
+failed: 0
+skipped: 14
+count_unit: tests
+exit_code: 0
+duration_s: 33.7
+commit: 8a638752bdf750487842970288738f3e4ea286ba
+machine: cloud

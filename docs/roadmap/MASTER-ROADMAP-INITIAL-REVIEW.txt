@@ -116,3 +116,34 @@ rows unchecked. Update both this file and MASTER-ROADMAP-TOTALS.txt, including
 per-group sums; preserve the snapshot and evidence dates. When rows are added
 or removed, enumerate unique section-3 task IDs again and recheck duplicates.
 Do not add CAP/UIP/legacy totals to UNX without a deduplication crosswalk.
+
+EXECUTED REVIEW - 2026-11-28 (cloud container with Rust 1.97.0)
+This pass had the Rust toolchain the first pass lacked. It is the first time
+cargo test --workspace ran on the reviewed main (fa52c63).
+- Build: nexus-runtime did NOT compile on main (10 errors in
+  sandboxed_converter.rs and supervisor.rs). Every Rust-backed "Met" row that
+  depends on nexus-runtime therefore had no executed evidence until this pass.
+- First run after the build fix: 948 passed, 3 failed, 13 skipped
+  (HistoryTest/runs/2026-11-28_120830Z_workspace_fa52c63).
+- Bugs found and fixed: inverted seccomp jumps in isolation.rs and a last
+  compare onto EPERM in sandboxed_converter.rs (both filters refused every
+  syscall), no x32 check, seccomp program allocated after fork, supervisor
+  dropped the respawned child, the Hub lookup route ignored the state's
+  transport, and its route test had no #[tokio::test] attribute.
+- New: opt-in HttpsTransport for UNX-DET-10 (NEXUS_HUB_TRANSPORT=https),
+  checked live (HistoryTest/runs/2026-11-28_121340Z_hub-lookup_fa52c63).
+- UNX-DOC-04: the F-18 milestone parser bug is fixed and the matrix now
+  reproduces from git-tracked files; planned UNX feature registration is
+  still unchecked, so the row is NOT marked verified.
+- Final run: 954 passed, 0 failed, 14 skipped
+  (HistoryTest/runs/2026-11-28_121624Z_workspace_8a63875).
+- Marked independently verified (REVIEWED_ROWS in
+  scripts/master-roadmap-inventory.py, keyed to the exact row text):
+  UNX-DET-10 and UNX-RUN-02. Total independently verified: 3 of 17718.
+- Not marked, with reasons: UNX-RUN-03 (Windows and macOS layers are declared
+  data, not executed); UNX-DOC-04 (registration unchecked). Passing Rust tests
+  for the other rows are evidence for a later row-by-row review, not a check
+  of every acceptance criterion.
+- Still needs the owner or other hardware: UNX-RUN-21 Windows spike,
+  UNX-SEC-03 and UNX-QA-08 per-platform escape runs, UNX-D10 before UNX-P4,
+  SignPath steps, gitleaks (not installed in the cloud container).

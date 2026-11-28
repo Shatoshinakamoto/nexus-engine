@@ -412,6 +412,11 @@ mod linux {
     pub const AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
     pub const BPF_LD_W_ABS: u16 = 0x20;
     pub const BPF_JMP_JEQ_K: u16 = 0x15;
+    /// `BPF_JMP | BPF_JGE | BPF_K`.
+    pub const BPF_JMP_JGE_K: u16 = 0x35;
+    /// `__X32_SYSCALL_BIT`: x32-ABI calls carry the x86_64 architecture
+    /// word, so the number check must refuse this whole range.
+    pub const X32_SYSCALL_BIT: u32 = 0x4000_0000;
     pub const BPF_RET_K: u16 = 0x06;
     pub const SECCOMP_RET_ERRNO_EPERM: u32 = 0x0005_0001;
     pub const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
@@ -450,27 +455,83 @@ mod linux {
     }
 
     /// Builds the target's seccomp cBPF program. Layout (deterministic,
-    /// pinned by tests): load the architecture word, send every foreign
-    /// architecture to EPERM, load the syscall number, send every denied
-    /// number to EPERM, allow the rest.
+    /// pinned by tests), with `l = denied.len()`:
+    ///
+    /// ```text
+    /// [0]        LD  arch
+    /// [1]        JEQ AUDIT_ARCH_X86_64 ? next : EPERM      (foreign arch)
+    /// [2]        LD  nr
+    /// [3]        JGE X32_SYSCALL_BIT  ? EPERM : next       (x32 ABI)
+    /// [4..4+l)   JEQ denied[i]        ? EPERM : next
+    /// [4+l]      RET ALLOW
+    /// [5+l]      RET EPERM
+    /// ```
+    ///
+    /// SECURITY: an earlier layout had the jump targets of the number
+    /// compares the wrong way round (a miss jumped to EPERM), which denied
+    /// every syscall, and it had no x32 check, so `socket | 0x40000000`
+    /// would have passed a correct list (CWE-184, CWE-693).
+    ///
+    /// # Panics
+    /// When the deny list is so long that a jump no longer fits in the
+    /// 8-bit offset of cBPF (more than 250 entries); the lists here are
+    /// fixed and far shorter, and a test pins that.
     pub fn build_seccomp_program(denied: &[u32]) -> Vec<SockFilter> {
         let l = denied.len();
-        let mut p = Vec::with_capacity(3 + l + 2);
+        assert!(l <= 250, "seccomp deny list too long for 8-bit jumps");
+        let eperm_at = 5 + l;
+        let mut p = Vec::with_capacity(6 + l);
         // [0] arch = seccomp_data.arch (offset 4).
         p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 4 });
         // [1] arch != AUDIT_ARCH_X86_64 -> EPERM (foreign arch never runs).
-        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: l as u8, k: AUDIT_ARCH_X86_64 });
+        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: (eperm_at - 2) as u8, k: AUDIT_ARCH_X86_64 });
         // [2] nr = seccomp_data.nr (offset 0).
         p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
-        // [3..3+l) denied syscall -> EPERM.
+        // [3] x32 numbers -> EPERM.
+        p.push(SockFilter { code: BPF_JMP_JGE_K, jt: (eperm_at - 4) as u8, jf: 0, k: X32_SYSCALL_BIT });
+        // [4..4+l) a denied syscall jumps to EPERM; a miss falls through.
         for (i, nr) in denied.iter().enumerate() {
-            p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: (l - 1 - i) as u8, k: *nr });
+            let here = 4 + i;
+            p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: (eperm_at - here - 1) as u8, jf: 0, k: *nr });
         }
-        // [3+l] everything denied so far lands here.
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
-        // [4+l] the rest is allowed.
+        // [4+l] no compare matched: allowed.
         p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ALLOW });
+        // [5+l] every refusal lands here.
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
         p
+    }
+
+    /// Reference evaluator of a cBPF program over one `(arch, nr)` pair,
+    /// used by the tests to prove the jump layout (a real kernel install
+    /// is covered by the integration probe). Supports only the opcodes
+    /// [`build_seccomp_program`] emits; anything else returns `None`.
+    #[cfg(test)]
+    pub fn evaluate(program: &[SockFilter], arch: u32, nr: u32) -> Option<u32> {
+        let mut acc = 0u32;
+        let mut pc = 0usize;
+        // A program of n instructions runs at most n steps: jumps only go forward.
+        for _ in 0..=program.len() {
+            let ins = program.get(pc)?;
+            match ins.code {
+                BPF_LD_W_ABS => {
+                    acc = match ins.k {
+                        0 => nr,
+                        4 => arch,
+                        _ => return None,
+                    };
+                    pc += 1;
+                }
+                BPF_JMP_JEQ_K => {
+                    pc += 1 + if acc == ins.k { ins.jt } else { ins.jf } as usize;
+                }
+                BPF_JMP_JGE_K => {
+                    pc += 1 + if acc >= ins.k { ins.jt } else { ins.jf } as usize;
+                }
+                BPF_RET_K => return Some(ins.k),
+                _ => return None,
+            }
+        }
+        None
     }
 
     /// Installs the target's filter in THIS process. Aborts on failure
@@ -489,45 +550,79 @@ mod linux {
     }
 }
 
+/// Everything the forked child needs for [`pre_exec_hardening`], built in
+/// the parent **before** the fork.
+///
+/// SECURITY: the code between `fork` and `execve` may only make
+/// async-signal-safe calls. Building the seccomp program there allocates,
+/// and a malloc lock held by another runtime thread at fork time would
+/// hang the child forever (CWE-364, CWE-667). So the program is built here.
+pub struct PreExecPlan {
+    target: IsolationTarget,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    program: Option<Vec<linux::SockFilter>>,
+}
+
+/// Builds the [`PreExecPlan`] for `target`. Call it in the parent, then
+/// move the plan into the `pre_exec` closure.
+pub fn pre_exec_plan(target: IsolationTarget) -> PreExecPlan {
+    PreExecPlan {
+        target,
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        program: (target == IsolationTarget::GpuHelper)
+            .then(|| linux::build_seccomp_program(denied_syscalls(target))),
+    }
+}
+
 /// The hardening applied in the parent's `pre_exec` (before `execve`):
 /// no-new-privs, die-with-parent, the target's rlimits, the best-effort
 /// namespace isolation and - for the GPU helper only - the seccomp
 /// filter (it allows `execve`). The CPU parser installs its full filter
 /// itself via [`self_imprison`] after exec.
 ///
-/// Any hard failure **aborts the child**: a helper that cannot be
-/// isolated does not run.
-pub fn pre_exec_hardening(target: IsolationTarget) {
+/// # Errors
+/// The OS error of the first hard step that failed. `Command::spawn` then
+/// fails, so a helper that cannot be isolated never runs (fail closed,
+/// NIST SC-39, CWE-250).
+pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     {
         use linux::*;
+        // SAFETY: plain syscalls in the single-threaded forked child, with
+        // pointers to stack data or to the parent-built plan.
         unsafe {
             // Namespace isolation first (best effort; the seccomp layer
             // holds where the kernel refuses).
             let _ = syscall(SYS_UNSHARE, CLONE_NEWUSER_NET);
             if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
-                std::process::abort();
+                return Err(std::io::Error::last_os_error());
             }
             if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
-                std::process::abort();
+                return Err(std::io::Error::last_os_error());
             }
-            for (res, cur, max) in crate::isolation::rlimits(target) {
+            for (res, cur, max) in crate::isolation::rlimits(plan.target) {
                 let rl = RLimit { cur: *cur, max: *max };
                 if setrlimit(*res, &rl) != 0 {
-                    std::process::abort();
+                    return Err(std::io::Error::last_os_error());
                 }
             }
-            if target == IsolationTarget::GpuHelper {
-                install_seccomp(target);
+            if let Some(program) = &plan.program {
+                // SECURITY: no allocation here; the program came from the parent.
+                let prog = SockFProg { len: program.len() as u16, filter: program.as_ptr() };
+                if syscall(SYS_SECCOMP, SECCOMP_SET_MODE_FILTER, 0u64, &prog as *const SockFProg) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
             }
         }
+        Ok(())
     }
     #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
     {
         // Non-x86_64 Linux and the other platforms enforce through their
         // own spawn path (Job Object / sandbox-exec); this build applies
         // nothing here and says so in the profile report.
-        let _ = target;
+        let _ = plan.target;
+        Ok(())
     }
 }
 
@@ -586,23 +681,25 @@ mod tests {
             use linux::*;
             let denied = denied_syscalls(IsolationTarget::CpuParser);
             let prog = build_seccomp_program(denied);
-            // LD arch, JEQ arch, LD nr, one JEQ per denied, EPERM, ALLOW.
-            assert_eq!(prog.len(), 3 + denied.len() + 2);
+            // LD arch, JEQ arch, LD nr, JGE x32, one JEQ per denied, ALLOW, EPERM.
+            assert_eq!(prog.len(), 4 + denied.len() + 2);
             assert_eq!(prog[0].code, BPF_LD_W_ABS);
             assert_eq!(prog[0].k, 4); // seccomp_data.arch
             assert_eq!(prog[1].code, BPF_JMP_JEQ_K);
             assert_eq!(prog[1].k, AUDIT_ARCH_X86_64);
             assert_eq!(prog[2].code, BPF_LD_W_ABS);
             assert_eq!(prog[2].k, 0); // seccomp_data.nr
+            assert_eq!(prog[3].code, BPF_JMP_JGE_K);
+            assert_eq!(prog[3].k, X32_SYSCALL_BIT);
             for (i, nr) in denied.iter().enumerate() {
-                assert_eq!(prog[3 + i].code, BPF_JMP_JEQ_K);
-                assert_eq!(prog[3 + i].k, *nr);
+                assert_eq!(prog[4 + i].code, BPF_JMP_JEQ_K);
+                assert_eq!(prog[4 + i].k, *nr);
             }
             let last = prog.len();
             assert_eq!(prog[last - 2].code, BPF_RET_K);
-            assert_eq!(prog[last - 2].k, SECCOMP_RET_ERRNO_EPERM);
+            assert_eq!(prog[last - 2].k, SECCOMP_RET_ALLOW);
             assert_eq!(prog[last - 1].code, BPF_RET_K);
-            assert_eq!(prog[last - 1].k, SECCOMP_RET_ALLOW);
+            assert_eq!(prog[last - 1].k, SECCOMP_RET_ERRNO_EPERM);
             // Deterministic: identical instructions every time.
             let again = build_seccomp_program(denied);
             assert_eq!(prog.len(), again.len());
@@ -616,6 +713,36 @@ mod tests {
             // The builder lives in the linux module; the deny sets above
             // carry the contract on other platforms.
             assert!(!denied_syscalls(IsolationTarget::CpuParser).is_empty());
+        }
+    }
+
+    #[test]
+    fn seccomp_program_denies_exactly_the_listed_syscalls() {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        {
+            use linux::*;
+            const EPERM: u32 = SECCOMP_RET_ERRNO_EPERM;
+            const ALLOW: u32 = SECCOMP_RET_ALLOW;
+            for target in [IsolationTarget::CpuParser, IsolationTarget::GpuHelper] {
+                let denied = denied_syscalls(target);
+                let prog = build_seccomp_program(denied);
+                // Every listed number is refused ...
+                for nr in denied {
+                    assert_eq!(evaluate(&prog, AUDIT_ARCH_X86_64, *nr), Some(EPERM), "{target:?} nr {nr}");
+                }
+                // ... every other x86_64 number is allowed (read, write,
+                // mmap, exit_group and the rest the loader needs) ...
+                for nr in 0u32..=460 {
+                    if !denied.contains(&nr) {
+                        assert_eq!(evaluate(&prog, AUDIT_ARCH_X86_64, nr), Some(ALLOW), "{target:?} nr {nr}");
+                    }
+                }
+                // ... x32 calls are refused, the x32 socket included ...
+                assert_eq!(evaluate(&prog, AUDIT_ARCH_X86_64, X32_SYSCALL_BIT | 41), Some(EPERM));
+                assert_eq!(evaluate(&prog, AUDIT_ARCH_X86_64, X32_SYSCALL_BIT), Some(EPERM));
+                // ... and a foreign architecture (i386 int 0x80) never runs.
+                assert_eq!(evaluate(&prog, 0x4000_0003, 0), Some(EPERM));
+            }
         }
     }
 

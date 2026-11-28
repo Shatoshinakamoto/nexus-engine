@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d73aa095ab54fc393e50b2ccf84a604b8d11bb6e44758d75329b91a4c0213e6f",
+   "size": 1751
+  },
+  "command.txt": {
+   "sha256": "b601f981f9d85c4bcc8e9f55f5a6c4cfedb58a5dcb72cc67a6f4f11471d5ee8a",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "df8eff5408827ea966ab9aa2ea1ce9a2a8aec96455e51fb9f0ea0d9f7f09d1bc",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "29913b5592bf86954cc72185d7c84da96877ad6770d04eb7ace4f3e8d28c740d",
+   "size": 112276
+  },
+  "results/summary.txt": {
+   "sha256": "a03811614e6e4b1b2dd25fdbf5ce4e17ccbbd8945f868bc71c82a12e4023b08f",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3d14c9017c805ec3d801ed089d4df8f28e2e13186145335bdf33ef03720b3e29",
+  "run_id": "2026-11-25_010900Z_unx-fixtures_c552e0f"
+ },
+ "run": {
+  "area": "workspace",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fa52c6384e6c366c23f0cf599e9ae6f3655f9982",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T12:08:30Z",
+  "dirty": true,
+  "duration_s": 24.7,
+  "exit_code": 101,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_120830Z_workspace_fa52c63",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 948,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 23
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "First full Rust workspace run after the build fix",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

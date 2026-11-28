@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "28ebe3a0da28ef7846cdac6a1e3d2d7e70d666f6ec81102544d951d0737c694a",
+   "size": 1623
+  },
+  "command.txt": {
+   "sha256": "c73c18635945e6d6afd9565cc3e5e0f13141572b4db44c75e692c80e189acba6",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "b01112065d5d87efa94d6dcd06d3a9ef11e81926e24261ba0f744ab8fb2c561f",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "91d5229481c044d48431cf317ef3ff18fb6ca7e09d4aa1f113050472bc26d567",
+   "size": 9411
+  },
+  "results/summary.txt": {
+   "sha256": "ea08685f85bb44b7bd08dea807e1b3c71fc49dfef32d59cf62ac532c3a26c5c0",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2ba1db149df3a38a637d967a5445e69b2d5825cd566a23f1e942b32c214126f",
+  "run_id": "2026-11-28_120830Z_workspace_fa52c63"
+ },
+ "run": {
+  "area": "hub-lookup",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fa52c6384e6c366c23f0cf599e9ae6f3655f9982",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T12:13:40Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_121340Z_hub-lookup_fa52c63",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-DET-10 live Hub lookup over the new HTTPS transport",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
