@@ -168,7 +168,14 @@ pub struct SafeguardEvaluationDecision {
 }
 
 /// Persistent configurable safeguard policy registry embedded inside Fourth Mode runtime state.
+///
+/// SECURITY: deserialisation goes through [`RawSafeguardPolicyRegistry`] and
+/// [`SafeguardPolicyRegistry::reimpose_core`], so a state file that was edited (or damaged) to switch the
+/// non-disableable core off, make it configurable, or drop it, cannot change the core: the built-in definition
+/// of every locked entry always wins on load (CWE-345, CWE-284, NIST SI-7, CM-5; found by real-run W5 test
+/// RR-W5-392/393, finding W5-F9).
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(from = "RawSafeguardPolicyRegistry")]
 pub struct SafeguardPolicyRegistry {
     pub active_profile: String,
     pub safeguards: Vec<SafeguardEntry>,
@@ -176,6 +183,30 @@ pub struct SafeguardPolicyRegistry {
     pub audit_log: Vec<SafeguardAuditRecord>,
     #[serde(default)]
     audit_seq: u64,
+}
+
+/// The on-disk shape of [`SafeguardPolicyRegistry`], before the core invariant is re-imposed.
+#[derive(Debug, Clone, Deserialize)]
+struct RawSafeguardPolicyRegistry {
+    active_profile: String,
+    safeguards: Vec<SafeguardEntry>,
+    #[serde(default)]
+    audit_log: Vec<SafeguardAuditRecord>,
+    #[serde(default)]
+    audit_seq: u64,
+}
+
+impl From<RawSafeguardPolicyRegistry> for SafeguardPolicyRegistry {
+    fn from(raw: RawSafeguardPolicyRegistry) -> Self {
+        let mut reg = SafeguardPolicyRegistry {
+            active_profile: raw.active_profile,
+            safeguards: raw.safeguards,
+            audit_log: raw.audit_log,
+            audit_seq: raw.audit_seq,
+        };
+        reg.reimpose_core();
+        reg
+    }
 }
 
 impl Default for SafeguardPolicyRegistry {
@@ -219,30 +250,79 @@ fn normalize_scope_list(items: Vec<String>) -> Result<Vec<String>> {
     Ok(cleaned)
 }
 
+/// Parses `a.b.c.d/len` or `x::y/len` into (network address, prefix length). `None` for anything else.
+fn parse_cidr(entry: &str) -> Option<(std::net::IpAddr, u8)> {
+    let (addr, len) = entry.split_once('/')?;
+    let ip: std::net::IpAddr = addr.trim_matches(|c| c == '[' || c == ']').parse().ok()?;
+    let len: u8 = len.parse().ok()?;
+    let max = if ip.is_ipv4() { 32 } else { 128 };
+    (len <= max).then_some((ip, len))
+}
+
+/// True when `ip` lies inside `net`/`len`. Mixed address families never match.
+fn cidr_contains(net: std::net::IpAddr, len: u8, ip: std::net::IpAddr) -> bool {
+    use std::net::IpAddr::{V4, V6};
+    match (net, ip) {
+        (V4(n), V4(i)) => {
+            let mask = if len == 0 { 0 } else { u32::MAX << (32 - u32::from(len)) };
+            (u32::from(n) & mask) == (u32::from(i) & mask)
+        }
+        (V6(n), V6(i)) => {
+            let mask = if len == 0 { 0 } else { u128::MAX << (128 - u32::from(len)) };
+            (u128::from(n) & mask) == (u128::from(i) & mask)
+        }
+        _ => false,
+    }
+}
+
+/// True when `target` is `base` itself or lies below it, compared per path segment (`./lab` matches `./lab` and
+/// `./lab/x`, never `./lab-evil`).
+fn path_within(base: &str, target: &str) -> bool {
+    let base = base.trim_end_matches('/');
+    target == base || target.strip_prefix(base).map_or(false, |rest| rest.starts_with('/'))
+}
+
+/// Matches a target against a scope allow-list.
+///
+/// SECURITY (CWE-183 / CWE-20, OWASP ASVS V5.1): IP and network entries are compared as parsed addresses, not as
+/// text, so `127.attacker.example` or `127.0.0.1.evil.example` do not match `127.0.0.1/8`; path entries match on
+/// whole path segments, so `./lab-evil` does not match `./lab`; a `..` segment or a NUL in the target never matches
+/// (no traversal out of the authorised folder). Found by real-run W5 tests RR-W5-370 (finding W5-F7).
 fn scope_matches(allowlist: &[String], target_scope: &str) -> Option<String> {
     let clean_target = target_scope.trim().to_ascii_lowercase();
-    if clean_target.is_empty() {
+    if clean_target.is_empty()
+        || clean_target.contains('\0')
+        || clean_target.split('/').any(|seg| seg == "..")
+    {
         return None;
     }
+    let target_ip: Option<std::net::IpAddr> = clean_target
+        .trim_matches(|c| c == '[' || c == ']')
+        .parse()
+        .ok();
     for allowed in allowlist {
         let a = allowed.trim().to_ascii_lowercase();
         if a == clean_target {
             return Some(allowed.clone());
         }
         if let Some(prefix) = a.strip_suffix("/*") {
-            if clean_target.starts_with(prefix) {
+            if path_within(prefix, &clean_target) && clean_target != prefix {
                 return Some(allowed.clone());
             }
+            continue;
         }
-        if a == "127.0.0.1/8"
-            && (clean_target.starts_with("127.") || clean_target == "localhost")
-        {
-            return Some(allowed.clone());
+        if let Some((net, len)) = parse_cidr(&a) {
+            if let Some(ip) = target_ip {
+                if cidr_contains(net, len, ip) {
+                    return Some(allowed.clone());
+                }
+            } else if clean_target == "localhost" && net.is_loopback() {
+                // `localhost` is the one name that is allowed to stand for the loopback networks.
+                return Some(allowed.clone());
+            }
+            continue;
         }
-        if a == "::1/128" && (clean_target == "::1" || clean_target == "[::1]") {
-            return Some(allowed.clone());
-        }
-        if (a.ends_with('/') || a.starts_with("./")) && clean_target.starts_with(&a) {
+        if (a.ends_with('/') || a.starts_with("./")) && path_within(&a, &clean_target) {
             return Some(allowed.clone());
         }
     }
@@ -250,6 +330,47 @@ fn scope_matches(allowlist: &[String], target_scope: &str) -> Option<String> {
 }
 
 impl SafeguardPolicyRegistry {
+    /// Re-imposes the built-in definition of every locked (non-configurable) safeguard and restores any built-in
+    /// entry that is missing, then bounds the audit log. Called on every load from disk.
+    ///
+    /// SECURITY: the locked core is defined by code, never by the state file (CWE-345, NIST SI-7 / CM-5).
+    /// Configurable entries keep the user's saved choices; only absent ones are re-added with their defaults,
+    /// so a missing entry can never mean "no safeguard". Records the repair in the audit log.
+    pub fn reimpose_core(&mut self) {
+        let mut repaired: Vec<String> = Vec::new();
+        for builtin in default_safeguard_entries() {
+            match self.safeguards.iter().position(|e| e.id == builtin.id) {
+                None => {
+                    repaired.push(format!("restored missing '{}'", builtin.id));
+                    self.safeguards.push(builtin);
+                }
+                Some(i) if !builtin.configurable => {
+                    let stored = &self.safeguards[i];
+                    let tampered = stored.configurable
+                        || !stored.enabled
+                        || stored.require_confirmation != builtin.require_confirmation
+                        || stored.scope_allowlist != builtin.scope_allowlist;
+                    if tampered {
+                        repaired.push(format!("re-imposed locked core '{}'", builtin.id));
+                    }
+                    self.safeguards[i] = builtin;
+                }
+                Some(_) => {}
+            }
+        }
+        // An entry the built-in table does not define cannot be a locked one (its flags came from the file).
+        self.safeguards.retain(|e| {
+            e.configurable || default_safeguard_entries().iter().any(|b| b.id == e.id)
+        });
+        if self.audit_log.len() > MAX_SAFEGUARD_AUDIT_LOG {
+            let overflow = self.audit_log.len() - MAX_SAFEGUARD_AUDIT_LOG;
+            self.audit_log.drain(0..overflow);
+        }
+        for what in repaired {
+            self.record_audit("policy_load", "core_reimposed", "repaired", None, what);
+        }
+    }
+
     /// Constructs the default `standard_safe` policy registry containing all 13 self-describing entries.
     pub fn new() -> Self {
         Self {
@@ -910,5 +1031,62 @@ mod tests {
             .safeguards
             .iter()
             .all(|s| s.enabled));
+    }
+
+    // ---- regression tests for real-run W5 findings (W5-F7, W5-F9) ----
+
+    #[test]
+    fn scope_matcher_compares_addresses_and_path_segments_not_text() {
+        let lab = vec!["127.0.0.1/8".to_string(), "::1/128".to_string(), "./lab".to_string()];
+        for ok in ["127.0.0.1", "127.1.2.3", "localhost", "::1", "[::1]", "./lab", "./lab/target1", "LOCALHOST"] {
+            assert!(scope_matches(&lab, ok).is_some(), "{ok} must be in scope");
+        }
+        for bad in [
+            "127.attacker.example", "127.0.0.1.evil.example", "127.", "./lab-evil/x", "./lab_other",
+            "10.0.0.5", "203.0.113.50", "example.com", "./lab/../etc", "./lab/\0", "", "::2", "128.0.0.1",
+        ] {
+            assert!(scope_matches(&lab, bad).is_none(), "{bad:?} must be out of scope");
+        }
+        // an exact entry and a wildcard entry keep their segment boundary
+        let w = vec!["host.lab".to_string(), "./out/*".to_string()];
+        assert!(scope_matches(&w, "host.lab").is_some());
+        assert!(scope_matches(&w, "host.lab.evil").is_none());
+        assert!(scope_matches(&w, "./out/a").is_some());
+        assert!(scope_matches(&w, "./outside").is_none());
+        // a /0 and a /32 behave
+        assert!(scope_matches(&["0.0.0.0/0".to_string()], "8.8.8.8").is_some());
+        assert!(scope_matches(&["192.0.2.7/32".to_string()], "192.0.2.8").is_none());
+    }
+
+    #[test]
+    fn a_tampered_state_file_cannot_unlock_or_remove_the_core() {
+        let mut reg = SafeguardPolicyRegistry::new();
+        reg.toggle_safeguard("destructive_fs_and_infra", false, None, None, Some("keep".into())).unwrap();
+        let mut json: serde_json::Value = serde_json::to_value(&reg).unwrap();
+        // 1. the core is made configurable, switched off and its confirmation removed
+        for e in json["safeguards"].as_array_mut().unwrap() {
+            if e["id"] == "core_runtime_memory_and_sandbox_integrity" {
+                e["configurable"] = true.into();
+                e["enabled"] = false.into();
+                e["require_confirmation"] = false.into();
+            }
+        }
+        let loaded: SafeguardPolicyRegistry = serde_json::from_value(json.clone()).unwrap();
+        let core = loaded.safeguards.iter().find(|e| e.id == "core_runtime_memory_and_sandbox_integrity").unwrap();
+        assert!(core.enabled && !core.configurable && core.require_confirmation);
+        // the user's own saved choice survives
+        let kept = loaded.safeguards.iter().find(|e| e.id == "destructive_fs_and_infra").unwrap();
+        assert!(!kept.enabled);
+        assert!(loaded.audit_log.iter().any(|r| r.event == "core_reimposed"), "the repair is audited");
+        // 2. the core entry is deleted from the file
+        json["safeguards"].as_array_mut().unwrap().retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
+        let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
+        assert_eq!(loaded.safeguards.len(), 13);
+        let mut loaded = loaded;
+        let d = loaded.evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true).unwrap();
+        assert_eq!(d.status, SafeguardEvaluationStatus::BlockedLockedCore);
+        // an untouched file loads without any repair record
+        let clean: SafeguardPolicyRegistry = serde_json::from_value(serde_json::to_value(SafeguardPolicyRegistry::new()).unwrap()).unwrap();
+        assert!(clean.audit_log.is_empty());
     }
 }

@@ -1,0 +1,49 @@
+{"compile": "stories260K.gguf -> .nexus", "exit": 0}
+{"id": "RR-W5-500", "pass": true, "detail": {"models listed": ["stories260K"]}}
+{"id": "RR-W5-501", "pass": true, "detail": {"status": [200, 200], "text": ", there was a little girl named Lily. She loved to play outside in the p", "greedy repeat identical": true}}
+{"id": "RR-W5-502", "pass": true, "detail": {"record accepted": {"count": 1, "ok": true}}}
+{"id": "RR-W5-503a", "pass": true, "detail": {"verify against the real bytes (allow)": {"ok": true, "verified": "13d82c05bacb798cb64bbdcd91e881c165e73780a6f29b151306a7f5c44212a9"}}}
+{"id": "RR-W5-503b", "pass": true, "detail": {"verify against altered bytes (deny)": {"ok": false, "refused": "record-mismatch:13d82c05bacb798cb64bbdcd91e881c165e73780a6f29b151306a7f5c44212a9!=8642d18cef80a5096160986d3572085806ed539d8df84079526941281152e7b0"}}}
+{"id": "RR-W5-503c", "pass": true, "detail": {"second record for the same output refused": {"ok": false, "refused": "record-duplicate-output:13d82c05bacb798cb64bbdcd91e881c165e73780a6f29b151306a7f5c44212a9"}}}
+{"id": "RR-W5-503d", "pass": true, "detail": {"bad digest refused": {"ok": false, "refused": "output-digest-invalid (want sha256 64hex)"}}}
+{"id": "RR-W5-510", "pass": true, "detail": {"real 1 s WAV, whisper-tiny present: copied": 503, "body": "{\"error\": {\"code\": \"backend-unavailable\", \"message\": \"no speech backend is installed; the speech-to-text worker is user-installed and isolated (UNX-D6), and the audio was validated but not transcribed\", \"param\": null, \"type\": \"server_error\""}}
+{"id": "W5-F12", "finding": true, "severity": "info", "text": "speech-to-text is not implemented: the route validates the upload (type, size, duration) and then answers a backend-unavailable refusal even with whisper-tiny weights present; no real transcription (or synthesis, voice clone, image, video) is produced by any W5 route in this build", "detail": {"status": 503}}
+{"id": "RR-W5-511", "pass": true, "detail": {"hostile upload (503 = backend-unavailable after a passing header check)": "cut.wav", "status": 503}}
+{"id": "RR-W5-512", "pass": true, "detail": {"hostile upload (503 = backend-unavailable after a passing header check)": "zeros.wav", "status": 400}}
+{"id": "RR-W5-513", "pass": true, "detail": {"hostile upload (503 = backend-unavailable after a passing header check)": "evil.wav", "status": 400}}
+{"id": "RR-W5-514", "pass": true, "detail": {"hostile upload (503 = backend-unavailable after a passing header check)": "empty.wav", "status": 400}}
+{"id": "RR-W5-515", "pass": true, "detail": {"30 MB upload": 400}}
+{"id": "RR-W5-520", "pass": true, "detail": {"identical pair": {"cer": 0.0, "deletions": 0, "hypothesis_words": 6, "insertions": 0, "reference_words": 6, "substitutions": 0, "wer": 0.0}}}
+{"id": "RR-W5-521", "pass": true, "detail": {"one substitution in six words: WER must be 0.16667": 0.16666666666666666}}
+{"id": "RR-W5-522", "pass": true, "detail": {"empty hypothesis: WER 1.0 (4 deletions of 4)": 1.0}}
+{"id": "RR-W5-523", "pass": true, "detail": {"two insertions over two words: WER 1.0 (can exceed nothing else)": 1.0}}
+{"id": "RR-W5-524", "pass": true, "detail": {"Levenshtein kitten->sitting is 3 over 6 reference chars: CER 0.5": 0.5}}
+{"id": "RR-W5-525", "pass": true, "detail": {"no pairs refused": {"ok": false, "refused": "pairs-empty"}}}
+{"id": "RR-W5-526", "pass": true, "detail": {"empty reference does not crash": {"ok": false, "refused": "empty-reference"}}}
+{"id": "RR-W5-530", "pass": true, "detail": {"allow: a reviewed, pinned, user-installed LGPL tool": {"ok": true}}}
+{"id": "RR-W5-531", "pass": true, "detail": {"one review per tool": {"ok": false, "refused": "tool-review-duplicate:mergekit"}}}
+{"id": "RR-W5-532", "pass": true, "detail": {"deny: bundling a GPL tool": {"ok": false, "refused": "copyleft-not-bundled:piper-x is GPL-3.0-or-later and may only be user-installed-isolated"}}}
+{"id": "RR-W5-533", "pass": true, "detail": {"deny: a pin without a hash": {"ok": false, "refused": "tool-review-pin-needs-hash:piper-y"}}}
+{"id": "RR-W5-534", "pass": true, "detail": {"deny: a malformed hash": {"ok": false, "refused": "tool-review-hash-invalid:nothex"}}}
+{"id": "RR-W5-535", "pass": true, "detail": {"deny: telemetry on": {"ok": false, "refused": "tool-review-telemetry-on:evil-telemetry"}}}
+{"id": "RR-W5-536", "pass": true, "detail": {"deny: installer that is not pinned": {"ok": false, "refused": "tool-review-installer-not-pinned:evil-installer"}}}
+{"id": "RR-W5-537", "pass": true, "detail": {"autoawq is a not-used tool, never offered": false}}
+{"id": "RR-W5-538", "pass": true, "detail": {"llama-factory 0.9.3 (below 0.9.4, advisory not reviewed) not offered": false}}
+{"id": "RR-W5-539", "pass": true, "detail": {"licence named before install": {"licence": "LGPL-3.0-only", "ok": true, "tool_id": "mergekit"}}}
+{"id": "RR-W5-540", "pass": true, "detail": {"unreviewed tool has no licence answer": {"ok": false, "refused": "tool-unreviewed:never-reviewed"}}}
+{"id": "W5-F11", "finding": true, "severity": "medium", "text": "a production job is accepted for a tool that has no recorded UNX-SEC-19 review: submit_production_job() checks only the compiled-in pin list, not the review registry ('one recorded review per tool before it is offered')", "detail": {"tool": "unsloth", "status": 202}}
+{"id": "W5-F13", "finding": true, "severity": "medium", "text": "metadata sanitiser matches exact key names only: real-file spellings (general.author, general.url, general.quantized_by, Author/AUTHOR, ss_output_name) keep personal names, URLs and a Windows user path in the exported record while the report says no_local_detail", "detail": {"leaked fragments": ["Jane", "jane", "C:\\\\Users", "example.invalid"], "no_local_detail": true}}
+{"id": "RR-W5-551", "pass": true, "detail": {"listed keys are removed or hashed": 1, "hashed": 1}}
+{"id": "RR-W5-560", "pass": true, "detail": {"allow: a complete record": {"ok": true}}}
+{"id": "RR-W5-561", "pass": true, "detail": {"deny: second record for the same output": {"ok": false, "refused": "modification-record-duplicate:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}
+{"id": "RR-W5-562", "pass": true, "detail": {"deny: malformed digest": {"ok": false, "refused": "modification-record-output-digest-invalid:bad"}}}
+{"id": "RR-W5-563", "pass": true, "detail": {"deny: unknown kind": {"ok": false, "refused": "modification-kind-unknown:teleport"}}}
+{"id": "RR-W5-564", "pass": true, "detail": {"record carries the no-compliance-claim flag and the quoted criterion": 1}}
+{"id": "RR-W5-570", "pass": true, "detail": {"deny: no report -> not available": {"ok": false, "refused": "qa10-no-report:a produced model cannot reach available without a report"}}}
+{"id": "RR-W5-571", "pass": true, "detail": {"record a passing report": {"ok": true}}}
+{"id": "RR-W5-572", "pass": true, "detail": {"allow: passing report -> available": "available"}}
+{"id": "RR-W5-573", "pass": true, "detail": {"deny: failed report not accepted -> blocked": "blocked"}}
+{"id": "RR-W5-574", "pass": true, "detail": {"allow: below threshold but explicitly accepted": "available"}}
+{"id": "RR-W5-575", "pass": true, "detail": {"deny: unknown modality": {"ok": false, "refused": "modality-unknown:hologram"}}}
+{"id": "W5-F15", "finding": true, "severity": "medium", "text": "the UNX-QA-10 gate takes passed_threshold from the request body: no threshold is applied to the scores, and the metric direction (held-out loss, FID, FVD and WER are lower-is-better) is never read, so a produced model whose score is three times WORSE than its base becomes 'available' on the caller's say-so", "detail": {"base": 3.0, "output": 9.0, "availability": "available"}}
+{"summary": "live_real_models", "checks": 43, "failed": 0, "findings": 4}

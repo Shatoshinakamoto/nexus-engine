@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "437be5cbdcdfbc8f75952eda3484b893c2e82db164e20fed977ec54a952bad60",
+   "size": 1737
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "cdb360c2448331a5fb3aa2ee8d5d8a92ef31406adcf6575563d0802d1b359a38",
+   "size": 130
+  },
+  "logs/f3.log": {
+   "sha256": "104633ad33c3e07f586ce71e33552385ab96ee3734182f0cc921c198da4d4a5f",
+   "size": 4770
+  },
+  "results/summary.txt": {
+   "sha256": "cfa21f0b39f04f3f2e9984e9dd2d7ecbf03f4b181569bf36753cc9ad212dc412",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df48df5ed445dafce06ce61e67fc1b5a91c62b183ac37a2616a32464614177f1",
+  "run_id": "2026-11-28_132540Z_claude-ui_f09da63-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4k41l7",
+  "collected_utc": "2026-11-28T13:25:40Z",
+  "commit": "4b6ffa4",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:25:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132540Z_claude-rust_4b6ffa4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri window friction suite BEFORE the expiry fix",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -542,7 +542,7 @@ fn approval_wording_and_digests() {
             }
             "reset" => describe_reset(),
             "secretRemove" => describe_secret_remove(s(&c["name"])),
-            "pull" => describe_pull(s(&c["model"])),
+            "pull" => describe_pull(s(&c["model"]), false),
             "checkProgram" => describe_check_program(service(&c["service"]), s(&c["path"])),
             other => panic!("unknown describe kind {other}"),
         };

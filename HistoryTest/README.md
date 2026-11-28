@@ -164,8 +164,26 @@ runs.
 | 2026-11-28 14:18:57 | w1-runtime-integrity | `9d2f42e` | pass | [RR-W1 weight verification at load on a real compiled model](runs/2026-11-28_141857Z_w1-runtime-integrity_9d2f42e/RUN.md) |
 | 2026-11-28 14:18:19 | w1-runtime-server | `9d2f42e` | pass | [RR-W1 real server L2 suite with SmolLM2-135M-Instruct Q8_0](runs/2026-11-28_141819Z_w1-runtime-server_9d2f42e/RUN.md) |
 | 2026-11-28 14:13:04 | w1-runtime-greedy | `9d2f42e` | pass | [RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)](runs/2026-11-28_141304Z_w1-runtime-greedy_9d2f42e/RUN.md) |
+| 2026-11-28 13:48:57 | w4-unit | `3534a17` | partial | [Unit tests of proxy, airlock, p2p-profile, npm workspaces, python tests](runs/2026-11-28_134857Z_w4-unit_3534a17/RUN.md) |
+| 2026-11-28 13:48:57 | w4-e2e-4tier | `3534a17` | pass | [4-tier Python E2E suite on a release build](runs/2026-11-28_134857Z_w4-e2e-4tier_3534a17/RUN.md) |
+| 2026-11-28 13:48:57 | w4-benchmarks | `3534a17` | pass | [Runtime vs proxy HTTP benchmark, native q8_0 vs q4_0, conformance with a real model](runs/2026-11-28_134857Z_w4-benchmarks_3534a17/RUN.md) |
+| 2026-11-28 13:48:56 | w4-proxy-gateway-cli | `3534a17` | partial | [W4 real runtime, gateway, CLI and P2P suite (54 tests)](runs/2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17/RUN.md) |
+| 2026-11-28 13:40:41 | claude-rust | `b1242c2` | pass | [Tauri window chat with a real model (smollm2-135m via real runtime and proxy)](runs/2026-11-28_134041Z_claude-rust_b1242c2/RUN.md) |
+| 2026-11-28 13:33:16 | claude-rust | `1a42391` | pass | [Tauri window friction suite with first-run Offline Mode download check](runs/2026-11-28_133316Z_claude-rust_1a42391/RUN.md) |
 | 2026-11-28 13:32:45 | w2-roundtrip | `f74ecca` | pass | [W2 round trips re-run after the follow-up fixes](runs/2026-11-28_133245Z_w2-roundtrip_f74ecca/RUN.md) |
 | 2026-11-28 13:28:00 | w2-followup-workspace | `44f63f3` | pass | [W2 follow-up: workspace tests after payload digest, trailing-byte refusal, loadable compile-nxm, metadata import](runs/2026-11-28_132800Z_w2-followup-workspace_44f63f3/RUN.md) |
+| 2026-11-28 13:25:40 | claude-ui | `f09da63` | pass | [claude-ui ui-smoke and tab tour in a real Chromium](runs/2026-11-28_132540Z_claude-ui_f09da63-2/RUN.md) |
+| 2026-11-28 13:25:40 | claude-ui | `f09da63` | pass | [claude-ui unit tests, i18n and contrast after the W6 fixes](runs/2026-11-28_132540Z_claude-ui_f09da63/RUN.md) |
+| 2026-11-28 13:25:40 | claude-rust | `f09da63` | pass | [claude-rust cargo tests and packaging script tests](runs/2026-11-28_132540Z_claude-rust_f09da63-3/RUN.md) |
+| 2026-11-28 13:25:40 | claude-rust | `f09da63` | pass | [Tauri window smoke plus friction suite against the installed .deb](runs/2026-11-28_132540Z_claude-rust_f09da63-2/RUN.md) |
+| 2026-11-28 13:25:40 | claude-rust | `f09da63` | pass | [Tauri window on Xvfb: smoke plus safeguard-friction suite (source build)](runs/2026-11-28_132540Z_claude-rust_f09da63/RUN.md) |
+| 2026-11-28 13:25:40 | claude-rust | `4b6ffa4` | fail | [Tauri window friction suite BEFORE the expiry fix](runs/2026-11-28_132540Z_claude-rust_4b6ffa4/RUN.md) |
+| 2026-11-28 13:23:09 | w5-workspace | `6e3f172` | pass | [Full workspace cargo test after the W5 fixes](runs/2026-11-28_132309Z_w5-workspace_6e3f172/RUN.md) |
+| 2026-11-28 13:22:14 | w5-cap-trace | `6e3f172` | partial | [W5 risk-sampled capability trace](runs/2026-11-28_132214Z_w5-cap-trace_6e3f172/RUN.md) |
+| 2026-11-28 13:22:13 | w5-real-models | `6e3f172` | partial | [W5 real small-model runs and production records](runs/2026-11-28_132213Z_w5-real-models_6e3f172/RUN.md) |
+| 2026-11-28 13:22:12 | w5-media-consent | `6e3f172` | partial | [W5 media safeguards and consent (D10)](runs/2026-11-28_132212Z_w5-media-consent_6e3f172/RUN.md) |
+| 2026-11-28 13:22:12 | w5-fourth-mode | `6e3f172` | partial | [W5 Fourth Mode safeguard profiles and locked core](runs/2026-11-28_132212Z_w5-fourth-mode_6e3f172/RUN.md) |
+| 2026-11-28 13:22:10 | w5-production | `6e3f172` | pass | [W5 production job and media routes (live server)](runs/2026-11-28_132210Z_w5-production_6e3f172/RUN.md) |
 | 2026-11-28 13:15:27 | w2-roundtrip | `2b59392` | pass | [W2 real-model conversion round trips, load-and-run, tamper and hostile files](runs/2026-11-28_131527Z_w2-roundtrip_2b59392/RUN.md) |
 | 2026-11-28 13:13:48 | w2-sandbox-hub | `2b59392` | pass | [W2 sandbox escape attempts and live Hub lookup](runs/2026-11-28_131348Z_w2-sandbox-hub_2b59392/RUN.md) |
 | 2026-11-28 13:12:14 | w2-detect-ollama | `2b59392` | pass | [W2 detect + ollama tests with real models and real TQ blocks](runs/2026-11-28_131214Z_w2-detect-ollama_2b59392/RUN.md) |
@@ -175,6 +193,7 @@ runs.
 | 2026-11-28 12:50:57 | w3-merge | `ad975ec` | pass | [RR-W3-100..131 reference merges of SmolLM2 base+instruct, compile, generate](runs/2026-11-28_125057Z_w3-merge_ad975ec/RUN.md) |
 | 2026-11-28 12:49:32 | w3-quantize | `ad975ec` | pass | [RR-W3-010..040 real quantize, LoRA equivalence, gate (SmolLM2-135M-Instruct)](runs/2026-11-28_124932Z_w3-quantize_ad975ec/RUN.md) |
 | 2026-11-28 12:39:00 | w2-fuzz | `2b59392` | pass | [W2 fuzz budget: 9 nexus-detect targets, 90 s each](runs/2026-11-28_123900Z_w2-fuzz_2b59392/RUN.md) |
+| 2026-11-28 12:31:35 | unx-cmp-06 | `0f7a1fd` | pass | [unx-cmp-06](runs/2026-11-28_123135Z_unx-cmp-06_0f7a1fd/RUN.md) |
 | 2026-11-28 12:28:44 | workspace | `2e230d0` | pass | [Full Rust workspace run for the UNX-D10 locked-set change](runs/2026-11-28_122844Z_workspace_2e230d0/RUN.md) |
 | 2026-11-28 12:27:27 | docs-tests | `0f7a1fd` | pass | [docs checks for the real-run test plan (after inventory regenerated)](runs/2026-11-28_122727Z_docs-tests_0f7a1fd/RUN.md) |
 | 2026-11-28 12:27:17 | docs-tests | `0f7a1fd` | fail | [docs checks for the real-run test plan](runs/2026-11-28_122717Z_docs-tests_0f7a1fd/RUN.md) |

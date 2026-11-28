@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1ed61e356d456d6fc0771c77d255b55aded7e3714e64b016ae473a5c3040a11",
+   "size": 1541
+  },
+  "command.txt": {
+   "sha256": "4820a5326b638181e62a2f9a3985dd1c61b1f79134410bb83120e7d90d530010",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "29c49783eb74762a525a049a1afa88b70cb0da224fa617e41113cbebef1e1dc5",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "752c5f77268777ded547e51e63d4227ebdc42c1b096aaa87a6b5651dacd79fbb",
+   "size": 28214
+  },
+  "results/summary.txt": {
+   "sha256": "c02c568687815e41d3ad352c47452414e535e91a0c2ecd8c3bf88f080d431b48",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "66d7668a0ab511c350fef708829f0145ce4afe0d7f4ae9654bc5a0db1f590a27",
+  "run_id": "2026-11-28_121844Z_docs-tests_8a63875"
+ },
+ "run": {
+  "area": "unx-cmp-06",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0f7a1fd0bab2b5510e71be8e544a2c9630b990b4",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T12:31:35Z",
+  "dirty": true,
+  "duration_s": 166.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_123135Z_unx-cmp-06_0f7a1fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "unx-cmp-06",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

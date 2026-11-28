@@ -1,0 +1,7 @@
+{
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+ "cores": 4,
+ "mem_kib": "16473316",
+ "os": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+ "gpu": "none (cloud container)"
+}

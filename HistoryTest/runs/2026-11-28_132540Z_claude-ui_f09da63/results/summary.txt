@@ -1,0 +1,11 @@
+id: 2026-11-28_132540Z_claude-ui_f09da63
+verdict: pass
+verdict_reason: not recorded
+passed: 177
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f09da63f196dab6b1ec96bf9b240d0d88e78e801
+machine: cloud

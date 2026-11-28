@@ -4,6 +4,16 @@ This page is the concise project-status landing page. The feature-by-feature led
 
 ## State of the integrated tree
 
+> **Reconciliation note, 2026-11-28 (W8).** The Windows-host figures in the first rows (939 passed through PR #189)
+> and the Linux run of the same tree disagree: on Linux `nexus-runtime` did not compile on main until PR #246, and
+> the first complete Linux suite is 954 passed, 0 failed, 14 skipped
+> ([`HistoryTest/runs/2026-11-28_121624Z_workspace_8a63875`](../HistoryTest/runs/2026-11-28_121624Z_workspace_8a63875)).
+> Much of the failing code is `cfg(unix)` code, so the Windows build may have been genuinely clean, but the Windows
+> run is not archived under `HistoryTest/` (the newest PC runs there are dated 2026-11-24 and cover other areas), so it is treated as a reported figure, not as evidence. The
+> word "Verified" in those rows means "a run was reported", not "a row's acceptance was checked"; the row-level
+> status is in [`roadmap/MASTER-ROADMAP-TOTALS.txt`](roadmap/MASTER-ROADMAP-TOTALS.txt) (3 of 17,718 entries
+> independently verified) and the vocabulary is in [`qa/real-run/README.md`](qa/real-run/README.md).
+
 | Area | Repository state | What is not yet established |
 |---|---|---|
 | Track 1 middleware | Verified 2026-11-28 on Windows host (`rustc 1.99.1`, `node v24.21.0`, `python 3.14.10`): `cargo test --workspace` (**939 passed, 0 failed, 13 ignored** across 52 suites / 10 crates through PR #189), `cargo build --release` (`nexus-proxy`, `nexus-runtime`), `100/100` Tier 1 E2E (`234/234` Tiers 1–4 pre-PR-#178), Tier 5 adversarial (`run_tier5.py` PASS), `run_gateway_proxy_integration.mjs` (PASS), `nexus-proxy` (`CWE-918` loopback raw-authority check & `/nexus/offline`), `nexus-store` (`19/19`), and root `npm test` (`mcp-gateway` `106`, `nexus-cli` `9`, `baseline-runner` `6`, `deprecated/nexus-desktop` `34`) | Linux x86_64 seccomp/namespace self-probes (`3` ignored on Windows), Docker container smoke run, and live external Ollama/third-party MCP server trials on dedicated target hardware remain environment-dependent |

@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e8ce97e04f7bd2c563bd007be7fa674b95d4bd1183bd2ed84f9769728886135",
+   "size": 2328
+  },
+  "artifacts/hardware.json": {
+   "sha256": "5b5fcfe82e3060b702bfe32e2a0d80ef8be79cd08af58c7eaab54f4e49405436",
+   "size": 175
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "662894e987f2d9be10cd0cb2eceef003c5ffcafda9ba8b9af0aa47af421024f9",
+   "size": 325
+  },
+  "results/bench/benchmark-http.log": {
+   "sha256": "fe75d586aa9a7131eeb4a6c312db33278c87a339fde6166b81e5bead22d484ed",
+   "size": 270
+  },
+  "results/bench/benchmark-native.log": {
+   "sha256": "7358387b94944838630a2893e332a29c75fec441d007f4f4b1d2102aa2876283",
+   "size": 293
+  },
+  "results/bench/conformance-suite.log": {
+   "sha256": "41c5908e1b61af24b5def91ec7839a7980598a157336d655a4005660b45d08ab",
+   "size": 3367
+  },
+  "results/bench/conformance.md": {
+   "sha256": "11e4ac53f82e5731efbaebd539e1fae2d8611facd39089ffeafd75fd283eb7f9",
+   "size": 3351
+  },
+  "results/bench/hardware.json": {
+   "sha256": "5b5fcfe82e3060b702bfe32e2a0d80ef8be79cd08af58c7eaab54f4e49405436",
+   "size": 175
+  },
+  "results/bench/http.json": {
+   "sha256": "9db4e9aba2c8cb1ea458d88e1e325efb97eed2b40a7f35fbc6be92da97b8d876",
+   "size": 8678
+  },
+  "results/bench/native.json": {
+   "sha256": "0029802c0eb13bc01c5bbfafbc3445e6be81594b47046cec6b50f01ccb089078",
+   "size": 18339
+  },
+  "results/summary.txt": {
+   "sha256": "ba4f8bb1e9c3cf5e2433f3d0e579b875f7ecbf8838f65f41abcd7e4f3159cf42",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9d960d047a7b21fd3ca9a13122a3e6c47a20cc9c4abbd8d7f4c97fe9e621ec0",
+  "run_id": "2026-11-28_134857Z_w4-e2e-4tier_3534a17"
+ },
+ "run": {
+  "area": "w4-benchmarks",
+  "branch_or_pr": "claude/project-thread-lxmm9h",
+  "collected_utc": "2026-11-28T13:48:57Z",
+  "commit": "3534a176552db75ff696193fcfe923031f14b03f",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:48:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_134857Z_w4-benchmarks_3534a17",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "real-run W4",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime vs proxy HTTP benchmark, native q8_0 vs q4_0, conformance with a real model",
+  "verdict": "pass",
+  "verdict_reason": "measurements recorded; not a pass/fail gate"
+ },
+ "schema": 1
+}

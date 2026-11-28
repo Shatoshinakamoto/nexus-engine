@@ -1,0 +1,11 @@
+id: 2026-11-28_134857Z_w4-benchmarks_3534a17
+verdict: pass
+verdict_reason: measurements recorded; not a pass/fail gate
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3534a176552db75ff696193fcfe923031f14b03f
+machine: cloud

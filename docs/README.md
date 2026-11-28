@@ -133,8 +133,11 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 ---
 - [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md) - W1 real-run results: runtime with real models, parity with `transformers`, server runs, findings and not-run list.
 - [`commands/fetch-models.md`](commands/fetch-models.md) - pinned downloader for the real-run test models.
+- [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md) - W4 real-run results: proxy, MCP gateway, CLI, P2P profile, benchmarks and the E2E suite on real models.
 - [`qa/real-run/w2-formats.md`](qa/real-run/w2-formats.md) - W2 real-run results: format detection, conversion round trips, TQ bridge, hostile files, sandbox, fuzz, live Hub lookup.
 - [`qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md) - W3 real-run results: merge, fuse, quantize and training tests, findings and how to reproduce.
+- [`qa/real-run/w5-production.md`](qa/real-run/w5-production.md) - W5 real-run results: production jobs, media safeguards and consent, Fourth Mode profiles, capability trace, findings.
+- [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.
 
 ## 4. Command Documentation (`docs/commands/`)
 

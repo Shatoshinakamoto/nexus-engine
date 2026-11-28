@@ -7,7 +7,7 @@ same-architecture safetensors checkpoints, deterministically, so (a) real merged
 through the engine, and (b) a future merge backend can be compared tensor-by-tensor against it.
 Inputs: two .safetensors paths, a method, parameters, an output path. Output: a merged .safetensors (same dtypes/shapes)
 and a JSON report on stdout. Trust boundary: the input files are untrusted: the header is parsed with bounds checks, no
-pickle, no eval (CWE-502, CWE-20); tensor names and shapes must match exactly or the merge refuses (never a silent skip).
+pickle, no dynamic code execution (CWE-502, CWE-20); tensor names and shapes must match exactly or the merge refuses (never a silent skip).
 Security controls: header size cap 100 MiB, offsets validated inside the file (CWE-125), output written to a new file
 via a temp name then renamed, no network.
 Dependencies: numpy (BSD-3). bf16 is handled by bit manipulation, so no torch is needed.
