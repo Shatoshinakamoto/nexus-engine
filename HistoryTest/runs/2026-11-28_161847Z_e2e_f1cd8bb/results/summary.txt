@@ -1,0 +1,11 @@
+id: 2026-11-28_161847Z_e2e_f1cd8bb
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 37.9
+commit: f1cd8bbb3dd9359181d4794d067d3405c1c6f92c
+machine: cloud

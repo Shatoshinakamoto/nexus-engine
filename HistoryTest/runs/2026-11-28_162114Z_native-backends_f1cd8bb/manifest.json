@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "41e11bb6e44cada93f6f86cdfc5ad6ea10f19c8ab855bf72f2cae5fe48b814bd",
+   "size": 1677
+  },
+  "command.txt": {
+   "sha256": "138c030cda0c71cfaf532f622596696f1cbab1edf9b40e029c6e321a725a4e3c",
+   "size": 231
+  },
+  "environment.md": {
+   "sha256": "6c7543d6cac5d55f7f9eb6da7fca30de9bd733e5034f0c73481c3dd1d7c222c6",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "b757ded29e0b00702fe851e18c845daa5c9bad822f8758d820dedae503f52de4",
+   "size": 25106
+  },
+  "results/summary.txt": {
+   "sha256": "15bac5b876a869c31f4b151aee60c7deb94605111091bcd261b3c58275458100",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "432f28baf01d742336c7dfbadccfd3f850ad4d31d571dc28bed59f33894b6e0b",
+  "run_id": "2026-11-28_162052Z_security-scan_f1cd8bb"
+ },
+ "run": {
+  "area": "native-backends",
+  "branch_or_pr": "claude/project-thread-od4h92",
+  "collected_utc": "",
+  "commit": "f1cd8bbb3dd9359181d4794d067d3405c1c6f92c",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:21:14Z",
+  "dirty": true,
+  "duration_s": 176.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_162114Z_native-backends_f1cd8bb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native backends thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Connector training backend tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

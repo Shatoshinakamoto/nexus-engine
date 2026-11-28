@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Real connector training backend (UNX-RUN-34), E2E and audit
+
+### Added
+- `connector_native.rs`: a real CPU connector trainer (projector MLP or low-rank adapter) on precomputed feature and target pairs, measured on a held-out split and gated. New `NativeWork::Connector` op; `POST /v1/nexus/jobs/connector` accepts an optional `native` work order. Tests: 4 unit, 2 integration.
+- Page: [`features/native-production-backends.md`](features/native-production-backends.md). Evidence: [`2026-11-28_162114Z_native-backends_f1cd8bb`](../HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md).
+
+### Fixed
+- `train_native.rs` header had no standards citation in its first 1,500 characters (E2E `T1-F20-04`); `metadata_hygiene.rs` carried a literal Windows user path (E2E `T2-F01-03`).
+
+### Verified
+- E2E suite 234 of 234 ([`2026-11-28_162011Z_e2e_f1cd8bb`](../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md)); `cargo audit` 0 vulnerabilities, 1 unmaintained warning ([`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md)).
 ## 2026-11-28 - Real image generation and image safety (PR 3 of 3)
 
 ### Added

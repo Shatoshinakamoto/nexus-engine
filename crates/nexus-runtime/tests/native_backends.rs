@@ -914,3 +914,143 @@ fn readback_mean_cosine(src: &Path, out: &Path) -> f64 {
     assert!(n > 100, "expected many 2-D tensors, got {n}");
     sum / n as f64
 }
+
+// ---------------------------------------------------------- connector train --
+
+/// `{"x":[..],"t":[..]}` rows: `t = M x + noise` when `related`, else random.
+fn write_pairs(path: &Path, rows: usize, related: bool, seed: u64) {
+    let mut r = Rng(seed);
+    let (di, dt) = (8usize, 6usize);
+    let m: Vec<f32> = (0..di * dt).map(|_| r.normal()).collect();
+    let mut s = String::new();
+    for _ in 0..rows {
+        let x: Vec<f32> = (0..di).map(|_| r.normal()).collect();
+        let t: Vec<f32> = if related {
+            (0..dt).map(|j| (0..di).map(|k| m[j * di + k] * x[k]).sum::<f32>() + 0.01 * r.normal()).collect()
+        } else {
+            (0..dt).map(|_| r.normal() + 0.001).collect()
+        };
+        s.push_str(&format!("{{\"x\":{x:?},\"t\":{t:?}}}\n"));
+    }
+    fs::write(path, s).unwrap();
+}
+
+impl Live {
+    /// Submits to the connector route with a native work order and waits.
+    async fn connector(&self, body: Value) -> (u16, Value, Value) {
+        let (s, j) = self.post("/v1/nexus/jobs/connector", body).await;
+        if s != 202 {
+            return (s, j, Value::Null);
+        }
+        let id = j["job"]["id"].as_str().unwrap().to_string();
+        let rec = self.wait(&id).await;
+        let (_, res) = self.get(&format!("/v1/nexus/jobs/{id}/result")).await;
+        (s, rec, res)
+    }
+}
+
+fn connector_body(kind: &str, enc: &Path, lm: &Path, ds: &Path, extra: Value, digests: (String, String, String)) -> Value {
+    let mut native = json!({"op": "connector", "connector_kind": kind, "encoder_path": enc,
+        "language_model_path": lm, "dataset_path": ds, "hidden": 32, "rank": 8, "alpha": 8.0,
+        "epochs": 60, "lr": 0.05, "batch": 16, "seed": 3});
+    for (k, v) in extra.as_object().cloned().unwrap_or_default() {
+        native[k] = v;
+    }
+    json!({"backend": "connector-peft", "encoder_digest": digests.0, "language_model_digest": digests.1,
+           "dataset_digest": digests.2, "connector_kind": kind, "recipe_blob_sha256": recipe(),
+           "output_name": "conn", "confirmed": true, "native": native})
+}
+
+#[tokio::test]
+async fn connector_training_is_real_measured_and_gated() {
+    let sc = scratch("connector");
+    let lv = live(&sc.0.join("models")).await;
+    let (enc, lm) = (sc.0.join("encoder.safetensors"), sc.0.join("lm.safetensors"));
+    write_st(&enc, &rand_tensors(1, Dt::F32));
+    write_st(&lm, &rand_tensors(2, Dt::F32));
+    let (good, bad) = (sc.0.join("good.jsonl"), sc.0.join("bad.jsonl"));
+    write_pairs(&good, 400, true, 5);
+    write_pairs(&bad, 400, false, 6);
+    let dg = |ds: &Path| (sha256_hex(&enc), sha256_hex(&lm), sha256_hex(ds));
+
+    for kind in ["projector", "adapter"] {
+        let (s, rec, res) = lv.connector(connector_body(kind, &enc, &lm, &good, json!({}), dg(&good))).await;
+        assert_eq!(s, 202);
+        assert_eq!(rec["state"], "completed", "{kind}: {rec} {res}");
+        let r = &res["report"];
+        println!("NATIVE {}", json!({"test": "connector", "kind": kind, "report": r}));
+        assert!(r["cosine_after"].as_f64().unwrap() > 0.9, "{r}");
+        assert!(r["cosine_after"].as_f64().unwrap() > r["baseline_cosine"].as_f64().unwrap() + 0.5);
+        // Bound to both parents by digest, dataset recorded as the training set.
+        let rec_json = &res["production_record"];
+        assert_eq!(rec_json["job_kind"], format!("connector:{kind}"));
+        let parents: Vec<String> =
+            rec_json["parents"].as_array().unwrap().iter().map(|p| p["sha256"].as_str().unwrap().to_string()).collect();
+        assert!(parents.contains(&sha256_hex(&enc)) && parents.contains(&sha256_hex(&lm)), "{rec_json}");
+        // The output is a real safetensors with the expected tensor names.
+        let id = rec["id"].as_str().unwrap();
+        let out = lv.out_file(id, "conn", "safetensors");
+        assert_eq!(sha256_hex(&out), res["output"]["sha256"].as_str().unwrap());
+        let names = fs::read(&out).unwrap();
+        let text = String::from_utf8_lossy(&names[..names.len().min(2000)]).to_string();
+        assert!(text.contains(if kind == "projector" { "linear_1.weight" } else { "lora_A.weight" }));
+        assert_no_paths(&res, &sc.0);
+    }
+
+    // Deterministic.
+    let (_, _, a) = lv.connector(connector_body("adapter", &enc, &lm, &good, json!({}), dg(&good))).await;
+    let (_, _, b) = lv.connector(connector_body("adapter", &enc, &lm, &good, json!({}), dg(&good))).await;
+    assert_eq!(a["output"]["sha256"], b["output"]["sha256"]);
+
+    // Unrelated targets cannot pass the gate; the output is removed.
+    let (_, rec, res) = lv.connector(connector_body("projector", &enc, &lm, &bad, json!({}), dg(&bad))).await;
+    assert_eq!(rec["state"], "failed", "{rec} {res}");
+    assert_eq!(res["gate"]["verdict"], "hold");
+    assert!(res.get("production_record").is_none() || res["production_record"].is_null());
+    assert!(!lv.out_file(rec["id"].as_str().unwrap(), "conn", "safetensors").exists());
+
+    // A caller can only tighten the floor.
+    let (_, rec, _) = lv.connector(connector_body("adapter", &enc, &lm, &good, json!({"min_cosine": 1.0}), dg(&good))).await;
+    assert_eq!(rec["state"], "failed");
+}
+
+#[tokio::test]
+async fn connector_inputs_are_checked() {
+    let sc = scratch("connector-refuse");
+    let lv = live(&sc.0.join("models")).await;
+    let (enc, lm, junk) = (sc.0.join("e.safetensors"), sc.0.join("l.safetensors"), sc.0.join("j.safetensors"));
+    write_st(&enc, &rand_tensors(1, Dt::F32));
+    write_st(&lm, &rand_tensors(2, Dt::F32));
+    fs::write(&junk, b"this is not a safetensors file at all").unwrap();
+    let ds = sc.0.join("d.jsonl");
+    write_pairs(&ds, 200, true, 5);
+    let ok = (sha256_hex(&enc), sha256_hex(&lm), sha256_hex(&ds));
+
+    // Kind in the work order must equal the request's kind.
+    let mut body = connector_body("adapter", &enc, &lm, &ds, json!({}), ok.clone());
+    body["native"]["connector_kind"] = json!("projector");
+    let (s, j, _) = lv.connector(body).await;
+    assert_eq!(s, 422, "{j}");
+    // Not confirmed.
+    let mut body = connector_body("adapter", &enc, &lm, &ds, json!({}), ok.clone());
+    body["confirmed"] = json!(false);
+    assert_eq!(lv.connector(body).await.0, 422);
+    // Same digest for encoder and language model.
+    let body = connector_body("adapter", &enc, &enc, &ds, json!({}), (ok.0.clone(), ok.0.clone(), ok.2.clone()));
+    assert_eq!(lv.connector(body).await.0, 422);
+    // A work order of another op is refused on this route.
+    let mut body = connector_body("adapter", &enc, &lm, &ds, json!({}), ok.clone());
+    body["native"] = json!({"op": "train", "dataset_path": ds});
+    assert_eq!(lv.connector(body).await.0, 422);
+    // Out-of-range hyper-parameter.
+    let body = connector_body("adapter", &enc, &lm, &ds, json!({"epochs": 999999}), ok.clone());
+    assert_eq!(lv.connector(body).await.0, 422);
+    // A wrong declared digest fails the job.
+    let body = connector_body("adapter", &enc, &lm, &ds, json!({}), ("a".repeat(64), ok.1.clone(), ok.2.clone()));
+    let (_, rec, _) = lv.connector(body).await;
+    assert_eq!(rec["state"], "failed");
+    // An encoder that is not a safetensors file fails the job.
+    let body = connector_body("adapter", &junk, &lm, &ds, json!({}), (sha256_hex(&junk), ok.1.clone(), ok.2.clone()));
+    let (_, rec, res) = lv.connector(body).await;
+    assert_eq!(rec["state"], "failed", "{rec} {res}");
+}

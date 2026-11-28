@@ -1,0 +1,1305 @@
+Starting NEXUS Engine E2E Test Run (234 test(s), run_id=run_1795882513369_1066)...
+[PASS] T1-F01-01 (22.9ms) - Verify .gitignore exists and excludes .agents/, target/, node_modules/, .venv/, *.db*, and .env*
+[PASS] T1-F01-02 (39.7ms) - Verify Cargo workspace manifest and all 6 member crates via cargo metadata
+[FAIL] T1-F01-03 (0.4ms) - Verify Node/TypeScript workspace manifest, tsconfig.json, and compiled dist entrypoints: Missing compiled JS entrypoint at /home/user/nexus-engine/packages/mcp-gateway/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 212, in test_t1_f01_03_node_typescript_workspace
+    assert ep.exists() and ep.stat().st_size > 0, f"Missing compiled JS entrypoint at {ep}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Missing compiled JS entrypoint at /home/user/nexus-engine/packages/mcp-gateway/dist/index.js
+
+[PASS] T1-F01-04 (38.7ms) - Verify Dual-Track architectural decoupling between Track 1 middleware and Track 2 runtime crates
+[FAIL] T1-F01-05 (0.1ms) - Verify compiled Rust binaries (nexus-proxy, nexus-ir, nexus-ternary) and docs/ directory structure: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 257, in test_t1_f01_05_binaries_and_docs_tree
+    bin_path = ctx.find_rust_binary(bin_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F02-01 (0.1ms) - Verify baseline-runner --mode mock executes end-to-end and writes valid JSON report: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 284, in test_t1_f02_01_baseline_runner_mock_execution
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F02-02 (0.0ms) - Verify 20 MCP tool schemas evaluated and >= 90% tool schema token reduction in benchmark report: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 302, in test_t1_f02_02_schema_token_reduction_target
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F02-03 (0.0ms) - Verify Data Airlock large tool output token reduction (>= 85%) in comparative benchmark: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 332, in test_t1_f02_03_airlock_compression_benchmark
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F02-04 (0.1ms) - Verify TTFT, tokens/sec, RAM footprint, and readonly cache hit rate metrics in benchmark report: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 359, in test_t1_f02_04_latency_ram_and_cache_metrics
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F02-05 (0.0ms) - Verify redundant tool calls and failure loop prevention in comparative benchmark: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 384, in test_t1_f02_05_redundant_tool_call_reduction
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[PASS] T1-F03-01 (60.8ms) - Verify SQLite WAL mode, 5 core tables, and 2 FTS5 virtual tables on nexus-proxy startup
+[PASS] T1-F03-02 (55.7ms) - Verify artifacts table lossless BLOB persistence, byte_size, SHA-256 args_hash, and structure_map
+[PASS] T1-F03-03 (65.6ms) - Verify episodic_memories and episodic_memories_fts persistence across all 5 entry_type values
+[FAIL] T1-F03-04 (62.3ms) - Verify task_nodes and task_edges transactional persistence and graph inspection: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 525, in test_t1_f03_04_task_graph_persistence
+    cli_res = ctx.run_nexus_cli(["graph", "inspect", "--session", "sess-graph", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F03-05 (0.2ms) - Verify tool_cards and tool_cards_fts persistence and hybrid routing via nexus-cli: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 564, in test_t1_f03_05_tool_cards_and_fts_persistence
+    reg_res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T1-F04-01 (55.4ms) - Verify GET /health and GET /nexus/state/summary HTTP endpoints on nexus-proxy
+[PASS] T1-F04-02 (54.3ms) - Verify POST /api/chat non-streaming (stream: false) returns valid Ollama chat completion
+[PASS] T1-F04-03 (54.9ms) - Verify POST /api/chat streaming (stream: true) delivers multi-chunk NDJSON/SSE stream
+[PASS] T1-F04-04 (55.9ms) - Verify POST /v1/chat/completions OpenAI JSON (stream: false) and SSE (stream: true)
+[PASS] T1-F04-05 (55.0ms) - Verify POST /api/embed returns L2-normalized float32 embeddings and GET /api/tags lists models
+[PASS] T1-F05-01 (54.6ms) - Verify small tool output (<= 250 tokens) passes through Airlock without creating an artifact
+[PASS] T1-F05-02 (54.8ms) - Verify large JSON payload (> 250 tokens) is intercepted, archived losslessly, and mapped
+[PASS] T1-F05-03 (68.7ms) - Verify large Markdown payload (> 250 tokens) interception extracts line count and section headers
+[PASS] T1-F05-04 (73.2ms) - Verify deterministic 64-hex SHA-256 args_hash and artifact_id generation in Airlock
+[PASS] T1-F05-05 (74.1ms) - Verify automatic Airlock interception during POST /nexus/tools/execute on bulky tool output
+[PASS] T1-F06-01 (79.8ms) - Verify ordered context sections and role-preserving upstream forwarding
+[PASS] T1-F06-02 (65.0ms) - Verify KV-cache prefix_hash stability across multi-turn conversations when Task Graph is unchanged
+[PASS] T1-F06-03 (220.7ms) - Verify active Working Memory token/word budget enforcement on multi-turn history
+[PASS] T1-F06-04 (60.2ms) - Verify Context Packer preserves exact file paths, numbers, identifiers, and latest errors
+[PASS] T1-F06-05 (74.9ms) - Verify AVAILABLE_TOOL_ENGRAMS mounts 4 virtual tools + top-k summaries and 0 raw MCP schemas
+[PASS] T1-F07-01 (82.2ms) - Verify capability.find discovers matching tool by natural language and mounts full_schema_json
+[PASS] T1-F07-02 (70.3ms) - Verify capability.find lookup by exact capability_tags mounts target tool schema
+[PASS] T1-F07-03 (64.8ms) - Verify automatic lazy schema expansion when NEED_CAPABILITY: <tag> is emitted
+[PASS] T1-F07-04 (68.9ms) - Verify capability.find ranks filesystem:read_file #1 for reading text file from disk
+[PASS] T1-F07-05 (68.8ms) - Verify capability.find includes side_effect_level, compact_signature, and full_schema_json
+[PASS] T1-F08-01 (69.7ms) - Verify 1-indexed inclusive line range extraction (lines:15-25) via artifact.query
+[PASS] T1-F08-02 (59.5ms) - Verify JSONPath extraction ($.clusters[1].endpoint and jsonpath:$.meta.version) via artifact.query
+[PASS] T1-F08-03 (67.0ms) - Verify Markdown section header extraction (section:Security Controls) via artifact.query
+[PASS] T1-F08-04 (89.8ms) - Verify bounded regex extraction (regex:CRITICAL_ERR_[0-9]{3}) via artifact.query
+[FAIL] T1-F08-05 (69.5ms) - Verify nexus-cli airlock query extracts artifact slices with provenance citation: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1337, in test_t1_f08_05_cli_airlock_query
+    res = ctx.run_nexus_cli(
+        ["airlock", "query", "--artifact-id", art_id, "--query", "lines:1-3", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T1-F09-01 (83.5ms) - Verify FTS5 BM25 keyword recall accuracy via memory.recall
+[PASS] T1-F09-02 (69.0ms) - Verify hybrid FTS5 BM25 + float32 cosine similarity rank fusion in memory.recall
+[PASS] T1-F09-03 (112.7ms) - Verify strict budget_tokens truncation in memory.recall
+[PASS] T1-F09-04 (71.7ms) - Verify memory.recall preserves source_artifact_id provenance and confidence score
+[PASS] T1-F09-05 (119.9ms) - Verify memory.recall retrieves across all 5 entry_type categories
+[PASS] T1-F10-01 (71.7ms) - Verify task.update(status='completed') marks subgoal completed and creates verified Fact node
+[PASS] T1-F10-02 (73.3ms) - Verify derived_from edge is linked in task_edges between verified Fact and completed Subgoal
+[PASS] T1-F10-03 (85.4ms) - Verify Working Memory Scrubber prunes intermediate ToolCall/Observation nodes on subgoal completion
+[PASS] T1-F10-04 (80.9ms) - Verify task.update non-completion status transitions (active, pruned, failed)
+[PASS] T1-F10-05 (75.6ms) - Verify sequential multi-subgoal scrubbing accumulates verified Facts in Task Graph
+[FAIL] T1-F11-01 (0.1ms) - Verify compilation of a single readonly MCP tool into ToolCard with L2-normalized float32 embedding: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 88, in test_t1_f11_01_compile_single_readonly_tool
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_json), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F11-02 (0.3ms) - Verify batch compilation of 6 MCP tools across 3 servers and all 3 side_effect_level values with FTS5 sync: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 125, in test_t1_f11_02_batch_compilation_and_fts5_sync
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F11-03 (0.1ms) - Verify verbose 120-word description compression to <= 15 words and signature minification: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 177, in test_t1_f11_03_purpose_compression_and_signature_minification
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F11-04 (0.1ms) - Verify secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) during tool registration: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 210, in test_t1_f11_04_secret_redaction_on_tool_metadata
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F11-05 (0.1ms) - Verify idempotent ToolCard upsert and FTS5 refresh on re-registration: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 253, in test_t1_f11_05_idempotent_toolcard_upsert
+    r1 = ctx.run_nexus_cli(["tools", "register", "--file", str(v1_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F12-01 (0.3ms) - Verify top-k hybrid routing over 20 registered MCP tools via nexus-cli tools route: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 279, in test_t1_f12_01_topk_hybrid_routing_20_tools
+    reg = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F12-02 (17.9ms) - Verify multi-domain hybrid tool routing accuracy across sql, git, web, and slack queries: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 313, in test_t1_f12_02_multi_domain_routing_accuracy
+    res = ctx.run_nexus_cli(
+        ["tools", "route", "--query", q_text, "--top-k", "3", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T1-F12-03 (86.6ms) - Verify >= 90% tool schema token reduction in nexus-proxy POST /api/chat with 20 tools registered
+[PASS] T1-F12-04 (91.8ms) - Verify lazy full_schema_json expansion via capability.find on routed tool
+[FAIL] T1-F12-05 (108.5ms) - Verify deterministic offline embedding fallback reproducibility across /api/embed and tools route: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 385, in test_t1_f12_05_deterministic_embedding_reproducibility
+    r1 = ctx.run_nexus_cli(["tools", "route", "--query", "database schema migration", "--top-k", "3", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T1-F13-01 (84.7ms) - Verify exact cache miss (cache_hit: false) followed by cache hit (cache_hit: true) on readonly tool
+[PASS] T1-F13-02 (90.8ms) - Verify canonical JSON argument key normalization produces cache_hit: true on reordered keys
+[PASS] T1-F13-03 (90.2ms) - Verify server_version / ETag change invalidates readonly tool cache entry
+[PASS] T1-F13-04 (85.9ms) - Verify write calls bypass cache and unsupported idempotency keys fail closed
+[PASS] T1-F13-05 (100.1ms) - Verify Failure Memory blocks repeated broken tool calls and records an Error node in task_nodes
+[PASS] T1-F14-01 (75.7ms) - Verify Verifier JSON Schema validation passes on valid tool call arguments
+[PASS] T1-F14-02 (90.0ms) - Verify Verifier provenance check and Scrubber on task.update(status='completed') with valid artifact_id
+[FAIL] T1-F14-03 (28.4ms) - Verify persistence and CLI inspection of all 9 TaskNode types and all 6 TaskEdge relations: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 632, in test_t1_f14_03_all_nine_node_types_and_six_edge_relations
+    res = ctx.run_nexus_cli(["graph", "inspect", "--session", "sess-all-9", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T1-F14-04 (14.3ms) - Verify Fact supersession and contradiction edge linking preserves audit history
+[PASS] T1-F14-05 (111.0ms) - Verify Verifier tracks produced_by provenance chains across airlocked tool execution
+[PASS] T1-F15-01 (104.5ms) - Verify 3-step readonly declarative workflow executes in a single turn via POST /nexus/workflows/execute
+[PASS] T1-F15-02 (233.5ms) - Verify workflow Airlock integration when an intermediate step produces > 250 tokens
+[PASS] T1-F15-03 (84.0ms) - Verify declarative workflow records step execution nodes in task_nodes
+[PASS] T1-F15-04 (146.0ms) - Verify workflow writes require an operator grant and then execute to completion
+[PASS] T1-F15-05 (89.0ms) - Verify declarative workflow step reuses readonly tool cache (cache_hit: true)
+[FAIL] T1-F16-01 (37.4ms) - Verify nexus-cli status --db reports exact row counts across all 5 core tables: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 854, in test_t1_f16_01_cli_status_table_counts
+    res = ctx.run_nexus_cli(["status", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F16-02 (0.6ms) - Verify nexus-cli tools register and nexus-cli tools route end-to-end workflow: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 870, in test_t1_f16_02_cli_tools_register_and_route
+    r_reg = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F16-03 (15.2ms) - Verify nexus-cli graph inspect --session outputs session nodes and edges: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 894, in test_t1_f16_03_cli_graph_inspect
+    res = ctx.run_nexus_cli(["graph", "inspect", "--session", "sess-cli-01", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F16-04 (8.0ms) - Verify nexus-cli airlock query --artifact-id --query extracts lines with provenance: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 915, in test_t1_f16_04_cli_airlock_query_lines
+    res = ctx.run_nexus_cli(
+        ["airlock", "query", "--artifact-id", "art-cli-1", "--query", "lines:2-4", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F16-05 (0.0ms) - Verify nexus-cli benchmark --mode mock --output generates comparative JSON report: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 933, in test_t1_f16_05_cli_benchmark_subcommand
+    res = ctx.run_nexus_cli(["benchmark", "--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F17-01 (0.2ms) - Verify nexus-ir inspect on valid .safetensors fixture produces complete .nexus-ir manifest: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 957, in test_t1_f17_01_nexus_ir_inspect_safetensors
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-02 (0.3ms) - Verify nexus-ir inspect on valid GGUF v3 model fixture extracts topology and tensor offsets: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 991, in test_t1_f17_02_nexus_ir_inspect_gguf_v3
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(gguf_path), "--output", str(out_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-03 (0.1ms) - Verify nexus-ir inspect on valid GGUF v2 model fixture with F16 and F32 tensors: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1024, in test_t1_f17_03_nexus_ir_inspect_gguf_v2
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(gguf_v2), "--output", str(out_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-04 (0.2ms) - Verify nexus-ir route CPU Lookahead Router (L0-L3) maintains 2%-15% active parameter ratio: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1041, in test_t1_f17_04_nexus_ir_lookahead_router_ratio
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-05 (0.2ms) - Verify domain-specific paged block selection across coding, math, tool_routing, and summarization: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1067, in test_t1_f17_05_nexus_ir_multi_domain_routing
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F18-01 (180.4ms) - Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1099, in test_t1_f18_01_compile_safetensors_to_ternary
+    assert res.returncode == 0, f"compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-02 (151.0ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1120, in test_t1_f18_02_analytical_absmean_alpha_verification
+    assert res.returncode == 0, f"compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-03 (160.4ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity: compile_weights.py --calibrate failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1138, in test_t1_f18_03_calibrate_svd_and_cosine_similarity
+    assert res.returncode == 0, f"compile_weights.py --calibrate failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py --calibrate failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-04 (121.8ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains: compile_weights.py --profile-sparsity failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1155, in test_t1_f18_04_profile_sparsity_domain_clustering
+    assert res.returncode == 0, f"compile_weights.py --profile-sparsity failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py --profile-sparsity failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-05 (154.8ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture: Combined compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1174, in test_t1_f18_05_combined_calibrate_and_sparsity_export
+    assert res.returncode == 0, f"Combined compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: Combined compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[PASS] T1-F19-01 (12.8ms) - Verify nexus-ternary quantize computes Absmean alpha and 2-bit physical packing (4 weights/byte)
+[PASS] T1-F19-02 (6.4ms) - Verify nexus-ternary matmul --backend cpu performs exact zero-skipping addition/subtraction
+[PASS] T1-F19-03 (26.7ms) - Verify nexus-ternary matmul --backend simd matches scalar --backend cpu on 64x128 matrix
+[PASS] T1-F19-04 (39.0ms) - Verify nexus-ternary matmul --backend wgpu and --backend auto portable execution / CPU fallback
+[PASS] T1-F19-05 (11.6ms) - Verify high-sparsity (90% zeros) quantized weight execution via nexus-ternary matmul
+[PASS] T1-F20-01 (0.7ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (13.3ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (0.2ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[FAIL] T1-F20-04 (3.4ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks: Source file crates/nexus-runtime/src/connector_native.rs missing security standard citation in header
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1424, in test_t1_f20_04_source_security_headers_and_annotations
+    assert any(tag in header_slice for tag in ("CWE-", "NIST", "OWASP", "ASVS", "STIG", "@security")), (
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Source file crates/nexus-runtime/src/connector_native.rs missing security standard citation in header
+
+[PASS] T1-F20-05 (73.2ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing
+[PASS] T2-F01-01 (9.8ms) - Verify zero .agents/, target/, node_modules/, .venv/, or .db/.env files are tracked in git ls-files
+[PASS] T2-F01-02 (88.3ms) - Verify acyclic dependency graph (DAG) and valid Rust edition across all workspace crates
+[FAIL] T2-F01-03 (7.8ms) - Verify cross-OS path portability with zero hardcoded D:\NexusEngine or C:\Users\ paths in source: Hardcoded Windows drive path found in /home/user/nexus-engine/crates/nexus-runtime/src/metadata_hygiene.rs
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 145, in test_t2_f01_03_no_hardcoded_windows_drive_paths
+    assert "D:\\NexusEngine" not in text and "C:\\Users\\" not in text, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Hardcoded Windows drive path found in /home/user/nexus-engine/crates/nexus-runtime/src/metadata_hygiene.rs
+
+[PASS] T2-F01-04 (0.8ms) - Verify Cargo.lock and package-lock.json structure and lockfileVersion >= 2
+[FAIL] T2-F01-05 (5.5ms) - Verify unknown CLI flag rejection across nexus-proxy, nexus-ir, and nexus-ternary without panic: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 174, in test_t2_f01_05_unknown_cli_flag_rejection
+    res = ctx.run_rust_cli(bin_name, ["--unknown-flag-xyz"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F02-01 (0.0ms) - Verify baseline-runner rejects invalid --mode flag with non-zero exit code: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 194, in test_t2_f02_01_invalid_benchmark_mode_rejected
+    res = ctx.run_baseline_runner(["--mode", "invalid_xyz"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F02-02 (0.0ms) - Verify baseline-runner --mode live handles unreachable Ollama server gracefully without hang: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 208, in test_t2_f02_02_unreachable_live_ollama_graceful_handling
+    res = ctx.run_baseline_runner(
+        ["--mode", "live", "--output", str(out_path)],
+        env={"OLLAMA_HOST": "http://127.0.0.1:1", "OLLAMA_URL": "http://127.0.0.1:1"},
+        timeout=15.0,
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F02-03 (0.0ms) - Verify baseline-runner rejects a directory path passed to --output: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 227, in test_t2_f02_03_unwritable_directory_output_path
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(dir_as_file)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F02-04 (0.0ms) - Verify deterministic token and reduction metrics across repeated mock benchmark runs: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 240, in test_t2_f02_04_deterministic_mock_benchmark_metrics
+    ra = ctx.run_baseline_runner(["--mode", "mock", "--output", str(run_a)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F02-05 (0.0ms) - Verify baseline-runner rejects unknown CLI flag or zero task count boundary: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 255, in test_t2_f02_05_unknown_flag_or_zero_tasks_rejected
+    res = ctx.run_baseline_runner(["--unknown-bench-flag-999"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F03-01 (77.6ms) - Verify SQL injection immunity across memory.recall, capability.find, task.update, and tools route (CWE-89): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 283, in test_t2_f03_01_sql_injection_prevention
+    ctx.run_nexus_cli(["tools", "route", "--query", sqli, "--db", str(ctx.db_path)])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T2-F03-02 (71.8ms) - Verify episodic_memories CHECK constraints on entry_type and confidence [0.0, 1.0] boundaries
+[PASS] T2-F03-03 (66.9ms) - Verify task_nodes, task_edges, and tool_cards SQLite CHECK constraints reject invalid enums
+[PASS] T2-F03-04 (61.0ms) - Verify SQLite PRAGMA foreign_keys = ON rejects dangling references in task_edges and episodic_memories
+[PASS] T2-F03-05 (62.0ms) - Verify artifact TTL expiration boundary (expired vs valid future TTL vs NULL persistent)
+[PASS] T2-F04-01 (58.9ms) - Verify malformed JSON request bodies fail closed with HTTP 400/422 and zero stack traces
+[PASS] T2-F04-02 (59.4ms) - Verify unreachable upstream Ollama returns HTTP 502/503 fail-closed while proxy remains healthy
+[PASS] T2-F04-03 (67.8ms) - Verify empty messages array or missing required fields returns HTTP 400/422
+[PASS] T2-F04-04 (57.2ms) - Verify unknown route returns HTTP 404 and unsupported HTTP method returns 405
+[PASS] T2-F04-05 (181.3ms) - Verify custom localhost upstream forwarding (--ollama-url) receives packed prompt sections
+[PASS] T2-F05-01 (93.8ms) - Verify exact token threshold boundary (<= threshold pass-through vs > threshold intercepted)
+[PASS] T2-F05-02 (59.9ms) - Verify 0-byte empty string tool output passes through with 0 artifacts created
+[PASS] T2-F05-03 (72.7ms) - Verify > 250-token truncated/malformed JSON payload is archived losslessly with text outline fallback
+[PASS] T2-F05-04 (70.2ms) - Verify > 250-token payload with control characters and replacement sequences archives safely
+[PASS] T2-F05-05 (124.8ms) - Verify massive 5,000-line log payload achieves > 98% token reduction and records line_count = 5000
+[PASS] T2-F06-01 (74.2ms) - Verify ultra-tight token budget (--token-budget 128) truncates working memory safely without panic
+[PASS] T2-F06-02 (98.8ms) - Verify prefix_hash updates deterministically when Stable Task Graph Slice changes and then stabilizes
+[PASS] T2-F06-03 (67.9ms) - Verify single unbroken 10,000-character token string is truncated safely without budget overflow
+[PASS] T2-F06-04 (68.9ms) - Verify multibyte UTF-8 and emoji codepoint boundary safety during Context Packer slicing
+[PASS] T2-F06-05 (91.0ms) - Verify strict session isolation of [STABLE_TASK_GRAPH_SLICE] across concurrent sessions
+[PASS] T2-F07-01 (240.0ms) - Verify zero-overlap query in capability.find does not dump all 20 full JSON schemas
+[PASS] T2-F07-02 (61.7ms) - Verify capability.find rejects empty or whitespace-only description argument
+[PASS] T2-F07-03 (54.4ms) - Verify capability.find handles empty tool_cards table (0 tools registered) cleanly
+[PASS] T2-F07-04 (73.4ms) - Verify capability.find sanitizes FTS5 syntax metacharacters without SQLite error
+[PASS] T2-F07-05 (299.4ms) - Verify capability.find over 100 registered tools completes in < 500ms and bounds top-k
+[PASS] T2-F08-01 (57.6ms) - Verify artifact.query returns NotFound error on non-existent artifact_id
+[PASS] T2-F08-02 (1769.1ms) - Verify artifact.query rejects expired artifact (ttl < now_ms) with Expired error
+[PASS] T2-F08-03 (75.0ms) - Verify artifact.query rejects invalid regex syntax and resists ReDoS on (a+)+b
+[PASS] T2-F08-04 (71.9ms) - Verify artifact.query rejects inverted (lines:20-5), zero (lines:0-5), and non-numeric line ranges
+[PASS] T2-F08-05 (77.4ms) - Verify JSONPath query against a plain-text (non-JSON) artifact fails gracefully without crash
+[PASS] T2-F09-01 (75.7ms) - Verify memory.recall returns empty result cleanly when no memories match query
+[PASS] T2-F09-02 (68.9ms) - Verify memory.recall with budget_tokens: 0 returns 0 memories without leaking content
+[PASS] T2-F09-03 (62.1ms) - Verify memory.recall sanitizes FTS5 injection and malformed boolean operators
+[PASS] T2-F09-04 (68.8ms) - Verify memory.recall handles episodic_memories row with embedding = NULL via BM25 fallback
+[PASS] T2-F09-05 (64.3ms) - Verify memory.recall rejects missing query field or negative budget_tokens
+[PASS] T2-F10-01 (79.8ms) - Verify task.update(status='completed') rejects missing or empty provenance_id
+[PASS] T2-F10-02 (70.5ms) - Verify Verifier rejects forged/non-existent provenance_id on task.update completion
+[PASS] T2-F10-03 (63.2ms) - Verify task.update rejects invalid status enum value ('cancelled_invalid')
+[PASS] T2-F10-04 (63.3ms) - Verify task.update rejects empty subgoal_id or whitespace-only distilled_summary
+[PASS] T2-F10-05 (99.1ms) - Verify idempotent re-completion of an already completed subgoal succeeds without SQLite PK error
+[FAIL] T2-F11-01 (0.1ms) - Verify one_line_purpose exact word-count boundary (15 words preserved vs 16 words truncated to <= 15): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 75, in test_t2_f11_01_one_line_purpose_word_count_boundary
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F11-02 (0.1ms) - Verify invalid side_effect_level enum ('root_admin') or missing tool_name is rejected: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 104, in test_t2_f11_02_invalid_side_effect_level_rejected
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(bad_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F11-03 (0.1ms) - Verify unauthorized MCP server is blocked when server allow-list is enforced: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 131, in test_t2_f11_03_unauthorized_server_blocked_by_allowlist
+    res = ctx.run_nexus_cli(
+        ["tools", "register", "--file", str(rogue_file), "--db", str(ctx.db_path)],
+        env={"NEXUS_ALLOWED_SERVERS": "filesystem,github,postgres", "MCP_ALLOWED_SERVERS": "filesystem,github,postgres"},
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F11-04 (0.0ms) - Verify MCP Gateway rate-limit boundary enforcement when max_requests is exceeded: Missing mcp-gateway entrypoint at /home/user/nexus-engine/packages/mcp-gateway/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 148, in test_t2_f11_04_mcp_gateway_rate_limit_boundary
+    res = ctx.run_mcp_gateway(
+        ["--test-rate-limit", "3"],
+        env={"NEXUS_RATE_LIMIT_MAX": "3"},
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1210, in run_mcp_gateway
+    assert entry.exists(), f"Missing mcp-gateway entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing mcp-gateway entrypoint at /home/user/nexus-engine/packages/mcp-gateway/dist/index.js
+
+[FAIL] T2-F11-05 (7.6ms) - Verify SQL injection in MCP tool name, capability_tags, and description is safely parameterized (CWE-89): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 197, in test_t2_f11_05_sqli_in_tool_registration
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(sqli_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-01 (7.6ms) - Verify top_k boundary values (top_k = 1 and top_k = 10 > total_tools = 3): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 226, in test_t2_f12_01_topk_boundary_values
+    r1 = ctx.run_nexus_cli(["tools", "route", "--query", "file", "--top-k", "1", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-02 (4.6ms) - Verify routing against empty tool_cards table (0 registered tools) succeeds cleanly: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 243, in test_t2_f12_02_routing_on_empty_tool_cards_table
+    r_cli = ctx.run_nexus_cli(["tools", "route", "--query", "read file", "--top-k", "5", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-03 (11.3ms) - Verify zero-keyword-overlap query ('zxqv plugh klaatu barada') does not dump all 20 schemas: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 262, in test_t2_f12_03_zero_overlap_query_fallback
+    res = ctx.run_nexus_cli(
+        ["tools", "route", "--query", "zxqv plugh klaatu barada", "--top-k", "3", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-04 (8.8ms) - Verify FTS5 match syntax injection and unbalanced quotes are sanitized in tools route and /api/chat: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 279, in test_t2_f12_04_fts5_syntax_injection_sanitization
+    res = ctx.run_nexus_cli(
+        ["tools", "route", "--query", malformed_query, "--top-k", "3", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-05 (375.6ms) - Verify high-cardinality tool registry (200 tools) routes top-5 cleanly within latency bounds: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 312, in test_t2_f12_05_two_hundred_tools_routing_cap
+    res = ctx.run_nexus_cli(
+        ["tools", "route", "--query", "execute database migration script", "--top-k", "5", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T2-F13-01 (629.7ms) - Verify readonly tool cache TTL expiration boundary (hit before TTL, miss after TTL)
+[PASS] T2-F13-02 (73.1ms) - Verify destructive tool is never served from readonly cache (cache_hit: false on repeated calls)
+[PASS] T2-F13-03 (86.7ms) - Verify Failure Memory recovery when arguments change (distinct args_hash bypasses block)
+[PASS] T2-F13-04 (97.2ms) - Verify exact readonly caching within an active subgoal respects session, args and TTL
+[PASS] T2-F13-05 (59.6ms) - Verify malformed or empty JSON body to POST /nexus/tools/execute fails closed
+[PASS] T2-F14-01 (88.1ms) - Verify Verifier rejects tool calls missing required arguments or violating JSON Schema types
+[PASS] T2-F14-02 (74.0ms) - Verify Verifier rejects summarized Fact lacking valid provenance_id (EC-05)
+[PASS] T2-F14-03 (81.0ms) - Verify Verifier blocks unapproved destructive tool execution
+[PASS] T2-F14-04 (61.4ms) - Verify SQLite Foreign Key and CHECK constraints on task_edges and task_nodes
+[PASS] T2-F14-05 (8.3ms) - Verify contradictory Fact node links via contradicts edge without deleting prior Fact (EC-05)
+[PASS] T2-F15-01 (86.5ms) - Verify declarative workflow pauses immediately at unapproved destructive/write step boundary
+[PASS] T2-F15-02 (80.4ms) - Verify workflow halts immediately when mid-workflow step fails JSON Schema validation
+[PASS] T2-F15-03 (94.5ms) - Verify workflow pauses immediately when a step is marked ambiguous or contains <AMBIGUOUS>
+[PASS] T2-F15-04 (144.2ms) - Verify empty workflow (steps: []) and oversized 100-step workflow boundary handling
+[PASS] T2-F15-05 (93.6ms) - Verify workflow halts immediately when a step hits Failure Memory
+[FAIL] T2-F16-01 (0.0ms) - Verify nexus-cli rejects unknown subcommand and invalid flag with non-zero exit code: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 729, in test_t2_f16_01_cli_unknown_subcommand_rejected
+    res = ctx.run_nexus_cli(["nonexistent-cmd", "--bad-flag"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F16-02 (0.0ms) - Verify nexus-cli tools register rejects missing input file and path traversal attempts: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 740, in test_t2_f16_02_cli_missing_file_and_traversal_rejected
+    r1 = ctx.run_nexus_cli(["tools", "register", "--file", "/nonexistent/missing.json", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F16-03 (9.6ms) - Verify nexus-cli airlock query rejects non-existent artifact_id and inverted line range: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 754, in test_t2_f16_03_cli_airlock_invalid_queries_rejected
+    r1 = ctx.run_nexus_cli(
+        ["airlock", "query", "--artifact-id", "does-not-exist", "--query", "lines:1-5", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F16-04 (0.0ms) - Verify nexus-cli tools route rejects invalid --top-k values (0, -3, 'abc'): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 773, in test_t2_f16_04_cli_invalid_topk_rejected
+    res = ctx.run_nexus_cli(["tools", "route", "--query", "test", "--top-k", bad_k, "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F16-05 (7.3ms) - Verify nexus-cli redacts embedded secrets in terminal output: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 792, in test_t2_f16_05_cli_secret_sanitization_in_output
+    res = ctx.run_nexus_cli(["graph", "inspect", "--session", "sess-sec", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F17-01 (0.1ms) - Verify nexus-ir inspect rejects 0-byte empty and 4-byte truncated files without panicking (EC-09): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 815, in test_t2_f17_01_empty_and_truncated_model_files_rejected
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(empty_st)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-02 (0.3ms) - Verify nexus-ir inspect rejects invalid GGUF magic bytes and unsupported GGUF version 99: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 831, in test_t2_f17_02_invalid_magic_and_unsupported_gguf_version
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(bad_magic)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-03 (0.1ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds header length (N > file_size): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 845, in test_t2_f17_03_safetensors_oob_header_length_rejected
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(oob_st)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-04 (0.3ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds or inverted tensor data_offsets: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 865, in test_t2_f17_04_safetensors_oob_and_inverted_tensor_offsets
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(oob_tensor)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-05 (0.2ms) - Verify nexus-ir route rejects invalid --domain enum ('astrophysics') and corrupt manifest JSON: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 880, in test_t2_f17_05_nexus_ir_route_invalid_domain_and_corrupt_manifest
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F18-01 (144.6ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN: compile_weights.py failed on zero matrix: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 906, in test_t2_f18_01_all_zero_weight_matrix_boundary
+    assert res.returncode == 0, f"compile_weights.py failed on zero matrix: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed on zero matrix: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T2-F18-02 (135.8ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 923, in test_t2_f18_02_extreme_outlier_clipping_and_flagging
+    assert res.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T2-F18-03 (147.3ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 941, in test_t2_f18_03_odd_shape_bit_packing_boundary
+    assert res.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[PASS] T2-F18-04 (195.8ms) - Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code
+[PASS] T2-F18-05 (317.4ms) - Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly
+[PASS] T2-F19-01 (11.7ms) - Verify all-zero matrix boundary (alpha = 0) in nexus-ternary quantize and matmul produces 0.0 without NaN
+[PASS] T2-F19-02 (13.9ms) - Verify nexus-ternary matmul rejects dimension mismatch between --rows/--cols, weights, and input vector
+[PASS] T2-F19-03 (22.0ms) - Verify non-SIMD-aligned prime dimensions (rows=7, cols=13) match across cpu, simd, and wgpu
+[PASS] T2-F19-04 (5.5ms) - Verify reserved 2-bit code 0b11 (byte 0xFF) in packed weight input is handled safely without crash
+[PASS] T2-F19-05 (13.9ms) - Verify nexus-ternary rejects zero dimensions (--rows 0) and unknown --backend flag
+[PASS] T2-F20-01 (377.1ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (93.6ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (285.1ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (73.0ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[FAIL] T2-F20-05 (61.8ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1213, in test_t2_f20_05_fail_closed_zero_stack_trace_leakage
+    r_ir = ctx.run_rust_cli("nexus-ir", ["inspect", "/nonexistent/model.gguf"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T3-01 (0.4ms) - mcp-gateway tool compilation -> nexus-store (tool_cards + tool_cards_fts) -> nexus-cli tools route ranking: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 54, in test_t3_01_gateway_to_store_to_cli_route
+    reg = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T3-02 (0.4ms) - nexus-cli tools register -> nexus-proxy /api/chat top-k engram injection -> capability.find lazy expansion: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 87, in test_t3_02_cli_register_to_proxy_chat_and_capability_find
+    ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T3-03 (90.9ms) - nexus-proxy /nexus/tools/execute (>250 tokens) -> Airlock -> artifacts table -> artifact.query jsonpath & lines
+[FAIL] T3-04 (78.1ms) - nexus-proxy /nexus/airlock/ingest (<=250 vs >250 tokens) -> nexus-cli airlock query (section: & regex:): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 178, in test_t3_04_airlock_ingest_to_cli_section_and_regex_query
+    cli_sec = ctx.run_nexus_cli(
+        ["airlock", "query", "--artifact-id", art_id, "--query", "section:Security Controls", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T3-05 (88.6ms) - Airlock artifact creation -> task.update(status='completed') -> Scrubber -> Fact node & derived_from edge
+[PASS] T3-06 (96.7ms) - Multi-turn /api/chat -> task.update Working Memory scrubbing -> KV-cache prefix_hash stability
+[PASS] T3-07 (103.4ms) - Airlock artifact -> episodic_memories (source_artifact_id) -> memory.recall hybrid rank fusion within budget_tokens
+[PASS] T3-08 (95.4ms) - nexus-proxy /api/embed deterministic vector generation -> nexus-store tool_cards & episodic_memories retrieval
+[PASS] T3-09 (674.4ms) - nexus-proxy /nexus/tools/execute on readonly tool -> normalized args_hash cache hit -> TTL expiry miss
+[FAIL] T3-10 (0.5ms) - nexus-proxy write cache bypass, unsupported idempotency rejection, and permission gate: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 385, in test_t3_10_write_and_destructive_cache_bypass_and_permissions
+    ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T3-11 (76.7ms) - Repeated broken tool call on /nexus/tools/execute -> Failure Memory loop prevention + Error node in task_nodes
+[PASS] T3-12 (81.6ms) - Verifier schema validation + provenance enforcement + contradicts/supersedes edges in task_edges
+[PASS] T3-13 (99.5ms) - Declarative workflow (/nexus/workflows/execute) -> chained readonly + Airlock -> pause on write/destructive
+[PASS] T3-14 (91.3ms) - nexus-proxy OpenAI /v1/chat/completions (stream: false & true SSE) + Context Packer + Hybrid Tool Router
+[FAIL] T3-15 (0.3ms) - Full state lifecycle across all 5 tables -> GET /nexus/state/summary <-> nexus-cli status & graph inspect parity: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 571, in test_t3_15_state_summary_and_cli_parity
+    ctx.run_nexus_cli(["tools", "register", "--file", str(t_file), "--db", str(ctx.db_path)])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T3-16 (0.1ms) - mcp-gateway secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) -> nexus-proxy Airlock & SQLite audit: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 621, in test_t3_16_gateway_and_airlock_secret_redaction_audit
+    ctx.run_nexus_cli(["tools", "register", "--file", str(t_file), "--db", str(ctx.db_path)])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T3-17 (156.9ms) - Synthetic .safetensors -> compile_weights.py (--calibrate --profile-sparsity) -> nexus-ir inspect & route (2%-15%): 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 641, in test_t3_17_safetensors_to_weight_compiler_and_nexus_ir
+    assert r_comp.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T3-18 (0.2ms) - Synthetic .gguf (v3) -> nexus-ir inspect manifest -> nexus-ternary quantize & matmul (cpu, simd, wgpu equivalence): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 670, in test_t3_18_gguf_inspect_and_ternary_multi_backend_equivalence
+    r_ir = ctx.run_rust_cli("nexus-ir", ["inspect", str(gguf_path), "--output", str(manifest_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T3-19 (118.8ms) - compile_weights.py Absmean 1.58-bit ternary quantization -> nexus-ternary matmul numerical verification: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 715, in test_t3_19_compile_weights_to_nexus_ternary_matmul_numerical_match
+    assert r_comp.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T3-20 (0.1ms) - nexus-cli benchmark --mode mock <-> benchmarks/baseline-runner -> Track 1 & Track 2 metrics verification: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 744, in test_t3_20_cli_benchmark_to_baseline_runner_metrics
+    res = ctx.run_nexus_cli(["benchmark", "--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T3-21 (78.0ms) - Monorepo workspace build & cross-track decoupling + CLAUDE.md security headers & docs/ cross-check
+[FAIL] T3-22 (0.2ms) - Cross-component SQL injection & ReDoS resilience across mcp-gateway -> nexus-store -> nexus-airlock -> nexus-cli: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 808, in test_t3_22_cross_component_sqli_and_redos_resilience
+    ctx.run_nexus_cli(["tools", "register", "--file", str(sqli_tool), "--db", str(ctx.db_path)])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T4-01 (0.5ms) - Multi-turn Software Engineering agent session with 20 MCP tools, Airlock slicing, and subgoal scrubbing: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 54, in test_t4_01_swe_agent_multi_turn_session
+    reg = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T4-02 (87.7ms) - Production incident log investigation: 3,000-token log Airlock -> regex & section slicing -> episodic recall
+[FAIL] T4-03 (105.7ms) - Agent loop recovery & contradiction resolution: Failure Memory blocks retry -> fallback tool -> supersedes edge: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 230, in test_t4_03_agent_loop_recovery_and_contradiction_resolution
+    cli_gr = ctx.run_nexus_cli(["graph", "inspect", "--session", "sess-recovery", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T4-04 (85.3ms) - Declarative multi-step data pipeline with Airlock intermediate step and destructive gate pause
+[FAIL] T4-05 (0.2ms) - Streaming OpenAI (/v1/chat/completions SSE) and Ollama (/api/chat NDJSON) client session with secret redaction (F-24): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 306, in test_t4_05_dual_streaming_clients_and_secret_redaction
+    ctx.run_nexus_cli(["tools", "register", "--file", str(t_file), "--db", str(ctx.db_path)])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T4-06 (175.8ms) - Full Track 2 model compilation and ternary runtime pipeline (.safetensors & .gguf -> compile_weights.py -> nexus-ir -> nexus-ternary): 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 343, in test_t4_06_full_track2_compilation_and_runtime_pipeline
+    assert r_comp.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T4-07 (173.3ms) - Track 1 + Track 2 unified helper workflow: ternary helper inference powering tool routing and Airlock: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 380, in test_t4_07_unified_track1_and_track2_helper_workflow
+    assert ctx.run_weight_compiler(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        ["--input", str(st_path), "--output", str(compiled_dir), "--calibrate", "--profile-sparsity"]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).returncode == 0
+    ^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T4-08 (53.3ms) - DevOps operator full lifecycle via nexus-cli (status -> tools register -> tools route -> airlock query -> graph inspect -> benchmark): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 413, in test_t4_08_devops_operator_full_cli_lifecycle
+    s0 = ctx.run_nexus_cli(["status", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T4-09 (0.0ms) - Full comparative benchmark evaluation (benchmarks/baseline-runner): Vanilla Ollama vs NEXUS-CT vs Track 2 Ternary: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 472, in test_t4_09_full_comparative_benchmark_evaluation
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(full_report)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T4-10 (85.6ms) - End-to-end security, compliance, and audit scenario (CLAUDE.md NIST/STIG/OWASP/CWE verification): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 519, in test_t4_10_end_to_end_security_and_compliance_audit
+    r_ir = ctx.run_rust_cli("nexus-ir", ["inspect", str(corrupt_gguf)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[PASS] T4-11 (626.2ms) - Session-scoped episodic recall and artifact TTL lifecycle across two sequential sessions
+[FAIL] T4-12 (94.7ms) - High-concurrency multi-agent proxy stress and transactional SQLite WAL integrity scenario (8 workers): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 626, in test_t4_12_high_concurrency_multi_agent_wal_stress
+    outcomes = [f.result(timeout=20.0) for f in futures]
+                ~~~~~~~~^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/concurrent/futures/_base.py", line 453, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/concurrent/futures/_base.py", line 402, in __get_result
+    raise self._exception
+  File "/usr/local/lib/python3.13/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 621, in worker_task
+    res = ctx.run_nexus_cli(["status", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=234, passed=147, failed=87, duration=25230.4ms

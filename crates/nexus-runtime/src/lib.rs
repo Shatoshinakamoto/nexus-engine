@@ -89,6 +89,7 @@ pub mod fidelity_gate;
 pub mod lora_native;
 pub mod merge_native;
 pub mod native_io;
+pub mod connector_native;
 pub mod native_work;
 pub mod quantize_native;
 pub mod train_native;
