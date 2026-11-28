@@ -106,7 +106,6 @@ class Real(unittest.TestCase):
         st, show = jpost(self.P + "/api/show", {"model": "smollm2-q8"})
         self.assertIn(st, (200,), show)
 
-    @unittest.expectedFailure  # FINDING RRB-W4-02: the runtime has no /api/ps, so the proxy answers 502
     def test_ps_route(self):
         st, ps = jget(self.P + "/api/ps")
         self.assertEqual(st, 200, ps)
@@ -117,10 +116,14 @@ class Real(unittest.TestCase):
         self.assertNotIn("Traceback", json.dumps(d))
         self.assertNotIn("panicked", json.dumps(d))
 
-    @unittest.expectedFailure  # FINDING RRB-W4-01: runtime serves /v1/embeddings only; proxy forwards /api/embed -> 502
     def test_embed_route(self):
-        st, d = jpost(self.P + "/api/embed", {"model": "smollm2-q8", "input": "hello"})
-        self.assertEqual(st, 200, d)  # RECORDED: the runtime serves /v1/embeddings but not /api/embed (finding)
+        # RRB-W4-01: fixed in the runtime by W1 (#249), which now serves /api/embed.
+        st, d = jpost(self.P + "/api/embed", {"model": "smollm2-q8", "input": ["hello", "world"]})
+        self.assertEqual(st, 200, d)
+        self.assertEqual(len(d["embeddings"]), 2)
+        self.assertEqual(len(d["embeddings"][0]), 576)
+        self.assertNotEqual(d["embeddings"][0], d["embeddings"][1])
+        self.assertNotIn("mock", json.dumps(d).lower())  # RECORDED: the runtime serves /v1/embeddings but not /api/embed (finding)
 
     def test_malformed_json_rejected(self):
         for path in ("/api/chat", "/nexus/tools/execute", "/nexus/airlock/ingest", "/nexus/workflows/execute"):
