@@ -515,3 +515,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_153818Z_runtime-paged-spec_92cf28b,2026-11-28T15:38:18Z,runtime-paged-spec,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,628,0,5,nexus-runtime + ternary-kernels cargo suites with paged KV and speculative sessions
 2026-11-28_154008Z_runtime-paged-greedy_92cf28b,2026-11-28T15:40:08Z,runtime-paged-greedy,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,5,0,1,Real-model HF greedy parity with paged KV
 2026-11-28_154206Z_runtime-spec-real_92cf28b,2026-11-28T15:42:06Z,runtime-spec-real,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,6,0,0,Real-model speculative decoding equals plain greedy
+2026-11-28_154919Z_claude-ui_9a37959,2026-11-28T15:49:19Z,claude-ui,9a37959,w6-f11,cloud container,pass,178,0,0,UI unit tests and browser smoke after F11 fix
