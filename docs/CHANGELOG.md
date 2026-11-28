@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Real speech, transcription and model safety layer (PR 2 of 3)
+
+### Added
+- **Real speech-to-text:** `speech_asr_candle.rs` runs OpenAI Whisper natively with `candle` (WAV decoder with bounds checks and resampling, Slaney mel filters, greedy 30-second windows); `speech_transcribe.rs` connects it to `/v1/audio/transcriptions` (json, text, verbose_json). Transcripts pass the gate, carry the mark and are stored.
+- **Real text-to-speech:** `speech_tts_worker.rs` runs Piper as an isolated one-shot worker (`NEXUS_PIPER_BIN`, cleared environment, `GpuHelper` isolation profile, timeout, size caps); `speech_synthesize.rs` connects it to `/v1/audio/speech` (WAV, marked and stored).
+- **Model safety layer:** `media_safety_models.rs` loads a DistilBERT `safe`/`nsfw` classifier from `<models>/safety/distilbert-nsfw-text/`; a folder that cannot be loaded denies everything (fail closed). `POST /v1/nexus/production/safety-check`.
+- Pinned models in `scripts/real/models.lock.json`: `piper-ljspeech-medium`, `distilbert-nsfw-text`, `vit-nsfw-image`.
+- `tests/real/production/live_media_speech.py` (32 checks, real Piper, Whisper and DistilBERT).
+- Dependencies: `candle-core`, `candle-nn`, `candle-transformers` 0.11.1, `tokenizers` 0.23.2 (exact pins; OSV query 2026-11-28: no advisory).
+### Changed
+- `live_real_models.py` check RR-W5-510 now expects a real transcription; `live_media_consent.py` replaces the two open findings (W5-F3, W5-F6) with checks that point to the new live tests.
+- Still open: image and video backends, an image safety classifier, translation, srt and vtt output.
+
 ## 2026-11-28 - Real media production, content gate, provenance mark, output quarantine (PR 1 of 3)
 
 ### Added

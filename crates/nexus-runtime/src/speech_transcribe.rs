@@ -1,0 +1,170 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/speech_transcribe.rs
+// Purpose: Connects the OpenAI-shaped `/v1/audio/transcriptions` route to the real
+//          Whisper backend (`speech_asr_candle.rs`): finds an installed Whisper
+//          folder, decodes the WAV, transcribes, gates the transcript, marks and
+//          stores it, and answers in the format the client asked for.
+// Inputs:  Validated route fields (model, language, response format) and the
+//          untrusted WAV bytes of the upload.
+// Outputs: An HTTP response, or `None` when no Whisper folder is installed (the
+//          caller then keeps the honest `backend-unavailable` refusal).
+// Trust boundary: the audio bytes and the model name are client controlled; the
+//          model folder is local and read only.
+// Security controls:
+//   - CWE-22: the model name is allow-listed (`[A-Za-z0-9._-]{1,64}`, no `..`)
+//     and only ever joined below the models folder; a name that does not map to
+//     a Whisper folder falls back to the first installed one, never to a path.
+//   - UNX-SEC-15 / W5-F6: the transcript passes the content gate (locked rule)
+//     before it is stored or returned; a block returns 403 and logs rule and
+//     stage only (CWE-532).
+//   - EU AI Act Art. 50: the transcript is stored through `finish_output`, which
+//     writes the provenance mark and record.
+//   - CWE-400: decode and inference run on a blocking worker, one request at a
+//     time per loaded model (a mutex), under the caps in `speech_asr_candle`.
+//   - Errors returned to the client are fixed strings, never file paths (CWE-209).
+// Dependencies: workspace crates only.
+// =============================================================================
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde_json::json;
+
+use crate::media_content_gate::Stage;
+use crate::media_safeguards::MediaKind;
+use crate::server::RuntimeAppState;
+use crate::speech_asr_candle::{decode_wav_to_mono_16k, is_whisper_folder, WhisperAsr};
+
+/// True for `[A-Za-z0-9._-]{1,64}` without `..`.
+pub fn is_safe_model_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 64 && !name.contains("..") && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// Finds the Whisper folder to use: the requested name when it is one, else the
+/// first installed folder whose name starts with `whisper` (sorted).
+pub fn find_whisper_dir(models_dir: &Path, requested: &str) -> Option<PathBuf> {
+    if is_safe_model_name(requested) {
+        let d = models_dir.join(requested);
+        if is_whisper_folder(&d) {
+            return Some(d);
+        }
+    }
+    let mut names: Vec<String> = std::fs::read_dir(models_dir)
+        .ok()?
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.starts_with("whisper") && is_safe_model_name(n))
+        .collect();
+    names.sort();
+    names.into_iter().map(|n| models_dir.join(n)).find(|d| is_whisper_folder(d))
+}
+
+fn err(status: StatusCode, msg: &str, code: &str) -> Response {
+    (status, Json(crate::speech::openai_error(msg, code))).into_response()
+}
+
+/// Transcribes one WAV upload. `None` when no Whisper folder is installed.
+pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language: &str, response_format: &str, wav: Vec<u8>) -> Option<Response> {
+    let dir = find_whisper_dir(&state.models_dir, model)?;
+    if matches!(response_format, "srt" | "vtt") {
+        return Some(err(StatusCode::BAD_REQUEST, "response-format-unsupported:timestamps are not produced by this backend (use json, text or verbose_json)", "invalid-parameter"));
+    }
+    let key = dir.file_name()?.to_string_lossy().to_string();
+    // 1. Decode (bounded, refuses hostile WAV files).
+    let decoded = match tokio::task::spawn_blocking(move || decode_wav_to_mono_16k(&wav)).await {
+        Ok(Ok(p)) => p,
+        Ok(Err(reason)) => return Some(err(StatusCode::BAD_REQUEST, reason, "invalid-audio")),
+        Err(_) => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "decode-task-failed", "internal-error")),
+    };
+    // 2. Load the model once and reuse it.
+    let engine = {
+        let existing = state.asr_engines.read().await.get(&key).cloned();
+        match existing {
+            Some(e) => e,
+            None => {
+                let d = dir.clone();
+                match tokio::task::spawn_blocking(move || WhisperAsr::load(&d)).await {
+                    Ok(Ok(e)) => {
+                        let arc = Arc::new(std::sync::Mutex::new(e));
+                        state.asr_engines.write().await.insert(key.clone(), Arc::clone(&arc));
+                        arc
+                    }
+                    _ => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "the speech model could not be loaded", "backend-unavailable")),
+                }
+            }
+        }
+    };
+    // 3. Transcribe.
+    let lang = if language == "auto" { None } else { Some(language.to_string()) };
+    let eng2 = Arc::clone(&engine);
+    let secs = decoded.input_secs;
+    let result = tokio::task::spawn_blocking(move || {
+        let mut g = eng2.lock().map_err(|_| "engine-poisoned".to_string())?;
+        let text = g.transcribe(&decoded.samples, lang.as_deref())?;
+        Ok::<(String, String, String), String>((text, g.model_sha256.clone(), g.model_name.clone()))
+    })
+    .await;
+    let (text, sha, name) = match result {
+        Ok(Ok(t)) => t,
+        _ => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "transcription failed", "internal-error")),
+    };
+    // 4. The transcript passes the content gate before it is stored or returned.
+    if let Err(reason) = crate::media_produce::gate_text(state, MediaKind::Voice, &text, Stage::Output, "speech-transcribe").await {
+        return Some((StatusCode::FORBIDDEN, Json(crate::speech::openai_error(&reason, "content-blocked"))).into_response());
+    }
+    // 5. Mark and store. An empty transcript (silence) is a valid answer and is not stored.
+    let record = if text.trim().is_empty() {
+        None
+    } else {
+        match crate::media_produce::finish_output(state, "transcript", "txt", text.clone().into_bytes(), &name, &sha, "candle-whisper", None).await {
+            Ok(r) => Some(r),
+            Err(_) => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "the transcript could not be stored", "internal-error")),
+        }
+    };
+    let nexus = json!({
+        "model": name,
+        "model_sha256": sha,
+        "backend": "candle-whisper",
+        "output_id": record.as_ref().map(|r| r.id.clone()),
+        "provenance": record.as_ref().map(|r| r.provenance.clone()),
+    });
+    Some(match response_format {
+        "text" => ([(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], text).into_response(),
+        "verbose_json" => Json(json!({ "task": "transcribe", "language": if language == "auto" { "en" } else { language }, "duration": secs, "text": text, "nexus_audio": nexus })).into_response(),
+        _ => Json(json!({ "text": text, "nexus_audio": nexus })).into_response(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn model_names_are_allow_listed() {
+        for ok in ["whisper-tiny", "whisper_1", "w.1"] {
+            assert!(is_safe_model_name(ok), "{ok}");
+        }
+        for bad in ["", "..", "a/b", "a\\b", "x..y", &"a".repeat(65), "w h", "w;rm"] {
+            assert!(!is_safe_model_name(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_missing_or_incomplete_folder_is_not_found_and_traversal_never_joins() {
+        let d = std::env::temp_dir().join(format!("nexus_whisper_find_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("whisper-tiny")).unwrap();
+        assert!(find_whisper_dir(&d, "whisper-tiny").is_none(), "an empty folder is not a whisper folder");
+        for f in ["config.json", "tokenizer.json", "model.safetensors"] {
+            std::fs::write(d.join("whisper-tiny").join(f), b"x").unwrap();
+        }
+        assert_eq!(find_whisper_dir(&d, "whisper-tiny").unwrap().file_name().unwrap(), "whisper-tiny");
+        // An unknown or hostile name falls back to the installed folder, never to a path.
+        assert_eq!(find_whisper_dir(&d, "../../etc").unwrap().file_name().unwrap(), "whisper-tiny");
+        assert_eq!(find_whisper_dir(&d, "whisper-1").unwrap().file_name().unwrap(), "whisper-tiny");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}

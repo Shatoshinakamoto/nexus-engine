@@ -375,6 +375,93 @@
           "sha256": "a805dd3f0eaf79e779ec8cfdee95a4e292bbc6dcae15be07886f2e55f9ab7f5e"
         }
       ]
+    },
+    "piper-ljspeech-medium": {
+      "repo": "rhasspy/piper-voices",
+      "revision": "613b6e5ad36ddca4e70e171957291483dc244d9f",
+      "licence": "mit",
+      "licence_note": "Hub card says mit for the repository; the model card of this voice names the LJSpeech dataset licence: public domain",
+      "role": "text-to-speech voice for Piper (LJSpeech, public-domain recordings)",
+      "files": [
+        {
+          "path": "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx",
+          "size": 63531379,
+          "sha256": "6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22"
+        },
+        {
+          "path": "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json",
+          "size": 4972,
+          "git_blob": "73ecdec4f6ab17a437936652dfe3a925bb19e098"
+        }
+      ]
+    },
+    "distilbert-nsfw-text": {
+      "repo": "eliasalbouzidi/distilbert-nsfw-text-classifier",
+      "revision": "c0abb7a10abea1f50528885e9e38d51cca935516",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "small public text safety classifier (labels safe, nsfw) used as the model layer of the content gate",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 796,
+          "git_blob": "6e20d7db07de58752f04b33286b84cd8baa96877"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 267832560,
+          "sha256": "dbd3e39f8e6d06d4657d4a8f3c37c709541e5dfeb1bf54cf0a8008caa27d66c2"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 711494,
+          "git_blob": "05a08d51432c8ca05501d170fbc36142a93a163e"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 1310,
+          "git_blob": "2d78573077a69173646a7b4e915eab2fe7f93369"
+        },
+        {
+          "path": "vocab.txt",
+          "size": 231508,
+          "git_blob": "fb140275c155a9c7c5a3b3e0e77a9e839594a938"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 125,
+          "git_blob": "a8b3208c2884c4efb86e49300fdd3dc877220cdf"
+        }
+      ]
+    },
+    "vit-nsfw-image": {
+      "repo": "Falconsai/nsfw_image_detection",
+      "revision": "96cb0d0342c7afb80cab76ecc58b265fa44da256",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "small public image safety classifier (labels normal, nsfw) used as the image layer of the content gate",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 724,
+          "git_blob": "a6e72f635e5bc26ed10f507ccd7ef3df1fad850a"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 343223968,
+          "sha256": "97b2ce64ec146884b37f98ee7944ca4891aa72f6827dc0cb10684a1cbecd5830"
+        },
+        {
+          "path": "preprocessor_config.json",
+          "size": 325,
+          "git_blob": "273d24924a8bd10227b532d603484f165dcb0b5d"
+        },
+        {
+          "path": "labels.json",
+          "size": 38,
+          "git_blob": "547c46076d9d600c31bbca56f0a49ccaef635546"
+        }
+      ]
     }
   }
 }

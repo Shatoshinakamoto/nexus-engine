@@ -61,6 +61,12 @@ regex = "1.10"
 tokio = { version = "1.40", features = ["full"] }
 axum = "0.7"
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+# Native CPU inference for the real media backends (Whisper transcription, text classifiers, image generation).
+# Hugging Face's Rust ML stack, Apache-2.0/MIT, memory-safe; exact pins (SSDF PW.4). CVE status: see docs/SECURITY-LOG.md.
+candle-core = "=0.11.1"
+candle-nn = "=0.11.1"
+candle-transformers = "=0.11.1"
+tokenizers = { version = "=0.23.2", default-features = false, features = ["onig"] }
 memmap2 = "0.9"
 bytemuck = { version = "1.18", features = ["derive"] }
 clap = { version = "4.5", features = ["derive", "env"] }

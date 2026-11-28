@@ -510,3 +510,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_151157Z_w1-wgsl-and-isolation_7a963b1,2026-11-28T15:11:57Z,w1-wgsl-and-isolation,7a963b1,,cloud container,pass,589,0,2,w1-wgsl-and-isolation
 2026-11-28_152656Z_media-production_7787623,2026-11-28T15:26:56Z,media-production,7787623,claude/project-thread-imx9qx,cloud container,pass,1025,0,14,"PR1 content gate, provenance, output registry, text production: cargo test --workspace"
 2026-11-28_153011Z_w5-media-production_7787623,2026-11-28T15:30:11Z,w5-media-production,7787623,claude/project-thread-imx9qx,cloud container,pass,,,,"Live: real text production, content gate, provenance, consent quarantine"
+2026-11-28_154525Z_media-production_c315915,2026-11-28T15:45:25Z,media-production,c315915,claude/project-thread-imx9qx,cloud container,pass,1038,0,14,"PR2 Whisper transcription, Piper worker, DistilBERT safety layer: cargo test --workspace"
+2026-11-28_154744Z_w5-live_media_speech_c315915,2026-11-28T15:47:44Z,w5-live_media_speech,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_media_speech (real models)
+2026-11-28_154755Z_w5-live_media_consent_c315915,2026-11-28T15:47:55Z,w5-live_media_consent,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_media_consent (real models)
+2026-11-28_154755Z_w5-live_media_production_c315915,2026-11-28T15:47:55Z,w5-live_media_production,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_media_production (real models)
+2026-11-28_154756Z_w5-live_real_models_c315915,2026-11-28T15:47:56Z,w5-live_real_models,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_real_models (real models)
+2026-11-28_154758Z_w5-live_production_c315915,2026-11-28T15:47:58Z,w5-live_production,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_production (real models)

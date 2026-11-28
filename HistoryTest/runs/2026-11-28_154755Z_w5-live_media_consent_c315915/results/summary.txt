@@ -1,0 +1,11 @@
+id: 2026-11-28_154755Z_w5-live_media_consent_c315915
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: c3159151904d208fb5fefb44cf509347fec34131
+machine: cloud

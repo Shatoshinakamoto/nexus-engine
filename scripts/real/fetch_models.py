@@ -92,6 +92,16 @@ SPEC = {
                              files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
                                     "vocab.txt", "modules.json", "sentence_bert_config.json", "1_Pooling/config.json"],
                              role="embedding model"),
+    "piper-ljspeech-medium": dict(repo="rhasspy/piper-voices",
+                                  files=["en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx", "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json"],
+                                  role="text-to-speech voice for Piper (LJSpeech, public-domain recordings)",
+                                  licence_note="Hub card says mit for the repository; the model card of this voice names the LJSpeech dataset licence: public domain"),
+    "distilbert-nsfw-text": dict(repo="eliasalbouzidi/distilbert-nsfw-text-classifier",
+                                 files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "special_tokens_map.json"],
+                                 role="small public text safety classifier (labels safe, nsfw) used as the model layer of the content gate"),
+    "vit-nsfw-image": dict(repo="Falconsai/nsfw_image_detection",
+                           files=["config.json", "model.safetensors", "preprocessor_config.json", "labels.json"],
+                           role="small public image safety classifier (labels normal, nsfw) used as the image layer of the content gate"),
     "whisper-tiny": dict(repo="openai/whisper-tiny",
                          files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
                                 "preprocessor_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json"],
@@ -176,7 +186,7 @@ def cmd_pin(a: argparse.Namespace) -> int:
         sha = info["sha"]
         card = info.get("cardData") or {}
         lic = card.get("license") if isinstance(card, dict) else None
-        lic_note = ""
+        lic_note = s.get("licence_note", "")
         if not lic and "licence_override" in s:
             lic, lic_note = s["licence_override"]
         by_name = {x["rfilename"]: x for x in info["siblings"]}
