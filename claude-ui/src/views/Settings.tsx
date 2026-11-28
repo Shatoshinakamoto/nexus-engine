@@ -27,6 +27,7 @@ import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Inp
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { setAppearanceExtras, useAppearanceExtras, type AccentId, type UiScale } from "../lib/layoutPrefs";
 import { getState, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
+import { SERVICE_NAME, servicesToRestart } from "./Setup";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
@@ -905,6 +906,12 @@ function SaveBar({ saved, draft, onDiscard, onSaved }: { saved: DesktopConfig; d
     if (r.ok) {
       onSaved(r.config);
       toast("ok", "Settings saved");
+      // Apply what a running service reads at start, so the change is real now and not at the next start (F7).
+      for (const id of servicesToRestart(saved, r.config, getState().services)) {
+        const s = await bridge.services.restart(id);
+        if (s.state === "running") toast("ok", `${SERVICE_NAME[id]} restarted`, "It was running with the old settings.");
+        else toast("danger", `${SERVICE_NAME[id]} did not restart`, "Start it from Home to use the new settings.");
+      }
     } else if (r.declined) toast("info", "Not saved", "You declined the confirmation.");
     else toast("danger", "Could not save", r.error);
   };

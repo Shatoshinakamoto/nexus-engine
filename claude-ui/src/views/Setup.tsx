@@ -103,6 +103,18 @@ export function servicesToStart(prev: DesktopConfig, next: DesktopConfig, status
   return out;
 }
 
+/**
+ * After Settings saves: the services that are running with settings that just changed, so the change takes effect
+ * now instead of at the next start (friction F7: turning off demo replies left the proxy answering with demos).
+ * Stopped services are left alone; they pick the new settings up when they start.
+ */
+export function servicesToRestart(prev: DesktopConfig, next: DesktopConfig, statuses: readonly ServiceStatus[]): ManagedId[] {
+  return MANAGED.filter((id) => {
+    const state = statuses.find((s) => s.id === id)?.state;
+    return (state === "running" || state === "unhealthy") && launchChanged(prev, next, id);
+  });
+}
+
 /** True when `name` is the suggested model (a bare name counts as `:latest`). */
 function sameModel(a: string, b: string): boolean {
   const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Desktop: expired approval dialogs close on Windows (W6, F8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/src-tauri/src/dialog.rs`, `claude-rust/Cargo.toml` (`windows-sys` features)
+- **What changed:** when a question expires or is declined, the Windows dialog is closed by posting WM_CLOSE to the dialog-class window of this process with the dialog's exact title; the core then moves on to the next question.
+- **Why it is secure now:** closing is the Cancel path, so it can never count as consent; only windows of this process are touched. A stale dialog that could still be clicked after the app had refused is gone.
+- **Verification:** Linux core tests pass; the Windows code compiles for `x86_64-pc-windows-gnu` on its own; real behaviour is checked by W7.
+
 ## 2026-11-28 — Real speech backends, isolated Piper worker, model safety layer
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-250, CWE-636, CWE-78, CWE-20, CWE-125, CWE-190, CWE-400, CWE-426

@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Desktop: W7 Windows findings F7, F8, F10 (W6)
+
+### Fixed
+- **F7:** saving Settings now restarts a running service whose launch settings changed (turning off "Offline demo replies" restarts the proxy) and says so; a chat that names a model the proxy no longer serves moves to the first served model, with a notice, instead of failing its first send with 404.
+- **F8:** on Windows an expired or declined approval dialog is closed (WM_CLOSE to this app's own dialog window); the Chat footer and the Mode/Tier bar show the setting that is really in force when the change was declined or refused.
+- **F10:** the Chat Mode and Tier buttons are two named groups (`Chat mode`, `Quality tier`) of toggle buttons with `aria-pressed`, so a screen reader announces the choice. Windows code is compile-checked only in the cloud; W7 re-tests on the PC.
+
 ## 2026-11-28 - Real speech, transcription and model safety layer (PR 2 of 3)
 
 ### Added

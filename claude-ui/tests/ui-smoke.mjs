@@ -133,6 +133,14 @@ async function run(theme) {
   const reply = await page.getByText("Here is what NEXUS did").first().waitFor({ timeout: 8000 }).then(() => true, () => false);
   check(`[${theme}] chat streams a reply`, reply);
 
+  // Narrator needs to hear which Mode and Tier are chosen (F10): each is a group of toggle buttons with aria-pressed.
+  for (const group of ["Chat mode", "Quality tier"]) {
+    const g = page.getByRole("group", { name: group });
+    const pressed = await g.locator('button[aria-pressed="true"]').count();
+    const total = await g.locator("button[aria-pressed]").count();
+    check(`[${theme}] ${group}: ${total} toggle buttons, exactly one pressed`, total >= 3 && pressed === 1);
+  }
+
   // Chat Workspace: attach the demo folder, add a file to the message, review and save an edit.
   await page.getByRole("button", { name: "Workspace: files from a folder" }).click();
   await page.getByLabel("Attach a folder").fill("/home/you/projects/demo-project");

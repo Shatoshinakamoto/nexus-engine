@@ -50,6 +50,10 @@ gtk.workspace = true
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 rfd.workspace = true
 
+# Windows only: close the approval dialog when its question expires (a TaskDialog does not close by itself).
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
 [features]
 default = ["custom-protocol"]
 # Serve the UI from the bundled files through Tauri's own protocol (production). Off = development build.
