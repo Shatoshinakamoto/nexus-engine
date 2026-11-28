@@ -71,6 +71,44 @@ Point any Ollama client at \`http://127.0.0.1:11435\`. See **Connect a client** 
 Press **Ctrl K** (⌘ K on a Mac) to search and run any command, and **?** for the full list of shortcuts.
 `;
 
+/**
+ * Glossary of the terms the model-management plan introduces (DR-29): every new
+ * term the desktop shows gets a plain-English help page. The definitions match
+ * the plan's own word list (page 04 of the universal-nxm plan).
+ */
+const GLOSSARY = `# Glossary of model terms
+
+These are the words the app uses when it talks about models and containers. Each one has a plain meaning here.
+
+## Component
+
+A **component** is one model part with one job: a language model, a text encoder, an image decoder, a speech recogniser, an adapter or a tokenizer. A container can hold several components, and each one is tagged and tracked on its own.
+
+## Role
+
+A **role** is the job a component can do inside a pipeline - for example \`vae\` (the image decoder) or \`mm-projector\` (the multimodal projector that feeds a language model). A single component can have more than one role. The app shows the roles a component declares, and a pipeline is only complete when every role it needs is filled.
+
+## Linked, packed and native
+
+These three words say **where the bytes of a component live**:
+
+- **Linked** - the bytes live outside the file and are referenced by their SHA-256 digest. The container points at them; it does not copy them in.
+- **Packed** - the bytes live inside the file unchanged (the original GGUF, safetensors or ONNX bytes, exactly as they were).
+- **Native** - the bytes live inside the file re-encoded into Nexus tensor types.
+
+A container can mix the three: some components linked, some packed, some native.
+
+## Trust level
+
+Every tag in a **Tag Record** carries a **trust level**, saying how firmly the app believes it. The levels rank, strongest first:
+
+- **derived** - the tag follows from the file's own structure (a rule read the format and produced it).
+- **declared** - the tag comes from a claim the file or its metadata makes about itself, which is untrusted until checked.
+- **guessed** - the tag is a suggestion from a name or an untrusted rule pack, with no structural evidence behind it.
+
+A tag never claims more than its evidence supports: a derived tag outranks a declared one, and a declared one outranks a guessed one.
+`;
+
 export const HELP_TOPICS: HelpTopic[] = [
   { id: "basics", group: "Start here", title: "Using NEXUS Desktop", summary: "Services, approvals, keys and your data", path: "app/basics.md", text: BASICS },
   { id: "getting-started", group: "Start here", title: "Getting started with the engine", summary: "Run the proxy and send a first request", path: "docs/user-guide/getting-started.md", text: gettingStarted },
@@ -84,6 +122,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   { id: "ollama", group: "How NEXUS works", title: "Ollama client", summary: "How the engine talks to Ollama", path: "docs/features/nexus-ollama.md", text: nexusOllama },
   { id: "baseline", group: "How NEXUS works", title: "Baseline runner", summary: "Measuring savings against plain Ollama", path: "docs/features/baseline-runner.md", text: baselineRunner },
   { id: "runtime", group: "How NEXUS works", title: "NEXUS Runtime", summary: "Native .nexus and .nxm execution", path: "docs/features/nexus-runtime.md", text: nexusRuntime, experimental: true },
+  { id: "glossary", group: "Reference", title: "Glossary of model terms", summary: "Component, role, linked, packed and trust level", path: "app/glossary.md", text: GLOSSARY },
   { id: "env", group: "Reference", title: "Environment variables", summary: "Every NEXUS_* setting", path: "docs/configuration/environment-variables.md", text: environmentVariables },
   { id: "mcp-servers", group: "Reference", title: "MCP server configuration", summary: "Server entries, policies and secrets", path: "docs/configuration/mcp-servers.md", text: mcpServers },
   { id: "proxy-command", group: "Reference", title: "nexus-proxy command", summary: "Command-line flags", path: "docs/commands/nexus-proxy.md", text: proxyCommand },
