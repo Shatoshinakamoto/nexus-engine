@@ -606,3 +606,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_201414Z_w7-scripts_53a11b1,2026-11-28T20:14:14Z,w7-scripts,53a11b1,main,user PC (Windows),partial,,,,"Windows build and validation scripts, CRLF and isolation scripts"
 2026-11-28_201517Z_w4-live-model_53a11b1,2026-11-28T20:15:17Z,w4-live-model,53a11b1,claude/w4-trace,cloud container,partial,29,10,0,live-model-validation with a model big enough to answer (qwen2.5:1.5b)
 2026-11-28_202210Z_claude-rust_f0dd9cf,2026-11-28T20:22:10Z,claude-rust,f0dd9cf,w6-msi2,cloud container,pass,34,0,0,installer static tests after MSI follow-up
+2026-11-28_202724Z_claude-rust_ec21abe,2026-11-28T20:27:24Z,claude-rust,ec21abe,w6-fixwxs,cloud container,pass,36,0,0,installer tests and conflict-marker check
