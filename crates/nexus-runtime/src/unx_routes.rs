@@ -221,6 +221,9 @@ pub async fn handle_v1_nexus_backend_catalog(
         // `UNX-RUN-30`: the speech production tool's hardware row.
         "speech_production_hardware_rows": crate::speech_production_backend::speech_hardware_rows(),
         "speech_production_manifests": crate::speech_production_backend::speech_backend_manifests(),
+        // `UNX-RUN-31`: the merge tool's hardware row.
+        "merge_production_hardware_rows": crate::merge_backend::merge_hardware_rows(),
+        "merge_production_manifests": crate::merge_backend::merge_backend_manifests(),
     }))
     .into_response()
 }

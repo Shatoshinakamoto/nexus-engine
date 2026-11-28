@@ -395,6 +395,8 @@ impl RuntimeAppState {
                     "musubi-tuner".into(),
                     "ai-toolkit".into(),
                     "diffusers-examples".into(),
+                    // `UNX-RUN-31`: the merge production backend.
+                    "mergekit".into(),
                 ],
             },
             management_token: None,
@@ -1073,6 +1075,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/jobs/voice-finetune",
             post(handle_jobs_voice_finetune_post),
+        )
+        .route(
+            "/v1/nexus/jobs/merge",
+            post(handle_jobs_merge_post),
         )
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
@@ -3804,6 +3810,54 @@ async fn handle_jobs_voice_finetune_post(
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
         "job": record,
         "note": "a Piper voice fine-tune job runs under the supervisor with ONNX export, safetensors base weights and no pickle; poll GET /v1/nexus/jobs/:job_id for progress",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/merge` body (`UNX-RUN-31`).
+#[derive(Debug, Deserialize)]
+struct MergeJobStartRequest {
+    pub backend: crate::merge_backend::MergeBackendId,
+    pub method: crate::merge_backend::MergeMethod,
+    pub recipe_blob_sha256: String,
+    pub input_digests: Vec<String>,
+    pub local_model_paths: Vec<String>,
+    pub output_name: String,
+    #[serde(default = "default_cpu_device")]
+    pub device: String,
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+/// `POST /v1/nexus/jobs/merge` (`UNX-RUN-31`): start a merge production
+/// job from a recipe. The run references its model inputs by absolute
+/// local paths so the offline card step makes no Hub call, and the
+/// production record carries digests only - no local path. Applies the
+/// `UNX-SR-24` confirmation gate and the `UNX-SEC-19` reviewed-tool gate.
+async fn handle_jobs_merge_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MergeJobStartRequest>,
+) -> std::result::Result<impl IntoResponse, ApiError> {
+    let submit = crate::merge_backend::MergeJobRequest {
+        backend: req.backend,
+        method: req.method,
+        recipe_blob_sha256: req.recipe_blob_sha256,
+        input_digests: req.input_digests,
+        local_model_paths: req.local_model_paths,
+        output_name: req.output_name,
+        device: req.device,
+        confirmed: req.confirmed,
+    };
+    let record = crate::merge_backend::submit_merge_job(&state.jobs, &state.models_dir, &submit)
+        .map_err(|reason| {
+            ApiError(RuntimeError::InvalidInput(format!(
+                "the merge job was refused: {reason}"
+            )))
+        })?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "a merge runs offline with absolute local paths and a digest-only production record; poll GET /v1/nexus/jobs/:job_id for progress",
     })))
     )
 }
@@ -6786,6 +6840,7 @@ mod tests {
             "/v1/nexus/jobs/text-adapter",
             "/v1/nexus/jobs/media-adapter",
             "/v1/nexus/jobs/voice-finetune",
+            "/v1/nexus/jobs/merge",
             "/v1/nexus/jobs/x/cancel",
             "/v1/nexus/production/datasets/import",
             "/v1/nexus/offline",
@@ -10846,6 +10901,96 @@ mod tests {
 
         // 5. The voice-finetune route is management-guarded.
         assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/voice-finetune"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run31_merge_job_http() {
+        // `UNX-RUN-31`: a merge is submitted from a recipe with absolute
+        // local paths so the offline card step makes no Hub call; a merge
+        // without confirmation is refused, a non-absolute path is refused,
+        // and the catalog serves the merge hardware row.
+        use sha2::{Digest, Sha256};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run31_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let recipe_sha = format!("{:x}", Sha256::digest(b"recipe"));
+        let base_a = format!("{:x}", Sha256::digest(b"base-a"));
+        let base_b = format!("{:x}", Sha256::digest(b"base-b"));
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+        let get = |path: &str| {
+            let url = format!("{base_url}{path}");
+            client.get(url).send()
+        };
+
+        // 1. The catalog serves the merge hardware row.
+        let r = get("/v1/nexus/backends/catalog").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        let rows = body["merge_production_hardware_rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["backend_id"], "mergekit");
+        assert_eq!(rows[0]["version"], "0.0.5.1");
+
+        // 2. A merge without confirmation is refused (`UNX-SR-24`).
+        let r = post("/v1/nexus/jobs/merge", serde_json::json!({
+            "backend": "mergekit", "method": "linear",
+            "recipe_blob_sha256": recipe_sha,
+            "input_digests": [base_a, base_b],
+            "local_model_paths": ["/models/a", "/models/b"],
+            "output_name": "merged-model", "confirmed": false,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["error"], "the merge job was refused: confirmation-required");
+
+        // 3. A non-absolute local path is refused (the card step needs one).
+        let r = post("/v1/nexus/jobs/merge", serde_json::json!({
+            "backend": "mergekit", "method": "linear",
+            "recipe_blob_sha256": recipe_sha,
+            "input_digests": [base_a, base_b],
+            "local_model_paths": ["org/model", "/models/b"],
+            "output_name": "merged-model", "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["error"], "the merge job was refused: merge-input-not-absolute-local-path");
+
+        // 4. A confirmed merge with absolute local paths starts.
+        let r = post("/v1/nexus/jobs/merge", serde_json::json!({
+            "backend": "mergekit", "method": "slerp",
+            "recipe_blob_sha256": recipe_sha,
+            "input_digests": [base_a, base_b],
+            "local_model_paths": ["/models/a", "/models/b"],
+            "output_name": "merged-model", "device": "cpu", "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["job"]["kind"], "merge");
+        assert_eq!(body["job"]["state"], "queued");
+
+        // 5. The merge route is management-guarded.
+        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/merge"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
