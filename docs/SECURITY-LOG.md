@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Streamed and Ollama-route output gating, dedicated minor detector
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-693, CWE-176, CWE-1333, CWE-532
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`media_stream_gate.rs`, `media_minor_detector.rs`, `server.rs`, `media_content_gate.rs`, `media_safety_models.rs`)
+- **What changed:** streamed text is checked in windows before it is sent and the whole text is checked before the tail is released; `/api/chat` and `/api/generate` were completely ungated and now pass the prompt and output gates; the locked child-safety rule gained a dedicated detector that raises the finding for any minor signal plus any sexual signal anywhere in the text, with folding for spacing, leet, zero-width characters and diacritics and vocabularies in six languages.
+- **Why it is secure now:** no route returns model text that skipped the gate (NIST SI-10, SC-24); fail closed on classifier errors; linear-time regex only (CWE-1333). Residual risk: window granularity for streams and the vocabulary nature of the detector (see the feature page).
+- **Verification:** unit tests (`media_stream_gate` 5, `media_minor_detector` 7, route tests); `live_media_production.py` 43/43 with the real stories260K model, including streamed chat, streamed and non-streamed Ollama routes and the multilingual detector.
+
 ## 2026-11-28 — Real image generation and image safety layer
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-119, CWE-400, CWE-502, CWE-532, CWE-636

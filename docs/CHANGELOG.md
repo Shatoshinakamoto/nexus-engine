@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Gated streams and Ollama routes, dedicated minor detector
+
+### Added
+- `media_stream_gate.rs`: windowed output gate for streamed text; used by `/v1/chat/completions`, `/v1/completions`, `/api/chat` and `/api/generate` (streamed). A deny stops generation and the final answer has finish reason `content_filter`.
+- `media_minor_detector.rs`: `minor-sexual-context`, a dedicated multilingual detector for a minor in a sexual context, always installed with the baseline; also feeds the DistilBERT and ViT conjunctions.
+### Changed
+- `/api/chat` and `/api/generate` now gate the prompt before an engine loads and the non-streamed output before it is returned (they were ungated).
+- Live check count of `live_media_production.py`: 43.
+
 ## 2026-11-28 - Real image generation and image safety (PR 3 of 3)
 
 ### Added

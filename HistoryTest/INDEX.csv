@@ -548,3 +548,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_161938Z_w5-live_production_28cad9f,2026-11-28T16:19:38Z,w5-live_production,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_production
 2026-11-28_161940Z_w5-live_fourth_mode_safeguards_28cad9f,2026-11-28T16:19:40Z,w5-live_fourth_mode_safeguards,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_fourth_mode_safeguards
 2026-11-28_161958Z_w5-live_media_speech_28cad9f,2026-11-28T16:19:58Z,w5-live_media_speech,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_media_speech (with Piper)
+2026-11-28_162955Z_media-production_c2aec3d,2026-11-28T16:29:55Z,media-production,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,1102,0,15,"Gated streams, Ollama routes, minor detector: cargo test --workspace"
+2026-11-28_163222Z_w5-live_media_production_c2aec3d,2026-11-28T16:32:22Z,w5-live_media_production,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,"Streams, Ollama routes, minor detector: live_media_production"
+2026-11-28_163223Z_w5-live_media_consent_c2aec3d,2026-11-28T16:32:23Z,w5-live_media_consent,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,live_media_consent after detector
+2026-11-28_163223Z_w5-live_media_speech_c2aec3d,2026-11-28T16:32:23Z,w5-live_media_speech,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,live_media_speech after detector
