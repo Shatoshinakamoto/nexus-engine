@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Signed provenance marks
+
+### Added
+- `media_signing.rs`: an Ed25519 installation key (created on first use, owner-only) signs every provenance mark; the signature is embedded with the mark and in the sidecar, and the output record gains `signed`.
+- `GET /v1/nexus/production/signing-key`, `POST /v1/nexus/production/verify-output`, `POST /v1/nexus/production/verify-file`.
+- Dependency: `ring` 0.17.14 (already in the tree), now a pinned direct dependency of `nexus-runtime`.
+### Fixed
+- `speech_tts_worker` test expects `isolation-unavailable` on Windows (the Piper worker is unavailable there by design, fail closed).
+- Not built: a C2PA manifest (JUMBF, COSE, X.509).
+
 ## 2026-11-28 - Whisper translation, language detection, srt and vtt
 
 ### Added

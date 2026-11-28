@@ -59,6 +59,10 @@ pub struct SyntheticMark {
     pub created_utc: String,
     /// SHA-256 of the payload before the mark was embedded.
     pub payload_sha256: String,
+    /// Ed25519 signature over the mark without this field (`media_signing.rs`);
+    /// absent on marks made before signing existed or when no key could be used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<crate::media_signing::MarkSignature>,
 }
 
 impl SyntheticMark {
@@ -73,6 +77,32 @@ impl SyntheticMark {
             backend: backend.into(),
             created_utc: created_utc.into(),
             payload_sha256: sha256_hex(payload),
+            signature: None,
+        }
+    }
+
+    /// The bytes the signature covers: the mark serialised without the signature.
+    pub fn canonical_bytes(&self) -> Vec<u8> {
+        let mut c = self.clone();
+        c.signature = None;
+        c.to_bytes()
+    }
+
+    /// Signs the mark in place.
+    pub fn sign_with(&mut self, key: &crate::media_signing::SigningKey) {
+        self.signature = None;
+        let sig = key.sign(&self.canonical_bytes());
+        self.signature = Some(sig);
+    }
+
+    /// The signature verdict of this mark: unsigned, valid, or invalid (with the reason).
+    pub fn signature_status(&self) -> SignatureStatus {
+        match &self.signature {
+            None => SignatureStatus::Unsigned,
+            Some(sig) => match crate::media_signing::verify(sig, &self.canonical_bytes()) {
+                Ok(key_id) => SignatureStatus::Valid { key_id, public_key: sig.public_key.clone() },
+                Err(reason) => SignatureStatus::Invalid(reason),
+            },
         }
     }
 
@@ -92,6 +122,15 @@ impl SyntheticMark {
         }
         Ok(m)
     }
+}
+
+/// The signature verdict of a mark.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SignatureStatus {
+    Unsigned,
+    /// Valid for the key it carries; whether that is this installation's key is the caller's check.
+    Valid { key_id: String, public_key: String },
+    Invalid(&'static str),
 }
 
 /// SHA-256 as lower-case hex.
@@ -278,7 +317,7 @@ pub struct MarkedOutput {
     pub output_sha256: String,
 }
 
-/// Marks one output. `payload` must already be a valid WAV, PNG or UTF-8 text.
+/// Marks one output without a signature. `payload` must already be a valid WAV, PNG or UTF-8 text.
 pub fn mark_output(
     payload: &[u8],
     media: &str,
@@ -287,8 +326,24 @@ pub fn mark_output(
     backend: &str,
     created_utc: &str,
 ) -> Result<MarkedOutput, &'static str> {
+    mark_output_signed(payload, media, model, model_sha256, backend, created_utc, None)
+}
+
+/// Marks one output and signs the mark with the installation key when one is given.
+pub fn mark_output_signed(
+    payload: &[u8],
+    media: &str,
+    model: &str,
+    model_sha256: &str,
+    backend: &str,
+    created_utc: &str,
+    signer: Option<&crate::media_signing::SigningKey>,
+) -> Result<MarkedOutput, &'static str> {
     let fmt = sniff_format(payload).ok_or("unknown-payload-format")?;
-    let mark = SyntheticMark::new(media, model, model_sha256, backend, created_utc, payload);
+    let mut mark = SyntheticMark::new(media, model, model_sha256, backend, created_utc, payload);
+    if let Some(k) = signer {
+        mark.sign_with(k);
+    }
     let (bytes, embedded) = match fmt {
         PayloadFormat::Png => (embed_png(payload, &mark)?, true),
         PayloadFormat::Wav => (embed_wav(payload, &mark)?, true),
@@ -300,7 +355,7 @@ pub fn mark_output(
         "mark": mark,
         "embedded_in_file": embedded,
         "output_sha256": output_sha256,
-        "limitations": "metadata only; removable by re-encoding; not signed (see docs/features/real-media-production.md)",
+        "limitations": "metadata only; removable by re-encoding; the Ed25519 signature is a tamper seal by this installation's key, not a C2PA manifest (see docs/features/real-media-production.md)",
     }))
     .map_err(|_| "sidecar-serialise-failed")?;
     Ok(MarkedOutput { bytes, sidecar, mark, embedded, output_sha256 })
@@ -443,5 +498,37 @@ mod tests {
         let _ = n;
         // A mark with the flag false is refused.
         assert!(SyntheticMark::from_bytes(br#"{"schema":"nexus-synthetic-mark/1","ai_generated":false,"media":"","generator":"","model":"","model_sha256":"","backend":"","created_utc":"","payload_sha256":""}"#).is_err());
+    }
+
+    #[test]
+    fn a_signed_mark_survives_embedding_and_any_edit_invalidates_it() {
+        let d = std::env::temp_dir().join(format!("nexus_prov_sign_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let key = crate::media_signing::SigningKey::load_or_create(&d).unwrap();
+        let wav = tiny_wav();
+        let m = mark_output_signed(&wav, "speech", "voice", "", "piper", "2026-11-28T00:00:00Z", Some(&key)).unwrap();
+        let read = read_mark(&m.bytes).unwrap();
+        assert_eq!(read, m.mark, "the embedded mark equals the sidecar mark, signature included");
+        assert!(matches!(read.signature_status(), SignatureStatus::Valid { .. }));
+        // Edits to any signed field invalidate the signature.
+        for edit in [
+            |m: &mut SyntheticMark| m.model = "other".into(),
+            |m: &mut SyntheticMark| m.created_utc = "2000-01-01T00:00:00Z".into(),
+            |m: &mut SyntheticMark| m.payload_sha256 = "0".repeat(64),
+            |m: &mut SyntheticMark| m.media = "image".into(),
+        ] {
+            let mut t = read.clone();
+            edit(&mut t);
+            assert!(matches!(t.signature_status(), SignatureStatus::Invalid("signature-invalid")), "{:?}", t.signature_status());
+        }
+        // Stripping the signature is visible as `unsigned`, not as valid.
+        let mut stripped = read.clone();
+        stripped.signature = None;
+        assert_eq!(stripped.signature_status(), SignatureStatus::Unsigned);
+        // An unsigned mark (no key) still round-trips.
+        let u = mark_output(&wav, "speech", "voice", "", "piper", "2026-11-28T00:00:00Z").unwrap();
+        assert_eq!(read_mark(&u.bytes).unwrap().signature_status(), SignatureStatus::Unsigned);
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -118,6 +118,28 @@ with H.Server(BIN, 18759, token=TOKEN, models_dir=models) as S:
         stored = r.read()
     s4, lst = S.call("GET", "/v1/nexus/production/outputs")
     H.check("RR-W5I-016", stored == png and any(o["id"] == oid and o["media"] == "image" for o in lst.get("outputs", [])), {"same_bytes": stored == png})
+    # The mark is signed with the installation key (Ed25519) and can be verified from the id or from the exported file.
+    s5, key = S.call("GET", "/v1/nexus/production/signing-key")
+    H.check("RR-W5I-018", s5 == 200 and key.get("alg") == "ed25519" and len(key.get("public_key", "")) == 64 and len(key.get("key_id", "")) == 16 and "private" not in json.dumps(key).lower(), {"key_id": key.get("key_id")})
+    H.check("RR-W5I-019", j.get("output", {}).get("signed") is True, j.get("output", {}).get("signed"))
+    rqv = urllib.request.Request(S.base + "/v1/nexus/production/verify-file", data=png, method="POST", headers={"content-type": "application/octet-stream", "authorization": "Bearer " + TOKEN})
+    with urllib.request.urlopen(rqv) as r:
+        v = json.loads(r.read())
+    H.check("RR-W5I-0191", v.get("signature") == "valid" and v.get("made_by_this_installation") is True and v.get("key_id") == key.get("key_id") and v.get("mark_source") == "embedded" and v.get("ai_generated") is True, v)
+    s6, v2 = S.call("POST", "/v1/nexus/production/verify-output", {"id": oid})
+    H.check("RR-W5I-0192", s6 == 200 and v2.get("signature") == "valid" and v2.get("sidecar_matches_file") is True, v2)
+    # Tamper with the signed text inside the PNG (same length, CRC recomputed so the file stays well-formed).
+    i = png.index(b"NexusProvenance"); start = i - 8
+    n = struct.unpack(">I", png[start:start + 4])[0]
+    body = png[start + 8:start + 8 + n]
+    body2 = body.replace(b'"model":"sd-turbo"', b'"model":"sd-turbx"')
+    forged = png[:start + 8] + body2 + struct.pack(">I", zlib.crc32(b"tEXt" + body2) & 0xFFFFFFFF) + png[start + 12 + n:]
+    rqv = urllib.request.Request(S.base + "/v1/nexus/production/verify-file", data=forged, method="POST", headers={"content-type": "application/octet-stream", "authorization": "Bearer " + TOKEN})
+    with urllib.request.urlopen(rqv) as r:
+        v3 = json.loads(r.read())
+    H.check("RR-W5I-0193", body2 != body and v3.get("signature", "").startswith("invalid") and v3.get("made_by_this_installation") is False, v3)
+    # Pixels changed but the mark kept: the payload digest in the signed mark no longer matches nothing here, so say what is checked.
+    H.check("RR-W5I-0194", v3.get("mark_present") is True, "a forged mark is still read, and reported invalid")
     # A larger image, kept for the record (quality check by eye is in RUN.md; here: valid, marked, not flat).
     t0 = time.time()
     s, j, png5 = gen(S, width=512, height=512, steps=2, seed=3, prompt="a lighthouse on a cliff at sunset, oil painting")

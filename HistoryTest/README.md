@@ -159,6 +159,11 @@ runs.
 |---|---|---|---|---|
 | 2026-11-28 17:02:53 | runtime-prefix-sharing-real | `f411114` | pass | [Real model: prefix sharing equal replies and faster warm requests, plus serving suites](runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) |
 | 2026-11-28 17:00:33 | runtime-prefix-sharing | `f411114` | pass | [cargo test nexus-runtime (prefix sharing)](runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) |
+| 2026-11-28 16:58:26 | w5-live_media_speech | `e7d57a4` | pass | [Signed marks: live_media_speech](runs/2026-11-28_165826Z_w5-live_media_speech_e7d57a4/RUN.md) |
+| 2026-11-28 16:58:25 | w5-live_media_consent | `e7d57a4` | pass | [Signed marks: live_media_consent](runs/2026-11-28_165825Z_w5-live_media_consent_e7d57a4/RUN.md) |
+| 2026-11-28 16:58:24 | w5-live_media_production | `e7d57a4` | pass | [Signed marks: live_media_production](runs/2026-11-28_165824Z_w5-live_media_production_e7d57a4/RUN.md) |
+| 2026-11-28 16:55:58 | media-production | `e7d57a4` | pass | [Signed marks: cargo test --workspace](runs/2026-11-28_165558Z_media-production_e7d57a4/RUN.md) |
+| 2026-11-28 16:52:51 | w5-live_media_image | `e7d57a4` | pass | [Signed marks: live_media_image](runs/2026-11-28_165251Z_w5-live_media_image_e7d57a4/RUN.md) |
 | 2026-11-28 16:51:54 | runtime-health-probe-real-final | `7d830c4` | pass | [Real server suites with health probe](runs/2026-11-28_165154Z_runtime-health-probe-real-final_7d830c4/RUN.md) |
 | 2026-11-28 16:49:44 | runtime-health-probe-final | `7d830c4` | pass | [cargo test nexus-runtime (health probe + finished-counter fix, on top of batched forward)](runs/2026-11-28_164944Z_runtime-health-probe-final_7d830c4/RUN.md) |
 | 2026-11-28 16:47:02 | runtime-health-probe-real | `d74bd20` | pass | [Real server: supervisor health probe](runs/2026-11-28_164702Z_runtime-health-probe-real_d74bd20/RUN.md) |

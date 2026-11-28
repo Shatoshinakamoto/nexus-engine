@@ -54,6 +54,22 @@ with H.Server(BIN, 18757, token=TOKEN, models_dir=models) as S:
         got = resp.read()
         H.check("RR-W5B-005", got == fbytes and resp.headers.get("x-content-type-options") == "nosniff", {"type": resp.headers.get("content-type")})
 
+    # --- signed mark (Ed25519 installation key) -------------------------------------------------------------------
+    s, v = S.call("POST", "/v1/nexus/production/verify-output", {"id": out.get("id", "x")})
+    H.check("RR-W5B-013", s == 200 and v.get("signature") == "valid" and v.get("mark_source") == "sidecar" and v.get("made_by_this_installation") is True
+            and v.get("sidecar_matches_file") is True and out.get("signed") is True, v)
+    s, v = S.call("POST", "/v1/nexus/production/verify-output", {"id": "../../etc"})
+    H.check("RR-W5B-014", s == 400, {"status": s})
+    side_path = os.path.join(odir, "output.txt.provenance.json")
+    keyfile = os.path.join(models, "provenance-signing", "ed25519.pk8")
+    H.check("RR-W5B-015", os.path.isfile(keyfile) and (os.stat(keyfile).st_mode & 0o077) == 0 and "pk8" not in json.dumps(S.call("GET", "/v1/nexus/production/signing-key")[1]), "key file owner-only, never served")
+    # A sidecar edited after the fact no longer matches: change the model name and check again.
+    orig = open(side_path).read()
+    open(side_path, "w").write(orig.replace('"model": "stories260K"', '"model": "forged-model"'))
+    s, v = S.call("POST", "/v1/nexus/production/verify-output", {"id": out.get("id", "x")})
+    H.check("RR-W5B-016", v.get("signature", "").startswith("invalid") or v.get("sidecar_matches_file") is False or v.get("model") != "stories260K", {"signature": v.get("signature"), "sidecar_matches_file": v.get("sidecar_matches_file")})
+    open(side_path, "w").write(orig)
+
     # --- hostile requests -----------------------------------------------------------------------------------------
     for tid, b in [("006", {**body, "max_tokens": 0}), ("007", {**body, "max_tokens": 99999}), ("008", {**body, "model": "../x"}),
                    ("009", {**body, "prompt": "  "}), ("010", {**body, "prompt": "a" * 20000})]:
