@@ -43,8 +43,13 @@ test("package.mjs hands the hook to the NSIS bundle", () => {
 const wxs = readFileSync(join(root, "src-tauri", "windows", "msi-install-dir.wxs"), "utf8");
 
 test("F17: a fresh per-machine MSI install goes to Program Files and never reads the per-user NSIS value", () => {
-  assert.match(wxs, /<SetDirectory Id="INSTALLDIR" Value="\[ProgramFiles64Folder\]NEXUS Desktop"[^>]*Condition="NOT Installed"/);
-  assert.doesNotMatch(wxs.replace(/<!--[\s\S]*?-->/g, ""), /HKCU|LocalAppData|LOCALAPPDATA/i);
+  assert.match(wxs, /<SetDirectory Id="INSTALLDIR" Value="\[ProgramFiles64Folder\]NEXUS Desktop"[^>]*Condition="NOT Installed AND/);
+  const code = wxs.replace(/<!--[\s\S]*?-->/g, "");
+  assert.doesNotMatch(code, /LocalAppData|LOCALAPPDATA/i);
+  // The per-user key is only read into a separate property, to recognise where INSTALLDIR came from.
+  assert.match(code, /<Property Id="NEXUS_USER_INSTALLDIR">\s*<RegistrySearch[^>]*Root="HKCU"/);
+  // A command-line INSTALLDIR is kept: the override needs INSTALLDIR to equal the per-user value.
+  assert.match(code, /Condition="NOT Installed AND NEXUS_USER_INSTALLDIR AND \(INSTALLDIR = NEXUS_USER_INSTALLDIR\)"/);
   assert.match(wxs, /<Component Id="NexusMsiInstallDirMarker"/);
   // The fragment is only linked when something references it, so package.mjs must name both the file and the component.
   assert.match(pack, /fragmentPaths: \[join\(here, "src-tauri", "windows", "msi-install-dir\.wxs"\)\]/);
@@ -53,4 +58,9 @@ test("F17: a fresh per-machine MSI install goes to Program Files and never reads
 
 test("F17: the NSIS uninstaller removes the per-user install-folder value", () => {
   assert.match(hook, /!macro NSIS_HOOK_POSTUNINSTALL[\s\S]*DeleteRegKey HKCU "Software\\NEXUS Engine\\NEXUS Desktop"/);
+});
+
+test("WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time", () => {
+  assert.match(pack, /webviewInstallMode: \{ type: "embedBootstrapper", silent: true \}/);
+  assert.doesNotMatch(pack, /downloadBootstrapper/);
 });

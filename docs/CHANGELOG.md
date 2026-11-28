@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Windows installers: keep a command-line INSTALLDIR, embed WebView2 (W6, F17 follow-up)
+
+### Changed
+- The MSI folder override now applies only when INSTALLDIR came from the per-user registry value, so `msiexec INSTALLDIR=...` is honoured and the default stays Program Files.
+- WebView2: `webviewInstallMode` is `embedBootstrapper` (silent). The Microsoft bootstrapper is packed in at build time instead of being downloaded and run from `%TEMP%` at install time (CWE-427, CWE-494). It still fetches the WebView2 runtime, signed by Microsoft, only when the computer has none. The installer grows by about 1.8 MB. Limitation: the build downloads the bootstrapper once, so its signature should be checked in release (`Get-AuthenticodeSignature`).
+
 ## 2026-11-28 - Real-run W7 second pass: MSI, Narrator, Windows scripts
 
 ### Fixed
