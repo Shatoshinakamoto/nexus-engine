@@ -215,8 +215,18 @@ impl AppState {
         let cache = Arc::new(ToolCache::new());
         let failure_memory = Arc::new(FailureMemory::new());
         let verifier = Arc::new(Verifier::new());
+        // SECURITY: the whole-request upstream timeout stays bounded (CWE-400). Default 30 s as before;
+        // an operator running a slow CPU runtime may raise it with NEXUS_UPSTREAM_TIMEOUT_SECS (1..=3600).
+        // A bad value stops the start instead of silently using the default (fail closed, CWE-20).
+        let upstream_timeout_secs = match std::env::var("NEXUS_UPSTREAM_TIMEOUT_SECS") {
+            Ok(v) => match v.trim().parse::<u64>() {
+                Ok(n) if (1..=3600).contains(&n) => n,
+                _ => return Err("NEXUS_UPSTREAM_TIMEOUT_SECS must be a whole number from 1 to 3600".into()),
+            },
+            Err(_) => 30,
+        };
         let http_client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(30))
+            .timeout(std::time::Duration::from_secs(upstream_timeout_secs))
             .build()?;
         let mcp_gateway = load_mcp_gateway_config()?;
 

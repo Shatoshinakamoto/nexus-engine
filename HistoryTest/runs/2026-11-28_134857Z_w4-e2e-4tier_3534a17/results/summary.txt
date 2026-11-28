@@ -1,0 +1,11 @@
+id: 2026-11-28_134857Z_w4-e2e-4tier_3534a17
+verdict: pass
+verdict_reason: all pass
+passed: 234
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3534a176552db75ff696193fcfe923031f14b03f
+machine: cloud
