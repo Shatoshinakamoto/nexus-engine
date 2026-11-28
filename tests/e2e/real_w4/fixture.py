@@ -140,7 +140,7 @@ class Stack:
                              "NEXUS_MCP_TOOL_POLICIES": json.dumps(tool_policies or {}),
                              "NEXUS_ALLOW_WRITE_TOOLS": ",".join(allow_write or [])})
         args = [str(BIN / "nexus-proxy"), "--port", str(self.proxy_port), "--db-path", str(self.tmp / "state.db"),
-                "--ollama-url", self.runtime_url, *(proxy_args or [])]
+                *(([] if proxy_args and "--ollama-url" in proxy_args else ["--ollama-url", self.runtime_url])), *(proxy_args or [])]
         self._spawn("proxy", args)
         wait_health(self.proxy_url)
 
