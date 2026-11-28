@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — `UNX-D10`: only the child-safety block is locked (accepted risk)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-359 (consent), CWE-400 and CWE-20 (decoder and output rules)
+- **Severity:** not scored. Legal exposure depends on the user and the market, KEV listed: no
+- **Affected:** `crates/nexus-runtime/src/media_safeguards.rs`, `POST /v1/nexus/media/safeguards/toggle`, `UNX-SEC-07`
+- **What changed:** the owner decided that only `ms-child-safety-block` is locked. Six rules that had been proposed as locked can now be switched off by the user. They are voice-cloning consent, face-identity consent, the synthetic-provenance mark, the intimate-content block, bounded decoders only, and output checks before return. All are still on by default, and every preset turns them back on.
+- **Accepted exposure (recorded at the owner's request):**
+  - Switching off the provenance mark can break EU AI Act Article 50 machine-readable marking (fines up to 15,000,000 EUR or 3%), as well as the labelling rules of China and India.
+  - Switching off the intimate-content block does not make non-consensual intimate imagery of a real person lawful (US TAKE IT DOWN Act, EU and UK laws).
+  - Switching off a consent rule leaves each person's consent to the user.
+  - Switching off the decoder or output rules exposes the runtime to hostile media files.
+  - The `UNX-SEC-15` legal read (page 08 section 8.1) is a source summary, not a lawyer's review.
+- **Why it is acceptable now:** safe defaults stay on (CISA Secure by Design). The rule that no context can make lawful stays locked. Switching a rule off is an explicit action, and the answer always carries a fixed warning that names its cost (NIST PL-4, AU-2).
+- **Verification:**
+  - Module test `only_child_safety_is_locked_and_the_others_switch_off_with_a_warning`.
+  - Route test `media_safeguards_locked_core_and_consent_records`.
+  - `cargo test --workspace`: [`2026-11-28_122844Z_workspace_2e230d0`](../HistoryTest/runs/2026-11-28_122844Z_workspace_2e230d0/RUN.md), 955 passed, 0 failed.
+
 ## 2026-11-28 — Seccomp filter layout, pre-exec safety, supervisor child tracking and the live Hub transport
 - **Type:** patch | hardening
 - **CVE / CWE / advisory:** none (no third-party advisory); CWE-693, CWE-184, CWE-364, CWE-667, CWE-404, CWE-918, CWE-400, CWE-250
