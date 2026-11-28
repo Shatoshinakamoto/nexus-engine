@@ -531,6 +531,25 @@
           "sha256": "2aa1f43011b553a4cba7f37456465cdbd48aab7b54b9348b890e8058ea7683ec"
         }
       ]
+    },
+    "piper-thorsten-de-low": {
+      "repo": "rhasspy/piper-voices",
+      "revision": "613b6e5ad36ddca4e70e171957291483dc244d9f",
+      "licence": "mit",
+      "licence_note": "Hub card says mit for the repository; the Thorsten-Voice dataset is CC0 (public domain)",
+      "role": "German text-to-speech voice for Piper; used only to make non-English test audio for translation",
+      "files": [
+        {
+          "path": "de/de_DE/thorsten/low/de_DE-thorsten-low.onnx",
+          "size": 63104526,
+          "sha256": "9ac27fad17cec5c1a791161976a64f026f16fc058b400b1fea62565b8b2cf375"
+        },
+        {
+          "path": "de/de_DE/thorsten/low/de_DE-thorsten-low.onnx.json",
+          "size": 4159,
+          "git_blob": "009f4b88f7b412a98cc21d4a78c269da580abd9a"
+        }
+      ]
     }
   }
 }

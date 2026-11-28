@@ -1,0 +1,11 @@
+id: 2026-11-28_164544Z_w5-live_media_speech_464b453
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 23.8
+commit: 464b453c15ff47016e7c07527d52d4457d0f4692
+machine: cloud

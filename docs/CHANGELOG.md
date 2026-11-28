@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Whisper translation, language detection, srt and vtt
+
+### Added
+- `POST /v1/audio/translations` translates speech to English with Whisper (`<|translate|>` task); an unset language is detected; `verbose_json` carries `segments` and the language; `response_format` `srt` and `vtt` return subtitle files built from Whisper timestamp tokens (pair, monotonic and first-timestamp rules).
+- `scripts/real/fetch_models.py`: `piper-thorsten-de-low` (CC0 German voice, used only to make non-English test audio).
+- `live_media_speech.py` is now 40 checks, including real German speech detected and translated.
 ## 2026-11-28 - Serving: batched multi-sequence weight pass (RRW1-09, part 5)
 
 ### Added

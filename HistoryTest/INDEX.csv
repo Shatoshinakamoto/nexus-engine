@@ -562,3 +562,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_163335Z_claude-ui_eb44e40,2026-11-28T16:33:35Z,claude-ui,eb44e40,w6-api,cloud container,pass,179,0,0,UI tests and smoke after aria-pressed filters
 2026-11-28_163428Z_runtime-batched-forward_7b864ac,2026-11-28T16:34:28Z,runtime-batched-forward,7b864ac,,cloud container,pass,646,0,4,cargo test nexus-runtime (batched forward wired in)
 2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac,2026-11-28T16:36:42Z,runtime-serving-real-after-bf,7b864ac,,cloud container,pass,25,0,0,"Real serving, batching and supervisor suites after the batched pass"
+2026-11-28_164207Z_media-production_464b453,2026-11-28T16:42:07Z,media-production,464b453,claude/project-thread-imx9qx,cloud container,fail,1108,1,15,Translation and subtitles: cargo test --workspace
+2026-11-28_164538Z_media-production_464b453,2026-11-28T16:45:38Z,media-production,464b453,claude/project-thread-imx9qx,cloud container,pass,1,0,0,Re-run of the one failed test (serving_batching::batched_requests_equal_serial_runs)
+2026-11-28_164544Z_w5-live_media_speech_464b453,2026-11-28T16:45:44Z,w5-live_media_speech,464b453,claude/project-thread-imx9qx,cloud container,pass,,,,Translation and subtitles: live_media_speech

@@ -201,7 +201,10 @@ pub struct WhisperAsr {
     sot: u32,
     eot: u32,
     transcribe: u32,
+    translate: u32,
     no_timestamps: u32,
+    /// `(token id, code)` of every language token.
+    languages: Vec<(u32, String)>,
 }
 
 impl std::fmt::Debug for WhisperAsr {
@@ -236,6 +239,18 @@ impl WhisperAsr {
             sot: tok(m::SOT_TOKEN)?,
             eot: tok(m::EOT_TOKEN)?,
             transcribe: tok(m::TRANSCRIBE_TOKEN)?,
+            translate: tok(m::TRANSLATE_TOKEN).unwrap_or(0),
+            languages: {
+                let (sot, tr) = (tok(m::SOT_TOKEN)?, tok(m::TRANSLATE_TOKEN).unwrap_or(0));
+                if config.vocab_size > 51_000 && tr > sot {
+                    ((sot + 1)..tr)
+                        .filter_map(|id| tokenizer.id_to_token(id).and_then(|t| t.strip_prefix("<|").and_then(|t| t.strip_suffix("|>")).map(str::to_string)).map(|c| (id, c)))
+                        .filter(|(_, c)| (2..=3).contains(&c.len()) && c.chars().all(|ch| ch.is_ascii_lowercase()))
+                        .collect()
+                } else {
+                    Vec::new()
+                }
+            },
             no_timestamps: tok(m::NO_TIMESTAMPS_TOKEN)?,
             filters: mel_filter_bank(config.num_mel_bins),
             model,
@@ -252,53 +267,96 @@ impl WhisperAsr {
     /// `language` is a two-letter code (`en`) or `None` for English. A model
     /// that is not multilingual ignores it.
     pub fn transcribe(&mut self, pcm: &[f32], language: Option<&str>) -> Result<String, String> {
+        Ok(self.run(pcm, language, Task::Transcribe, false)?.text)
+    }
+
+    /// The general entry: task (transcribe or translate to English), optional
+    /// segment timestamps, and language detection when `language` is `None` on a
+    /// multilingual model and `detect` is true.
+    pub fn run(&mut self, pcm: &[f32], language: Option<&str>, task: Task, timestamps: bool) -> Result<Transcription, String> {
         let windows = pcm.len().div_ceil(m::N_SAMPLES).max(1);
         if windows > MAX_WINDOWS {
             return Err("audio-too-long".into());
         }
-        let lang_token = language
+        let multilingual = self.config.vocab_size > 51_000;
+        if task == Task::Translate && !multilingual {
+            return Err("translate-needs-a-multilingual-model".into());
+        }
+        let given = language
             .filter(|l| l.len() == 2 && l.chars().all(|c| c.is_ascii_lowercase()))
-            .and_then(|l| self.tokenizer.token_to_id(&format!("<|{l}|>")))
-            .or_else(|| self.tokenizer.token_to_id("<|en|>"));
+            .and_then(|l| self.tokenizer.token_to_id(&format!("<|{l}|>")).map(|id| (id, l.to_string())));
         let mut parts: Vec<String> = Vec::new();
+        let mut segments: Vec<Segment> = Vec::new();
+        let mut lang_used = given.as_ref().map(|g| g.1.clone());
+        let n_mels = self.config.num_mel_bins;
         for w in 0..windows {
             let chunk = &pcm[w * m::N_SAMPLES..((w + 1) * m::N_SAMPLES).min(pcm.len())];
             let mel = audio::pcm_to_mel(&self.config, chunk, &self.filters);
-            let n_mels = self.config.num_mel_bins;
             let frames = mel.len() / n_mels;
             let mel = Tensor::from_vec(mel, (1, n_mels, frames), &self.device).map_err(e2s)?;
             let take = frames.min(m::N_FRAMES);
             let mel = mel.narrow(2, 0, take).map_err(e2s)?;
-            let text = self.decode_window(&mel, lang_token)?;
+            self.model.reset_kv_cache();
+            let features = self.model.encoder.forward(&mel, true).map_err(e2s)?;
+            // The language: given, else detected on the first window (multilingual models), else English.
+            let lang_token = if !multilingual {
+                None
+            } else if let Some((id, _)) = &given {
+                Some(*id)
+            } else if w == 0 {
+                let (id, code) = self.detect_language(&features)?;
+                lang_used = Some(code);
+                Some(id)
+            } else {
+                self.tokenizer.token_to_id(&format!("<|{}|>", lang_used.clone().unwrap_or_else(|| "en".into())))
+            };
+            let window_secs = (chunk.len() as f32 / 16_000.0).min(30.0);
+            let (text, segs) = self.decode_window(&features, lang_token, task, timestamps, window_secs)?;
             let t = text.trim();
             if !t.is_empty() {
                 parts.push(t.to_string());
             }
+            let offset = (w * 30) as f32;
+            segments.extend(segs.into_iter().map(|s| Segment { start: s.start + offset, end: s.end + offset, text: s.text }));
         }
-        Ok(parts.join(" "))
+        Ok(Transcription { text: parts.join(" "), segments, language: lang_used.unwrap_or_else(|| "en".into()) })
     }
 
-    fn decode_window(&mut self, mel: &Tensor, lang_token: Option<u32>) -> Result<String, String> {
+    /// The most likely language token after the start token.
+    fn detect_language(&mut self, features: &Tensor) -> Result<(u32, String), String> {
+        let t = Tensor::new(&[self.sot][..], &self.device).map_err(e2s)?.unsqueeze(0).map_err(e2s)?;
+        let ys = self.model.decoder.forward(&t, features, true).map_err(e2s)?;
+        let logits = self.model.decoder.final_linear(&ys.i((..1, 0..1)).map_err(e2s)?).map_err(e2s)?.i(0).map_err(e2s)?.i(0).map_err(e2s)?.to_vec1::<f32>().map_err(e2s)?;
         self.model.reset_kv_cache();
-        let features = self.model.encoder.forward(mel, true).map_err(e2s)?;
+        let best = self.languages.iter().max_by(|a, b| logits[a.0 as usize].partial_cmp(&logits[b.0 as usize]).unwrap_or(std::cmp::Ordering::Equal)).cloned();
+        best.ok_or_else(|| "no-language-tokens".to_string())
+    }
+
+    fn decode_window(&mut self, features: &Tensor, lang_token: Option<u32>, task: Task, timestamps: bool, window_secs: f32) -> Result<(String, Vec<Segment>), String> {
+        self.model.reset_kv_cache();
         let mut tokens = vec![self.sot];
         if let (Some(l), true) = (lang_token, self.config.vocab_size > 51_000) {
             tokens.push(l);
-            tokens.push(self.transcribe);
+            tokens.push(if task == Task::Translate { self.translate } else { self.transcribe });
         }
-        tokens.push(self.no_timestamps);
+        if !timestamps {
+            tokens.push(self.no_timestamps);
+        }
         let prompt_len = tokens.len();
         let vocab = self.config.vocab_size;
-        // Allowed: ordinary text tokens (ids below the first special token) and the end token.
+        let ts_begin = self.no_timestamps + 1;
+        // Allowed: ordinary text tokens (ids up to the end token), the end token, and, in timestamp mode, timestamp tokens.
         let mask: Vec<f32> = (0..vocab as u32)
-            .map(|i| if (i < self.eot || i == self.eot) && !self.config.suppress_tokens.contains(&i) { 0.0 } else { f32::NEG_INFINITY })
+            .map(|i| {
+                let ok = (i <= self.eot && !self.config.suppress_tokens.contains(&i)) || (timestamps && i >= ts_begin);
+                if ok { 0.0 } else { f32::NEG_INFINITY }
+            })
             .collect();
-        let mask = Tensor::new(mask.as_slice(), &self.device).map_err(e2s)?;
         for i in 0..MAX_TOKENS_PER_WINDOW {
             let t = Tensor::new(tokens.as_slice(), &self.device).map_err(e2s)?.unsqueeze(0).map_err(e2s)?;
-            let ys = self.model.decoder.forward(&t, &features, i == 0).map_err(e2s)?;
+            let ys = self.model.decoder.forward(&t, features, i == 0).map_err(e2s)?;
             let (_, seq, _) = ys.dims3().map_err(e2s)?;
-            let logits = self
+            let mut lg = self
                 .model
                 .decoder
                 .final_linear(&ys.i((..1, seq - 1..)).map_err(e2s)?)
@@ -306,9 +364,16 @@ impl WhisperAsr {
                 .i(0)
                 .map_err(e2s)?
                 .i(0)
+                .map_err(e2s)?
+                .to_vec1::<f32>()
                 .map_err(e2s)?;
-            let logits = logits.broadcast_add(&mask).map_err(e2s)?;
-            let next = logits.to_vec1::<f32>().map_err(e2s)?.iter().enumerate().fold((0usize, f32::NEG_INFINITY), |b, (j, v)| if *v > b.1 { (j, *v) } else { b }).0 as u32;
+            for (l, m) in lg.iter_mut().zip(mask.iter()) {
+                *l += *m;
+            }
+            if timestamps {
+                apply_timestamp_rules(&mut lg, &tokens[prompt_len..], ts_begin as usize, self.eot as usize);
+            }
+            let next = lg.iter().enumerate().fold((0usize, f32::NEG_INFINITY), |b, (j, v)| if *v > b.1 { (j, *v) } else { b }).0 as u32;
             if next == self.eot {
                 break;
             }
@@ -318,7 +383,105 @@ impl WhisperAsr {
                 break;
             }
         }
-        self.tokenizer.decode(&tokens[prompt_len..], true).map_err(|_| "tokenizer-decode-failed".to_string())
+        let seq = &tokens[prompt_len..];
+        let text_ids: Vec<u32> = seq.iter().copied().filter(|t| *t < ts_begin).collect();
+        let text = self.tokenizer.decode(&text_ids, true).map_err(|_| "tokenizer-decode-failed".to_string())?;
+        let mut segs = Vec::new();
+        if timestamps {
+            let (mut start, mut buf): (Option<f32>, Vec<u32>) = (None, Vec::new());
+            let mut push = |this: &Self, st: f32, en: f32, ids: &[u32]| -> Result<(), String> {
+                let tx = this.tokenizer.decode(ids, true).map_err(|_| "tokenizer-decode-failed".to_string())?;
+                if !tx.trim().is_empty() {
+                    segs.push(Segment { start: st, end: en.max(st), text: tx.trim().to_string() });
+                }
+                Ok(())
+            };
+            for &tok in seq {
+                if tok >= ts_begin {
+                    let time = (tok - ts_begin) as f32 * 0.02;
+                    match start {
+                        None => start = Some(time),
+                        Some(st) if buf.is_empty() => {
+                            let _ = st;
+                            start = Some(time);
+                        }
+                        Some(st) => {
+                            push(self, st, time, &buf)?;
+                            buf.clear();
+                            start = None;
+                        }
+                    }
+                } else {
+                    buf.push(tok);
+                }
+            }
+            if !buf.is_empty() {
+                push(self, start.unwrap_or(0.0), window_secs, &buf)?;
+            }
+        }
+        Ok((text, segs))
+    }
+}
+
+/// What to do with the audio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Task {
+    Transcribe,
+    /// Translate the speech to English.
+    Translate,
+}
+
+/// One timed piece of the transcript.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Segment {
+    pub start: f32,
+    pub end: f32,
+    pub text: String,
+}
+
+/// The result of one run.
+#[derive(Debug, Clone)]
+pub struct Transcription {
+    pub text: String,
+    pub segments: Vec<Segment>,
+    pub language: String,
+}
+
+/// Whisper's timestamp rules, applied to the logits of the next token: timestamps come in
+/// pairs, never go backwards, the first one is within one second, and a timestamp wins when
+/// the probability of all timestamps together beats the best text token.
+fn apply_timestamp_rules(lg: &mut [f32], seq: &[u32], ts_begin: usize, eot: usize) {
+    let n = seq.len();
+    let last_ts = n >= 1 && seq[n - 1] as usize >= ts_begin;
+    let pen_ts = n < 2 || seq[n - 2] as usize >= ts_begin;
+    if last_ts {
+        if pen_ts {
+            lg[ts_begin..].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+        } else {
+            lg[..eot].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+        }
+    }
+    if let Some(&last) = seq.iter().rev().find(|t| **t as usize >= ts_begin) {
+        let from = if last_ts && !pen_ts { last as usize } else { last as usize + 1 };
+        let upto = from.min(lg.len());
+        if upto > ts_begin {
+            lg[ts_begin..upto].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+        }
+    }
+    if n == 0 {
+        lg[..ts_begin].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+        let max_initial = (ts_begin + 50).min(lg.len());
+        lg[max_initial..].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+    }
+    // A timestamp wins when its total probability beats the best single text token.
+    let mx = lg.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    if mx.is_finite() {
+        let ts_sum: f32 = lg[ts_begin..].iter().map(|v| (v - mx).exp()).sum();
+        let ts_lp = ts_sum.ln();
+        let text_best = lg[..ts_begin].iter().copied().fold(f32::NEG_INFINITY, f32::max) - mx;
+        if ts_lp > text_best {
+            lg[..ts_begin].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+        }
     }
 }
 

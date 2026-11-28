@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_PIPER_BIN=/tmp/claude-0/venv-piper/bin/piper python3 -I tests/real/production/live_media_speech.py target/release/nexus-runtime
