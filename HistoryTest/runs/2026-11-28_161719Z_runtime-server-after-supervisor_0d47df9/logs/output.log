@@ -1,0 +1,25 @@
+test_chat_stops_at_end_of_turn_not_length (__main__.ServerReal.test_chat_stops_at_end_of_turn_not_length) ... ok
+test_client_disconnect_does_not_wedge_server (__main__.ServerReal.test_client_disconnect_does_not_wedge_server) ... ok
+test_concurrent_requests_all_correct (__main__.ServerReal.test_concurrent_requests_all_correct) ... ok
+test_greedy_is_deterministic_and_answers (__main__.ServerReal.test_greedy_is_deterministic_and_answers) ... ok
+test_hostile_input_fails_closed (__main__.ServerReal.test_hostile_input_fails_closed) ... /home/user/nexus-engine/tests/real/runtime/test_server_real.py:171: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 40894)>
+  pass
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_max_tokens_is_honoured (__main__.ServerReal.test_max_tokens_is_honoured) ... ok
+test_ollama_ndjson_stream (__main__.ServerReal.test_ollama_ndjson_stream) ... ok
+test_ollama_routes_embed_and_ps (__main__.ServerReal.test_ollama_routes_embed_and_ps) ... ok
+test_seeded_sampling_is_reproducible_and_differs_from_greedy_possible (__main__.ServerReal.test_seeded_sampling_is_reproducible_and_differs_from_greedy_possible) ... ok
+test_sse_stream_framing_and_equals_nonstream (__main__.ServerReal.test_sse_stream_framing_and_equals_nonstream) ... ok
+test_stop_sequence_truncates (__main__.ServerReal.test_stop_sequence_truncates) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 35.574s
+
+OK
+setUpClass (__main__.FaultsReal) ... skipped 'binary /home/user/nexus-engine/target/release/nexus-proxy missing; run cargo build --release -p nexus-runtime -p nexus-proxy -p nexus-ollama'
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.000s
+
+OK (skipped=1)

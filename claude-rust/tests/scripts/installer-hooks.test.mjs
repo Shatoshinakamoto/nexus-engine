@@ -1,0 +1,41 @@
+/**
+ * File: claude-rust/tests/scripts/installer-hooks.test.mjs
+ * Purpose: Static checks of the Windows installer hook (src-tauri/windows/installer-hooks.nsh), which stops the
+ *          services before an install or uninstall (friction F13). The behaviour itself is tested on a Windows PC.
+ * Run: npm --prefix claude-rust test (Node.js built-in test runner; no dependencies).
+ * Security: guards the properties that keep the hook safe: no kill by program name, the folder passed through the
+ *           environment and not the command text, the system PowerShell by absolute path, and a failure that stops
+ *           the installer (CWE-283, CWE-78, CWE-427, CWE-391).
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const hook = readFileSync(join(root, "src-tauri", "windows", "installer-hooks.nsh"), "utf8");
+const pack = readFileSync(join(root, "scripts", "package.mjs"), "utf8");
+
+test("the hook runs before install and before uninstall", () => {
+  assert.match(hook, /!macro NSIS_HOOK_PREINSTALL[\s\S]*NEXUS_STOP_SERVICES/);
+  assert.match(hook, /!macro NSIS_HOOK_PREUNINSTALL[\s\S]*NEXUS_STOP_SERVICES/);
+});
+
+test("only processes inside the install folder's bin folder are stopped, never by name", () => {
+  assert.doesNotMatch(hook, /taskkill|\/IM|-Name|Get-Process\s+-?\w*\s*['"]?nexus/i);
+  assert.match(hook, /StartsWith\(\$\$d/);
+  assert.match(hook, /NEXUS_INSTDIR/);
+  // The folder is never spliced into the command text.
+  assert.doesNotMatch(hook, /-Command "[^"]*\$INSTDIR/);
+});
+
+test("the system PowerShell is used by absolute path, and a survivor stops the installer with code 5", () => {
+  assert.match(hook, /"\$SYSDIR\\WindowsPowerShell\\v1\.0\\powershell\.exe"/);
+  assert.match(hook, /SetErrorLevel 5[\s\S]*Abort/);
+  assert.match(hook, /\/SD IDOK/);
+});
+
+test("package.mjs hands the hook to the NSIS bundle", () => {
+  assert.match(pack, /installerHooks: join\(here, "src-tauri", "windows", "installer-hooks\.nsh"\)/);
+});

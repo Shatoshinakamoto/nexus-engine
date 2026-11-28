@@ -1,0 +1,11 @@
+id: 2026-11-28_155608Z_native-backends_3d44f22
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 467.1
+commit: 3d44f2228d183fec65ea30c7b23e1f3f067b1aa9
+machine: cloud

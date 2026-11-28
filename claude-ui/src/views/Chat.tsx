@@ -243,6 +243,17 @@ export function ChatView() {
     return [...names].map((n) => ({ value: n, label: n }));
   }, [models.data, conv?.model]);
 
+  // A chat that still names a model the proxy no longer serves (for example a demo model after demo replies were
+  // turned off) would fail its first send with 404: move it to the first model that is there (F7).
+  useEffect(() => {
+    const served = models.data;
+    if (!conv || !served || served.length === 0 || streaming) return;
+    const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
+    if (served.some((n) => bare(n) === bare(conv.model))) return;
+    setConversationModel(conv.id, served[0]);
+    toast("info", `Model changed to ${served[0]}`, `${conv.model} is not available from the proxy now.`);
+  }, [models.data, conv?.id, conv?.model, streaming]);
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [conv?.turns.length, conv?.turns.at(-1)?.content.length]);
@@ -266,12 +277,26 @@ export function ChatView() {
     });
   };
 
+  // The picker follows the proxy's real setting whenever it changes (config loaded late, changed in Settings).
+  useEffect(() => setQuickMode(activeMode), [activeMode]);
+  useEffect(() => setQuickTier(activeTier), [activeTier]);
+
   const applyQuickAuto = async (mode: string, tier: string) => {
+    const before = { mode: quickMode, tier: quickTier };
     setQuickMode(mode);
     setQuickTier(tier);
     const r = await bridge.proxy.call("configSet", { active_model_mode: mode, quality_tier: tier });
     if (r.ok) toast("ok", `Applied ${mode.replace(/_/g, " ")} · ${tier}`);
-    else if (!r.declined) toast("info", `Selected ${mode.replace(/_/g, " ")} · ${tier} (start proxy to sync live)`);
+    else if (r.declined) {
+      // The person said no in the approval dialog: show what is really in force, not the button they pressed (F8).
+      setQuickMode(before.mode);
+      setQuickTier(before.tier);
+    } else if (proxyState === "running") {
+      // The proxy is running and refused: nothing changed, so the footer must not claim it did.
+      setQuickMode(before.mode);
+      setQuickTier(before.tier);
+      toast("danger", "The proxy did not accept the change, so the setting stays as it was.");
+    } else toast("info", `Selected ${mode.replace(/_/g, " ")} · ${tier} (start proxy to sync live)`);
   };
 
   const exportJson = () => {
@@ -353,19 +378,23 @@ export function ChatView() {
             </>
           ) : null}
         </div>
-        <div className="row" style={{ padding: "6px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface-2)", gap: 6, flexWrap: "wrap", alignItems: "center" }} aria-label="Quick 4-Mode Auto-Run Bar">
-          <span className="small muted">Mode:</span>
+        <div className="row" style={{ padding: "6px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface-2)", gap: 6, flexWrap: "wrap", alignItems: "center" }} role="group" aria-label="Quick 4-Mode Auto-Run Bar">
+          <span className="small muted" id="chat-mode-label">Mode:</span>
+          <span role="group" aria-label="Chat mode" style={{ display: "contents" }}>
           {QUICK_MODES.map((m) => (
-            <Button key={m.value} size="sm" variant={quickMode === m.value ? "primary" : "ghost"} onClick={() => void applyQuickAuto(m.value, quickTier)}>
+            <Button key={m.value} size="sm" aria-pressed={quickMode === m.value} variant={quickMode === m.value ? "primary" : "ghost"} onClick={() => void applyQuickAuto(m.value, quickTier)}>
               {m.label}
             </Button>
           ))}
+          </span>
           <span className="small muted" style={{ marginLeft: 8 }}>Tier:</span>
+          <span role="group" aria-label="Quality tier" style={{ display: "contents" }}>
           {QUICK_TIERS.map((tier) => (
-            <Button key={tier} size="sm" variant={quickTier === tier ? "primary" : "ghost"} onClick={() => void applyQuickAuto(quickMode, tier)}>
+            <Button key={tier} size="sm" aria-pressed={quickTier === tier} variant={quickTier === tier ? "primary" : "ghost"} onClick={() => void applyQuickAuto(quickMode, tier)}>
               {tier}
             </Button>
           ))}
+          </span>
         </div>
 
         <Drawer open={paramsOpen} title="Generation parameters" onClose={() => setParamsOpen(false)}>

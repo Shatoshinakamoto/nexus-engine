@@ -1,17 +1,17 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 195
+Reachable Markdown documents: 196
 
-SOURCE_ENTRIES_TOTAL = 17718
+SOURCE_ENTRIES_TOTAL = 17724
 SOURCE_CHECKED_CHECKBOXES = 17067
 SOURCE_CLAIMS_DONE_UNX_ROWS = 161
 SOURCE_PARTIAL_UNX_ROWS = 30
 SOURCE_UNCHECKED_CHECKBOXES = 76
-SOURCE_UNMARKED_ENTRIES = 384
+SOURCE_UNMARKED_ENTRIES = 390
 SOURCE_CHECKED_OR_CLAIMED_DONE = 17228
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 490
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 496
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 17715
+NOT_INDEPENDENTLY_VERIFIED = 17721
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -28,7 +28,7 @@ Other linked document checkboxes: total=156; checked=128; claims-done=0; partial
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
 UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=0; partial=0; unchecked=0; unmarked=181; independently-verified=0
 UNX task backlog: total=191; checked=0; claims-done=161; partial=30; unchecked=0; unmarked=0; independently-verified=3
-Unmarked plan actions and milestones: total=203; checked=0; claims-done=0; partial=0; unchecked=0; unmarked=203; independently-verified=0
+Unmarked plan actions and milestones: total=209; checked=0; claims-done=0; partial=0; unchecked=0; unmarked=209; independently-verified=0
 
 BY SOURCE DOCUMENT (source entries, not deduplicated)
 .github/PULL_REQUEST_TEMPLATE.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
@@ -42,7 +42,7 @@ docs/architecture/p2p-ai-porting-and-orchestration-plan.md: total=20; checked-or
 docs/reports/20261120-comprehensive-remediation-plan.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
 docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checked-or-claimed=0; partial-unchecked-or-unmarked=10
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
-docs/roadmap/NXLLM-ROADMAP.md: total=82; checked-or-claimed=28; partial-unchecked-or-unmarked=54
+docs/roadmap/NXLLM-ROADMAP.md: total=88; checked-or-claimed=28; partial-unchecked-or-unmarked=60
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
 docs/roadmap/universal-nxm/07-nexus-parity-map.md: total=181; checked-or-claimed=0; partial-unchecked-or-unmarked=181
 docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md: total=191; checked-or-claimed=161; partial-unchecked-or-unmarked=30

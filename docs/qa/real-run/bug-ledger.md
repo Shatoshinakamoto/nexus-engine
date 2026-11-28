@@ -23,7 +23,7 @@ Entries from W1 to W7 are added below as they report. Source: [`w3-merge.md`](w3
 
 | Id | Area | Found by | Severity | Status | Fixing PR | Note |
 |---|---|---|---|---|---|---|
-| RRB-008 | merge/quantize/training | W3 F1 | high | open | none | No real backend; `produce_*` scaffolds fabricate scores (CWE-345) |
+| RRB-008 | merge/quantize/training | W3 F1 | high | fixed | native backends PR | No real backend; `produce_*` scaffolds fabricated scores (CWE-345); regression test `native_backends` (14 tests), run `2026-11-28_153706Z_native-backends_3d44f22`. W8: closed for native merge, LoRA merge, quantise and a small classifier train; mergekit, llama.cpp, projector training and LLM-scale fine-tuning remain unimplemented (see `RRB-066`) |
 | RRB-009 | safeguard-friction | W3 F2 (RR-W3-062/064) | medium | fixed | #251 | Training consent check ignored the D10 switch |
 | RRB-010 | cli | W3 F3 (RR-W3-206) | medium | fixed | #251 | `composite-verify` exited 0 on a tampered container |
 | RRB-011 | cli | W3 F4 (RR-W3-207) | low | fixed | #251 | `composite-verify` ignored `--store`; older copy passed |
@@ -89,7 +89,7 @@ Source: W1 results page `docs/qa/real-run/w1-runtime.md` (PR #256; runs of commi
 | RRB-051 | runtime | RRW1-06 | medium | fixed | #256 | Runtime lacked `/api/embed` and `/api/ps` (closes the runtime half of RRB-036; re-check the proxy path) |
 | RRB-052 | runtime | RRW1-07 | medium | fixed | #256 | Q4_0 matvec was scalar (about half the speed of Q8_0); AVX2 kernel added (6.9 to 10.2 tok/s) |
 | RRB-053 | tool calls | RRW1-08 | low | open | none | Tool-call arguments are not validated against the declared schema |
-| RRB-054 | runtime | RRW1-09 | medium | open | none | `decode_loop`, `paged_attention`, `paged_kv`, `batch`, `sharding`, `tensor_shards`, `shard_buffer` and `supervisor` are not called by the engine or server; speculative decoding is an analytic preview. Wire in or document as simulation |
+| RRB-054 | runtime | RRW1-09 | medium | fixed (partly) | #267, #268, #275, supervisor PR | Wired into the served path with real-model tests: row-sharded matvec (`sharding`), paged KV cache and `paged` attention gather (`paged_kv` accounting through `batch`), continuous batching scheduler (`batch` + `paged_kv`, `NEXUS_BATCHING=1`), greedy prompt-lookup speculative decoding (`speculative`), the process supervisor (`supervisor` via `supervised_service`). Still not on the served path: `decode_loop` (rehearsal only), `paged_attention` f64 reference kernel, `tensor_shards` routed/buffered primitives and `shard_buffer`, prefix sharing, a batched multi-sequence weight pass (so batching and speculation give no speed-up), model-based and stochastic speculation. See `docs/features/serving-runtime.md` |
 | RRB-055 | qa | W1 not-run list | info | open | none | Not run: speculative equality, paged KV, batching, sharding, memory arbiter, GPU, vision/speech/realtime, real embedding model, sampler variants, fault injection, full 228-route sweep |
 
 Source: W2 results page `docs/qa/real-run/w2-formats.md` (PR #252, merged; runs of commits `2b59392`, `f74ecca`, `44f63f3`). W2 ids in brackets.
@@ -106,3 +106,7 @@ Source: W2 results page `docs/qa/real-run/w2-formats.md` (PR #252, merged; runs 
 | RRB-063 | integrity | W2-08, 09 | medium | fixed | #252, #256 | `.nexus` payload digest recorded and checked at open by W2 and verified at load by W1 (`RRB-050`); trailing bytes refused. Re-run driver case R6-flip-weights after both merge |
 | RRB-064 | sandbox | W2-10 | high | fixed | #252 | An idle or stderr-flooding converter hung the runtime forever; wall-clock limit and draining reader added |
 | RRB-065 | qa | W2 not-covered list | info | open | none | Not run on real files: Ollama store, ComfyUI/A1111/Optuna stores, DDUF, ONNX, zip/tar; safetensors to GGUF to safetensors (no GGUF writer); GGUF to `.nxm` to GGUF and v2 to v2.1 (no command); perplexity; real pickle conversion |
+
+| RRB-066 | production | W8 review of #274 | medium | open | none | External production tools (mergekit, pinned llama.cpp step with imatrix and projectors, TRL/PEFT LLM fine-tuning, connector training `UNX-RUN-34`) are not run; native jobs run on a runtime thread, not under the supervisor, which the server does not call (`RRB-054`) |
+| RRB-067 | evidence | W8 | info | open | none | W7 reports the Windows workspace at `ec529be` (1017 passed, real tests pass, RAM correct); no PC run for it is in `HistoryTest/` on main yet, so it is a reported figure until archived |
+| RRB-068 | runtime | W8 review of #267, #268, #275, #280 | medium | partly fixed | #267, #268, #275, #280 | Closes the main part of `RRB-054`: sharded matvec (identical token ids, 4.4 to 11.7 tok/s on 4 threads), paged KV, continuous batching (8 concurrent chats equal serial replies, preemption seen, oversized prompt refused), greedy prompt-lookup speculative decoding and the supervisor routes are on the served path with real-model runs. Still open: draft-model speculation, tensor shards and the memory arbiter under `ulimit` have no real run; the supervisor's health probe, orphan sweep and isolation profile are not wired (`UNX-RUN-02` stays Partial) |

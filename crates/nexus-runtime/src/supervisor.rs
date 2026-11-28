@@ -219,6 +219,11 @@ impl SupervisedBackend {
         backend
     }
 
+    /// Process id of the running child, if any (for status reports).
+    pub fn pid(&self) -> Option<u32> {
+        self.child.as_ref().map(|c| c.id())
+    }
+
     /// Checks the child without blocking (`UNX-RUN-02`): `None` while running,
     /// `Some(exit code)` once it exited.
     pub fn poll_exit(&mut self) -> Option<Option<i32>> {

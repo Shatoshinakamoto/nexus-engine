@@ -13,7 +13,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyImport, finishedConfig, groupImportItems, launchChanged, pickDefaultModel, servicesToStart, wizardChanges, wizardSteps } from "../src/views/Setup.tsx";
+import { applyImport, finishedConfig, groupImportItems, launchChanged, pickDefaultModel, servicesToRestart, servicesToStart, wizardChanges, wizardSteps } from "../src/views/Setup.tsx";
 import { createMockBridge } from "../src/bridge/mock.ts";
 import { defaultConfig } from "../src/shared/config.ts";
 import type { DesktopConfig, ImportItem, ImportPreview, ServiceStatus } from "../src/bridge/types.ts";
@@ -155,4 +155,14 @@ test("the demo bridge's setup methods behave like the shells", async () => {
   const ollama = await bridge.setup.ollama();
   assert.equal(ollama.running, true);
   assert.ok(ollama.models.length >= 2);
+});
+
+test("Settings restarts only running services whose launch settings changed (F7)", () => {
+  const prev = defaultConfig();
+  const next = { ...prev, mockUpstream: false };
+  const all = (proxy: ServiceStatus["state"]) => [status("proxy", proxy), status("runtime", "running"), status("gateway", "stopped")];
+  assert.deepEqual(servicesToRestart(prev, next, all("running")), ["proxy"]);
+  assert.deepEqual(servicesToRestart(prev, next, all("unhealthy")), ["proxy"]);
+  for (const state of ["stopped", "starting", "external", "crashed"] as const) assert.deepEqual(servicesToRestart(prev, next, all(state)), [], state);
+  assert.deepEqual(servicesToRestart(prev, prev, all("running")), [], "nothing changed, nothing restarted");
 });

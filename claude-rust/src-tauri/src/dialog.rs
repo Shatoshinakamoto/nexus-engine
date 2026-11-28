@@ -228,6 +228,38 @@ mod platform {
     use super::{plain_text, texts, Level, Spec, CANCEL_LABEL};
     use crate::window::MAIN;
 
+    /// Closes this app's own TaskDialog with `title` when the question stops being asked (expiry or decline in
+    /// the core drops the future), because a TaskDialog does not close by itself (friction F8).
+    /// SECURITY: only a top-level dialog-class window of THIS process with exactly this title is closed, and
+    /// WM_CLOSE is the Cancel path of the dialog, so closing can never count as consent (CWE-636).
+    #[cfg(target_os = "windows")]
+    struct CloseOnDrop(Vec<u16>);
+
+    #[cfg(target_os = "windows")]
+    impl Drop for CloseOnDrop {
+        fn drop(&mut self) {
+            use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+            use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId, PostMessageW, WM_CLOSE};
+            let class: Vec<u16> = "#32770\0".encode_utf16().collect();
+            let mut after = std::ptr::null_mut();
+            // SAFETY: plain Win32 calls; the buffers are NUL-terminated and outlive the calls.
+            unsafe {
+                loop {
+                    let hwnd = FindWindowExW(std::ptr::null_mut(), after, class.as_ptr(), self.0.as_ptr());
+                    if hwnd.is_null() {
+                        break;
+                    }
+                    let mut pid = 0u32;
+                    GetWindowThreadProcessId(hwnd, &mut pid);
+                    if pid == GetCurrentProcessId() {
+                        PostMessageW(hwnd, WM_CLOSE, 0, 0);
+                    }
+                    after = hwnd;
+                }
+            }
+        }
+    }
+
     /// Shows the dialog over the app window and waits for the answer.
     /// @returns Some(true) only for the allow button; Some(false) for any other answer; None when the dialog
     ///          could not be shown.
@@ -245,6 +277,8 @@ mod platform {
             Level::Error => MessageLevel::Error,
         };
         let (title, description) = texts(&spec, cfg!(target_os = "windows"));
+        #[cfg(target_os = "windows")]
+        let _closer = CloseOnDrop(title.encode_utf16().chain(std::iter::once(0)).collect());
         let (tx, rx) = tokio::sync::oneshot::channel();
         let h = handle.clone();
         handle
@@ -303,9 +337,10 @@ impl<R: Runtime> DialogPort for NativeDialog<R> {
         })
     }
 
-    /// The GTK dialog closes when its future is dropped (CloseOnDrop); the rfd ones on macOS and Windows do not.
+    /// The GTK dialog closes when its future is dropped (CloseOnDrop), and so does the Windows one (WM_CLOSE to
+    /// its own window); the NSAlert sheet on macOS does not.
     fn closes_when_dropped(&self) -> bool {
-        cfg!(not(any(target_os = "macos", target_os = "windows")))
+        cfg!(not(target_os = "macos"))
     }
 }
 

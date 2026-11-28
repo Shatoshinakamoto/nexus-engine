@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "96c99952fc09d77869faae005fac08106fb8eb02bea9e37672d8e2dbfe266d51",
+   "size": 1748
+  },
+  "command.txt": {
+   "sha256": "a1efacedceb74f85c5d7d1597e06b8ad0e167483fff4a05b6c6c25d37e729c87",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "79e9e128183ef806063a566f258030cbb183d2b80f7a60ba116862645285637c",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "55901b89554aafac573b2bb49795f61209019cfa8bb1ba56e1c71413ed9de436",
+   "size": 534
+  },
+  "results/summary.txt": {
+   "sha256": "5faa9d3e8a98dca0dbc0fe187a691d746194d96c5389a7917000433743b55474",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2b4b0f2c90f091e00a6a6450faf765bd843f862fbdacbba9359db15f443038ba",
+  "run_id": "2026-11-28_161504Z_runtime-supervisor_0d47df9"
+ },
+ "run": {
+  "area": "runtime-supervisor-real",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "0d47df99391b6e8d10271cedc2c55425197e5c24",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:17:13Z",
+  "dirty": true,
+  "duration_s": 5.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_161713Z_runtime-supervisor-real_0d47df9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real server: SIGKILLed helper is restarted, server keeps serving",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

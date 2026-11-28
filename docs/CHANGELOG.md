@@ -17,6 +17,58 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - The image routes keep the honest refusal when no SD-Turbo folder is installed or for image-to-image.
 - Still open: video and audio generation backends, gating of streamed and Ollama-style routes, translation, srt and vtt, a signed (C2PA) mark.
+## 2026-11-28 - Serving: process supervisor wired into the running server (RRW1-09, part 4)
+
+### Added
+- `supervised_service.rs`: `POST /v1/nexus/supervisor/start`, `POST /v1/nexus/supervisor/stop`, `GET /v1/nexus/supervisor` (management routes). A monitor task restarts a crashed helper after the policy backoff until the restart budget is spent. Helpers come only from the operator directory `NEXUS_SUPERVISOR_DIR`; off without it.
+- `SupervisedBackend::pid()`. Tests: `serving_supervisor` and `tests/real/runtime/test_supervisor_real.py` (real server, SIGKILL twice, real SmolLM2 chat still answers).
+### Changed
+- Status words added to `UNX-RUN-02`, the N3 progress note, bug `RRB-054` and the W1 results page; totals regenerated. Nothing is marked independently verified.
+- Evidence: [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md), [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md), [`2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md)
+## 2026-11-28 - Real-run W1: serving test finds `.exe` on Windows
+
+### Fixed
+- `tests/real/runtime/test_serving_real.py` still looked for binaries without `.exe` and skipped on Windows even with `NEXUS_REAL_REQUIRE=1`; it now uses the shared lookup in `rr_common.py`. Evidence: [`w1-serving-portability`](../HistoryTest/runs/2026-11-28_161403Z_w1-serving-portability_d30b15e/RUN.md); an earlier run on a stale binary is kept and marked invalid.
+
+
+## 2026-11-28 - Serving: continuous batching scheduler in the served path (RRW1-09, part 3)
+
+### Added
+- `serving.rs`: with `NEXUS_BATCHING=1` all `generate`/`generate_chat` calls go through one scheduler thread (`BatchScheduler` over a `PagedKvCache` page budget, chunked prefill, iteration-level decoding, recompute preemption). Options `NEXUS_BATCH_MAX_RUNNING`, `NEXUS_BATCH_MAX_QUEUED`, `NEXUS_BATCH_KV_TOKENS`, `NEXUS_BATCH_PREFILL_CHUNK`. `/api/ps` reports `nexus_serving` counters.
+- Per-request output equals serial output (tests with a tight budget that forces preemption). Throughput is not higher than serial: no batched multi-sequence weight pass yet (see feature page).
+### Fixed
+- Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
+- Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+## 2026-11-28 - Fix: Windows build of the dialog code (W6)
+
+### Fixed
+- The Windows dialog-close helper from F8 (`CloseOnDrop`) sat in the Linux-only module, so main did not build on Windows (E0425). It is now in the macOS/Windows module. Found by W7.
+
+
+## 2026-11-28 - Real merge, LoRA merge, quantise and CPU train backends
+
+### Added
+- `native_io.rs`, `merge_native.rs`, `lora_native.rs`, `quantize_native.rs`, `train_native.rs`, `native_work.rs`: real backends behind the production job interface (`POST /v1/nexus/jobs/native`, merge and quant-convert routes). Merges (linear, slerp, TIES, DARE) are byte-identical to the NumPy reference; quantise uses the bundled compiler and the `UNX-QA-12` gate on measured numbers; train and LoRA fine-tune run on CPU from a recorded dataset.
+- Page: [`features/native-production-backends.md`](features/native-production-backends.md). Tests: `crates/nexus-runtime/tests/native_backends.rs` (14).
+- Evidence: [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md).
+
+### Changed
+- `merge_backend.rs`, `quant_convert_backend.rs`, `production_job.rs`: the native backend is selectable; a bad merge or a hold removes the output and records nothing.
+
+### Fixed
+- Real-run finding W3-F1 (RRB-008): scaffolds that fabricated scores (CWE-345).
+## 2026-11-28 - Windows: no orphaned services, installer stops them (W6, F12, F13)
+
+### Fixed
+- **F12:** on Windows the proxy and runtime now run inside a Job Object with kill-on-close, so a crash or kill of the app ends them too; no more "Running (external)" orphans after a relaunch. Windows also gets a real process identity (program path + creation time) and liveness check, so a service left over from an older build is taken over by the app and can be stopped.
+- **F13:** the NSIS installer and uninstaller stop any program running from `<install folder>\bin` before files are replaced or removed. If one cannot be stopped, the installer shows a message (silent: exit code 5) instead of reporting success and leaving the files behind. New file `claude-rust/src-tauri/windows/installer-hooks.nsh`, wired by `scripts/package.mjs`. MSI is not covered. Windows code is compile-checked only in the cloud; W7 re-tests on the PC.
+
+## 2026-11-28 - Desktop: W7 Windows findings F7, F8, F10 (W6)
+
+### Fixed
+- **F7:** saving Settings now restarts a running service whose launch settings changed (turning off "Offline demo replies" restarts the proxy) and says so; a chat that names a model the proxy no longer serves moves to the first served model, with a notice, instead of failing its first send with 404.
+- **F8:** on Windows an expired or declined approval dialog is closed (WM_CLOSE to this app's own dialog window); the Chat footer and the Mode/Tier bar show the setting that is really in force when the change was declined or refused.
+- **F10:** the Chat Mode and Tier buttons are two named groups (`Chat mode`, `Quality tier`) of toggle buttons with `aria-pressed`, so a screen reader announces the choice. Windows code is compile-checked only in the cloud; W7 re-tests on the PC.
 
 ## 2026-11-28 - Real speech, transcription and model safety layer (PR 2 of 3)
 
