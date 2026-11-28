@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Project status — NEXUS Engine</title>
+  <meta name="description" content="The live state of the integrated tree: what exists in source, what is verified, and what still needs measured proof." />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html" aria-label="NEXUS Engine home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" role="presentation"><path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks"><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <nav class="links" id="navLinks" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="api.html">API</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="tutorials.html">Tutorials</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="status.html">Status</a>
+      <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Status</span></nav>
+        <h1>Project status</h1>
+        <p class="lede">The live state of the integrated tree: what exists in source, what is verified, and what still needs measured proof. Reviewed against repository snapshot 7a91337 (2026-11-28).</p>
+        <div class="tagline-row"><span class="tag ">verified 2026-11-28</span><span class="tag subtle">191 UNX rows closed</span><span class="tag subtle">honest limits</span></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap docs-layout">
+        <aside class="docs-toc" aria-label="Status contents"><h4>Contents</h4><ul>
+          <li><a href="#integrated">Integrated tree</a></li>
+          <li><a href="#desktop">Desktop state</a></li>
+          <li><a href="#unx">Unified roadmap</a></li>
+          <li><a href="#exists">What exists in source</a></li>
+          <li><a href="#proof">What needs proof</a></li>
+          <li><a href="#priorities">Next priorities</a></li>
+        </ul></aside>
+        <div class="prose">
+          <h2 id="integrated">The integrated tree</h2>
+          <table class="table"><thead><tr><th>Area</th><th>Repository state</th><th>What is not yet established</th></tr></thead><tbody>
+            <tr><td>Track 1 middleware</td><td>Verified on a Windows host (rustc 1.99.1, node v24.21.0, python 3.14.10): <code>cargo test --workspace</code> (939 passed, 0 failed, 13 ignored across 52 suites / 10 crates), release builds, 100/100 Tier 1 E2E (234/234 Tiers 1–4), Tier 5 adversarial, gateway integration, SSRF loopback check.</td><td>Linux seccomp/namespace self-probes, Docker container smoke, and live external Ollama/third-party MCP trials on dedicated target hardware remain environment-dependent.</td></tr>
+            <tr><td>Native model path</td><td>Verified across the model-production PRs: <code>nexus-runtime</code> (483/483 unit + 43/43 integration), <code>nexus-detect</code> (169/169), ternary kernels (25/25), 40/40 requirement verifiers, and 22/22 live release HTTP sandbox checks.</td><td>Measured tok/s throughput, real-checkpoint long-context quality, and constrained-device benchmarks on live HuggingFace/Ollama checkpoints remain outstanding.</td></tr>
+            <tr><td>Conversion</td><td>The native Rust <code>.nexus</code>/SafeTensors-NX compiler and the Python GGUF prototype both build and pass fixture suites; the ternary bridge is bit-exact.</td><td>General dense→MoE/SSM transformations still require training/distillation; synthetic fixtures alone cannot guarantee broad checkpoint quality.</td></tr>
+            <tr><td>Performance tuning</td><td>The N9/M9 analytic roofline estimator evaluates all 16 (mode, tier) candidates and rejects oversized targets with <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>; benchmark runners pass fixtures.</td><td>Measured repeated multi-round live-checkpoint tok/s calibration across real GPU/edge devices remains open.</td></tr>
+          </tbody></table>
+
+          <h2 id="desktop">Desktop state</h2>
+          <p><strong>NEXUS Desktop</strong> (the default app) is implemented in <code>claude-ui/</code> (React, 16 views, parity with the ported Studio &amp; Command Center) and <code>claude-rust/</code> (Tauri 2, 45 runtime actions / 15 sensitive). Verified: typecheck, Vite build, 165/165 unit tests, 74/74 i18n keys, WCAG 2.2 AA contrast pass, and live Chromium QA of the preview with zero console/CSP errors. Installers build but are not yet signed — signing waits for the owner's certificate.</p>
+          <p>The <strong>Studio</strong> and <strong>Electron Command Center</strong> are deprecated (2026-11-24) and moved to <code>deprecated/</code>. They still build and pass their tests in CI but are not shipped and receive no new features.</p>
+
+          <h2 id="unx">The unified roadmap</h2>
+          <p>The Universal NXM plan (goals <code>UNX-G1</code>–<code>G11</code>, phases <code>UNX-P0</code>–<code>P9</code>, 191 task rows, 12 workstreams) has all eighteen owner decisions answered. Every implemented row on the page-09 register carries an evidence marker naming its modules, routes and tests, and the master unified roadmap indexes every planning document — CI fails the change if a link goes missing. As of 2026-11-28, the <code>UNX-P0</code> specs, <code>UNX-CON-13</code> dual-payload compilation, the <code>UNX-P1</code> inspect-and-tag pipeline, the <code>UNX-P2</code> signed composites, the <code>UNX-P3</code>–<code>P8</code> isolation contracts and Offline Mode, and the <code>UNX-P9</code> production provenance are implemented in source. The phase exit gates (corpus accuracy, clean fuzzing, conformance suites, measured quality) are the open work.</p>
+
+          <h2 id="exists">What exists in source</h2>
+          <ul class="checks">
+            <li>Proxy, state store, MCP Gateway and CLI paths</li>
+            <li>Model tooling, native runtime, fourth-mode components and NEXUS Desktop</li>
+            <li>Inspect-and-tag pipeline, signed <code>.nxm</code> composites and production-provenance records</li>
+            <li>Offline enforcement, capability status ledger, remote-model records, advisory scanning</li>
+            <li>Read-only store readers for Ollama, LM Studio, the Hub and five image-tool layouts</li>
+            <li>Job records API with progress events, cancel and resume after restart</li>
+            <li>Nine libFuzzer targets with an 87-seed hostile corpus, replayed in CI; fixture, security and E2E suites</li>
+            <li>Declared metadata in Tag Records, the probe ledger with backend-version expiry, inert chat-template handling</li>
+            <li>Composite integrity end to end: capability diffs on every ledger change, XOR parity that repairs a damaged extent, and honest lineage/fidelity reports</li>
+            <li>Backend handshake and preflight (can-load / cannot-load / unknown), embedding-space identity, consent-gated Hub lookup</li>
+          </ul>
+          <p>Code, fixture coverage and a real-model benchmark are different kinds of evidence. A checklist or receipt alone is not a demonstration of general capability.</p>
+
+          <h2 id="proof">What still needs proof</h2>
+          <ul class="checks">
+            <li>Real-model quality and matching model/workload identity</li>
+            <li>Production GPU inference and independently measured speedups</li>
+            <li>Measured tokens/second for the native inference line on real hardware</li>
+            <li>Practical chunked execution and compatible model composition</li>
+            <li>Target-hardware, installer signing and multi-host validation</li>
+            <li>Authenticated tenant isolation and durable side-effect handling</li>
+          </ul>
+          <p>Actual feasibility depends on architecture, memory, storage, software and workload; no arbitrary model-size or tokens-per-second claim follows from planning screens. <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> is a current result, not a permanent conclusion about future algorithms or hardware.</p>
+
+          <h2 id="priorities">Next priorities</h2>
+          <ol>
+            <li>Run CI container smoke (<code>docker build</code> + mock <code>/health</code>) and target-hardware real-checkpoint validation on Windows 11 and Linux GPU hosts.</li>
+            <li>Sign the NEXUS Desktop installers built from <code>claude-rust/</code> once the owner's certificate is available. The deprecated apps are not packaged.</li>
+            <li>Connect N9/M9's analytic preflight and Studio UI to repeated live real-checkpoint benchmark rounds and record committed tok/s evidence.</li>
+            <li>Execute Cycle 2 falsifiable experiments in the N10/M10 feasibility notebook each major release-planning cycle.</li>
+            <li>P2P-AI integration: the P2P-AI profile, the <code>mcp-gateway</code> port move and OS-prefixed tool names.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+<section class="section alt"><div class="wrap"><nav class="page-nav"><a href="screenshots.html"><span>← Previous</span><strong>Screenshots</strong></a></nav></div></section>
+  </main>
+  <footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand"><span class="brand-text">NEXUS <span class="dim">Engine</span></span><p>Local-first AI infrastructure &amp; model research.</p></div>
+    <div class="footer-links">
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
+    </div>
+    <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+  </div>
+</footer>
+  <script src="main.js" defer></script>
+</body>
+</html>
