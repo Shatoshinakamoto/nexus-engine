@@ -188,17 +188,16 @@ def r5(c):
         o = c.work / "r5.nexus"
         # Without config.json the head count cannot be known: the compile must refuse (RRB-W2-05),
         # not guess and produce a file that fails at load.
-        rc, _, err = c.sh([c.ollama, "compile", un / "model.safetensors", "-o", o, "--policy", "q8_0"])
+        bare = c.work / "bare"
+        bare.mkdir(exist_ok=True)
+        shutil.copyfile(un / "model.safetensors", bare / "model.safetensors")
+        rc, _, err = c.sh([c.ollama, "compile", bare / "model.safetensors", "-o", o, "--policy", "q8_0"])
         c.record("R5-noconfig", "compile of a bare safetensors refuses instead of guessing heads",
                  "pass" if rc != 0 and "num_attention_heads" in err and not o.exists() else "fail", err.strip()[-120:])
-        # With the original config.json beside the unpacked weights it must compile and run.
-        un2 = c.work / "unpacked2"
-        un2.mkdir(exist_ok=True)
-        shutil.copyfile(un / "model.safetensors", un2 / "model.safetensors")
-        shutil.copyfile(st / "config.json", un2 / "config.json")
-        rc, _, err = c.sh([c.ollama, "compile", un2, "-o", o, "--policy", "q8_0"])
+        # The unpacked folder (now with config.json) must compile and run.
+        rc, _, err = c.sh([c.ollama, "compile", un / "model.safetensors", "-o", o, "--policy", "q8_0"])
         ok, _, text, e = c.run_model(o, "The capital of France is", 16) if rc == 0 else (False, [], "", err[-160:])
-        c.record("R5-run", "unpacked weights + config.json compile and run", "pass" if ok else "fail", text[:80] if ok else e)
+        c.record("R5-run", "unpacked folder compiles and runs", "pass" if ok else "fail", text[:80] if ok else e)
     # What does unpack give back of the folder's other files?
     names = sorted(p.name for p in un.iterdir())
     lost = [n for n in ["config.json", "generation_config.json", "tokenizer_config.json", "special_tokens_map.json"] if n not in names]
@@ -239,7 +238,7 @@ def r6(c):
         leaked = str(c.work) in text or "panicked" in text or "RUST_BACKTRACE" in text
         # flip-weights is only detectable if the weights are covered by a digest; record the truth.
         refused = rc != 0
-        known = {"flip-weights": "RRB-W2-08", "append-garbage": "RRB-W2-09"}.get(name)
+        known = {"flip-weights": "RRB-W2-08"}.get(name)  # needs the runtime to call verify_payload_digest (W1)
         c.record(f"R6-{name}", "load of tampered file", "pass" if refused and not leaked else "fail",
                  f"rc={rc} leak={leaked} msg={text.strip()[:100]!r}", known=None if (refused and not leaked) else known)
 

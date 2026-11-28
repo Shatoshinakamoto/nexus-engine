@@ -165,3 +165,40 @@ fn compile_gguf_and_safetensors_to_nxm_v2_caps_compliance_within_64_mib() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// RRB-W2-04: a `compile-nxm` file must carry a runnable `.nexus` (SEG 6), reachable through
+/// the same `embedded_nexus` accessor the runtime loader uses, and tampering with it must be
+/// caught by the global Merkle root.
+#[test]
+fn compile_nxm_output_is_loadable_and_its_executable_segment_is_covered() {
+    let dir = temp_test_dir("loadable");
+    let source = dir.join("tiny.gguf");
+    let output = dir.join("tiny.nxm");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    let opts = CompileOptions {
+        policy: QuantPolicy::Q8_0,
+        group_size: 128,
+        verify_digest: false,
+    };
+    compile_gguf_to_nxm_v2(&source, &output, &opts, 64 * 1024 * 1024).unwrap();
+    match UniversalContainer::open(&output).unwrap() {
+        UniversalContainer::NxmV2(n) => {
+            let nf = n.embedded_nexus.as_ref().expect("executable .nexus in SEG 6");
+            assert!(!nf.manifest().tensors.is_empty());
+            assert_eq!(
+                nf.verify_payload_digest().unwrap(),
+                nexus_ollama::PayloadVerification::Verified
+            );
+        }
+        _ => panic!("expected .nxm v2"),
+    }
+    // Flip one byte inside SEG 6: the container refuses to open (Merkle root).
+    let mut bytes = fs::read(&output).unwrap();
+    // Page 0: magic(8) mask(1) pad(7) root(32), then eight (offset, length) pairs.
+    let at = 48 + 6 * 16;
+    let off = u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap()) as usize + 200;
+    bytes[off] ^= 0xFF;
+    let bad = dir.join("bad.nxm");
+    fs::write(&bad, &bytes).unwrap();
+    assert!(UniversalContainer::open(&bad).is_err(), "tampered SEG 6 must not open");
+}
