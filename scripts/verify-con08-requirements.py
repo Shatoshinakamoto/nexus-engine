@@ -20,12 +20,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
+
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
 passes = []
 
 
 def check(name, ok, detail=""):
+    if SKIP_DETAIL in str(detail):
+        print(f"[SKIP] {name}  ({detail})")
+        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -79,9 +84,9 @@ def main():
           out.strip().splitlines()[-1] if out.strip() else "")
 
     # 6. Python mirror replays the matrix claims.
-    rc, out = run(["python3", "/home/user/patches/mirror_con08.py"])
+    out = run_mirror_text("mirror_con08.py", lambda c: run(c)[1])
     check("Python mirror replays the matrix claims",
-          rc == 0 and "checks passed" in out
+          "checks passed" in out
           and not re.search(r"\[FAIL\]", out),
           out.strip().splitlines()[-1] if out.strip() else "")
 

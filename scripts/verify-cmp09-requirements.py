@@ -20,12 +20,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
+
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
 passes = []
 
 
 def check(name, ok, detail=""):
+    if SKIP_DETAIL in str(detail):
+        print(f"[SKIP] {name}  ({detail})")
+        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -90,7 +95,7 @@ def main():
           server.count("/v1/nexus/router/surface") >= 2)
 
     # 7. Python mirror replays the strict any-to-any rule.
-    m = run(["python3", "/home/user/patches/mirror_cmp09.py"])
+    m = run_mirror_text("mirror_cmp09.py", run)
     check("Python mirror replays the strict any-to-any rule",
           "checks passed" in m and not re.search(r"\[FAIL\]", m),
           m.strip().splitlines()[-1] if m.strip() else "")

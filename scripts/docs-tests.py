@@ -15,6 +15,10 @@ Dependencies: none beyond Python 3.9+ and the repository's tests/e2e package.
 """
 import importlib.util
 import sys, types, pathlib
+# Usage text: a leading '-' argument must not be mistaken for the repository root.
+if len(sys.argv) > 1 and sys.argv[1] in ('-h', '--help'):
+    print('usage: docs-tests.py [REPO_ROOT]\n\nRun the repository docs tests and the master-roadmap index check. Exit 0 = all pass.')
+    sys.exit(0)
 # Default to this script's repository so it can be run from any folder.
 root = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent
 # SECURITY: only the repository's own tests/e2e package and scripts folder are put on the

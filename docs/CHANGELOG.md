@@ -7,6 +7,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Script sweep: every script in `scripts/` run for real
+
+### Added
+- `scripts/script-sweep.py`: runs every offline-safe script and the failure paths (see `docs/commands/script-sweep.md`).
+- `scripts/_mirror.py` and `docs/files/verify-mirror-scripts.md`.
+
+### Fixed
+- 57 `verify-*-requirements.py` scripts failed their "Python mirror" check on every machine except the original author's, because they ran `/home/user/patches/mirror_*.py`, which is not in the repository. The path now comes from `NEXUS_MIRROR_DIR` (default `scripts/mirrors/`) and a missing mirror prints `[SKIP]` instead of a failure (RRB-070).
+- `docs-tests.py` and `master-roadmap-check.py` took `--help` as the repository root and crashed or failed; both now print usage.
+- `docs/SECURITY-LOG.md` had two broken relative `HistoryTest/` links (found by `docs-tests.py`).
+- `release-check.sh`: the documented `--tiers 1,2` (space form) was rejected; it is accepted and the value is validated.
+- `setup-dev.sh`: `--help` or any argument silently started a full install; it now prints usage or refuses.
+- `generate-registry.mjs`: an unknown flag regenerated and wrote the registry files; it now exits 2.
+- `conformance-suite.py`: an unreachable runtime printed a traceback; it now prints one line and exits 3.
+- `verify-con08-requirements.py` crashed with a tuple-unpacking error after the mirror change.
+- `MASTER-ROADMAP-EVIDENCE.txt` was stale and was regenerated.
+
+### Evidence
+- Sweep run, 147/147 cases as expected (47 mirror checks skipped, RRB-070): [`HistoryTest/runs/2026-11-28_192911Z_scripts-sweep_7a2ee2c`](../HistoryTest/runs/2026-11-28_192911Z_scripts-sweep_7a2ee2c/RUN.md).
+
+### Not run (need Windows, a model or a GPU)
+- See `docs/commands/script-sweep.md`; the Windows scripts are handed to the Windows PC thread.
+
 ## 2026-11-28 - Audio generation (MusicGen small)
 
 ### Added

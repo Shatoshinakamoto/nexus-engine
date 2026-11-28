@@ -99,6 +99,9 @@ def run_checks(root: pathlib.Path) -> list[str]:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+        print("usage: master-roadmap-check.py [REPO_ROOT]\n\nCheck that the master roadmap index links every Markdown document. Exit 0 = pass, 1 = findings.")
+        return 0
     root = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent
     findings = run_checks(root)
     total = len(corpus(root))

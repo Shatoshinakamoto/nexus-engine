@@ -31,11 +31,16 @@ mkdir -p "${REPORT_DIR}"
 SKIP_BUILD=0
 WITH_DOCKER=0
 TIERS="1,2,3,4"
-for arg in "$@"; do
+# BUGFIX: the help documents `--tiers 1,2` (space form) but only `--tiers=1,2` was accepted; both work now.
+# SECURITY: the tier list is validated against an allow-list before use (CWE-20).
+while [ "$#" -gt 0 ]; do
+  arg="$1"; shift
   case "$arg" in
     --skip-build) SKIP_BUILD=1 ;;
     --with-docker) WITH_DOCKER=1 ;;
-    --tiers) echo "ERROR: --tiers requires a value, e.g. --tiers 1,2" >&2; exit 2 ;;
+    --tiers)
+      if [ "$#" -eq 0 ]; then echo "ERROR: --tiers requires a value, e.g. --tiers 1,2" >&2; exit 2; fi
+      TIERS="$1"; shift ;;
     --tiers=*) TIERS="${arg#--tiers=}" ;;
     -h|--help)
       cat <<'USAGE'
@@ -59,6 +64,10 @@ USAGE
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
 done
+
+if ! [[ "${TIERS}" =~ ^[1-4](,[1-4])*$ ]]; then
+  echo "ERROR: --tiers must be a comma list of 1-4, e.g. 1,2 (got '${TIERS}')" >&2; exit 2
+fi
 
 # Results collected as "gate|status|detail" lines
 RESULTS_FILE="$(mktemp)"

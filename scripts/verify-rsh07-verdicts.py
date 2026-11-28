@@ -6,6 +6,7 @@ cell to the cited study's recorded golden constants (importing the study
 modules and reading their GOLDEN tables - the same evidence `--self-check`
 reproduces), refuses unmeasured claims, and checks the done-when: each kind's
 row ends in "adopt", "adopt with limits" or "does not meet the budget".
+Needs: `pip install -r research/weight-compiler/requirements.txt` (scikit-learn for the QAT study module).
 Run: `python3 scripts/verify-rsh07-verdicts.py` (exit 0 = green).
 """
 

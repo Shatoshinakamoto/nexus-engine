@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "644579f75f291858aaff4d46394b583b9f45e29e3bd241a4a4d58eac9c9a913a",
+   "size": 1354
+  },
+  "command.txt": {
+   "sha256": "88e602b673ee6b8164a38e1bfacbf9b3f48d32905a2f2e0e0c5d5a9255e140e0",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "977b6ab110e8b9dcde6dc5084fb0877baa4896c1311f052b32ee97946f541655",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "7d1979d52a76512108b564df70e2ebeb4dd44ce3e2c2b287b5d89068f1eea0e5",
+   "size": 8644
+  },
+  "results/summary.txt": {
+   "sha256": "de1b4d4cb7dc17ddb7c63977ee85842907e56b680f0d31afca0b7308b1cf3779",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5c230d3c0e78eb6cb48473f8191ade806857943a438ac47af9ddf6b99182c83b",
+  "run_id": "2026-11-28_173925Z_media-production_93d3592"
+ },
+ "run": {
+  "area": "scripts-sweep",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7a2ee2c6fcb0d631bc075cc8992e2a05dd3ea4aa",
+  "count_unit": "",
+  "date_utc": "2026-11-28T19:29:11Z",
+  "dirty": false,
+  "duration_s": 23.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_192911Z_scripts-sweep_7a2ee2c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Script sweep over scripts/",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
