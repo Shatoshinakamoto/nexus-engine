@@ -619,39 +619,59 @@ pub fn validate_convert_source(source: &str) -> Result<()> {
 /// (`/v1/chat/completions`, `/v1/completions`, `/api/*`) are never
 /// management: clients keep working unchanged.
 pub fn is_management_request(method: &Method, path: &str) -> bool {
-    if method != Method::POST {
-        return false;
+    if method == Method::POST {
+        return MANAGEMENT_PREFIXES.iter().any(|p| path.starts_with(p));
     }
-    const MANAGEMENT_PREFIXES: &[&str] = &[
-        "/v1/nexus/composites/",
-        "/v1/nexus/jobs/",
-        "/v1/nexus/production/",
-        "/v1/nexus/p2p/",
-        "/v1/nexus/distributed/",
-        "/v1/nexus/offline",
-        "/v1/nexus/records/remote",
-        "/v1/nexus/hub/",
-        "/v1/nexus/router/",
-        "/v1/nexus/graphs/",
-        "/v1/nexus/datasets/",
-        "/v1/nexus/converter/",
-        "/v1/nexus/growth/unlearn",
-        "/v1/nexus/quorums",
-        "/v1/nexus/runtime/config",
-        "/v1/nexus/safeguards/toggle",
-        "/v1/nexus/speculative/preview",
-        "/v1/nexus/state/",
-        "/v1/nexus/sweeps/step",
-        "/v1/nexus/tune-for-device",
-        "/v1/nexus/format/verify",
-        "/nexus/models/label",
-        "/nexus/models/fit",
-        "/nexus/models/convert",
-        "/v1/nexus/media/",
-        "/v1/nexus/memory/",
-    ];
-    MANAGEMENT_PREFIXES.iter().any(|p| path.starts_with(p))
+    if method == Method::GET {
+        // Production read routes (`UNX-API-16`): job status/result, events,
+        // the job list, the dataset ledger and the production records.
+        // These reads are state-bearing and require the management token
+        // (and refuse cross-origin calls) exactly like the mutating routes.
+        return MANAGEMENT_READ_PREFIXES.iter().any(|p| path.starts_with(p))
+            || MANAGEMENT_READ_EXACT.iter().any(|p| path == p);
+    }
+    false
 }
+
+/// The production read route families that require the management token
+/// (`UNX-API-16`).
+const MANAGEMENT_READ_PREFIXES: &[&str] = &[
+    "/v1/nexus/jobs/",
+    "/v1/nexus/production/",
+    "/v1/nexus/datasets/",
+];
+/// Exact production read paths (the job list has no trailing segment).
+const MANAGEMENT_READ_EXACT: &[&str] = &["/v1/nexus/jobs"];
+
+/// The POST management route families (`UNX-API-06`).
+const MANAGEMENT_PREFIXES: &[&str] = &[
+    "/v1/nexus/composites/",
+    "/v1/nexus/jobs/",
+    "/v1/nexus/production/",
+    "/v1/nexus/p2p/",
+    "/v1/nexus/distributed/",
+    "/v1/nexus/offline",
+    "/v1/nexus/records/remote",
+    "/v1/nexus/hub/",
+    "/v1/nexus/router/",
+    "/v1/nexus/graphs/",
+    "/v1/nexus/datasets/",
+    "/v1/nexus/converter/",
+    "/v1/nexus/growth/unlearn",
+    "/v1/nexus/quorums",
+    "/v1/nexus/runtime/config",
+    "/v1/nexus/safeguards/toggle",
+    "/v1/nexus/speculative/preview",
+    "/v1/nexus/state/",
+    "/v1/nexus/sweeps/step",
+    "/v1/nexus/tune-for-device",
+    "/v1/nexus/format/verify",
+    "/nexus/models/label",
+    "/nexus/models/fit",
+    "/nexus/models/convert",
+    "/v1/nexus/media/",
+    "/v1/nexus/memory/",
+];
 
 /// `UNX-API-14`: per-route body limits from the declared surface. A
 /// listed route enforces its declared cap on the declared Content-Length
@@ -7063,9 +7083,20 @@ mod tests {
         for path in ["/api/chat", "/api/generate", "/v1/chat/completions", "/v1/completions", "/v1/models"] {
             assert!(!is_management_request(&post, path), "{path} is not management");
         }
-        // Reads are never management.
+        // Production read routes are management (`UNX-API-16`).
+        for path in [
+            "/v1/nexus/jobs",
+            "/v1/nexus/jobs/job_1",
+            "/v1/nexus/jobs/events",
+            "/v1/nexus/production/records",
+            "/v1/nexus/datasets/ledger",
+        ] {
+            assert!(is_management_request(&get, path), "{path} is management");
+        }
+        // Non-production reads are never management.
         assert!(!is_management_request(&get, "/v1/nexus/composites/operate"));
         assert!(!is_management_request(&get, "/health"));
+        assert!(!is_management_request(&get, "/v1/models"));
     }
 
     #[test]
@@ -11486,6 +11517,94 @@ mod tests {
 
         // 4. The connector route is management-guarded.
         assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/connector"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run_api16_production_routes_are_guarded() {
+        // `UNX-API-16`: every production route is documented and refuses
+        // unauthorised (401) and cross-origin (403) calls in tests.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_api16_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        // A management token is configured, so the guard enforces it.
+        state.management_token = Some("test-token".to_string());
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // (method, path, has_json_body) for each documented production route.
+        let routes: [(&str, &str, bool); 7] = [
+            ("POST", "/v1/nexus/jobs/production", true),
+            ("GET", "/v1/nexus/jobs/job_1", false),
+            ("GET", "/v1/nexus/jobs/events", false),
+            ("POST", "/v1/nexus/jobs/job_1/cancel", false),
+            ("GET", "/v1/nexus/jobs", false),
+            ("GET", "/v1/nexus/production/records", false),
+            ("GET", "/v1/nexus/datasets/ledger", false),
+        ];
+
+        let send = |method: &str, path: &str, with_body: bool,
+                    auth: Option<&str>, origin: Option<&str>| {
+            let url = format!("{base_url}{path}");
+            let mut req = match method {
+                "POST" => client.post(url),
+                _ => client.get(url),
+            };
+            if let Some(t) = auth {
+                req = req.header(reqwest::header::AUTHORIZATION, format!("Bearer {t}"));
+            }
+            if let Some(o) = origin {
+                req = req.header(reqwest::header::ORIGIN, o);
+            }
+            if with_body {
+                req.json(&serde_json::json!({}))
+            } else {
+                req.send()
+            }
+        };
+
+        // 1. Every production route refuses an unauthorised call (401).
+        for (method, path, with_body) in routes {
+            let r = send(method, path, with_body, None, None).await.unwrap();
+            assert_eq!(
+                r.status(),
+                reqwest::StatusCode::UNAUTHORIZED,
+                "{method} {path} without a token should be 401"
+            );
+        }
+
+        // 2. Every production route refuses a cross-origin call (403).
+        for (method, path, with_body) in routes {
+            let r = send(method, path, with_body, None, Some("https://evil.example"))
+                .await
+                .unwrap();
+            assert_eq!(
+                r.status(),
+                reqwest::StatusCode::FORBIDDEN,
+                "{method} {path} with a foreign origin should be 403"
+            );
+        }
+
+        // 3. A valid token on an allowed origin reaches the handler (not
+        //    401 and not 403).
+        let r = send("GET", "/v1/nexus/jobs", false, Some("test-token"), Some("http://localhost:1234"))
+            .await
+            .unwrap();
+        assert_ne!(r.status(), reqwest::StatusCode::UNAUTHORIZED);
+        assert_ne!(r.status(), reqwest::StatusCode::FORBIDDEN);
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
