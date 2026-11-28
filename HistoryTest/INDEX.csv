@@ -525,3 +525,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_154758Z_w5-live_production_c315915,2026-11-28T15:47:58Z,w5-live_production,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_production (real models)
 2026-11-28_154919Z_claude-ui_9a37959,2026-11-28T15:49:19Z,claude-ui,9a37959,w6-f11,cloud container,pass,178,0,0,UI unit tests and browser smoke after F11 fix
 2026-11-28_154932Z_media-production_c5cd6ee,2026-11-28T15:49:32Z,media-production,c5cd6ee,claude/project-thread-imx9qx,cloud container,pass,1044,0,14,"PR2 after merging main (paged KV, speculative decoding): cargo test --workspace"
+2026-11-28_160638Z_media-production_28cad9f,2026-11-28T16:06:38Z,media-production,28cad9f,claude/project-thread-imx9qx,cloud container,pass,1057,0,15,PR3 image generation: cargo test --workspace
+2026-11-28_161645Z_w5-live_media_image_28cad9f,2026-11-28T16:16:45Z,w5-live_media_image,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_media_image
+2026-11-28_161935Z_w5-live_media_consent_28cad9f,2026-11-28T16:19:35Z,w5-live_media_consent,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_media_consent
+2026-11-28_161935Z_w5-live_media_production_28cad9f,2026-11-28T16:19:35Z,w5-live_media_production,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_media_production
+2026-11-28_161935Z_w5-live_media_speech_28cad9f,2026-11-28T16:19:35Z,w5-live_media_speech,28cad9f,claude/project-thread-imx9qx,cloud container,invalid,,,,INVALID (The script printed 'skipped' because NEXUS_PIPER_BIN was empty in this invocation; no check ran. Re-run with the worker installed.): PR3 live_media_speech
+2026-11-28_161936Z_w5-live_real_models_28cad9f,2026-11-28T16:19:36Z,w5-live_real_models,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_real_models
+2026-11-28_161938Z_w5-live_production_28cad9f,2026-11-28T16:19:38Z,w5-live_production,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_production
+2026-11-28_161940Z_w5-live_fourth_mode_safeguards_28cad9f,2026-11-28T16:19:40Z,w5-live_fourth_mode_safeguards,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_fourth_mode_safeguards
+2026-11-28_161958Z_w5-live_media_speech_28cad9f,2026-11-28T16:19:58Z,w5-live_media_speech,28cad9f,claude/project-thread-imx9qx,cloud container,pass,,,,PR3 live_media_speech (with Piper)

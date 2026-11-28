@@ -365,7 +365,8 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/converter/sandboxed` | v1 nexus converter sandboxed |
 | `POST` | `/v1/nexus/growth/unlearn` | v1 nexus datasets unlearn |
 | `GET` | `/v1/nexus/image/contract` | image contract get |
-| `POST` | `/v1/nexus/image/generate` | image generate post |
+| `POST` | `/v1/nexus/image/generate` | image generate post (real SD-Turbo text-to-image when installed) |
+| `POST` | `/v1/images/generations` | OpenAI-shaped image generation (real SD-Turbo text-to-image when installed; 501 otherwise) |
 | `POST` | `/v1/nexus/metadata/sanitize` | v1 nexus metadata sanitize |
 | `GET` | `/v1/nexus/records/remote` | v1 nexus records remote get |
 | `POST` | `/v1/nexus/tune-for-device` | v1 nexus tune for device |

@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Real image generation and image safety (PR 3 of 3)
+
+### Added
+- **Real text-to-image:** `image_diffusion_candle.rs` runs SD-Turbo natively with `candle` (CLIP tokenizer built in-tree, Euler discrete trailing schedule, seeded noise, PNG encoder), with no `unsafe` and size and step caps. `image_produce.rs` wires it into `POST /v1/nexus/image/generate` and the new OpenAI-shaped `POST /v1/images/generations`: consent check, prompt gate (Image kind), generation, output gate, provenance mark, stored and consent-linked output.
+- **Image safety layer:** `media_safety_models.rs` loads the ViT `normal`/`nsfw` classifier from `<models>/safety/vit-nsfw-image/`; `ContentGate::check_image_for_prompt` raises the locked child-safety finding when an intimate finding on the pixels meets a minor in the prompt. Without the classifier image generation is refused (fail closed); a broken folder denies.
+- `fetch_models.py`: `--accept-licence ID` (explicit per-model opt-in for a licence outside the allow-list), `sd-turbo` pin; per-file cap 4 GiB and per-run cap 8 GiB.
+- `tests/real/production/live_media_image.py` (43 checks, real SD-Turbo and ViT).
+### Changed
+- The image routes keep the honest refusal when no SD-Turbo folder is installed or for image-to-image.
+- Still open: video and audio generation backends, gating of streamed and Ollama-style routes, translation, srt and vtt, a signed (C2PA) mark.
+
 ## 2026-11-28 - Real speech, transcription and model safety layer (PR 2 of 3)
 
 ### Added

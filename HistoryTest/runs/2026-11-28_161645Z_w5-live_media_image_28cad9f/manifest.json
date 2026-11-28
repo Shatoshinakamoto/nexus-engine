@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4fbfc186bb8afefdc9992dcf71562646f38d35f1fb746e04e57de98f77a5c0b",
+   "size": 1489
+  },
+  "artifacts/imgout/apple_256.png": {
+   "sha256": "7e0fa63ef88ee879019418196c56a1b0e2eb9ee22094b1f497451dcf9c709b6a",
+   "size": 197357
+  },
+  "artifacts/imgout/lighthouse_512.png": {
+   "sha256": "5ed5794d9e1313d9acd6e51cd6e9f7846c382767e4a532cef577706e845f0a8e",
+   "size": 787482
+  },
+  "command.txt": {
+   "sha256": "878d0240f5562768fe1718d0fdeea2da8ae0e29079672495d8a221727b639f27",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "f87c18514d511c3b948d89b3f0643bcb5644ad22b31701896324a657adce6887",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "10624944a86dadf449ff7d2e9653df5021bcec7fc9eb729f34442c177da5331d",
+   "size": 5103
+  },
+  "results/summary.txt": {
+   "sha256": "46ec1878d68c8cd0c62e7024bf141b2be04b4f7f74c1e908e371c9764d55f6a6",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3bcec5a90dc9891863099397a0f18cc8d4957ca83eedfdde156041ff5983f27b",
+  "run_id": "2026-11-28_160638Z_media-production_28cad9f"
+ },
+ "run": {
+  "area": "w5-live_media_image",
+  "branch_or_pr": "claude/project-thread-imx9qx",
+  "collected_utc": "",
+  "commit": "28cad9f39631572c15fe7494ebfa44343b176af1",
+  "count_unit": "",
+  "date_utc": "2026-11-28T16:16:45Z",
+  "dirty": false,
+  "duration_s": 169.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_161645Z_w5-live_media_image_28cad9f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR3 live_media_image",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

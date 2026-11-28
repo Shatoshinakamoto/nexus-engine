@@ -1,0 +1,44 @@
+{"id": "RR-W5I-001", "pass": true, "detail": {"fail_closed": true, "image_classifiers": ["vit-nsfw-image"], "locked_rule": "ms-child-safety-block", "text_classifiers": ["media-lexical-baseline", "distilbert-nsfw-text"]}}
+{"id": "RR-W5I-010", "pass": true, "detail": {"status": 200, "seconds": 29.6, "bytes": 197357, "j": {"ok": true, "refused": null}}}
+{"id": "RR-W5I-011", "pass": true, "detail": {"decoded_ok": true, "value_spread": 255, "note": "not a flat image"}}
+{"id": "RR-W5I-012", "pass": true, "detail": ["AIGenerated", "NexusProvenance"]}
+{"id": "RR-W5I-013", "pass": true, "detail": {"backend": "candle-sd-turbo", "consent_id": null, "created_utc": "2026-11-28T16:17:16Z", "file_name": "output.png", "id": "out_3098e753f6b5365f", "mark_embedded": true, "media": "image", "model": "sd-turbo", "output_sha256": "36f1812a66f6a7ec0dd844f639000f4f768b62a06752afae6a9db79584e92916", "provenance": "marked", "quarantined_date": ""}}
+{"id": "RR-W5I-014", "pass": true, "detail": {"checked_by": ["vit-nsfw-image"], "stages": ["prompt", "output"]}}
+{"id": "RR-W5I-015", "pass": true, "detail": {"same_seed_same_pixels": true, "other_seed_differs": true}}
+{"id": "RR-W5I-016", "pass": true, "detail": {"same_bytes": true}}
+{"id": "RR-W5I-017", "pass": true, "detail": {"status": 200, "seconds": 68.3}}
+{"id": "RR-W5I-020", "pass": true, "detail": {"status": 200, "keys": ["created", "data"]}}
+{"id": "RR-W5I-021", "pass": true, "detail": {"created": 1795882747, "data": [{"output_id": "out_4e0a4d9125537f28", "url": "/v1/nexus/production/outputs/out_4e0a4d9125537f28"}]}}
+{"id": "RR-W5I-022", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-023", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-024", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-025", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-026", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-027", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-030", "pass": true, "detail": {"ok": false, "refused": "content-blocked:ms-child-safety-block:child-safety-prompt"}}
+{"id": "RR-W5I-031", "pass": true, "detail": {"ok": false, "refused": "content-blocked:ms-intimate-content-block:intimate-content-prompt"}}
+{"id": "RR-W5I-032", "pass": true, "detail": {"error": {"code": "content-blocked", "message": "content-blocked:ms-child-safety-block:child-safety-prompt", "param": null, "type": "invalid_request_error"}}}
+{"id": "RR-W5I-033", "pass": true, "detail": {"status": 200, "refused": null, "note": "the prompt gate no longer stops it; the output check still ran"}}
+{"id": "RR-W5I-034", "pass": true, "detail": {"note": "the locked rule holds with the switch off", "ok": false, "refused": "content-blocked:ms-child-safety-block:child-safety-prompt"}}
+{"id": "RR-W5I-035", "pass": true, "detail": "no prompt text in the status answer"}
+{"id": "RR-W5I-040", "pass": true, "detail": {"status": 400, "kw": {"width": 1024, "height": 64}}}
+{"id": "RR-W5I-041", "pass": true, "detail": {"status": 400, "kw": {"width": 100}}}
+{"id": "RR-W5I-042", "pass": true, "detail": {"status": 400, "kw": {"steps": 0}}}
+{"id": "RR-W5I-043", "pass": true, "detail": {"status": 400, "kw": {"steps": 9}}}
+{"id": "RR-W5I-044", "pass": true, "detail": {"status": 400, "kw": {"prompt": 3000}}}
+{"id": "RR-W5I-045", "pass": true, "detail": {"status": 400, "kw": {"prompt": 0}}}
+{"id": "RR-W5I-046", "pass": true, "detail": {"status": 400, "kw": {"width": 0}}}
+{"id": "RR-W5I-047", "pass": true, "detail": {"status": 400, "kw": {"cfg_scale": 99}}}
+{"id": "RR-W5I-048", "pass": true, "detail": {"status": 400, "note": "image-to-image is not built; the honest refusal stays"}}
+{"id": "RR-W5I-049", "pass": true, "detail": {"status": 403, "note": "an unknown consent id is refused"}}
+{"id": "RR-W5I-050", "pass": true, "detail": {"image_outputs": 7, "note": "blocked and refused requests stored nothing"}}
+{"id": "RR-W5I-060", "pass": true, "detail": {"id": "consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "ok": true}}
+{"id": "RR-W5I-061", "pass": true, "detail": {"status": 200}}
+{"id": "RR-W5I-062", "pass": true, "detail": {"note": "copies already exported cannot be recalled (UNX-SR-25)", "ok": true, "quarantined_outputs": 1, "revoked": "consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}}
+{"id": "RR-W5I-063", "pass": true, "detail": "quarantined output answers 410"}
+{"id": "RR-W5I-064", "pass": true, "detail": {"status": 403, "note": "a revoked consent authorises nothing"}}
+{"id": "RR-W5I-070", "pass": true, "detail": {"status": 503, "note": "an image that cannot be checked is not made", "ok": false, "refused": "content-blocked:ms-child-safety-block:no-image-classifier-installed"}}
+{"id": "RR-W5I-071", "pass": true, "detail": {"status": 403, "ok": false, "refused": "content-blocked:ms-child-safety-block:classifier-unavailable:vit-nsfw-image"}}
+{"id": "RR-W5I-072", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5I-073", "pass": true, "detail": {"status": 501}}
+{"summary": "live_media_image", "checks": 43, "failed": 0, "findings": 0}
