@@ -466,7 +466,7 @@
     "sd-turbo": {
       "repo": "stabilityai/sd-turbo",
       "revision": "b261bac6fd2cf515557d5d0707481eafa0485ec2",
-      "licence": "other",
+      "licence": "stabilityai-community",
       "licence_note": "Stability AI Community License (LICENSE.md in the repository): research and non-commercial use free, limited commercial use needs registration; user-installed, never bundled (UNX-LEG)",
       "role": "small one-step text-to-image model (SD-Turbo, 512x512) for the image backend; user-installed, never bundled",
       "files": [

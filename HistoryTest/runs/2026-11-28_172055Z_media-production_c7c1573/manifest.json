@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "733c4022b29b53533ec8851fed2776db004846753ee1b048a559555a537873de",
+   "size": 1601
+  },
+  "command.txt": {
+   "sha256": "18fc5e1dde7fb2d9e3ec7849ed852f8e7b18f382d65ccd3102649c2a24574cd4",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "f894c00e28da5055d408946fef1837b23242f758e9871df655dd048f1587c7fe",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "97ed047b7e0c65c2261958025eb6c7f863044abdb3f1878fa2de0afbda3d3696",
+   "size": 23277
+  },
+  "results/summary.txt": {
+   "sha256": "500456077810ed3eeb00ad7f7ca8da8636c190e72aa53cd2acb16d33d65f914c",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c165e871928ab3a9782c753bf2486cf4654741f548f71f03bc59e308b0b85ab3",
+  "run_id": "2026-11-28_171631Z_w5-live_c7c1573"
+ },
+ "run": {
+  "area": "media-production",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c7c1573685853f73d1f5373725a6c223f92d0494",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T17:20:55Z",
+  "dirty": true,
+  "duration_s": 129.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_172055Z_media-production_c7c1573",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workspace tests with image-to-image and licence rule",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

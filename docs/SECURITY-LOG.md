@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Image-to-image gate, outside-picture consent, opt-in licence rule
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-409 (PNG and deflate bombs), CWE-345
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`image_codec.rs`, `image_produce.rs`, `image_diffusion_candle.rs`, `server.rs`), `scripts/real/fetch_models.py`, `models.lock.json`
+- **What changed:** image-to-image starts from one of our own outputs, or from an outside PNG that needs a face-identity consent. The in-tree PNG and base64 decoder caps size (8 MiB input, 4096 per side, 16M pixels, bounded inflate output), checks CRCs and refuses other formats. The starting picture passes the same pixel gate with the prompt as the result does. The sd-turbo licence is now recorded as `stabilityai-community` with its terms; opt-in licences are never fetched without `--accept-licence`.
+- **Why it is secure now:** fail closed on every undecodable or oversized picture (SI-10); a real person's photo cannot be reworked without a recorded consent (the face-identity rule); the child-safety rule applies to input pixels; outputs stay marked, signed and linked to consent.
+- **Verification:** [live image run](HistoryTest/runs/2026-11-28_171631Z_w5-live_c7c1573/RUN.md) 62 checks; [workspace and fetch tests](HistoryTest/runs/2026-11-28_172055Z_media-production_c7c1573/RUN.md).
+
 ## 2026-11-28 — Serving: prefix cache (accepted timing side channel)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-208, CWE-400, CWE-362

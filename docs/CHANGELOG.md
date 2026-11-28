@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Image-to-image
+
+### Added
+- Image-to-image on `POST /v1/nexus/image/generate` (`task` `image-to-image`, `denoising_strength` 0.05 to 1.0, default 0.6): start from `init_output_id` (our own image output) or `init_image_base64` (a PNG; needs a face-identity `consent_id`). The starting picture is decoded by a bounded in-tree PNG decoder (`image_codec.rs`), fitted to the size and gated like a result.
+- `OPT_IN_LICENCES` in `fetch_models.py`: restricted licences are named with their terms; `sd-turbo` is `stabilityai-community`.
+
+### Changed
+- `test_fetch_models.test_licences_allowed` accepts a licence only if it is allowed or a recorded opt-in; a new test checks that opt-in models are skipped without `--accept-licence`.
+
 ## 2026-11-28 - Signed provenance marks
 
 ### Added

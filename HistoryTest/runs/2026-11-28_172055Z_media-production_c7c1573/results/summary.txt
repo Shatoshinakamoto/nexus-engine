@@ -1,0 +1,11 @@
+id: 2026-11-28_172055Z_media-production_c7c1573
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 129.9
+commit: c7c1573685853f73d1f5373725a6c223f92d0494
+machine: cloud

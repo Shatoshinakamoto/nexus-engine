@@ -32,7 +32,19 @@ class LockTests(unittest.TestCase):
 
     def test_licences_allowed(self):
         for mid, m in self.lock["models"].items():
-            self.assertIn(m["licence"].lower(), fm.ALLOWED_LICENCES, mid)
+            lic = m["licence"].lower()
+            # A licence is either on the allow-list or a named opt-in licence whose terms are recorded.
+            self.assertTrue(lic in fm.ALLOWED_LICENCES or (lic in fm.OPT_IN_LICENCES and m.get("licence_note")), mid)
+
+    def test_opt_in_licences_are_never_in_a_default_set(self):
+        opt = {mid for mid, m in self.lock["models"].items() if m["licence"].lower() in fm.OPT_IN_LICENCES}
+        self.assertIn("sd-turbo", opt)
+        for name, ids in fm.SETS.items():
+            if name != "all":  # "all" lists every model, but the gate below skips opt-in ones
+                self.assertFalse(opt & set(ids), name)
+        # Without --accept-licence the licence gate skips the model before any download.
+        r = fm.fetch_one("sd-turbo", self.lock["models"]["sd-turbo"], Path("/nonexistent-root"), None, frozenset())
+        self.assertEqual(r["status"], "skipped-licence")
 
     def test_no_pickle_in_lock(self):
         for m in self.lock["models"].values():

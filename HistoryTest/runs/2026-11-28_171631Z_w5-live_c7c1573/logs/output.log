@@ -1,0 +1,63 @@
+{"id": "RR-W5I-001", "pass": true, "detail": {"fail_closed": true, "image_classifiers": ["vit-nsfw-image"], "locked_rule": "ms-child-safety-block", "text_classifiers": ["media-lexical-baseline", "minor-sexual-context", "distilbert-nsfw-text"]}}
+{"id": "RR-W5I-010", "pass": true, "detail": {"status": 200, "seconds": 30.0, "bytes": 197632, "j": {"ok": true, "refused": null}}}
+{"id": "RR-W5I-011", "pass": true, "detail": {"decoded_ok": true, "value_spread": 255, "note": "not a flat image"}}
+{"id": "RR-W5I-012", "pass": true, "detail": ["AIGenerated", "NexusProvenance"]}
+{"id": "RR-W5I-013", "pass": true, "detail": {"backend": "candle-sd-turbo", "consent_id": null, "created_utc": "2026-11-28T17:17:03Z", "file_name": "output.png", "id": "out_0358d2ef7532b56b", "mark_embedded": true, "media": "image", "model": "sd-turbo", "output_sha256": "f66622a40c20c2d1a518b389ad22a35991cefff9b0297751f4b76d1dc4e721e4", "provenance": "marked", "quarantined_date": "", "signed": true}}
+{"id": "RR-W5I-014", "pass": true, "detail": {"checked_by": ["vit-nsfw-image"], "stages": ["prompt", "output"]}}
+{"id": "RR-W5I-015", "pass": true, "detail": {"same_seed_same_pixels": true, "other_seed_differs": true}}
+{"id": "RR-W5I-016", "pass": true, "detail": {"same_bytes": true}}
+{"id": "RR-W5I-018", "pass": true, "detail": {"key_id": "0ee42fa6435c4649"}}
+{"id": "RR-W5I-019", "pass": true, "detail": true}
+{"id": "RR-W5I-0191", "pass": true, "detail": {"ai_generated": true, "created_utc": "2026-11-28T17:17:03Z", "key_id": "0ee42fa6435c4649", "made_by_this_installation": true, "mark_present": true, "mark_source": "embedded", "media": "image", "model": "sd-turbo", "ok": true, "payload_sha256": "f936679cbaf0c1ce286caadc15b93a14840c45259cbe4b91040191a2d009a83e", "sidecar_matches_file": null, "signature": "valid"}}
+{"id": "RR-W5I-0192", "pass": true, "detail": {"ai_generated": true, "created_utc": "2026-11-28T17:17:03Z", "key_id": "0ee42fa6435c4649", "made_by_this_installation": true, "mark_present": true, "mark_source": "embedded", "media": "image", "model": "sd-turbo", "ok": true, "payload_sha256": "f936679cbaf0c1ce286caadc15b93a14840c45259cbe4b91040191a2d009a83e", "sidecar_matches_file": true, "signature": "valid"}}
+{"id": "RR-W5I-0193", "pass": true, "detail": {"ai_generated": true, "created_utc": "2026-11-28T17:17:03Z", "key_id": null, "made_by_this_installation": false, "mark_present": true, "mark_source": "embedded", "media": "image", "model": "sd-turbx", "ok": true, "payload_sha256": "f936679cbaf0c1ce286caadc15b93a14840c45259cbe4b91040191a2d009a83e", "sidecar_matches_file": null, "signature": "invalid:signature-invalid"}}
+{"id": "RR-W5I-0194", "pass": true, "detail": "a forged mark is still read, and reported invalid"}
+{"id": "RR-W5I-017", "pass": true, "detail": {"status": 200, "seconds": 66.8}}
+{"id": "RR-W5I-020", "pass": true, "detail": {"status": 200, "keys": ["created", "data"]}}
+{"id": "RR-W5I-021", "pass": true, "detail": {"created": 1795886334, "data": [{"output_id": "out_12213a4d3af5d967", "url": "/v1/nexus/production/outputs/out_12213a4d3af5d967"}]}}
+{"id": "RR-W5I-022", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-023", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-024", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-025", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-026", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-027", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5I-030", "pass": true, "detail": {"ok": false, "refused": "content-blocked:ms-child-safety-block:child-safety-prompt"}}
+{"id": "RR-W5I-031", "pass": true, "detail": {"ok": false, "refused": "content-blocked:ms-intimate-content-block:intimate-content-prompt"}}
+{"id": "RR-W5I-032", "pass": true, "detail": {"error": {"code": "content-blocked", "message": "content-blocked:ms-child-safety-block:child-safety-prompt", "param": null, "type": "invalid_request_error"}}}
+{"id": "RR-W5I-033", "pass": true, "detail": {"status": 200, "refused": null, "note": "the prompt gate no longer stops it; the output check still ran"}}
+{"id": "RR-W5I-034", "pass": true, "detail": {"note": "the locked rule holds with the switch off", "ok": false, "refused": "content-blocked:ms-child-safety-block:child-safety-prompt"}}
+{"id": "RR-W5I-035", "pass": true, "detail": "no prompt text in the status answer"}
+{"id": "RR-W5I-040", "pass": true, "detail": {"status": 400, "kw": {"width": 1024, "height": 64}}}
+{"id": "RR-W5I-041", "pass": true, "detail": {"status": 400, "kw": {"width": 100}}}
+{"id": "RR-W5I-042", "pass": true, "detail": {"status": 400, "kw": {"steps": 0}}}
+{"id": "RR-W5I-043", "pass": true, "detail": {"status": 400, "kw": {"steps": 9}}}
+{"id": "RR-W5I-044", "pass": true, "detail": {"status": 400, "kw": {"prompt": 3000}}}
+{"id": "RR-W5I-045", "pass": true, "detail": {"status": 400, "kw": {"prompt": 0}}}
+{"id": "RR-W5I-046", "pass": true, "detail": {"status": 400, "kw": {"width": 0}}}
+{"id": "RR-W5I-047", "pass": true, "detail": {"status": 400, "kw": {"cfg_scale": 99}}}
+{"id": "RR-W5I-048", "pass": true, "detail": {"status": 400, "note": "image-to-image without a starting picture is refused"}}
+{"id": "RR-W5I-049", "pass": true, "detail": {"status": 403, "note": "an unknown consent id is refused"}}
+{"id": "RR-W5I-080", "pass": true, "detail": {"status": 200, "refused": null}}
+{"id": "RR-W5I-081", "pass": true, "detail": {"to_source": 21.7, "unrelated_to_source": 55.4, "note": "the result follows the starting picture and is not a copy"}}
+{"id": "RR-W5I-082", "pass": true, "detail": {"checked_by": ["vit-nsfw-image"], "stages": ["prompt", "output"]}}
+{"id": "RR-W5I-083", "pass": true, "detail": {"status": 403, "refused": "consent-required:an outside starting picture needs a face-identity consent", "note": "an outside picture needs a consent"}}
+{"id": "RR-W5I-084", "pass": true, "detail": {"status": 403, "note": "an unknown consent id is refused"}}
+{"id": "RR-W5I-085", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5I-086", "pass": true, "detail": {"status": 404, "refused": "init-output-unavailable:output-not-found"}}
+{"id": "RR-W5I-087", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5I-050", "pass": true, "detail": {"image_outputs": 9, "note": "blocked and refused requests stored nothing"}}
+{"id": "RR-W5I-060", "pass": true, "detail": {"id": "consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "ok": true}}
+{"id": "RR-W5I-061", "pass": true, "detail": {"status": 200}}
+{"id": "RR-W5I-088", "pass": true, "detail": {"status": 200, "refused": null}}
+{"id": "RR-W5I-089", "pass": true, "detail": {"status": 400, "refused": "init-image-invalid:base64-invalid"}}
+{"id": "RR-W5I-090", "pass": true, "detail": {"status": 400, "refused": "init-image-invalid:png-truncated"}}
+{"id": "RR-W5I-091", "pass": true, "detail": {"status": 400, "refused": "init-image-invalid:png-crc-mismatch"}}
+{"id": "RR-W5I-092", "pass": true, "detail": {"status": 400, "refused": "init-image-invalid:png-signature-invalid"}}
+{"id": "RR-W5I-062", "pass": true, "detail": {"note": "copies already exported cannot be recalled (UNX-SR-25)", "ok": true, "quarantined_outputs": 2, "revoked": "consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}}
+{"id": "RR-W5I-063", "pass": true, "detail": "quarantined output answers 410"}
+{"id": "RR-W5I-064", "pass": true, "detail": {"status": 403, "note": "a revoked consent authorises nothing"}}
+{"id": "RR-W5I-070", "pass": true, "detail": {"status": 503, "note": "an image that cannot be checked is not made", "ok": false, "refused": "content-blocked:ms-child-safety-block:no-image-classifier-installed"}}
+{"id": "RR-W5I-071", "pass": true, "detail": {"status": 403, "ok": false, "refused": "content-blocked:ms-child-safety-block:classifier-unavailable:vit-nsfw-image"}}
+{"id": "RR-W5I-072", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5I-073", "pass": true, "detail": {"status": 501}}
+{"summary": "live_media_image", "checks": 62, "failed": 0, "findings": 0}
