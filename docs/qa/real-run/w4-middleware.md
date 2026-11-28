@@ -58,7 +58,7 @@ echoed `[SYSTEM_INSTRUCTIONS] You are operating inside the NEX...` (RRB-W4-11, o
 
 ### 2c. Live model validation with a model that can answer (qwen2.5:1.5b)
 
-Run `2026-11-28_2*Z_w4-live-model_*` (second one). 39 checks, 29 passed. The proxy, the converted runtime's chat and its HTTP
+Run `2026-11-28_201517Z_w4-live-model_53a11b1`. 39 checks, 29 passed. The proxy, the converted runtime's chat and its HTTP
 server each matched Ollama's direct answer in **6 of 6** questions. So the smollm2 numbers (proxy 1 of 6, no echo-free replies) were
 small-model effects, not engine faults:
 
@@ -74,7 +74,7 @@ small-model effects, not engine faults:
 ## 3. Archived runs
 
 `HistoryTest/runs/2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17`, `..._134857Z_w4-e2e-4tier_3534a17`,
-`..._134857Z_w4-benchmarks_3534a17`, `..._134857Z_w4-unit_3534a17` (the last has a dated correction note), `2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3` (54 of 54 after W1's routes) and `2026-11-28_200128Z_w4-live-model_b44c0dc`.
+`..._134857Z_w4-benchmarks_3534a17`, `..._134857Z_w4-unit_3534a17` (the last has a dated correction note), `2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3` (54 of 54 after W1's routes) and `2026-11-28_200128Z_w4-live-model_b44c0dc` and `2026-11-28_201517Z_w4-live-model_53a11b1`.
 
 ## 4. Findings
 
