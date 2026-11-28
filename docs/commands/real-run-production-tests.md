@@ -1,6 +1,6 @@
 # `tests/real/production/*.py` - real-run checks for production, media, consent and Fourth Mode safeguards
 
-**Purpose.** Test tooling for workstream W5 of [`docs/qa/real-run-test-plan.md`](../qa/real-run-test-plan.md). Each script starts the release `nexus-runtime serve` binary on a loopback port with a private temporary models folder and drives it over HTTP, as the desktop apps do. It prints one JSON line per check (`RR-W5-nnn`, with `pass` true or false) and one `FINDING` line per defect the product still has. It is a development record, not a product feature: no crate, package or desktop app reads these files, and they are not shipped.
+**Purpose.** Test tooling for workstream W5 of `docs/qa/real-run-test-plan.md` (PR #247). Each script starts the release `nexus-runtime serve` binary on a loopback port with a private temporary models folder and drives it over HTTP, as the desktop apps do. It prints one JSON line per check (`RR-W5-nnn`, with `pass` true or false) and one `FINDING` line per defect the product still has. It is a development record, not a product feature: no crate, package or desktop app reads these files, and they are not shipped.
 
 **Synopsis.**
 
