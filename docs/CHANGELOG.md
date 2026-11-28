@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+
+## 2026-11-28 - Real-run verification, workstream W8 (roadmap rows and bug ledger)
+
+### Added
+- `docs/qa/real-run/README.md` (status vocabulary, evidence rules, feature registration) and `docs/qa/real-run/bug-ledger.md` (`RRB-nnn`).
+- `scripts/master-roadmap-evidence.py` and its generated `docs/roadmap/MASTER-ROADMAP-EVIDENCE.txt`: a triage of the 191 `UNX-*` rows against cited files and passed tests. It marks nothing.
+- `PROJECT.md`: features `F-32` to `F-38` for the universal `.nxm` plan (`UNX-DOC-04`); milestone text says real-run verification is PLANNED.
+
+### Changed
+- Dated reconciliation notes in `docs/roadmap/NXLLM-ROADMAP.md`, `docs/roadmap/universal-nxm/{README,01,09}`, and `docs/ROADMAP_STATUS.md` where documents contradicted each other or the executed runs.
+- `docs/COVERAGE.md` regenerated (38 features, 228 routes, 13 CLI commands).
+- Review record in `docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt`: `UNX-CMP-06` reviewed and not marked (run `2026-11-28_123135Z_unx-cmp-06_0f7a1fd`).
+
 ## [Unreleased]
 
 ### Added (2026-11-28)

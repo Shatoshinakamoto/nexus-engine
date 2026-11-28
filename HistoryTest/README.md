@@ -174,6 +174,7 @@ runs.
 | 2026-11-28 12:50:57 | w3-merge | `ad975ec` | pass | [RR-W3-100..131 reference merges of SmolLM2 base+instruct, compile, generate](runs/2026-11-28_125057Z_w3-merge_ad975ec/RUN.md) |
 | 2026-11-28 12:49:32 | w3-quantize | `ad975ec` | pass | [RR-W3-010..040 real quantize, LoRA equivalence, gate (SmolLM2-135M-Instruct)](runs/2026-11-28_124932Z_w3-quantize_ad975ec/RUN.md) |
 | 2026-11-28 12:39:00 | w2-fuzz | `2b59392` | pass | [W2 fuzz budget: 9 nexus-detect targets, 90 s each](runs/2026-11-28_123900Z_w2-fuzz_2b59392/RUN.md) |
+| 2026-11-28 12:31:35 | unx-cmp-06 | `0f7a1fd` | pass | [unx-cmp-06](runs/2026-11-28_123135Z_unx-cmp-06_0f7a1fd/RUN.md) |
 | 2026-11-28 12:28:44 | workspace | `2e230d0` | pass | [Full Rust workspace run for the UNX-D10 locked-set change](runs/2026-11-28_122844Z_workspace_2e230d0/RUN.md) |
 | 2026-11-28 12:27:27 | docs-tests | `0f7a1fd` | pass | [docs checks for the real-run test plan (after inventory regenerated)](runs/2026-11-28_122727Z_docs-tests_0f7a1fd/RUN.md) |
 | 2026-11-28 12:27:17 | docs-tests | `0f7a1fd` | fail | [docs checks for the real-run test plan](runs/2026-11-28_122717Z_docs-tests_0f7a1fd/RUN.md) |
