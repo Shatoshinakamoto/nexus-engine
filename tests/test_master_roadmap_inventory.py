@@ -1,0 +1,93 @@
+"""Regression tests for the recursive roadmap source-entry inventory."""
+import importlib.util
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('master_roadmap_inventory', ROOT / 'scripts/master-roadmap-inventory.py')
+inventory = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = inventory
+spec.loader.exec_module(inventory)
+
+
+class InventoryTests(unittest.TestCase):
+    def test_fenced_examples_and_numbered_checkboxes(self):
+        text = '- [x] shipped\n```md\n- [ ] example\n```\n2. [ ] planned\n~~~\n- [x] example\n~~~\n'
+        found = [(n, inventory.CHECK.match(line).group(1)) for n, line in inventory.visible_lines(text) if inventory.CHECK.match(line)]
+        self.assertEqual(found, [(1, 'x'), (5, ' ')])
+
+    def test_recursive_links_are_confined_and_skip_history(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            master = root / inventory.MASTER
+            master.parent.mkdir(parents=True)
+            (root / 'docs/a.md').write_text('[nested](b.md) [bad](../HistoryTest/old.md)')
+            (root / 'docs/b.md').write_text('content')
+            (root / 'HistoryTest').mkdir()
+            (root / 'HistoryTest/old.md').write_text('history')
+            master.write_text('[a](../a.md) [escape](../../../../outside.md) [web](https://example.com/x.md)')
+            self.assertEqual(set(inventory.reachable(root)), {inventory.MASTER, Path('docs/a.md'), Path('docs/b.md')})
+
+    def test_unx_partial_and_unmarked_are_not_done(self):
+        self.assertEqual(inventory.unx_state('**Source done on 2026-01-01 (Partial: backend missing):**')[0], 'source-partial')
+        self.assertEqual(inventory.unx_state('**Partial on 2026-01-01:**')[0], 'source-partial')
+        self.assertEqual(inventory.unx_state('**Met on 2026-01-01:**')[0], 'source-claims-done')
+        self.assertEqual(inventory.unx_state('Not yet measured.')[0], 'source-unmarked')
+
+    def test_live_inventory_is_consistent_and_mirror_is_checked(self):
+        paths = inventory.reachable(ROOT)
+        items = inventory.extract(ROOT, paths)
+        inventory.validate(items, ROOT)
+        caps = [i for i in items if i.kind == 'Fourth Mode CAP catalog']
+        self.assertTrue({f'CAP-{n:03}' for n in range(1, 16861)} <= {i.key for i in caps})
+        self.assertGreaterEqual(len([i for i in items if i.kind == 'UNX task backlog']), 191)
+        self.assertGreaterEqual(len([i for i in items if i.kind == 'UNX parity/backend/desktop requirements']), 181)
+        self.assertTrue({i.key for i in items if i.audit} <= set(inventory.REVIEWED_ROWS))
+        self.assertTrue(any(i.source.endswith('NXLLM-ROADMAP.md') and i.kind == 'Unmarked plan actions and milestones' for i in items))
+
+    def test_checklist_section_and_document_counts_match_statuses(self):
+        items = [
+            inventory.Item('Example section', 'docs/a.md', 1, 'one', 'one', 'source-checked', True),
+            inventory.Item('Example section', 'docs/a.md', 2, 'two', 'two', 'source-claims-done'),
+            inventory.Item('Example section', 'docs/a.md', 3, 'three', 'three', 'source-partial'),
+            inventory.Item('Example section', 'docs/b.md', 1, 'four', 'four', 'source-unchecked'),
+            inventory.Item('Example section', 'docs/b.md', 2, 'five', 'five', 'source-unmarked'),
+            inventory.Item('Other section', 'docs/a.md', 4, 'six', 'six', 'source-unchecked'),
+        ]
+        checklist, totals = inventory.render(items, [Path('docs/a.md'), Path('docs/b.md'), Path('docs/empty.md')])
+        self.assertIn('===== Example section | total=5 | source-claimed complete=2 | needs review=3 | independently verified=1 | not independently verified=4 =====', checklist)
+        self.assertIn('===== Other section | total=1 | source-claimed complete=0 | needs review=1 | independently verified=0 | not independently verified=1 =====', checklist)
+        self.assertIn('docs/a.md | checkbox-only | total=4 | source-claimed complete=2 | needs review=2 | independently verified=1', checklist)
+        self.assertIn('docs/empty.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0', checklist)
+        self.assertIn('SOURCE_ENTRIES_TOTAL = 6', totals)
+        self.assertIn('SOURCE_CHECKED_OR_CLAIMED_DONE = 2', totals)
+        self.assertIn('SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 4', totals)
+        self.assertIn('INDEPENDENTLY_VERIFIED = 1', totals)
+
+    def test_unknown_status_fails_instead_of_miscounting(self):
+        item = inventory.Item('test', 'x', 1, 'one', 'one', 'invented')
+        with self.assertRaisesRegex(ValueError, 'unknown inventory states'):
+            inventory.entry_counts([item])
+
+    def test_mirror_disagreement_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            path = root / inventory.CAP_TEXT
+            path.parent.mkdir(parents=True)
+            path.write_text('1. [ ] CAP-001 — example\n')
+            items = [inventory.Item('UNX task backlog', 'x', 1, 'UNX-DOC-01', '', 'source-unmarked'),
+                     inventory.Item('UNX parity/backend/desktop requirements', 'x', 2, 'PAR-A1', '', 'source-unmarked'),
+                     inventory.Item('Fourth Mode CAP catalog', 'x', 3, 'CAP-001', '', 'source-checked')]
+            with self.assertRaisesRegex(ValueError, 'mirror'):
+                inventory.validate(items, root)
+
+    def test_generated_files_match_sources(self):
+        result = subprocess.run([sys.executable, '-I', str(ROOT / 'scripts/master-roadmap-inventory.py'), '--check'], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()
