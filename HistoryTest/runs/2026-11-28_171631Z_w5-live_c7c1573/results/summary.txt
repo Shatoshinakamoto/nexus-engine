@@ -1,0 +1,11 @@
+id: 2026-11-28_171631Z_w5-live_c7c1573
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 236.2
+commit: c7c1573685853f73d1f5373725a6c223f92d0494
+machine: cloud

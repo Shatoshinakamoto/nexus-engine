@@ -4892,6 +4892,12 @@ struct ImageGenerateRequest {
     /// Optional consent record to link the output to (revoking it quarantines the file).
     #[serde(default)]
     consent_id: Option<String>,
+    /// Image-to-image: a PNG as base64 (needs a face-identity consent).
+    #[serde(default)]
+    init_image_base64: Option<String>,
+    /// Image-to-image: the id of one of this product's own image outputs.
+    #[serde(default)]
+    init_output_id: Option<String>,
 }
 
 /// `GET /v1/nexus/image/contract` (`UNX-RUN-09`): the image backend
@@ -4949,8 +4955,20 @@ async fn handle_image_generate_post(
         }
     }
     // A real render when an SD-Turbo folder is installed (text-to-image only).
-    if req.task.as_deref() == Some("text-to-image") && crate::image_produce::backend_installed(&state) {
+    let i2i = req.task.as_deref() == Some("image-to-image");
+    let init = match (&req.init_image_base64, &req.init_output_id) {
+        (Some(_), Some(_)) => return Err(ApiError(RuntimeError::InvalidInput("give either init_image_base64 or init_output_id, not both".into()))),
+        (Some(b), None) => Some(crate::image_produce::InitSource::Base64(b.clone())),
+        (None, Some(id)) => Some(crate::image_produce::InitSource::Output(id.clone())),
+        (None, None) => None,
+    };
+    if i2i && init.is_none() && crate::image_produce::backend_installed(&state) {
+        return Err(ApiError(RuntimeError::InvalidInput("image-to-image needs init_image_base64 or init_output_id".into())));
+    }
+    if (req.task.as_deref() == Some("text-to-image") || i2i) && crate::image_produce::backend_installed(&state) {
         let ireq = crate::image_produce::ImageRequest {
+            init: if i2i { init } else { None },
+            strength: req.denoising_strength.unwrap_or(0.6),
             prompt: req.prompt.clone().unwrap_or_default(),
             width: req.width.unwrap_or(512),
             height: req.height.unwrap_or(512),
@@ -5025,7 +5043,7 @@ async fn handle_openai_image_generations(
     if !crate::image_produce::backend_installed(&state) {
         return oe(StatusCode::NOT_IMPLEMENTED, "backend-unavailable:install the sd-turbo model folder to serve image generation", "backend-unavailable");
     }
-    let ireq = crate::image_produce::ImageRequest { prompt: req.prompt.clone(), width: w, height: h, steps: req.steps.unwrap_or(1), seed: req.seed, consent_id: req.consent_id.clone() };
+    let ireq = crate::image_produce::ImageRequest { prompt: req.prompt.clone(), width: w, height: h, steps: req.steps.unwrap_or(1), seed: req.seed, consent_id: req.consent_id.clone(), init: None, strength: 1.0 };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {
             let item = if fmt == "url" {

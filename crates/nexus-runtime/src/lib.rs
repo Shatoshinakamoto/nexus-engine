@@ -114,6 +114,7 @@ pub mod media_safeguards;
 pub mod media_content_gate;
 pub mod media_provenance;
 pub mod media_output_registry;
+pub mod image_codec;
 pub mod image_diffusion_candle;
 pub mod image_produce;
 pub mod media_produce;

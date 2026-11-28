@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --workspace 2>&1 | tail -400; python3 -I -m unittest discover -s tests/real/runtime -p "test_fetch_models.py" 2>&1

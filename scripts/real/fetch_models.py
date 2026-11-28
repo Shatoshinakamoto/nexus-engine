@@ -57,6 +57,15 @@ MAX_FILE_BYTES = 4 * 1024**3          # SECURITY: CWE-400 per-file cap (the larg
 MAX_RUN_BYTES = 8 * 1024**3           # SECURITY: CWE-400 per-invocation cap (SD-Turbo alone is ~5.2 GB)
 # SECURITY: licences that permit test use of the weights; anything else is skipped and reported.
 ALLOWED_LICENCES = {"apache-2.0", "mit", "bsd-3-clause", "cc-by-4.0", "openrail++"}
+# SECURITY: licences with real restrictions. Their weights are never fetched by default or in a set; only
+# `--accept-licence ID` fetches them, and the terms below are recorded with the lock. Decision 2026-11-28:
+# sd-turbo is kept (research and non-commercial use free; commercial use under a revenue limit needs
+# registration with Stability AI; the licence text is LICENSE.md in the repository), user-installed, never bundled.
+OPT_IN_LICENCES = {
+    "stabilityai-community": "Stability AI Community License: free for research, non-commercial use and commercial use below the revenue limit "
+                             "stated in the licence (above it, or to exceed it, a paid licence is needed); attribution and the licence text must travel with copies. "
+                             "Text: LICENSE.md in the model repository. Not bundled by this project.",
+}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 REL_RE = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 
@@ -108,7 +117,7 @@ SPEC = {
                             "tokenizer/merges.txt", "tokenizer/special_tokens_map.json", "tokenizer/tokenizer_config.json", "tokenizer/vocab.json",
                             "unet/config.json", "unet/diffusion_pytorch_model.safetensors", "vae/config.json", "vae/diffusion_pytorch_model.safetensors"],
                      role="small one-step text-to-image model (SD-Turbo, 512x512) for the image backend; user-installed, never bundled",
-                     licence_override=("other", "Stability AI Community License (LICENSE.md in the repository): research and non-commercial use free, limited commercial use needs registration; user-installed, never bundled (UNX-LEG)")),
+                     licence_override=("stabilityai-community", "Stability AI Community License (LICENSE.md in the repository): research and non-commercial use free, limited commercial use needs registration; user-installed, never bundled (UNX-LEG)")),
     "vit-nsfw-image": dict(repo="Falconsai/nsfw_image_detection",
                            files=["config.json", "model.safetensors", "preprocessor_config.json", "labels.json"],
                            role="small public image safety classifier (labels normal, nsfw) used as the image layer of the content gate"),

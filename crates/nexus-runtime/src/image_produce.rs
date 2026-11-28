@@ -44,7 +44,22 @@ pub struct ImageRequest {
     pub steps: u32,
     pub seed: Option<u64>,
     pub consent_id: Option<String>,
+    /// Image-to-image: the starting picture, or `None` for text-to-image.
+    pub init: Option<InitSource>,
+    /// Image-to-image noise strength, 0.05..=1.0 (higher changes more).
+    pub strength: f64,
 }
+
+/// Where the starting picture of an image-to-image run comes from.
+pub enum InitSource {
+    /// A PNG sent by the caller (base64). External: needs a face-identity consent.
+    Base64(String),
+    /// One of this product's own live outputs (an image). Needs no extra consent.
+    Output(String),
+}
+
+/// Largest starting picture accepted, in bytes (after base64 decoding).
+const MAX_INIT_BYTES: usize = 8 * 1024 * 1024;
 
 /// A finished image.
 pub struct ImageOut {
@@ -104,13 +119,58 @@ async fn run(state: &Arc<RuntimeAppState>, dir: std::path::PathBuf, req: ImageRe
             return Err((StatusCode::FORBIDDEN, "consent-invalid-or-revoked".into()));
         }
     }
-    consent_gate(state, "image-generate", MediaKind::Image, req.consent_id.as_deref()).await.map_err(|e| (StatusCode::FORBIDDEN, e))?;
+    // An outside picture can show a real person, so it takes the face-identity
+    // scope; our own output or plain text-to-image takes the ordinary path.
+    let external_init = matches!(req.init, Some(InitSource::Base64(_)));
+    let job = if external_init { "face-identity" } else { "image-generate" };
+    if external_init && req.consent_id.is_none() {
+        return Err((StatusCode::FORBIDDEN, "consent-required:an outside starting picture needs a face-identity consent".into()));
+    }
+    if req.init.is_some() && !(0.05..=1.0).contains(&req.strength) {
+        return Err((StatusCode::BAD_REQUEST, "strength-out-of-range:0.05..=1.0".into()));
+    }
+    consent_gate(state, job, MediaKind::Image, req.consent_id.as_deref()).await.map_err(|e| (StatusCode::FORBIDDEN, e))?;
     // Fail closed before any work when the pixels could not be checked afterwards.
     if !state.content_gate.read().await.has_image_classifier() {
         return Err((StatusCode::SERVICE_UNAVAILABLE, "content-blocked:ms-child-safety-block:no-image-classifier-installed".into()));
     }
     // 1. Prompt gate.
     gate_text(state, MediaKind::Image, &req.prompt, Stage::Prompt, "production-image").await.map_err(|r| (StatusCode::FORBIDDEN, r))?;
+    // 1b. Starting picture: decode (hostile input is refused by name), fit to the
+    // requested size, and run the same pixel gate on it before it is used.
+    let init_px: Option<Vec<u8>> = match &req.init {
+        None => None,
+        Some(src) => {
+            let (w0, h0) = (req.width, req.height);
+            let bytes = match src {
+                InitSource::Base64(b) => crate::image_codec::base64_decode(b, MAX_INIT_BYTES).map_err(|e| (StatusCode::BAD_REQUEST, format!("init-image-invalid:{e}")))?,
+                InitSource::Output(id) => {
+                    let (d2, id2) = (state.models_dir.clone(), id.clone());
+                    let (rec, bytes) = tokio::task::spawn_blocking(move || crate::media_output_registry::read_output(&d2, &id2))
+                        .await
+                        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "init-task-failed".to_string()))?
+                        .map_err(|e| (StatusCode::NOT_FOUND, format!("init-output-unavailable:{e}")))?;
+                    if rec.media != "image" {
+                        return Err((StatusCode::BAD_REQUEST, "init-output-not-an-image".into()));
+                    }
+                    bytes
+                }
+            };
+            let rgb = crate::image_codec::decode_png_rgb(&bytes).map_err(|e| (StatusCode::BAD_REQUEST, format!("init-image-invalid:{e}")))?;
+            let rgb = crate::image_codec::resize_rgb(&rgb, w0, h0).map_err(|e| (StatusCode::BAD_REQUEST, format!("init-image-invalid:{e}")))?;
+            let gate = state.content_gate.read().await.clone();
+            let registry = state.media_safety.read().await.registry.clone();
+            let (px2, p2) = (rgb.pixels.clone(), req.prompt.clone());
+            let d = tokio::task::spawn_blocking(move || gate.check_image_for_prompt(&registry, &px2, w0, h0, false, &p2))
+                .await
+                .map_err(|_| (StatusCode::FORBIDDEN, "content-blocked:ms-child-safety-block:gate-task-failed".to_string()))?;
+            if let GateDecision::Allow { .. } = d {
+            } else {
+                return Err((StatusCode::FORBIDDEN, log_block(&d, "production-image-input")));
+            }
+            Some(rgb.pixels)
+        }
+    };
     // 2. Generate (one at a time; the engine loads on first use and stays resident).
     let seed = match req.seed {
         Some(s) => s,
@@ -121,14 +181,17 @@ async fn run(state: &Arc<RuntimeAppState>, dir: std::path::PathBuf, req: ImageRe
         }
     };
     let st = state.clone();
-    let (prompt, w, h, steps) = (req.prompt.clone(), req.width, req.height, req.steps);
+    let (prompt, w, h, steps, strength) = (req.prompt.clone(), req.width, req.height, req.steps, req.strength);
     let generated = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, String), String> {
         let mut slot = st.image_engine.lock().map_err(|_| "engine-lock-poisoned".to_string())?;
         if slot.is_none() {
             *slot = Some(SdTurbo::load(&dir)?);
         }
         let engine = slot.as_ref().ok_or("engine-missing")?;
-        let rgb = engine.generate(&prompt, w, h, steps, seed)?;
+        let rgb = match init_px.as_deref() {
+            Some(px) => engine.generate_img2img(&prompt, w, h, steps, seed, px, strength)?,
+            None => engine.generate(&prompt, w, h, steps, seed)?,
+        };
         Ok((rgb, engine.model_sha256.clone()))
     })
     .await

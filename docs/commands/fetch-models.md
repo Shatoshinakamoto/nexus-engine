@@ -13,7 +13,7 @@ Downloads the small public checkpoints the real-run tests need (tiny GGUF LMs, S
 | `list` | Show pinned models, size, licence, repo@revision | — |
 | `fetch ids…` | Download and verify (resumable via `.part`); already-verified files are skipped | all models if no id/set |
 | `--set smoke\|chat\|merge\|all` | Add a named group (repeatable): `smoke` = tiny-llama-260k + 15m; `chat` = SmolLM2 safetensors + GGUF; `merge` = SmolLM2 base + instruct + two public LoRA adapters | — |
-| `--accept-licence ID` | Fetch model `ID` although its licence is not on the allow-list (repeatable; an explicit, per-model opt-in; read the licence first, `sd-turbo` is the Stability AI Community Licence). Never default. | none |
+| `--accept-licence ID` | Fetch model `ID` although its licence is not on the allow-list (repeatable; an explicit, per-model opt-in; read the licence first, `sd-turbo` is `stabilityai-community`, an opt-in licence named in `OPT_IN_LICENCES` with its terms: free for research and non-commercial use and for commercial use under the revenue limit in the licence). Never default. | none |
 | `--dest D` | Destination root; refused if inside a Git work tree | `$NEXUS_REAL_MODELS`, else `~/.cache/nexus-real-models` |
 | `--json` | Machine-readable result list on stdout | off |
 | `verify` | Re-hash files on disk against the lock; exit 1 on any missing/bad file | — |
