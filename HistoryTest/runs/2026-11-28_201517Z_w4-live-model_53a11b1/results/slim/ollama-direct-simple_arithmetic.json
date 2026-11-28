@@ -1,0 +1,27 @@
+{
+  "request": {
+    "name": "simple_arithmetic",
+    "prompt": "What is 19 + 23? Reply with the result only.",
+    "expected": "42"
+  },
+  "response": {
+    "model": "qwen2.5:1.5b",
+    "created_at": "2026-11-28T20:03:14.4683716Z",
+    "message": {
+      "role": "assistant",
+      "content": "42"
+    },
+    "done": true,
+    "done_reason": "stop",
+    "total_duration": 257676502,
+    "load_duration": 984049,
+    "prompt_eval_count": 45,
+    "prompt_eval_cached_count": 24,
+    "prompt_eval_duration": 133213000,
+    "eval_count": 3,
+    "eval_duration": 118190000
+  },
+  "elapsed_seconds": 0.259,
+  "expected_marker_found": true,
+  "exact_response_match": true
+}

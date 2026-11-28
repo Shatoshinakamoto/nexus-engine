@@ -1,0 +1,11 @@
+id: 2026-11-28_201517Z_w4-live-model_53a11b1
+verdict: partial
+verdict_reason: Engine paths agree with Ollama; the failures are the model and a check that cannot pass on raw completions.
+passed: 29
+failed: 10
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 53a11b1041bb1247604baacb2320a710c3816c4f
+machine: cloud

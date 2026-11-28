@@ -1,0 +1,48 @@
+# Command: /home/user/nexus-engine/target/release/nexus-ollama compile qwen2.5:1.5b --output /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --policy q8_0 --verify-digest --models-dir /tmp/claude-0/-home-user/545ab27a-5866-5ab3-a2ac-ac6fb3b78748/scratchpad/ollama/models
+# Exit code: 0
+
+# stdout
+{
+  "architecture": {
+    "family": "qwen2",
+    "head_dim": 128,
+    "hidden_size": 1536,
+    "intermediate_size": 8960,
+    "kind": "dense_transformer",
+    "max_seq_len": 32768,
+    "num_attention_heads": 12,
+    "num_kv_heads": 2,
+    "num_layers": 28,
+    "rms_norm_eps": 9.999999974752427e-7,
+    "rope_interleaved": false,
+    "rope_theta": 1000000.0,
+    "tie_word_embeddings": true,
+    "vocab_size": 151936
+  },
+  "container_format": "nexus-v1",
+  "conversion_report": {
+    "compression_ratio": 0.5973938470948775,
+    "mean_cosine_similarity": 0.9999910015028918,
+    "mean_mse": 1.5037330555176837e-8,
+    "policy": "q8_0",
+    "preserved_tensor_count": 338,
+    "ternary_tensor_count": 0,
+    "total_source_bytes": 980097536,
+    "total_target_bytes": 1640622080
+  },
+  "format_version": 1,
+  "layer_count": 28,
+  "output": "/tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus",
+  "source": {
+    "digest": "sha256:183715c435899236895da3869489cc30ac241476b4971a20285b1a462818a5b4",
+    "format": "ollama",
+    "origin": "qwen2.5:1.5b",
+    "quant_policy": "q8_0"
+  },
+  "tensor_count": 338
+}
+
+# stderr
+
+# runner diagnostics
+

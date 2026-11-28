@@ -1,0 +1,116 @@
+{
+  "exact_marker": {
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319"
+      }
+    ],
+    "stream": false,
+    "options": {
+      "temperature": 0,
+      "num_predict": 24,
+      "seed": 42,
+      "top_k": 40,
+      "top_p": 0.9,
+      "repeat_penalty": 1.0,
+      "num_ctx": 4096
+    }
+  },
+  "simple_arithmetic": {
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What is 19 + 23? Reply with the result only."
+      }
+    ],
+    "stream": false,
+    "options": {
+      "temperature": 0,
+      "num_predict": 24,
+      "seed": 42,
+      "top_k": 40,
+      "top_p": 0.9,
+      "repeat_penalty": 1.0,
+      "num_ctx": 4096
+    }
+  },
+  "python_code_reasoning": {
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What does this Python expression evaluate to? Reply with the integer only: sum(x * x for x in [1, 2, 3])"
+      }
+    ],
+    "stream": false,
+    "options": {
+      "temperature": 0,
+      "num_predict": 24,
+      "seed": 42,
+      "top_k": 40,
+      "top_p": 0.9,
+      "repeat_penalty": 1.0,
+      "num_ctx": 4096
+    }
+  },
+  "context_retrieval": {
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "The red box contains a key. The blue box contains a coin. What is in the blue box? Reply with one lowercase word only."
+      }
+    ],
+    "stream": false,
+    "options": {
+      "temperature": 0,
+      "num_predict": 24,
+      "seed": 42,
+      "top_k": 40,
+      "top_p": 0.9,
+      "repeat_penalty": 1.0,
+      "num_ctx": 4096
+    }
+  },
+  "logical_reasoning": {
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "All daxes are fens. All fens are lums. Is every dax a lum? Reply yes or no only, in lowercase."
+      }
+    ],
+    "stream": false,
+    "options": {
+      "temperature": 0,
+      "num_predict": 24,
+      "seed": 42,
+      "top_k": 40,
+      "top_p": 0.9,
+      "repeat_penalty": 1.0,
+      "num_ctx": 4096
+    }
+  },
+  "code_string_result": {
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What does this Python expression evaluate to? Reply with the resulting lowercase string only: 'abc'[::-1]"
+      }
+    ],
+    "stream": false,
+    "options": {
+      "temperature": 0,
+      "num_predict": 24,
+      "seed": 42,
+      "top_k": 40,
+      "top_p": 0.9,
+      "repeat_penalty": 1.0,
+      "num_ctx": 4096
+    }
+  }
+}

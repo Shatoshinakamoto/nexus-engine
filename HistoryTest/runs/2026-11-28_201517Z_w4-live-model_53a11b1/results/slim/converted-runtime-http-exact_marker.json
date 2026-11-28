@@ -1,0 +1,32 @@
+{
+  "request": {
+    "name": "exact_marker",
+    "prompt": "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319",
+    "expected": "NEXUS_LIVE_OK_7319"
+  },
+  "response": {
+    "done": true,
+    "done_reason": "stop",
+    "eval_count": 11,
+    "message": {
+      "content": "NEXUS_LIVE_OK_7319",
+      "role": "assistant"
+    },
+    "model": "qwen2.5_1.5b-q8_0",
+    "nexus_telemetry": {
+      "active_param_ratio": 1.0,
+      "experts_evaluated": 0,
+      "experts_skipped": 0,
+      "kv_cache_bytes": 3383296,
+      "ssm_state_bytes": 0,
+      "tokens_per_sec": 0.29519067866456256,
+      "total_ms": 37264.049290999996,
+      "ttft_ms": 29663.931295000002
+    },
+    "prompt_eval_count": 48,
+    "total_duration": 37264049290
+  },
+  "elapsed_seconds": 38.812,
+  "expected_marker_found": true,
+  "exact_response_match": true
+}

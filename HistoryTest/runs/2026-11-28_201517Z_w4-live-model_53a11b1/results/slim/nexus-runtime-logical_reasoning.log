@@ -1,0 +1,84 @@
+# Command: /home/user/nexus-engine/target/release/nexus-runtime run /tmp/claude-0/lmv2/out/converted-model/qwen2.5_1.5b-q8_0.nexus --prompt All daxes are fens. All fens are lums. Is every dax a lum? Reply yes or no only, in lowercase. --max-tokens 24 --temp 0 --seed 42 --top-k 40 --top-p 0.9 --repetition-penalty 1.0 --include-prompt-token-ids --json
+# Exit code: 0
+
+# stdout
+{
+  "active_param_ratio": 1.0,
+  "cpu_matvecs": 10441,
+  "experts_evaluated": 0,
+  "experts_skipped": 0,
+  "finish_reason": "length",
+  "generated_tokens": 24,
+  "gpu_q8_matvecs": 0,
+  "kv_cache_bytes": 3039232,
+  "prompt_token_ids": [
+    2403,
+    294,
+    19992,
+    525,
+    282,
+    724,
+    13,
+    2009,
+    282,
+    724,
+    525,
+    326,
+    6237,
+    13,
+    2160,
+    1449,
+    294,
+    706,
+    264,
+    40163,
+    30,
+    17841,
+    9834,
+    476,
+    902,
+    1172,
+    11,
+    304,
+    42047,
+    13
+  ],
+  "prompt_tokens": 30,
+  "ssm_state_bytes": 0,
+  "text": " Yes. \n\nThis is a logical reasoning problem where we need to determine if every dax is a lum based on the",
+  "token_ids": [
+    7414,
+    13,
+    4710,
+    1986,
+    374,
+    264,
+    19819,
+    32711,
+    3491,
+    1380,
+    582,
+    1184,
+    311,
+    8253,
+    421,
+    1449,
+    294,
+    706,
+    374,
+    264,
+    40163,
+    3118,
+    389,
+    279
+  ],
+  "tokens_per_sec": 0.7425732684155658,
+  "total_ms": 32320.043046000003,
+  "ttft_ms": 18235.974807000002
+}
+
+# stderr
+[nexus-runtime] prompt_token_ids=[2403,294,19992,525,282,724,13,2009,282,724,525,326,6237,13,2160,1449,294,706,264,40163,30,17841,9834,476,902,1172,11,304,42047,13]
+
+# runner diagnostics
+

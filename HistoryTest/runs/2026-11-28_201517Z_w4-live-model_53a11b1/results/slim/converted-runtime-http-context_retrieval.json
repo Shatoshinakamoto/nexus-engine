@@ -1,0 +1,32 @@
+{
+  "request": {
+    "name": "context_retrieval",
+    "prompt": "The red box contains a key. The blue box contains a coin. What is in the blue box? Reply with one lowercase word only.",
+    "expected": "coin"
+  },
+  "response": {
+    "done": true,
+    "done_reason": "stop",
+    "eval_count": 1,
+    "message": {
+      "content": "coin",
+      "role": "assistant"
+    },
+    "model": "qwen2.5_1.5b-q8_0",
+    "nexus_telemetry": {
+      "active_param_ratio": 1.0,
+      "experts_evaluated": 0,
+      "experts_skipped": 0,
+      "kv_cache_bytes": 3325952,
+      "ssm_state_bytes": 0,
+      "tokens_per_sec": 0.027879184722761793,
+      "total_ms": 35869.054635,
+      "ttft_ms": 35245.493528
+    },
+    "prompt_eval_count": 57,
+    "total_duration": 35869054635
+  },
+  "elapsed_seconds": 35.872,
+  "expected_marker_found": true,
+  "exact_response_match": true
+}
