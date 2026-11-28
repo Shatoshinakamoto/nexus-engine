@@ -461,3 +461,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_131527Z_w2-roundtrip_2b59392,2026-11-28T13:15:27Z,w2-roundtrip,2b59392,,cloud container,pass,,,,"W2 real-model conversion round trips, load-and-run, tamper and hostile files"
 2026-11-28_132800Z_w2-followup-workspace_44f63f3,2026-11-28T13:28:00Z,w2-followup-workspace,44f63f3,,cloud container,pass,982,0,14,"W2 follow-up: workspace tests after payload digest, trailing-byte refusal, loadable compile-nxm, metadata import"
 2026-11-28_133245Z_w2-roundtrip_f74ecca,2026-11-28T13:32:45Z,w2-roundtrip,f74ecca,,cloud container,pass,,,,W2 round trips re-run after the follow-up fixes
+2026-11-28_141304Z_w1-runtime-greedy_9d2f42e,2026-11-28T14:13:04Z,w1-runtime-greedy,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,1,"RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)"
+2026-11-28_141819Z_w1-runtime-server_9d2f42e,2026-11-28T14:18:19Z,w1-runtime-server,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,11,0,0,RR-W1 real server L2 suite with SmolLM2-135M-Instruct Q8_0
+2026-11-28_141857Z_w1-runtime-integrity_9d2f42e,2026-11-28T14:18:57Z,w1-runtime-integrity,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 weight verification at load on a real compiled model
+2026-11-28_141901Z_w1-fetch-models_9d2f42e,2026-11-28T14:19:01Z,w1-fetch-models,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,0,RR-W1 offline checks of the model downloader
+2026-11-28_141902Z_w1-runtime-cargo_9d2f42e,2026-11-28T14:19:02Z,w1-runtime-cargo,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,675,0,5,cargo test nexus-runtime nexus-ollama nexus-ternary-kernels (release)
+2026-11-28_142624Z_w1-runtime-gguf_60f2cd9,2026-11-28T14:26:24Z,w1-runtime-gguf,60f2cd9,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 real GGUF (SmolLM2 F16/Q8_0/Q4_K_M) through compile and runtime

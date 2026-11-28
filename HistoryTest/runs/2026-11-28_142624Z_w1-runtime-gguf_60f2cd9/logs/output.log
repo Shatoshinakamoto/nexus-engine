@@ -1,0 +1,8 @@
+test_f16_is_exact (__main__.GgufReal.test_f16_is_exact) ... ok
+test_q4_k_m_runs_and_tokenizes_like_reference (__main__.GgufReal.test_q4_k_m_runs_and_tokenizes_like_reference) ... ok
+test_q8_0_is_close (__main__.GgufReal.test_q8_0_is_close) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 115.339s
+
+OK
