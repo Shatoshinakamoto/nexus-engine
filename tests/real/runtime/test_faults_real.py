@@ -15,14 +15,14 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rr_common import BIN, MODELS, ROOT, absent, exe, need_binaries  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[3]
-BIN = Path(os.environ.get("NEXUS_BIN_DIR", ROOT / "target/release"))
-MODELS = Path(os.environ.get("NEXUS_REAL_MODELS", Path.home() / ".cache/nexus-real-models"))
 CHAT = [{"role": "user", "content": "Tell me a short story about a robot."}]
 
 
@@ -43,7 +43,7 @@ def call(port, method, path, body=None, raw=None, timeout=300):
 
 
 def start(models_dir, port):
-    p = subprocess.Popen([str(BIN / "nexus-runtime"), "serve", "--models-dir", str(models_dir), "--port", str(port)],
+    p = subprocess.Popen([str(exe("nexus-runtime")), "serve", "--models-dir", str(models_dir), "--port", str(port)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         if p.poll() is not None:
@@ -59,13 +59,12 @@ def start(models_dir, port):
 class FaultsReal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not (BIN / "nexus-runtime").exists() or not (BIN / "nexus-ollama").exists():
-            raise unittest.SkipTest("release binaries missing")
+        need_binaries("nexus-runtime", "nexus-ollama", "nexus-proxy")
         if not (MODELS / "smollm2-135m-instruct").is_dir():
-            raise unittest.SkipTest("smollm2-135m-instruct not fetched")
+            raise absent("smollm2-135m-instruct not fetched")
         cls.tmp = tempfile.TemporaryDirectory(prefix="nexus-rr-faults-")
         cls.dir = Path(cls.tmp.name)
-        subprocess.run([str(BIN / "nexus-ollama"), "compile", str(MODELS / "smollm2-135m-instruct"), "--output", str(cls.dir / "good.nexus"),
+        subprocess.run([str(exe("nexus-ollama")), "compile", str(MODELS / "smollm2-135m-instruct"), "--output", str(cls.dir / "good.nexus"),
                         "--policy", "q8_0"], check=True, capture_output=True, timeout=600)
         cls.port = free_port()
         cls.proc = start(cls.dir, cls.port)
@@ -137,7 +136,7 @@ class FaultsReal(unittest.TestCase):
         env.pop("NEXUS_MANAGEMENT_TOKEN", None)
         if env_token:
             env["NEXUS_MANAGEMENT_TOKEN"] = env_token
-        p = subprocess.Popen([str(BIN / binary), *args, "--port", str(port)], env=env,
+        p = subprocess.Popen([str(exe(binary)), *args, "--port", str(port)], env=env,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             for _ in range(100):
@@ -205,7 +204,7 @@ class FaultsReal(unittest.TestCase):
         body = json.dumps({"model": "good", "messages": CHAT, "max_tokens": 400, "stream": True}).encode()
         s.sendall(b"POST /v1/chat/completions HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
         s.recv(100)
-        p.send_signal(signal.SIGKILL)
+        p.kill()  # SIGKILL on unix, TerminateProcess on Windows (signal.SIGKILL does not exist there)
         p.wait(timeout=20)
         s.close()
         p2 = start(self.dir, port)
@@ -217,7 +216,7 @@ class FaultsReal(unittest.TestCase):
             p2.wait(timeout=20)
 
     def test_second_server_on_same_port_exits_nonzero(self):
-        p = subprocess.Popen([str(BIN / "nexus-runtime"), "serve", "--models-dir", str(self.dir), "--port", str(self.port)],
+        p = subprocess.Popen([str(exe("nexus-runtime")), "serve", "--models-dir", str(self.dir), "--port", str(self.port)],
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         try:
             rc = p.wait(timeout=30)

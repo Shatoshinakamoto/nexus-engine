@@ -3051,6 +3051,8 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
         std::fs::create_dir_all(&stub_dir).unwrap();
         let stub = stub_dir.join("stub-converter.sh");
         std::fs::write(&stub, "#!/bin/sh\nexec /bin/cat\n").unwrap();
+        // The unix permission API does not exist on Windows (and /bin/cat does not either, so this block is skipped there).
+        #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o700)).unwrap();

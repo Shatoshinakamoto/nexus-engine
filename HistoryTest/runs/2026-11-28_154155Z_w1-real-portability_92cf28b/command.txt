@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c for t in faults server integrity gguf tools; do python3 -I tests/real/runtime/test_${t}_real.py || exit 1; done

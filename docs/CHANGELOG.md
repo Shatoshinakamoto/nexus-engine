@@ -27,6 +27,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Both revocation routes (`/v1/nexus/media/consent/revoke`, `/v1/nexus/production/consent/quarantine`) quarantine the outputs of the consent.
 - Still open: speech, transcription, image and video backends (PR 2 and 3), model-backed classifiers, streamed-output gating.
 
+## 2026-11-28 - Real-run W1: tests build and run on Windows
+
+### Fixed
+- `cargo test --workspace` compiled only on Unix: `runtime_integration.rs` used `std::os::unix` without `#[cfg(unix)]` (found by W7).
+- The real-model Python tests looked for `nexus-runtime` without `.exe`, so on Windows every one skipped silently. They now resolve `.exe` (`tests/real/runtime/rr_common.py`). With `NEXUS_REAL_REQUIRE=1` a missing binary or model fails the run instead of skipping. The oversize-body test also accepts `ConnectionAbortedError`, and the kill test no longer needs `signal.SIGKILL`.
+
 ## 2026-11-28 - Real-run W1 second pass: tools, faults, Windows stop, WGSL
 
 ### Added

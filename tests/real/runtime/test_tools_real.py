@@ -9,14 +9,14 @@ import json
 import os
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rr_common import BIN, MODELS, ROOT, absent, exe, need_binaries  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[3]
-BIN = Path(os.environ.get("NEXUS_BIN_DIR", ROOT / "target/release"))
-MODELS = Path(os.environ.get("NEXUS_REAL_MODELS", Path.home() / ".cache/nexus-real-models"))
 TOOL = {"type": "function", "function": {"name": "get_weather", "description": "Get weather for a city",
         "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}
 
@@ -24,15 +24,15 @@ TOOL = {"type": "function", "function": {"name": "get_weather", "description": "
 class ToolsReal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not (BIN / "nexus-runtime").exists() or not (MODELS / "qwen2.5-0.5b-instruct").is_dir():
-            raise unittest.SkipTest("binaries or qwen2.5-0.5b-instruct missing")
+        if not (exe("nexus-runtime")).exists() or not (MODELS / "qwen2.5-0.5b-instruct").is_dir():
+            raise absent("binaries or qwen2.5-0.5b-instruct missing")
         cls.tmp = tempfile.TemporaryDirectory(prefix="nexus-rr-tools-")
-        subprocess.run([str(BIN / "nexus-ollama"), "compile", str(MODELS / "qwen2.5-0.5b-instruct"), "--output", str(Path(cls.tmp.name) / "qwen.nexus"),
+        subprocess.run([str(exe("nexus-ollama")), "compile", str(MODELS / "qwen2.5-0.5b-instruct"), "--output", str(Path(cls.tmp.name) / "qwen.nexus"),
                         "--policy", "q8_0"], check=True, capture_output=True, timeout=900)
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             cls.port = s.getsockname()[1]
-        cls.proc = subprocess.Popen([str(BIN / "nexus-runtime"), "serve", "--models-dir", cls.tmp.name, "--port", str(cls.port)],
+        cls.proc = subprocess.Popen([str(exe("nexus-runtime")), "serve", "--models-dir", cls.tmp.name, "--port", str(cls.port)],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try:

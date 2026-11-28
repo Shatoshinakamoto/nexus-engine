@@ -11,13 +11,13 @@ Run: python3 -I tests/real/runtime/test_greedy_real.py
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rr_common import BIN, MODELS, ROOT, absent, exe, need_binaries  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[3]
-BIN = Path(os.environ.get("NEXUS_BIN_DIR", ROOT / "target/release"))
-MODELS = Path(os.environ.get("NEXUS_REAL_MODELS", Path.home() / ".cache/nexus-real-models"))
 REF = json.loads((Path(__file__).parent / "fixtures/greedy_reference.json").read_text())
 _scratch = tempfile.TemporaryDirectory(prefix="nexus-rr-w1-")
 
@@ -25,13 +25,13 @@ _scratch = tempfile.TemporaryDirectory(prefix="nexus-rr-w1-")
 def compile_model(mid: str) -> Path:
     out = Path(_scratch.name) / f"{mid}.nexus"
     if not out.exists():
-        subprocess.run([str(BIN / "nexus-ollama"), "compile", str(MODELS / mid), "--output", str(out), "--policy", "f16"],
+        subprocess.run([str(exe("nexus-ollama")), "compile", str(MODELS / mid), "--output", str(out), "--policy", "f16"],
                        check=True, capture_output=True, timeout=600)
     return out
 
 
 def run(nexus: Path, prompt: str, n: int, chat: bool = False) -> dict:
-    cmd = [str(BIN / "nexus-runtime"), "run", str(nexus), "--prompt", prompt, "--max-tokens", str(n), "--temp", "0",
+    cmd = [str(exe("nexus-runtime")), "run", str(nexus), "--prompt", prompt, "--max-tokens", str(n), "--temp", "0",
            "--json", "--include-prompt-token-ids"] + (["--chat"] if chat else [])
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900, check=True)
     return json.loads(r.stdout)
@@ -41,10 +41,10 @@ def make_case(mid: str):
     class Case(unittest.TestCase):
         @classmethod
         def setUpClass(cls):
-            if not (BIN / "nexus-runtime").exists() or not (BIN / "nexus-ollama").exists():
-                raise unittest.SkipTest("release binaries missing; run cargo build --release -p nexus-runtime -p nexus-ollama")
+            if not (exe("nexus-runtime")).exists() or not (exe("nexus-ollama")).exists():
+                raise absent("release binaries missing; run cargo build --release -p nexus-runtime -p nexus-ollama")
             if not (MODELS / mid).is_dir():
-                raise unittest.SkipTest(f"model {mid} not fetched (scripts/real/fetch_models.py)")
+                raise absent(f"model {mid} not fetched (scripts/real/fetch_models.py)")
             cls.nexus = compile_model(mid)
             cls.ref = REF["models"][mid]
 
