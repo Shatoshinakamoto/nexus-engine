@@ -98,12 +98,32 @@ def feature_table() -> list[dict[str, str]]:
     return rows
 
 
-def route_inventory() -> list[str]:
-    server = read(REPO / "crates/nexus-proxy/src/server.rs")
+ROUTE_RE = re.compile(
+    r'\.route\(\s*"([^"]+)"\s*,\s*(get|post|put|delete)\(',
+)
+
+
+def route_inventory(rel: str) -> list[str]:
+    """Inventory the axum routes registered in one server source file.
+
+    Parses the production router builder only. Test-only `Router::new()`
+    fixtures inside `#[tokio::test]` functions are not production routes;
+    this file's route table is the one registered by `build_router`, so a
+    straight parse of the file is the honest surface (`UNX-API-12`).
+    """
+    server = read(REPO / rel)
     routes = []
-    for m in re.finditer(r'\.route\(\s*"([^"]+)"\s*,\s*(get|post|put|delete)\(', server):
+    for m in ROUTE_RE.finditer(server):
         routes.append(f"{m.group(2).upper()} {m.group(1)}")
     return routes
+
+
+def proxy_route_inventory() -> list[str]:
+    return route_inventory("crates/nexus-proxy/src/server.rs")
+
+
+def runtime_route_inventory() -> list[str]:
+    return route_inventory("crates/nexus-runtime/src/server.rs")
 
 
 def cli_inventory() -> list[str]:
@@ -183,18 +203,29 @@ def main() -> int:
             )
         )
 
-    # HTTP surface must be documented in the proxy feature doc and on the site.
+    # HTTP surface must be documented: proxy routes in the proxy feature doc
+    # and on the site endpoint grid; runtime routes in the runtime feature doc
+    # (`UNX-API-12`: route documentation for every new route).
     proxy_doc = doc_text.get(REPO / "docs/features/nexus-proxy.md", "")
+    runtime_doc = doc_text.get(REPO / "docs/features/nexus-runtime.md", "")
     site_html = read(REPO / "site/index.html")
-    routes = route_inventory()
-    if not routes:
-        gaps.append("HTTP surface: no routes parsed from crates/nexus-proxy/src/server.rs")
-    for route in routes:
+    proxy_routes = proxy_route_inventory()
+    runtime_routes = runtime_route_inventory()
+    routes = proxy_routes + runtime_routes
+    if not proxy_routes:
+        gaps.append("HTTP surface: no proxy routes parsed from crates/nexus-proxy/src/server.rs")
+    for route in proxy_routes:
         path = route.split(" ", 1)[1]
         if path not in proxy_doc:
             gaps.append(f"{route}: missing from docs/features/nexus-proxy.md")
         if path not in site_html:
             gaps.append(f"{route}: missing from site/index.html endpoint grid")
+    if not runtime_routes:
+        gaps.append("HTTP surface: no runtime routes parsed from crates/nexus-runtime/src/server.rs")
+    for route in runtime_routes:
+        path = route.split(" ", 1)[1]
+        if path not in runtime_doc:
+            gaps.append(f"{route}: missing from docs/features/nexus-runtime.md")
 
     # CLI surface must be documented.
     cli_doc = doc_text.get(REPO / "docs/commands/nexus-cli.md", "")
@@ -223,7 +254,8 @@ def main() -> int:
 
     lines += [
         "",
-        f"**Features tracked:** {len(features)} · **HTTP routes:** {len(routes)} · "
+        f"**Features tracked:** {len(features)} · **HTTP routes:** {len(routes)} "
+        f"(`{len(proxy_routes)}` proxy + `{len(runtime_routes)}` runtime) · "
         f"**CLI commands:** {len(commands)}",
         "",
         "## HTTP surface (`crates/nexus-proxy/src/server.rs`)",
@@ -231,11 +263,24 @@ def main() -> int:
         "| Route | Documented in proxy doc | Present on site |",
         "|---|---|---|",
     ]
-    for route in routes:
+    for route in proxy_routes:
         path = route.split(" ", 1)[1]
         lines.append(
             f"| `{route}` | {'yes' if path in proxy_doc else 'NO'} | "
             f"{'yes' if path in site_html else 'NO'} |"
+        )
+
+    lines += [
+        "",
+        "## HTTP surface (`crates/nexus-runtime/src/server.rs`)",
+        "",
+        "| Route | Documented in runtime doc |",
+        "|---|---|",
+    ]
+    for route in runtime_routes:
+        path = route.split(" ", 1)[1]
+        lines.append(
+            f"| `{route}` | {'yes' if path in runtime_doc else 'NO'} |"
         )
 
     lines += [
@@ -270,7 +315,9 @@ def main() -> int:
         print(f"\n{len(gaps)} gap(s). See docs/COVERAGE.md")
     else:
         print(
-            f"OK   {len(features)} features, {len(routes)} routes, {len(commands)} CLI commands covered."
+            f"OK   {len(features)} features, {len(routes)} routes "
+            f"({len(proxy_routes)} proxy + {len(runtime_routes)} runtime), "
+            f"{len(commands)} CLI commands covered."
         )
 
     if not args.check:
