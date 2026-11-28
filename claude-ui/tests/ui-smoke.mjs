@@ -210,6 +210,14 @@ async function run(theme) {
     await axe(page, `[${theme}] Runtime › ${tab}`);
   }
 
+  // Models > Backends & Stores with the runtime running (F11): the taxonomy uses the runtime's real shape and
+  // the window must not blank (React error #31).
+  await openView(page, "Models");
+  await page.getByRole("tab", { name: "Backends & Stores" }).click();
+  check(`[${theme}] Backends & Stores shows the taxonomy formats`, await page.getByText("Live UNX Taxonomy (DR-08)").waitFor({ timeout: 4000 }).then(() => true, () => false));
+  check(`[${theme}] Backends & Stores: the window is still there`, (await page.getByRole("tab", { name: "Installed" }).count()) === 1 && (await page.getByRole("alert").filter({ hasText: "hit a problem" }).count()) === 0);
+  await axe(page, `[${theme}] Models › Backends & Stores`);
+
   // Activity: the demo log is a real hash chain.
   await openView(page, "Activity");
   await page.getByRole("button", { name: "Check the log" }).click();
