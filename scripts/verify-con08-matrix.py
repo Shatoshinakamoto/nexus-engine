@@ -184,7 +184,12 @@ class Con08MatrixChecks(unittest.TestCase):
 
     def test_page09_row_carries_the_source_done_marker(self) -> None:
         row = next(line for line in self.page09.splitlines() if line.startswith("| `UNX-CON-08` |"))
-        self.assertIn("Source done on 2026-11-26", row)
+        # Accept the closure marker once the row is Met, or the source-done
+        # marker while the row is still open.
+        self.assertTrue(
+            "**Met on 2026-11-28:**" in row or "Source done on 2026-11-26" in row,
+            "row carries neither the Met nor the Source-done marker",
+        )
         self.assertIn("verify-con08-matrix.py", row)
 
     # --- 12: the command doc is indexed -----------------------------------------
