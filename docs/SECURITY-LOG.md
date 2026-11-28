@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Serving: prefix cache (accepted timing side channel)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-208, CWE-400, CWE-362
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`engine.rs` `PrefixCache`, `KvLayerCache`)
+- **What changed:** opt-in cache of prompt-prefix KV pages shared copy-on-write between sessions; bounded by entries and tokens with LRU eviction.
+- **Why it is secure now:** off by default; bounded memory (SC-5); copy-on-write prevents one session writing into another's pages (SC-4). Accepted risk: a cache hit is faster, so a user of a shared server could infer that a prompt prefix was seen before; enable only for single-tenant use.
+- **Verification:** [`2026-11-28_170033Z_runtime-prefix-sharing_f411114`](../HistoryTest/runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) 680 passed; [`2026-11-28_170253Z_runtime-prefix-sharing-real_f411114`](../HistoryTest/runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) 18 passed.
+
 ## 2026-11-28 — Whisper translation and subtitle output
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-74, CWE-20, CWE-400

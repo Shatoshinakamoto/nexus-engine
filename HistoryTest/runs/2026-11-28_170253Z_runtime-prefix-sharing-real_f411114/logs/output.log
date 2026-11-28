@@ -1,0 +1,51 @@
+test_serial (__main__.PrefixSharingReal.test_serial) ... 
+[serial] cold 2.94s, warm (shared system prompt) 0.53s, stats {'cached_tokens': 448, 'entries': 4, 'hits': 9, 'misses': 3, 'reused_tokens': 1744}
+ok
+test_with_batching (__main__.PrefixSharingReal.test_with_batching) ... 
+[{'NEXUS_BATCHING': '1', 'NEXUS_BATCH_KV_TOKENS': '8192'}] cold 2.97s, warm (shared system prompt) 0.49s, stats {'cached_tokens': 448, 'entries': 4, 'hits': 9, 'misses': 3, 'reused_tokens': 1744}
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 49.752s
+
+OK
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ok
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 66.249s
+
+OK
+test_concurrent_replies_equal_serial_replies (__main__.BatchingReal.test_concurrent_replies_equal_serial_replies) ... ok
+test_plain_server_reports_no_batching (__main__.BatchingReal.test_plain_server_reports_no_batching) ... ok
+test_prompt_larger_than_budget_is_refused_not_hung (__main__.BatchingReal.test_prompt_larger_than_budget_is_refused_not_hung) ... ok
+test_streamed_replies_equal_serial_replies (__main__.BatchingReal.test_streamed_replies_equal_serial_replies) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 67.923s
+
+OK
+test_always_crashing_helper_is_given_up (__main__.SupervisorReal.test_always_crashing_helper_is_given_up) ... ok
+test_disabled_without_directory (__main__.SupervisorReal.test_disabled_without_directory) ... ok
+test_health_probe_keeps_a_protocol_helper_and_replaces_a_silent_one (__main__.SupervisorReal.test_health_probe_keeps_a_protocol_helper_and_replaces_a_silent_one) ... ok
+test_refusals (__main__.SupervisorReal.test_refusals) ... ok
+test_sigkilled_helper_is_restarted_while_the_server_keeps_serving (__main__.SupervisorReal.test_sigkilled_helper_is_restarted_while_the_server_keeps_serving) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 6.984s
+
+OK
+test_identical_output_and_faster (__main__.BatchedForwardReal.test_identical_output_and_faster) ... 
+[smollm2-135m-instruct] serial 17.65/6.35/6.22s batched 5.54/3.44/2.23s gain prefill x3.19 concurrent x1.85 speculative x2.80
+
+[qwen2.5-0.5b-instruct] serial 32.85/19.32/12.20s batched 10.05/12.84/4.89s gain prefill x3.27 concurrent x1.50 speculative x2.49
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 149.300s
+
+OK

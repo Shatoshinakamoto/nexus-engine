@@ -59,6 +59,116 @@ pub fn batched_forward_enabled() -> bool {
     *ON.get_or_init(|| !matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("0") | Ok("off") | Ok("false")))
 }
 
+/// One cached prompt prefix: whole pages of KV for `tokens`, shared (not copied) with sessions that reuse it.
+struct PrefixEntry {
+    tokens: Vec<u32>,
+    kv: Vec<Option<KvLayerCache>>,
+    used: u64,
+}
+
+/// Counters of the prefix cache (`/api/ps` -> `nexus_serving.prefix_cache`).
+#[derive(Debug, Clone, Copy, Default, serde::Serialize)]
+pub struct PrefixCacheStats {
+    pub entries: usize,
+    pub cached_tokens: usize,
+    pub hits: u64,
+    pub misses: u64,
+    pub reused_tokens: u64,
+}
+
+/// Cache of prompt-prefix KV pages (prefix sharing). Off unless `NEXUS_PREFIX_CACHE=<entries>` (1..=64) or
+/// `enable_prefix_cache` is used. Only whole pages of an attention-only model are shared; the last prompt token is
+/// always recomputed so a session has logits to start from.
+#[derive(Default)]
+pub(crate) struct PrefixCache {
+    max_entries: usize,
+    max_tokens: usize,
+    entries: Vec<PrefixEntry>,
+    tick: u64,
+    hits: u64,
+    misses: u64,
+    reused_tokens: u64,
+}
+
+impl PrefixCache {
+    fn from_env() -> Self {
+        let num = |k: &str| std::env::var(k).ok().and_then(|v| v.trim().parse::<usize>().ok());
+        let entries = num("NEXUS_PREFIX_CACHE").unwrap_or(0).min(64);
+        let tokens = num("NEXUS_PREFIX_CACHE_TOKENS").unwrap_or(16_384).clamp(KV_PAGE_TOKENS, 1_048_576);
+        Self { max_entries: entries, max_tokens: tokens, ..Self::default() }
+    }
+
+    fn lookup(&mut self, prompt: &[u32]) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        if self.max_entries == 0 {
+            return None;
+        }
+        let usable = prompt.len().saturating_sub(1);
+        let mut best: Option<(usize, usize)> = None; // (entry, whole-page tokens)
+        for (i, e) in self.entries.iter().enumerate() {
+            let common = e.tokens.iter().zip(prompt).take(usable).take_while(|(a, b)| a == b).count();
+            let k = common / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
+            if k > 0 && best.map_or(true, |(_, bk)| k > bk) {
+                best = Some((i, k));
+            }
+        }
+        match best {
+            Some((i, k)) => {
+                self.tick += 1;
+                self.entries[i].used = self.tick;
+                self.hits += 1;
+                self.reused_tokens += k as u64;
+                let mut kv = self.entries[i].kv.clone();
+                for c in kv.iter_mut().flatten() {
+                    c.truncate(k);
+                }
+                Some((kv, k))
+            }
+            None => {
+                self.misses += 1;
+                None
+            }
+        }
+    }
+
+    fn insert(&mut self, prompt: &[u32], state: &InferenceState) {
+        if self.max_entries == 0 {
+            return;
+        }
+        let n = prompt.len() / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
+        if n == 0 || n > self.max_tokens {
+            return;
+        }
+        let tokens = &prompt[..n];
+        self.tick += 1;
+        if let Some(e) = self.entries.iter_mut().find(|e| e.tokens.starts_with(tokens)) {
+            e.used = self.tick; // already covered by a longer or equal entry
+            return;
+        }
+        // The new entry supersedes entries that are strict prefixes of it (their pages are shared anyway).
+        self.entries.retain(|e| !tokens.starts_with(&e.tokens));
+        let mut kv = state.kv_caches.clone();
+        for c in kv.iter_mut().flatten() {
+            c.truncate(n);
+        }
+        self.entries.push(PrefixEntry { tokens: tokens.to_vec(), kv, used: self.tick });
+        // Bounded by entry count and total cached tokens (CWE-400): evict least recently used.
+        while self.entries.len() > self.max_entries || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens {
+            let Some(old) = self.entries.iter().enumerate().min_by_key(|(_, e)| e.used).map(|(i, _)| i) else { break };
+            self.entries.remove(old);
+        }
+    }
+
+    fn stats(&self) -> PrefixCacheStats {
+        PrefixCacheStats {
+            entries: self.entries.len(),
+            cached_tokens: self.entries.iter().map(|e| e.tokens.len()).sum(),
+            hits: self.hits,
+            misses: self.misses,
+            reused_tokens: self.reused_tokens,
+        }
+    }
+}
+
 /// Tokens per KV page. A page is the unit of allocation, truncation and (in the batching scheduler) accounting.
 pub const KV_PAGE_TOKENS: usize = 16;
 
@@ -69,8 +179,8 @@ pub const KV_PAGE_TOKENS: usize = 16;
 /// [`KvLayerCache::truncate`] without recomputing, and memory is claimed page by page.
 #[derive(Debug, Clone)]
 pub struct KvLayerCache {
-    k_pages: Vec<Box<[f32]>>,
-    v_pages: Vec<Box<[f32]>>,
+    k_pages: Vec<std::sync::Arc<Vec<f32>>>,
+    v_pages: Vec<std::sync::Arc<Vec<f32>>>,
     /// Current cached token count.
     pub seq_len: usize,
     /// Stride per token (`num_kv_heads * head_dim`).
@@ -96,13 +206,15 @@ impl KvLayerCache {
         let slot = self.seq_len % KV_PAGE_TOKENS;
         if slot == 0 && self.k_pages.len() * KV_PAGE_TOKENS == self.seq_len {
             let n = KV_PAGE_TOKENS * self.kv_stride;
-            self.k_pages.push(vec![0.0f32; n].into_boxed_slice());
-            self.v_pages.push(vec![0.0f32; n].into_boxed_slice());
+            self.k_pages.push(std::sync::Arc::new(vec![0.0f32; n]));
+            self.v_pages.push(std::sync::Arc::new(vec![0.0f32; n]));
         }
         let page = self.seq_len / KV_PAGE_TOKENS;
         let off = slot * self.kv_stride;
-        self.k_pages[page][off..off + self.kv_stride].copy_from_slice(k_vec);
-        self.v_pages[page][off..off + self.kv_stride].copy_from_slice(v_vec);
+        // Copy-on-write: a page shared with the prefix cache or another session is copied before it is changed, so
+        // sharing can never leak one sequence's tokens into another's cache.
+        std::sync::Arc::make_mut(&mut self.k_pages[page])[off..off + self.kv_stride].copy_from_slice(k_vec);
+        std::sync::Arc::make_mut(&mut self.v_pages[page])[off..off + self.kv_stride].copy_from_slice(v_vec);
         self.seq_len += 1;
         Ok(())
     }
@@ -122,9 +234,14 @@ impl KvLayerCache {
     /// Page slices in block-table order, for the attention kernel.
     fn page_slices(&self) -> (Vec<&[f32]>, Vec<&[f32]>) {
         (
-            self.k_pages.iter().map(|p| &p[..]).collect(),
-            self.v_pages.iter().map(|p| &p[..]).collect(),
+            self.k_pages.iter().map(|p| p.as_slice()).collect(),
+            self.v_pages.iter().map(|p| p.as_slice()).collect(),
         )
+    }
+
+    /// Number of pages this cache shares with another holder (prefix cache or another session).
+    pub fn shared_page_count(&self) -> usize {
+        self.k_pages.iter().filter(|p| std::sync::Arc::strong_count(p) > 1).count()
     }
 
     /// Number of pages currently held.
@@ -307,6 +424,7 @@ pub struct NexusEngine {
     gpu_q8: Option<GpuQ8Offload>,
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
+    prefix_cache: std::sync::Mutex<PrefixCache>,
 }
 
 /// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
@@ -465,6 +583,7 @@ impl NexusEngine {
             ssm_weights,
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
+            prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
         })
     }
 
@@ -1286,6 +1405,21 @@ impl NexusEngine {
 
     /// Starts a stepwise generation [`GenSession`]. The serial `generate*` calls and the continuous-batching
     /// scheduler both drive this one implementation, so their token streams cannot diverge.
+    /// Turns the prefix cache on (`entries` 1..=64, at most `max_tokens` cached prompt tokens in total) or off (`0`).
+    pub fn enable_prefix_cache(&self, entries: usize, max_tokens: usize) {
+        let mut c = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        c.max_entries = entries.min(64);
+        c.max_tokens = max_tokens.clamp(KV_PAGE_TOKENS, 1_048_576);
+        if c.max_entries == 0 {
+            c.entries.clear();
+        }
+    }
+
+    /// Prefix cache counters.
+    pub fn prefix_cache_stats(&self) -> PrefixCacheStats {
+        self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).stats()
+    }
+
     pub fn begin_session<'e>(
         &'e self,
         prompt_ids: Vec<u32>,
@@ -1305,7 +1439,20 @@ impl NexusEngine {
                 arch.max_seq_len
             )));
         }
-        let state = self.new_state()?;
+        let mut state = self.new_state()?;
+        // Prefix sharing: reuse whole KV pages of an earlier prompt that starts the same way (attention-only models;
+        // an SSM state cannot be shared page-wise).
+        let mut prefill_start = 0usize;
+        if state.ssm_states.iter().all(Option::is_none) {
+            let hit = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).lookup(&prompt_ids);
+            if let Some((kv, k)) = hit {
+                if kv.len() == state.kv_caches.len() {
+                    state.kv_caches = kv;
+                    state.tokens_processed = k;
+                    prefill_start = k;
+                }
+            }
+        }
         // Speculation is lossless only for deterministic greedy decoding (argmax) over an attention-only model
         // (SSM state cannot be rolled back). Anything else silently decodes plainly.
         let spec_enabled = spec.enabled
@@ -1333,13 +1480,14 @@ impl NexusEngine {
             ttft_ms: 0.0,
             finish_reason: "length".to_string(),
             matched_stop: false,
-            prefill_pos: 0,
+            prefill_pos: prefill_start,
             last_logits: Vec::new(),
             step: 0,
             max_gen,
             done: false,
             drafter,
             spec_report: SpecReport::default(),
+            prefix_offered: false,
         })
     }
 
@@ -1458,6 +1606,7 @@ pub struct GenSession<'e> {
     done: bool,
     drafter: Option<PromptLookupDrafter>,
     spec_report: SpecReport,
+    prefix_offered: bool,
 }
 
 impl<'e> GenSession<'e> {
@@ -1469,6 +1618,11 @@ impl<'e> GenSession<'e> {
     /// True while prompt tokens remain to be prefilled.
     pub fn needs_prefill(&self) -> bool {
         self.prefill_pos < self.prompt_ids.len()
+    }
+
+    /// KV pages of this session shared with the prefix cache (first attention layer).
+    pub fn shared_kv_pages(&self) -> usize {
+        self.state.kv_caches.iter().flatten().map(KvLayerCache::shared_page_count).next().unwrap_or(0)
     }
 
     /// Prompt length in tokens.
@@ -1508,6 +1662,12 @@ impl<'e> GenSession<'e> {
             let mut logits = self.engine.forward_chain(&toks, self.prefill_pos, &mut self.state, false)?;
             self.last_logits = logits.pop().ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
             self.prefill_pos = stop;
+        }
+        if !self.needs_prefill() && !self.prefix_offered {
+            self.prefix_offered = true;
+            if self.state.ssm_states.iter().all(Option::is_none) {
+                self.engine.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).insert(&self.prompt_ids, &self.state);
+            }
         }
         if self.max_gen == 0 && !self.needs_prefill() {
             self.done = true;

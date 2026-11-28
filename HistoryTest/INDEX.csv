@@ -569,3 +569,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_164702Z_runtime-health-probe-real_d74bd20,2026-11-28T16:47:02Z,runtime-health-probe-real,d74bd20,,cloud container,pass,16,0,0,Real server: supervisor health probe
 2026-11-28_164944Z_runtime-health-probe-final_7d830c4,2026-11-28T16:49:44Z,runtime-health-probe-final,7d830c4,,cloud container,pass,679,0,5,"cargo test nexus-runtime (health probe + finished-counter fix, on top of batched forward)"
 2026-11-28_165154Z_runtime-health-probe-real-final_7d830c4,2026-11-28T16:51:54Z,runtime-health-probe-real-final,7d830c4,,cloud container,pass,15,0,0,Real server suites with health probe
+2026-11-28_170033Z_runtime-prefix-sharing_f411114,2026-11-28T17:00:33Z,runtime-prefix-sharing,f411114,,cloud container,pass,680,0,5,cargo test nexus-runtime (prefix sharing)
+2026-11-28_170253Z_runtime-prefix-sharing-real_f411114,2026-11-28T17:02:53Z,runtime-prefix-sharing-real,f411114,,cloud container,pass,18,0,0,"Real model: prefix sharing equal replies and faster warm requests, plus serving suites"
