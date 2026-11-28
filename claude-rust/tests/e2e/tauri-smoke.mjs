@@ -847,6 +847,27 @@ await check("a chat reply streams from the real proxy (mock upstream) as meta, d
   return { types: [...new Set(types)], deltas: types.filter((t) => t === "delta").length, text: text.slice(0, 200) };
 }, realModel ? 700_000 : 90_000);
 
+/* ------------------------------------------------------------------ test setup: Offline Mode off (--offline-off) */
+// Runs that need downloads or other network-dependent actions start with Offline Mode off. This goes through the
+// app's own path (the runtime's offlineSet behind its native question, answered with real key presses), never a
+// back door: the shipped default stays on.
+if (process.argv.includes("--offline-off")) {
+  await check("test setup: the runtime starts and Offline Mode is turned off through the app's own confirmed switch", async () => {
+    await call("services.start", { id: "runtime" });
+    await waitFor(async () => (await call("services.list")).value?.find?.((x) => x.id === "runtime")?.state === "running", 60_000, "the runtime did not start");
+    const before = new Set(visibleWindows().map((w) => w.id));
+    await startPending("runtime.call", { action: "offlineSet", body: { offline_mode: false, allow_lan_p2p: false } });
+    const dialog = await waitForDialog(before);
+    await press(dialog.id, "Tab");
+    await press(dialog.id, "Return");
+    const answer = await waitFor(pending, 20_000, "no answer to the Offline Mode question");
+    expect(answer.value?.ok === true, `offlineSet: ${JSON.stringify(answer).slice(0, 300)}`);
+    const state = await call("runtime.call", { action: "offlineGet", body: null });
+    expect(state.value?.data?.offline_mode === false, `offlineGet: ${JSON.stringify(state).slice(0, 300)}`);
+    return { offline_mode: false };
+  });
+}
+
 /* ------------------------------------------------------------------ checks: real model chat in the window (--real-model) */
 if (realModel) {
   /** Types `text` into the Chat view's composer and presses Enter, as the page's own handlers see it. */
@@ -1101,7 +1122,7 @@ if (process.argv.includes("--friction")) {
     return { sensitiveAsks: true };
   });
 
-  await check("friction: first-run download with Offline Mode on (runtime not running) asks a one-time-exception question; declining downloads nothing, allowing starts the download", async () => {
+  await check("friction: a download asks first (one-time-exception question when Offline Mode is on or the runtime is stopped, the plain question when it is off); declining downloads nothing, allowing starts the download", async () => {
     // A stand-in for Ollama on its configured port, so the shell sees it as running (state "external").
     const fake = http.createServer((req, res) => {
       res.writeHead(200, { "content-type": "application/json" });
@@ -1110,8 +1131,8 @@ if (process.argv.includes("--friction")) {
     await new Promise((ok) => fake.listen(ports.ollama, "127.0.0.1", ok));
     try {
       await waitFor(async () => (await call("services.list")).value?.find?.((x) => x.id === "ollama")?.state === "external", 30_000, "Ollama was not seen as running");
-      const runtime = (await call("services.list")).value.find((x) => x.id === "runtime");
-      expect(!["running", "unhealthy"].includes(runtime.state), `the runtime is ${runtime.state}; this check needs it stopped`);
+            // Stopped runtime = Offline Mode on by default (the exception question); with --offline-off the runtime runs
+      // with Offline Mode off and the same flow asks the plain download question. Either way Decline and Allow work.
       const declinedRun = await askAndAnswer("models.pull", { model: "llama3.2:1b" }, ANSWER_DECLINE);
       expect(declinedRun.answer.declined === true, `decline: ${JSON.stringify(declinedRun.answer).slice(0, 300)}`);
       const allowRun = await askAndAnswer("models.pull", { model: "llama3.2:1b" }, ANSWER_ALLOW);
