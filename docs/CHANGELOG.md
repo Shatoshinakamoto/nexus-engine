@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## 2026-11-28 - Verify scripts: mirror checks removed (RRB-070)
 
+### Evidence
+- Sweep after the change: [`HistoryTest/runs/2026-11-28_194658Z_scripts-sweep_19050de`](../HistoryTest/runs/2026-11-28_194658Z_scripts-sweep_19050de/RUN.md).
+
 ### Removed
 - The 57 "Python mirror replays ..." checks in `scripts/verify-*-requirements.py`, and the `NEXUS_MIRROR_DIR` helper `scripts/_mirror.py` and its doc page (all added earlier the same day by the script sweep). The mirror files were never in the repository; a skipped check proves nothing, and the Rust unit tests already pin the same logic.
 

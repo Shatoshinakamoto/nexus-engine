@@ -596,3 +596,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_173719Z_w5-live_93d3592,2026-11-28T17:37:19Z,w5-live,93d3592,,cloud container,pass,,,,Text-to-music live run
 2026-11-28_173925Z_media-production_93d3592,2026-11-28T17:39:25Z,media-production,93d3592,,cloud container,pass,9,0,0,Workspace tests with audio generation
 2026-11-28_192911Z_scripts-sweep_7a2ee2c,2026-11-28T19:29:11Z,scripts-sweep,7a2ee2c,,cloud container,pass,,,,Script sweep over scripts/
+2026-11-28_194658Z_scripts-sweep_19050de,2026-11-28T19:46:58Z,scripts-sweep,19050de,,cloud container,pass,,,,Script sweep after mirror removal and clippy/fmt
