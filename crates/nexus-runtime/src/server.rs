@@ -3773,10 +3773,13 @@ async fn handle_jobs_production_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = match crate::production_job::submit_production_job(
+    // SECURITY: UNX-SEC-19 - a recorded review must exist for the tool.
+    let reviews = state.tool_reviews.read().await;
+    let record = match crate::production_job::submit_production_job_reviewed(
         &state.jobs,
         &state.models_dir,
         &submit,
+        &reviews,
     ) {
         Ok(r) => r,
         Err(reason) => {
@@ -7217,6 +7220,18 @@ async fn handle_v1_nexus_format_verify(
 
 #[cfg(test)]
 mod tests {
+    /// Records a valid `UNX-SEC-19` review for `mergekit` (the pinned tool the
+    /// production-job tests use); a job for an unreviewed tool is now refused.
+    fn record_mergekit_review(state: &RuntimeAppState) {
+        let review: crate::tool_review::ToolReview = serde_json::from_value(serde_json::json!({
+            "tool_id": "mergekit", "version": "0.0.5.1", "licence": "LGPL-3.0-only",
+            "telemetry_off": true, "installer_pinned": true,
+            "connection_mode": "user-installed-isolated", "advisories": [],
+            "lockfile_hashes": ["ab".repeat(32)],
+        })).unwrap();
+        state.tool_reviews.try_write().unwrap().record_review(review).unwrap();
+    }
+
     use super::*;
 
     #[test]
@@ -10997,6 +11012,7 @@ mod tests {
         });
 
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        record_mergekit_review(&state);
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
@@ -11518,6 +11534,39 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_production_job_needs_a_recorded_tool_review() {
+        // Real-run W5-F11: the pin list alone must not start a job.
+        use sha2::{Digest, Sha256};
+        let base_dir = std::env::temp_dir().join(format!("nexus_rt_f11_{}_{}", std::process::id(), now_unix_secs()));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap(); });
+        let client = reqwest::Client::new();
+        let body = serde_json::json!({
+            "job_kind": "merge",
+            "tool": {"id": "mergekit", "version": "0.0.5.1", "spdx_license": "LGPL-3.0-only", "connection_mode": "user-installed-isolated"},
+            "recipe_blob_sha256": format!("{:x}", Sha256::digest(b"r")),
+            "input_digests": [format!("{:x}", Sha256::digest(b"i"))],
+            "output_name": "m", "confirmed": true,
+        });
+        let url = format!("{base_url}/v1/nexus/jobs/production");
+        // Deny: no recorded review.
+        let r = client.post(&url).json(&body).send().await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let j: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(j["error"], "the production job was refused: tool-review-not-recorded");
+        // Allow: after the review is recorded.
+        record_mergekit_review(&state);
+        let r = client.post(&url).json(&body).send().await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED);
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
     async fn test_run33_production_limits_http() {
         // `UNX-RUN-33`: each limit stops a job and the desktop is told why.
         // A sample within limits reports `within limits`; a sample that
@@ -11535,6 +11584,7 @@ mod tests {
         let recipe_sha = format!("{:x}", Sha256::digest(b"recipe"));
 
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        record_mergekit_review(&state);
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
