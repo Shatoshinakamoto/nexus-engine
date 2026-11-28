@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Fix: MSI folder override condition really applies (W6, F17)
+
+### Fixed
+- WiX 3 silently drops a `Condition` attribute on `<SetDirectory>`, so the override in #305 ran every time and `msiexec INSTALLDIR=` was lost. The condition is now the element text: `NOT Installed AND NOT WIX_UPGRADE_DETECTED AND` INSTALLDIR equals a per-user value. Both places the per-user NSIS installer records its folder are compared: the named value `InstallDir` and the key's default value (what NSIS actually writes). A major upgrade keeps a custom folder. The static test now parses the condition from the element text and rejects a `Condition` attribute. Found and verified by the PC thread.
+
 ## 2026-11-28 - Fix: merge-conflict markers in the MSI fragment (W6)
 
 ### Fixed

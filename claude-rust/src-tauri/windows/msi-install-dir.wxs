@@ -18,13 +18,19 @@
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
-    <!-- Read-only copy of the per-user value, so the override below can tell where INSTALLDIR came from. -->
+    <!-- Read-only copies of the two places the per-user NSIS installer records its folder, so the override below can
+         tell where INSTALLDIR came from: the named value "InstallDir" and the key's DEFAULT value (what NSIS writes). -->
     <Property Id="NEXUS_USER_INSTALLDIR">
       <RegistrySearch Id="NexusUserInstallDir" Root="HKCU" Key="Software\NEXUS Engine\NEXUS Desktop" Name="InstallDir" Type="raw" />
     </Property>
-    <!-- SECURITY: a value that came from the per-user key is replaced by the protected Program Files folder (CWE-732).
-         An explicit command-line INSTALLDIR differs from it and is left alone. -->
-    <SetDirectory Id="INSTALLDIR" Value="[ProgramFiles64Folder]NEXUS Desktop" Sequence="both" Condition="NOT Installed AND NEXUS_USER_INSTALLDIR AND (INSTALLDIR = NEXUS_USER_INSTALLDIR)" />
+    <Property Id="NEXUS_NSIS_INSTALLDIR">
+      <RegistrySearch Id="NexusNsisInstallDir" Root="HKCU" Key="Software\NEXUS Engine\NEXUS Desktop" Type="raw" />
+    </Property>
+    <!-- SECURITY: a value that came from a per-user key is replaced by the protected Program Files folder (CWE-732).
+         An explicit command-line INSTALLDIR differs from both and is left alone, and a major upgrade keeps the
+         folder of the installed product. WiX 3 reads the condition from the ELEMENT TEXT; a Condition attribute on
+         SetDirectory is silently dropped. -->
+    <SetDirectory Id="INSTALLDIR" Value="[ProgramFiles64Folder]NEXUS Desktop" Sequence="both">NOT Installed AND NOT WIX_UPGRADE_DETECTED AND ((NEXUS_USER_INSTALLDIR AND (INSTALLDIR = NEXUS_USER_INSTALLDIR)) OR (NEXUS_NSIS_INSTALLDIR AND (INSTALLDIR = NEXUS_NSIS_INSTALLDIR)))</SetDirectory>
     <!-- Referenced from tauri.conf (wix.componentRefs) so the linker keeps this fragment. -->
     <DirectoryRef Id="INSTALLDIR">
       <Component Id="NexusMsiInstallDirMarker" Guid="7d1f3f0e-5a3b-4a39-9d41-6c1b0b7e2a11">

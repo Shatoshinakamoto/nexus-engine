@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa87a90083723900a13107922f892c1a75b2d9bd9fa808b001446fc5fe79e104",
+   "size": 1398
+  },
+  "command.txt": {
+   "sha256": "bab406f6113a96433600a93f6e45b02333ea17deab38efb114cefbaba84ece60",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "c6fd576590af18bad393ab9252597f476dca3e9fa0050e69dfcbb27377c3b6c9",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "292234dba4f03e4967714f5863d9e4b23ff9ea61660583f7ae6d8553496893b2",
+   "size": 19
+  },
+  "results/summary.txt": {
+   "sha256": "96becdf44e15e4336bb6645c525a57bccf1eec48a638cb886e6793b9296cb1d3",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68920fbe470b2dbf892800e5b5c35f50a92df0ab22c6b8d6b6827d44d73b0b7b",
+  "run_id": "2026-11-28_202724Z_claude-rust_ec21abe"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "w6-wxs3",
+  "collected_utc": "",
+  "commit": "361864270ad976d380e21ebd91b0fda79606981a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T20:39:04Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_203904Z_claude-rust_3618642",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "installer tests after SetDirectory condition fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
