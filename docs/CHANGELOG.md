@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **`UNX-D10` locked set (owner decision, 2026-11-28).** In `crates/nexus-runtime/src/media_safeguards.rs`, only `ms-child-safety-block` is locked now. The six other rules that had been locked stay on by default, and the user can switch them off. Each one has a `switch_off_warning` with its legal or security cost. `POST /v1/nexus/media/safeguards/toggle` returns that text as `warning`. `GET /v1/nexus/media/safeguards` lists one locked id. The media job gate asks for consent only while the matching consent rule is on. Page 09 (`UNX-D10`, `UNX-SEC-07`), page 08 and the security log record the decision and the exposure. Evidence: [`2026-11-28_122844Z_workspace_2e230d0`](../HistoryTest/runs/2026-11-28_122844Z_workspace_2e230d0/RUN.md) (955 passed, 0 failed).
+
 ### Visible behaviour changes (page 09, section 6) - crosswalk (`UNX-DOC-07`, 2026-11-26)
 
 Every deliberate compatibility exception announced in advance on page 09, section 6, gets its changelog entry the moment it lands. This crosswalk tracks the seven announced changes so no release can ship one silently. Each entry lands **before** the change ships.
