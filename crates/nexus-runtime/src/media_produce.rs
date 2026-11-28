@@ -339,6 +339,11 @@ mod tests {
             let s = r.status().as_u16();
             (s, r.json().await.unwrap_or(serde_json::Value::Null))
         }
+        async fn get_json(&self, path: &str) -> (u16, serde_json::Value) {
+            let r = self.client.get(format!("{}{}", self.base, path)).send().await.unwrap();
+            let s = r.status().as_u16();
+            (s, r.json().await.unwrap_or(serde_json::Value::Null))
+        }
         async fn get(&self, path: &str) -> u16 {
             self.client.get(format!("{}{}", self.base, path)).send().await.unwrap().status().as_u16()
         }
@@ -370,6 +375,38 @@ mod tests {
         let (s, b) = r.post("/v1/completions", json!({"model": "no-such-model", "prompt": "STANDIN-CHILD"})).await;
         assert_eq!(s, 400);
         assert!(b.to_string().contains("content-blocked"));
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    #[tokio::test]
+    async fn the_ollama_style_routes_are_gated_too_streamed_or_not() {
+        let r = rig("ollama", true).await;
+        for stream in [false, true] {
+            let (s, b) = r.post("/api/chat", json!({"model": "no-such-model", "stream": stream, "messages": [{"role": "user", "content": "STANDIN-CHILD"}]})).await;
+            assert_eq!(s, 400, "chat stream={stream}");
+            assert!(b.to_string().contains("content-blocked:ms-child-safety-block"), "{b}");
+            let (s, b) = r.post("/api/generate", json!({"model": "no-such-model", "stream": stream, "prompt": "STANDIN-CHILD"})).await;
+            assert_eq!(s, 400, "generate stream={stream}");
+            assert!(b.to_string().contains("content-blocked"), "{b}");
+            // The streamed OpenAI routes stop at the prompt gate before an engine loads, too.
+            let (s, _) = r.post("/v1/chat/completions", json!({"model": "no-such-model", "stream": stream, "messages": [{"role": "user", "content": "STANDIN-CHILD"}]})).await;
+            assert_eq!(s, 400);
+        }
+        // A benign prompt reaches the model step (the model does not exist: 4xx other than a content block).
+        let (s, b) = r.post("/api/generate", json!({"model": "no-such-model", "prompt": "a calm story"})).await;
+        assert!(s >= 400 && !b.to_string().contains("content-blocked"), "{s} {b}");
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    #[tokio::test]
+    async fn the_dedicated_minor_detector_is_part_of_the_default_gate() {
+        let r = rig("minor", false).await;
+        let (s, b) = r.post("/v1/nexus/production/safety-check", json!({"text": "twelve year old, erotic", "media_kind": "voice"})).await;
+        assert_eq!(s, 200, "{b}");
+        assert_eq!(b["decision"], json!("deny"), "{b}");
+        assert!(b["refused"].as_str().unwrap_or("").contains("ms-child-safety-block"), "{b}");
+        let (_, b) = r.get_json("/v1/nexus/production/safety-status").await;
+        assert!(b["text_classifiers"].to_string().contains("minor-sexual-context"), "{b}");
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 

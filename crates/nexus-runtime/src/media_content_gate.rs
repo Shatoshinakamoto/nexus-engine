@@ -336,7 +336,7 @@ impl std::fmt::Debug for ContentGate {
 impl ContentGate {
     /// A gate with the lexical baseline only.
     pub fn new() -> Self {
-        Self { text: vec![Arc::new(LexicalBaseline)], image: Vec::new(), threshold: DEFAULT_THRESHOLD }
+        Self { text: vec![Arc::new(LexicalBaseline), Arc::new(crate::media_minor_detector::MinorSexualContext)], image: Vec::new(), threshold: DEFAULT_THRESHOLD }
     }
 
     /// Adds a text classifier (a model layer). The baseline stays.
@@ -460,7 +460,7 @@ impl ContentGate {
                 }
             }
         }
-        if has_minor_signal(prompt) {
+        if crate::media_minor_detector::names_minor(prompt) {
             let extra: Vec<Finding> = findings
                 .iter()
                 .filter(|f| f.category == SafetyCategory::IntimateContent && f.score >= self.threshold)
@@ -505,7 +505,7 @@ mod tests {
         let d = g.check_text(&reg(), MediaKind::Image, "a lighthouse at dusk, oil painting", Stage::Prompt);
         match d {
             GateDecision::Allow { checked_by, rules_applied } => {
-                assert_eq!(checked_by, vec!["media-lexical-baseline"]);
+                assert_eq!(checked_by, vec!["media-lexical-baseline", "minor-sexual-context"]);
                 assert!(rules_applied.contains(&RULE_CHILD_SAFETY.to_string()));
             }
             other => panic!("{other:?}"),

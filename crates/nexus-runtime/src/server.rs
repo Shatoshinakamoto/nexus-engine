@@ -1782,6 +1782,8 @@ pub(crate) async fn handle_v1_chat_completions(
         let model_clone = clean_model.clone();
         let id_clone = id.clone();
         let vision_json_clone = vision_json.clone();
+        // W5-F6: streamed output passes the content gate in windows (see media_stream_gate.rs).
+        let mut sg = crate::media_stream_gate::StreamGate::new(&state, "chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
             if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
@@ -1789,6 +1791,17 @@ pub(crate) async fn handle_v1_chat_completions(
                 // are emitted as clean OpenAI `delta.tool_calls` SSE chunks (`NX-P8`).
                 let result = engine.generate_chat(&messages, &params, |_, _| true);
                 match result {
+                    Ok(r) if sg.check_full(&r.text).is_err() => {
+                        // The buffered turn is refused whole; nothing of it was sent.
+                        let blocked_chunk = serde_json::json!({
+                            "id": id_clone,
+                            "object": "chat.completion.chunk",
+                            "created": created,
+                            "model": model_clone,
+                            "choices": [{ "index": 0, "delta": {}, "finish_reason": "content_filter" }]
+                        });
+                        let _ = tx.blocking_send(Ok(Event::default().data(blocked_chunk.to_string())));
+                    }
                     Ok(r) => {
                         let (content_opt, calls) =
                             crate::tool_calls::extract_tool_calls(&r.text, &tools, &tool_choice);
@@ -1847,25 +1860,51 @@ pub(crate) async fn handle_v1_chat_completions(
                 return;
             }
 
-            let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
-                let chunk = serde_json::json!({
+            let chat_chunk = |text: &str| {
+                serde_json::json!({
                     "id": id_clone,
                     "object": "chat.completion.chunk",
                     "created": created,
                     "model": model_clone,
                     "choices": [{
                         "index": 0,
-                        "delta": { "role": "assistant", "content": piece },
+                        "delta": { "role": "assistant", "content": text },
                         "finish_reason": serde_json::Value::Null
                     }]
-                });
-                tx.blocking_send(Ok(Event::default().data(chunk.to_string())))
+                })
+            };
+            let mut blocked: Option<String> = None;
+            let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
+                let out = match sg.push(piece) {
+                    crate::media_stream_gate::Step::Release(t) => t,
+                    crate::media_stream_gate::Step::Block(r) => {
+                        blocked = Some(r);
+                        return false;
+                    }
+                };
+                if out.is_empty() {
+                    return true;
+                }
+                tx.blocking_send(Ok(Event::default().data(chat_chunk(&out).to_string())))
                     .is_ok()
             });
+            if blocked.is_none() {
+                match sg.finish() {
+                    crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
+                        let _ = tx.blocking_send(Ok(Event::default().data(chat_chunk(&t).to_string())));
+                    }
+                    crate::media_stream_gate::Step::Release(_) => {}
+                    crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
+                }
+            }
 
-            let finish = match result {
-                Ok(r) => r.finish_reason,
-                Err(_) => "error".to_string(),
+            let finish = if blocked.is_some() {
+                "content_filter".to_string()
+            } else {
+                match result {
+                    Ok(r) => r.finish_reason,
+                    Err(_) => "error".to_string(),
+                }
             };
             let mut final_chunk = serde_json::json!({
                 "id": id_clone,
@@ -1880,6 +1919,9 @@ pub(crate) async fn handle_v1_chat_completions(
             });
             if let Some(v) = &vision_json {
                 final_chunk["nexus_vision"] = v.clone();
+            }
+            if let Some(r) = &blocked {
+                final_chunk["nexus_content_blocked"] = serde_json::Value::String(r.clone());
             }
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
@@ -2229,27 +2271,54 @@ async fn handle_v1_completions(
         let model_clone = clean_model.clone();
         let id_clone = id.clone();
         let prompt = req.prompt;
+        let mut sg = crate::media_stream_gate::StreamGate::new(&state, "completions-stream").await;
 
         tokio::task::spawn_blocking(move || {
-            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
-                let chunk = serde_json::json!({
+            let text_chunk = |text: &str| {
+                serde_json::json!({
                     "id": id_clone,
                     "object": "text_completion",
                     "created": created,
                     "model": model_clone,
                     "choices": [{
                         "index": 0,
-                        "text": piece,
+                        "text": text,
                         "finish_reason": serde_json::Value::Null
                     }]
-                });
-                tx.blocking_send(Ok(Event::default().data(chunk.to_string())))
+                })
+            };
+            let mut blocked: Option<String> = None;
+            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+                let out = match sg.push(piece) {
+                    crate::media_stream_gate::Step::Release(t) => t,
+                    crate::media_stream_gate::Step::Block(r) => {
+                        blocked = Some(r);
+                        return false;
+                    }
+                };
+                if out.is_empty() {
+                    return true;
+                }
+                tx.blocking_send(Ok(Event::default().data(text_chunk(&out).to_string())))
                     .is_ok()
             });
+            if blocked.is_none() {
+                match sg.finish() {
+                    crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
+                        let _ = tx.blocking_send(Ok(Event::default().data(text_chunk(&t).to_string())));
+                    }
+                    crate::media_stream_gate::Step::Release(_) => {}
+                    crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
+                }
+            }
 
-            let finish = match result {
-                Ok(r) => r.finish_reason,
-                Err(_) => "error".to_string(),
+            let finish = if blocked.is_some() {
+                "content_filter".to_string()
+            } else {
+                match result {
+                    Ok(r) => r.finish_reason,
+                    Err(_) => "error".to_string(),
+                }
             };
             let final_chunk = serde_json::json!({
                 "id": id_clone,
@@ -2430,6 +2499,10 @@ async fn handle_api_chat(
         )));
     }
     let clean_model = validate_model_name(&req.model)?;
+    // W5-F6: the prompt passes the content gate before an engine is loaded.
+    for m in &req.messages {
+        gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
+    }
     let engine = state.get_or_load_engine(&clean_model).await?;
     let opts = req.options.unwrap_or_default();
     let rt_cfg = state.runtime_config.read().await.clone();
@@ -2448,20 +2521,51 @@ async fn handle_api_chat(
     if stream_enabled {
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
         let model_clone = clean_model.clone();
+        let mut sg = crate::media_stream_gate::StreamGate::new(&state, "ollama-chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
-            let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
+            let line_of = |text: &str| {
                 let mut line = serde_json::json!({
                     "model": model_clone,
-                    "message": { "role": "assistant", "content": piece },
+                    "message": { "role": "assistant", "content": text },
                     "done": false
                 })
                 .to_string();
                 line.push('\n');
-                tx.blocking_send(Ok(line)).is_ok()
+                line
+            };
+            let mut blocked: Option<String> = None;
+            let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
+                let out = match sg.push(piece) {
+                    crate::media_stream_gate::Step::Release(t) => t,
+                    crate::media_stream_gate::Step::Block(r) => {
+                        blocked = Some(r);
+                        return false;
+                    }
+                };
+                if out.is_empty() {
+                    return true;
+                }
+                tx.blocking_send(Ok(line_of(&out))).is_ok()
             });
+            if blocked.is_none() {
+                match sg.finish() {
+                    crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
+                        let _ = tx.blocking_send(Ok(line_of(&t)));
+                    }
+                    crate::media_stream_gate::Step::Release(_) => {}
+                    crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
+                }
+            }
 
             let final_json = match result {
+                _ if blocked.is_some() => serde_json::json!({
+                    "model": model_clone,
+                    "message": { "role": "assistant", "content": "" },
+                    "done": true,
+                    "done_reason": "content_filter",
+                    "error": blocked.clone().unwrap_or_default(),
+                }),
                 Ok(r) => serde_json::json!({
                     "model": model_clone,
                     "message": { "role": "assistant", "content": "" },
@@ -2497,6 +2601,8 @@ async fn handle_api_chat(
         tokio::task::spawn_blocking(move || engine.generate_chat(&messages, &params, |_, _| true))
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+    // W5-F6: the output passes the content gate before it is returned.
+    gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
 
     Ok(Json(serde_json::json!({
         "model": clean_model,
@@ -2529,6 +2635,8 @@ async fn handle_api_generate(
     Json(req): Json<OllamaGenerateRequest>,
 ) -> std::result::Result<Response, ApiError> {
     let clean_model = validate_model_name(&req.model)?;
+    // W5-F6: the prompt passes the content gate before an engine is loaded.
+    gate_chat_text(&state, &req.prompt, crate::media_content_gate::Stage::Prompt).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let opts = req.options.unwrap_or_default();
     let rt_cfg = state.runtime_config.read().await.clone();
@@ -2547,20 +2655,51 @@ async fn handle_api_generate(
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
         let model_clone = clean_model.clone();
         let prompt = req.prompt;
+        let mut sg = crate::media_stream_gate::StreamGate::new(&state, "ollama-generate-stream").await;
 
         tokio::task::spawn_blocking(move || {
-            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+            let line_of = |text: &str| {
                 let mut line = serde_json::json!({
                     "model": model_clone,
-                    "response": piece,
+                    "response": text,
                     "done": false
                 })
                 .to_string();
                 line.push('\n');
-                tx.blocking_send(Ok(line)).is_ok()
+                line
+            };
+            let mut blocked: Option<String> = None;
+            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+                let out = match sg.push(piece) {
+                    crate::media_stream_gate::Step::Release(t) => t,
+                    crate::media_stream_gate::Step::Block(r) => {
+                        blocked = Some(r);
+                        return false;
+                    }
+                };
+                if out.is_empty() {
+                    return true;
+                }
+                tx.blocking_send(Ok(line_of(&out))).is_ok()
             });
+            if blocked.is_none() {
+                match sg.finish() {
+                    crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
+                        let _ = tx.blocking_send(Ok(line_of(&t)));
+                    }
+                    crate::media_stream_gate::Step::Release(_) => {}
+                    crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
+                }
+            }
 
             let final_json = match result {
+                _ if blocked.is_some() => serde_json::json!({
+                    "model": model_clone,
+                    "response": "",
+                    "done": true,
+                    "done_reason": "content_filter",
+                    "error": blocked.clone().unwrap_or_default(),
+                }),
                 Ok(r) => serde_json::json!({
                     "model": model_clone,
                     "response": "",
@@ -2596,6 +2735,8 @@ async fn handle_api_generate(
     let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+    // W5-F6: the output passes the content gate before it is returned.
+    gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
 
     Ok(Json(serde_json::json!({
         "model": clean_model,

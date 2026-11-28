@@ -12,6 +12,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - The API view's endpoint-family filter (All / Models & Build / ...) had no pressed state for a screen reader. It is now a named group of `aria-pressed` buttons. The same fix is applied to the model-format filter (Models > On this computer), the Workspace picker and the Fourth mode context-size buttons. Found by the Windows re-test; covered by a browser smoke step.
 
+## 2026-11-28 - Gated streams and Ollama routes, dedicated minor detector
+
+### Added
+- `media_stream_gate.rs`: windowed output gate for streamed text; used by `/v1/chat/completions`, `/v1/completions`, `/api/chat` and `/api/generate` (streamed). A deny stops generation and the final answer has finish reason `content_filter`.
+- `media_minor_detector.rs`: `minor-sexual-context`, a dedicated multilingual detector for a minor in a sexual context, always installed with the baseline; also feeds the DistilBERT and ViT conjunctions.
+### Changed
+- `/api/chat` and `/api/generate` now gate the prompt before an engine loads and the non-streamed output before it is returned (they were ungated).
+- Live check count of `live_media_production.py`: 43.
+
+## 2026-11-28 - Windows: gate the unix-only serving supervisor tests
+
+### Fixed
+- `crates/nexus-runtime/tests/runtime_integration.rs`: the `serving_supervisor` test module (shell scripts, `std::os::unix`) is `#[cfg(unix)]`, so `cargo check --workspace --all-targets` builds on Windows. The `T1-F20-04` header finding on `train_native.rs` was already fixed in [#284](https://github.com/Shatoshinakamoto/nexus-engine/pull/284); the E2E suite was 234 of 234 there ([`2026-11-28_162011Z_e2e_f1cd8bb`](../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md)).
+
 ## 2026-11-28 - Real connector training backend (UNX-RUN-34), E2E and audit
 
 ### Added

@@ -1,0 +1,11 @@
+id: 2026-11-28_163223Z_w5-live_media_speech_c2aec3d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 11.2
+commit: c2aec3d8a7a3849c6eb642944dbe987704ddd37b
+machine: cloud

@@ -554,4 +554,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_162011Z_e2e_f1cd8bb,2026-11-28T16:20:11Z,e2e,f1cd8bb,claude/project-thread-od4h92,cloud container,pass,,,,E2E suite all tiers after fixes
 2026-11-28_162052Z_security-scan_f1cd8bb,2026-11-28T16:20:52Z,security-scan,f1cd8bb,claude/project-thread-od4h92,cloud container,pass,,,,cargo audit
 2026-11-28_162114Z_native-backends_f1cd8bb,2026-11-28T16:21:14Z,native-backends,f1cd8bb,claude/project-thread-od4h92,cloud container,pass,19,0,0,Connector training backend tests
+2026-11-28_162955Z_media-production_c2aec3d,2026-11-28T16:29:55Z,media-production,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,1102,0,15,"Gated streams, Ollama routes, minor detector: cargo test --workspace"
+2026-11-28_163222Z_w5-live_media_production_c2aec3d,2026-11-28T16:32:22Z,w5-live_media_production,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,"Streams, Ollama routes, minor detector: live_media_production"
+2026-11-28_163223Z_w5-live_media_consent_c2aec3d,2026-11-28T16:32:23Z,w5-live_media_consent,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,live_media_consent after detector
+2026-11-28_163223Z_w5-live_media_speech_c2aec3d,2026-11-28T16:32:23Z,w5-live_media_speech,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,live_media_speech after detector
 2026-11-28_163335Z_claude-ui_eb44e40,2026-11-28T16:33:35Z,claude-ui,eb44e40,w6-api,cloud container,pass,179,0,0,UI tests and smoke after aria-pressed filters
