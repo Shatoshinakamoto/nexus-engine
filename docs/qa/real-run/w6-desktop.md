@@ -45,9 +45,19 @@ The tab tour (`tests/real/desktop/tab-tour.mjs`) clicks every tab of every view.
   (runtime stopped, a stand-in Ollama): decline downloads nothing, allow starts the download (37/37 run).
 - Ollama is reached on `127.0.0.1` only; an Ollama bound only to `[::1]` is not found.
 
+## Follow-ups (same PR)
+
+- `--offline-off` test setup: starts the runtime and turns Offline Mode off through the app's own confirmed switch
+  (native question answered with key presses), so download and network tests can start from that state. The shipped
+  default stays on. Friction run with it: 38/38; without it: 37/37.
+- Linux upgrade: the first `.deb` was installed, then a `.deb` built from the branch head was installed over it with
+  `dpkg -i` ("Unpacking ... over ..."; binary changed, package state clean), and the installed-package friction run
+  passed 38/38; removal left no files. The two packages share version 0.1.0, so this checks the replace path, not a
+  version bump. Windows installers, upgrade and Narrator are with W7 on the owner's PC.
+
 ## Not run
 
 - Chat with a real model and MCP tools through W4's gateway (waiting for the W4 stack script on its branch).
-- Windows/NSIS/MSI, upgrade over a previous build, settings import from preview ids (W7 / no previous build).
+- Windows/NSIS/MSI, Windows upgrade and Narrator (W7 on the owner's PC); settings import from preview ids.
 - Screen-reader testing with a real reader; model workshop convert/merge from the window (needs W2/W3 models).
 - Rows for W8 to review: none claimed.
