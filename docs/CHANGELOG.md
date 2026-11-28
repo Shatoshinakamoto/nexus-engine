@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Desktop: filter buttons announce their state (W6)
+
+### Fixed
+- The API view's endpoint-family filter (All / Models & Build / ...) had no pressed state for a screen reader. It is now a named group of `aria-pressed` buttons. The same fix is applied to the model-format filter (Models > On this computer), the Workspace picker and the Fourth mode context-size buttons. Found by the Windows re-test; covered by a browser smoke step.
+
 ## 2026-11-28 - Real connector training backend (UNX-RUN-34), E2E and audit
 
 ### Added

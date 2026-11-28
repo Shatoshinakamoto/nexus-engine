@@ -554,3 +554,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_162011Z_e2e_f1cd8bb,2026-11-28T16:20:11Z,e2e,f1cd8bb,claude/project-thread-od4h92,cloud container,pass,,,,E2E suite all tiers after fixes
 2026-11-28_162052Z_security-scan_f1cd8bb,2026-11-28T16:20:52Z,security-scan,f1cd8bb,claude/project-thread-od4h92,cloud container,pass,,,,cargo audit
 2026-11-28_162114Z_native-backends_f1cd8bb,2026-11-28T16:21:14Z,native-backends,f1cd8bb,claude/project-thread-od4h92,cloud container,pass,19,0,0,Connector training backend tests
+2026-11-28_163335Z_claude-ui_eb44e40,2026-11-28T16:33:35Z,claude-ui,eb44e40,w6-api,cloud container,pass,179,0,0,UI tests and smoke after aria-pressed filters

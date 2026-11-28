@@ -148,7 +148,7 @@ export function WorkspacePanel({ onInsert }: { onInsert: (text: string) => void 
         <>
           <div className="row" role="group" aria-label="Attached folders">
             {list.map((w) => (
-              <Button key={w.id} size="sm" variant={w.id === active ? "primary" : "default"} icon="folder" onClick={() => setActive(w.id)}>
+              <Button key={w.id} size="sm" aria-pressed={w.id === active} variant={w.id === active ? "primary" : "default"} icon="folder" onClick={() => setActive(w.id)}>
                 {w.name}
               </Button>
             ))}
