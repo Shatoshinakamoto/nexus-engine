@@ -465,10 +465,12 @@ const driverLog = [];
 let driver;
 let secondApp;
 let termApp;
+// --friction adds the 120 s approval expiry check and a burst of answered dialogs, so it gets 300 s more.
+const watchdogMs = process.argv.includes("--friction") ? 600_000 : 300_000;
 const watchdog = setTimeout(() => {
-  say("# watchdog: the smoke test took longer than 300 s");
+  say(`# watchdog: the smoke test took longer than ${watchdogMs / 1000} s`);
   finish(2);
-}, 300_000);
+}, watchdogMs);
 const sampler = setInterval(() => {
   try {
     sampleSockets();
@@ -924,6 +926,178 @@ await check("moving to the allow button and pressing Return runs the action once
   expect(verify.value?.ok === true, JSON.stringify(verify));
   return { decisions, proxyOk: r.value.ok, entries: verify.value.entries };
 });
+
+/* ------------------------------------------------------------------ checks: safeguard friction (W6, --friction) */
+// Plan docs/qa/real-run-test-plan.md section 5.6: every approval is answered as a normal person would, with real key
+// presses in the real dialog, and the safeguards must neither wedge nor refuse legitimate use. Off by default
+// because the 120 s expiry check makes the run two minutes longer.
+if (process.argv.includes("--friction")) {
+  /** Starts `n` calls at once, each result kept in window.__burst[i]. */
+  const startBurst = (n, method, payload) =>
+    wd.exec(
+      `const [n, m, p] = arguments;
+       window.__burst = new Array(n).fill(null);
+       for (let i = 0; i < n; i++) {
+         window.__TAURI_INTERNALS__.invoke("bridge_call", { method: m, payload: p })
+           .then((v) => { window.__burst[i] = { value: v }; }, (e) => { window.__burst[i] = { error: String(e) }; });
+       }
+       return true;`,
+      [n, method, payload],
+    );
+  const burstResults = () => wd.exec("return window.__burst;");
+  /** Asks one sensitive question and answers it with `keys` (xdotool key names, one press each). */
+  async function askAndAnswer(method, payload, keys) {
+    const before = new Set(visibleWindows().map((w) => w.id));
+    await startPending(method, payload);
+    const dialog = await waitForDialog(before).catch(async (e) => {
+      throw new Error(`${e.message}; the call answered ${JSON.stringify(await pending()).slice(0, 400)}`);
+    });
+    const extra = visibleWindows().filter((w) => w.id !== mainWindow && !before.has(w.id) && w.id !== dialog.id);
+    expect(extra.length === 0, `more than one dialog appeared: ${JSON.stringify(extra)}`);
+    for (const key of keys) await press(dialog.id, key);
+    const answer = await waitFor(pending, 20_000, `no answer after ${keys.join(",")}`);
+    await waitFor(() => !visibleWindows().some((w) => w.id === dialog.id), 8_000, "the question stayed open");
+    return { answer: answer.value ?? { error: answer.error }, title: dialog.name };
+  }
+  const ANSWER_DECLINE = ["Escape"];
+  const ANSWER_ALLOW = ["Tab", "Return"]; // Cancel is the default; Tab moves to the allow button
+
+  await check("friction: a burst of 7 requests shows one dialog at a time, refuses only the overflow, and the queue is not wedged afterwards", async () => {
+    const before = new Set(visibleWindows().map((w) => w.id));
+    await startBurst(7, "proxy.call", { action: "statePrune", body: {} });
+    let answered = 0;
+    let maxDialogs = 0;
+    for (let guard = 0; guard < 12; guard++) {
+      const open = visibleWindows().filter((w) => w.id !== mainWindow && !before.has(w.id));
+      maxDialogs = Math.max(maxDialogs, open.length);
+      if (open.length === 0) {
+        const r = await burstResults();
+        if (r.every((x) => x !== null)) break;
+        await sleep(400);
+        continue;
+      }
+      await press(open[0].id, "Escape");
+      answered++;
+      await waitFor(() => !visibleWindows().some((w) => w.id === open[0].id), 8_000, "a question stayed open after Escape");
+    }
+    const results = await waitFor(async () => {
+      const r = await burstResults();
+      return r.every((x) => x !== null) ? r : null;
+    }, 20_000, "not every request in the burst was answered");
+    const declined = results.filter((r) => r.value?.declined === true).length;
+    const busy = results.filter((r) => /Too many confirmations/.test(r.value?.error ?? r.error ?? "")).length;
+    expect(maxDialogs <= 1, `${maxDialogs} dialogs were open at once`);
+    expect(declined + busy === 7, `declined ${declined}, busy ${busy}: ${JSON.stringify(results).slice(0, 400)}`);
+    expect(declined >= 5, `only ${declined} requests could be answered`);
+    // The queue must recover: a new question is shown and answered.
+    const again = await askAndAnswer("proxy.call", { action: "statePrune", body: {} }, ANSWER_DECLINE);
+    expect(again.answer.declined === true, `the queue stayed blocked: ${JSON.stringify(again)}`);
+    return { declined, refusedBusy: busy, answered, maxDialogs };
+  });
+
+  await check("friction: a connection can be added and removed with one dialog each; declining changes nothing", async () => {
+    const conn = { id: "friction-gw", name: "Friction gateway", kind: "p2p-ai", baseUrl: "https://gateway.example.net", secret: null };
+    const before = (await call("connections.list")).value;
+    const declinedRun = await askAndAnswer("connections.save", { connection: conn }, ANSWER_DECLINE);
+    expect(declinedRun.answer.declined === true || declinedRun.answer.ok === false, `decline: ${JSON.stringify(declinedRun.answer)}`);
+    const afterDecline = (await call("connections.list")).value;
+    expect(JSON.stringify(afterDecline) === JSON.stringify(before), "declining changed the connection list");
+    const allowRun = await askAndAnswer("connections.save", { connection: conn }, ANSWER_ALLOW);
+    expect(allowRun.answer.ok === true, `allow: ${JSON.stringify(allowRun.answer).slice(0, 300)}`);
+    const afterAllow = (await call("connections.list")).value;
+    const saved = JSON.stringify(afterAllow).includes("Friction gateway");
+    expect(saved, `the saved connection is missing: ${JSON.stringify(afterAllow).slice(0, 300)}`);
+    return { title: allowRun.title };
+  });
+
+  await check("friction: a file in an attached folder can be reviewed and saved with one dialog; declining leaves the file alone", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "friction-ws-"));
+    const file = join(folder, "notes.txt");
+    writeFileSync(file, "one\n");
+    const attach = await askAndAnswer("workspace.attach", { path: folder }, ANSWER_ALLOW);
+    expect(attach.answer.ok === true, `attach: ${JSON.stringify(attach.answer).slice(0, 300)}`);
+    const ws = attach.answer.workspace ?? attach.answer;
+    const id = ws.id ?? attach.answer.id;
+    const read = (await call("workspace.read", { id, path: "notes.txt" })).value;
+    expect(read?.ok === true, `read: ${JSON.stringify(read).slice(0, 300)}`);
+    const sha = read.sha256 ?? read.file?.sha256;
+    const declinedRun = await askAndAnswer("workspace.apply", { id, path: "notes.txt", content: "one\ntwo\n", expectedSha256: sha }, ANSWER_DECLINE);
+    expect(declinedRun.answer.declined === true || declinedRun.answer.ok === false, `decline: ${JSON.stringify(declinedRun.answer)}`);
+    expect(readFileSync(file, "utf8") === "one\n", "declining changed the file");
+    const allowRun = await askAndAnswer("workspace.apply", { id, path: "notes.txt", content: "one\ntwo\n", expectedSha256: sha }, ANSWER_ALLOW);
+    expect(allowRun.answer.ok === true, `allow: ${JSON.stringify(allowRun.answer).slice(0, 300)}`);
+    expect(readFileSync(file, "utf8") === "one\ntwo\n", "approving did not save the file");
+    await call("workspace.detach", { id });
+    return { saved: true };
+  });
+
+  await check("friction: a settings change that allows a new tool asks once, declining keeps the old settings, approving applies them; an ordinary change does not ask", async () => {
+    const cfg = (await call("config.get")).value;
+    const current = cfg.config ?? cfg;
+    const probe = "fixture:friction_probe";
+    const next = { ...current, mcp: { ...current.mcp, allowedTools: [...current.mcp.allowedTools, probe] } };
+    try {
+      const declinedRun = await askAndAnswer("config.set", { config: next }, ANSWER_DECLINE);
+      expect(declinedRun.answer.declined === true || declinedRun.answer.ok === false, `decline: ${JSON.stringify(declinedRun.answer).slice(0, 300)}`);
+      const unchanged = (await call("config.get")).value;
+      expect(!JSON.stringify(unchanged).includes(probe), "declining changed the settings");
+      const allowRun = await askAndAnswer("config.set", { config: next }, ANSWER_ALLOW);
+      expect(allowRun.answer.ok !== false && allowRun.answer.declined !== true, `allow: ${JSON.stringify(allowRun.answer).slice(0, 300)}`);
+      expect(JSON.stringify((await call("config.get")).value).includes(probe), "approving did not apply the change");
+    } finally {
+      // Taking a permission away never asks; this restores the settings for the checks that follow.
+      await call("config.set", { config: current });
+    }
+    // An ordinary change (appearance) saves without any dialog.
+    const before = new Set(visibleWindows().map((w) => w.id));
+    const plain = (await call("config.set", { config: { ...current, appearance: { ...current.appearance, density: current.appearance.density === "compact" ? "comfortable" : "compact" } } })).value;
+    expect(plain?.ok !== false && visibleWindows().every((w) => before.has(w.id)), `an appearance change was not saved quietly: ${JSON.stringify(plain).slice(0, 200)}`);
+    await call("config.set", { config: current });
+    return { sensitiveAsks: true };
+  });
+
+  await check("friction: a question nobody answers expires after 120 s, closes itself, and the next question works", async () => {
+    const before = new Set(visibleWindows().map((w) => w.id));
+    await startPending("proxy.call", { action: "statePrune", body: {} });
+    const dialog = await waitForDialog(before);
+    const t0 = Date.now();
+    const answer = await waitFor(pending, 150_000, "the question did not expire");
+    const seconds = (Date.now() - t0) / 1000;
+    expect(seconds > 100 && seconds < 140, `expired after ${seconds} s`);
+    expect(answer.value?.declined === true || answer.value?.expired === true || answer.value?.ok === false, `expiry answer: ${JSON.stringify(answer)}`);
+    const closedAfter = await (async () => {
+      const t1 = Date.now();
+      while (Date.now() - t1 < 30_000) {
+        if (!visibleWindows().some((w) => w.id === dialog.id)) return (Date.now() - t1) / 1000;
+        await sleep(250);
+      }
+      screenPicture("expired-question-still-open.png");
+      throw new Error(`the expired question was still on screen 30 s after it expired: ${JSON.stringify(visibleWindows())}`);
+    })();
+    const again = await askAndAnswer("proxy.call", { action: "statePrune", body: {} }, ANSWER_DECLINE);
+    expect(again.answer.declined === true, `the next question failed: ${JSON.stringify(again.answer)}`);
+    const audit = (await call("audit.list", { limit: 200 })).value ?? [];
+    expect(audit.some((e) => e.decision === "expired"), "the expiry is not in the activity log");
+    return { seconds, closedAfter };
+  }, 200_000);
+
+  await check("friction: the services answer on 127.0.0.1 and on localhost; a plain-http connection address on this computer is refused by design with a reason", async () => {
+    const results = {};
+    for (const host of ["127.0.0.1", "localhost"]) {
+      const r = await fetch(`http://${host}:${ports.gateway}/health`).then((x) => x.json(), (e) => ({ error: String(e) }));
+      results[host] = r?.status === "ok" ? "answers" : JSON.stringify(r).slice(0, 120);
+    }
+    expect(Object.values(results).every((v) => v === "answers"), `loopback names: ${JSON.stringify(results)}`);
+    // Informational: the services bind 127.0.0.1 only, so [::1] is not expected to answer (recorded, not asserted).
+    results["[::1]"] = await fetch(`http://[::1]:${ports.gateway}/health`).then(() => "answers", () => "no answer (the services bind 127.0.0.1 only)");
+    // Connections are for other services: a loopback address is refused before any question is shown, and says why.
+    const before = new Set(visibleWindows().map((w) => w.id));
+    const own = (await call("connections.save", { connection: { id: "own-box", name: "This computer", kind: "openai", baseUrl: "http://127.0.0.1:11434", secret: null } })).value;
+    expect(own?.ok === false && /https/.test(own?.error ?? "") && visibleWindows().every((w) => before.has(w.id)), `an address on this computer was not refused cleanly: ${JSON.stringify(own)}`);
+    results.connectionToThisComputer = String(own?.error ?? "").slice(0, 160);
+    return results;
+  });
+}
 
 const errorsBeforeHostile = await pageErrors().catch((e) => [`collector unreadable: ${e.message}`]);
 await check("no errors, rejections or CSP violations during normal use", async () => {

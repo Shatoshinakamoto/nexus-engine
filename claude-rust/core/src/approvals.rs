@@ -75,6 +75,13 @@ pub trait DialogPort: Send + Sync {
     /// Shows a modal question whose default answer is Cancel; resolves true only when the person chose the allow
     /// button. The future may keep running after the caller stopped waiting (expired).
     fn confirm(&self, question: DialogQuestion) -> BoxFuture<bool>;
+
+    /// True when dropping the future returned by `confirm` closes the dialog on screen (the GTK dialog does; the
+    /// macOS and Windows ones cannot be closed by the app). Then an expired question is closed at once instead of
+    /// staying open until somebody clicks it (friction found by the W6 desktop run).
+    fn closes_when_dropped(&self) -> bool {
+        false
+    }
 }
 
 /// The answer and its record.
@@ -490,7 +497,7 @@ impl Approvals {
             let shown = self.dialog.confirm(page_question(req, digest, pages, page));
             let (tx, rx) = tokio::sync::oneshot::channel();
             let held = Arc::clone(&turn);
-            tokio::spawn(async move {
+            let task = tokio::spawn(async move {
                 let allowed = shown.await;
                 let _ = tx.send(allowed);
                 // The turn is released only when every page's dialog is really closed (see the header).
@@ -505,6 +512,12 @@ impl Approvals {
                 },
                 _ = &mut gone => Some(Decision::Declined),
             };
+            // SECURITY: an expired or declined question must not stay on screen where a later click would look like
+            // consent for something already refused (CWE-451); where dropping the dialog future closes the dialog,
+            // stop the task so it closes now and the next question is not held up (CWE-400).
+            if matches!(answer, Some(Decision::Expired) | Some(Decision::Declined)) && self.dialog.closes_when_dropped() {
+                task.abort();
+            }
             if declined.load(Ordering::SeqCst) {
                 return Decision::Declined;
             }
@@ -570,6 +583,46 @@ mod tests {
             detail: vec!["line\none".into()],
             body: json!({"tool": "fs:write"}),
             allow_label: None,
+        }
+    }
+
+    /// A dialog that never answers and records when its future is dropped (the GTK dialog closes on drop).
+    struct HangingDialog {
+        closes: bool,
+        dropped: Arc<AtomicBool>,
+    }
+    struct DropFlag(Arc<AtomicBool>);
+    impl Drop for DropFlag {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+    impl DialogPort for HangingDialog {
+        fn confirm(&self, _q: DialogQuestion) -> BoxFuture<bool> {
+            let flag = DropFlag(self.dropped.clone());
+            Box::pin(async move {
+                let _flag = flag;
+                std::future::pending::<bool>().await
+            })
+        }
+        fn closes_when_dropped(&self) -> bool {
+            self.closes
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_expired_question_is_closed_where_dropping_closes_it() {
+        for closes in [true, false] {
+            let dir = test_dir("approvals-expiry-close");
+            let audit = AuditLog::open(AuditOptions::new(dir.join("audit.jsonl"))).unwrap();
+            let dropped = Arc::new(AtomicBool::new(false));
+            let dialog = Arc::new(HangingDialog { closes, dropped: dropped.clone() });
+            let approvals = Approvals::with_timeout(dialog, audit, Duration::from_secs(120));
+            let a = approvals.request(&request("Run the tool fs:write?")).await.unwrap();
+            assert_eq!(a.decision, Decision::Expired);
+            tokio::task::yield_now().await;
+            // GTK: the dialog future is dropped at once. rfd: it stays (the turn is held until it is closed).
+            assert_eq!(dropped.load(Ordering::SeqCst), closes, "closes_when_dropped = {closes}");
         }
     }
 
