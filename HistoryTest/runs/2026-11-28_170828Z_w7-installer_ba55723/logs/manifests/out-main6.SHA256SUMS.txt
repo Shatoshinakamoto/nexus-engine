@@ -1,0 +1,4 @@
+c60941b688b0b0d64208d1b5c5b140148b0825760bc537cfa3b62a2695dd6d9c  nexus-desktop_0.1.0_x64-setup.exe
+5512e1ac68449327b656ee69742db0527a1523232ad41270f30d3b382af1bc4f  nexus-desktop_0.1.0_x64_en-US.msi
+11d96de3a57382ed6bd7f25b2862503bac32a26d6ea0fca8a7337ff7c7fa69c8  nexus-desktop-0.1.0.cdx.json
+fb568ac69d871a375f35aa68ba8b77e92b3b9ad1315dbc23fc5d53cabc38ca5d  package-manifest.json

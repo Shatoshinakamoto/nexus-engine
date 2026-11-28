@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8655d86640dbc975904a2b91deda59e2e484ad461d8471df99d9df3ef383255d",
+   "size": 1334
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "855e2c9079da3bc94593c8b72bf067a0aaeb64c0ad4899a8406630d3ffe3b459",
+   "size": 160
+  },
+  "logs/nsis-d8fb22f-report.txt": {
+   "sha256": "4c9e4f2678f23dda84f52240927ff1f49fb0784e055b85d5d9ffcfcaefea374d",
+   "size": 4102
+  },
+  "results/summary.txt": {
+   "sha256": "554950d6824dbdda0887f82a399deb0fe47ad04fda81d18820d1879781a1dd81",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "45b3b2d99bea588a5e1911aa7f3f34928679ef5422464ba45cc0bcadf84101eb",
+  "run_id": "2026-11-28_170828Z_w7-installer_ba55723"
+ },
+ "run": {
+  "area": "w7-installer",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:29Z",
+  "commit": "d8fb22f6",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170829Z_w7-installer_d8fb22f",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NSIS install, upgrade, downgrade refusal, uninstall: all checks pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

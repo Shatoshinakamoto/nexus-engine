@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Real-run W7: Windows and hardware validation
+
+### Added
+- Windows test tooling in `scripts/win/` ([commands](commands/win-real-run.md)): NSIS install and upgrade test, installed-window lifecycle test, CRLF and path test, isolation spike (`UNX-RUN-21`).
+- [W7 results page](qa/real-run/w7-windows.md) with run records. Open: a Windows Defender quarantine of an unsigned build, MSI install and Narrator not run.
+
 ## 2026-11-28 - Signed provenance marks
 
 ### Added

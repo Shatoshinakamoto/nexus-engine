@@ -1,0 +1,81 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e59507f6a9f413a13c9f6bd024f173b2f2c8ddacffdcb03d563423ea996702f",
+   "size": 1611
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "540072db2c235a2d435a4b86134ecd9b0e3cdf2f5bd03f4fa54c854505f08fbf",
+   "size": 158
+  },
+  "logs/life/audit.jsonl": {
+   "sha256": "d955724b51fb04593ece6024f9faad920e96b7fa1f90986b732ee89c59fbc0fb",
+   "size": 4127
+  },
+  "logs/life/proxy.log": {
+   "sha256": "e390401016aaf700a8d4d1940d77439ccb9c59785dfe861485c597858851574c",
+   "size": 2359
+  },
+  "logs/life/report.txt": {
+   "sha256": "b0728b8193af599d673828874f6f8f5e45a55924510fae8d4b78a3c381f4ccf2",
+   "size": 1240
+  },
+  "logs/life/runtime.log": {
+   "sha256": "585ec1d27f447824256ef6fbeb9c0087c3c3ed518b4413043f159346e3a7a466",
+   "size": 1939
+  },
+  "logs/life/views.log": {
+   "sha256": "a943c022e8fb0035867fd316600a432e5702b4e483339050c9b1dda27e6fc95b",
+   "size": 7566
+  },
+  "results/summary.txt": {
+   "sha256": "0bab7d62edbf8d2c2e102a67bba75771a081ffda859a71b502b233850c5446e4",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2030353559e538d49d2f5a9c75bbf94a48da3d539f3185f66bb061edbb71288b",
+  "run_id": "2026-11-28_170829Z_w7-installer_d8fb22f"
+ },
+ "run": {
+  "area": "w7-desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:29Z",
+  "commit": "eb44e40a",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170829Z_w7-desktop_eb44e40",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 19,
+  "record": "imported",
+  "redactions": {
+   "logs/life/proxy.log": {
+    "username": 8
+   },
+   "logs/life/runtime.log": {
+    "username": 9
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Installed app window and lifecycle: 19 of 20 checks (API filter lacked aria-pressed, fixed in #287, not re-run)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

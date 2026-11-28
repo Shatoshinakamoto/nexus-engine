@@ -1,0 +1,74 @@
+installer prev-setup.exe sha256=EEFB0E46EE3C05F308EB802D870F2072FF09F211B760C843866AE9911FADFC30
+installer nexus-desktop_0.1.0_x64-setup.exe sha256=CDDC94C8F6D75AEC5C6E2447F109190D166C96B0715EEC0C9F7EE5A32890D998
+installer nexus-desktop_0.1.1_x64-setup.exe sha256=0075B95C2904288F27EF36BAD8084475502137434E007FD88FAEF6C80393D0C0
+PASS install previous exit 0 exit 0
+--- state after install previous
+  entry: NEXUS Desktop 0.1.0 publisher=NEXUS Engine location="%USERPROFILE%\AppData\Local\NEXUS Desktop"
+  file: \nexus-desktop.exe 17469440 EA272833CD65 0.1.0
+  file: \uninstall.exe 79529 FB61277F55D3 0.1.0
+  file: \bin\nexus-proxy.exe 10398720 856438D37F9D 0.1.0
+  file: \bin\nexus-runtime.exe 15469056 EBB7AAF3EC24 0.1.0
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C 
+  file: \gateway\gateway.js 1561263 54446DF264F3 
+  file: \gateway\nexus-gateway.exe 95267840 E0D4B24AAE09 24.21.0
+  file: \gateway\re2.wasm 858542 79E025A30D20 
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B 
+  shortcut: %USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop.lnk
+  shortcut: %USERPROFILE%\OneDrive\Desktop\NEXUS Desktop.lnk
+PASS previous app is running 
+PASS previous window has a title 'NEXUS Desktop'
+  child processes: msedgewebview2.exe
+PASS previous closes by window close within 20 s 
+PASS previous leaves no NEXUS process behind 
+PASS upgrade previous -> current exit 0 exit 0
+--- state after upgrade to current
+  entry: NEXUS Desktop 0.1.0 publisher=NEXUS Engine location="%USERPROFILE%\AppData\Local\NEXUS Desktop"
+  file: \nexus-desktop.exe 17565696 EBE7442FF9FB 0.1.0
+  file: \uninstall.exe 79529 FB61277F55D3 0.1.0
+  file: \bin\nexus-proxy.exe 10485760 05F3AA5FE993 0.1.0
+  file: \bin\nexus-runtime.exe 28999680 E7FD5998F236 0.1.0
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C 
+  file: \gateway\gateway.js 1561263 54446DF264F3 
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D 24.21.0
+  file: \gateway\re2.wasm 858542 79E025A30D20 
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B 
+  shortcut: %USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop.lnk
+  shortcut: %USERPROFILE%\OneDrive\Desktop\NEXUS Desktop.lnk
+PASS current app is running 
+PASS current window has a title 'NEXUS Desktop'
+  child processes: msedgewebview2.exe, nexus-proxy.exe
+PASS current closes by window close within 20 s 
+PASS current leaves no NEXUS process behind 
+PASS upgrade keeps settings 
+upgrade to newer while app running: exit 0, old app still running: False
+--- state after upgrade to newer
+  entry: NEXUS Desktop 0.1.1 publisher=NEXUS Engine location="%USERPROFILE%\AppData\Local\NEXUS Desktop"
+  file: \nexus-desktop.exe 17565696 B673B2234CDA 0.1.1
+  file: \uninstall.exe 79529 8B70EE949F0F 0.1.1
+  file: \bin\nexus-proxy.exe 10485760 05F3AA5FE993 0.1.0
+  file: \bin\nexus-runtime.exe 28999680 E7FD5998F236 0.1.0
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C 
+  file: \gateway\gateway.js 1561263 54446DF264F3 
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D 24.21.0
+  file: \gateway\re2.wasm 858542 79E025A30D20 
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B 
+  shortcut: %USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop.lnk
+  shortcut: %USERPROFILE%\OneDrive\Desktop\NEXUS Desktop.lnk
+PASS entry shows the newer version 
+PASS settings unchanged by installer 
+PASS newer app is running 
+PASS newer window has a title 'NEXUS Desktop'
+  child processes: msedgewebview2.exe, nexus-proxy.exe
+PASS newer closes by window close within 20 s 
+PASS newer leaves no NEXUS process behind 
+downgrade attempt exit 2
+PASS downgrade leaves the newer program in place entry=0.1.1
+PASS uninstall exit 0 exit 0
+--- state after uninstall
+  entry: none
+  install folder: none
+PASS uninstall removes the entry 
+PASS uninstall removes the program folder 
+PASS uninstall keeps user data 
+  leftover registry key: HKCU:\Software\NEXUS Engine\NEXUS Desktop
+failed checks: 0

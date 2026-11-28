@@ -1,0 +1,11 @@
+id: 2026-11-28_170829Z_w7-installer_d8fb22f
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d8fb22f6
+machine: pc

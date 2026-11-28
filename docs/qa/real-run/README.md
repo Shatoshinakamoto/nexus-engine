@@ -48,7 +48,7 @@ that names the id has run for real and its run is linked here.
 ## 4. Files in this folder
 
 - [`bug-ledger.md`](bug-ledger.md): one entry per defect found by real runs (`RRB-nnn`).
-- Results pages: [`w1-runtime.md`](w1-runtime.md), [`w2-formats.md`](w2-formats.md), [`w3-merge.md`](w3-merge.md), [`w4-middleware.md`](w4-middleware.md), [`w5-production.md`](w5-production.md) (with [`w5-cap-trace.csv`](w5-cap-trace.csv)), [`w6-desktop.md`](w6-desktop.md) and [`w6-desktop-chat.md`](w6-desktop-chat.md). The W7 page (`w7-windows.md`) is added by its thread.
+- Results pages: [`w1-runtime.md`](w1-runtime.md), [`w2-formats.md`](w2-formats.md), [`w3-merge.md`](w3-merge.md), [`w4-middleware.md`](w4-middleware.md), [`w5-production.md`](w5-production.md) (with [`w5-cap-trace.csv`](w5-cap-trace.csv)), [`w6-desktop.md`](w6-desktop.md) and [`w6-desktop-chat.md`](w6-desktop-chat.md). [`w7-windows.md`](w7-windows.md) (Windows and hardware).
 - The row-by-row evidence review for the 191 `UNX-*` rows is kept in
   [`docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt`](../../roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt) (section
   "EXECUTED REVIEW") and the per-row notes of page 09.

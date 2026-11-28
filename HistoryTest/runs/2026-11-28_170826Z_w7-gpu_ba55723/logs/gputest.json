@@ -1,0 +1,43 @@
+{
+  "schema_version": 2,
+  "status": "failed",
+  "adapters": [
+    {
+      "index": 0,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 4098,
+      "device_id": 29772,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "failed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": null,
+      "error": "Q8_0: Q8_0 GPU kernel or driver panicked"
+    },
+    {
+      "index": 1,
+      "name": "AMD Radeon RX 580 2048SP",
+      "vendor_id": 4098,
+      "device_id": 28639,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "failed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": null,
+      "error": "Q8_0: Q8_0 GPU kernel or driver panicked"
+    },
+    {
+      "index": 2,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 0,
+      "device_id": 0,
+      "backend": "Gl",
+      "device_type": "Other",
+      "status": "skipped_software_or_unknown",
+      "max_abs_error": null,
+      "q8_max_abs_error": null,
+      "error": null
+    }
+  ],
+  "note": "Tiny global-scale ternary and Q8_0 matvec fixtures only; no model inference, multi-GPU execution or CPU fallback. Entries may be duplicate physical devices across APIs; VRAM is unknown."
+}

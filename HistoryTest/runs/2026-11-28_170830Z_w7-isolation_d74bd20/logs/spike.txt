@@ -1,0 +1,463 @@
+=== probe / none : exit 0x00000000
+inherited-stdin=ALLOWED 11 bytes
+read-user-file=ALLOWED 27 bytes
+write-file=ALLOWED written
+dns=ALLOWED 12 addresses
+tcp-internet=ALLOWED connected
+tcp-listen-loopback=ALLOWED bound
+spawn-process=ALLOWED exit code: 0
+allocate-memory=ALLOWED 3072 MiB reserved
+unlisted-handle: trying
+unlisted-handle=ALLOWED 16 bytes of the secret
+=== probe / job : exit 0x00000000
+inherited-stdin=ALLOWED 11 bytes
+read-user-file=ALLOWED 27 bytes
+write-file=ALLOWED written
+dns=ALLOWED 12 addresses
+tcp-internet=ALLOWED connected
+tcp-listen-loopback=ALLOWED bound
+spawn-process=DENIED Not enough quota is available to process this command. (os error 1816)
+allocate-memory=DENIED memory allocation failed because the memory allocator returned an error
+unlisted-handle: trying
+unlisted-handle=DENIED win32 error 6
+=== probe / lowtoken : exit 0x00000000
+inherited-stdin=ALLOWED 11 bytes
+read-user-file=ALLOWED 27 bytes
+write-file=DENIED Access is denied. (os error 5)
+dns=ALLOWED 12 addresses
+tcp-internet=ALLOWED connected
+tcp-listen-loopback=ALLOWED bound
+spawn-process=DENIED Not enough quota is available to process this command. (os error 1816)
+allocate-memory=DENIED memory allocation failed because the memory allocator returned an error
+unlisted-handle: trying
+unlisted-handle=DENIED win32 error 6
+=== probe / appcontainer : exit 0xC0000008
+inherited-stdin=ALLOWED 11 bytes
+read-user-file=DENIED Access is denied. (os error 5)
+write-file=DENIED Access is denied. (os error 5)
+dns=DENIED No such host is known. (os error 11001)
+tcp-internet=DENIED An attempt was made to access a socket in a way forbidden by its access permissions. (os error 10013)
+tcp-listen-loopback=ALLOWED bound
+spawn-process=DENIED Not enough quota is available to process this command. (os error 1816)
+allocate-memory=DENIED memory allocation failed because the memory allocator returned an error
+unlisted-handle: trying
+=== parser / none : exit 0x00000000
+{
+  "alignment": 32,
+  "architecture": {
+    "family": "llama",
+    "head_dim": 8,
+    "hidden_size": 64,
+    "intermediate_size": 172,
+    "kind": "dense_transformer",
+    "max_seq_len": 128,
+    "num_attention_heads": 8,
+    "num_kv_heads": 4,
+    "num_layers": 5,
+    "rms_norm_eps": 9.999999747378752e-6,
+    "rope_interleaved": true,
+    "rope_theta": 10000.0,
+    "tie_word_embeddings": false,
+    "vocab_size": 512
+  },
+  "file_size_bytes": 1185376,
+  "kind": "gguf",
+  "layer_count": 5,
+  "tensor_count": 48,
+  "tensors": [
+    {
+      "abs_offset": 14176,
+      "byte_len": 131072,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        64,
+        512
+      ],
+      "ggml_type_id": 0,
+      "name": "token_embd.weight",
+      "num_elements": 32768,
+      "rel_offset": 0,
+      "row_major_shape": [
+        512,
+        64
+      ]
+    },
+    {
+      "abs_offset": 145248,
+      "byte_len": 256,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        64
+      ],
+      "ggml_type_id": 0,
+      "name": "output_norm.weight",
+      "num_elements": 64,
+      "rel_offset": 131072,
+      "row_major_shape": [
+        64
+      ]
+    },
+    {
+      "abs_offset": 145504,
+      "byte_len": 131072,
+      "dtype_name": "F32",
+      "ggml_dims": [
+=== parser / job : exit 0x00000000
+{
+  "alignment": 32,
+  "architecture": {
+    "family": "llama",
+    "head_dim": 8,
+    "hidden_size": 64,
+    "intermediate_size": 172,
+    "kind": "dense_transformer",
+    "max_seq_len": 128,
+    "num_attention_heads": 8,
+    "num_kv_heads": 4,
+    "num_layers": 5,
+    "rms_norm_eps": 9.999999747378752e-6,
+    "rope_interleaved": true,
+    "rope_theta": 10000.0,
+    "tie_word_embeddings": false,
+    "vocab_size": 512
+  },
+  "file_size_bytes": 1185376,
+  "kind": "gguf",
+  "layer_count": 5,
+  "tensor_count": 48,
+  "tensors": [
+    {
+      "abs_offset": 14176,
+      "byte_len": 131072,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        64,
+        512
+      ],
+      "ggml_type_id": 0,
+      "name": "token_embd.weight",
+      "num_elements": 32768,
+      "rel_offset": 0,
+      "row_major_shape": [
+        512,
+        64
+      ]
+    },
+    {
+      "abs_offset": 145248,
+      "byte_len": 256,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        64
+      ],
+      "ggml_type_id": 0,
+      "name": "output_norm.weight",
+      "num_elements": 64,
+      "rel_offset": 131072,
+      "row_major_shape": [
+        64
+      ]
+    },
+    {
+      "abs_offset": 145504,
+      "byte_len": 131072,
+      "dtype_name": "F32",
+      "ggml_dims": [
+=== parser / lowtoken : exit 0x00000000
+{
+  "alignment": 32,
+  "architecture": {
+    "family": "llama",
+    "head_dim": 8,
+    "hidden_size": 64,
+    "intermediate_size": 172,
+    "kind": "dense_transformer",
+    "max_seq_len": 128,
+    "num_attention_heads": 8,
+    "num_kv_heads": 4,
+    "num_layers": 5,
+    "rms_norm_eps": 9.999999747378752e-6,
+    "rope_interleaved": true,
+    "rope_theta": 10000.0,
+    "tie_word_embeddings": false,
+    "vocab_size": 512
+  },
+  "file_size_bytes": 1185376,
+  "kind": "gguf",
+  "layer_count": 5,
+  "tensor_count": 48,
+  "tensors": [
+    {
+      "abs_offset": 14176,
+      "byte_len": 131072,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        64,
+        512
+      ],
+      "ggml_type_id": 0,
+      "name": "token_embd.weight",
+      "num_elements": 32768,
+      "rel_offset": 0,
+      "row_major_shape": [
+        512,
+        64
+      ]
+    },
+    {
+      "abs_offset": 145248,
+      "byte_len": 256,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        64
+      ],
+      "ggml_type_id": 0,
+      "name": "output_norm.weight",
+      "num_elements": 64,
+      "rel_offset": 131072,
+      "row_major_shape": [
+        64
+      ]
+    },
+    {
+      "abs_offset": 145504,
+      "byte_len": 131072,
+      "dtype_name": "F32",
+      "ggml_dims": [
+=== parser / appcontainer : exit 0x00000000
+{
+  "alignment": 32,
+  "architecture": {
+    "family": "llama",
+    "head_dim": 8,
+    "hidden_size": 64,
+    "intermediate_size": 172,
+    "kind": "dense_transformer",
+    "max_seq_len": 128,
+    "num_attention_heads": 8,
+    "num_kv_heads": 4,
+    "num_layers": 5,
+    "rms_norm_eps": 9.999999747378752e-6,
+    "rope_interleaved": true,
+    "rope_theta": 10000.0,
+    "tie_word_embeddings": false,
+    "vocab_size": 512
+  },
+  "file_size_bytes": 1185376,
+  "kind": "gguf",
+  "layer_count": 5,
+  "tensor_count": 48,
+  "tensors": [
+    {
+      "abs_offset": 14176,
+      "byte_len": 131072,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        64,
+        512
+      ],
+      "ggml_type_id": 0,
+      "name": "token_embd.weight",
+      "num_elements": 32768,
+      "rel_offset": 0,
+      "row_major_shape": [
+        512,
+        64
+      ]
+    },
+    {
+      "abs_offset": 145248,
+      "byte_len": 256,
+      "dtype_name": "F32",
+      "ggml_dims": [
+        64
+      ],
+      "ggml_type_id": 0,
+      "name": "output_norm.weight",
+      "num_elements": 64,
+      "rel_offset": 131072,
+      "row_major_shape": [
+        64
+      ]
+    },
+    {
+      "abs_offset": 145504,
+      "byte_len": 131072,
+      "dtype_name": "F32",
+      "ggml_dims": [
+=== gpu / none : exit 0x00000000
+{
+  "schema_version": 2,
+  "status": "passed",
+  "adapters": [
+    {
+      "index": 0,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 4098,
+      "device_id": 29772,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "passed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": 0.0,
+      "error": null
+    },
+    {
+      "index": 1,
+      "name": "AMD Radeon RX 580 2048SP",
+      "vendor_id": 4098,
+      "device_id": 28639,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "passed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": 0.0,
+      "error": null
+    },
+    {
+      "index": 2,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 0,
+      "device_id": 0,
+      "backend": "Gl",
+      "device_type": "Other",
+      "status": "skipped_software_or_unknown",
+      "max_abs_error": null,
+      "q8_max_abs_error": null,
+      "error": null
+    }
+  ],
+  "note": "Tiny global-scale ternary and Q8_0 matvec fixtures only; no model inference, multi-GPU execution or CPU fallback. Entries may be duplicate physical devices across APIs; VRAM is unknown."
+}
+=== gpu / job : exit 0x00000000
+{
+  "schema_version": 2,
+  "status": "passed",
+  "adapters": [
+    {
+      "index": 0,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 4098,
+      "device_id": 29772,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "passed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": 0.0,
+      "error": null
+    },
+    {
+      "index": 1,
+      "name": "AMD Radeon RX 580 2048SP",
+      "vendor_id": 4098,
+      "device_id": 28639,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "passed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": 0.0,
+      "error": null
+    },
+    {
+      "index": 2,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 0,
+      "device_id": 0,
+      "backend": "Gl",
+      "device_type": "Other",
+      "status": "skipped_software_or_unknown",
+      "max_abs_error": null,
+      "q8_max_abs_error": null,
+      "error": null
+    }
+  ],
+  "note": "Tiny global-scale ternary and Q8_0 matvec fixtures only; no model inference, multi-GPU execution or CPU fallback. Entries may be duplicate physical devices across APIs; VRAM is unknown."
+}
+=== gpu / lowtoken : exit 0x00000000
+{
+  "schema_version": 2,
+  "status": "passed",
+  "adapters": [
+    {
+      "index": 0,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 4098,
+      "device_id": 29772,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "passed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": 0.0,
+      "error": null
+    },
+    {
+      "index": 1,
+      "name": "AMD Radeon RX 580 2048SP",
+      "vendor_id": 4098,
+      "device_id": 28639,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "passed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": 0.0,
+      "error": null
+    },
+    {
+      "index": 2,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 0,
+      "device_id": 0,
+      "backend": "Gl",
+      "device_type": "Other",
+      "status": "skipped_software_or_unknown",
+      "max_abs_error": null,
+      "q8_max_abs_error": null,
+      "error": null
+    }
+  ],
+  "note": "Tiny global-scale ternary and Q8_0 matvec fixtures only; no model inference, multi-GPU execution or CPU fallback. Entries may be duplicate physical devices across APIs; VRAM is unknown."
+}
+=== gpu / appcontainer : exit 0x00000000
+{
+  "schema_version": 2,
+  "status": "passed",
+  "adapters": [
+    {
+      "index": 0,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 4098,
+      "device_id": 29772,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "passed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": 0.0,
+      "error": null
+    },
+    {
+      "index": 1,
+      "name": "AMD Radeon RX 580 2048SP",
+      "vendor_id": 4098,
+      "device_id": 28639,
+      "backend": "Vulkan",
+      "device_type": "DiscreteGpu",
+      "status": "passed",
+      "max_abs_error": 0.0,
+      "q8_max_abs_error": 0.0,
+      "error": null
+    },
+    {
+      "index": 2,
+      "name": "AMD Radeon RX 7900 XT",
+      "vendor_id": 0,
+      "device_id": 0,
+      "backend": "Gl",
+      "device_type": "Other",
+      "status": "skipped_software_or_unknown",
+      "max_abs_error": null,
+      "q8_max_abs_error": null,
+      "error": null
+    }
+  ],
+  "note": "Tiny global-scale ternary and Q8_0 matvec fixtures only; no model inference, multi-GPU execution or CPU fallback. Entries may be duplicate physical devices across APIs; VRAM is unknown."
+}

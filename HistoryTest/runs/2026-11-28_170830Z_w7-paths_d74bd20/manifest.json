@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d15453a06662c4c39e0f1a38e97940d9c81a9e8c8625264bd054675b23acb993",
+   "size": 1331
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "96f58d622ac45595731bffb6627954164d6558d4ef1109fd411e18b91eb42100",
+   "size": 156
+  },
+  "logs/f-crlf.log": {
+   "sha256": "98e449b48b56adaabf3cc6da42f5315167dac9bc978b085bb56234b6833838a0",
+   "size": 2711
+  },
+  "results/summary.txt": {
+   "sha256": "9a813439d88b66b5712b28b30e79015aafb68d4e42367d0807b3d8844ea5a6d4",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb12ea1d6cae0eb6e184d3bea28dcf8b6559b58ea323e2708513bc1574264502",
+  "run_id": "2026-11-28_170830Z_w7-isolation_d74bd20"
+ },
+ "run": {
+  "area": "w7-paths",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:30Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170830Z_w7-paths_d74bd20",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CRLF checkpoint files and Windows path spellings with SmolLM2; hostile model names refused",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

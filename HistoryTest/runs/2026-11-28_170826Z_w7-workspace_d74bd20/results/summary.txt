@@ -1,0 +1,11 @@
+id: 2026-11-28_170826Z_w7-workspace_d74bd20
+verdict: fail
+verdict_reason: not recorded
+passed: 1088
+failed: 2
+skipped: 15
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d74bd203
+machine: pc

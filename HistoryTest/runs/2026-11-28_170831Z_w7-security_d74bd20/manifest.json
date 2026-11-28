@@ -1,0 +1,69 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "619bfd4ab357de90ae5f1c3e9c42051fb67b8cbf68030efcf2af6c0eff2d23ec",
+   "size": 1428
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "06caac24c9200a3e83d7efbfaf5bcee57ee5ca1b62ea66c6c54295c470cb6f76",
+   "size": 159
+  },
+  "logs/f-audit-cr.log": {
+   "sha256": "3c04617771b32199e8e2bdbc55624e79f1d0697f70dca097b3e390673502f82c",
+   "size": 1716
+  },
+  "logs/f-audit-root.log": {
+   "sha256": "462c2e09ed5ce9b80004a82cd5420fd20bd91f8ef2a43b92fff112046ca1db1a",
+   "size": 529
+  },
+  "results/summary.txt": {
+   "sha256": "5cd165659787c50cbce7351cc0fc12f39416974dd928730449496081a32e6370",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c94dda52c401c12b40698f8cefd94b2eff03f6b61248c12629bd4bc1989a0b3a",
+  "run_id": "2026-11-28_170831Z_w7-e2e_d74bd20"
+ },
+ "run": {
+  "area": "w7-security",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:31Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170831Z_w7-security_d74bd20",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/f-audit-cr.log": {
+    "username": 1
+   },
+   "logs/f-audit-root.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo audit of both lock files (unmaintained warnings only)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

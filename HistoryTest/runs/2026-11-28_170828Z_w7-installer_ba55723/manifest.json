@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f85bde653f3bd1c7574e41d14ce3e4d0fdec7c8d3e85d9f082b230a562367d6",
+   "size": 1996
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "73c528c00fc8d7e738fbf95b009876f4aaefaf2bb7b37ab7cdd1bacfbdca3fc6",
+   "size": 160
+  },
+  "logs/manifests/out-current.SHA256SUMS.txt": {
+   "sha256": "eb2e8a099eec0ad4a6beae52d38bcb3236ab710f56a3876ae104fc60d868a774",
+   "size": 383
+  },
+  "logs/manifests/out-current.package-manifest.json": {
+   "sha256": "5a1ad8c1321331c07a9ee70f6e67a41f82fdc7857736bb146e943833060d06b4",
+   "size": 2547
+  },
+  "logs/manifests/out-final.SHA256SUMS.txt": {
+   "sha256": "4c5f141af07d3e4601905ea6d8fa4144887f3ab82b60a807d9ba8740917b66c2",
+   "size": 383
+  },
+  "logs/manifests/out-final.package-manifest.json": {
+   "sha256": "4729d8390191ace0f4935600908dcc5a8bb510837a883f5f6ec8b12d8df16323",
+   "size": 2547
+  },
+  "logs/manifests/out-main5.SHA256SUMS.txt": {
+   "sha256": "adf1a5d58f24c0917dbe04b6f5141515204c71b29030bdec30e0a91c7bbb14fc",
+   "size": 383
+  },
+  "logs/manifests/out-main5.package-manifest.json": {
+   "sha256": "dfe7c6f1ee9f21997457c6c96391caf861570f08b1f9a31901557008c3a1e0ed",
+   "size": 2547
+  },
+  "logs/manifests/out-main6.SHA256SUMS.txt": {
+   "sha256": "76d3371c6b576213bb8849fda77efda6c58937932ef1ff79bad7df0cc24de077",
+   "size": 383
+  },
+  "logs/manifests/out-main6.package-manifest.json": {
+   "sha256": "fb568ac69d871a375f35aa68ba8b77e92b3b9ad1315dbc23fc5d53cabc38ca5d",
+   "size": 2547
+  },
+  "logs/nsis-ba55723-proxy-forced-stop.log": {
+   "sha256": "5818a0acbca08d6b5215cde44828fb4af02b0719672e28b1019aee2bfba70e4d",
+   "size": 2182
+  },
+  "logs/nsis-ba55723-report.txt": {
+   "sha256": "b5e1dc66501706679dc409074bfc74cbbd1b8a38f34932826d222420c5810a26",
+   "size": 4083
+  },
+  "results/summary.txt": {
+   "sha256": "08bacf5710002f66c909817f5965ab6816dacbd4ddb0407ba10be3ba4bc6640d",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a91d69ae9b416580828ee7e20c2e66934360c74844724f00f9416ac82412f31",
+  "run_id": "2026-11-28_170826Z_w7-workspace_d74bd20"
+ },
+ "run": {
+  "area": "w7-installer",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:28Z",
+  "commit": "ba55723",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:28Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170828Z_w7-installer_ba55723",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/nsis-ba55723-proxy-forced-stop.log": {
+    "username": 6
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NSIS install, upgrade, downgrade refusal, uninstall; services force-killed on stop (bug)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

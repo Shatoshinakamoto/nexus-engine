@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Windows real run: Defender quarantine of an unsigned build and test tooling
+- **Type:** accepted risk (open, owner decision) and test tooling
+- **CVE / CWE / advisory:** none. Microsoft Defender detection `Trojan:Win32/Bearfoos.A!ml` (machine-learning heuristic)
+- **Severity:** not scored; KEV no
+- **Affected:** unsigned `nexus-desktop.exe` built from `d74bd203`; `scripts/win/`
+- **What changed:** nothing in product code. The quarantine was left in place: no restore, exclusion or sample upload. New test scripts refuse to touch an existing installation, pass arguments without a shell and open a loopback debugging port only while a test runs.
+- **Why it is secure now:** not resolved. Whether the detection is a false positive is unproven; do not ship Windows installers before it is cleared and code signing is decided.
+- **Verification:** [W7 page](qa/real-run/w7-windows.md), run [`2026-11-28_170829Z_w7-installer_d74bd20`](../HistoryTest/runs/2026-11-28_170829Z_w7-installer_d74bd20/RUN.md); `cargo audit` of both lock files reported no vulnerability.
+
 ## 2026-11-28 — Signed provenance marks (Ed25519)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-327, CWE-732, CWE-347, CWE-345
