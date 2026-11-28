@@ -32,7 +32,7 @@ Usage:
   python3 -I scripts/real/fetch_models.py fetch --set smoke        # smallest useful set
   python3 -I scripts/real/fetch_models.py verify [ids...]          # re-hash what is on disk
   python3 -I scripts/real/fetch_models.py path tiny-llama-260k     # print the model folder
-  python3 -I scripts/real/fetch_models.py pin                      # DEV: refresh the lock from the Hub (review the diff!)
+  python3 -I scripts/real/fetch_models.py pin [ids]                # DEV: refresh the lock (all, or only ids) from the Hub (review the diff!)
 Exit codes: 0 ok, 1 failure (download/verify/licence), 2 usage error.
 """
 from __future__ import annotations
@@ -80,6 +80,14 @@ SPEC = {
     "qwen2.5-0.5b-instruct-gguf": dict(repo="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
                                        files=["qwen2.5-0.5b-instruct-q8_0.gguf", "qwen2.5-0.5b-instruct-q4_k_m.gguf"],
                                        role="official GGUF of the model above (Q8_0, Q4_K_M)"),
+    "smollm2-135m-base": dict(repo="HuggingFaceTB/SmolLM2-135M",
+                              files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
+                                     "special_tokens_map.json", "merges.txt", "vocab.json"],
+                              role="SmolLM2 base (not instruct) LM; same family as the instruct model, merge/LoRA partner"),
+    "smollm2-135m-lora-gsm8k": dict(repo="CrystalRaindropsFall/smollm2-gsm8k-baseline", files=["adapter_config.json", "adapter_model.safetensors"],
+                                    role="public PEFT LoRA adapter for smollm2-135m-base (adapter lifecycle, LoRA merge)"),
+    "smollm2-135m-lora-kurtis": dict(repo="ethicalabs/Kurtis-SmolLM2-135M-Instruct-PEFT", files=["adapter_config.json", "adapter_model.safetensors"],
+                                     role="public PEFT LoRA adapter for smollm2-135m-instruct (mit)"),
     "all-minilm-l6-v2": dict(repo="sentence-transformers/all-MiniLM-L6-v2",
                              files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
                                     "vocab.txt", "modules.json", "sentence_bert_config.json", "1_Pooling/config.json"],
@@ -92,6 +100,7 @@ SPEC = {
 SETS = {
     "smoke": ["tiny-llama-260k", "tiny-llama-15m"],
     "chat": ["smollm2-135m-instruct", "smollm2-135m-instruct-gguf"],
+    "merge": ["smollm2-135m-base", "smollm2-135m-instruct", "smollm2-135m-lora-gsm8k", "smollm2-135m-lora-kurtis"],
     "all": list(SPEC),
 }
 
@@ -156,10 +165,13 @@ def dest_root(arg: str | None) -> Path:
     return root
 
 
-def cmd_pin(_: argparse.Namespace) -> int:
-    """DEV: resolve each SPEC repo to its current commit and record size + digest of every file. Review the diff."""
-    models: dict[str, dict] = {}
+def cmd_pin(a: argparse.Namespace) -> int:
+    """DEV: resolve SPEC repos (all, or only the given ids; others keep their pin) to the current commit and record
+    size + digest of every file. Review the diff."""
+    models: dict[str, dict] = json.loads(LOCK_PATH.read_text(encoding="utf-8"))["models"] if (a.ids and LOCK_PATH.is_file()) else {}
     for mid, s in SPEC.items():
+        if a.ids and mid not in a.ids:
+            continue
         info = http_json(f"{HUB}/api/models/{s['repo']}?blobs=true")
         sha = info["sha"]
         card = info.get("cardData") or {}
@@ -296,7 +308,9 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Pinned downloader for the real-run test models (see module docstring).")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list").set_defaults(fn=cmd_list)
-    sub.add_parser("pin").set_defaults(fn=cmd_pin)
+    sp = sub.add_parser("pin")
+    sp.add_argument("ids", nargs="*")
+    sp.set_defaults(fn=cmd_pin)
     for name, fn in (("fetch", cmd_fetch), ("verify", cmd_verify)):
         s = sub.add_parser(name)
         s.add_argument("ids", nargs="*")

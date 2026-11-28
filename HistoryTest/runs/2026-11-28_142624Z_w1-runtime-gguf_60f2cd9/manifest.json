@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "838478a6a2ec0215754f73252bf52221b3408224685017431269aa11f97c5368",
+   "size": 1461
+  },
+  "command.txt": {
+   "sha256": "3d0327a7db969b516617726b8aa79e76dd1326321740c5153aee0f852c85a86d",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "12f9fc3c134e861bc77e6be94ef58581208d178ff564cf65a617113a287b429e",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "dbd678a0a93f6159b9075e08209296d839962f3f4355cd3786bb74316ec75615",
+   "size": 347
+  },
+  "results/summary.txt": {
+   "sha256": "68f720a4c029e5da249dccecb48857bc2fabc7df3559b80bc3cb25c09c270916",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd1b22111d4003491bff0e592d3cfb6a737ffb78e42822309d890f2445e3b166",
+  "run_id": "2026-11-28_141902Z_w1-runtime-cargo_9d2f42e"
+ },
+ "run": {
+  "area": "w1-runtime-gguf",
+  "branch_or_pr": "claude/project-thread-vkwi0g",
+  "collected_utc": "",
+  "commit": "60f2cd94615c7de802efe5677a97e80a0acce23d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T14:26:24Z",
+  "dirty": false,
+  "duration_s": 115.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_142624Z_w1-runtime-gguf_60f2cd9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1-runtime-real-run",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W1 real GGUF (SmolLM2 F16/Q8_0/Q4_K_M) through compile and runtime",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

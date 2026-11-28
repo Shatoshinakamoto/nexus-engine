@@ -1,0 +1,14 @@
+test_chat_template_prompt_and_reply_match_hf (__main__.make_case.<locals>.Case.test_chat_template_prompt_and_reply_match_hf) ... ok
+test_greedy_tokens_match_reference (__main__.make_case.<locals>.Case.test_greedy_tokens_match_reference) ... ok
+test_prompt_tokens_match_hf_tokenizer (__main__.make_case.<locals>.Case.test_prompt_tokens_match_hf_tokenizer) ... ok
+test_chat_template_prompt_and_reply_match_hf (__main__.make_case.<locals>.Case.test_chat_template_prompt_and_reply_match_hf) ... skipped 'no chat reference for a base model'
+test_greedy_tokens_match_reference (__main__.make_case.<locals>.Case.test_greedy_tokens_match_reference) ... ok
+test_prompt_tokens_match_hf_tokenizer (__main__.make_case.<locals>.Case.test_prompt_tokens_match_hf_tokenizer) ... ok
+test_chat_template_prompt_and_reply_match_hf (__main__.make_case.<locals>.Case.test_chat_template_prompt_and_reply_match_hf) ... ok
+test_greedy_tokens_match_reference (__main__.make_case.<locals>.Case.test_greedy_tokens_match_reference) ... ok
+test_prompt_tokens_match_hf_tokenizer (__main__.make_case.<locals>.Case.test_prompt_tokens_match_hf_tokenizer) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 312.947s
+
+OK (skipped=1)

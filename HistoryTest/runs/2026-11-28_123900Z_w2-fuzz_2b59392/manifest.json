@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51573938875e3b36dfa431ac0546932bcdc94206001fc59a5ffbff6e90f45906",
+   "size": 2456
+  },
+  "command.txt": {
+   "sha256": "d6c410d4f7fa4987ad1f23ffd9fdf998ba842f3a842a4794d97df407d2c2ce51",
+   "size": 67
+  },
+  "environment.md": {
+   "sha256": "c5548f31ea20585b1e874b0ac7e3bb01adc3785f95d285f7a7b251b73b11e912",
+   "size": 126
+  },
+  "logs/keep/fuzz_ecosystem_json.log": {
+   "sha256": "5c506a08945e91ea0a84d550b7179d04f3a28c85d367adc02e9a6a6edeb9da6b",
+   "size": 3767
+  },
+  "logs/keep/fuzz_ecosystem_json.rerun.log": {
+   "sha256": "ee1d6bcda22864662d0de3ae0c60d4e9f8eba741e1ffcf4b89eacaebecb71b4a",
+   "size": 20000
+  },
+  "logs/keep/fuzz_folders.log": {
+   "sha256": "e282af2195cdd4d3bd6213471c6a166e86477f81822c55b6f9e31d121bf1c3f2",
+   "size": 20000
+  },
+  "logs/keep/fuzz_folders.rerun.log": {
+   "sha256": "004fb33b3208385242312b0008368a2ae4526b2b3ce1613bbed6a1b790252927",
+   "size": 20000
+  },
+  "logs/keep/fuzz_gguf_header.log": {
+   "sha256": "a28d9c0a55b2e263e1e1f462f54a59fb8244906775369a6dd9f1551ffae01b00",
+   "size": 20000
+  },
+  "logs/keep/fuzz_gguf_tensors.log": {
+   "sha256": "ed1e29f6e0fce38e7fa872abb5ed6758083df0004bd34c519e25b323ab0fdc6e",
+   "size": 20000
+  },
+  "logs/keep/fuzz_onnx.log": {
+   "sha256": "e38e6c89ff4355f252c78d96dc3621a2d2c998cefbfd7eb98558d89fac5fccb2",
+   "size": 20000
+  },
+  "logs/keep/fuzz_piper_json.log": {
+   "sha256": "0ef794537e6437c6672bced9f29ed613bdbd3e5f466c04448091ac025d3f403f",
+   "size": 20000
+  },
+  "logs/keep/fuzz_registry_json.log": {
+   "sha256": "5d00a97797a1dda928c1681b90a4154cd5bb4b4ffec2a268d46990d61771fd18",
+   "size": 20000
+  },
+  "logs/keep/fuzz_safetensors_header.log": {
+   "sha256": "fb7b7a5fc160d73d66f83250d38ea11dcf9e766dc943bda1ff6975d91fd03c4b",
+   "size": 20000
+  },
+  "logs/keep/fuzz_sniff.log": {
+   "sha256": "182917f2d349d44d36bdf9a1883d213ec0126cbe30ccd2063496cf935885144c",
+   "size": 20000
+  },
+  "logs/keep/summary.log": {
+   "sha256": "3739f6ba4967d6e6ec7fca2b8dac8489678f79c0030ab35438164377e39847c2",
+   "size": 1526
+  },
+  "results/summary.txt": {
+   "sha256": "ffad529178400c97dfbdebcb0dcac73446df04eb50a2cf872eccf43f4c81c256",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f65e9b922b1b4c07de1b1febc00b3d83e840baaa84b4801abe20b159592ec04",
+  "run_id": "2026-11-28_131527Z_w2-roundtrip_2b59392"
+ },
+ "run": {
+  "area": "w2-fuzz",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-28T13:16:04Z",
+  "commit": "2b593928d8552c15cc2b54c3ee4a73b4632256a1",
+  "count_unit": "",
+  "date_utc": "2026-11-28T12:39:00Z",
+  "dirty": false,
+  "duration_s": 2000.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_123900Z_w2-fuzz_2b59392",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W2-formats-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W2 fuzz budget: 9 nexus-detect targets, 90 s each",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

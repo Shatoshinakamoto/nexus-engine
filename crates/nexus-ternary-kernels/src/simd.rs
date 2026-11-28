@@ -621,6 +621,55 @@ unsafe fn matvec_q8_0_avx2(
     }
 }
 
+/// AVX2 `Q4_0` matrix-vector product (`out = W_q4_0 * x`), 8 weights per FMA-free multiply-add step.
+///
+/// Block layout: 2-byte f16 scale + 16 nibble bytes; low nibbles are weights `0..16`, high nibbles `16..32`, each
+/// decoded as `(nibble - 8) * scale`. The scalar path in `ops.rs` decoded one nibble at a time (about half the
+/// speed of `Q8_0`, RRB-W1 finding); this path unpacks 16 nibbles per instruction group.
+///
+/// # Safety
+/// The caller must have detected AVX2 and validated that `data` holds `rows * row_bytes` bytes, `row_bytes ==
+/// blocks_per_row * 18`, `x.len() == blocks_per_row * 32` and `out.len() == rows` (`CWE-125`).
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+pub unsafe fn matvec_q4_0_avx2(
+    rows: usize,
+    blocks_per_row: usize,
+    row_bytes: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) {
+    use std::arch::x86_64::*;
+
+    let mask = _mm_set1_epi8(0x0f);
+    let eight = _mm_set1_epi8(8);
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut row_acc = 0.0f32;
+        for b in 0..blocks_per_row {
+            let blk_ptr = row_ptr.add(b * 18);
+            let d = f16_to_f32(u16::from_le_bytes([*blk_ptr, *blk_ptr.add(1)]));
+            let packed = _mm_loadu_si128(blk_ptr.add(2) as *const __m128i);
+            // Low nibbles -> weights 0..16, high nibbles -> weights 16..32, both minus 8 as signed bytes.
+            let lo = _mm_sub_epi8(_mm_and_si128(packed, mask), eight);
+            let hi = _mm_sub_epi8(_mm_and_si128(_mm_srli_epi16(packed, 4), mask), eight);
+            let x_ptr = x.as_ptr().add(b * 32);
+
+            let lo0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(lo));
+            let lo1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)));
+            let hi0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(hi));
+            let hi1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)));
+            let mut vacc = _mm256_mul_ps(lo0, _mm256_loadu_ps(x_ptr));
+            vacc = _mm256_add_ps(vacc, _mm256_mul_ps(lo1, _mm256_loadu_ps(x_ptr.add(8))));
+            vacc = _mm256_add_ps(vacc, _mm256_mul_ps(hi0, _mm256_loadu_ps(x_ptr.add(16))));
+            vacc = _mm256_add_ps(vacc, _mm256_mul_ps(hi1, _mm256_loadu_ps(x_ptr.add(24))));
+            row_acc += hsum256_ps(vacc) * d;
+        }
+        *out.get_unchecked_mut(r) = row_acc;
+    }
+}
+
 #[cfg(target_arch = "aarch64")]
 #[target_feature(enable = "neon")]
 unsafe fn matvec_q8_0_neon(

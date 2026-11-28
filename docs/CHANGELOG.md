@@ -6,8 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+
+## 2026-11-28 - Real-run verification, workstream W8 (roadmap rows and bug ledger)
+
+### Added
+- `docs/qa/real-run/README.md` (status vocabulary, evidence rules, feature registration) and `docs/qa/real-run/bug-ledger.md` (`RRB-nnn`).
+- `scripts/master-roadmap-evidence.py` and its generated `docs/roadmap/MASTER-ROADMAP-EVIDENCE.txt`: a triage of the 191 `UNX-*` rows against cited files and passed tests. It marks nothing.
+- `PROJECT.md`: features `F-32` to `F-38` for the universal `.nxm` plan (`UNX-DOC-04`); milestone text says real-run verification is PLANNED.
+
+### Changed
+- Dated reconciliation notes in `docs/roadmap/NXLLM-ROADMAP.md`, `docs/roadmap/universal-nxm/{README,01,09}`, and `docs/ROADMAP_STATUS.md` where documents contradicted each other or the executed runs.
+- `docs/COVERAGE.md` regenerated (38 features, 228 routes, 13 CLI commands).
+- Review record in `docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt`: `UNX-CMP-06` reviewed and not marked (run `2026-11-28_123135Z_unx-cmp-06_0f7a1fd`).
+
 ## [Unreleased]
 
+### Added (2026-11-28)
+
+- `docs/qa/real-run-test-plan.md`: plan for real-model, conversion, merge, runtime and desktop safeguard-friction testing, split into eight workstreams. Docs only; nothing in it has been executed yet.
 ### Fixed
 - **Real-run W5 (2026-11-28): safeguards and consent.** The safeguard scope matcher compares parsed addresses and path segments (`127.attacker.example` no longer matches `127.0.0.1/8`); a state file cannot switch off or remove the non-disableable core (re-imposed on load, repair audited); `/v1/nexus/safeguards/profile` and `/evaluate` need the management token; the voice fine-tune route checks the consent id against the recorded consents (and the `UNX-D10` switch); consent dates must be real calendar days; media job kinds are matched without regard to spelling; a tool review with telemetry on or an unpinned installer is refused. Each has a regression test. Evidence: [`w5-production`](../HistoryTest/runs/2026-11-28_132210Z_w5-production_6e3f172/RUN.md), [`w5-fourth-mode`](../HistoryTest/runs/2026-11-28_132212Z_w5-fourth-mode_6e3f172/RUN.md), [`w5-workspace`](../HistoryTest/runs/2026-11-28_132309Z_w5-workspace_6e3f172/RUN.md) (969 passed, 0 failed).
 
@@ -15,11 +31,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Real-run tests for production, media safeguards and Fourth Mode profiles (workstream W5).** `tests/real/production/*.py`, command page [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md), results page [`qa/real-run/w5-production.md`](qa/real-run/w5-production.md) and the capability trace table. Six archived runs; fifteen findings, eight open (no production backend, content rules block nothing, quarantine never has outputs, shared capability receipts are not evidence).
 
 ### Fixed
+- **Real-run W2 fixes for formats and conversion (2026-11-28).** Tied-embedding decoders (SmolLM2, Qwen2.5-0.5B, Llama-3.2) are now recognised from a bare safetensors header (`fingerprint.rs`, RRB-W2-01). `config.json` reading no longer panics on an empty key and no longer refuses a repeated string value as a duplicate key (found by `fuzz_folders`, RRB-W2-03). `nexus-ollama compile` refuses BitNet GGUFs that need sub-layer norms (they compiled into garbage, RRB-W2-06) and a bare safetensors without `num_attention_heads` (RRB-W2-05). Digest and format errors name the file, not its absolute path (RRB-W2-07). The sandboxed converter has a wall-clock limit and drains stderr (RRB-W2-10). `fuzz_ecosystem_json` compiles again. Results: [`qa/real-run/w2-formats.md`](qa/real-run/w2-formats.md).
 - **Training consent gate follows the `UNX-D10` switch (real-run W3, 2026-11-28).** `POST /v1/nexus/production/consent-check` still demanded consent for voice and face data after the owner's rule was switched off. It now asks `check_production_consent_switched` (`production_consent.rs`), which reads the media-safeguard registry. The gate stays on by default. Evidence: [`2026-11-28_125229Z_w3-routes_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-routes_ad975ec/RUN.md).
 - **`nexus-ollama composite-verify` exits 1 when the container is invalid** (it printed `"valid": false` and exited 0), and takes an optional `--store` so the anti-rollback ledger written by `composite-create/add/remove` is the one consulted. Evidence: [`2026-11-28_125229Z_w3-fuse_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-fuse_ad975ec/RUN.md).
 - `research/weight-compiler/requirements.txt` lists scikit-learn, which `qat_ternary_study.py` imports.
 
 ### Added
+- **`.nexus` payload digest, loadable `compile-nxm`, folder metadata (W2 follow-up, 2026-11-28).** The `.nexus` manifest records an optional `payload_sha256` and `NexusFile::verify_payload_digest` checks it (fails closed; old files report not-recorded). A standalone `.nexus` with trailing bytes is refused. `nexus-ollama compile-nxm` stores the runnable `.nexus` in SEG 6 so the runtime can load it. Folder import keeps `config.json` and the other small top-level JSON files as `data` components so `composite-unpack` returns them. The golden container corpus was regenerated for the additive manifest field.
+- **Real-run tests for formats and conversion (workstream W2).** `nexus-detect/tests/real_models.rs`, `nexus-ollama/tests/real_tq_bridge.rs` (real upstream TQ1_0 and TQ2_0 blocks), a live Hub lookup test (`NEXUS_LIVE_HUB=1`), six real-process sandbox escape tests, and the driver `tests/fixtures/w2/real_run_w2.py`.
 - **Real-run tests for merge, fuse, quantize and training (workstream W3).** `crates/nexus-runtime/tests/real_merge_quant.rs`, `tests/real/merge/{merge_pipeline,live_routes,fuse_composite}.py`, the NumPy reference merger `research/merge-reference/merge_reference.py` (linear, slerp, TIES, DARE) and the results page [`docs/qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md). Five archived runs, all passing; ten findings listed on the results page, three of them open (no real merge/quantize-job backend, composite components not loadable for inference, silent architecture guess without `config.json`).
 - The merge, quantise and connector `produce_*` scaffold functions carry a `SECURITY-WARNING`: their scores are constants and they must not be wired to a route.
 

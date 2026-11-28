@@ -987,6 +987,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/rerank", post(handle_v1_rerank))
         // Ollama-compatible endpoints
         .route("/api/tags", get(handle_api_tags))
+        .route("/api/embed", post(handle_api_embed))
+        .route("/api/ps", get(handle_api_ps))
         .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(handle_api_chat))
         .route("/api/generate", post(handle_api_generate))
@@ -1897,6 +1899,76 @@ async fn handle_v1_embeddings(
         "nexus_embedding_space": space,
     }))
     .into_response())
+}
+
+/// Ollama `POST /api/embed` body: `input` is one string or a list (same mean-pool path as `/v1/embeddings`).
+#[derive(Debug, Deserialize)]
+struct ApiEmbedRequest {
+    model: String,
+    input: EmbeddingsInput,
+}
+
+/// `POST /api/embed` (Ollama shape): `{model, embeddings: [[f32]], total_duration, load_duration, prompt_eval_count}`.
+///
+/// Security: model name validated like every route (`CWE-22`); empty input refused; the body size cap of the
+/// router applies (`CWE-400`).
+async fn handle_api_embed(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ApiEmbedRequest>,
+) -> std::result::Result<Response, ApiError> {
+    let started = std::time::Instant::now();
+    let texts = match req.input {
+        EmbeddingsInput::One(s) => vec![s],
+        EmbeddingsInput::Many(v) => v,
+    };
+    if texts.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput("input must not be empty".into())));
+    }
+    let clean_model = validate_model_name(&req.model)?;
+    let load_started = std::time::Instant::now();
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let load_ns = load_started.elapsed().as_nanos() as u64;
+    let embedded = tokio::task::spawn_blocking(move || {
+        let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+        crate::embed_rerank::mean_pool_embed(&engine, &refs, "passage")
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("embedding task failed: {e}")))??;
+    let tokens: usize = embedded.iter().map(|e| e.tokens).sum();
+    let vectors: Vec<Vec<f32>> = embedded.into_iter().map(|e| e.vector).collect();
+    Ok(Json(serde_json::json!({
+        "model": clean_model,
+        "embeddings": vectors,
+        "total_duration": started.elapsed().as_nanos() as u64,
+        "load_duration": load_ns,
+        "prompt_eval_count": tokens,
+    }))
+    .into_response())
+}
+
+/// `GET /api/ps` (Ollama shape): the models currently loaded in this process. `expires_at` is empty because the
+/// runtime keeps engines until restart; `size_vram` is 0 (CPU path).
+async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
+    let guard = state.engines.read().await;
+    let mut names: Vec<&String> = guard.keys().collect();
+    names.sort();
+    let models: Vec<serde_json::Value> = names
+        .into_iter()
+        .map(|name| {
+            let eng = &guard[name];
+            let size = fs::metadata(&eng.file().path).map(|m| m.len()).unwrap_or(0);
+            serde_json::json!({
+                "name": name,
+                "model": name,
+                "size": size,
+                "digest": eng.manifest().payload_sha256.clone().unwrap_or_default(),
+                "details": { "format": "nexus", "family": eng.manifest().architecture.family },
+                "expires_at": "",
+                "size_vram": 0,
+            })
+        })
+        .collect();
+    Json(serde_json::json!({ "models": models }))
 }
 
 #[derive(Debug, Deserialize)]

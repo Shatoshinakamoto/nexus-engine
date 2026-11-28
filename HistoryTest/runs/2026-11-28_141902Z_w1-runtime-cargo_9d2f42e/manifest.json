@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6e161caf5ff725a02e759be8b0b1de9c8189f1530cb81c17cba21b63aab0bbcd",
+   "size": 1477
+  },
+  "command.txt": {
+   "sha256": "82e52f304ae859a28ca5e56c0418f13e98717c981a47f5b3a14cf4ccb3acf668",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "a7ced265913ad8accc2f2b513c3a1ddf14572134d3d8c5ca0386a8598572550a",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "05a36dfaf9fa9c9b1faa3dc5e94efca7bf09244c4bbe9a1606b4d520f9e6a805",
+   "size": 70543
+  },
+  "results/summary.txt": {
+   "sha256": "c3c8e33aeba856c16842acaff987f5a3ff8598c077ad783b60e8d672a35bfb0a",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29e5cf0c3efd8287312efb7a3c92fa5388f4fb7d0b1037c8e4ff56ca22e8e507",
+  "run_id": "2026-11-28_141901Z_w1-fetch-models_9d2f42e"
+ },
+ "run": {
+  "area": "w1-runtime-cargo",
+  "branch_or_pr": "claude/project-thread-vkwi0g",
+  "collected_utc": "",
+  "commit": "9d2f42e8e4e446b97933db04da384b194ce4b0c3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T14:19:02Z",
+  "dirty": false,
+  "duration_s": 29.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_141902Z_w1-runtime-cargo_9d2f42e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 675,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "W1-runtime-real-run",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo test nexus-runtime nexus-ollama nexus-ternary-kernels (release)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
