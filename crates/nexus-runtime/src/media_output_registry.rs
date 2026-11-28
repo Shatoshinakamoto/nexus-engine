@@ -84,7 +84,11 @@ pub struct StoreArgs<'a> {
 
 /// True for `out_` plus 16 lower-case hex digits.
 pub fn is_valid_output_id(id: &str) -> bool {
-    id.len() == 20 && id.starts_with("out_") && id[4..].bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    id.len() == 20
+        && id.starts_with("out_")
+        && id[4..]
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn new_output_id() -> Result<String, String> {
@@ -98,7 +102,10 @@ fn root(models_dir: &Path) -> PathBuf {
 }
 
 fn now_utc() -> String {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
     crate::security_events::unix_to_rfc3339(secs)
 }
 
@@ -119,7 +126,16 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         // SECURITY: the mark is signed when the installation key can be used; a key that cannot be
         // loaded leaves the mark unsigned (reported as `unsigned`), it never blocks the output.
         let signer = crate::media_signing::SigningKey::load_or_create(models_dir).ok();
-        let m = crate::media_provenance::mark_output_signed(&a.payload, a.media, a.model, a.model_sha256, a.backend, &created, signer.as_ref()).map_err(|e| e.to_string())?;
+        let m = crate::media_provenance::mark_output_signed(
+            &a.payload,
+            a.media,
+            a.model,
+            a.model_sha256,
+            a.backend,
+            &created,
+            signer.as_ref(),
+        )
+        .map_err(|e| e.to_string())?;
         let signed = m.mark.signature.is_some();
         (m.bytes, Some(m.sidecar), m.embedded, signed)
     } else {
@@ -152,12 +168,17 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         backend: a.backend.into(),
         created_utc: created,
         consent_id: a.consent_id.map(str::to_string),
-        provenance: if a.provenance_on { "marked".into() } else { "disabled-by-user-rule".into() },
+        provenance: if a.provenance_on {
+            "marked".into()
+        } else {
+            "disabled-by-user-rule".into()
+        },
         mark_embedded: embedded,
         quarantined_date: String::new(),
         signed,
     };
-    let json = serde_json::to_vec_pretty(&record).map_err(|_| "record-serialise-failed".to_string())?;
+    let json =
+        serde_json::to_vec_pretty(&record).map_err(|_| "record-serialise-failed".to_string())?;
     if fs::write(dir.join("record.json"), json).is_err() {
         let _ = fs::remove_dir_all(&dir);
         return Err("record-write-failed".into());
@@ -173,7 +194,9 @@ fn read_record(dir: &Path) -> Option<OutputRecord> {
 /// Lists live (not quarantined) outputs, newest id order is not promised.
 pub fn list_outputs(models_dir: &Path) -> Vec<OutputRecord> {
     let mut out = Vec::new();
-    let Ok(rd) = fs::read_dir(root(models_dir)) else { return out };
+    let Ok(rd) = fs::read_dir(root(models_dir)) else {
+        return out;
+    };
     for e in rd.flatten().take(MAX_OUTPUTS * 2) {
         let name = e.file_name().to_string_lossy().to_string();
         if !is_valid_output_id(&name) {
@@ -193,7 +216,9 @@ pub fn list_outputs(models_dir: &Path) -> Vec<OutputRecord> {
 /// Lists the quarantined outputs.
 pub fn list_quarantined(models_dir: &Path) -> Vec<OutputRecord> {
     let mut out = Vec::new();
-    let Ok(rd) = fs::read_dir(root(models_dir).join(".quarantine")) else { return out };
+    let Ok(rd) = fs::read_dir(root(models_dir).join(".quarantine")) else {
+        return out;
+    };
     for e in rd.flatten().take(MAX_OUTPUTS) {
         if let Some(r) = read_record(&e.path()) {
             out.push(r);
@@ -215,7 +240,8 @@ pub fn read_output(models_dir: &Path, id: &str) -> Result<(OutputRecord, Vec<u8>
             "output-not-found".to_string()
         }
     })?;
-    let bytes = fs::read(dir.join(&record.file_name)).map_err(|_| "output-file-missing".to_string())?;
+    let bytes =
+        fs::read(dir.join(&record.file_name)).map_err(|_| "output-file-missing".to_string())?;
     // SECURITY: the stored file must still match its record (NIST SI-7).
     if sha256_hex(&bytes) != record.output_sha256 {
         return Err("output-digest-mismatch".into());
@@ -239,7 +265,11 @@ pub fn read_sidecar(models_dir: &Path, id: &str) -> Option<String> {
 ///
 /// SECURITY: `consent_id` is compared as a string against stored records; it is
 /// never used to build a path. The move is a rename inside one parent folder.
-pub fn quarantine_for_consent(models_dir: &Path, consent_id: &str, date: &str) -> Result<Vec<OutputRecord>, String> {
+pub fn quarantine_for_consent(
+    models_dir: &Path,
+    consent_id: &str,
+    date: &str,
+) -> Result<Vec<OutputRecord>, String> {
     let qdir = root(models_dir).join(".quarantine");
     let mut moved = Vec::new();
     for r in list_outputs(models_dir) {
@@ -252,7 +282,8 @@ pub fn quarantine_for_consent(models_dir: &Path, consent_id: &str, date: &str) -
         fs::rename(&from, &to).map_err(|_| "quarantine-move-failed".to_string())?;
         let mut stamped = r.clone();
         stamped.quarantined_date = date.to_string();
-        let json = serde_json::to_vec_pretty(&stamped).map_err(|_| "record-serialise-failed".to_string())?;
+        let json = serde_json::to_vec_pretty(&stamped)
+            .map_err(|_| "record-serialise-failed".to_string())?;
         fs::write(to.join("record.json"), json).map_err(|_| "record-write-failed".to_string())?;
         moved.push(stamped);
     }
@@ -296,7 +327,12 @@ mod tests {
         let (rec, bytes) = read_output(&d, &r.id).unwrap();
         assert_eq!(rec, r);
         assert_eq!(bytes, b"hello");
-        let side = fs::read_to_string(d.join(OUTPUT_DIR).join(&r.id).join("output.txt.provenance.json")).unwrap();
+        let side = fs::read_to_string(
+            d.join(OUTPUT_DIR)
+                .join(&r.id)
+                .join("output.txt.provenance.json"),
+        )
+        .unwrap();
         assert!(side.contains("ai_generated"));
         assert_eq!(list_outputs(&d).len(), 1);
         let _ = fs::remove_dir_all(&d);
@@ -307,7 +343,11 @@ mod tests {
         let d = dir("off");
         let r = store(&d, None, false, "plain");
         assert_eq!(r.provenance, "disabled-by-user-rule");
-        assert!(!d.join(OUTPUT_DIR).join(&r.id).join("output.txt.provenance.json").exists());
+        assert!(!d
+            .join(OUTPUT_DIR)
+            .join(&r.id)
+            .join("output.txt.provenance.json")
+            .exists());
         let _ = fs::remove_dir_all(&d);
     }
 
@@ -329,17 +369,34 @@ mod tests {
         assert_eq!(list_outputs(&d).len(), 2);
         assert_eq!(list_quarantined(&d).len(), 2);
         // Idempotent: a second revocation finds nothing more to move.
-        assert!(quarantine_for_consent(&d, "consent-a", "2026-11-29").unwrap().is_empty());
+        assert!(quarantine_for_consent(&d, "consent-a", "2026-11-29")
+            .unwrap()
+            .is_empty());
         let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
     fn hostile_ids_and_payloads_are_refused() {
         let d = dir("host");
-        for bad in ["../etc/passwd", "out_../../x", "out_ZZZZZZZZZZZZZZZZ", "out_0123456789abcde", ""] {
+        for bad in [
+            "../etc/passwd",
+            "out_../../x",
+            "out_ZZZZZZZZZZZZZZZZ",
+            "out_0123456789abcde",
+            "",
+        ] {
             assert!(read_output(&d, bad).is_err(), "{bad}");
         }
-        let args = |p: Vec<u8>, ext| StoreArgs { media: "text", ext, payload: p, model: "m", model_sha256: "", backend: "b", consent_id: None, provenance_on: true };
+        let args = |p: Vec<u8>, ext| StoreArgs {
+            media: "text",
+            ext,
+            payload: p,
+            model: "m",
+            model_sha256: "",
+            backend: "b",
+            consent_id: None,
+            provenance_on: true,
+        };
         assert!(store_output(&d, args(vec![], "txt")).is_err());
         assert!(store_output(&d, args(b"x".to_vec(), "exe")).is_err());
         assert!(store_output(&d, args(vec![0xFF, 0x00], "txt")).is_err());
@@ -350,8 +407,15 @@ mod tests {
     fn a_tampered_stored_file_is_detected_on_read() {
         let d = dir("tamper");
         let r = store(&d, None, true, "original");
-        fs::write(d.join(OUTPUT_DIR).join(&r.id).join("output.txt"), b"changed").unwrap();
-        assert_eq!(read_output(&d, &r.id).unwrap_err(), "output-digest-mismatch");
+        fs::write(
+            d.join(OUTPUT_DIR).join(&r.id).join("output.txt"),
+            b"changed",
+        )
+        .unwrap();
+        assert_eq!(
+            read_output(&d, &r.id).unwrap_err(),
+            "output-digest-mismatch"
+        );
         let _ = fs::remove_dir_all(&d);
     }
 }

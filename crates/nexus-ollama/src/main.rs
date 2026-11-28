@@ -148,7 +148,6 @@ enum Commands {
     // Components are given as JSON files (see `ComponentAddInput`); composite
     // stores live in their own directory (`--store`). All operations are
     // non-destructive generation appends unless noted.
-
     /// Create a `.nxm` v2.1 composite from a JSON components file (`UNX-CMP-02`)
     CompositeCreate {
         /// Output `.nxm` composite path
@@ -583,8 +582,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 group_size,
                 verify_digest: false,
             };
-            let cap = max_bytes
-                .unwrap_or(nexus_ollama::DEFAULT_MAX_NXM_V2_BYTES);
+            let cap = max_bytes.unwrap_or(nexus_ollama::DEFAULT_MAX_NXM_V2_BYTES);
             let is_gguf = source
                 .extension()
                 .and_then(|e| e.to_str())
@@ -594,13 +592,24 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             } else {
                 nexus_ollama::compile_safetensors_to_nxm_v2(&source, &output, &opts, cap)?
             };
-            println!("compiled {} -> {} ({} bytes)", source.display(), output.display(), report.file_size_bytes);
+            println!(
+                "compiled {} -> {} ({} bytes)",
+                source.display(),
+                output.display(),
+                report.file_size_bytes
+            );
             println!("  file_sha256: {}", report.file_sha256);
             println!("  seg2_sha256: {}", report.seg2_sha256);
-            println!("  mean_cosine_similarity: {:.6}", report.mean_cosine_similarity);
+            println!(
+                "  mean_cosine_similarity: {:.6}",
+                report.mean_cosine_similarity
+            );
             println!("  mean_mse: {:.8}", report.mean_mse);
             println!("  fidelity_entries: {}", report.fidelity_report.len());
-            println!("  file_size_bytes <= cap: {}", report.file_size_bytes <= cap);
+            println!(
+                "  file_size_bytes <= cap: {}",
+                report.file_size_bytes <= cap
+            );
             Ok(())
         }
 
@@ -822,8 +831,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
             let key = parse_signing_key(key_hex.as_deref())?;
             let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
-            let opened =
-                nexus_ollama::composite_v21::rollback_composite(&path, &store, key_ref)?;
+            let opened = nexus_ollama::composite_v21::rollback_composite(&path, &store, key_ref)?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(&serde_json::json!({
@@ -919,7 +927,12 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let key = parse_signing_key(key_hex.as_deref())?;
             let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
             let (_opened, report) = nexus_ollama::composite_v21::import_folder_as_composite(
-                &folder, &output, &uuid, serde_json::json!({}), &store, key_ref,
+                &folder,
+                &output,
+                &uuid,
+                serde_json::json!({}),
+                &store,
+                key_ref,
             )?;
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
@@ -938,8 +951,12 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             store,
         } => {
             let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
-            let opened = nexus_ollama::composite_v21::enable_blob_parity(&path, &blob_sha256, &store)?;
-            println!("{}", serde_json::to_string_pretty(&opened.directory.ledger.entries.last().unwrap())?);
+            let opened =
+                nexus_ollama::composite_v21::enable_blob_parity(&path, &blob_sha256, &store)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&opened.directory.ledger.entries.last().unwrap())?
+            );
             Ok(())
         }
 
@@ -949,7 +966,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             store,
         } => {
             let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
-            let report = nexus_ollama::composite_v21::check_blob_parity(&path, &blob_sha256, &store)?;
+            let report =
+                nexus_ollama::composite_v21::check_blob_parity(&path, &blob_sha256, &store)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
         }
@@ -960,7 +978,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             store,
         } => {
             let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
-            let report = nexus_ollama::composite_v21::repair_blob_from_parity(&path, &blob_sha256, &store)?;
+            let report =
+                nexus_ollama::composite_v21::repair_blob_from_parity(&path, &blob_sha256, &store)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
         }
@@ -982,15 +1001,16 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 &store,
                 key_ref,
             )?;
-            println!("{}", serde_json::to_string_pretty(&opened.directory.ledger.entries.last().unwrap())?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&opened.directory.ledger.entries.last().unwrap())?
+            );
             Ok(())
         }
 
         Commands::CompositeView { path, view } => {
-            let spec: nexus_ollama::composite_v21::ViewSpec =
-                serde_json::from_str(&view).map_err(|e| {
-                    nexus_ollama::Error::Format(format!("invalid view JSON: {e}"))
-                })?;
+            let spec: nexus_ollama::composite_v21::ViewSpec = serde_json::from_str(&view)
+                .map_err(|e| nexus_ollama::Error::Format(format!("invalid view JSON: {e}")))?;
             let report = nexus_ollama::composite_v21::derive_blob_views(&path, &spec)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
@@ -1090,7 +1110,13 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let key = parse_signing_key(key_hex.as_deref())?;
             let key_ref = key.as_ref().map(|k| (k, "cli-owner"));
             let (_opened, report) = nexus_ollama::composite_v21::import_ollama_model_as_composite(
-                &store_root, &model_ref, &output, &uuid, serde_json::json!({}), &store, key_ref,
+                &store_root,
+                &model_ref,
+                &output,
+                &uuid,
+                serde_json::json!({}),
+                &store,
+                key_ref,
             )?;
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
@@ -1155,18 +1181,19 @@ fn inspect_source(
                     let execution_dag: serde_json::Value =
                         serde_json::from_str(&nxm.seg1_execution_dag_json)
                             .unwrap_or(serde_json::Value::Null);
-                    let composite_v21 = nexus_ollama::composite_v21::open_composite(p)
-                        .ok()
-                        .map(|c| {
-                            serde_json::json!({
-                                "schema_version": c.directory.profile.version,
-                                "file_uuid": c.directory.profile.file_uuid,
-                                "generation": c.locator.generation,
-                                "active_slot": c.active_slot,
-                                "components": c.directory.identity.components.len(),
-                                "locations": c.directory.location.blob_locations.len(),
-                            })
-                        });
+                    let composite_v21 =
+                        nexus_ollama::composite_v21::open_composite(p)
+                            .ok()
+                            .map(|c| {
+                                serde_json::json!({
+                                    "schema_version": c.directory.profile.version,
+                                    "file_uuid": c.directory.profile.file_uuid,
+                                    "generation": c.locator.generation,
+                                    "active_slot": c.active_slot,
+                                    "components": c.directory.identity.components.len(),
+                                    "locations": c.directory.location.blob_locations.len(),
+                                })
+                            });
                     return Ok(serde_json::json!({
                         "kind": "nxm",
                         "format": if composite_v21.is_some() { "nxm-v2.1" } else { "nxm-v2" },

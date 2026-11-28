@@ -6,8 +6,8 @@
 // =============================================================================
 
 use nexus_ollama::{
-    dequantize, describe_encoding, quantize_tq1_0, quantize_tq2_0,
-    transcode_ggml_ternary_to_nexus, transcode_nexus_to_ggml_ternary, EncodingSizeClass, GgmlType,
+    dequantize, describe_encoding, quantize_tq1_0, quantize_tq2_0, transcode_ggml_ternary_to_nexus,
+    transcode_nexus_to_ggml_ternary, EncodingSizeClass, GgmlType,
 };
 
 #[test]

@@ -87,7 +87,9 @@ impl AppState {
 /// The qualified ID profile matches the standalone Gateway's static allow-list,
 /// plus P2P-AI `<copy>.<toolkit>:<tool>` server names (`NX-P3`, `CWE-706`).
 fn valid_gateway_tool_id(id: &str) -> bool {
-    let Some((server, tool)) = id.split_once(':') else { return false; };
+    let Some((server, tool)) = id.split_once(':') else {
+        return false;
+    };
     let valid_server = (1..=64).contains(&server.len())
         && !server.starts_with('.')
         && !server.ends_with('.')
@@ -112,14 +114,19 @@ fn validate_gateway_policies(policies: &HashMap<String, String>) -> Result<(), &
             || !matches!(policy.as_str(), "readonly" | "write" | "destructive")
             || !normalized.insert(id.to_ascii_lowercase())
         {
-            return Err("MCP Gateway policies contain invalid or ambiguous tool IDs or risk levels");
+            return Err(
+                "MCP Gateway policies contain invalid or ambiguous tool IDs or risk levels",
+            );
         }
     }
     Ok(())
 }
 
 /// Validate the whole untrusted list before making any changes to SQLite.
-fn validate_gateway_registry(cards: &[ToolCard], policies: &HashMap<String, String>) -> Result<(), &'static str> {
+fn validate_gateway_registry(
+    cards: &[ToolCard],
+    policies: &HashMap<String, String>,
+) -> Result<(), &'static str> {
     validate_gateway_policies(policies)?;
     if cards.is_empty() || cards.len() > 512 || cards.len() != policies.len() {
         return Err("MCP Gateway returned an empty, oversized, or incomplete tool registry");
@@ -181,7 +188,9 @@ fn load_mcp_gateway_config(
     }
 }
 
-fn validate_upstream_ollama_url(raw_url: &str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+fn validate_upstream_ollama_url(
+    raw_url: &str,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let parsed = reqwest::Url::parse(raw_url)?;
     if !["http", "https"].contains(&parsed.scheme())
         || !parsed.username().is_empty()
@@ -189,7 +198,9 @@ fn validate_upstream_ollama_url(raw_url: &str) -> Result<(), Box<dyn std::error:
         || parsed.query().is_some()
         || parsed.fragment().is_some()
     {
-        return Err("Upstream ollama_url must be HTTP(S) without credentials, query, or fragment".into());
+        return Err(
+            "Upstream ollama_url must be HTTP(S) without credentials, query, or fragment".into(),
+        );
     }
     let allow_remote = std::env::var("NEXUS_ALLOW_REMOTE_OLLAMA")
         .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
@@ -221,7 +232,11 @@ impl AppState {
         let upstream_timeout_secs = match std::env::var("NEXUS_UPSTREAM_TIMEOUT_SECS") {
             Ok(v) => match v.trim().parse::<u64>() {
                 Ok(n) if (1..=3600).contains(&n) => n,
-                _ => return Err("NEXUS_UPSTREAM_TIMEOUT_SECS must be a whole number from 1 to 3600".into()),
+                _ => {
+                    return Err(
+                        "NEXUS_UPSTREAM_TIMEOUT_SECS must be a whole number from 1 to 3600".into(),
+                    )
+                }
             },
             Err(_) => 30,
         };
@@ -402,13 +417,19 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/state/summary", get(state_summary_handler))
         .route("/nexus/state/details", get(state_details_handler))
         .route("/nexus/state/prune", post(state_prune_handler))
-        .route("/nexus/memories", get(memories_list_handler).post(memories_upsert_handler))
+        .route(
+            "/nexus/memories",
+            get(memories_list_handler).post(memories_upsert_handler),
+        )
         .route("/nexus/memories/delete", post(memories_delete_handler))
         .route("/nexus/failures", get(failures_list_handler))
         .route("/nexus/failures/clear", post(failures_clear_handler))
         .route("/nexus/graph", get(state_graph_handler))
         .route("/nexus/packer/preview", post(packer_preview_handler))
-        .route("/nexus/config", get(config_get_handler).post(config_post_handler))
+        .route(
+            "/nexus/config",
+            get(config_get_handler).post(config_post_handler),
+        )
         .route("/nexus/config/reset", post(config_reset_handler))
         .route(
             "/nexus/offline",
@@ -420,7 +441,8 @@ pub fn build_router(state: AppState) -> Router {
         // Per-session folder of the built-in file tools (backend idea 58); off unless NEXUS_FS_ALLOWED_PARENTS is set.
         .route(
             "/nexus/sessions/fs-root",
-            get(crate::session_roots::get_root_handler).post(crate::session_roots::set_root_handler),
+            get(crate::session_roots::get_root_handler)
+                .post(crate::session_roots::set_root_handler),
         )
         // Airlock, tool catalog/routing/execution & declarative workflows
         .route("/nexus/airlock/ingest", post(airlock_ingest_handler))
@@ -443,7 +465,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/show", post(api_show_handler))
         .route("/api/ps", get(api_ps_handler))
         // P2P-AI profile (backend idea 13): handshake, Ollama version and pull; 404 while the profile is off.
-        .route("/nexus/p2p/profile", get(crate::p2p_profile::profile_handler))
+        .route(
+            "/nexus/p2p/profile",
+            get(crate::p2p_profile::profile_handler),
+        )
         .route("/api/version", get(crate::p2p_profile::api_version_handler))
         .route("/api/pull", post(crate::p2p_profile::api_pull_handler))
         .fallback(not_found_handler)
@@ -512,17 +537,30 @@ async fn shutdown_handler(headers: HeaderMap) -> Response {
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
-            .or_else(|| headers.get("x-nexus-management-token").and_then(|v| v.to_str().ok()));
-        if !provided.map(|t| token_eq(t.as_bytes(), expected.as_bytes())).unwrap_or(false) {
+            .or_else(|| {
+                headers
+                    .get("x-nexus-management-token")
+                    .and_then(|v| v.to_str().ok())
+            });
+        if !provided
+            .map(|t| token_eq(t.as_bytes(), expected.as_bytes()))
+            .unwrap_or(false)
+        {
             return (
                 StatusCode::UNAUTHORIZED,
-                Json(json!({"error": "management token missing or invalid", "code": "unauthorized"})),
+                Json(
+                    json!({"error": "management token missing or invalid", "code": "unauthorized"}),
+                ),
             )
                 .into_response();
         }
     }
     request_shutdown();
-    (StatusCode::ACCEPTED, Json(json!({"status": "shutting_down"}))).into_response()
+    (
+        StatusCode::ACCEPTED,
+        Json(json!({"status": "shutting_down"})),
+    )
+        .into_response()
 }
 
 /// Resolves when the process is asked to stop: Ctrl-C (SIGINT) everywhere, SIGTERM on Unix, console close / break /
@@ -549,7 +587,11 @@ pub async fn shutdown_signal() {
     #[cfg(windows)]
     let terminate = async {
         use tokio::signal::windows;
-        let (b, c, d) = (windows::ctrl_break(), windows::ctrl_close(), windows::ctrl_shutdown());
+        let (b, c, d) = (
+            windows::ctrl_break(),
+            windows::ctrl_close(),
+            windows::ctrl_shutdown(),
+        );
         match (b, c, d) {
             (Ok(mut b), Ok(mut c), Ok(mut d)) => {
                 tokio::select! { _ = b.recv() => {} _ = c.recv() => {} _ = d.recv() => {} }
@@ -574,15 +616,25 @@ mod gateway_registry_tests {
 
     fn card(tool: &str) -> ToolCard {
         ToolCard {
-            id: format!("server:{tool}"), server_name: "server".into(), tool_name: tool.into(),
-            capability_tags: String::new(), one_line_purpose: "test".into(),
-            compact_signature: "()".into(), full_schema_json: "{}".into(),
-            side_effect_level: "readonly".into(), embedding: None,
+            id: format!("server:{tool}"),
+            server_name: "server".into(),
+            tool_name: tool.into(),
+            capability_tags: String::new(),
+            one_line_purpose: "test".into(),
+            compact_signature: "()".into(),
+            full_schema_json: "{}".into(),
+            side_effect_level: "readonly".into(),
+            embedding: None,
         }
     }
 
     fn policies() -> HashMap<String, String> {
-        [("server:first".into(), "readonly".into()), ("server:second".into(), "readonly".into())].into_iter().collect()
+        [
+            ("server:first".into(), "readonly".into()),
+            ("server:second".into(), "readonly".into()),
+        ]
+        .into_iter()
+        .collect()
     }
 
     #[test]
@@ -686,7 +738,10 @@ mod router_inspector_tests {
             .unwrap();
         assert_eq!(cors_resp.status(), StatusCode::OK);
         assert_eq!(
-            cors_resp.headers().get("access-control-allow-origin").unwrap(),
+            cors_resp
+                .headers()
+                .get("access-control-allow-origin")
+                .unwrap(),
             "http://127.0.0.1:11438"
         );
         let tools_json: serde_json::Value = cors_resp.json().await.unwrap();
@@ -745,7 +800,10 @@ mod router_inspector_tests {
             .json()
             .await
             .unwrap();
-        assert!(query_json["matched_content"].as_str().unwrap().contains("line_1"));
+        assert!(query_json["matched_content"]
+            .as_str()
+            .unwrap()
+            .contains("line_1"));
 
         // 4. GET /nexus/graph + GET /nexus/state/details + POST /nexus/state/prune
         let graph_json: serde_json::Value = client

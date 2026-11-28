@@ -144,7 +144,9 @@ fn hashmix(value: u32, hash_const: &mut u32) -> u32 {
 }
 
 fn mix(x: u32, y: u32) -> u32 {
-    let r = MIX_MULT_L.wrapping_mul(x).wrapping_sub(MIX_MULT_R.wrapping_mul(y));
+    let r = MIX_MULT_L
+        .wrapping_mul(x)
+        .wrapping_sub(MIX_MULT_R.wrapping_mul(y));
     r ^ (r >> 16)
 }
 
@@ -200,7 +202,10 @@ impl NumpyPcg64 {
         let u64_at = |k: usize| (state32[2 * k] as u64) | ((state32[2 * k + 1] as u64) << 32);
         let seed = ((u64_at(0) as u128) << 64) | u64_at(1) as u128;
         let initseq = ((u64_at(2) as u128) << 64) | u64_at(3) as u128;
-        let mut g = NumpyPcg64 { state: 0, inc: (initseq << 1) | 1 };
+        let mut g = NumpyPcg64 {
+            state: 0,
+            inc: (initseq << 1) | 1,
+        };
         g.step();
         g.state = g.state.wrapping_add(seed);
         g.step();
@@ -265,7 +270,10 @@ fn slerp(a: &[f32], b: &[f32], t: f64) -> Vec<f32> {
     let s = th.sin();
     let c1 = ((1.0 - t) * th).sin() / s;
     let c2 = (t * th).sin() / s;
-    a.iter().zip(b).map(|(x, y)| (c1 * (*x as f64) + c2 * (*y as f64)) as f32).collect()
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| (c1 * (*x as f64) + c2 * (*y as f64)) as f32)
+        .collect()
 }
 
 fn sgn(x: f32) -> f32 {
@@ -297,7 +305,10 @@ fn ties(base: &[f32], a: &[f32], b: &[f32], density: f64, t: f64) -> Vec<f32> {
         let idx = d.len() - kk;
         mags.select_nth_unstable_by(idx, |p, q| p.total_cmp(q));
         let thr = mags[idx];
-        tv[k] = d.iter().map(|v| if v.abs() >= thr { *v } else { 0.0 }).collect();
+        tv[k] = d
+            .iter()
+            .map(|v| if v.abs() >= thr { *v } else { 0.0 })
+            .collect();
     }
     let (w0, w1) = ((1.0 - t) as f32, t as f32);
     let den_floor = 1e-12f64 as f32;
@@ -305,11 +316,23 @@ fn ties(base: &[f32], a: &[f32], b: &[f32], density: f64, t: f64) -> Vec<f32> {
     for i in 0..n {
         let (s0, s1) = (tv[0][i] * w0, tv[1][i] * w1);
         let sign = sgn(s0 + s1);
-        let a0 = if sgn(s0) == sign && s0 != 0.0 { 1.0f32 } else { 0.0 };
-        let a1 = if sgn(s1) == sign && s1 != 0.0 { 1.0f32 } else { 0.0 };
+        let a0 = if sgn(s0) == sign && s0 != 0.0 {
+            1.0f32
+        } else {
+            0.0
+        };
+        let a1 = if sgn(s1) == sign && s1 != 0.0 {
+            1.0f32
+        } else {
+            0.0
+        };
         let num = s0 * a0 + s1 * a1;
         let den = w0.abs() * a0 + w1.abs() * a1;
-        let merged = if den > 0.0 { num / den.max(den_floor) } else { 0.0 };
+        let merged = if den > 0.0 {
+            num / den.max(den_floor)
+        } else {
+            0.0
+        };
         out.push(base[i] + merged);
     }
     out
@@ -321,7 +344,10 @@ fn ties(base: &[f32], a: &[f32], b: &[f32], density: f64, t: f64) -> Vec<f32> {
 fn dare(base: &[f32], a: &[f32], b: &[f32], drop: f64, t: f64, seed: u64, name: &str) -> Vec<f32> {
     let mut rng = NumpyPcg64::from_entropy(dare_entropy(seed, name));
     let scale = (1.0 - drop) as f32;
-    let mut outs: [Vec<f32>; 2] = [Vec::with_capacity(base.len()), Vec::with_capacity(base.len())];
+    let mut outs: [Vec<f32>; 2] = [
+        Vec::with_capacity(base.len()),
+        Vec::with_capacity(base.len()),
+    ];
     for (k, x) in [a, b].iter().enumerate() {
         for (xi, bi) in x.iter().zip(base) {
             let keep = rng.next_f64() >= drop;
@@ -329,7 +355,9 @@ fn dare(base: &[f32], a: &[f32], b: &[f32], drop: f64, t: f64, seed: u64, name: 
         }
     }
     let (c0, c1) = ((1.0 - t) as f32, t as f32);
-    (0..base.len()).map(|i| (base[i] + c0 * outs[0][i]) + c1 * outs[1][i]).collect()
+    (0..base.len())
+        .map(|i| (base[i] + c0 * outs[0][i]) + c1 * outs[1][i])
+        .collect()
 }
 
 /// Merges one tensor.
@@ -350,9 +378,13 @@ pub fn merge_tensor(
                 linear(a, b, params.t)
             }
         }
-        NativeMergeMethod::Ties => {
-            ties(base.ok_or("ties needs a base checkpoint")?, a, b, params.density, params.t)
-        }
+        NativeMergeMethod::Ties => ties(
+            base.ok_or("ties needs a base checkpoint")?,
+            a,
+            b,
+            params.density,
+            params.t,
+        ),
         NativeMergeMethod::Dare => dare(
             base.ok_or("dare needs a base checkpoint")?,
             a,
@@ -402,7 +434,11 @@ pub fn run_merge(
     let mut params_total = 0u64;
     for n in &names {
         let (dtype, shape) = a.meta(n)?;
-        let pt = PlannedTensor { name: n.clone(), dtype, shape };
+        let pt = PlannedTensor {
+            name: n.clone(),
+            dtype,
+            shape,
+        };
         params_total += pt.elements()? as u64;
         plan.push(pt);
     }
@@ -414,7 +450,10 @@ pub fn run_merge(
 
     let sha = write_streaming(
         out,
-        &[("format", "pt".to_string()), ("merge_method", params.method.as_str().to_string())],
+        &[
+            ("format", "pt".to_string()),
+            ("merge_method", params.method.as_str().to_string()),
+        ],
         &plan,
         max_bytes,
         |i, t| {
@@ -453,8 +492,16 @@ pub fn run_merge(
         method: params.method.as_str(),
         tensors: plan.len(),
         parameters: params_total,
-        mean_cosine_to_a: if counted == 0 { f64::NAN } else { cos_a / denom },
-        mean_cosine_to_b: if counted == 0 { f64::NAN } else { cos_b / denom },
+        mean_cosine_to_a: if counted == 0 {
+            f64::NAN
+        } else {
+            cos_a / denom
+        },
+        mean_cosine_to_b: if counted == 0 {
+            f64::NAN
+        } else {
+            cos_b / denom
+        },
         worst_cosine: worst,
         non_finite,
         output_sha256: sha,
@@ -477,7 +524,12 @@ mod tests {
             assert_eq!(*x, y);
         }
         let mut g = NumpyPcg64::from_entropy(10750744267992260838);
-        let want = [0.4623454216129166, 0.8924941395179662, 0.8227694348584311, 0.2836541117977669];
+        let want = [
+            0.4623454216129166,
+            0.8924941395179662,
+            0.8227694348584311,
+            0.2836541117977669,
+        ];
         for w in want {
             assert_eq!(g.next_f64(), w);
         }
@@ -514,12 +566,24 @@ mod tests {
 
     #[test]
     fn parameters_are_range_checked() {
-        let base = MergeParams { method: NativeMergeMethod::Linear, t: 0.5, density: 0.5, drop: 0.3, seed: 0 };
+        let base = MergeParams {
+            method: NativeMergeMethod::Linear,
+            t: 0.5,
+            density: 0.5,
+            drop: 0.3,
+            seed: 0,
+        };
         assert!(base.validate().is_ok());
         for bad in [
             MergeParams { t: 1.5, ..base },
-            MergeParams { t: f64::NAN, ..base },
-            MergeParams { density: 0.0, ..base },
+            MergeParams {
+                t: f64::NAN,
+                ..base
+            },
+            MergeParams {
+                density: 0.0,
+                ..base
+            },
             MergeParams { drop: 1.0, ..base },
         ] {
             assert!(bad.validate().is_err());

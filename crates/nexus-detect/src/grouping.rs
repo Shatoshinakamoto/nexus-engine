@@ -428,7 +428,9 @@ pub fn evaluate_gguf_shard_group(
 
 /// True when a `.gguf` filename or header identifies an `mmproj` multimodal projector sidecar (`UNX-FMT-08`).
 pub fn is_mmproj_sidecar(file_name: &str, general_type: Option<&str>, has_clip_keys: bool) -> bool {
-    if general_type.is_some_and(|t| t.eq_ignore_ascii_case("mmproj") || t.eq_ignore_ascii_case("projector")) {
+    if general_type
+        .is_some_and(|t| t.eq_ignore_ascii_case("mmproj") || t.eq_ignore_ascii_case("projector"))
+    {
         return true;
     }
     if has_clip_keys {
@@ -626,7 +628,11 @@ pub fn group_variant_sets(records: &[TagRecord]) -> Vec<VariantSet> {
     map.into_iter()
         .filter(|(_, members)| members.len() >= 2)
         .map(|(group_key, mut members)| {
-            members.sort_by(|a, b| a.encoding.cmp(&b.encoding).then(a.subject_id.cmp(&b.subject_id)));
+            members.sort_by(|a, b| {
+                a.encoding
+                    .cmp(&b.encoding)
+                    .then(a.subject_id.cmp(&b.subject_id))
+            });
             VariantSet { group_key, members }
         })
         .collect()

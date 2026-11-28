@@ -232,7 +232,8 @@ impl RealtimeSession {
                 self.buffered_playback += 1024;
                 if let Some(started) = self.speech_stopped_ms {
                     if self.delays.first_audio_latency_ms.is_none() {
-                        self.delays.first_audio_latency_ms = Some(now.saturating_sub(started).max(1));
+                        self.delays.first_audio_latency_ms =
+                            Some(now.saturating_sub(started).max(1));
                     }
                 }
                 vec![RealtimeEvent {
@@ -405,11 +406,17 @@ mod tests {
         assert!(out.iter().any(|e| e.event == "response.create"));
         // The contract carries the honest boundary and the budgets.
         let contract = contract_json();
-        assert!(contract["done_when"].as_str().unwrap().contains("interruptible two-way speech"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("interruptible two-way speech"));
         assert_eq!(contract["barge_in"]["flush_budget_ms"], FLUSH_BUDGET_MS);
         assert_eq!(contract["vad"]["threshold"], VAD_THRESHOLD);
         assert_eq!(contract["bounds"]["max_channels"], MAX_CHANNELS);
-        assert!(contract["honest_boundary"].as_str().unwrap().contains("UNX-D6"));
+        assert!(contract["honest_boundary"]
+            .as_str()
+            .unwrap()
+            .contains("UNX-D6"));
         assert_eq!(contract["events"].as_array().unwrap().len(), EVENTS.len());
     }
 }

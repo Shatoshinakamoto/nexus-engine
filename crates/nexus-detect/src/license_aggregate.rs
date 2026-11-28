@@ -123,7 +123,10 @@ fn tokenize(expression: &str) -> Result<Vec<Tok>, ()> {
         // Operators are whole upper-case words followed by a boundary.
         let rest: String = chars[i..].iter().take(5).collect();
         let boundary = |idx: usize| {
-            idx >= chars.len() || chars[idx] == '(' || chars[idx] == ')' || chars[idx].is_whitespace()
+            idx >= chars.len()
+                || chars[idx] == '('
+                || chars[idx] == ')'
+                || chars[idx].is_whitespace()
         };
         if rest.starts_with("AND") && boundary(i + 3) {
             toks.push(Tok::And);
@@ -143,11 +146,7 @@ fn tokenize(expression: &str) -> Result<Vec<Tok>, ()> {
         // Otherwise: a licence id. SPDX ids: letters, digits, '.', '-', and a
         // trailing '+' version suffix; `LicenseRef-` ids keep their prefix.
         let start = i;
-        while i < chars.len()
-            && chars[i] != '('
-            && chars[i] != ')'
-            && !chars[i].is_whitespace()
-        {
+        while i < chars.len() && chars[i] != '(' && chars[i] != ')' && !chars[i].is_whitespace() {
             if !chars[i].is_ascii_alphanumeric()
                 && chars[i] != '.'
                 && chars[i] != '-'
@@ -438,8 +437,14 @@ mod tests {
             let a = aggregate_expression(&v, expr);
             assert!(a.valid, "{expr}");
             assert_eq!(a.licenses.len(), 2, "{expr}");
-            assert!(a.restriction_flags.contains(&"non-commercial".to_string()), "{expr}");
-            assert!(a.restriction_flags.contains(&"attribution".to_string()), "{expr}");
+            assert!(
+                a.restriction_flags.contains(&"non-commercial".to_string()),
+                "{expr}"
+            );
+            assert!(
+                a.restriction_flags.contains(&"attribution".to_string()),
+                "{expr}"
+            );
         }
         // Share-alike reads from the share-alike licences.
         let sa = aggregate_expression(&v, "Apache-2.0 OR CC-BY-SA-4.0");
@@ -483,10 +488,7 @@ mod tests {
         let v = vocab();
         let a = aggregate_expression(&v, "LicenseRef-CreativeML-OpenRAIL-M");
         assert!(a.valid);
-        assert_eq!(
-            a.licenses,
-            vec!["creativeml-openrail-m".to_string()]
-        );
+        assert_eq!(a.licenses, vec!["creativeml-openrail-m".to_string()]);
         // A version-suffixed id that the table does not list stays unknown,
         // never guessed.
         let b = aggregate_expression(&v, "GPL-2.0+");
@@ -527,7 +529,10 @@ mod tests {
         assert!(!a.valid, "token cap must refuse");
         assert_eq!(a.restriction_flags, vec!["unknown".to_string()]);
         let huge = format!("{}!", "x".repeat(MAX_EXPRESSION_BYTES + 1));
-        assert!(!aggregate_expression(&v, &huge).valid, "length cap must refuse");
+        assert!(
+            !aggregate_expression(&v, &huge).valid,
+            "length cap must refuse"
+        );
     }
 
     #[test]
@@ -552,7 +557,10 @@ mod tests {
         assert!(a.valid);
         assert_eq!(a.licenses.len(), 3);
         for expected in ["non-commercial", "share-alike", "attribution"] {
-            assert!(a.restriction_flags.iter().any(|f| f == expected), "{expected}");
+            assert!(
+                a.restriction_flags.iter().any(|f| f == expected),
+                "{expected}"
+            );
         }
         // An unknown part in any component poisons the whole aggregate.
         let b = aggregate_components(&v, &[("base", "MIT"), ("adapter", "LicenseRef-mystery")]);

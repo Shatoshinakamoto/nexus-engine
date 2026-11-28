@@ -419,11 +419,13 @@ impl ProgressiveModelCycler {
         let new_alloc = updated_cfg.compute_allocation()?;
 
         if new_alloc.total_slices_count > self.visited_bitmap.len() {
-            self.visited_bitmap.resize(new_alloc.total_slices_count, false);
+            self.visited_bitmap
+                .resize(new_alloc.total_slices_count, false);
         }
         self.allocation = new_alloc;
 
-        let net_mitosis_b = grown_mitosis_cells_b + (current_b - self.initial_base_model_b).max(0.0);
+        let net_mitosis_b =
+            grown_mitosis_cells_b + (current_b - self.initial_base_model_b).max(0.0);
         calculate_determined_model_capacity(
             self.initial_base_model_b,
             net_mitosis_b,
@@ -614,10 +616,9 @@ impl CopySpanPointer {
     /// Resolves the byte-span pointer zero-copy against an artifact's raw bytes (`CAP-327`),
     /// guaranteeing 0.0% transcription hallucination on UUIDs, SHA-256 hashes, and code blocks.
     pub fn resolve_exact<'a>(&self, artifact_bytes: &'a [u8]) -> Result<&'a [u8]> {
-        let end = self
-            .byte_start
-            .checked_add(self.byte_len)
-            .ok_or_else(|| RuntimeError::InvalidInput("CopySpanPointer byte offset overflow".into()))?;
+        let end = self.byte_start.checked_add(self.byte_len).ok_or_else(|| {
+            RuntimeError::InvalidInput("CopySpanPointer byte offset overflow".into())
+        })?;
         if end > artifact_bytes.len() {
             return Err(RuntimeError::InvalidInput(format!(
                 "CopySpanPointer [{}..{}] exceeds artifact length {}",
@@ -655,7 +656,9 @@ impl TypedOutputPorts {
         abstain_threshold: f32,
     ) -> Result<Self> {
         if hidden_state.is_empty() {
-            return Err(RuntimeError::InvalidInput("Empty hidden_state in TypedOutputPorts".into()));
+            return Err(RuntimeError::InvalidInput(
+                "Empty hidden_state in TypedOutputPorts".into(),
+            ));
         }
         if hidden_state.iter().any(|v| !v.is_finite()) {
             return Err(RuntimeError::InvalidInput(
@@ -801,7 +804,9 @@ fn tokenize_math(s: &str) -> Result<Vec<MathTok>> {
                 .parse()
                 .map_err(|_| RuntimeError::InvalidInput("Invalid number in COMPUTE_TRAP".into()))?;
             if !num.is_finite() {
-                return Err(RuntimeError::InvalidInput("Non-finite number in COMPUTE_TRAP".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "Non-finite number in COMPUTE_TRAP".into(),
+                ));
             }
             out.push(MathTok::Num(num));
         } else {
@@ -815,7 +820,9 @@ fn tokenize_math(s: &str) -> Result<Vec<MathTok>> {
 
 fn parse_add_sub(tokens: &[MathTok], pos: &mut usize, depth: usize) -> Result<f64> {
     if depth > 24 {
-        return Err(RuntimeError::InvalidInput("COMPUTE_TRAP depth exceeded".into()));
+        return Err(RuntimeError::InvalidInput(
+            "COMPUTE_TRAP depth exceeded".into(),
+        ));
     }
     let mut lhs = parse_mul_div(tokens, pos, depth + 1)?;
     while let Some(MathTok::Op(op @ ('+' | '-'))) = tokens.get(*pos) {
@@ -833,7 +840,9 @@ fn parse_mul_div(tokens: &[MathTok], pos: &mut usize, depth: usize) -> Result<f6
         let rhs = parse_Atom(tokens, pos, depth + 1)?;
         if *op == '/' || *op == '%' {
             if rhs.abs() < 1e-15 {
-                return Err(RuntimeError::InvalidInput("Division by zero in COMPUTE_TRAP".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "Division by zero in COMPUTE_TRAP".into(),
+                ));
             }
             if *op == '/' {
                 lhs /= rhs;
@@ -871,7 +880,9 @@ fn parse_Atom(tokens: &[MathTok], pos: &mut usize, depth: usize) -> Result<f64> 
             *pos += 1;
             Ok(v)
         }
-        _ => Err(RuntimeError::InvalidInput("Unexpected token in COMPUTE_TRAP".into())),
+        _ => Err(RuntimeError::InvalidInput(
+            "Unexpected token in COMPUTE_TRAP".into(),
+        )),
     }
 }
 
@@ -917,7 +928,10 @@ impl TitansMirasMemory {
     pub fn observe_and_memorize(&mut self, observation: &[f32]) -> f32 {
         let mut surprise_sq = 0.0f32;
         for i in 0..self.slot_dim {
-            let obs = observation.get(i % observation.len().max(1)).copied().unwrap_or(0.0);
+            let obs = observation
+                .get(i % observation.len().max(1))
+                .copied()
+                .unwrap_or(0.0);
             let err = self.memory_slots[i] - obs;
             // MIRAS-YAAD Huber loss derivative: clip gradient to [-huber_delta, +huber_delta] (CAP-085)
             let huber_grad = err.clamp(-self.huber_delta, self.huber_delta);
@@ -1278,7 +1292,10 @@ impl NxDatasetLedger {
     }
 
     /// Computes the missing `.nxdataset` rows needed by a private mesh peer holding `peer_row_ids` (`CAP-204`).
-    pub fn compute_crdt_delta_for_peer(&self, peer_row_ids: &BTreeSet<String>) -> Vec<NxDatasetRow> {
+    pub fn compute_crdt_delta_for_peer(
+        &self,
+        peer_row_ids: &BTreeSet<String>,
+    ) -> Vec<NxDatasetRow> {
         self.rows
             .iter()
             .filter(|(id, _)| !peer_row_ids.contains(*id))
@@ -1314,7 +1331,11 @@ pub fn scrub_secrets_for_mesh(input: &str) -> String {
                 .unwrap_or_else(|| {
                     out[after_end..]
                         .find("-----")
-                        .and_then(|o| out[after_end + o + 5..].find("-----").map(|k| after_end + o + 5 + k + 5))
+                        .and_then(|o| {
+                            out[after_end + o + 5..]
+                                .find("-----")
+                                .map(|k| after_end + o + 5 + k + 5)
+                        })
                         .unwrap_or(out.len())
                 });
             out.replace_range(begin..close_line_end, REDACTED);
@@ -1344,7 +1365,9 @@ pub fn scrub_secrets_for_mesh(input: &str) -> String {
             let pos = cursor + rel;
             let after_marker = pos + marker.len();
             let end = out[after_marker..]
-                .find(|c: char| c.is_ascii_whitespace() || matches!(c, '"' | '\'' | ',' | ';' | ')'))
+                .find(|c: char| {
+                    c.is_ascii_whitespace() || matches!(c, '"' | '\'' | ',' | ';' | ')')
+                })
                 .map(|offset| after_marker + offset)
                 .unwrap_or(out.len());
             out.replace_range(pos..end, REDACTED);
@@ -1426,7 +1449,11 @@ impl SlaContract {
     /// Hardware Proprioception governor (`CAP-407`): dynamically selects the optimal
     /// `(concurrency_m, slice_size_b)` to honor `max_ram_mb` and thermal limits (< 78°C).
     pub fn recommend_slice_config(&self, total_model_b: f64) -> Result<SliceSwarmConfig> {
-        let thermal_derate = if self.thermal_celsius > 78.0 { 0.5 } else { 1.0 };
+        let thermal_derate = if self.thermal_celsius > 78.0 {
+            0.5
+        } else {
+            1.0
+        };
         let effective_ram_mb = (self.max_ram_mb * thermal_derate).max(160.0);
 
         // Try 4x2B, 4x1B, 1x1B, 1x0.5B in descending capacity order and pick the largest that fits effective_ram_mb
@@ -1790,12 +1817,12 @@ impl DistributedSwarmCoordinator {
         let per_client_unit_slices: Vec<usize> = ordered_clients
             .iter()
             .map(|c| {
-                (((c.per_run_capacity_b() / self.unit_slice_quantum_b) + 1e-9).floor() as usize).max(1)
+                (((c.per_run_capacity_b() / self.unit_slice_quantum_b) + 1e-9).floor() as usize)
+                    .max(1)
             })
             .collect();
 
-        let mut assigned_batches: Vec<Vec<Vec<usize>>> =
-            vec![Vec::new(); ordered_clients.len()];
+        let mut assigned_batches: Vec<Vec<Vec<usize>>> = vec![Vec::new(); ordered_clients.len()];
         let mut next_slice_cursor = 0usize;
 
         // Wave 0 (Base Run) + Subsequent Extra-Run Waves until 100% of total_unit_slices are assigned
@@ -1883,7 +1910,8 @@ impl DistributedSwarmCoordinator {
     ) -> Result<DistributedPromptExecutionReport> {
         let schedule = self.compute_cycle_schedule()?;
         if self.visited_bitmap.len() < schedule.total_unit_slices {
-            self.visited_bitmap.resize(schedule.total_unit_slices, false);
+            self.visited_bitmap
+                .resize(schedule.total_unit_slices, false);
         }
 
         let mut prompt_hasher = Sha256::new();
@@ -1910,8 +1938,7 @@ impl DistributedSwarmCoordinator {
         }
 
         let visited_count = self.visited_bitmap.iter().filter(|&&b| b).count();
-        let coverage_ratio =
-            (visited_count as f64) / (self.visited_bitmap.len().max(1) as f64);
+        let coverage_ratio = (visited_count as f64) / (self.visited_bitmap.len().max(1) as f64);
 
         // Compute Network-Wide Distributed Proof-of-Coverage Certificate (nxcert_dist_<sha256>)
         let mut cert_hasher = Sha256::new();
@@ -2083,7 +2110,9 @@ pub struct QuorumDeliberationReport {
 fn valid_quorum_slug(raw: &str) -> bool {
     !raw.is_empty()
         && raw.len() <= 64
-        && raw.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
         && !raw.starts_with('-')
         && !raw.starts_with('_')
 }
@@ -2130,7 +2159,8 @@ pub fn validate_custom_quorum(def: &CustomQuorumDefinition) -> Result<()> {
     }
     let mut seen_ids = std::collections::HashSet::new();
     for m in &def.members {
-        if m.id.trim().is_empty() || m.id.len() > 64 || !seen_ids.insert(m.id.to_ascii_lowercase()) {
+        if m.id.trim().is_empty() || m.id.len() > 64 || !seen_ids.insert(m.id.to_ascii_lowercase())
+        {
             return Err(RuntimeError::InvalidInput(format!(
                 "Invalid or duplicate quorum member id '{}'",
                 m.id
@@ -2148,7 +2178,10 @@ pub fn validate_custom_quorum(def: &CustomQuorumDefinition) -> Result<()> {
                 m.id
             )));
         }
-        if !m.slice_size_b_hint.is_finite() || m.slice_size_b_hint < 0.1 || m.slice_size_b_hint > 16.0 {
+        if !m.slice_size_b_hint.is_finite()
+            || m.slice_size_b_hint < 0.1
+            || m.slice_size_b_hint > 16.0
+        {
             return Err(RuntimeError::InvalidInput(format!(
                 "Quorum member '{}' slice_size_b_hint must be finite inside [0.1, 16.0]",
                 m.id
@@ -2375,7 +2408,10 @@ impl QuorumRegistry {
         self.quorums.iter().find(|q| q.id == id)
     }
 
-    pub fn upsert_custom(&mut self, mut def: CustomQuorumDefinition) -> Result<CustomQuorumDefinition> {
+    pub fn upsert_custom(
+        &mut self,
+        mut def: CustomQuorumDefinition,
+    ) -> Result<CustomQuorumDefinition> {
         validate_custom_quorum(&def)?;
         if let Some(existing) = self.quorums.iter().find(|q| q.id == def.id) {
             if existing.is_builtin {
@@ -2401,7 +2437,9 @@ impl QuorumRegistry {
 
     pub fn delete_custom(&mut self, id: &str) -> Result<bool> {
         let Some(pos) = self.quorums.iter().position(|q| q.id == id) else {
-            return Err(RuntimeError::InvalidInput(format!("Quorum '{id}' not found")));
+            return Err(RuntimeError::InvalidInput(format!(
+                "Quorum '{id}' not found"
+            )));
         };
         if self.quorums[pos].is_builtin {
             return Err(RuntimeError::InvalidInput(format!(
@@ -2412,7 +2450,11 @@ impl QuorumRegistry {
         Ok(true)
     }
 
-    pub fn resolve_role_labels(&self, quorum_id: &str, concurrency_m: usize) -> Option<Vec<String>> {
+    pub fn resolve_role_labels(
+        &self,
+        quorum_id: &str,
+        concurrency_m: usize,
+    ) -> Option<Vec<String>> {
         let q = self.get(quorum_id)?;
         if q.members.is_empty() {
             return None;
@@ -2423,7 +2465,13 @@ impl QuorumRegistry {
             let slug = member
                 .id
                 .chars()
-                .map(|c| if c.is_ascii_alphanumeric() || c == '_' { c } else { '_' })
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || c == '_' {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
                 .collect::<String>();
             labels.push(format!("slice_{i}_{slug}"));
         }
@@ -2482,7 +2530,9 @@ impl QuorumRegistry {
                     )));
                 }
                 s
-            } else if has_risk_signal && (m.has_veto || m.archetype == "verifier" || m.archetype == "critic") {
+            } else if has_risk_signal
+                && (m.has_veto || m.archetype == "verifier" || m.archetype == "critic")
+            {
                 0.32
             } else {
                 let jitter = (((prompt_seed.wrapping_add((idx as u32) * 31)) % 20) as f64) / 100.0;
@@ -2502,11 +2552,20 @@ impl QuorumRegistry {
             }
             total_weight += m.weight;
             let rationale = if vetoed {
-                format!("VETO exercised by {} (support {:.2} < 0.50).", m.role_name, raw_score)
+                format!(
+                    "VETO exercised by {} (support {:.2} < 0.50).",
+                    m.role_name, raw_score
+                )
             } else if seat_passes {
-                format!("{} concurs (support {:.2}, weight {:.2}).", m.role_name, raw_score, m.weight)
+                format!(
+                    "{} concurs (support {:.2}, weight {:.2}).",
+                    m.role_name, raw_score, m.weight
+                )
             } else {
-                format!("{} objects/abstains (support {:.2}).", m.role_name, raw_score)
+                format!(
+                    "{} objects/abstains (support {:.2}).",
+                    m.role_name, raw_score
+                )
             };
             outcomes.push(QuorumDeliberationMemberOutcome {
                 member_id: m.id.clone(),
@@ -2529,21 +2588,30 @@ impl QuorumRegistry {
         };
         let seat_ratio = (approved_seats as f64) / (outcomes.len().max(1) as f64);
         let pass_ratio = match def.voting_rule {
-            QuorumVotingRule::Majority | QuorumVotingRule::Supermajority | QuorumVotingRule::ParallelSweep => seat_ratio,
+            QuorumVotingRule::Majority
+            | QuorumVotingRule::Supermajority
+            | QuorumVotingRule::ParallelSweep => seat_ratio,
             QuorumVotingRule::Unanimous => {
-                if approved_seats == outcomes.len() { 1.0 } else { seat_ratio }
+                if approved_seats == outcomes.len() {
+                    1.0
+                } else {
+                    seat_ratio
+                }
             }
             QuorumVotingRule::WeightedConsensus | QuorumVotingRule::ArbiterVeto => weighted_ratio,
         };
 
         let effective_threshold = match def.voting_rule {
             QuorumVotingRule::Unanimous => 1.0,
-            QuorumVotingRule::Majority | QuorumVotingRule::ParallelSweep => def.pass_threshold.max(0.5),
+            QuorumVotingRule::Majority | QuorumVotingRule::ParallelSweep => {
+                def.pass_threshold.max(0.5)
+            }
             _ => def.pass_threshold,
         };
         let approved = veto_triggered_by.is_none() && pass_ratio + 1e-9 >= effective_threshold;
 
-        let mean_score = outcomes.iter().map(|o| o.support_score).sum::<f64>() / (outcomes.len().max(1) as f64);
+        let mean_score =
+            outcomes.iter().map(|o| o.support_score).sum::<f64>() / (outcomes.len().max(1) as f64);
         let variance = outcomes
             .iter()
             .map(|o| (o.support_score - mean_score).powi(2))
@@ -2553,14 +2621,17 @@ impl QuorumRegistry {
 
         let recommended_concurrency_m = def.members.len().max(def.min_concurrency_m).clamp(1, 64);
         let safe_core_b = core_trunk_b.clamp(0.05, def.default_slice_size_b);
-        let b_to_mb = |b: f64| (b * 1_000_000_000.0 * TERNARY_EFFECTIVE_BITS_PER_WEIGHT) / (8.0 * 1024.0 * 1024.0);
+        let b_to_mb = |b: f64| {
+            (b * 1_000_000_000.0 * TERNARY_EFFECTIVE_BITS_PER_WEIGHT) / (8.0 * 1024.0 * 1024.0)
+        };
         let specialist_sum_mb: f64 = def
             .members
             .iter()
             .map(|m| b_to_mb((m.slice_size_b_hint - safe_core_b).max(0.025)))
             .sum();
-        let estimated_active_ram_mb =
-            b_to_mb(safe_core_b) + specialist_sum_mb + (def.members.len() as f64) * SSM_STATE_MB_PER_SLICE;
+        let estimated_active_ram_mb = b_to_mb(safe_core_b)
+            + specialist_sum_mb
+            + (def.members.len() as f64) * SSM_STATE_MB_PER_SLICE;
 
         let mut receipt_hasher = Sha256::new();
         receipt_hasher.update(b"NEXUS_QUORUM_RECEIPT_V1:");
@@ -2574,7 +2645,11 @@ impl QuorumRegistry {
         } else if approved {
             format!("APPROVED — Consensus passed at {:.1}% (threshold {:.0}%, JSD est {:.3}) across {} slice seat(s).", pass_ratio * 100.0, effective_threshold * 100.0, jsd_divergence_estimate, outcomes.len())
         } else {
-            format!("REJECTED — Support {:.1}% fell below threshold {:.0}%.", pass_ratio * 100.0, effective_threshold * 100.0)
+            format!(
+                "REJECTED — Support {:.1}% fell below threshold {:.0}%.",
+                pass_ratio * 100.0,
+                effective_threshold * 100.0
+            )
         };
 
         Ok(QuorumDeliberationReport {
@@ -2817,7 +2892,9 @@ impl AutonomousGovernorConfig {
                 sample.observed_gpu_pct, self.target_gpu_pct
             ));
         }
-        if sample.observed_ram_mb > self.target_ram_mb || base_alloc.total_active_ram_mb > self.target_ram_mb {
+        if sample.observed_ram_mb > self.target_ram_mb
+            || base_alloc.total_active_ram_mb > self.target_ram_mb
+        {
             overload_reasons.push(format!(
                 "ram_budget ({:.0} MiB load / {:.0} MiB slice window vs target {:.0} MiB)",
                 sample.observed_ram_mb, base_alloc.total_active_ram_mb, self.target_ram_mb
@@ -2841,13 +2918,20 @@ impl AutonomousGovernorConfig {
         // Compute dynamic slice budget under target CPU / GPU / RAM ceilings.
         let mut effective_cfg = base_cfg.clone();
         let mut effective_alloc = base_alloc;
-        if self.enabled && (overload_detected && self.overload_auto_trigger || effective_alloc.total_active_ram_mb > self.target_ram_mb) {
-            let cpu_ratio = if sample.observed_cpu_pct > self.target_cpu_pct && sample.observed_cpu_pct > 1.0 {
-                (self.target_cpu_pct / sample.observed_cpu_pct).clamp(0.25, 1.0)
-            } else {
-                1.0
-            };
-            let gpu_ratio = if self.target_gpu_pct > 0.0 && sample.observed_gpu_pct > self.target_gpu_pct && sample.observed_gpu_pct > 1.0 {
+        if self.enabled
+            && (overload_detected && self.overload_auto_trigger
+                || effective_alloc.total_active_ram_mb > self.target_ram_mb)
+        {
+            let cpu_ratio =
+                if sample.observed_cpu_pct > self.target_cpu_pct && sample.observed_cpu_pct > 1.0 {
+                    (self.target_cpu_pct / sample.observed_cpu_pct).clamp(0.25, 1.0)
+                } else {
+                    1.0
+                };
+            let gpu_ratio = if self.target_gpu_pct > 0.0
+                && sample.observed_gpu_pct > self.target_gpu_pct
+                && sample.observed_gpu_pct > 1.0
+            {
                 (self.target_gpu_pct / sample.observed_gpu_pct).clamp(0.25, 1.0)
             } else {
                 1.0
@@ -2857,13 +2941,7 @@ impl AutonomousGovernorConfig {
                 .floor()
                 .max(1.0) as usize;
 
-            let slice_candidates = [
-                self.base_slice_size_b,
-                2.0,
-                1.0,
-                0.5,
-                0.25,
-            ];
+            let slice_candidates = [self.base_slice_size_b, 2.0, 1.0, 0.5, 0.25];
             let mut chosen: Option<(SliceSwarmConfig, SliceSwarmAllocation)> = None;
             for &s_b in &slice_candidates {
                 let bounded_slice_b = s_b.min(self.total_model_b).max(0.1);
@@ -2968,16 +3046,13 @@ impl AutonomousGovernorConfig {
 
         let n_slices = effective_alloc.total_slices_count.max(1);
         let m_active = effective_cfg.concurrency_m.clamp(1, n_slices);
-        let active_slice_indices = self.select_slices_for_policy(
-            selected_policy,
-            n_slices,
-            m_active,
-            entropy_u64,
-        );
+        let active_slice_indices =
+            self.select_slices_for_policy(selected_policy, n_slices, m_active, entropy_u64);
 
-        let context_window_partitions =
-            ((effective_context_tokens + MAMBA_SPATIAL_CHUNK_TOKENS - 1) / MAMBA_SPATIAL_CHUNK_TOKENS)
-                .max(1) as usize;
+        let context_window_partitions = ((effective_context_tokens + MAMBA_SPATIAL_CHUNK_TOKENS
+            - 1)
+            / MAMBA_SPATIAL_CHUNK_TOKENS)
+            .max(1) as usize;
         // O(1) recurrent SSM state + hierarchical sparse spatial graph index (~0.04 MiB per 1M tokens capped).
         let mamba_spatial_state_mb = if self.mamba_spatial_graph_enabled {
             let graph_index_mb = ((effective_context_tokens as f64) / 1_000_000.0) * 0.04;
@@ -3077,7 +3152,9 @@ impl AutonomousGovernorConfig {
             SliceExecutionPolicy::RandomUniform | SliceExecutionPolicy::AdaptiveHybrid => {
                 let mut state = entropy;
                 while chosen.len() < m_active {
-                    state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    state = state
+                        .wrapping_mul(6364136223846793005)
+                        .wrapping_add(1442695040888963407);
                     chosen.insert(((state >> 32) as usize) % n_slices);
                 }
             }
@@ -3105,7 +3182,8 @@ impl AutonomousGovernorConfig {
                 for b in 0..bands {
                     state = state.wrapping_mul(6364136223846793005).wrapping_add(3);
                     let lo = ((b as f64) * band_width).floor() as usize;
-                    let hi = ((((b + 1) as f64) * band_width).ceil() as usize).clamp(lo + 1, n_slices);
+                    let hi =
+                        ((((b + 1) as f64) * band_width).ceil() as usize).clamp(lo + 1, n_slices);
                     let idx = lo + (((state >> 28) as usize) % (hi - lo).max(1));
                     chosen.insert(idx.min(n_slices - 1));
                 }
@@ -3356,8 +3434,8 @@ pub fn compute_p2p_audit_sweep_plan(
         .map(|p| (p.concurrency_m as f64) * p.slice_size_b)
         .fold(0.25f64, f64::max);
     let solo_steps_without_network = (total_model_b / fastest_solo_b).ceil().max(1.0) as usize;
-    let speedup_factor =
-        (solo_steps_without_network as f64) / (schedule.global_parallel_waves_required.max(1) as f64);
+    let speedup_factor = (solo_steps_without_network as f64)
+        / (schedule.global_parallel_waves_required.max(1) as f64);
 
     let safe_ctx = context_tokens.clamp(1, MAX_GOVERNOR_CONTEXT_TOKENS);
     let context_chunks_total =
@@ -3424,8 +3502,7 @@ mod tests {
         ];
 
         for (total_b, slice_b, m, exp_slices, exp_steps) in scenarios {
-            let cfg =
-                SliceSwarmConfig::for_model(total_b, slice_b, m, QuorumMode::ParallelSweep);
+            let cfg = SliceSwarmConfig::for_model(total_b, slice_b, m, QuorumMode::ParallelSweep);
             let mut cycler = ProgressiveModelCycler::new(
                 format!("sweep_{total_b}b"),
                 "repo_nexus",
@@ -3484,17 +3561,21 @@ mod tests {
         assert_eq!(cycler.visited_bitmap.iter().filter(|&&b| b).count(), 40);
 
         // Phase 1 Growth: Model self-trains via CAT Mitosis (+100B) and assimilates .nxskill capsules (+50B) -> 750B!
-        let cap_750b = cycler.apply_live_model_growth(100.0, 50.0, 0.0, 10_000).unwrap();
+        let cap_750b = cycler
+            .apply_live_model_growth(100.0, 50.0, 0.0, 10_000)
+            .unwrap();
         assert!((cap_750b.determined_model_b - 750.0).abs() < 1e-6);
         assert_eq!(cap_750b.formatted_scale, "750.00B");
         assert_eq!(cycler.allocation.total_slices_count, 750);
         assert_eq!(cycler.allocation.steps_for_full_cycle, 188); // ceil(750 / 4)
-        // Existing 40 visited slices are 100% preserved, and active RAM remains strictly constant (~734 MiB)!
+                                                                 // Existing 40 visited slices are 100% preserved, and active RAM remains strictly constant (~734 MiB)!
         assert_eq!(cycler.visited_bitmap.iter().filter(|&&b| b).count(), 40);
         assert!((cycler.allocation.total_active_ram_mb - initial_active_ram).abs() < 1e-9);
 
         // Phase 2 Growth: Model continues growing past 1 Trillion parameters (+500B) -> 1.25T (1,250B)!
-        let cap_1_25t = cycler.apply_live_model_growth(350.0, 145.0, 5.0, 50_000).unwrap();
+        let cap_1_25t = cycler
+            .apply_live_model_growth(350.0, 145.0, 5.0, 50_000)
+            .unwrap();
         assert!((cap_1_25t.determined_model_b - 1250.0).abs() < 1e-6);
         assert!((cap_1_25t.determined_model_t - 1.25).abs() < 1e-6);
         assert_eq!(cap_1_25t.formatted_scale, "1.25T (1250.0B)");
@@ -3503,7 +3584,9 @@ mod tests {
         assert!((cycler.allocation.total_active_ram_mb - initial_active_ram).abs() < 1e-9);
 
         // Phase 3 Growth: Model scales to 5.0 Trillion parameters (+3,750B) -> 5.00T (5,000B)!
-        let cap_5t = cycler.apply_live_model_growth(2500.0, 1200.0, 50.0, 200_000).unwrap();
+        let cap_5t = cycler
+            .apply_live_model_growth(2500.0, 1200.0, 50.0, 200_000)
+            .unwrap();
         assert!((cap_5t.determined_model_b - 5000.0).abs() < 1e-6);
         assert!((cap_5t.determined_model_t - 5.0).abs() < 1e-6);
         assert_eq!(cap_5t.formatted_scale, "5.00T (5000.0B)");
@@ -3516,8 +3599,7 @@ mod tests {
     #[test]
     fn test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth() {
         // 1. 1,250 devices each running 4 x 1.0B slices on a 5.00T (5,000B) model
-        let mut coord =
-            DistributedSwarmCoordinator::new("swarm_5t_cluster", 5000.0, 1.0).unwrap();
+        let mut coord = DistributedSwarmCoordinator::new("swarm_5t_cluster", 5000.0, 1.0).unwrap();
         coord
             .register_homogeneous_fleet("device", 1250, 1.0, 4)
             .unwrap();
@@ -3778,21 +3860,62 @@ mod tests {
             safeguard_profile_hint: Some("standard_safe".into()),
             tags: vec!["custom".into(), "perf".into()],
             members: vec![
-                builtin_member("proposer", "Kernel Proposer", "builder", 1.0, 1.0, false, 0.5, "Propose patch"),
-                builtin_member("perf_auditor", "Roofline Perf Auditor", "specialist", 1.0, 1.2, false, 0.3, "Check SIMD/RAM"),
-                builtin_member("veto_judge", "Invariant Veto Judge", "judge", 1.0, 1.4, true, 0.15, "Veto regressions"),
+                builtin_member(
+                    "proposer",
+                    "Kernel Proposer",
+                    "builder",
+                    1.0,
+                    1.0,
+                    false,
+                    0.5,
+                    "Propose patch",
+                ),
+                builtin_member(
+                    "perf_auditor",
+                    "Roofline Perf Auditor",
+                    "specialist",
+                    1.0,
+                    1.2,
+                    false,
+                    0.3,
+                    "Check SIMD/RAM",
+                ),
+                builtin_member(
+                    "veto_judge",
+                    "Invariant Veto Judge",
+                    "judge",
+                    1.0,
+                    1.4,
+                    true,
+                    0.15,
+                    "Veto regressions",
+                ),
             ],
         };
         reg.upsert_custom(custom.clone()).unwrap();
-        assert_eq!(reg.resolve_role_labels("my_custom_perf_council", 3).unwrap().len(), 3);
+        assert_eq!(
+            reg.resolve_role_labels("my_custom_perf_council", 3)
+                .unwrap()
+                .len(),
+            3
+        );
 
         // Pass evaluation when all seats support
         let pass_report = reg
-            .evaluate_deliberation(Some("my_custom_perf_council"), None, "Optimize matmul kernel", None, 0.5)
+            .evaluate_deliberation(
+                Some("my_custom_perf_council"),
+                None,
+                "Optimize matmul kernel",
+                None,
+                0.5,
+            )
             .unwrap();
         assert!(pass_report.approved);
         assert!(pass_report.receipt_id.starts_with("nxquorum_"));
-        assert!(pass_report.estimated_active_ram_mb > 100.0 && pass_report.estimated_active_ram_mb < 900.0);
+        assert!(
+            pass_report.estimated_active_ram_mb > 100.0
+                && pass_report.estimated_active_ram_mb < 900.0
+        );
 
         // Veto rejection even if two non-veto seats vote 1.0
         let mut veto_votes = HashMap::new();
@@ -3946,4 +4069,3 @@ mod tests {
         assert!(plan.context_chunks_per_peer < plan.context_chunks_total);
     }
 }
-

@@ -57,7 +57,12 @@ pub struct SpeculativeTelemetry {
 }
 
 impl SpeculativeTelemetry {
-    pub fn record_step(&mut self, proposed: usize, accepted_from_draft: usize, emitted_bonus: bool) {
+    pub fn record_step(
+        &mut self,
+        proposed: usize,
+        accepted_from_draft: usize,
+        emitted_bonus: bool,
+    ) {
         self.steps += 1;
         self.proposed_draft_tokens += proposed as u64;
         self.accepted_draft_tokens += accepted_from_draft as u64;
@@ -421,9 +426,7 @@ pub fn replay_prompt_lookup(
     cfg: &PromptLookupConfig,
 ) -> Result<AssistedPreviewReport, String> {
     cfg.validate()?;
-    let drafter = PromptLookupDrafter {
-        cfg: cfg.clone(),
-    };
+    let drafter = PromptLookupDrafter { cfg: cfg.clone() };
     let mut context: Vec<u32> = prompt.to_vec();
     let mut totals = AssistedPreviewTotals {
         steps: 0,
@@ -551,14 +554,24 @@ mod tests {
     fn prompt_lookup_config_fails_closed_out_of_range() {
         assert!(PromptLookupConfig::default().validate().is_ok());
         for bad in [0usize, PROMPT_LOOKUP_MAX_NGRAM_N + 1, 999] {
-            let cfg = PromptLookupConfig { ngram_n: bad, draft_m: 10 };
+            let cfg = PromptLookupConfig {
+                ngram_n: bad,
+                draft_m: 10,
+            };
             assert!(cfg.validate().is_err(), "ngram_n={bad} must be refused");
         }
         for bad in [0usize, PROMPT_LOOKUP_MAX_DRAFT_M + 1, 1000] {
-            let cfg = PromptLookupConfig { ngram_n: 6, draft_m: bad };
+            let cfg = PromptLookupConfig {
+                ngram_n: 6,
+                draft_m: bad,
+            };
             assert!(cfg.validate().is_err(), "draft_m={bad} must be refused");
         }
-        assert!(PromptLookupDrafter::new(PromptLookupConfig { ngram_n: 0, draft_m: 4 }).is_err());
+        assert!(PromptLookupDrafter::new(PromptLookupConfig {
+            ngram_n: 0,
+            draft_m: 4
+        })
+        .is_err());
         assert!(PromptLookupDrafter::new(PromptLookupConfig::default()).is_ok());
     }
 
@@ -567,22 +580,40 @@ mod tests {
         // The key (last 3 tokens = [1,2,3]) appears at 0 and 4; the most
         // recent earlier occurrence at 4 is followed by [4,1,2,3] (the tokens
         // at 7..11), so the proposal is that follow-up.
-        let drafter = PromptLookupDrafter::new(PromptLookupConfig { ngram_n: 3, draft_m: 10 }).unwrap();
+        let drafter = PromptLookupDrafter::new(PromptLookupConfig {
+            ngram_n: 3,
+            draft_m: 10,
+        })
+        .unwrap();
         let ctx = [1, 2, 3, 7, 1, 2, 3, 4, 1, 2, 3];
         assert_eq!(drafter.draft(&ctx), vec![4, 1, 2, 3]);
 
         // A longer follow-up is truncated to draft_m: the occurrence at 4 is
         // followed by [4,5] within the two-token budget.
-        let drafter2 = PromptLookupDrafter::new(PromptLookupConfig { ngram_n: 3, draft_m: 2 }).unwrap();
+        let drafter2 = PromptLookupDrafter::new(PromptLookupConfig {
+            ngram_n: 3,
+            draft_m: 2,
+        })
+        .unwrap();
         let ctx2 = [1, 2, 3, 7, 1, 2, 3, 4, 5, 1, 2, 3];
         assert_eq!(drafter2.draft(&ctx2), vec![4, 5]);
     }
 
     #[test]
     fn prompt_lookup_drafter_returns_empty_without_a_repeat_or_short_context() {
-        let drafter = PromptLookupDrafter::new(PromptLookupConfig { ngram_n: 3, draft_m: 4 }).unwrap();
-        assert!(drafter.draft(&[1, 2, 3, 4, 5, 6, 7]).is_empty(), "no repeated key");
-        assert!(drafter.draft(&[1, 2]).is_empty(), "context shorter than the key");
+        let drafter = PromptLookupDrafter::new(PromptLookupConfig {
+            ngram_n: 3,
+            draft_m: 4,
+        })
+        .unwrap();
+        assert!(
+            drafter.draft(&[1, 2, 3, 4, 5, 6, 7]).is_empty(),
+            "no repeated key"
+        );
+        assert!(
+            drafter.draft(&[1, 2]).is_empty(),
+            "context shorter than the key"
+        );
         assert!(drafter.draft(&[]).is_empty());
     }
 
@@ -593,11 +624,17 @@ mod tests {
         // should match in full.
         let prompt = vec![1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4];
         let continuation = vec![1, 2, 3, 4, 1, 2, 3, 4];
-        let cfg = PromptLookupConfig { ngram_n: 4, draft_m: 4 };
+        let cfg = PromptLookupConfig {
+            ngram_n: 4,
+            draft_m: 4,
+        };
         let r = replay_prompt_lookup(&prompt, &continuation, &cfg).unwrap();
         assert_eq!(r.mode, "prompt-lookup");
         assert!(r.totals.proposed > 0);
-        assert_eq!(r.totals.matched, r.totals.proposed, "perfect period must match fully");
+        assert_eq!(
+            r.totals.matched, r.totals.proposed,
+            "perfect period must match fully"
+        );
         assert_eq!(r.totals.acceptance_ratio, Some(1.0));
         assert!(!r.steps.is_empty());
         assert!(r.steps.iter().all(|s| s.mismatch_at.is_none()));
@@ -608,17 +645,27 @@ mod tests {
         // No n-gram ever repeats, so nothing is proposed and nothing matches.
         let prompt: Vec<u32> = (0..12).collect();
         let continuation: Vec<u32> = (100..112).collect();
-        let cfg = PromptLookupConfig { ngram_n: 3, draft_m: 4 };
+        let cfg = PromptLookupConfig {
+            ngram_n: 3,
+            draft_m: 4,
+        };
         let r = replay_prompt_lookup(&prompt, &continuation, &cfg).unwrap();
         assert_eq!(r.totals.proposed, 0);
         assert_eq!(r.totals.matched, 0);
         assert_eq!(r.totals.acceptance_ratio, None);
-        assert_eq!(r.totals.steps, continuation.len(), "plain-decode fallback consumes one token per step");
+        assert_eq!(
+            r.totals.steps,
+            continuation.len(),
+            "plain-decode fallback consumes one token per step"
+        );
     }
 
     #[test]
     fn replay_prompt_lookup_fails_closed_on_bad_config_and_survives_empty_inputs() {
-        let cfg = PromptLookupConfig { ngram_n: 0, draft_m: 4 };
+        let cfg = PromptLookupConfig {
+            ngram_n: 0,
+            draft_m: 4,
+        };
         assert!(replay_prompt_lookup(&[1], &[2], &cfg).is_err());
         let ok = PromptLookupConfig::default();
         // Empty continuation: zero steps, no panic.

@@ -118,7 +118,11 @@ fn sane_label(label: &str) -> Result<(), String> {
         return Err("empty-label".to_string());
     }
     if label.chars().count() > MAX_LABEL_CHARS {
-        return Err(format!("label-too-long:{}>{}", label.chars().count(), MAX_LABEL_CHARS));
+        return Err(format!(
+            "label-too-long:{}>{}",
+            label.chars().count(),
+            MAX_LABEL_CHARS
+        ));
     }
     if label.chars().any(|c| c.is_control()) {
         return Err("label-not-display-safe".to_string());
@@ -140,7 +144,11 @@ pub fn zero_shot_classify(
         return Err("labels-empty".to_string());
     }
     if labels.len() > MAX_ZERO_SHOT_LABELS {
-        return Err(format!("labels-cap-hit:{}>{}", labels.len(), MAX_ZERO_SHOT_LABELS));
+        return Err(format!(
+            "labels-cap-hit:{}>{}",
+            labels.len(),
+            MAX_ZERO_SHOT_LABELS
+        ));
     }
     let mut sims: Vec<(String, f32)> = Vec::with_capacity(labels.len());
     for (label, vector) in labels {
@@ -148,7 +156,11 @@ pub fn zero_shot_classify(
         sane_vector(vector)?;
         // All label vectors must share the image vector's dimension.
         if vector.len() != image_vector.len() {
-            return Err(format!("dimension-mismatch:{}!={}", vector.len(), image_vector.len()));
+            return Err(format!(
+                "dimension-mismatch:{}!={}",
+                vector.len(),
+                image_vector.len()
+            ));
         }
         let denom = norm(image_vector) * norm(vector);
         if denom == 0.0 {
@@ -157,7 +169,10 @@ pub fn zero_shot_classify(
         sims.push((label.clone(), dot(vector, image_vector) / denom));
     }
     // Softmax over the similarities, in f32, max-subtracted for stability.
-    let max_sim = sims.iter().map(|(_, s)| *s).fold(f32::NEG_INFINITY, f32::max);
+    let max_sim = sims
+        .iter()
+        .map(|(_, s)| *s)
+        .fold(f32::NEG_INFINITY, f32::max);
     let exps: Vec<f32> = sims.iter().map(|(_, s)| (s - max_sim).exp()).collect();
     let total: f32 = exps.iter().sum();
     if total <= 0.0 || !total.is_finite() {
@@ -177,7 +192,11 @@ pub fn zero_shot_classify(
         b.score
             .partial_cmp(&a.score)
             .unwrap_or(std::cmp::Ordering::Equal)
-            .then(b.similarity.partial_cmp(&a.similarity).unwrap_or(std::cmp::Ordering::Equal))
+            .then(
+                b.similarity
+                    .partial_cmp(&a.similarity)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
     });
     let k = k.clamp(1, scored.len());
     for (i, s) in scored.iter_mut().enumerate() {
@@ -238,7 +257,11 @@ mod tests {
         let total: f32 = scores.iter().map(|s| s.score).sum();
         assert!((total - 1.0).abs() < 1e-5, "softmax sums to 1, got {total}");
         // The similarity equals the cosine (unit vectors here).
-        assert!((scores[0].similarity - 0.993_838_8f32).abs() < 1e-4, "{}", scores[0].similarity);
+        assert!(
+            (scores[0].similarity - 0.993_838_8f32).abs() < 1e-4,
+            "{}",
+            scores[0].similarity
+        );
         // k caps the answer without changing the ranking.
         let top1 = zero_shot_classify(&image, &labels, 1).expect("scores");
         assert_eq!(top1.len(), 1);
@@ -252,18 +275,29 @@ mod tests {
         assert!(zero_shot_classify(&image, &labels, 1).is_ok());
         // Dimension mismatch names both numbers.
         let odd = vec![("a".to_string(), vec![1.0, 2.0])];
-        assert!(zero_shot_classify(&image, &odd, 1).unwrap_err().contains("dimension-mismatch:2!=3"));
+        assert!(zero_shot_classify(&image, &odd, 1)
+            .unwrap_err()
+            .contains("dimension-mismatch:2!=3"));
         // Zero and non-finite vectors are refused.
         assert!(zero_shot_classify(&vec![0.0; 3], &labels, 1).unwrap_err() == "zero-vector");
-        assert!(zero_shot_classify(&vec![f32::NAN, 1.0, 0.0], &labels, 1).unwrap_err() == "vector-not-finite");
+        assert!(
+            zero_shot_classify(&vec![f32::NAN, 1.0, 0.0], &labels, 1).unwrap_err()
+                == "vector-not-finite"
+        );
         // Empty labels refused; over the label cap refused.
         assert!(zero_shot_classify(&image, &[], 1).unwrap_err() == "labels-empty");
         let many: Vec<(String, Vec<f32>)> = (0..MAX_ZERO_SHOT_LABELS + 1)
             .map(|i| (format!("l{i}"), vec![1.0, 0.0, 0.0]))
             .collect();
-        assert!(zero_shot_classify(&image, &many, 1).unwrap_err().starts_with("labels-cap-hit"));
+        assert!(zero_shot_classify(&image, &many, 1)
+            .unwrap_err()
+            .starts_with("labels-cap-hit"));
         // Labels must be display-safe and bounded.
-        assert!(zero_shot_classify(&image, &vec![("".to_string(), vec![1.0, 0.0, 0.0])], 1).unwrap_err() == "empty-label");
+        assert!(
+            zero_shot_classify(&image, &vec![("".to_string(), vec![1.0, 0.0, 0.0])], 1)
+                .unwrap_err()
+                == "empty-label"
+        );
         assert!(zero_shot_classify(
             &image,
             &vec![("bad\u{7}".to_string(), vec![1.0, 0.0, 0.0])],
@@ -276,7 +310,10 @@ mod tests {
     #[test]
     fn grounds_images_flips_only_on_vision_tasks() {
         assert!(grounds_images(&["image-text-to-text".to_string()]));
-        assert!(grounds_images(&["text-generation".to_string(), "image-feature-extraction".to_string()]));
+        assert!(grounds_images(&[
+            "text-generation".to_string(),
+            "image-feature-extraction".to_string()
+        ]));
         assert!(!grounds_images(&["text-generation".to_string()]));
         assert!(!grounds_images(&[]));
         assert!(!grounds_images(&["text-to-image".to_string()]));
@@ -290,7 +327,10 @@ mod tests {
         assert_eq!(tasks[0]["task"], "image-feature-extraction");
         assert_eq!(tasks[1]["task"], "zero-shot-image-classification");
         assert_eq!(contract["grounds_images_rule"]["dr"], "DR-15");
-        assert!(contract["decode_status"].as_str().unwrap().contains("declared, not bundled"));
+        assert!(contract["decode_status"]
+            .as_str()
+            .unwrap()
+            .contains("declared, not bundled"));
         assert_eq!(contract["caps"]["max_labels"], 1024);
     }
 }

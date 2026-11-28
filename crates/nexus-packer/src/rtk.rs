@@ -128,7 +128,9 @@ pub fn compact_boilerplate_logs(input: &str, max_keep: usize) -> (String, usize)
         if run > keep_n {
             let hidden = run - keep_n;
             *col += hidden;
-            out.push(format!("[... RTK collapsed {hidden} identical line(s) ...]"));
+            out.push(format!(
+                "[... RTK collapsed {hidden} identical line(s) ...]"
+            ));
         }
     };
 

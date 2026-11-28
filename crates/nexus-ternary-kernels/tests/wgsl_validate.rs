@@ -14,9 +14,12 @@ fn every_wgsl_kernel_parses_and_validates() {
         let src = std::fs::read_to_string(&path).expect("read wgsl");
         let module = naga::front::wgsl::parse_str(&src)
             .unwrap_or_else(|e| panic!("{}: {}", path.display(), e.emit_to_string(&src)));
-        naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all())
-            .validate(&module)
-            .unwrap_or_else(|e| panic!("{}: validation failed: {e:?}", path.display()));
+        naga::valid::Validator::new(
+            naga::valid::ValidationFlags::all(),
+            naga::valid::Capabilities::all(),
+        )
+        .validate(&module)
+        .unwrap_or_else(|e| panic!("{}: validation failed: {e:?}", path.display()));
         seen += 1;
     }
     assert!(seen >= 1, "no .wgsl kernels found");

@@ -101,8 +101,13 @@ pub fn parse_ggml_legacy<R: Read + Seek>(r: &mut R) -> Result<GgmlLegacyHeader> 
     let magic = GGML_LEGACY_MAGICS
         .iter()
         .position(|m| *m == head[0..4])
-        .ok_or_else(|| DetectError::Record("not a legacy GGML speech file (magic mismatch)".into()))?;
-    let magic = GGML_LEGACY_MAGICS[magic].iter().map(|b| *b as char).collect::<String>();
+        .ok_or_else(|| {
+            DetectError::Record("not a legacy GGML speech file (magic mismatch)".into())
+        })?;
+    let magic = GGML_LEGACY_MAGICS[magic]
+        .iter()
+        .map(|b| *b as char)
+        .collect::<String>();
     let version = u32::from_le_bytes(head[4..8].try_into().expect("4"));
     let declared = u32::from_le_bytes(head[8..12].try_into().expect("4"));
     if declared > MAX_GGML_HPARAMS {
@@ -117,7 +122,12 @@ pub fn parse_ggml_legacy<R: Read + Seek>(r: &mut R) -> Result<GgmlLegacyHeader> 
         r.read_exact(&mut b)?;
         hparams.push(u32::from_le_bytes(b));
     }
-    Ok(GgmlLegacyHeader { magic, version, declared_hparams: declared, hparams })
+    Ok(GgmlLegacyHeader {
+        magic,
+        version,
+        declared_hparams: declared,
+        hparams,
+    })
 }
 
 /// A bounded `.npy` array header.
@@ -180,14 +190,21 @@ pub fn parse_npy<R: Read + Seek>(r: &mut R) -> Result<NpyHeader> {
     let mut prologue = [0u8; 10];
     r.read_exact(&mut prologue)?;
     if &prologue[0..6] != b"\x93NUMPY" {
-        return Err(DetectError::Record("not a .npy file (magic mismatch)".into()));
+        return Err(DetectError::Record(
+            "not a .npy file (magic mismatch)".into(),
+        ));
     }
     let version = prologue[6];
     if !(1..=3).contains(&version) {
-        return Err(DetectError::Record(format!("unsupported .npy version {version}")));
+        return Err(DetectError::Record(format!(
+            "unsupported .npy version {version}"
+        )));
     }
     let (hlen, _prologue_len): (u64, u64) = if version == 1 {
-        (u64::from(u16::from_le_bytes([prologue[8], prologue[9]])), 10)
+        (
+            u64::from(u16::from_le_bytes([prologue[8], prologue[9]])),
+            10,
+        )
     } else {
         // The 10-byte prologue already consumed bytes 8..10 (the low 2 bytes of
         // the v2/v3 u32 header length); read only the remaining 2 bytes.
@@ -208,13 +225,17 @@ pub fn parse_npy<R: Read + Seek>(r: &mut R) -> Result<NpyHeader> {
     r.read_exact(&mut dict_bytes)?;
     let dict = String::from_utf8_lossy(&dict_bytes);
     if !dict.trim_start().starts_with('{') {
-        return Err(DetectError::Record("the .npy header is not a dict literal".into()));
+        return Err(DetectError::Record(
+            "the .npy header is not a dict literal".into(),
+        ));
     }
     let descr_raw = header_dict_value(&dict, "descr")
         .ok_or_else(|| DetectError::Record("the .npy header has no 'descr'".into()))?;
     let (descr, changed) = display_safe(descr_raw);
     if changed || descr.len() > MAX_WAVE2_STRING {
-        return Err(DetectError::Record("the .npy 'descr' is not display-safe".into()));
+        return Err(DetectError::Record(
+            "the .npy 'descr' is not display-safe".into(),
+        ));
     }
     let object_dtype = descr.contains('O');
     let fortran_order = header_dict_value(&dict, "fortran_order")
@@ -223,14 +244,18 @@ pub fn parse_npy<R: Read + Seek>(r: &mut R) -> Result<NpyHeader> {
     let shape_raw = header_dict_value(&dict, "shape")
         .ok_or_else(|| DetectError::Record("the .npy header has no 'shape'".into()))?;
     let mut shape = Vec::new();
-    for part in shape_raw.trim_start_matches('(').trim_end_matches(')').split(',') {
+    for part in shape_raw
+        .trim_start_matches('(')
+        .trim_end_matches(')')
+        .split(',')
+    {
         let part = part.trim();
         if part.is_empty() {
             continue;
         }
-        let dim: u64 = part
-            .parse()
-            .map_err(|_| DetectError::Record("the .npy 'shape' holds a non-numeric dimension".into()))?;
+        let dim: u64 = part.parse().map_err(|_| {
+            DetectError::Record("the .npy 'shape' holds a non-numeric dimension".into())
+        })?;
         shape.push(dim);
     }
     // Checked total data size from dtype width * dimensions (CWE-190).
@@ -239,14 +264,24 @@ pub fn parse_npy<R: Read + Seek>(r: &mut R) -> Result<NpyHeader> {
         .iter()
         .try_fold(itemsize, |acc, d| acc.checked_mul(*d))
         .unwrap_or(u64::MAX);
-    Ok(NpyHeader { version, descr, fortran_order, shape, data_bytes, object_dtype })
+    Ok(NpyHeader {
+        version,
+        descr,
+        fortran_order,
+        shape,
+        data_bytes,
+        object_dtype,
+    })
 }
 
 /// The declared item size of a NumPy dtype descriptor (0 when unknown or
 /// an object array).
 fn dtype_itemsize(descr: &str) -> u64 {
     // `<f4` -> 4, `|u1` -> 1, `<i8` -> 8; the trailing number is the width.
-    let digits: String = descr.chars().skip_while(|c| c.is_ascii_alphabetic() || *c == '<' || *c == '>' || *c == '|' || *c == '=').collect();
+    let digits: String = descr
+        .chars()
+        .skip_while(|c| c.is_ascii_alphabetic() || *c == '<' || *c == '>' || *c == '|' || *c == '=')
+        .collect();
     digits.parse().unwrap_or(0)
 }
 
@@ -291,7 +326,11 @@ pub fn list_npz<R: Read + Seek>(r: &mut R) -> Result<NpzListing> {
             non_npy.push(name.clone());
         }
     }
-    Ok(NpzListing { members, problems: listing.problems, non_npy_members: non_npy })
+    Ok(NpzListing {
+        members,
+        problems: listing.problems,
+        non_npy_members: non_npy,
+    })
 }
 
 /// A bounded CTranslate2 folder report.
@@ -307,7 +346,11 @@ pub struct Ctranslate2Folder {
 
 /// Reads a CTranslate2 folder: `model.bin` must start with a declared
 /// format version, and the vocabulary files are listed by name only.
-pub fn read_ctranslate2(root: &ApprovedRoot, folder: &Path, limits: &Limits) -> Result<Ctranslate2Folder> {
+pub fn read_ctranslate2(
+    root: &ApprovedRoot,
+    folder: &Path,
+    limits: &Limits,
+) -> Result<Ctranslate2Folder> {
     let model = root.open(folder.join("model.bin"), limits)?;
     let mut b = [0u8; 4];
     let mut f = model.file;
@@ -319,7 +362,12 @@ pub fn read_ctranslate2(root: &ApprovedRoot, folder: &Path, limits: &Limits) -> 
         )));
     }
     let mut vocabulary = Vec::new();
-    for name in ["vocabulary.txt", "vocabulary.json", "shared_vocabulary.txt", "shared_vocabulary.json"] {
+    for name in [
+        "vocabulary.txt",
+        "vocabulary.json",
+        "shared_vocabulary.txt",
+        "shared_vocabulary.json",
+    ] {
         if root.open(folder.join(name), limits).is_ok() {
             let (safe, changed) = display_safe(name);
             if !changed && vocabulary.len() < 8 {
@@ -328,7 +376,11 @@ pub fn read_ctranslate2(root: &ApprovedRoot, folder: &Path, limits: &Limits) -> 
         }
     }
     let has_config = root.open(folder.join("config.json"), limits).is_ok();
-    Ok(Ctranslate2Folder { model_version: version, vocabulary, has_config })
+    Ok(Ctranslate2Folder {
+        model_version: version,
+        vocabulary,
+        has_config,
+    })
 }
 
 /// A bounded MLX folder report.
@@ -345,7 +397,9 @@ pub struct MlxFolder {
 pub fn read_mlx(root: &ApprovedRoot, folder: &Path, limits: &Limits) -> Result<MlxFolder> {
     let config = root.open(folder.join("config.json"), limits)?;
     if config.len > MAX_MLX_CONFIG_BYTES {
-        return Err(DetectError::Limit("the MLX config.json exceeds the 256 KiB cap".into()));
+        return Err(DetectError::Limit(
+            "the MLX config.json exceeds the 256 KiB cap".into(),
+        ));
     }
     let mut buf = Vec::new();
     let f = config.file;
@@ -368,7 +422,10 @@ pub fn read_mlx(root: &ApprovedRoot, folder: &Path, limits: &Limits) -> Result<M
         .into_iter()
         .find(|name| root.open(folder.join(name), limits).is_ok())
         .map(|n| n.to_string());
-    Ok(MlxFolder { model_type, weights })
+    Ok(MlxFolder {
+        model_type,
+        weights,
+    })
 }
 
 /// A bounded voice-pair report (an ONNX model plus its `.onnx.json`
@@ -436,16 +493,20 @@ pub struct OpenvinoIr {
 /// Reads an OpenVINO IR pair: the bounded XML prefix must carry the
 /// `<net` tag; the sibling `.bin` size is reported. No XML parsing
 /// beyond the scanned prefix, no payload reads.
-pub fn read_openvino(root: &ApprovedRoot, xml_relative: &Path, limits: &Limits) -> Result<OpenvinoIr> {
+pub fn read_openvino(
+    root: &ApprovedRoot,
+    xml_relative: &Path,
+    limits: &Limits,
+) -> Result<OpenvinoIr> {
     let xml = root.open(xml_relative, limits)?;
     let scan = xml.len.min(MAX_OPENVINO_SCAN_BYTES);
     let mut buf = Vec::new();
     let f = xml.file;
     f.take(scan).read_to_end(&mut buf)?;
     let text = String::from_utf8_lossy(&buf);
-    let net_start = text
-        .find("<net")
-        .ok_or_else(|| DetectError::Record("the OpenVINO XML has no <net> tag in the scanned prefix".into()))?;
+    let net_start = text.find("<net").ok_or_else(|| {
+        DetectError::Record("the OpenVINO XML has no <net> tag in the scanned prefix".into())
+    })?;
     let tag_end = text[net_start..]
         .find('>')
         .map(|i| net_start + i)
@@ -468,11 +529,17 @@ pub fn read_openvino(root: &ApprovedRoot, xml_relative: &Path, limits: &Limits) 
         }
     }
     if net_name.is_empty() {
-        return Err(DetectError::Record("the OpenVINO <net> tag declares no name".into()));
+        return Err(DetectError::Record(
+            "the OpenVINO <net> tag declares no name".into(),
+        ));
     }
     let bin_relative = xml_relative.with_extension("bin");
     let bin = root.open(bin_relative, limits)?;
-    Ok(OpenvinoIr { net_name, attributes, bin_bytes: bin.len })
+    Ok(OpenvinoIr {
+        net_name,
+        attributes,
+        bin_bytes: bin.len,
+    })
 }
 
 /// A bounded TFLite header: the FlatBuffers root offset, the `TFL3`
@@ -499,11 +566,17 @@ pub fn parse_tflite<R: Read + Seek>(r: &mut R) -> Result<TfliteHeader> {
     r.read_exact(&mut head8)?;
     let root_offset = u32::from_le_bytes(head8[0..4].try_into().expect("4")) as u64;
     if root_offset == 0 || root_offset.saturating_add(8) > len {
-        return Err(DetectError::Record("the TFLite root offset is outside the file".into()));
+        return Err(DetectError::Record(
+            "the TFLite root offset is outside the file".into(),
+        ));
     }
     if &head8[4..8] == b"TFL3" {
         // Some writers inline the identifier right after the root offset.
-        return Ok(TfliteHeader { identifier: "TFL3".into(), version: 3, subgraph_count: None });
+        return Ok(TfliteHeader {
+            identifier: "TFL3".into(),
+            version: 3,
+            subgraph_count: None,
+        });
     }
     // The identifier lives at root_offset+4; read the root table there.
     r.seek(SeekFrom::Start(root_offset))?;
@@ -518,7 +591,9 @@ pub fn parse_tflite<R: Read + Seek>(r: &mut R) -> Result<TfliteHeader> {
     let vtable_pos = (root_offset as i64)
         .checked_sub(root_size)
         .filter(|v| *v >= 0 && (*v as u64).saturating_add(6) <= len)
-        .ok_or_else(|| DetectError::Record("the TFLite vtable offset is outside the file".into()))?;
+        .ok_or_else(|| {
+            DetectError::Record("the TFLite vtable offset is outside the file".into())
+        })?;
     r.seek(SeekFrom::Start(vtable_pos as u64))?;
     // The vtable: u16 vtable size, u16 table size, then one u16 field
     // offset per field (0 = absent). The first two fields are the
@@ -561,10 +636,16 @@ pub struct CoreMlPackage {
 
 /// Reads a Core ML `.mlpackage`: `Manifest.json` (bounded) declares the
 /// item type; the payload lives under `Data/`.
-pub fn read_coreml(root: &ApprovedRoot, package_relative: &Path, limits: &Limits) -> Result<CoreMlPackage> {
+pub fn read_coreml(
+    root: &ApprovedRoot,
+    package_relative: &Path,
+    limits: &Limits,
+) -> Result<CoreMlPackage> {
     let manifest = root.open(package_relative.join("Manifest.json"), limits)?;
     if manifest.len > MAX_COREML_MANIFEST_BYTES {
-        return Err(DetectError::Limit("the Core ML Manifest.json exceeds the 64 KiB cap".into()));
+        return Err(DetectError::Limit(
+            "the Core ML Manifest.json exceeds the 64 KiB cap".into(),
+        ));
     }
     let mut buf = Vec::new();
     let f = manifest.file;
@@ -585,7 +666,10 @@ pub fn read_coreml(root: &ApprovedRoot, package_relative: &Path, limits: &Limits
         .ok_or_else(|| DetectError::Record("the Core ML Manifest.json has no itemType".into()))?;
     let payload = ["model.mlmodel", "model.mlprogram", "model.neuralnetwork"]
         .into_iter()
-        .find(|name| root.open(package_relative.join("Data").join(name), limits).is_ok())
+        .find(|name| {
+            root.open(package_relative.join("Data").join(name), limits)
+                .is_ok()
+        })
         .map(|n| n.to_string());
     Ok(CoreMlPackage { item_type, payload })
 }
@@ -677,7 +761,11 @@ mod tests {
             for (i, e) in table.iter_mut().enumerate() {
                 let mut c = i as u32;
                 for _ in 0..8 {
-                    c = if c & 1 != 0 { 0xEDB88320 ^ (c >> 1) } else { c >> 1 };
+                    c = if c & 1 != 0 {
+                        0xEDB88320 ^ (c >> 1)
+                    } else {
+                        c >> 1
+                    };
                 }
                 *e = c;
             }
@@ -738,11 +826,11 @@ mod tests {
 
     #[test]
     fn npz_lists_members_without_extracting_anything() {
-        let inner = npy_bytes(1, "{'descr': '<f2', 'fortran_order': False, 'shape': (4,), }");
-        let zip = stored_zip(&[
-            ("weights/enc.npy", &inner),
-            ("weights/dec.npy", &inner),
-        ]);
+        let inner = npy_bytes(
+            1,
+            "{'descr': '<f2', 'fortran_order': False, 'shape': (4,), }",
+        );
+        let zip = stored_zip(&[("weights/enc.npy", &inner), ("weights/dec.npy", &inner)]);
         let listing = list_npz(&mut std::io::Cursor::new(zip)).unwrap();
         assert_eq!(listing.members, vec!["weights/enc.npy", "weights/dec.npy"]);
         assert!(listing.problems.is_empty());
@@ -750,7 +838,10 @@ mod tests {
         // A hostile archive: traversal names are findings, never paths.
         let evil = stored_zip(&[("../escape.npy", &inner)]);
         let listing = list_npz(&mut std::io::Cursor::new(evil)).unwrap();
-        assert!(listing.problems.iter().any(|p| p.contains("parent") || p.contains("traversal") || p.contains("inconsistent") || !p.is_empty()));
+        assert!(listing.problems.iter().any(|p| p.contains("parent")
+            || p.contains("traversal")
+            || p.contains("inconsistent")
+            || !p.is_empty()));
         // Non-npy members are named honestly.
         let mixed = stored_zip(&[("weights/enc.npy", &inner), ("README.txt", b"hi")]);
         let listing = list_npz(&mut std::io::Cursor::new(mixed)).unwrap();
@@ -778,7 +869,12 @@ mod tests {
         ggjt.extend_from_slice(b"ggjt");
         ggjt.extend_from_slice(&3u32.to_le_bytes());
         ggjt.extend_from_slice(&0u32.to_le_bytes());
-        assert_eq!(parse_ggml_legacy(&mut std::io::Cursor::new(ggjt)).unwrap().magic, "ggjt");
+        assert_eq!(
+            parse_ggml_legacy(&mut std::io::Cursor::new(ggjt))
+                .unwrap()
+                .magic,
+            "ggjt"
+        );
         // Malformed corpus: wrong magic, absurd declared count.
         let mut bad = file.clone();
         bad[0..4].copy_from_slice(b"GGUF");
@@ -801,16 +897,18 @@ mod tests {
         let root = ApprovedRoot::new(dir.join("models")).unwrap();
         let limits = Limits::default();
         // Step 1 + 2 happy path: a plain relative name inside the folder.
-        let confined = check_external_reference(
-            &root,
-            Path::new("onnx-model"),
-            "weights.bin",
-            &limits,
-        )
-        .unwrap();
+        let confined =
+            check_external_reference(&root, Path::new("onnx-model"), "weights.bin", &limits)
+                .unwrap();
         assert_eq!(confined.len, "external-payload".len() as u64);
         // Step 1 refusals: absolute, traversal, drive, scheme, control bytes.
-        for bad in ["/etc/passwd", "../outside.bin", "C:\\x.bin", "https://x/y", "a\0b"] {
+        for bad in [
+            "/etc/passwd",
+            "../outside.bin",
+            "C:\\x.bin",
+            "https://x/y",
+            "a\0b",
+        ] {
             assert!(
                 check_external_reference(&root, Path::new("onnx-model"), bad, &limits).is_err(),
                 "{bad} must be refused"
@@ -821,12 +919,18 @@ mod tests {
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink("/etc/passwd", folder.join("escape.bin")).unwrap();
-            let err = check_external_reference(&root, Path::new("onnx-model"), "escape.bin", &limits);
+            let err =
+                check_external_reference(&root, Path::new("onnx-model"), "escape.bin", &limits);
             assert!(err.is_err(), "a link out of the root is refused");
             // A link to a sibling inside the root is fine.
             fs::write(dir.join("models").join("inside.bin"), b"ok").unwrap();
             std::os::unix::fs::symlink("../inside.bin", folder.join("inside-link.bin")).unwrap();
-            let ok = check_external_reference(&root, Path::new("onnx-model"), "inside-link.bin", &limits);
+            let ok = check_external_reference(
+                &root,
+                Path::new("onnx-model"),
+                "inside-link.bin",
+                &limits,
+            );
             assert!(ok.is_ok(), "an in-root link resolves");
         }
         let _ = fs::remove_dir_all(&dir);
@@ -911,13 +1015,20 @@ mod tests {
         let ov = read_openvino(&root, Path::new("ov/ir/model.xml"), &limits).unwrap();
         assert_eq!(ov.net_name, "detynet");
         assert_eq!(ov.bin_bytes, 2048);
-        assert!(ov.attributes.iter().any(|(k, v)| k == "version" && v == "10"));
+        assert!(ov
+            .attributes
+            .iter()
+            .any(|(k, v)| k == "version" && v == "10"));
         // Missing .bin sibling is refused.
         fs::remove_file(dir.join("ov").join("ir").join("model.bin")).unwrap();
         assert!(read_openvino(&root, Path::new("ov/ir/model.xml"), &limits).is_err());
         // Hostile XML: no <net> tag in the scanned prefix.
         fs::create_dir_all(dir.join("ov").join("bad")).unwrap();
-        fs::write(dir.join("ov").join("bad").join("model.xml"), b"<html></html>").unwrap();
+        fs::write(
+            dir.join("ov").join("bad").join("model.xml"),
+            b"<html></html>",
+        )
+        .unwrap();
         fs::write(dir.join("ov").join("bad").join("model.bin"), vec![0u8; 8]).unwrap();
         assert!(read_openvino(&root, Path::new("ov/bad/model.xml"), &limits).is_err());
 
@@ -970,7 +1081,10 @@ mod tests {
             "ctranslate2-folder",
             "ggml-legacy",
         ] {
-            assert!(registry.formats().iter().any(|f| f.id == id), "{id} in registry");
+            assert!(
+                registry.formats().iter().any(|f| f.id == id),
+                "{id} in registry"
+            );
         }
     }
 }

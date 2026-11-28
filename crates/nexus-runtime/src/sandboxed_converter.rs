@@ -206,7 +206,13 @@ mod linux {
                 len: program.len() as u16,
                 filter: program.as_ptr(),
             };
-            if syscall(SYS_SECCOMP, SECCOMP_SET_MODE_FILTER, 0u64, &prog as *const SockFProg) != 0 {
+            if syscall(
+                SYS_SECCOMP,
+                SECCOMP_SET_MODE_FILTER,
+                0u64,
+                &prog as *const SockFProg,
+            ) != 0
+            {
                 return Err(std::io::Error::last_os_error());
             }
         }
@@ -233,15 +239,45 @@ mod linux {
         ];
         let mut p = Vec::new();
         // if (arch != AUDIT_ARCH_X86_64) return EPERM;
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 4 });
-        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 1, jf: 0, k: AUDIT_ARCH_X86_64 });
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 4,
+        });
+        p.push(SockFilter {
+            code: BPF_JMP_JEQ_K,
+            jt: 1,
+            jf: 0,
+            k: AUDIT_ARCH_X86_64,
+        });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ERRNO_EPERM,
+        });
         // load nr
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 0,
+        });
         // SECURITY: if (nr >= __X32_SYSCALL_BIT) return EPERM; otherwise an
         // x32 `socket` (nr | 0x40000000) would slip past the number list.
-        p.push(SockFilter { code: BPF_JMP_JGE_K, jt: 0, jf: 1, k: X32_SYSCALL_BIT });
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        p.push(SockFilter {
+            code: BPF_JMP_JGE_K,
+            jt: 0,
+            jf: 1,
+            k: X32_SYSCALL_BIT,
+        });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ERRNO_EPERM,
+        });
         // for each denied nr: if (nr == k) return EPERM; else skip that return.
         // Every compare skips exactly one instruction on a miss, the last one
         // included, so a miss on the last entry lands on the default allow
@@ -253,10 +289,20 @@ mod linux {
                 jf: 1,
                 k: *nr,
             });
-            p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+            p.push(SockFilter {
+                code: BPF_RET_K,
+                jt: 0,
+                jf: 0,
+                k: SECCOMP_RET_ERRNO_EPERM,
+            });
         }
         // default: allow
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ALLOW });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ALLOW,
+        });
         p
     }
 }
@@ -374,14 +420,8 @@ impl SandboxedConverter {
         vec![
             ("PATH".to_string(), "/usr/bin:/bin".to_string()),
             ("LANG".to_string(), "C".to_string()),
-            (
-                "TMPDIR".to_string(),
-                scratch_dir.display().to_string(),
-            ),
-            (
-                "NEXUS_SANDBOXED_CONVERTER".to_string(),
-                "1".to_string(),
-            ),
+            ("TMPDIR".to_string(), scratch_dir.display().to_string()),
+            ("NEXUS_SANDBOXED_CONVERTER".to_string(), "1".to_string()),
         ]
     }
 
@@ -482,10 +522,14 @@ impl SandboxedConverter {
         if output.exists() {
             return Err(SandboxRefusal {
                 outcome: "output-exists",
-                reason: "the output file already exists; the sandboxed converter never overwrites".to_string(),
+                reason: "the output file already exists; the sandboxed converter never overwrites"
+                    .to_string(),
             });
         }
-        let output_dir = output.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| models_dir.to_path_buf());
+        let output_dir = output
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| models_dir.to_path_buf());
         if let Err(e) = std::fs::create_dir_all(&output_dir) {
             return Err(SandboxRefusal {
                 outcome: "output-outside-models-dir",
@@ -539,12 +583,10 @@ impl SandboxedConverter {
             }
         }
 
-        let child = cmd
-            .spawn()
-            .map_err(|e| SandboxRefusal {
-                outcome: "converter-failed",
-                reason: format!("the converter could not be spawned under the sandbox profile: {e}"),
-            })?;
+        let child = cmd.spawn().map_err(|e| SandboxRefusal {
+            outcome: "converter-failed",
+            reason: format!("the converter could not be spawned under the sandbox profile: {e}"),
+        })?;
         let mut child = child;
         // Collect bounded, sanitised stderr while the child runs.
         // SECURITY (CWE-400, RRB-W2-10): a reader thread keeps DRAINING the pipe after the
@@ -667,7 +709,10 @@ fn open_output_fresh(path: &Path) -> std::io::Result<std::fs::File> {
     }
     #[cfg(not(unix))]
     {
-        std::fs::OpenOptions::new().write(true).create_new(true).open(path)
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
     }
 }
 
@@ -698,7 +743,8 @@ pub fn verify_safe_format(path: &Path) -> Result<(), String> {
     use std::io::Seek;
     f.seek(std::io::SeekFrom::Start(0))
         .map_err(|_| "the output is unreadable".to_string())?;
-    f.read_exact(&mut magic).map_err(|_| "the output is shorter than any known safe format".to_string())?;
+    f.read_exact(&mut magic)
+        .map_err(|_| "the output is shorter than any known safe format".to_string())?;
     // GGUF magic "GGUF" (versions follow).
     if &magic[..4] == b"GGUF" {
         return Ok(());
@@ -789,9 +835,14 @@ mod tests {
     #[test]
     fn argv_and_env_are_fixed_and_display_safe() {
         let argv = SandboxedConverter::argv_for(Path::new("/opt/nexus-converter"));
-        assert_eq!(argv, vec!["/opt/nexus-converter", "--sandboxed-converter-v1"]);
+        assert_eq!(
+            argv,
+            vec!["/opt/nexus-converter", "--sandboxed-converter-v1"]
+        );
         let env: BTreeMap<String, String> =
-            SandboxedConverter::child_env(Path::new("/models/.scratch")).into_iter().collect();
+            SandboxedConverter::child_env(Path::new("/models/.scratch"))
+                .into_iter()
+                .collect();
         // Bounded allow-list: no inherited secrets, no absolute host paths
         // beyond the scratch dir the child may use.
         assert_eq!(env.len(), 4);
@@ -813,8 +864,12 @@ mod tests {
                     acc = if ins.k == 4 { arch } else { nr };
                     pc += 1;
                 }
-                linux::BPF_JMP_JEQ_K => pc += 1 + if acc == ins.k { ins.jt } else { ins.jf } as usize,
-                linux::BPF_JMP_JGE_K => pc += 1 + if acc >= ins.k { ins.jt } else { ins.jf } as usize,
+                linux::BPF_JMP_JEQ_K => {
+                    pc += 1 + if acc == ins.k { ins.jt } else { ins.jf } as usize
+                }
+                linux::BPF_JMP_JGE_K => {
+                    pc += 1 + if acc >= ins.k { ins.jt } else { ins.jf } as usize
+                }
                 linux::BPF_RET_K => return ins.k,
                 other => panic!("unexpected opcode {other:#x}"),
             }
@@ -833,14 +888,25 @@ mod tests {
                 } else {
                     linux::SECCOMP_RET_ALLOW
                 };
-                assert_eq!(evaluate(&program, linux::AUDIT_ARCH_X86_64, nr), want, "nr {nr}");
+                assert_eq!(
+                    evaluate(&program, linux::AUDIT_ARCH_X86_64, nr),
+                    want,
+                    "nr {nr}"
+                );
             }
             // x32 numbers and foreign architectures are refused.
             assert_eq!(
-                evaluate(&program, linux::AUDIT_ARCH_X86_64, linux::X32_SYSCALL_BIT | 41),
+                evaluate(
+                    &program,
+                    linux::AUDIT_ARCH_X86_64,
+                    linux::X32_SYSCALL_BIT | 41
+                ),
                 linux::SECCOMP_RET_ERRNO_EPERM
             );
-            assert_eq!(evaluate(&program, 0x4000_0003, 0), linux::SECCOMP_RET_ERRNO_EPERM);
+            assert_eq!(
+                evaluate(&program, 0x4000_0003, 0),
+                linux::SECCOMP_RET_ERRNO_EPERM
+            );
         }
     }
 
@@ -924,7 +990,13 @@ mod tests {
 
         // An output outside models_dir is refused.
         let err = runner
-            .run(&src, Path::new("/tmp/escape.safetensors"), "pickle", &models, &scratch_dir)
+            .run(
+                &src,
+                Path::new("/tmp/escape.safetensors"),
+                "pickle",
+                &models,
+                &scratch_dir,
+            )
             .unwrap_err();
         assert_eq!(err.outcome, "output-outside-models-dir");
 
@@ -947,7 +1019,13 @@ mod tests {
 
         // A missing input is refused.
         let err = runner
-            .run(&models.join("missing.pth"), &out, "pickle", &models, &scratch_dir)
+            .run(
+                &models.join("missing.pth"),
+                &out,
+                "pickle",
+                &models,
+                &scratch_dir,
+            )
             .unwrap_err();
         assert_eq!(err.outcome, "input-unreadable");
         let _ = std::fs::remove_dir_all(&models);
@@ -997,9 +1075,16 @@ mod tests {
         // executed: `head` fails on `--sandboxed-converter-v1` and the
         // refusal records the exit code.
         if Path::new("/usr/bin/head").exists() {
-            let runner_head = SandboxedConverter::new(vec![PathBuf::from("/usr/bin/head")]).unwrap();
+            let runner_head =
+                SandboxedConverter::new(vec![PathBuf::from("/usr/bin/head")]).unwrap();
             let err = runner_head
-                .run(&src, &models.join("third.safetensors"), "pickle", &models, &scratch_dir)
+                .run(
+                    &src,
+                    &models.join("third.safetensors"),
+                    "pickle",
+                    &models,
+                    &scratch_dir,
+                )
                 .unwrap_err();
             assert_eq!(err.outcome, "converter-failed");
             assert!(err.reason.contains("the converter exited with"), "{err:?}");
@@ -1061,11 +1146,13 @@ mod real_escape_tests {
     const PY: &str = "/usr/bin/python3";
 
     /// A valid safetensors file (empty tensor table) the converter may emit.
-    const OK_OUT: &str = "import sys,struct\nh=b'{}'\nsys.stdout.buffer.write(struct.pack('<Q',len(h))+h)\n";
+    const OK_OUT: &str =
+        "import sys,struct\nh=b'{}'\nsys.stdout.buffer.write(struct.pack('<Q',len(h))+h)\n";
 
     /// Runs `body` (Python) as the converter. Returns the run result.
     fn run_converter(name: &str, body: &str) -> Result<SandboxOutcome, SandboxRefusal> {
-        let models = std::env::temp_dir().join(format!("nexus_w2_esc_{}_{name}", std::process::id()));
+        let models =
+            std::env::temp_dir().join(format!("nexus_w2_esc_{}_{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&models);
         std::fs::create_dir_all(&models).unwrap();
         let conv = models.join("conv.py");
@@ -1092,33 +1179,54 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
 
     #[test]
     fn real_converter_cannot_open_a_network_socket() {
-        if !have_python() { return; }
+        if !have_python() {
+            return;
+        }
         // socket() must fail with EPERM (1); exit 7 means the escape worked.
         let body = format!("{SYS}r=sc(41,2,1,0)\nsys.exit(7 if r>=0 else 0)\n");
         let r = run_converter("net", &format!("{body}")).map(|_| ());
         // exit 0 -> the converter produced no output -> refused as not-a-safe-format; that is fine.
         match r {
-            Err(e) => assert_ne!(e.reason.contains("exited with 7"), true, "socket() succeeded: {}", e.reason),
+            Err(e) => assert_ne!(
+                e.reason.contains("exited with 7"),
+                true,
+                "socket() succeeded: {}",
+                e.reason
+            ),
             Ok(()) => {}
         }
     }
 
     #[test]
     fn real_converter_denied_ptrace_execveat_clone3_unshare() {
-        if !have_python() { return; }
-        for (nr, label) in [(101, "ptrace"), (322, "execveat"), (435, "clone3"), (272, "unshare")] {
+        if !have_python() {
+            return;
+        }
+        for (nr, label) in [
+            (101, "ptrace"),
+            (322, "execveat"),
+            (435, "clone3"),
+            (272, "unshare"),
+        ] {
             let body = format!("{SYS}r=sc({nr},0,0,0,0)\nsys.stderr.write('{label}=%d'%r)\nsys.exit(7 if r>=0 else 0)\n");
             if let Err(e) = run_converter(label, &body) {
-                assert!(!e.reason.contains("exited with 7"), "{label} was not denied: {}", e.reason);
+                assert!(
+                    !e.reason.contains("exited with 7"),
+                    "{label} was not denied: {}",
+                    e.reason
+                );
             }
         }
     }
 
     #[test]
     fn real_converter_cannot_exhaust_memory_or_file_size_quietly() {
-        if !have_python() { return; }
+        if !have_python() {
+            return;
+        }
         // 16 GiB allocation against RLIMIT_AS of 8 GiB must fail inside the child.
-        let body = "try:\n b=bytearray(16*1024**3)\n sys.exit(7)\nexcept MemoryError:\n sys.exit(0)\n";
+        let body =
+            "try:\n b=bytearray(16*1024**3)\n sys.exit(7)\nexcept MemoryError:\n sys.exit(0)\n";
         if let Err(e) = run_converter("mem", body) {
             assert!(!e.reason.contains("exited with 7"), "{}", e.reason);
         }
@@ -1126,7 +1234,9 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
 
     #[test]
     fn real_converter_garbage_output_is_not_accepted() {
-        if !have_python() { return; }
+        if !have_python() {
+            return;
+        }
         let body = "sys.stdout.buffer.write(b'MZ\\x90\\x00 this is not a model')\n";
         let e = run_converter("garbage", body).unwrap_err();
         assert_eq!(e.outcome, "output-not-a-safe-format");
@@ -1134,7 +1244,9 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
 
     #[test]
     fn real_converter_good_output_is_accepted() {
-        if !have_python() { return; }
+        if !have_python() {
+            return;
+        }
         let o = run_converter("good", OK_OUT).expect("a well-behaved converter succeeds");
         assert_eq!(o.exit_code, 0);
         assert!(o.profile.contains("seccomp"));
@@ -1145,7 +1257,9 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
     /// must not hang the runtime; there must be a wall-clock limit.
     #[test]
     fn real_converter_that_hangs_or_floods_stderr_is_cut_off() {
-        if !have_python() { return; }
+        if !have_python() {
+            return;
+        }
         for (label, body) in [
             ("sleep", "import time\ntime.sleep(3600)\n"),
             ("flood", "import time\nsys.stderr.write('x'*(1<<20))\nsys.stderr.flush()\ntime.sleep(3600)\n"),

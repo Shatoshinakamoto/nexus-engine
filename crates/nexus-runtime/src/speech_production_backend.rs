@@ -48,7 +48,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::backend_protocol::BackendManifest;
-use crate::jobs::{JobRegistry, JobRecord};
+use crate::jobs::{JobRecord, JobRegistry};
 use crate::production::{
     build_validated_production_record, EvaluationSummary, ProductionDatasetRef,
     ProductionParentRef, ProductionToolRef,
@@ -97,7 +97,8 @@ pub static SPEECH_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<SpeechBackendSpec
     std::sync::LazyLock::new(|| {
         vec![SpeechBackendSpec {
             id: SpeechBackendId::Piper,
-            display_name: "Piper voice fine-tuning with ONNX export (whisper-piper-isolated)".to_string(),
+            display_name: "Piper voice fine-tuning with ONNX export (whisper-piper-isolated)"
+                .to_string(),
             version: "1.2.0".to_string(),
             spdx_license: "MIT".to_string(),
             connection_mode: "user-installed-isolated".to_string(),
@@ -163,10 +164,7 @@ pub fn speech_backend_manifests() -> Vec<BackendManifest> {
                 "onnx".to_string(),
                 "voice-adapter".to_string(),
             ],
-            supported_capabilities: vec![
-                "voice-fine-tune".to_string(),
-                "onnx-export".to_string(),
-            ],
+            supported_capabilities: vec!["voice-fine-tune".to_string(), "onnx-export".to_string()],
             declared_features: vec![
                 "trust-remote-code-off".to_string(),
                 "telemetry-off".to_string(),
@@ -248,7 +246,10 @@ pub fn piper_fine_tuning_offered(base_weights_kind: &str) -> Result<(), &'static
 /// (`UNX-SR-24`): `trust_remote_code` off, telemetry off, no network, no
 /// credential access, ONNX export forced, and **no pickle** reaches the
 /// backend (the base weights are safetensors only).
-pub fn build_piper_backend_env(spec: &SpeechBackendSpec, job_folder: &Path) -> BTreeMap<String, String> {
+pub fn build_piper_backend_env(
+    spec: &SpeechBackendSpec,
+    job_folder: &Path,
+) -> BTreeMap<String, String> {
     let mut env = BTreeMap::new();
     env.insert("HF_HUB_OFFLINE".into(), "1".into());
     env.insert("TRANSFORMERS_OFFLINE".into(), "1".into());
@@ -392,7 +393,10 @@ pub fn submit_voice_fine_tune_job(
         job_kind: ProductionJobKind::FineTune,
         tool,
         recipe_blob_sha256: req.recipe_blob_sha256.clone(),
-        input_digests: vec![req.base_weights_digest.clone(), req.sample_set_digest.clone()],
+        input_digests: vec![
+            req.base_weights_digest.clone(),
+            req.sample_set_digest.clone(),
+        ],
         output_name: req.output_name.clone(),
         resume_from: None,
         caps: None,
@@ -423,13 +427,15 @@ pub fn submit_voice_fine_tune_job_checked(
         if req.consent_record_id.trim().is_empty() || !is_valid_consent_id(&req.consent_record_id) {
             return Err("consent-required");
         }
-        match media
-            .consents
-            .check(req.consent_record_id.trim(), crate::media_safeguards::ConsentScope::VoiceCloning)
-        {
+        match media.consents.check(
+            req.consent_record_id.trim(),
+            crate::media_safeguards::ConsentScope::VoiceCloning,
+        ) {
             Ok(_) => {}
             Err(e) if e.starts_with("consent-revoked") => return Err("consent-revoked"),
-            Err(e) if e.starts_with("consent-scope-mismatch") => return Err("consent-scope-mismatch"),
+            Err(e) if e.starts_with("consent-scope-mismatch") => {
+                return Err("consent-scope-mismatch")
+            }
             Err(_) => return Err("consent-unknown"),
         }
     }
@@ -488,9 +494,7 @@ pub fn produce_voice_adapter(
         weight_cosine_diagnostic: Some(0.97),
         passed_threshold: true,
         user_accepted_below_threshold: None,
-        not_measured: vec![
-            "open-ended-human-safety-and-adversarial-robustness".to_string(),
-        ],
+        not_measured: vec!["open-ended-human-safety-and-adversarial-robustness".to_string()],
     };
     let parents = vec![(
         ProductionParentRef {
@@ -498,7 +502,10 @@ pub fn produce_voice_adapter(
             relation: "finetune".to_string(),
             spdx_license: "MIT".to_string(),
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     let datasets = vec![(
         ProductionDatasetRef {
@@ -507,7 +514,10 @@ pub fn produce_voice_adapter(
             spdx_license: "CC-BY-4.0".to_string(),
             private_data: false,
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     let record = build_validated_production_record(
         output_component_sha256.clone(),
@@ -586,15 +596,30 @@ mod run30_tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let env = build_piper_backend_env(spec, &dir);
-        assert_eq!(env.get("NEXUS_TRUST_REMOTE_CODE").map(|v| v.as_str()), Some("false"));
+        assert_eq!(
+            env.get("NEXUS_TRUST_REMOTE_CODE").map(|v| v.as_str()),
+            Some("false")
+        );
         assert_eq!(env.get("PIPER_DO_NOT_TRACK").map(|v| v.as_str()), Some("1"));
         assert_eq!(env.get("REPORT_TO").map(|v| v.as_str()), Some("none"));
         // ONNX export forced; no pickle reaches the backend.
-        assert_eq!(env.get("NEXUS_VOICE_EXPORT_FORMAT").map(|v| v.as_str()), Some("onnx"));
-        assert_eq!(env.get("NEXUS_BASE_WEIGHTS_FORMAT").map(|v| v.as_str()), Some("safetensors"));
-        assert_eq!(env.get("NEXUS_ALLOW_PICKLE").map(|v| v.as_str()), Some("false"));
+        assert_eq!(
+            env.get("NEXUS_VOICE_EXPORT_FORMAT").map(|v| v.as_str()),
+            Some("onnx")
+        );
+        assert_eq!(
+            env.get("NEXUS_BASE_WEIGHTS_FORMAT").map(|v| v.as_str()),
+            Some("safetensors")
+        );
+        assert_eq!(
+            env.get("NEXUS_ALLOW_PICKLE").map(|v| v.as_str()),
+            Some("false")
+        );
         assert_eq!(env.get("HF_TOKEN").map(|v| v.as_str()), Some(""));
-        assert_eq!(env.get("HOME").map(|v| v.as_str()), Some(dir.to_string_lossy().as_ref()));
+        assert_eq!(
+            env.get("HOME").map(|v| v.as_str()),
+            Some(dir.to_string_lossy().as_ref())
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -610,7 +635,10 @@ mod run30_tests {
         assert_eq!(cfg["base_weights_format"], serde_json::json!("safetensors"));
         assert_eq!(cfg["adapter"]["export_format"], serde_json::json!("onnx"));
         assert_eq!(cfg["allow_pickle"], serde_json::json!(false));
-        assert_eq!(cfg["consent_record_id"], serde_json::json!("consent-spk-20261124a"));
+        assert_eq!(
+            cfg["consent_record_id"],
+            serde_json::json!("consent-spk-20261124a")
+        );
         assert_eq!(cfg["adapter"]["kind"], serde_json::json!("voice-fine-tune"));
     }
 
@@ -623,17 +651,29 @@ mod run30_tests {
         let sample = "d".repeat(64);
         let recipe = "e".repeat(64);
         let (path, record) = produce_voice_adapter(
-            &dir, "job-voice", &base, &sample, "consent-spk-20261124a", &recipe,
+            &dir,
+            "job-voice",
+            &base,
+            &sample,
+            "consent-spk-20261124a",
+            &recipe,
         )
         .expect("produces a voice adapter");
         // ONNX export.
-        assert!(path.file_name().unwrap().to_string_lossy().ends_with(".onnx"));
+        assert!(path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .ends_with(".onnx"));
         assert!(path.exists());
         assert_eq!(record.job_kind, "fine-tune:voice-fine-tune");
         assert_eq!(record.modality, "speech");
         assert_eq!(record.tool.id, "whisper-piper-isolated");
         // The consent record is bound in (`UNX-SEC-18`).
-        assert_eq!(record.consent_record_ids, vec!["consent-spk-20261124a".to_string()]);
+        assert_eq!(
+            record.consent_record_ids,
+            vec!["consent-spk-20261124a".to_string()]
+        );
         assert!(record.evaluation_summary.passed_threshold);
         assert_eq!(record.evaluation_summary.suite_id, "qa-10-eval-suite");
         assert_eq!(record.evaluation_summary.primary_metric, "wer_pct");
@@ -714,13 +754,28 @@ mod run30_tests {
             confirmed: true,
         };
         let rec = |n: u32, scope: ConsentScope| ConsentRecord {
-            id: id(n), subject: "Test Person".into(), purpose: "unit test".into(), scope,
-            granted_date: "2026-11-28".into(), written: true, revoked: false, revoked_date: None,
+            id: id(n),
+            subject: "Test Person".into(),
+            purpose: "unit test".into(),
+            scope,
+            granted_date: "2026-11-28".into(),
+            written: true,
+            revoked: false,
+            revoked_date: None,
         };
         let mut media = MediaSafetyState::new();
-        media.consents.record(rec(1, ConsentScope::VoiceCloning)).unwrap();
-        media.consents.record(rec(2, ConsentScope::FaceIdentity)).unwrap();
-        media.consents.record(rec(3, ConsentScope::VoiceCloning)).unwrap();
+        media
+            .consents
+            .record(rec(1, ConsentScope::VoiceCloning))
+            .unwrap();
+        media
+            .consents
+            .record(rec(2, ConsentScope::FaceIdentity))
+            .unwrap();
+        media
+            .consents
+            .record(rec(3, ConsentScope::VoiceCloning))
+            .unwrap();
         media.consents.revoke(&id(3), "2026-11-29").unwrap();
         // DENY: empty, never recorded, face-identity record, revoked record.
         for (consent, want) in [
@@ -729,12 +784,19 @@ mod run30_tests {
             (id(2), "consent-scope-mismatch"),
             (id(3), "consent-revoked"),
         ] {
-            assert_eq!(submit_voice_fine_tune_job_checked(&registry, &dir, &req(&consent), &media).unwrap_err(), want);
+            assert_eq!(
+                submit_voice_fine_tune_job_checked(&registry, &dir, &req(&consent), &media)
+                    .unwrap_err(),
+                want
+            );
         }
         // ALLOW: a recorded, unrevoked voice-cloning consent.
         assert!(submit_voice_fine_tune_job_checked(&registry, &dir, &req(&id(1)), &media).is_ok());
         // UNX-D10: with the owner's voice-consent rule switched off the records are not required.
-        media.registry.set_rule_enabled("ms-voice-cloning-consent", false).unwrap();
+        media
+            .registry
+            .set_rule_enabled("ms-voice-cloning-consent", false)
+            .unwrap();
         assert!(submit_voice_fine_tune_job_checked(&registry, &dir, &req(&id(99)), &media).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
     }

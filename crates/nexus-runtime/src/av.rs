@@ -163,12 +163,18 @@ pub fn resolve_nframes(policy: &SamplingPolicy, duration_secs: f64) -> Result<us
 /// The uniform sample timestamps over the clip: `nframes` evenly spaced
 /// points on `[0, duration]` (the deterministic linspace the public
 /// processors use), one frame when only one is resolved.
-pub fn frame_timestamps(policy: &SamplingPolicy, duration_secs: f64) -> Result<(Vec<f64>, f64), String> {
+pub fn frame_timestamps(
+    policy: &SamplingPolicy,
+    duration_secs: f64,
+) -> Result<(Vec<f64>, f64), String> {
     if !duration_secs.is_finite() || duration_secs <= 0.0 {
         return Err(format!("duration-invalid:{duration_secs}"));
     }
     if duration_secs > MAX_MEDIA_SECONDS {
-        return Err(format!("media-too-long:{duration_secs}>{}s", MAX_MEDIA_SECONDS));
+        return Err(format!(
+            "media-too-long:{duration_secs}>{}s",
+            MAX_MEDIA_SECONDS
+        ));
     }
     let nframes = resolve_nframes(policy, duration_secs)?;
     let timestamps: Vec<f64> = if nframes <= 1 {
@@ -547,34 +553,56 @@ mod tests {
         assert!((ts[0] - 0.0).abs() < 1e-9);
         assert!((ts[19] - 10.0).abs() < 1e-9);
         // The either-or rule: both is a refusal, not a guess.
-        let both = SamplingPolicy { fps: Some(4.0), nframes: Some(16) };
+        let both = SamplingPolicy {
+            fps: Some(4.0),
+            nframes: Some(16),
+        };
         assert_eq!(
             resolve_nframes(&both, 10.0).unwrap_err(),
             "sampling-ambiguous:fps-and-nframes"
         );
         // nframes rounds to the pair factor.
         let n = resolve_nframes(
-            &SamplingPolicy { fps: None, nframes: Some(9) },
+            &SamplingPolicy {
+                fps: None,
+                nframes: Some(9),
+            },
             10.0,
         )
         .expect("resolves");
         assert_eq!(n, 10);
         // Over-cap fps and nframes are named refusals.
-        assert!(resolve_nframes(&SamplingPolicy { fps: Some(64.0), nframes: None }, 10.0)
-            .unwrap_err()
-            .starts_with("fps-too-high:"));
-        assert!(resolve_nframes(&SamplingPolicy { fps: None, nframes: Some(1) }, 10.0)
-            .unwrap_err()
-            .starts_with("nframes-too-small:"));
+        assert!(resolve_nframes(
+            &SamplingPolicy {
+                fps: Some(64.0),
+                nframes: None
+            },
+            10.0
+        )
+        .unwrap_err()
+        .starts_with("fps-too-high:"));
+        assert!(resolve_nframes(
+            &SamplingPolicy {
+                fps: None,
+                nframes: Some(1)
+            },
+            10.0
+        )
+        .unwrap_err()
+        .starts_with("nframes-too-small:"));
         // Over-cap duration is refused before any math.
-        assert!(
-            frame_timestamps(&SamplingPolicy::default(), 601.0)
-                .unwrap_err()
-                .starts_with("media-too-long:")
-        );
+        assert!(frame_timestamps(&SamplingPolicy::default(), 601.0)
+            .unwrap_err()
+            .starts_with("media-too-long:"));
         // At most MAX_FRAMES frames ever.
-        let (ts, _) = frame_timestamps(&SamplingPolicy { fps: Some(8.0), nframes: None }, 600.0)
-            .expect("resolves");
+        let (ts, _) = frame_timestamps(
+            &SamplingPolicy {
+                fps: Some(8.0),
+                nframes: None,
+            },
+            600.0,
+        )
+        .expect("resolves");
         assert_eq!(ts.len(), MAX_FRAMES);
     }
 
@@ -637,7 +665,10 @@ mod tests {
     #[test]
     fn every_missing_piece_is_a_named_refusal() {
         // No task at all.
-        assert_eq!(plan_av_request(&AvRequest::default()).unwrap_err(), "task-required");
+        assert_eq!(
+            plan_av_request(&AvRequest::default()).unwrap_err(),
+            "task-required"
+        );
         // An unknown task.
         assert_eq!(
             plan_av_request(&AvRequest {
@@ -651,8 +682,12 @@ mod tests {
         assert_eq!(
             plan_av_request(&AvRequest {
                 task: Some("audio-text-to-text".to_string()),
-                audio_handles: vec!["media/uploads/0123456789abcdef0123456789abcdef.wav".to_string()],
-                video_handle: Some("media/uploads/0123456789abcdef0123456789abcdef.mp4".to_string()),
+                audio_handles: vec![
+                    "media/uploads/0123456789abcdef0123456789abcdef.wav".to_string()
+                ],
+                video_handle: Some(
+                    "media/uploads/0123456789abcdef0123456789abcdef.mp4".to_string()
+                ),
                 question: Some("q".to_string()),
                 ..Default::default()
             })
@@ -667,7 +702,10 @@ mod tests {
             ..Default::default()
         })
         .expect("plans");
-        assert!(plan.refusals.iter().any(|r| r == "audio-handle-invalid:../escape.wav"));
+        assert!(plan
+            .refusals
+            .iter()
+            .any(|r| r == "audio-handle-invalid:../escape.wav"));
         // Video without a duration: sampling is refused, never guessed.
         let plan = plan_av_request(&AvRequest {
             task: Some("video-text-to-text".to_string()),
@@ -676,13 +714,19 @@ mod tests {
             ..Default::default()
         })
         .expect("plans");
-        assert!(plan.refusals.iter().any(|r| r == "duration-required-for-sampling"));
+        assert!(plan
+            .refusals
+            .iter()
+            .any(|r| r == "duration-required-for-sampling"));
         // A full video plan carries the frame table and the pipeline.
         let plan = plan_av_request(&AvRequest {
             task: Some("video-text-to-text".to_string()),
             video_handle: Some("media/uploads/0123456789abcdef0123456789abcdef.mp4".to_string()),
             question: Some("What happens?".to_string()),
-            sampling: SamplingPolicy { fps: Some(2.0), nframes: None },
+            sampling: SamplingPolicy {
+                fps: Some(2.0),
+                nframes: None,
+            },
             video_duration_secs: Some(8.0),
             ..Default::default()
         })

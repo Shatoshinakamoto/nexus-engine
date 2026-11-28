@@ -71,7 +71,8 @@ pub const NO_RULE_PACK_SHA256: &str =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
 pub(crate) const HF_TASKS_JSON: &str = include_str!("../../../registry/unx-hf-tasks.json");
-pub(crate) const FEATURES_JSON: &str = include_str!("../../../registry/unx-features-and-roles.json");
+pub(crate) const FEATURES_JSON: &str =
+    include_str!("../../../registry/unx-features-and-roles.json");
 pub(crate) const LICENSES_JSON: &str = include_str!("../../../registry/unx-license-flags.json");
 
 // ----------------------------------------------------------------------------
@@ -707,7 +708,10 @@ fn is_hex64(s: &str) -> bool {
 /// directory). `None` when nothing usable remains.
 pub(crate) fn file_stem_of(name: &str) -> Option<String> {
     let stem = name.rsplit_once('.').map_or(name, |(a, _)| a);
-    let lowered = stem.chars().map(|c| c.to_ascii_lowercase()).collect::<String>();
+    let lowered = stem
+        .chars()
+        .map(|c| c.to_ascii_lowercase())
+        .collect::<String>();
     if is_token(&lowered, 64) {
         Some(lowered)
     } else {
@@ -1289,29 +1293,31 @@ pub fn build_record(
     // multi-part expressions keep `license` = `unknown` (the record schema
     // carries one id) with the union of the parts' registry flags.
     let declared_license_str = declared_license.map(str::trim).unwrap_or("");
-    let (license, license_flags) =
-        match vocab.licenses.get(&declared_license_str.to_ascii_lowercase()) {
-            Some((id, flags)) => (id.clone(), flags.clone()),
-            None if declared_license_str.is_empty() => {
+    let (license, license_flags) = match vocab
+        .licenses
+        .get(&declared_license_str.to_ascii_lowercase())
+    {
+        Some((id, flags)) => (id.clone(), flags.clone()),
+        None if declared_license_str.is_empty() => {
+            ("unknown".to_string(), vec!["unknown".to_string()])
+        }
+        None => {
+            let agg = crate::license_aggregate::aggregate_expression(vocab, declared_license_str);
+            if agg.valid && agg.licenses.len() == 1 && agg.unknown_parts.is_empty() {
+                let id = agg.licenses[0].clone();
+                let flags = vocab
+                    .licenses
+                    .get(&id.to_ascii_lowercase())
+                    .map(|(_, f)| f.clone())
+                    .unwrap_or_else(|| vec!["unknown".to_string()]);
+                (id, flags)
+            } else if agg.valid && !agg.licenses.is_empty() {
+                ("unknown".to_string(), agg.registry_flags)
+            } else {
                 ("unknown".to_string(), vec!["unknown".to_string()])
             }
-            None => {
-                let agg = crate::license_aggregate::aggregate_expression(vocab, declared_license_str);
-                if agg.valid && agg.licenses.len() == 1 && agg.unknown_parts.is_empty() {
-                    let id = agg.licenses[0].clone();
-                    let flags = vocab
-                        .licenses
-                        .get(&id.to_ascii_lowercase())
-                        .map(|(_, f)| f.clone())
-                        .unwrap_or_else(|| vec!["unknown".to_string()]);
-                    (id, flags)
-                } else if agg.valid && !agg.licenses.is_empty() {
-                    ("unknown".to_string(), agg.registry_flags)
-                } else {
-                    ("unknown".to_string(), vec!["unknown".to_string()])
-                }
-            }
-        };
+        }
+    };
 
     // --- unknowns ------------------------------------------------------------
     let mut unknowns = Vec::new();
@@ -1357,8 +1363,12 @@ pub fn build_record(
     // block is omitted entirely when the file declares none of them, so older
     // records stay byte-compatible.
     let declared = gd.and_then(|d| {
-        let languages: Vec<String> =
-            d.languages.iter().filter_map(|s| clean(s, 64)).take(32).collect();
+        let languages: Vec<String> = d
+            .languages
+            .iter()
+            .filter_map(|s| clean(s, 64))
+            .take(32)
+            .collect();
         let base_models: Vec<String> = d
             .base_models
             .iter()

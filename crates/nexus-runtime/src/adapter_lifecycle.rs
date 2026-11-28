@@ -96,10 +96,7 @@ pub fn bind_adapter_to_base(
         return Err(FormatRefusal::new("invalid-adapter-digest", adapter_sha256));
     }
     if base_sha256 == adapter_sha256 {
-        return Err(FormatRefusal::new(
-            "adapter-equals-base",
-            adapter_sha256,
-        ));
+        return Err(FormatRefusal::new("adapter-equals-base", adapter_sha256));
     }
     if registry.bindings.len() >= MAX_ADAPTER_BINDINGS {
         return Err(FormatRefusal::new("registry-full", base_component_id));
@@ -150,11 +147,11 @@ pub fn merge_adapter(
     let blob: BlobIdentity = store
         .ingest_file(output_path, chunk_size_bytes)
         .map_err(|e| FormatRefusal::new("ingest-failed", format!("{binding_id}: {e}")))?;
-    if !blob.sha256.eq_ignore_ascii_case(&record.output_component_sha256) {
-        return Err(FormatRefusal::new(
-            "output-digest-mismatch",
-            binding_id,
-        ));
+    if !blob
+        .sha256
+        .eq_ignore_ascii_case(&record.output_component_sha256)
+    {
+        return Err(FormatRefusal::new("output-digest-mismatch", binding_id));
     }
     // Mark merged; the base and adapter digests are untouched and the pair
     // stays bound (the binding remains in the registry).
@@ -411,8 +408,15 @@ mod cmp13_tests {
         std::fs::create_dir_all(&dir).unwrap();
         let store = ComponentStore::open(dir.join(".store")).unwrap();
         let mut registry = AdapterLifecycleRegistry::new();
-        let err = merge_adapter(&mut registry, &store, "ghost", std::path::Path::new("x"), &record(&sha("x")), 4096)
-            .unwrap_err();
+        let err = merge_adapter(
+            &mut registry,
+            &store,
+            "ghost",
+            std::path::Path::new("x"),
+            &record(&sha("x")),
+            4096,
+        )
+        .unwrap_err();
         assert_eq!(err.reason, "binding-not-found");
         let err = remove_adapter_binding(&mut registry, "ghost").unwrap_err();
         assert_eq!(err.reason, "binding-not-found");

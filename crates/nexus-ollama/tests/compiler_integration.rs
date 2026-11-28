@@ -657,7 +657,10 @@ fn payload_digest_detects_flipped_weights_and_trailing_bytes_are_refused() {
 
     let good = NexusFile::open(&out).unwrap();
     assert!(good.manifest().payload_sha256.is_some());
-    assert_eq!(good.verify_payload_digest().unwrap(), PayloadVerification::Verified);
+    assert_eq!(
+        good.verify_payload_digest().unwrap(),
+        PayloadVerification::Verified
+    );
     let payload_at = good.header().payload_offset as usize;
     drop(good);
 
@@ -675,6 +678,9 @@ fn payload_digest_detects_flipped_weights_and_trailing_bytes_are_refused() {
     bytes.extend_from_slice(&[0u8; 64]);
     let trailing = dir.join("trailing.nexus");
     fs::write(&trailing, &bytes).unwrap();
-    let err = NexusFile::open(&trailing).err().expect("trailing bytes refused").to_string();
+    let err = NexusFile::open(&trailing)
+        .err()
+        .expect("trailing bytes refused")
+        .to_string();
     assert!(err.contains("trailing"), "{err}");
 }

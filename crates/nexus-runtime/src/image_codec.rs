@@ -132,7 +132,11 @@ impl Huff {
             code |= b.need(1)? as i32;
             let c = self.count[len] as i32;
             if code - c < first {
-                return self.symbol.get((index + (code - first)) as usize).copied().ok_or("deflate-bad-code");
+                return self
+                    .symbol
+                    .get((index + (code - first)) as usize)
+                    .copied()
+                    .ok_or("deflate-bad-code");
             }
             index += c;
             first += c;
@@ -143,12 +147,29 @@ impl Huff {
     }
 }
 
-const LEN_BASE: [u16; 29] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
-const LEN_EXTRA: [u8; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
-const DIST_BASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
-const DIST_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+const LEN_BASE: [u16; 29] = [
+    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131,
+    163, 195, 227, 258,
+];
+const LEN_EXTRA: [u8; 29] = [
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0,
+];
+const DIST_BASE: [u16; 30] = [
+    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537,
+    2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
+];
+const DIST_EXTRA: [u8; 30] = [
+    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13,
+    13,
+];
 
-fn inflate_codes(b: &mut Bits, out: &mut Vec<u8>, lit: &Huff, dist: &Huff, cap: usize) -> Result<(), &'static str> {
+fn inflate_codes(
+    b: &mut Bits,
+    out: &mut Vec<u8>,
+    lit: &Huff,
+    dist: &Huff,
+    cap: usize,
+) -> Result<(), &'static str> {
     loop {
         let sym = lit.decode(b)? as usize;
         if sym < 256 {
@@ -185,7 +206,12 @@ fn inflate_codes(b: &mut Bits, out: &mut Vec<u8>, lit: &Huff, dist: &Huff, cap: 
 
 /// Inflates a raw DEFLATE stream; output never exceeds `cap` bytes.
 pub fn inflate(data: &[u8], cap: usize) -> Result<Vec<u8>, &'static str> {
-    let mut b = Bits { data, pos: 0, bit: 0, cur: 0 };
+    let mut b = Bits {
+        data,
+        pos: 0,
+        bit: 0,
+        cur: 0,
+    };
     let mut out = Vec::new();
     loop {
         let last = b.need(1)?;
@@ -227,7 +253,9 @@ pub fn inflate(data: &[u8], cap: usize) -> Result<Vec<u8>, &'static str> {
                 if nlen > 286 || ndist > 30 {
                     return Err("deflate-bad-counts");
                 }
-                const ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+                const ORDER: [usize; 19] = [
+                    16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
+                ];
                 let mut cl = [0u8; 19];
                 for &o in ORDER.iter().take(ncode) {
                     cl[o] = b.need(3)? as u8;
@@ -282,7 +310,11 @@ fn crc32(data: &[u8]) -> u32 {
     for &byte in data {
         crc ^= byte as u32;
         for _ in 0..8 {
-            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
         }
     }
     !crc
@@ -307,9 +339,17 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
     while pos + 12 <= png.len() {
         let len = u32::from_be_bytes([png[pos], png[pos + 1], png[pos + 2], png[pos + 3]]) as usize;
         let kind = &png[pos + 4..pos + 8];
-        let end = pos.checked_add(8).and_then(|v| v.checked_add(len)).ok_or("png-chunk-invalid")?;
+        let end = pos
+            .checked_add(8)
+            .and_then(|v| v.checked_add(len))
+            .ok_or("png-chunk-invalid")?;
         let body = png.get(pos + 8..end).ok_or("png-truncated")?;
-        let crc = u32::from_be_bytes(png.get(end..end + 4).ok_or("png-truncated")?.try_into().map_err(|_| "png-truncated")?);
+        let crc = u32::from_be_bytes(
+            png.get(end..end + 4)
+                .ok_or("png-truncated")?
+                .try_into()
+                .map_err(|_| "png-truncated")?,
+        );
         if crc != crc32(&png[pos + 4..end]) {
             return Err("png-crc-mismatch");
         }
@@ -318,7 +358,10 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
                 if len != 13 {
                     return Err("png-header-invalid");
                 }
-                let (w, h) = (u32::from_be_bytes([body[0], body[1], body[2], body[3]]), u32::from_be_bytes([body[4], body[5], body[6], body[7]]));
+                let (w, h) = (
+                    u32::from_be_bytes([body[0], body[1], body[2], body[3]]),
+                    u32::from_be_bytes([body[4], body[5], body[6], body[7]]),
+                );
                 if body[8] != 8 {
                     return Err("png-bit-depth-unsupported");
                 }
@@ -328,7 +371,12 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
                 if body[12] != 0 {
                     return Err("png-interlace-unsupported");
                 }
-                if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE || (w as usize).saturating_mul(h as usize) > MAX_PIXELS {
+                if w == 0
+                    || h == 0
+                    || w > MAX_SIDE
+                    || h > MAX_SIDE
+                    || (w as usize).saturating_mul(h as usize) > MAX_PIXELS
+                {
                     return Err("png-size-out-of-range");
                 }
                 header = Some((w, h, body[9]));
@@ -367,9 +415,16 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
     }
     let (wu, hu) = (w as usize, h as usize);
     let row = wu.checked_mul(channels).ok_or("png-size-out-of-range")?;
-    let expect = row.checked_add(1).and_then(|r| r.checked_mul(hu)).ok_or("png-size-out-of-range")?;
+    let expect = row
+        .checked_add(1)
+        .and_then(|r| r.checked_mul(hu))
+        .ok_or("png-size-out-of-range")?;
     // zlib wrapper: two header bytes, then DEFLATE, then a 4-byte Adler-32 (not needed: the CRCs vouch for the bytes).
-    if idat.len() < 6 || idat[0] & 0x0F != 8 || (((idat[0] as u16) << 8) | idat[1] as u16) % 31 != 0 || idat[1] & 0x20 != 0 {
+    if idat.len() < 6
+        || idat[0] & 0x0F != 8
+        || (((idat[0] as u16) << 8) | idat[1] as u16) % 31 != 0
+        || idat[1] & 0x20 != 0
+    {
         return Err("png-zlib-header-invalid");
     }
     let raw = inflate(&idat[2..], expect)?;
@@ -382,9 +437,21 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
         let ft = raw[y * (row + 1)];
         let src = &raw[y * (row + 1) + 1..(y + 1) * (row + 1)];
         for x in 0..row {
-            let a = if x >= channels { img[y * row + x - channels] as i32 } else { 0 };
-            let b = if y > 0 { img[(y - 1) * row + x] as i32 } else { 0 };
-            let c = if y > 0 && x >= channels { img[(y - 1) * row + x - channels] as i32 } else { 0 };
+            let a = if x >= channels {
+                img[y * row + x - channels] as i32
+            } else {
+                0
+            };
+            let b = if y > 0 {
+                img[(y - 1) * row + x] as i32
+            } else {
+                0
+            };
+            let c = if y > 0 && x >= channels {
+                img[(y - 1) * row + x - channels] as i32
+            } else {
+                0
+            };
             let pred = match ft {
                 0 => 0,
                 1 => a,
@@ -393,7 +460,13 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
                 4 => {
                     let p = a + b - c;
                     let (pa, pb, pc) = ((p - a).abs(), (p - b).abs(), (p - c).abs());
-                    if pa <= pb && pa <= pc { a } else if pb <= pc { b } else { c }
+                    if pa <= pb && pa <= pc {
+                        a
+                    } else if pb <= pc {
+                        b
+                    } else {
+                        c
+                    }
                 }
                 _ => return Err("png-filter-invalid"),
             };
@@ -402,7 +475,8 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
     }
     // To RGB (alpha over white).
     let mut rgb = Vec::with_capacity(wu * hu * 3);
-    let over = |c: u8, a: u8| -> u8 { ((c as u32 * a as u32 + 255 * (255 - a as u32)) / 255) as u8 };
+    let over =
+        |c: u8, a: u8| -> u8 { ((c as u32 * a as u32 + 255 * (255 - a as u32)) / 255) as u8 };
     for px in img.chunks(channels) {
         match ctype {
             0 => rgb.extend_from_slice(&[px[0]; 3]),
@@ -413,10 +487,16 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
                 rgb.extend_from_slice(p);
             }
             4 => rgb.extend_from_slice(&[over(px[0], px[1]); 3]),
-            _ => rgb.extend_from_slice(&[over(px[0], px[3]), over(px[1], px[3]), over(px[2], px[3])]),
+            _ => {
+                rgb.extend_from_slice(&[over(px[0], px[3]), over(px[1], px[3]), over(px[2], px[3])])
+            }
         }
     }
-    Ok(Rgb { width: w, height: h, pixels: rgb })
+    Ok(Rgb {
+        width: w,
+        height: h,
+        pixels: rgb,
+    })
 }
 
 /// Bilinear resize of RGB8 to `(nw, nh)`.
@@ -448,7 +528,11 @@ pub fn resize_rgb(src: &Rgb, nw: u32, nh: u32) -> Result<Rgb, &'static str> {
             }
         }
     }
-    Ok(Rgb { width: nw, height: nh, pixels: out })
+    Ok(Rgb {
+        width: nw,
+        height: nh,
+        pixels: out,
+    })
 }
 
 #[cfg(test)]
@@ -483,7 +567,15 @@ mod tests {
 
     fn png_of(w: u32, h: u32, ctype: u8, raw: &[u8]) -> Vec<u8> {
         // A stored-block zlib stream.
-        let mut z = vec![0x78, 0x01, 1, (raw.len() & 0xFF) as u8, (raw.len() >> 8) as u8, (!raw.len() & 0xFF) as u8, ((!raw.len() >> 8) & 0xFF) as u8];
+        let mut z = vec![
+            0x78,
+            0x01,
+            1,
+            (raw.len() & 0xFF) as u8,
+            (raw.len() >> 8) as u8,
+            (!raw.len() & 0xFF) as u8,
+            ((!raw.len() >> 8) & 0xFF) as u8,
+        ];
         z.extend_from_slice(raw);
         z.extend_from_slice(&[0, 0, 0, 0]);
         let mut ihdr = Vec::new();
@@ -491,7 +583,11 @@ mod tests {
         ihdr.extend_from_slice(&h.to_be_bytes());
         ihdr.extend_from_slice(&[8, ctype, 0, 0, 0]);
         let mut out = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
-        for (k, b) in [(&b"IHDR"[..], ihdr), (&b"IDAT"[..], z), (&b"IEND"[..], vec![])] {
+        for (k, b) in [
+            (&b"IHDR"[..], ihdr),
+            (&b"IDAT"[..], z),
+            (&b"IEND"[..], vec![]),
+        ] {
             out.extend_from_slice(&(b.len() as u32).to_be_bytes());
             let mut ci = k.to_vec();
             ci.extend_from_slice(&b);
@@ -511,7 +607,10 @@ mod tests {
         assert_eq!(d.pixels, rgb);
         // Sub filter (type 1) on a grey 4x1 image: raw [1, 10, 5, 5, 5] -> 10, 15, 20, 25.
         let g = decode_png_rgb(&png_of(4, 1, 0, &[1, 10, 5, 5, 5])).unwrap();
-        assert_eq!(g.pixels, vec![10, 10, 10, 15, 15, 15, 20, 20, 20, 25, 25, 25]);
+        assert_eq!(
+            g.pixels,
+            vec![10, 10, 10, 15, 15, 15, 20, 20, 20, 25, 25, 25]
+        );
         // Alpha is composited on white: grey 0 with alpha 0 is white.
         let a = decode_png_rgb(&png_of(1, 1, 4, &[0, 0, 0])).unwrap();
         assert_eq!(a.pixels, vec![255, 255, 255]);
@@ -541,11 +640,24 @@ mod tests {
 
     #[test]
     fn resize_keeps_flat_colour_and_checks_shapes() {
-        let src = Rgb { width: 4, height: 4, pixels: vec![100; 4 * 4 * 3] };
+        let src = Rgb {
+            width: 4,
+            height: 4,
+            pixels: vec![100; 4 * 4 * 3],
+        };
         let r = resize_rgb(&src, 8, 2).unwrap();
         assert_eq!((r.width, r.height, r.pixels.len()), (8, 2, 48));
         assert!(r.pixels.iter().all(|v| *v == 100));
         assert!(resize_rgb(&src, 0, 2).is_err());
-        assert!(resize_rgb(&Rgb { width: 4, height: 4, pixels: vec![0; 5] }, 2, 2).is_err());
+        assert!(resize_rgb(
+            &Rgb {
+                width: 4,
+                height: 4,
+                pixels: vec![0; 5]
+            },
+            2,
+            2
+        )
+        .is_err());
     }
 }

@@ -136,9 +136,7 @@ pub fn plan_from_tensors(
     for (module, a_shape) in &a {
         let b_shape = b.get(module).ok_or_else(|| AdapterRefusal {
             field: "state",
-            reason: format!(
-                "unpaired LoRA half: {module} has lora_A without lora_B"
-            ),
+            reason: format!("unpaired LoRA half: {module} has lora_A without lora_B"),
         })?;
         if a_shape.len() != 2 || b_shape.len() != 2 {
             return Err(AdapterRefusal {
@@ -165,9 +163,7 @@ pub fn plan_from_tensors(
             Some(prev) if prev != r => {
                 return Err(AdapterRefusal {
                     field: "rank",
-                    reason: format!(
-                        "mixed LoRA ranks in one adapter: {prev} vs {r} ({module})"
-                    ),
+                    reason: format!("mixed LoRA ranks in one adapter: {prev} vs {r} ({module})"),
                 });
             }
             other => other.unwrap_or(r),
@@ -484,17 +480,17 @@ mod tests {
         let plan = plan_from_tensors("style-lora", &tensors).unwrap();
         assert_eq!(plan.rank, 8);
         assert_eq!(plan.targets.len(), 1);
-        assert_eq!(plan.targets[0].module, "base_model.model.layers.0.self_attn.q_proj");
+        assert_eq!(
+            plan.targets[0].module,
+            "base_model.model.layers.0.self_attn.q_proj"
+        );
         assert_eq!(plan.targets[0].in_dim, 2048);
         assert_eq!(plan.targets[0].out_dim, 2048);
     }
 
     #[test]
     fn unpaired_and_mismatched_halves_are_refused_with_reasons() {
-        let unpaired = vec![(
-            "m.lora_A.weight".to_string(),
-            vec![8, 2048],
-        )];
+        let unpaired = vec![("m.lora_A.weight".to_string(), vec![8, 2048])];
         let err = plan_from_tensors("x", &unpaired).unwrap_err();
         assert_eq!(err.field, "state");
         assert!(err.reason.contains("unpaired LoRA half"));
@@ -581,9 +577,7 @@ mod tests {
         // rank 2, in 3, out 4: A = [[1,0,0],[0,1,0]], B = identity-ish.
         let x = [1.0f32, 2.0, 3.0];
         let a = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-        let b = [
-            1.0, 0.0, 0.0, 2.0, 0.0, 1.0, 0.0, 0.0,
-        ];
+        let b = [1.0, 0.0, 0.0, 2.0, 0.0, 1.0, 0.0, 0.0];
         let y = apply_lora_delta(&x, &a, &b, 3, 4, 2, 0.5).unwrap();
         // mid = [x0, x1] = [1, 2]; y_o = 0.5 * (b[o,0]*1 + b[o,1]*2) =
         // 0.5*(1, 0*1+2*2, 0*1+1*2, 0) = (0.5, 2.0, 1.0, 0.0).

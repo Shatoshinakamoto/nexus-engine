@@ -146,7 +146,10 @@ fn real_files_are_detected_and_tagged() {
         if let Some(o) = &out {
             fs::create_dir_all(o).unwrap();
             fs::write(
-                o.join(format!("{}.json", format!("{}-{}", rel.split('/').next().unwrap(), name))),
+                o.join(format!(
+                    "{}.json",
+                    format!("{}-{}", rel.split('/').next().unwrap(), name)
+                )),
                 serde_json::to_vec_pretty(&r).unwrap(),
             )
             .unwrap();
@@ -160,9 +163,19 @@ fn real_files_are_detected_and_tagged() {
             assert_eq!(t, ["text-generation"], "{rel}: task from structure");
         }
         if *enc == "unknown" {
-            assert!(r.unknowns.iter().any(|u| u == "encoding"), "{rel}: unknowns");
+            assert!(
+                r.unknowns.iter().any(|u| u == "encoding"),
+                "{rel}: unknowns"
+            );
         }
-        assert_eq!(r.format.container, if rel.ends_with(".gguf") { "gguf" } else { "safetensors" });
+        assert_eq!(
+            r.format.container,
+            if rel.ends_with(".gguf") {
+                "gguf"
+            } else {
+                "safetensors"
+            }
+        );
         checked += 1;
     }
     eprintln!("tagged {checked} real files");
@@ -190,7 +203,11 @@ fn real_folder_scan_confines_and_sniffs_every_file() {
             .entry(report.format.clone().unwrap_or_else(|| "unknown".into()))
             .or_default() += 1;
         // A model file whose extension names a format must not be flagged as renamed.
-        if entry.relative.extension().is_some_and(|e| e == "gguf" || e == "safetensors") {
+        if entry
+            .relative
+            .extension()
+            .is_some_and(|e| e == "gguf" || e == "safetensors")
+        {
             assert!(!report.extension_mismatch, "{:?}", entry.relative);
         }
     }
@@ -217,7 +234,8 @@ fn gguf_with_arch(arch: &str) -> Vec<u8> {
 #[test]
 fn unknown_architecture_is_never_reported_as_llama() {
     // UNX-GAP-17: a made-up architecture must stay unknown.
-    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("w2_unknown_{}", std::process::id()));
+    let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("w2_unknown_{}", std::process::id()));
     fs::create_dir_all(&tmp).unwrap();
     let p = tmp.join("alien.gguf");
     fs::write(&p, gguf_with_arch("zorblax-9000")).unwrap();
@@ -259,7 +277,14 @@ fn truncated_and_renamed_real_files_are_refused_not_misread() {
     // A GGUF renamed to .safetensors is flagged as a mismatch and detected as gguf.
     let reg = FormatRegistry::builtin();
     let mut c = Cursor::new(&bytes);
-    let rep = sniff_reader(&mut c, bytes.len() as u64, Path::new("model.safetensors"), reg, &limits).unwrap();
+    let rep = sniff_reader(
+        &mut c,
+        bytes.len() as u64,
+        Path::new("model.safetensors"),
+        reg,
+        &limits,
+    )
+    .unwrap();
     assert_eq!(rep.format.as_deref(), Some("gguf"));
     assert!(rep.extension_mismatch);
 }

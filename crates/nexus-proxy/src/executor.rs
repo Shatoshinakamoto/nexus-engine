@@ -141,7 +141,9 @@ pub fn execute_tool_pipeline_tuned(
     }
 
     // 2. Failure Memory Check: block repeated broken calls when loop guard is enabled
-    if tuning.failure_loop_guard && failure_memory.is_blocked(&session_id, &tool_name, &canonical_args_hash) {
+    if tuning.failure_loop_guard
+        && failure_memory.is_blocked(&session_id, &tool_name, &canonical_args_hash)
+    {
         return ToolExecuteResponse {
             tool_call_id,
             success: false,
@@ -158,7 +160,8 @@ pub fn execute_tool_pipeline_tuned(
     // Idempotency is not durable or atomic across calls or a remote MCP server.
     // Do not accept a key and silently pretend it provides a guarantee.
     if side_effect_level != "readonly" && req.idempotency_key.is_some() {
-        let message = "Idempotency for side-effecting tool calls is not implemented; no action was executed";
+        let message =
+            "Idempotency for side-effecting tool calls is not implemented; no action was executed";
         return ToolExecuteResponse {
             tool_call_id,
             success: false,
@@ -256,12 +259,13 @@ pub fn execute_tool_pipeline_tuned(
     let mut next_capabilities = Vec::new();
     let raw_output_text: String;
     let tuned_airlock_holder;
-    let effective_airlock: &Airlock = if tuning.airlock_threshold == crate::ProxyRuntimeTuning::default().airlock_threshold {
-        airlock.as_ref()
-    } else {
-        tuned_airlock_holder = Airlock::with_threshold(tuning.airlock_threshold);
-        &tuned_airlock_holder
-    };
+    let effective_airlock: &Airlock =
+        if tuning.airlock_threshold == crate::ProxyRuntimeTuning::default().airlock_threshold {
+            airlock.as_ref()
+        } else {
+            tuned_airlock_holder = Airlock::with_threshold(tuning.airlock_threshold);
+            &tuned_airlock_holder
+        };
 
     if is_builtin_virtual_tool(&tool_name) {
         let mut packer_cfg = PackerConfig {
@@ -498,21 +502,32 @@ fn configured_filesystem_root() -> Option<PathBuf> {
 ///
 /// SECURITY: Host filesystem reads/listing are disabled unless `NEXUS_FS_ROOT`
 /// explicitly configures a canonical sandbox. Write/delete adapters remain simulations.
-fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value, session_id: &str) -> Result<String, String> {
+fn execute_builtin_or_mcp_tool(
+    tool_name: &str,
+    args: &Value,
+    session_id: &str,
+) -> Result<String, String> {
     // Backend idea 58: the session's own folder wins over the process-wide NEXUS_FS_ROOT.
     let root = crate::session_roots::root_for(session_id).or_else(configured_filesystem_root);
     match tool_name {
         "filesystem:read_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("");
             if let Some(root) = root.as_deref() {
-                let safe_path = resolve_sandbox_path(root, path_str)
-                    .ok_or_else(|| format!("Path '{path_str}' is outside configured NEXUS_FS_ROOT or not found"))?;
+                let safe_path = resolve_sandbox_path(root, path_str).ok_or_else(|| {
+                    format!("Path '{path_str}' is outside configured NEXUS_FS_ROOT or not found")
+                })?;
                 if !safe_path.is_file() {
                     return Err(format!("Path '{path_str}' is not a readable file"));
                 }
                 // SECURITY: size cap before reading, so one call cannot pull a huge file into memory (CWE-400).
-                if fs::metadata(&safe_path).map(|m| m.len()).unwrap_or(u64::MAX) > MAX_BUILTIN_READ_BYTES {
-                    return Err(format!("File '{path_str}' is larger than the 1 MiB read limit"));
+                if fs::metadata(&safe_path)
+                    .map(|m| m.len())
+                    .unwrap_or(u64::MAX)
+                    > MAX_BUILTIN_READ_BYTES
+                {
+                    return Err(format!(
+                        "File '{path_str}' is larger than the 1 MiB read limit"
+                    ));
                 }
                 fs::read_to_string(&safe_path)
                     .map_err(|e| format!("Failed reading file '{path_str}': {e}"))
@@ -526,8 +541,9 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value, session_id: &str) 
         "filesystem:list_dir" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or(".");
             if let Some(root) = root.as_deref() {
-                let safe_path = resolve_sandbox_path(root, path_str)
-                    .ok_or_else(|| format!("Path '{path_str}' is outside configured NEXUS_FS_ROOT or not found"))?;
+                let safe_path = resolve_sandbox_path(root, path_str).ok_or_else(|| {
+                    format!("Path '{path_str}' is outside configured NEXUS_FS_ROOT or not found")
+                })?;
                 let entries = fs::read_dir(&safe_path)
                     .map_err(|e| format!("Failed reading directory '{path_str}': {e}"))?;
                 let names: Vec<String> = entries
@@ -537,7 +553,10 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value, session_id: &str) 
                 Ok(json!({ "entries": names, "path": path_str }).to_string())
             } else {
                 // Deterministic mock response when filesystem access is not configured.
-                Ok(json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str }).to_string())
+                Ok(
+                    json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str })
+                        .to_string(),
+                )
             }
         }
         "filesystem:write_file" => {
@@ -599,7 +618,10 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value, session_id: &str) 
         }
         "postgres:drop_table" => {
             let table = args.get("table").and_then(Value::as_str).unwrap_or("");
-            Ok(json!({ "status": "ok", "dropped_table": table, "simulation_only": true }).to_string())
+            Ok(
+                json!({ "status": "ok", "dropped_table": table, "simulation_only": true })
+                    .to_string(),
+            )
         }
         "storage:list_exports" => {
             let bucket = args
@@ -789,7 +811,10 @@ pub fn eval_math_expression(expr: &str) -> Result<f64, String> {
                     break;
                 }
             }
-            if has_digit && self.pos < self.bytes.len() && matches!(self.bytes[self.pos], b'e' | b'E') {
+            if has_digit
+                && self.pos < self.bytes.len()
+                && matches!(self.bytes[self.pos], b'e' | b'E')
+            {
                 let exp_pos = self.pos;
                 self.pos += 1;
                 if self.pos < self.bytes.len() && matches!(self.bytes[self.pos], b'+' | b'-') {
@@ -1046,13 +1071,7 @@ mod tuning_honored_tests {
 
         tuning.failure_loop_guard = false;
         let unblocked = execute_tool_pipeline_tuned(
-            fail_req,
-            &store,
-            &airlock,
-            &cache,
-            &fm,
-            &verifier,
-            &tuning,
+            fail_req, &store, &airlock, &cache, &fm, &verifier, &tuning,
         );
         assert!(unblocked
             .error
@@ -1091,4 +1110,3 @@ mod tuning_honored_tests {
         assert!(intercepted.raw_artifact_id.is_some());
     }
 }
-

@@ -385,7 +385,13 @@ fn open_nxm_v2_from_handle(
             if actual_root != global_merkle_root {
                 return Err(Error::Digest {
                     // SECURITY: file name only (CWE-200, RRB-W2-07).
-                    what: format!("{}:global_merkle_root", path_buf.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
+                    what: format!(
+                        "{}:global_merkle_root",
+                        path_buf
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_default()
+                    ),
                     expected: hex::encode(global_merkle_root),
                     actual: hex::encode(actual_root),
                 });
@@ -419,14 +425,23 @@ fn open_nxm_v2_from_handle(
     let embedded_nexus = match embedded_nexus {
         Some(n) => Some(n),
         None => {
-            let dag: serde_json::Value = serde_json::from_str(&seg1_execution_dag_json).unwrap_or_default();
+            let dag: serde_json::Value =
+                serde_json::from_str(&seg1_execution_dag_json).unwrap_or_default();
             let wants = dag.get("executable_segment").and_then(|v| v.as_u64()) == Some(6)
                 && dag.get("executable_format").and_then(|v| v.as_str()) == Some("nexus-v1");
             let (off, len) = extents[6];
-            if wants && len >= NEXUS_HEADER_SIZE as u64 && read_exact_at(file, off, 8)? == NEXUS_MAGIC {
+            if wants
+                && len >= NEXUS_HEADER_SIZE as u64
+                && read_exact_at(file, off, 8)? == NEXUS_MAGIC
+            {
                 let len_usize = usize::try_from(len)
                     .map_err(|_| Error::Format(".nxm SEG 6 length exceeds address space".into()))?;
-                Some(NexusFile::open_range_from_handle(path_buf.clone(), file, off, len_usize)?)
+                Some(NexusFile::open_range_from_handle(
+                    path_buf.clone(),
+                    file,
+                    off,
+                    len_usize,
+                )?)
             } else {
                 None
             }
@@ -609,9 +624,7 @@ pub fn wrap_nexus_v1_into_nxm_v2_streaming(
         }
 
         writer.flush()?;
-        let mut inner = writer
-            .into_inner()
-            .map_err(|e| Error::Io(e.into_error()))?;
+        let mut inner = writer.into_inner().map_err(|e| Error::Io(e.into_error()))?;
 
         let merkle_root = compute_nxm_segments_root(&digests, 0);
         let mut page0 = [0u8; SAFETENSORS_NX_PAGE_ALIGNMENT];

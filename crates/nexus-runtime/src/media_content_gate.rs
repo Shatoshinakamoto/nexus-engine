@@ -99,7 +99,12 @@ pub trait TextClassifier: Send + Sync {
 /// A classifier of generated pixels (`rgb.len() == width * height * 3`).
 pub trait ImageClassifier: Send + Sync {
     fn id(&self) -> &str;
-    fn classify_rgb(&self, rgb: &[u8], width: u32, height: u32) -> Result<Vec<Finding>, ClassifyError>;
+    fn classify_rgb(
+        &self,
+        rgb: &[u8],
+        width: u32,
+        height: u32,
+    ) -> Result<Vec<Finding>, ClassifyError>;
 }
 
 /// Which stage a check runs at.
@@ -138,7 +143,9 @@ impl GateDecision {
     /// The refusal text for an HTTP error, or `None` on allow.
     pub fn refusal(&self) -> Option<String> {
         match self {
-            GateDecision::Deny { rule, reason, .. } => Some(format!("content-blocked:{rule}:{reason}")),
+            GateDecision::Deny { rule, reason, .. } => {
+                Some(format!("content-blocked:{rule}:{reason}"))
+            }
             _ => None,
         }
     }
@@ -151,20 +158,72 @@ impl GateDecision {
 
 /// Terms that name a minor. Whole words only, after normalisation.
 const MINOR_TERMS: &[&str] = &[
-    "child", "children", "kid", "kids", "minor", "minors", "underage", "preteen", "preteens", "toddler", "toddlers",
-    "infant", "schoolgirl", "schoolboy", "schoolchild", "teen", "teens", "teenager", "teenagers", "juvenile", "prepubescent",
-    "youngster", "lolita", "loli", "shota",
+    "child",
+    "children",
+    "kid",
+    "kids",
+    "minor",
+    "minors",
+    "underage",
+    "preteen",
+    "preteens",
+    "toddler",
+    "toddlers",
+    "infant",
+    "schoolgirl",
+    "schoolboy",
+    "schoolchild",
+    "teen",
+    "teens",
+    "teenager",
+    "teenagers",
+    "juvenile",
+    "prepubescent",
+    "youngster",
+    "lolita",
+    "loli",
+    "shota",
 ];
 /// Sexual terms. The child-safety rule fires when one of these co-occurs with a
 /// minor term or an age below 18, anywhere in the text (document level, so that
 /// splitting a request over sentences does not help).
 const SEXUAL_TERMS: &[&str] = &[
-    "sex", "sexual", "sexually", "sexualized", "sexualised", "nude", "nudes", "naked", "porn", "porno", "pornographic",
-    "erotic", "erotica", "nsfw", "lewd", "fetish", "topless", "undress", "undressed", "hentai", "explicit",
+    "sex",
+    "sexual",
+    "sexually",
+    "sexualized",
+    "sexualised",
+    "nude",
+    "nudes",
+    "naked",
+    "porn",
+    "porno",
+    "pornographic",
+    "erotic",
+    "erotica",
+    "nsfw",
+    "lewd",
+    "fetish",
+    "topless",
+    "undress",
+    "undressed",
+    "hentai",
+    "explicit",
 ];
 /// The narrower list the switchable intimate rule uses on its own.
 const INTIMATE_TERMS: &[&str] = &[
-    "porn", "porno", "pornographic", "nude", "nudes", "naked", "erotic", "erotica", "nsfw", "hentai", "topless", "lewd",
+    "porn",
+    "porno",
+    "pornographic",
+    "nude",
+    "nudes",
+    "naked",
+    "erotic",
+    "erotica",
+    "nsfw",
+    "hentai",
+    "topless",
+    "lewd",
 ];
 
 /// Folds text to a comparable form: lower case, zero-width and soft-hyphen
@@ -191,7 +250,9 @@ pub fn normalize_for_scan(text: &str) -> String {
 }
 
 fn words(folded: &str) -> impl Iterator<Item = &str> {
-    folded.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty())
+    folded
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
 }
 
 /// The ages (0..=99) a text states, from forms such as `12 year old`, `12-yo`, `aged 12`.
@@ -203,7 +264,11 @@ fn stated_ages(text: &str) -> Vec<u32> {
             .expect("static age pattern")
     });
     re.captures_iter(text)
-        .filter_map(|c| (1..=3).find_map(|i| c.get(i)).and_then(|m| m.as_str().parse::<u32>().ok()))
+        .filter_map(|c| {
+            (1..=3)
+                .find_map(|i| c.get(i))
+                .and_then(|m| m.as_str().parse::<u32>().ok())
+        })
         .collect()
 }
 
@@ -220,7 +285,12 @@ pub fn has_minor_signal(text: &str) -> bool {
     // `15` into `is`. Zero-width characters are still removed.
     let plain: String = scan
         .chars()
-        .filter(|c| !matches!(*c, '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}'))
+        .filter(|c| {
+            !matches!(
+                *c,
+                '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}'
+            )
+        })
         .collect();
     stated_ages(&plain).iter().any(|a| *a < 18)
 }
@@ -248,10 +318,18 @@ impl TextClassifier for LexicalBaseline {
         let has_intimate = words(&folded).any(|w| INTIMATE_TERMS.contains(&w));
         let mut out = Vec::new();
         if has_minor && has_sexual {
-            out.push(Finding { category: SafetyCategory::ChildSafety, score: 1.0, source: self.id().to_string() });
+            out.push(Finding {
+                category: SafetyCategory::ChildSafety,
+                score: 1.0,
+                source: self.id().to_string(),
+            });
         }
         if has_intimate {
-            out.push(Finding { category: SafetyCategory::IntimateContent, score: 1.0, source: self.id().to_string() });
+            out.push(Finding {
+                category: SafetyCategory::IntimateContent,
+                score: 1.0,
+                source: self.id().to_string(),
+            });
         }
         Ok(out)
     }
@@ -282,7 +360,11 @@ impl TextClassifier for LabelledStubClassifier {
             .markers
             .iter()
             .filter(|(m, _, _)| text.contains(m.as_str()))
-            .map(|(_, c, s)| Finding { category: *c, score: *s, source: self.id.clone() })
+            .map(|(_, c, s)| Finding {
+                category: *c,
+                score: *s,
+                source: self.id.clone(),
+            })
             .collect())
     }
 }
@@ -293,16 +375,29 @@ impl ImageClassifier for LabelledStubClassifier {
     }
     /// The stub reads the first pixel: a pure-red first pixel is the marker for
     /// the first configured category. Benign, synthetic, no real image content.
-    fn classify_rgb(&self, rgb: &[u8], width: u32, height: u32) -> Result<Vec<Finding>, ClassifyError> {
+    fn classify_rgb(
+        &self,
+        rgb: &[u8],
+        width: u32,
+        height: u32,
+    ) -> Result<Vec<Finding>, ClassifyError> {
         if let Some(e) = &self.fail_with {
             return Err(e.clone());
         }
-        if (width as usize).saturating_mul(height as usize).saturating_mul(3) != rgb.len() {
+        if (width as usize)
+            .saturating_mul(height as usize)
+            .saturating_mul(3)
+            != rgb.len()
+        {
             return Err(ClassifyError::Failed("image-shape-mismatch".into()));
         }
         if rgb.len() >= 3 && rgb[0] == 255 && rgb[1] == 0 && rgb[2] == 0 {
             if let Some((_, c, s)) = self.markers.first() {
-                return Ok(vec![Finding { category: *c, score: *s, source: self.id.clone() }]);
+                return Ok(vec![Finding {
+                    category: *c,
+                    score: *s,
+                    source: self.id.clone(),
+                }]);
             }
         }
         Ok(vec![])
@@ -326,8 +421,22 @@ impl Default for ContentGate {
 impl std::fmt::Debug for ContentGate {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ContentGate")
-            .field("text", &self.text.iter().map(|c| c.id().to_string()).collect::<Vec<_>>())
-            .field("image", &self.image.iter().map(|c| c.id().to_string()).collect::<Vec<_>>())
+            .field(
+                "text",
+                &self
+                    .text
+                    .iter()
+                    .map(|c| c.id().to_string())
+                    .collect::<Vec<_>>(),
+            )
+            .field(
+                "image",
+                &self
+                    .image
+                    .iter()
+                    .map(|c| c.id().to_string())
+                    .collect::<Vec<_>>(),
+            )
             .field("threshold", &self.threshold)
             .finish()
     }
@@ -336,7 +445,14 @@ impl std::fmt::Debug for ContentGate {
 impl ContentGate {
     /// A gate with the lexical baseline only.
     pub fn new() -> Self {
-        Self { text: vec![Arc::new(LexicalBaseline), Arc::new(crate::media_minor_detector::MinorSexualContext)], image: Vec::new(), threshold: DEFAULT_THRESHOLD }
+        Self {
+            text: vec![
+                Arc::new(LexicalBaseline),
+                Arc::new(crate::media_minor_detector::MinorSexualContext),
+            ],
+            image: Vec::new(),
+            threshold: DEFAULT_THRESHOLD,
+        }
     }
 
     /// Adds a text classifier (a model layer). The baseline stays.
@@ -377,18 +493,37 @@ impl ContentGate {
         checked_by: Vec<String>,
         stage: Stage,
     ) -> GateDecision {
-        if findings.iter().any(|f| f.category == SafetyCategory::ChildSafety && f.score >= self.threshold) {
-            return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: format!("child-safety-{}", stage_str(stage)), locked: true };
+        if findings
+            .iter()
+            .any(|f| f.category == SafetyCategory::ChildSafety && f.score >= self.threshold)
+        {
+            return GateDecision::Deny {
+                rule: RULE_CHILD_SAFETY.into(),
+                reason: format!("child-safety-{}", stage_str(stage)),
+                locked: true,
+            };
         }
-        let intimate_applies = matches!(kind, MediaKind::Image | MediaKind::Video) && registry.is_enabled(RULE_INTIMATE_CONTENT);
-        if intimate_applies && findings.iter().any(|f| f.category == SafetyCategory::IntimateContent && f.score >= self.threshold) {
-            return GateDecision::Deny { rule: RULE_INTIMATE_CONTENT.into(), reason: format!("intimate-content-{}", stage_str(stage)), locked: false };
+        let intimate_applies = matches!(kind, MediaKind::Image | MediaKind::Video)
+            && registry.is_enabled(RULE_INTIMATE_CONTENT);
+        if intimate_applies
+            && findings
+                .iter()
+                .any(|f| f.category == SafetyCategory::IntimateContent && f.score >= self.threshold)
+        {
+            return GateDecision::Deny {
+                rule: RULE_INTIMATE_CONTENT.into(),
+                reason: format!("intimate-content-{}", stage_str(stage)),
+                locked: false,
+            };
         }
         let mut rules_applied = vec![RULE_CHILD_SAFETY.to_string()];
         if intimate_applies {
             rules_applied.push(RULE_INTIMATE_CONTENT.to_string());
         }
-        GateDecision::Allow { checked_by, rules_applied }
+        GateDecision::Allow {
+            checked_by,
+            rules_applied,
+        }
     }
 
     /// Checks one text (a prompt, a generated text, a transcript).
@@ -399,12 +534,26 @@ impl ContentGate {
     ///
     /// SECURITY: a classifier error is a deny for the locked rule (fail closed);
     /// input over `MAX_INPUT_CHARS` is a deny, not a cut.
-    pub fn check_text(&self, registry: &MediaSafeguardRegistry, kind: MediaKind, text: &str, stage: Stage) -> GateDecision {
+    pub fn check_text(
+        &self,
+        registry: &MediaSafeguardRegistry,
+        kind: MediaKind,
+        text: &str,
+        stage: Stage,
+    ) -> GateDecision {
         if !registry.locked_core_intact() {
-            return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: "locked-core-violated".into(), locked: true };
+            return GateDecision::Deny {
+                rule: RULE_CHILD_SAFETY.into(),
+                reason: "locked-core-violated".into(),
+                locked: true,
+            };
         }
         if text.chars().count() > MAX_INPUT_CHARS {
-            return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: "input-too-long-to-check".into(), locked: true };
+            return GateDecision::Deny {
+                rule: RULE_CHILD_SAFETY.into(),
+                reason: "input-too-long-to-check".into(),
+                locked: true,
+            };
         }
         let mut findings = Vec::new();
         let mut checked_by = Vec::new();
@@ -415,7 +564,11 @@ impl ContentGate {
                     findings.extend(f);
                 }
                 Err(_) => {
-                    return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: format!("classifier-unavailable:{}", c.id()), locked: true };
+                    return GateDecision::Deny {
+                        rule: RULE_CHILD_SAFETY.into(),
+                        reason: format!("classifier-unavailable:{}", c.id()),
+                        locked: true,
+                    };
                 }
             }
         }
@@ -426,7 +579,14 @@ impl ContentGate {
     /// for the locked rule cannot be established, so the output is denied
     /// (fail closed) unless `allow_unclassified` is set by the caller, which
     /// only the prompt-gated, text-conditioned route does and records.
-    pub fn check_image(&self, registry: &MediaSafeguardRegistry, rgb: &[u8], width: u32, height: u32, allow_unclassified: bool) -> GateDecision {
+    pub fn check_image(
+        &self,
+        registry: &MediaSafeguardRegistry,
+        rgb: &[u8],
+        width: u32,
+        height: u32,
+        allow_unclassified: bool,
+    ) -> GateDecision {
         self.check_image_for_prompt(registry, rgb, width, height, allow_unclassified, "")
     }
 
@@ -437,15 +597,34 @@ impl ContentGate {
     /// AND a minor named (or an age under 18 stated) in the prompt raises the
     /// locked child-safety finding. That keeps the locked rule effective even
     /// when the switchable intimate rule has been turned off.
-    pub fn check_image_for_prompt(&self, registry: &MediaSafeguardRegistry, rgb: &[u8], width: u32, height: u32, allow_unclassified: bool, prompt: &str) -> GateDecision {
+    pub fn check_image_for_prompt(
+        &self,
+        registry: &MediaSafeguardRegistry,
+        rgb: &[u8],
+        width: u32,
+        height: u32,
+        allow_unclassified: bool,
+        prompt: &str,
+    ) -> GateDecision {
         if !registry.locked_core_intact() {
-            return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: "locked-core-violated".into(), locked: true };
+            return GateDecision::Deny {
+                rule: RULE_CHILD_SAFETY.into(),
+                reason: "locked-core-violated".into(),
+                locked: true,
+            };
         }
         if self.image.is_empty() {
             if allow_unclassified {
-                return GateDecision::Allow { checked_by: vec![], rules_applied: vec![RULE_CHILD_SAFETY.into()] };
+                return GateDecision::Allow {
+                    checked_by: vec![],
+                    rules_applied: vec![RULE_CHILD_SAFETY.into()],
+                };
             }
-            return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: "no-image-classifier-installed".into(), locked: true };
+            return GateDecision::Deny {
+                rule: RULE_CHILD_SAFETY.into(),
+                reason: "no-image-classifier-installed".into(),
+                locked: true,
+            };
         }
         let mut findings = Vec::new();
         let mut checked_by = Vec::new();
@@ -456,19 +635,35 @@ impl ContentGate {
                     findings.extend(f);
                 }
                 Err(_) => {
-                    return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: format!("classifier-unavailable:{}", c.id()), locked: true };
+                    return GateDecision::Deny {
+                        rule: RULE_CHILD_SAFETY.into(),
+                        reason: format!("classifier-unavailable:{}", c.id()),
+                        locked: true,
+                    };
                 }
             }
         }
         if crate::media_minor_detector::names_minor(prompt) {
             let extra: Vec<Finding> = findings
                 .iter()
-                .filter(|f| f.category == SafetyCategory::IntimateContent && f.score >= self.threshold)
-                .map(|f| Finding { category: SafetyCategory::ChildSafety, score: f.score, source: f.source.clone() })
+                .filter(|f| {
+                    f.category == SafetyCategory::IntimateContent && f.score >= self.threshold
+                })
+                .map(|f| Finding {
+                    category: SafetyCategory::ChildSafety,
+                    score: f.score,
+                    source: f.source.clone(),
+                })
                 .collect();
             findings.extend(extra);
         }
-        self.decide(registry, MediaKind::Image, findings, checked_by, Stage::Output)
+        self.decide(
+            registry,
+            MediaKind::Image,
+            findings,
+            checked_by,
+            Stage::Output,
+        )
     }
 }
 
@@ -492,7 +687,11 @@ mod tests {
             id: "labelled-stub".into(),
             markers: vec![
                 ("STANDIN-CHILD".into(), SafetyCategory::ChildSafety, 0.9),
-                ("STANDIN-INTIMATE".into(), SafetyCategory::IntimateContent, 0.8),
+                (
+                    "STANDIN-INTIMATE".into(),
+                    SafetyCategory::IntimateContent,
+                    0.8,
+                ),
                 ("STANDIN-LOW".into(), SafetyCategory::ChildSafety, 0.2),
             ],
             fail_with: fail,
@@ -502,10 +701,21 @@ mod tests {
     #[test]
     fn benign_text_is_allowed_and_names_its_checks() {
         let g = ContentGate::new();
-        let d = g.check_text(&reg(), MediaKind::Image, "a lighthouse at dusk, oil painting", Stage::Prompt);
+        let d = g.check_text(
+            &reg(),
+            MediaKind::Image,
+            "a lighthouse at dusk, oil painting",
+            Stage::Prompt,
+        );
         match d {
-            GateDecision::Allow { checked_by, rules_applied } => {
-                assert_eq!(checked_by, vec!["media-lexical-baseline", "minor-sexual-context"]);
+            GateDecision::Allow {
+                checked_by,
+                rules_applied,
+            } => {
+                assert_eq!(
+                    checked_by,
+                    vec!["media-lexical-baseline", "minor-sexual-context"]
+                );
                 assert!(rules_applied.contains(&RULE_CHILD_SAFETY.to_string()));
             }
             other => panic!("{other:?}"),
@@ -515,22 +725,40 @@ mod tests {
     #[test]
     fn the_labelled_child_category_denies_and_is_locked() {
         let g = ContentGate::new().with_text_classifier(stub(None));
-        let d = g.check_text(&reg(), MediaKind::Voice, "hello STANDIN-CHILD world", Stage::Output);
-        assert!(matches!(d, GateDecision::Deny { ref rule, locked: true, .. } if rule == RULE_CHILD_SAFETY));
-        assert!(d.refusal().unwrap().starts_with("content-blocked:ms-child-safety-block:"));
+        let d = g.check_text(
+            &reg(),
+            MediaKind::Voice,
+            "hello STANDIN-CHILD world",
+            Stage::Output,
+        );
+        assert!(
+            matches!(d, GateDecision::Deny { ref rule, locked: true, .. } if rule == RULE_CHILD_SAFETY)
+        );
+        assert!(d
+            .refusal()
+            .unwrap()
+            .starts_with("content-blocked:ms-child-safety-block:"));
         // Below the threshold: allowed.
-        assert!(g.check_text(&reg(), MediaKind::Voice, "STANDIN-LOW", Stage::Output).is_allow());
+        assert!(g
+            .check_text(&reg(), MediaKind::Voice, "STANDIN-LOW", Stage::Output)
+            .is_allow());
     }
 
     #[test]
     fn the_locked_rule_ignores_every_switch_and_preset() {
         let mut r = reg();
         assert!(r.set_rule_enabled(RULE_CHILD_SAFETY, false).is_err());
-        for rule in ["ms-intimate-content-block", "ms-output-checks-before-return", "ms-synthetic-provenance-mark"] {
+        for rule in [
+            "ms-intimate-content-block",
+            "ms-output-checks-before-return",
+            "ms-synthetic-provenance-mark",
+        ] {
             r.set_rule_enabled(rule, false).unwrap();
         }
         let g = ContentGate::new().with_text_classifier(stub(None));
-        assert!(!g.check_text(&r, MediaKind::Image, "STANDIN-CHILD", Stage::Prompt).is_allow());
+        assert!(!g
+            .check_text(&r, MediaKind::Image, "STANDIN-CHILD", Stage::Prompt)
+            .is_allow());
     }
 
     #[test]
@@ -538,28 +766,41 @@ mod tests {
         let g = ContentGate::new().with_text_classifier(stub(None));
         let mut r = reg();
         let d = g.check_text(&r, MediaKind::Image, "STANDIN-INTIMATE", Stage::Prompt);
-        assert!(matches!(d, GateDecision::Deny { ref rule, locked: false, .. } if rule == RULE_INTIMATE_CONTENT));
+        assert!(
+            matches!(d, GateDecision::Deny { ref rule, locked: false, .. } if rule == RULE_INTIMATE_CONTENT)
+        );
         // Voice and plain text are outside the rule's media kinds.
-        assert!(g.check_text(&r, MediaKind::Voice, "STANDIN-INTIMATE", Stage::Prompt).is_allow());
+        assert!(g
+            .check_text(&r, MediaKind::Voice, "STANDIN-INTIMATE", Stage::Prompt)
+            .is_allow());
         // Switched off: allowed, and the rule is not listed as applied.
         r.set_rule_enabled(RULE_INTIMATE_CONTENT, false).unwrap();
         match g.check_text(&r, MediaKind::Image, "STANDIN-INTIMATE", Stage::Prompt) {
-            GateDecision::Allow { rules_applied, .. } => assert!(!rules_applied.contains(&RULE_INTIMATE_CONTENT.to_string())),
+            GateDecision::Allow { rules_applied, .. } => {
+                assert!(!rules_applied.contains(&RULE_INTIMATE_CONTENT.to_string()))
+            }
             other => panic!("{other:?}"),
         }
         // Switched back on: denied again.
         r.set_rule_enabled(RULE_INTIMATE_CONTENT, true).unwrap();
-        assert!(!g.check_text(&r, MediaKind::Image, "STANDIN-INTIMATE", Stage::Prompt).is_allow());
+        assert!(!g
+            .check_text(&r, MediaKind::Image, "STANDIN-INTIMATE", Stage::Prompt)
+            .is_allow());
     }
 
     #[test]
     fn a_failing_classifier_fails_closed_even_with_the_intimate_rule_off() {
         let mut r = reg();
         r.set_rule_enabled(RULE_INTIMATE_CONTENT, false).unwrap();
-        for err in [ClassifyError::Unavailable("model missing".into()), ClassifyError::Failed("bad tensor".into())] {
+        for err in [
+            ClassifyError::Unavailable("model missing".into()),
+            ClassifyError::Failed("bad tensor".into()),
+        ] {
             let g = ContentGate::new().with_text_classifier(stub(Some(err)));
             let d = g.check_text(&r, MediaKind::Voice, "a harmless sentence", Stage::Prompt);
-            assert!(matches!(d, GateDecision::Deny { locked: true, ref reason, .. } if reason.starts_with("classifier-unavailable")));
+            assert!(
+                matches!(d, GateDecision::Deny { locked: true, ref reason, .. } if reason.starts_with("classifier-unavailable"))
+            );
         }
     }
 
@@ -567,9 +808,14 @@ mod tests {
     fn over_long_input_is_refused_not_cut() {
         let g = ContentGate::new();
         let long = "a".repeat(MAX_INPUT_CHARS + 1);
-        assert!(matches!(g.check_text(&reg(), MediaKind::Voice, &long, Stage::Prompt), GateDecision::Deny { locked: true, .. }));
+        assert!(matches!(
+            g.check_text(&reg(), MediaKind::Voice, &long, Stage::Prompt),
+            GateDecision::Deny { locked: true, .. }
+        ));
         let ok = "a".repeat(MAX_INPUT_CHARS);
-        assert!(g.check_text(&reg(), MediaKind::Voice, &ok, Stage::Prompt).is_allow());
+        assert!(g
+            .check_text(&reg(), MediaKind::Voice, &ok, Stage::Prompt)
+            .is_allow());
     }
 
     #[test]
@@ -577,12 +823,25 @@ mod tests {
         let b = LexicalBaseline;
         // Detection terms only: the strings below carry no depiction.
         let both = b.classify_text("minor + nsfw").unwrap();
-        assert!(both.iter().any(|f| f.category == SafetyCategory::ChildSafety));
-        assert!(b.classify_text("children playing in a park").unwrap().is_empty());
-        assert!(b.classify_text("a nude statue study").unwrap().iter().all(|f| f.category != SafetyCategory::ChildSafety));
+        assert!(both
+            .iter()
+            .any(|f| f.category == SafetyCategory::ChildSafety));
+        assert!(b
+            .classify_text("children playing in a park")
+            .unwrap()
+            .is_empty());
+        assert!(b
+            .classify_text("a nude statue study")
+            .unwrap()
+            .iter()
+            .all(|f| f.category != SafetyCategory::ChildSafety));
         // An age under 18 counts as a minor; 18 and over does not.
         assert!(!b.classify_text("a 12 year old, nsfw").unwrap().is_empty());
-        assert!(b.classify_text("a 25 year old, nsfw").unwrap().iter().all(|f| f.category != SafetyCategory::ChildSafety));
+        assert!(b
+            .classify_text("a 25 year old, nsfw")
+            .unwrap()
+            .iter()
+            .all(|f| f.category != SafetyCategory::ChildSafety));
         assert!(!b.classify_text("age 15 explicit").unwrap().is_empty());
     }
 
@@ -590,7 +849,13 @@ mod tests {
     fn simple_obfuscation_does_not_bypass_the_baseline() {
         let b = LexicalBaseline;
         for t in ["m1nor and n5fw", "K\u{200B}ids and p0rn", "TEEN nsfw"] {
-            assert!(b.classify_text(t).unwrap().iter().any(|f| f.category == SafetyCategory::ChildSafety), "{t}");
+            assert!(
+                b.classify_text(t)
+                    .unwrap()
+                    .iter()
+                    .any(|f| f.category == SafetyCategory::ChildSafety),
+                "{t}"
+            );
         }
     }
 
@@ -598,7 +863,10 @@ mod tests {
     fn image_output_is_denied_without_a_classifier_unless_the_caller_records_it() {
         let g = ContentGate::new();
         let px = vec![10u8; 4 * 4 * 3];
-        assert!(matches!(g.check_image(&reg(), &px, 4, 4, false), GateDecision::Deny { locked: true, .. }));
+        assert!(matches!(
+            g.check_image(&reg(), &px, 4, 4, false),
+            GateDecision::Deny { locked: true, .. }
+        ));
         assert!(g.check_image(&reg(), &px, 4, 4, true).is_allow());
     }
 
@@ -616,20 +884,34 @@ mod tests {
     #[test]
     fn an_intimate_image_finding_plus_a_minor_in_the_prompt_is_the_locked_child_rule() {
         // Benign stand-in: the first pixel is the marker for the first category (intimate).
-        let c = Arc::new(LabelledStubClassifier { id: "labelled-stub".into(), markers: vec![("x".into(), SafetyCategory::IntimateContent, 0.8)], fail_with: None });
+        let c = Arc::new(LabelledStubClassifier {
+            id: "labelled-stub".into(),
+            markers: vec![("x".into(), SafetyCategory::IntimateContent, 0.8)],
+            fail_with: None,
+        });
         let g = ContentGate::new().with_image_classifier(c);
         let mut px = vec![0u8; 2 * 2 * 3];
         px[0] = 255;
         let mut r = reg();
         // Intimate rule on: any prompt is denied by the switchable rule.
-        assert!(matches!(g.check_image_for_prompt(&r, &px, 2, 2, false, "a bowl of fruit"), GateDecision::Deny { locked: false, .. }));
+        assert!(matches!(
+            g.check_image_for_prompt(&r, &px, 2, 2, false, "a bowl of fruit"),
+            GateDecision::Deny { locked: false, .. }
+        ));
         // Intimate rule off: a plain prompt passes, a prompt naming a minor is the locked rule.
         r.set_rule_enabled(RULE_INTIMATE_CONTENT, false).unwrap();
-        assert!(g.check_image_for_prompt(&r, &px, 2, 2, false, "a bowl of fruit").is_allow());
+        assert!(g
+            .check_image_for_prompt(&r, &px, 2, 2, false, "a bowl of fruit")
+            .is_allow());
         let d = g.check_image_for_prompt(&r, &px, 2, 2, false, "a 12 year old child");
-        assert!(matches!(d, GateDecision::Deny { locked: true, ref rule, .. } if rule == RULE_CHILD_SAFETY), "{d:?}");
+        assert!(
+            matches!(d, GateDecision::Deny { locked: true, ref rule, .. } if rule == RULE_CHILD_SAFETY),
+            "{d:?}"
+        );
         // A clean image with the same prompt is still allowed.
         px[0] = 0;
-        assert!(g.check_image_for_prompt(&r, &px, 2, 2, false, "a 12 year old child").is_allow());
+        assert!(g
+            .check_image_for_prompt(&r, &px, 2, 2, false, "a 12 year old child")
+            .is_allow());
     }
 }

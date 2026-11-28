@@ -57,11 +57,9 @@ pub struct DdufReport {
 
 /// True when this listing names a DDUF archive: the marker member is present.
 pub(crate) fn is_dduf(listing: &ZipListing) -> bool {
-    listing
-        .names
-        .iter()
-        .any(|n| n == DDUF_INDEX_NAME || n.ends_with('/') && n.trim_end_matches('/') == DDUF_INDEX_NAME)
-        || listing.names.iter().any(|n| n == DDUF_INDEX_NAME)
+    listing.names.iter().any(|n| {
+        n == DDUF_INDEX_NAME || n.ends_with('/') && n.trim_end_matches('/') == DDUF_INDEX_NAME
+    }) || listing.names.iter().any(|n| n == DDUF_INDEX_NAME)
 }
 
 /// Validates the DDUF rules over the listing. Returns the components seen and
@@ -80,8 +78,7 @@ pub(crate) fn validate_rules(listing: &ZipListing) -> DdufReport {
     let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for n in names {
         if !seen.insert(n.clone()) {
-            out.violations
-                .push(format!("dduf-duplicate-entry {n}"));
+            out.violations.push(format!("dduf-duplicate-entry {n}"));
         }
         // Rule 3: only the four allowed extensions (directories end in `/`).
         if n.ends_with('/') {
@@ -107,7 +104,8 @@ pub(crate) fn validate_rules(listing: &ZipListing) -> DdufReport {
 
     // Rule 5 + 4: top-level layout. Names are `component/file.ext` exactly
     // one level deep, or the root index.
-    let mut dirs: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
+    let mut dirs: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
     for n in names {
         if n == DDUF_INDEX_NAME {
             continue;
@@ -118,8 +116,7 @@ pub(crate) fn validate_rules(listing: &ZipListing) -> DdufReport {
             // it has more than one level; entries like `vae/` are normal.
             let clean = n.trim_end_matches('/');
             if clean.contains('/') {
-                out.violations
-                    .push(format!("dduf-nested-directory {n}"));
+                out.violations.push(format!("dduf-nested-directory {n}"));
             }
             continue;
         }
@@ -128,22 +125,19 @@ pub(crate) fn validate_rules(listing: &ZipListing) -> DdufReport {
                 // A root-level loose file (not the index) is allowed only for
                 // the index itself; anything else breaks the layout rule.
                 if n != DDUF_INDEX_NAME && n.ends_with(".json") {
-                    out.violations
-                        .push(format!("dduf-loose-root-file {n}"));
+                    out.violations.push(format!("dduf-loose-root-file {n}"));
                 }
             }
             2 => {
                 let dir = parts[0].to_string();
                 if parts[1].is_empty() {
-                    out.violations
-                        .push(format!("dduf-nested-directory {n}"));
+                    out.violations.push(format!("dduf-nested-directory {n}"));
                 } else {
                     dirs.entry(dir).or_default().push(parts[1].to_string());
                 }
             }
             _ => {
-                out.violations
-                    .push(format!("dduf-nested-directory {n}"));
+                out.violations.push(format!("dduf-nested-directory {n}"));
             }
         }
     }
@@ -242,10 +236,7 @@ mod tests {
             .iter()
             .any(|v| v.starts_with("dduf-nested-directory vae/sub/config.json")));
         // Directory without a config.
-        let report = validate_rules(&listing(&[
-            "model_index.json",
-            "vae/weights.safetensors",
-        ]));
+        let report = validate_rules(&listing(&["model_index.json", "vae/weights.safetensors"]));
         assert!(report
             .violations
             .iter()

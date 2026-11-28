@@ -590,9 +590,7 @@ impl NexusPayloadStaging {
                 out.write_all(&copy_buf[..n])?;
             }
             out.flush()?;
-            let inner_file = out
-                .into_inner()
-                .map_err(|e| Error::Io(e.into_error()))?;
+            let inner_file = out.into_inner().map_err(|e| Error::Io(e.into_error()))?;
             inner_file.sync_all()?;
             Ok(())
         })();
@@ -696,7 +694,10 @@ impl NexusFile {
             return Err(Error::Digest {
                 what: format!(
                     "{}:payload",
-                    self.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+                    self.path
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default()
                 ),
                 expected: expected.to_string(),
                 actual,
@@ -769,7 +770,13 @@ impl NexusFile {
         if actual_digest != header.manifest_sha256 {
             return Err(Error::Digest {
                 // SECURITY: file name only; an absolute path leaks the host layout (CWE-200, RRB-W2-07).
-                what: format!("{}:manifest", path_buf.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
+                what: format!(
+                    "{}:manifest",
+                    path_buf
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default()
+                ),
                 expected: hex::encode(header.manifest_sha256),
                 actual: hex::encode(actual_digest),
             });
@@ -912,14 +919,16 @@ impl NexusFile {
     /// Decodes `entry` to `Vec<f32>`.
     pub fn read_tensor_f32_entry(&self, entry: &NexusTensorEntry) -> Result<Vec<f32>> {
         let raw = self.tensor_bytes(entry)?;
-        let num_elems: usize = entry.shape.iter().try_fold(1usize, |acc, &dim| {
-            acc.checked_mul(dim)
-        }).ok_or_else(|| {
-            Error::Format(format!(
-                "tensor '{}' shape {:?} element count overflows usize",
-                entry.name, entry.shape
-            ))
-        })?;
+        let num_elems: usize = entry
+            .shape
+            .iter()
+            .try_fold(1usize, |acc, &dim| acc.checked_mul(dim))
+            .ok_or_else(|| {
+                Error::Format(format!(
+                    "tensor '{}' shape {:?} element count overflows usize",
+                    entry.name, entry.shape
+                ))
+            })?;
         match entry.dtype {
             NexusTensorDtype::F32 => dequantize(GgmlType::F32, raw, num_elems),
             NexusTensorDtype::F16 => dequantize(GgmlType::F16, raw, num_elems),

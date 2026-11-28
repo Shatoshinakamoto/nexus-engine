@@ -84,7 +84,10 @@ impl HttpsTransport {
             .user_agent("nexus-runtime-hub-lookup")
             .build()
             .map_err(|_| "the HTTPS client could not be built".to_string())?;
-        Ok(Self { client, max_body_bytes })
+        Ok(Self {
+            client,
+            max_body_bytes,
+        })
     }
 
     /// Checks that `url` is `https://<allowed host>/api/models/...` and
@@ -97,9 +100,15 @@ impl HttpsTransport {
         // SECURITY: `host` must match exactly, so `huggingface.co@evil`,
         // `huggingface.co:8080` and `evil.huggingface.co.example` all fail.
         if !LIVE_TRANSPORT_HOSTS.contains(&host) {
-            return Err("the lookup host is not on the live transport's fixed host list".to_string());
+            return Err(
+                "the lookup host is not on the live transport's fixed host list".to_string(),
+            );
         }
-        if !path.starts_with("api/models/") || path.contains("..") || path.contains('?') || path.contains('#') {
+        if !path.starts_with("api/models/")
+            || path.contains("..")
+            || path.contains('?')
+            || path.contains('#')
+        {
             return Err("the lookup path is not a model information path".to_string());
         }
         Ok(())
@@ -124,12 +133,19 @@ impl HttpsTransport {
         if !status.is_success() {
             return Err(format!("the hub answered with HTTP {}", status.as_u16()));
         }
-        if resp.content_length().is_some_and(|n| n > self.max_body_bytes as u64) {
+        if resp
+            .content_length()
+            .is_some_and(|n| n > self.max_body_bytes as u64)
+        {
             return Err("the hub answer exceeds the body limit".to_string());
         }
         let mut body = Vec::new();
         // SECURITY: stop reading as soon as the cap is passed (CWE-400).
-        while let Some(chunk) = resp.chunk().await.map_err(|_| "the hub answer was cut off".to_string())? {
+        while let Some(chunk) = resp
+            .chunk()
+            .await
+            .map_err(|_| "the hub answer was cut off".to_string())?
+        {
             if body.len() + chunk.len() > self.max_body_bytes {
                 return Err("the hub answer exceeds the body limit".to_string());
             }
@@ -354,18 +370,19 @@ fn epoch_secs() -> u64 {
 }
 
 fn write_cache(cache_dir: &Path, entry: &CacheEntry) -> std::result::Result<(), String> {
-    std::fs::create_dir_all(cache_dir).map_err(|_| "cache directory is not writable".to_string())?;
+    std::fs::create_dir_all(cache_dir)
+        .map_err(|_| "cache directory is not writable".to_string())?;
     let dst = cache_dir.join(format!("{}.json", entry.key));
     let tmp = cache_dir.join(format!(".{}.tmp.{}", entry.key, std::process::id()));
-    let raw = serde_json::to_vec(entry).map_err(|_| "cache entry is not serializable".to_string())?;
+    let raw =
+        serde_json::to_vec(entry).map_err(|_| "cache entry is not serializable".to_string())?;
     {
         let mut out = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&tmp)
             .map_err(|_| "cache write refused (entry exists or cache locked)")?;
-        std::io::Write::write_all(&mut out, &raw)
-            .map_err(|_| "cache write failed".to_string())?;
+        std::io::Write::write_all(&mut out, &raw).map_err(|_| "cache write failed".to_string())?;
     }
     std::fs::rename(&tmp, &dst).map_err(|_| "cache rename failed".to_string())
 }
@@ -375,7 +392,13 @@ fn read_cache(cache_dir: &Path, key: &str) -> Option<CacheEntry> {
     serde_json::from_slice(&raw).ok()
 }
 
-fn refused(outcome: &str, repo_id: &str, revision: &str, url: String, detail: String) -> HubLookupReport {
+fn refused(
+    outcome: &str,
+    repo_id: &str,
+    revision: &str,
+    url: String,
+    detail: String,
+) -> HubLookupReport {
     HubLookupReport {
         repo_id: repo_id.to_string(),
         revision: revision.to_string(),
@@ -406,13 +429,16 @@ pub fn run_lookup(
 ) -> std::result::Result<HubLookupReport, String> {
     let revision = revision.unwrap_or("main").to_string();
     if revision.len() > 96
-        || revision
-            .bytes()
-            .any(|b| !(b.is_ascii_alphanumeric() || b == b'.' || b == b'-' || b == b'_' || b == b'/'))
+        || revision.bytes().any(|b| {
+            !(b.is_ascii_alphanumeric() || b == b'.' || b == b'-' || b == b'_' || b == b'/')
+        })
     {
         return Err("revision is not a valid ref name".to_string());
     }
-    let url = format!("https://{}/api/models/{}/revision/{}", config.allowed_hosts[0], repo_id, revision);
+    let url = format!(
+        "https://{}/api/models/{}/revision/{}",
+        config.allowed_hosts[0], repo_id, revision
+    );
 
     // 1. Offline Mode (`DR-28`): no hub traffic at all.
     if offline_mode {
@@ -431,7 +457,8 @@ pub fn run_lookup(
             repo_id,
             &revision,
             url,
-            "no request without an explicit action: consent must name this exact repository".to_string(),
+            "no request without an explicit action: consent must name this exact repository"
+                .to_string(),
         ));
     }
     // 3. Repo id shape (`CWE-22`).
@@ -487,10 +514,16 @@ pub fn run_lookup(
                     .and_then(|x| x.as_str())
                     .unwrap_or(repo_id)
                     .to_string(),
-                pipeline_tag: v.get("pipeline_tag").and_then(|x| x.as_str()).map(String::from),
+                pipeline_tag: v
+                    .get("pipeline_tag")
+                    .and_then(|x| x.as_str())
+                    .map(String::from),
                 downloads: v.get("downloads").and_then(|x| x.as_u64()),
                 likes: v.get("likes").and_then(|x| x.as_i64()),
-                last_modified: v.get("lastModified").and_then(|x| x.as_str()).map(String::from),
+                last_modified: v
+                    .get("lastModified")
+                    .and_then(|x| x.as_str())
+                    .map(String::from),
                 files: v
                     .get("siblings")
                     .and_then(|x| x.as_array())
@@ -531,7 +564,10 @@ pub fn run_lookup(
                         url,
                         summary: Some(entry.summary),
                         privacy_note: PRIVACY_NOTE.to_string(),
-                        detail: Some("fetch failed; serving the stale cached answer, clearly marked".to_string()),
+                        detail: Some(
+                            "fetch failed; serving the stale cached answer, clearly marked"
+                                .to_string(),
+                        ),
                     });
                 }
             }
@@ -585,7 +621,10 @@ mod tests {
     }
 
     fn consented(repo: &str) -> HubConsent {
-        HubConsent { granted: true, repo: repo.to_string() }
+        HubConsent {
+            granted: true,
+            repo: repo.to_string(),
+        }
     }
 
     fn config(tmp: &Path) -> HubLookupConfig {
@@ -607,44 +646,115 @@ mod tests {
     fn lookup_requires_consent_allowlist_and_caches() {
         let tmp = tmp_dir("main");
         let cfg = config(&tmp);
-        let fetcher = CountingFetcher { body: hub_body(), calls: AtomicUsize::new(0) };
+        let fetcher = CountingFetcher {
+            body: hub_body(),
+            calls: AtomicUsize::new(0),
+        };
 
         // Consent refused before anything else.
-        let r = run_lookup(&cfg, false, &fetcher, "owner-a/model-x", None,
-            &HubConsent { granted: false, repo: "owner-a/model-x".to_string() }).unwrap();
+        let r = run_lookup(
+            &cfg,
+            false,
+            &fetcher,
+            "owner-a/model-x",
+            None,
+            &HubConsent {
+                granted: false,
+                repo: "owner-a/model-x".to_string(),
+            },
+        )
+        .unwrap();
         assert_eq!(r.outcome, "consent-refused");
         assert_eq!(fetcher.calls.load(Ordering::Relaxed), 0);
-        let r = run_lookup(&cfg, false, &fetcher, "owner-a/model-x", None,
-            &HubConsent { granted: true, repo: "owner-b/model-x".to_string() }).unwrap();
+        let r = run_lookup(
+            &cfg,
+            false,
+            &fetcher,
+            "owner-a/model-x",
+            None,
+            &HubConsent {
+                granted: true,
+                repo: "owner-b/model-x".to_string(),
+            },
+        )
+        .unwrap();
         assert_eq!(r.outcome, "consent-refused");
 
         // Allow-list: an unlisted owner is refused without a request.
-        let cfg_none = HubLookupConfig { cache_dir: tmp.join("cache"), ..Default::default() };
-        let r = run_lookup(&cfg_none, false, &fetcher, "owner-a/model-x", None, &consented("owner-a/model-x")).unwrap();
+        let cfg_none = HubLookupConfig {
+            cache_dir: tmp.join("cache"),
+            ..Default::default()
+        };
+        let r = run_lookup(
+            &cfg_none,
+            false,
+            &fetcher,
+            "owner-a/model-x",
+            None,
+            &consented("owner-a/model-x"),
+        )
+        .unwrap();
         assert_eq!(r.outcome, "not-allow-listed");
         assert_eq!(fetcher.calls.load(Ordering::Relaxed), 0);
 
         // Invalid repo ids are refused outright.
-        for bad in ["owner-a", "owner-a/../x", "owner a/model", "owner-a/", "/model-x", ".hidden/x", "owner-a/"] {
+        for bad in [
+            "owner-a",
+            "owner-a/../x",
+            "owner a/model",
+            "owner-a/",
+            "/model-x",
+            ".hidden/x",
+            "owner-a/",
+        ] {
             assert!(validate_repo_id(bad).is_err(), "{bad} must be refused");
         }
         assert!(validate_repo_id("owner-a/model-x").is_ok());
 
         // Offline Mode refuses even with consent and allow-list.
-        let r = run_lookup(&cfg, true, &fetcher, "owner-a/model-x", None, &consented("owner-a/model-x")).unwrap();
+        let r = run_lookup(
+            &cfg,
+            true,
+            &fetcher,
+            "owner-a/model-x",
+            None,
+            &consented("owner-a/model-x"),
+        )
+        .unwrap();
         assert_eq!(r.outcome, "offline-refused");
         assert_eq!(fetcher.calls.load(Ordering::Relaxed), 0);
 
         // A real lookup: one fetch, cached.
-        let r = run_lookup(&cfg, false, &fetcher, "owner-a/model-x", None, &consented("owner-a/model-x")).unwrap();
+        let r = run_lookup(
+            &cfg,
+            false,
+            &fetcher,
+            "owner-a/model-x",
+            None,
+            &consented("owner-a/model-x"),
+        )
+        .unwrap();
         assert_eq!(r.outcome, "miss");
         assert_eq!(fetcher.calls.load(Ordering::Relaxed), 1);
-        assert_eq!(r.summary.as_ref().unwrap().pipeline_tag.as_deref(), Some("text-generation"));
+        assert_eq!(
+            r.summary.as_ref().unwrap().pipeline_tag.as_deref(),
+            Some("text-generation")
+        );
         assert_eq!(r.summary.as_ref().unwrap().files, Some(2));
-        assert!(r.url.starts_with("https://huggingface.co/api/models/owner-a/model-x"));
+        assert!(r
+            .url
+            .starts_with("https://huggingface.co/api/models/owner-a/model-x"));
 
         // The second view is a cache hit: no further fetch.
-        let r = run_lookup(&cfg, false, &fetcher, "owner-a/model-x", None, &consented("owner-a/model-x")).unwrap();
+        let r = run_lookup(
+            &cfg,
+            false,
+            &fetcher,
+            "owner-a/model-x",
+            None,
+            &consented("owner-a/model-x"),
+        )
+        .unwrap();
         assert_eq!(r.outcome, "hit");
         assert_eq!(fetcher.calls.load(Ordering::Relaxed), 1);
         assert!(r.fetched_at_utc.is_some());
@@ -652,13 +762,33 @@ mod tests {
         // A failing transport serves the stale entry when expired, clearly marked.
         let mut stale_cfg = cfg.clone();
         stale_cfg.cache_ttl_secs = 0;
-        let r = run_lookup(&stale_cfg, false, &FailingFetcher, "owner-a/model-x", None, &consented("owner-a/model-x")).unwrap();
+        let r = run_lookup(
+            &stale_cfg,
+            false,
+            &FailingFetcher,
+            "owner-a/model-x",
+            None,
+            &consented("owner-a/model-x"),
+        )
+        .unwrap();
         assert_eq!(r.outcome, "stale");
         assert!(r.summary.is_some());
 
         // With no cache at all, a failing transport is an honest refusal.
-        let empty = HubLookupConfig { allowed_owners: vec!["owner-a".to_string()], cache_dir: tmp.join("nope"), ..Default::default() };
-        let r = run_lookup(&empty, false, &FailingFetcher, "owner-a/model-x", None, &consented("owner-a/model-x")).unwrap();
+        let empty = HubLookupConfig {
+            allowed_owners: vec!["owner-a".to_string()],
+            cache_dir: tmp.join("nope"),
+            ..Default::default()
+        };
+        let r = run_lookup(
+            &empty,
+            false,
+            &FailingFetcher,
+            "owner-a/model-x",
+            None,
+            &consented("owner-a/model-x"),
+        )
+        .unwrap();
         assert_eq!(r.outcome, "transport-refused");
     }
 
@@ -669,19 +799,30 @@ mod tests {
         let cfg = HubLookupConfig::load_allowlist(&tmp).unwrap();
         assert!(cfg.allowed_owners.is_empty());
         // Valid file.
-        std::fs::write(tmp.join(".nexus-hub-allowlist.json"), r#"{"owners":["owner-a","owner_b"]}"#).unwrap();
+        std::fs::write(
+            tmp.join(".nexus-hub-allowlist.json"),
+            r#"{"owners":["owner-a","owner_b"]}"#,
+        )
+        .unwrap();
         let cfg = HubLookupConfig::load_allowlist(&tmp).unwrap();
         assert_eq!(cfg.allowed_owners, vec!["owner-a", "owner_b"]);
         // Malformed file is refused, never ignored.
         std::fs::write(tmp.join(".nexus-hub-allowlist.json"), "not json").unwrap();
         assert!(HubLookupConfig::load_allowlist(&tmp).is_err());
-        std::fs::write(tmp.join(".nexus-hub-allowlist.json"), r#"{"owners":["../evil"]}"#).unwrap();
+        std::fs::write(
+            tmp.join(".nexus-hub-allowlist.json"),
+            r#"{"owners":["../evil"]}"#,
+        )
+        .unwrap();
         assert!(HubLookupConfig::load_allowlist(&tmp).is_err());
     }
 
     #[test]
     fn live_transport_refuses_every_url_but_the_model_api_on_the_fixed_host() {
-        assert!(HttpsTransport::check_url("https://huggingface.co/api/models/org/name/revision/main").is_ok());
+        assert!(HttpsTransport::check_url(
+            "https://huggingface.co/api/models/org/name/revision/main"
+        )
+        .is_ok());
         for bad in [
             "http://huggingface.co/api/models/org/name",
             "https://huggingface.co:8443/api/models/org/name",
@@ -699,7 +840,9 @@ mod tests {
         let t = HttpsTransport::new(1024).unwrap();
         assert!(t.fetch("http://127.0.0.1:1/api/models/a/b").is_err());
         // Outside an async runtime the transport refuses by name.
-        let e = t.fetch("https://huggingface.co/api/models/a/b").unwrap_err();
+        let e = t
+            .fetch("https://huggingface.co/api/models/a/b")
+            .unwrap_err();
         assert!(e.contains("async executor"), "{e}");
     }
 
@@ -710,7 +853,9 @@ mod tests {
         // cannot race other tests.)
         if std::env::var_os(HUB_TRANSPORT_ENV).is_none() {
             let t = transport_from_env();
-            let e = t.fetch("https://huggingface.co/api/models/a/b").unwrap_err();
+            let e = t
+                .fetch("https://huggingface.co/api/models/a/b")
+                .unwrap_err();
             assert!(e.contains("no outbound transport configured"), "{e}");
         }
     }
@@ -720,12 +865,22 @@ mod tests {
     #[test]
     #[ignore = "needs network access to huggingface.co"]
     fn live_hub_lookup_end_to_end() {
-        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let tmp = tmp_dir("live");
-        std::fs::write(tmp.join(".nexus-hub-allowlist.json"), r#"{"owners":["openai-community"]}"#).unwrap();
+        std::fs::write(
+            tmp.join(".nexus-hub-allowlist.json"),
+            r#"{"owners":["openai-community"]}"#,
+        )
+        .unwrap();
         let cfg = HubLookupConfig::load_allowlist(&tmp).unwrap();
         let repo = "openai-community/gpt2";
-        let consent = HubConsent { granted: true, repo: repo.to_string() };
+        let consent = HubConsent {
+            granted: true,
+            repo: repo.to_string(),
+        };
         let report = rt
             .block_on(async {
                 tokio::task::spawn_blocking(move || {
@@ -736,7 +891,10 @@ mod tests {
             })
             .unwrap()
             .unwrap();
-        assert_eq!(report.outcome, "miss", "a first lookup is a cache miss that fetched: {report:?}");
+        assert_eq!(
+            report.outcome, "miss",
+            "a first lookup is a cache miss that fetched: {report:?}"
+        );
         let summary = report.summary.unwrap();
         assert_eq!(summary.hub_id, repo);
         assert_eq!(summary.pipeline_tag.as_deref(), Some("text-generation"));
@@ -744,7 +902,9 @@ mod tests {
 
     #[test]
     fn default_transport_is_fail_closed() {
-        let e = NoTransport.fetch("https://huggingface.co/api/models/x").unwrap_err();
+        let e = NoTransport
+            .fetch("https://huggingface.co/api/models/x")
+            .unwrap_err();
         assert!(e.contains("no outbound transport configured"), "{e}");
     }
 
@@ -757,7 +917,10 @@ mod tests {
             eprintln!("SKIPPED: set NEXUS_LIVE_HUB=1 for the live lookup");
             return;
         }
-        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let dir = std::env::temp_dir().join(format!("nexus_live_hub_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -767,7 +930,10 @@ mod tests {
             ..HubLookupConfig::default()
         };
         let repo = "HuggingFaceTB/SmolLM2-135M-Instruct";
-        let consent = HubConsent { granted: true, repo: repo.to_string() };
+        let consent = HubConsent {
+            granted: true,
+            repo: repo.to_string(),
+        };
         let t = HttpsTransport::new(cfg.max_body_bytes).unwrap();
         let (cfg2, c2) = (cfg.clone(), consent.clone());
         let first = rt
@@ -785,23 +951,61 @@ mod tests {
         let second = run_lookup(&cfg, false, &FailingFetcher, repo, None, &consent).unwrap();
         assert_eq!(second.outcome, "hit");
         // Refusals make no request.
-        let no_consent = HubConsent { granted: false, repo: repo.to_string() };
-        assert_eq!(run_lookup(&cfg, false, &FailingFetcher, repo, None, &no_consent).unwrap().outcome, "consent-refused");
-        assert_eq!(run_lookup(&cfg, true, &FailingFetcher, repo, None, &consent).unwrap().outcome, "offline-refused");
-        let other = HubConsent { granted: true, repo: "evil/x".into() };
-        assert_eq!(run_lookup(&cfg, false, &FailingFetcher, "evil/x", None, &other).unwrap().outcome, "not-allow-listed");
+        let no_consent = HubConsent {
+            granted: false,
+            repo: repo.to_string(),
+        };
+        assert_eq!(
+            run_lookup(&cfg, false, &FailingFetcher, repo, None, &no_consent)
+                .unwrap()
+                .outcome,
+            "consent-refused"
+        );
+        assert_eq!(
+            run_lookup(&cfg, true, &FailingFetcher, repo, None, &consent)
+                .unwrap()
+                .outcome,
+            "offline-refused"
+        );
+        let other = HubConsent {
+            granted: true,
+            repo: "evil/x".into(),
+        };
+        assert_eq!(
+            run_lookup(&cfg, false, &FailingFetcher, "evil/x", None, &other)
+                .unwrap()
+                .outcome,
+            "not-allow-listed"
+        );
         // A repository that does not exist is a typed refusal, never a panic.
-        let ghost_cfg = HubLookupConfig { allowed_owners: vec!["HuggingFaceTB".into()], cache_dir: dir.clone(), ..HubLookupConfig::default() };
+        let ghost_cfg = HubLookupConfig {
+            allowed_owners: vec!["HuggingFaceTB".into()],
+            cache_dir: dir.clone(),
+            ..HubLookupConfig::default()
+        };
         let ghost = "HuggingFaceTB/this-repository-does-not-exist-w2";
-        let gc = HubConsent { granted: true, repo: ghost.into() };
+        let gc = HubConsent {
+            granted: true,
+            repo: ghost.into(),
+        };
         let t2 = HttpsTransport::new(ghost_cfg.max_body_bytes).unwrap();
         let r = rt.block_on(async move {
-            tokio::task::spawn_blocking(move || run_lookup(&ghost_cfg, false, &t2, ghost, None, &gc)).await.unwrap()
+            tokio::task::spawn_blocking(move || {
+                run_lookup(&ghost_cfg, false, &t2, ghost, None, &gc)
+            })
+            .await
+            .unwrap()
         });
         let msg = format!("{r:?}");
-        assert!(msg.contains("404") || msg.contains("transport-refused"), "{msg}");
+        assert!(
+            msg.contains("404") || msg.contains("transport-refused"),
+            "{msg}"
+        );
         // The URL must be fixed: a redirect off-host or a hostile host is refused.
-        assert!(HttpsTransport::check_url("https://huggingface.co@evil.example/api/models/a/b").is_err());
+        assert!(
+            HttpsTransport::check_url("https://huggingface.co@evil.example/api/models/a/b")
+                .is_err()
+        );
         assert!(HttpsTransport::check_url("https://huggingface.co:8080/api/models/a/b").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }

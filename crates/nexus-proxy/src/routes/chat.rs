@@ -110,7 +110,9 @@ fn image_url_string(val: &Value) -> Option<String> {
         .map(ToString::to_string)
 }
 
-fn extract_raw_images_and_text(msg_obj: &serde_json::Map<String, Value>) -> Result<(String, Vec<String>), ProxyError> {
+fn extract_raw_images_and_text(
+    msg_obj: &serde_json::Map<String, Value>,
+) -> Result<(String, Vec<String>), ProxyError> {
     let mut text_parts: Vec<String> = Vec::new();
     let mut raw_images: Vec<String> = Vec::new();
 
@@ -140,7 +142,12 @@ fn extract_raw_images_and_text(msg_obj: &serde_json::Map<String, Value>) -> Resu
                             .get("image_url")
                             .and_then(image_url_string)
                             .or_else(|| part_obj.get("image").and_then(image_url_string))
-                            .or_else(|| part_obj.get("data").and_then(Value::as_str).map(ToString::to_string));
+                            .or_else(|| {
+                                part_obj
+                                    .get("data")
+                                    .and_then(Value::as_str)
+                                    .map(ToString::to_string)
+                            });
                         if let Some(img) = candidate.filter(|s| !s.trim().is_empty()) {
                             raw_images.push(img);
                         }
@@ -201,7 +208,9 @@ async fn vision_record_digest(state: &AppState, session_id: &str, digest: String
             guard.remove(&evict_key);
         }
     }
-    let entry = guard.entry(session_id.to_string()).or_insert_with(VecDeque::new);
+    let entry = guard
+        .entry(session_id.to_string())
+        .or_insert_with(VecDeque::new);
     if !entry.iter().any(|d| d == &digest) {
         if entry.len() >= MAX_VISION_HASHES_PER_SESSION {
             entry.pop_front();
@@ -210,7 +219,11 @@ async fn vision_record_digest(state: &AppState, session_id: &str, digest: String
     }
 }
 
-async fn commit_vision_airlock(state: &AppState, session_id: &str, pending: &[PendingVisionCommit]) {
+async fn commit_vision_airlock(
+    state: &AppState,
+    session_id: &str,
+    pending: &[PendingVisionCommit],
+) {
     for item in pending {
         let args_json = format!(r#"{{"sha256":"{}"}}"#, item.sha256);
         if let Err(err) = state.airlock.intercept(
@@ -242,7 +255,10 @@ fn stream_with_deferred_vision_commit(
                 Some(Err(err)) => {
                     errored = true;
                     Some((
-                        Err(std::io::Error::new(std::io::ErrorKind::Other, err.to_string())),
+                        Err(std::io::Error::new(
+                            std::io::ErrorKind::Other,
+                            err.to_string(),
+                        )),
                         (s, deferred, errored),
                     ))
                 }
@@ -324,7 +340,11 @@ fn prepare_request_stage_tools(
     }
 }
 
-fn maybe_mock_tool_calls(active_query: &str, filtered_tools: Option<&[Value]>, openai: bool) -> Option<Value> {
+fn maybe_mock_tool_calls(
+    active_query: &str,
+    filtered_tools: Option<&[Value]>,
+    openai: bool,
+) -> Option<Value> {
     let rest = active_query.trim().strip_prefix("CALL_TOOL:")?;
     let target = rest.trim();
     let tools = filtered_tools?;
@@ -381,7 +401,9 @@ async fn normalize_messages_with_vision_airlock(
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| ProxyError::BadRequest("Each message must contain non-empty 'role'".to_string()))?
+            .ok_or_else(|| {
+                ProxyError::BadRequest("Each message must contain non-empty 'role'".to_string())
+            })?
             .to_string();
 
         let tool_calls = msg_obj.get("tool_calls").cloned().filter(|v| !v.is_null());
@@ -407,9 +429,17 @@ async fn normalize_messages_with_vision_airlock(
                 "tool_call_id": tool_call_id.as_deref().unwrap_or(""),
             })
             .to_string();
-            if let Ok(nexus_airlock::AirlockOutcome::Intercepted { concept_map, artifact_id, .. }) =
-                dynamic_airlock.intercept(tool_label, &args_json, text.as_bytes(), Some(3_600_000), &state.store)
-            {
+            if let Ok(nexus_airlock::AirlockOutcome::Intercepted {
+                concept_map,
+                artifact_id,
+                ..
+            }) = dynamic_airlock.intercept(
+                tool_label,
+                &args_json,
+                text.as_bytes(),
+                Some(3_600_000),
+                &state.store,
+            ) {
                 crate::events::airlock_captured(session_id, "chat", &artifact_id);
                 text = concept_map;
             }
@@ -430,7 +460,11 @@ async fn normalize_messages_with_vision_airlock(
                 let args_json = format!(r#"{{"sha256":"{digest}"}}"#);
                 if estimate_tokens(&payload) > tuning.airlock_threshold {
                     let args_hash = compute_args_hash(&args_json);
-                    Some(compute_artifact_id("vision.image", &args_hash, payload.as_bytes()))
+                    Some(compute_artifact_id(
+                        "vision.image",
+                        &args_hash,
+                        payload.as_bytes(),
+                    ))
                 } else {
                     None
                 }
@@ -579,7 +613,8 @@ fn upstream_messages_multimodal(
                         continue;
                     }
 
-                    surviving_bytes_total = surviving_bytes_total.saturating_add(norm.surviving_image_bytes);
+                    surviving_bytes_total =
+                        surviving_bytes_total.saturating_add(norm.surviving_image_bytes);
                     let mut effective_text = if norm.surviving_images.is_empty()
                         && norm.dedup_markers.is_empty()
                         && norm.tool_calls.is_none()
@@ -798,7 +833,13 @@ pub async fn api_chat_handler(
         .original_tokens
         .saturating_sub(telemetry.packed_tokens);
     // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
-    crate::ledger::record(session_id, model, telemetry.original_tokens, telemetry.packed_tokens, telemetry.tokens_saved);
+    crate::ledger::record(
+        session_id,
+        model,
+        telemetry.original_tokens,
+        telemetry.packed_tokens,
+        telemetry.tokens_saved,
+    );
 
     // Live upstream forwarding (fail-closed HTTP 502 on error; defer Vision Airlock commit until upstream succeeds)
     if !state.config.mock_ollama {
@@ -859,11 +900,7 @@ pub async fn api_chat_handler(
 
     commit_vision_airlock(&state, session_id, &pending_vision).await;
 
-    let mock_tc = maybe_mock_tool_calls(
-        active_query,
-        stage_tools.filtered_tools.as_deref(),
-        false,
-    );
+    let mock_tc = maybe_mock_tool_calls(active_query, stage_tools.filtered_tools.as_deref(), false);
 
     // Mock deterministic mode
     let content = if active_query.to_lowercase().contains("airlock") {
@@ -1042,7 +1079,13 @@ pub async fn openai_chat_completions_handler(
         .original_tokens
         .saturating_sub(telemetry.packed_tokens);
     // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
-    crate::ledger::record(session_id, model, telemetry.original_tokens, telemetry.packed_tokens, telemetry.tokens_saved);
+    crate::ledger::record(
+        session_id,
+        model,
+        telemetry.original_tokens,
+        telemetry.packed_tokens,
+        telemetry.tokens_saved,
+    );
 
     // Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`), fail-closed HTTP 502 on upstream failure.
     if !state.config.mock_ollama {
@@ -1064,7 +1107,9 @@ pub async fn openai_chat_completions_handler(
             .json(&forward_obj)
             .send()
             .await
-            .map_err(|_| ProxyError::Upstream("Upstream OpenAI chat endpoint unreachable".to_string()))?;
+            .map_err(|_| {
+                ProxyError::Upstream("Upstream OpenAI chat endpoint unreachable".to_string())
+            })?;
 
         if !client_resp.status().is_success() {
             return Err(ProxyError::Upstream(format!(
@@ -1110,11 +1155,7 @@ pub async fn openai_chat_completions_handler(
 
     commit_vision_airlock(&state, session_id, &pending_vision).await;
 
-    let mock_tc = maybe_mock_tool_calls(
-        active_query,
-        stage_tools.filtered_tools.as_deref(),
-        true,
-    );
+    let mock_tc = maybe_mock_tool_calls(active_query, stage_tools.filtered_tools.as_deref(), true);
 
     let now_sec = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1284,13 +1325,25 @@ pub async fn api_generate_handler(
     let packed = packer.pack_prompt(session_id, prompt, &state.store)?;
     let telemetry = compute_telemetry(&packed, original_tokens, 0, 0, state.config.mock_ollama);
     // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
-    crate::ledger::record(session_id, model, telemetry.original_tokens, telemetry.packed_tokens, telemetry.tokens_saved);
+    crate::ledger::record(
+        session_id,
+        model,
+        telemetry.original_tokens,
+        telemetry.packed_tokens,
+        telemetry.tokens_saved,
+    );
 
     if !state.config.mock_ollama {
-        let upstream_url = format!("{}/api/generate", state.config.ollama_url.trim_end_matches('/'));
+        let upstream_url = format!(
+            "{}/api/generate",
+            state.config.ollama_url.trim_end_matches('/')
+        );
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
-        forward_obj.insert("system".to_string(), Value::String(packed.system_instructions));
+        forward_obj.insert(
+            "system".to_string(),
+            Value::String(packed.system_instructions),
+        );
         forward_obj.insert(
             "prompt".to_string(),
             Value::String(format!(
@@ -1309,7 +1362,9 @@ pub async fn api_generate_handler(
             .json(&forward_obj)
             .send()
             .await
-            .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/generate unreachable".to_string()))?;
+            .map_err(|_| {
+                ProxyError::Upstream("Upstream Ollama /api/generate unreachable".to_string())
+            })?;
 
         if !client_resp.status().is_success() {
             return Err(ProxyError::Upstream(format!(
@@ -1359,7 +1414,9 @@ pub async fn api_generate_handler(
             .to_string()
                 + "\n",
         ];
-        let body = Body::from_stream(stream::iter(chunks.into_iter().map(Ok::<_, std::io::Error>)));
+        let body = Body::from_stream(stream::iter(
+            chunks.into_iter().map(Ok::<_, std::io::Error>),
+        ));
         let mut response = Response::new(body);
         *response.status_mut() = StatusCode::OK;
         response.headers_mut().insert(
@@ -1549,7 +1606,9 @@ mod tests {
             assert_eq!(response.headers()["x-nexus-execution-mode"], "mock");
             assert!(response.headers().contains_key("x-nexus-prefix-hash"));
             assert!(response.headers().contains_key("x-nexus-packed-tokens"));
-            let bytes = axum::body::to_bytes(response.into_body(), 8192).await.unwrap();
+            let bytes = axum::body::to_bytes(response.into_body(), 8192)
+                .await
+                .unwrap();
             let text = std::str::from_utf8(&bytes).unwrap();
             for line in text.lines().filter(|line| !line.is_empty()) {
                 let body: Value = serde_json::from_str(line).unwrap();
@@ -1574,7 +1633,9 @@ mod tests {
                 .unwrap_err()
                 .into_response();
             assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
-            let bytes = axum::body::to_bytes(response.into_body(), 4096).await.unwrap();
+            let bytes = axum::body::to_bytes(response.into_body(), 4096)
+                .await
+                .unwrap();
             let body: Value = serde_json::from_slice(&bytes).unwrap();
             assert!(body["error"].as_str().unwrap().contains("unreachable"));
             assert!(body.get("choices").is_none());
@@ -1620,7 +1681,9 @@ mod tests {
         assert!(response.headers().contains_key("x-nexus-prefix-hash"));
         assert!(response.headers().contains_key("x-nexus-original-tokens"));
         assert!(response.headers().contains_key("x-nexus-packed-tokens"));
-        let bytes = axum::body::to_bytes(response.into_body(), 8192).await.unwrap();
+        let bytes = axum::body::to_bytes(response.into_body(), 8192)
+            .await
+            .unwrap();
         let body: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(body["choices"][0]["message"]["content"], "LIVE_OPENAI_OK");
     }
@@ -1639,7 +1702,9 @@ mod tests {
             assert_eq!(response.status(), StatusCode::OK);
             assert_eq!(response.headers()["x-nexus-execution-mode"], "mock");
             assert!(response.headers().contains_key("x-nexus-prefix-hash"));
-            let bytes = axum::body::to_bytes(response.into_body(), 8192).await.unwrap();
+            let bytes = axum::body::to_bytes(response.into_body(), 8192)
+                .await
+                .unwrap();
             let text = std::str::from_utf8(&bytes).unwrap();
             if streaming {
                 let chunks: Vec<Value> = text
@@ -1649,7 +1714,9 @@ mod tests {
                     .map(|line| serde_json::from_str(line).unwrap())
                     .collect();
                 assert!(!chunks.is_empty());
-                assert!(chunks.iter().all(|chunk| chunk["nexus_execution_mode"] == "mock"));
+                assert!(chunks
+                    .iter()
+                    .all(|chunk| chunk["nexus_execution_mode"] == "mock"));
                 assert!(text.contains("data: [DONE]"));
             } else {
                 let body: Value = serde_json::from_str(text).unwrap();
@@ -1699,7 +1766,10 @@ mod tests {
             .unwrap()
             .parse()
             .unwrap();
-        assert!(saved > 500, "expected substantial token savings, got {saved}");
+        assert!(
+            saved > 500,
+            "expected substantial token savings, got {saved}"
+        );
     }
 
     #[tokio::test]

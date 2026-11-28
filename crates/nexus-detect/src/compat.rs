@@ -1006,11 +1006,17 @@ mod tests {
             .unwrap();
             r
         };
-        assert!(remote_part_ids([&local]).is_empty(), "location None means local");
+        assert!(
+            remote_part_ids([&local]).is_empty(),
+            "location None means local"
+        );
         local.subject.location = Some("remote".into());
         assert_eq!(remote_part_ids([&local]), [local.subject.id.as_str()]);
         local.subject.location = Some("upstream-local".into());
-        assert!(remote_part_ids([&local]).is_empty(), "upstream-local is on this machine");
+        assert!(
+            remote_part_ids([&local]).is_empty(),
+            "upstream-local is on this machine"
+        );
     }
 
     #[test]

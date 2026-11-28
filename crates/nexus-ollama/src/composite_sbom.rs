@@ -62,9 +62,7 @@ fn backend_need_for(format: &str, role: &str) -> Option<&'static str> {
             "image-diffusion" => {
                 Some("diffusers-conformant-backend (UNX-RUN-09/UNX-RUN-10 image and video)")
             }
-            "audio-generation" => {
-                Some("audiocraft-conformant-backend (UNX-RUN-10 text-to-audio)")
-            }
+            "audio-generation" => Some("audiocraft-conformant-backend (UNX-RUN-10 text-to-audio)"),
             _ => Some("safetensors-conformant-backend (conversion per UNX-D15)"),
         },
         "onnx" => Some("onnx-conformant-backend"),
@@ -82,13 +80,16 @@ fn is_spdx_identifier(s: &str) -> bool {
     !s.is_empty()
         && !s.contains(' ')
         && !s.contains('/')
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+' | '_'))
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+' | '_'))
         && !s.to_ascii_lowercase().ends_with("family")
         && s.len() <= 64
 }
 
 /// The licences keyed by component id (the directory's licence rows).
-fn licences_by_component(opened: &OpenedComposite) -> std::collections::BTreeMap<String, &crate::composite_v21::ComponentLicense> {
+fn licences_by_component(
+    opened: &OpenedComposite,
+) -> std::collections::BTreeMap<String, &crate::composite_v21::ComponentLicense> {
     let mut map = std::collections::BTreeMap::new();
     for licence in &opened.directory.identity.licenses {
         map.insert(licence.component_id.clone(), licence);
@@ -107,7 +108,10 @@ fn derive_backends(opened: &OpenedComposite) -> Vec<String> {
         }
     }
     for pipeline in &opened.directory.identity.pipelines {
-        let need = format!("pipeline-capability:{} (routed per UNX-CMP-09/UNX-RUN-04)", pipeline.capability);
+        let need = format!(
+            "pipeline-capability:{} (routed per UNX-CMP-09/UNX-RUN-04)",
+            pipeline.capability
+        );
         if !backends.iter().any(|b| *b == need) {
             backends.push(need);
         }
@@ -249,7 +253,9 @@ pub fn build_sbom(opened: &OpenedComposite) -> SbomBundle {
         ];
         if let Some(licence) = recorded_licence {
             if !licence.flags.is_empty() {
-                props.push(json!({ "name": "nexus:license-flags", "value": licence.flags.join(",") }));
+                props.push(
+                    json!({ "name": "nexus:license-flags", "value": licence.flags.join(",") }),
+                );
             }
         }
         cdx_components.push(json!({
@@ -276,7 +282,8 @@ pub fn build_sbom(opened: &OpenedComposite) -> SbomBundle {
     for backend in &backends {
         properties.push(json!({ "name": "nexus:backend-needed", "value": backend }));
     }
-    properties.push(json!({ "name": "nexus:production-records", "value": productions.to_string() }));
+    properties
+        .push(json!({ "name": "nexus:production-records", "value": productions.to_string() }));
     let cyclonedx = json!({
         "bomFormat": "CycloneDX",
         "specVersion": "1.5",
@@ -290,7 +297,11 @@ pub fn build_sbom(opened: &OpenedComposite) -> SbomBundle {
         "dependencies": dependencies,
     });
 
-    SbomBundle { spdx: Value::Object(spdx), cyclonedx, backends_needed: backends }
+    SbomBundle {
+        spdx: Value::Object(spdx),
+        cyclonedx,
+        backends_needed: backends,
+    }
 }
 
 /// Checks the export against the directory (`UNX-SEC-14`'s done-when): every
@@ -303,8 +314,14 @@ pub fn verify_sbom_against_directory(opened: &OpenedComposite, bundle: &SbomBund
     let licences = licences_by_component(opened);
 
     // ---- SPDX ------------------------------------------------------------
-    let packages = bundle.spdx.get("packages").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-    let mut spdx_seen: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    let packages = bundle
+        .spdx
+        .get("packages")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let mut spdx_seen: std::collections::BTreeMap<String, String> =
+        std::collections::BTreeMap::new();
     for package in &packages {
         let spdx_id = package.get("SPDXID").and_then(|v| v.as_str()).unwrap_or("");
         let name = spdx_id.strip_prefix("SPDXRef-Component-").unwrap_or("");
@@ -325,7 +342,10 @@ pub fn verify_sbom_against_directory(opened: &OpenedComposite, bundle: &SbomBund
                 "component '{}': spdx digest {} != directory {}",
                 component.id, digest, component.blob_sha256
             )),
-            None => problems.push(format!("component '{}': missing from the spdx packages", component.id)),
+            None => problems.push(format!(
+                "component '{}': missing from the spdx packages",
+                component.id
+            )),
         }
         let expected_licence = licences.get(&component.id);
         let declared = package_licence_field(&bundle.spdx, &component.id);
@@ -350,7 +370,9 @@ pub fn verify_sbom_against_directory(opened: &OpenedComposite, bundle: &SbomBund
     }
     for name in spdx_seen.keys() {
         if !identity.components.iter().any(|c| &c.id == name) && !name.is_empty() {
-            problems.push(format!("spdx package '{name}' names no directory component"));
+            problems.push(format!(
+                "spdx package '{name}' names no directory component"
+            ));
         }
     }
 
@@ -361,9 +383,13 @@ pub fn verify_sbom_against_directory(opened: &OpenedComposite, bundle: &SbomBund
         .and_then(|v| v.as_array())
         .cloned()
         .unwrap_or_default();
-    let mut cdx_seen: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    let mut cdx_seen: std::collections::BTreeMap<String, String> =
+        std::collections::BTreeMap::new();
     for component in &components {
-        let bom_ref = component.get("bom-ref").and_then(|v| v.as_str()).unwrap_or("");
+        let bom_ref = component
+            .get("bom-ref")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
         let name = bom_ref.strip_prefix("component:").unwrap_or("");
         let digest = component
             .get("hashes")
@@ -390,33 +416,53 @@ pub fn verify_sbom_against_directory(opened: &OpenedComposite, bundle: &SbomBund
     }
     for name in cdx_seen.keys() {
         if !identity.components.iter().any(|c| &c.id == name) && !name.is_empty() {
-            problems.push(format!("cyclonedx component '{name}' names no directory component"));
+            problems.push(format!(
+                "cyclonedx component '{name}' names no directory component"
+            ));
         }
     }
 
     // ---- Bindings --------------------------------------------------------
     for binding in &identity.bindings {
-        let relationship_present = bundle.spdx.get("relationships").and_then(|v| v.as_array()).map(|rels| {
-            rels.iter().any(|r| {
-                r.get("spdxElementId").and_then(|v| v.as_str()) == Some(&format!("SPDXRef-Component-{}", binding.from_component))
-                    && r.get("relatedSpdxElement").and_then(|v| v.as_str())
-                        == Some(&format!("SPDXRef-Component-{}", binding.to_component))
+        let relationship_present = bundle
+            .spdx
+            .get("relationships")
+            .and_then(|v| v.as_array())
+            .map(|rels| {
+                rels.iter().any(|r| {
+                    r.get("spdxElementId").and_then(|v| v.as_str())
+                        == Some(&format!("SPDXRef-Component-{}", binding.from_component))
+                        && r.get("relatedSpdxElement").and_then(|v| v.as_str())
+                            == Some(&format!("SPDXRef-Component-{}", binding.to_component))
+                })
             })
-        }).unwrap_or(false);
+            .unwrap_or(false);
         if !relationship_present {
             problems.push(format!(
                 "binding '{}' -> '{}' missing from the spdx relationships",
                 binding.from_component, binding.to_component
             ));
         }
-        let dependency_present = bundle.cyclonedx.get("dependencies").and_then(|v| v.as_array()).map(|deps| {
-            deps.iter().any(|d| {
-                d.get("ref").and_then(|v| v.as_str()) == Some(&format!("component:{}", binding.from_component))
-                    && d.get("dependsOn").and_then(|v| v.as_array()).map(|a| {
-                        a.iter().any(|x| x.as_str() == Some(&format!("component:{}", binding.to_component)))
-                    }).unwrap_or(false)
+        let dependency_present = bundle
+            .cyclonedx
+            .get("dependencies")
+            .and_then(|v| v.as_array())
+            .map(|deps| {
+                deps.iter().any(|d| {
+                    d.get("ref").and_then(|v| v.as_str())
+                        == Some(&format!("component:{}", binding.from_component))
+                        && d.get("dependsOn")
+                            .and_then(|v| v.as_array())
+                            .map(|a| {
+                                a.iter().any(|x| {
+                                    x.as_str()
+                                        == Some(&format!("component:{}", binding.to_component))
+                                })
+                            })
+                            .unwrap_or(false)
+                })
             })
-        }).unwrap_or(false);
+            .unwrap_or(false);
         if !dependency_present {
             problems.push(format!(
                 "binding '{}' -> '{}' missing from the cyclonedx dependencies",
@@ -433,9 +479,10 @@ fn package_licence_field(spdx: &Value, component_id: &str) -> String {
     spdx.get("packages")
         .and_then(|v| v.as_array())
         .and_then(|packages| {
-            packages
-                .iter()
-                .find(|p| p.get("SPDXID").and_then(|v| v.as_str()) == Some(&format!("SPDXRef-Component-{component_id}")))
+            packages.iter().find(|p| {
+                p.get("SPDXID").and_then(|v| v.as_str())
+                    == Some(&format!("SPDXRef-Component-{component_id}"))
+            })
         })
         .and_then(|p| p.get("licenseConcluded"))
         .and_then(|v| v.as_str())
@@ -457,7 +504,10 @@ mod tests {
 
     fn opened_fixture() -> OpenedComposite {
         let identity = DirectoryIdentity {
-            legacy_digests: LegacyDigests { encrypted_segments_mask: 0, segment_sha256: vec![] },
+            legacy_digests: LegacyDigests {
+                encrypted_segments_mask: 0,
+                segment_sha256: vec![],
+            },
             blobs: vec![],
             components: vec![
                 crate::composite_v21::CompositeComponent {
@@ -533,7 +583,10 @@ mod tests {
                     features: vec![],
                 },
                 identity,
-                location: DirectoryLocation { legacy_extents: vec![], blob_locations: vec![] },
+                location: DirectoryLocation {
+                    legacy_extents: vec![],
+                    blob_locations: vec![],
+                },
                 identity_root_sha256: "0".repeat(64),
                 ledger: DirectoryLedger {
                     entries: vec![LedgerEntry {
@@ -558,8 +611,14 @@ mod tests {
         let opened = opened_fixture();
         let a = build_sbom(&opened);
         let b = build_sbom(&opened);
-        assert_eq!(a.spdx, b.spdx, "the same directory must yield identical SPDX JSON");
-        assert_eq!(a.cyclonedx, b.cyclonedx, "the same directory must yield identical CycloneDX JSON");
+        assert_eq!(
+            a.spdx, b.spdx,
+            "the same directory must yield identical SPDX JSON"
+        );
+        assert_eq!(
+            a.cyclonedx, b.cyclonedx,
+            "the same directory must yield identical CycloneDX JSON"
+        );
         assert_eq!(a.spdx["spdxVersion"], "SPDX-2.3");
         assert_eq!(a.spdx["dataLicense"], "CC0-1.0");
         assert_eq!(a.spdx["packages"].as_array().unwrap().len(), 2);
@@ -584,8 +643,18 @@ mod tests {
         bundle.cyclonedx["components"][0]["hashes"][0]["content"] =
             json!("deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef");
         let problems = verify_sbom_against_directory(&opened, &bundle);
-        assert!(problems.iter().any(|p| p.contains("'backbone'") && p.contains("spdx digest")), "{problems:?}");
-        assert!(problems.iter().any(|p| p.contains("'backbone'") && p.contains("cyclonedx digest")), "{problems:?}");
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("'backbone'") && p.contains("spdx digest")),
+            "{problems:?}"
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("'backbone'") && p.contains("cyclonedx digest")),
+            "{problems:?}"
+        );
     }
 
     #[test]
@@ -593,9 +662,17 @@ mod tests {
         let opened = opened_fixture();
         let mut bundle = build_sbom(&opened);
         bundle.spdx["packages"].as_array_mut().unwrap().remove(1);
-        bundle.cyclonedx["components"].as_array_mut().unwrap().remove(1);
+        bundle.cyclonedx["components"]
+            .as_array_mut()
+            .unwrap()
+            .remove(1);
         let problems = verify_sbom_against_directory(&opened, &bundle);
-        assert!(problems.iter().any(|p| p.contains("'sketch'") && p.contains("missing")), "{problems:?}");
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("'sketch'") && p.contains("missing")),
+            "{problems:?}"
+        );
     }
 
     #[test]
@@ -609,7 +686,10 @@ mod tests {
             .find(|p| p["SPDXID"] == "SPDXRef-Component-sketch")
             .unwrap();
         assert_eq!(sketch["licenseConcluded"], "NOASSERTION");
-        assert!(sketch["comment"].as_str().unwrap().contains("OpenRAIL family"));
+        assert!(sketch["comment"]
+            .as_str()
+            .unwrap()
+            .contains("OpenRAIL family"));
         let backbone = bundle.spdx["packages"]
             .as_array()
             .unwrap()
@@ -624,15 +704,48 @@ mod tests {
         let opened = opened_fixture();
         let bundle = build_sbom(&opened);
         let spdx = bundle.spdx.to_string();
-        assert!(spdx.contains("DEPENDS_ON"), "the binding must ride the spdx relationships");
+        assert!(
+            spdx.contains("DEPENDS_ON"),
+            "the binding must ride the spdx relationships"
+        );
         assert!(spdx.contains("contract: image-text-to-video"));
         let cdx = bundle.cyclonedx.to_string();
-        assert!(cdx.contains("dependsOn"), "the binding must ride the cyclonedx dependencies");
-        assert!(cdx.contains("nexus:lineage:0"), "the lineage must ride the cyclonedx properties");
-        assert!(cdx.contains("nexus:production-records"), "the production records must be counted");
-        assert!(bundle.backends_needed.iter().any(|b| b.contains("gguf-conformant-backend")), "{:?}", bundle.backends_needed);
-        assert!(bundle.backends_needed.iter().any(|b| b.contains("diffusers-conformant-backend")), "{:?}", bundle.backends_needed);
-        assert!(bundle.backends_needed.iter().any(|b| b.contains("pipeline-capability:image-text-to-video")), "{:?}", bundle.backends_needed);
+        assert!(
+            cdx.contains("dependsOn"),
+            "the binding must ride the cyclonedx dependencies"
+        );
+        assert!(
+            cdx.contains("nexus:lineage:0"),
+            "the lineage must ride the cyclonedx properties"
+        );
+        assert!(
+            cdx.contains("nexus:production-records"),
+            "the production records must be counted"
+        );
+        assert!(
+            bundle
+                .backends_needed
+                .iter()
+                .any(|b| b.contains("gguf-conformant-backend")),
+            "{:?}",
+            bundle.backends_needed
+        );
+        assert!(
+            bundle
+                .backends_needed
+                .iter()
+                .any(|b| b.contains("diffusers-conformant-backend")),
+            "{:?}",
+            bundle.backends_needed
+        );
+        assert!(
+            bundle
+                .backends_needed
+                .iter()
+                .any(|b| b.contains("pipeline-capability:image-text-to-video")),
+            "{:?}",
+            bundle.backends_needed
+        );
     }
 
     #[test]

@@ -134,8 +134,13 @@ fn build_actual_corpus(work_dir: &Path) -> GoldenContainerCorpus {
     let mut nexus_v1 = Vec::with_capacity(sources.len());
     for (id, src_name, src_path) in sources {
         let out_path = work_dir.join(format!("{id}.nexus"));
-        compile_auto(src_path.to_str().expect("utf-8 path"), None, &out_path, &opts)
-            .expect("compile_auto golden .nexus v1");
+        compile_auto(
+            src_path.to_str().expect("utf-8 path"),
+            None,
+            &out_path,
+            &opts,
+        )
+        .expect("compile_auto golden .nexus v1");
 
         let raw = fs::read(&out_path).expect("read compiled .nexus");
         assert_eq!(&raw[0..8], &NEXUS_MAGIC, "UNX-INV-01 magic");
@@ -277,10 +282,7 @@ fn build_actual_corpus(work_dir: &Path) -> GoldenContainerCorpus {
 
 #[test]
 fn golden_container_corpus_matches_byte_for_byte() {
-    let work_dir = std::env::temp_dir().join(format!(
-        "nexus_golden_corpus_{}",
-        std::process::id()
-    ));
+    let work_dir = std::env::temp_dir().join(format!("nexus_golden_corpus_{}", std::process::id()));
     let _ = fs::remove_dir_all(&work_dir);
     fs::create_dir_all(&work_dir).expect("create temp work_dir");
 

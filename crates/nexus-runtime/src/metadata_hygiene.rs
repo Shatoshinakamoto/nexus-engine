@@ -98,7 +98,10 @@ pub fn sensitive_fields() -> &'static [(&'static str, SensitiveKind)] {
         ("general.url", SensitiveKind::Machine),
         ("general.repo_url", SensitiveKind::Machine),
         ("general.source.repo_url", SensitiveKind::Machine),
-        ("general.source.huggingface.repository", SensitiveKind::Machine),
+        (
+            "general.source.huggingface.repository",
+            SensitiveKind::Machine,
+        ),
         ("ss_output_name", SensitiveKind::Folder),
         ("ss_output_dir", SensitiveKind::Folder),
         ("ss_sd_model_name", SensitiveKind::Folder),
@@ -138,12 +141,23 @@ pub fn value_looks_local(value: &str) -> bool {
         return true;
     }
     let b = v.as_bytes();
-    if b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/') {
+    if b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')
+    {
         return true;
     }
-    ["/home/", "/users/", "/root/", "/mnt/", "/media/", "/tmp/", "/var/", "\\users\\", "\\home\\"]
-        .iter()
-        .any(|m| lower.contains(m))
+    [
+        "/home/",
+        "/users/",
+        "/root/",
+        "/mnt/",
+        "/media/",
+        "/tmp/",
+        "/var/",
+        "\\users\\",
+        "\\home\\",
+    ]
+    .iter()
+    .any(|m| lower.contains(m))
 }
 
 /// True when a key is a sensitive producer-metadata field.
@@ -204,12 +218,19 @@ pub fn sanitize_metadata(map: &BTreeMap<String, String>) -> SanitizeReport {
             }
         }
     }
-    SanitizeReport { clean, stripped, hashed }
+    SanitizeReport {
+        clean,
+        stripped,
+        hashed,
+    }
 }
 
 /// True when the sanitized map still contains any of the original local
 /// detail values (the hygiene acceptance: no local detail left).
-pub fn has_local_detail(clean: &BTreeMap<String, String>, original: &BTreeMap<String, String>) -> bool {
+pub fn has_local_detail(
+    clean: &BTreeMap<String, String>,
+    original: &BTreeMap<String, String>,
+) -> bool {
     original.iter().any(|(k, v)| {
         if !is_sensitive_key(k) && !value_looks_local(v) {
             return false;
@@ -264,17 +285,26 @@ mod tests {
     use super::*;
 
     fn map(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
-        pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
     }
 
     #[test]
     fn a_folder_field_is_hashed_not_stripped() {
-        let original = map(&[("ss_dataset_dirs", "/home/user/data/set-a"), ("steps", "3000")]);
+        let original = map(&[
+            ("ss_dataset_dirs", "/home/user/data/set-a"),
+            ("steps", "3000"),
+        ]);
         let report = sanitize_metadata(&original);
         // The folder field stays, replaced by a digest.
         assert!(report.clean.contains_key("ss_dataset_dirs"));
         assert_ne!(report.clean["ss_dataset_dirs"], "/home/user/data/set-a");
-        assert_eq!(report.clean["ss_dataset_dirs"], digest_value("/home/user/data/set-a"));
+        assert_eq!(
+            report.clean["ss_dataset_dirs"],
+            digest_value("/home/user/data/set-a")
+        );
         assert_eq!(report.hashed, vec!["ss_dataset_dirs".to_string()]);
         // A non-sensitive field is kept.
         assert_eq!(report.clean["steps"], "3000");
@@ -291,7 +321,10 @@ mod tests {
         // The prompt and caption fields are removed entirely.
         assert!(!report.clean.contains_key("prompt"));
         assert!(!report.clean.contains_key("ss_training_comment"));
-        assert_eq!(report.stripped, vec!["prompt".to_string(), "ss_training_comment".to_string()]);
+        assert_eq!(
+            report.stripped,
+            vec!["prompt".to_string(), "ss_training_comment".to_string()]
+        );
         assert!(report.hashed.is_empty());
         assert_eq!(report.clean["steps"], "3000");
     }
@@ -343,9 +376,18 @@ mod tests {
         assert!(report.stripped >= 3);
         // No original local string survives anywhere.
         for (name, file) in &report.files {
-            let text = format!("{name}:{}", file.values().cloned().collect::<Vec<_>>().join(","));
-            assert!(!text.contains("/home/user/private"), "{name} still has local detail");
-            assert!(!text.contains("my private place"), "{name} still has a prompt");
+            let text = format!(
+                "{name}:{}",
+                file.values().cloned().collect::<Vec<_>>().join(",")
+            );
+            assert!(
+                !text.contains("/home/user/private"),
+                "{name} still has local detail"
+            );
+            assert!(
+                !text.contains("my private place"),
+                "{name} still has a prompt"
+            );
         }
     }
 
@@ -382,9 +424,14 @@ mod tests {
     fn the_field_table_covers_the_row() {
         // The row's named fields are all classified.
         for key in [
-            "ss_dataset_dirs", "ss_datasets", "ss_tag_frequency",
-            "ss_training_comment", "quantize.imatrix.file", "prompt",
-            "workflow", "author",
+            "ss_dataset_dirs",
+            "ss_datasets",
+            "ss_tag_frequency",
+            "ss_training_comment",
+            "quantize.imatrix.file",
+            "prompt",
+            "workflow",
+            "author",
         ] {
             assert!(is_sensitive_key(key), "{key} is sensitive");
         }
@@ -397,9 +444,13 @@ mod tests {
         // W5-F13: general.* keys, any letter case, and a local path under an unlisted key.
         let mut m = BTreeMap::new();
         for (k, v) in [
-            ("general.author", "Jane Q. Public"), ("general.url", "https://example.invalid/jane"),
-            ("general.quantized_by", "jane"), ("AUTHOR", "Jane"), ("Author", "Jane"),
-            ("ss_output_name", "C:\\Users\\jane\\out"), ("custom.note", "/home/jane/photos"),
+            ("general.author", "Jane Q. Public"),
+            ("general.url", "https://example.invalid/jane"),
+            ("general.quantized_by", "jane"),
+            ("AUTHOR", "Jane"),
+            ("Author", "Jane"),
+            ("ss_output_name", "C:\\Users\\jane\\out"),
+            ("custom.note", "/home/jane/photos"),
             ("general.architecture", "llama"),
         ] {
             m.insert(k.to_string(), v.to_string());

@@ -39,9 +39,7 @@
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
-use crate::native_io::{
-    decode, encode, write_streaming, Dt, NResult, PlannedTensor, StSource,
-};
+use crate::native_io::{decode, encode, write_streaming, Dt, NResult, PlannedTensor, StSource};
 
 pub const MAX_ROWS: usize = 200_000;
 pub const MAX_FEATURES: usize = 4096;
@@ -85,8 +83,14 @@ pub fn load_dataset(path: &Path) -> NResult<Dataset> {
         }
         let v: serde_json::Value =
             serde_json::from_str(t).map_err(|_| "dataset line is not valid JSON".to_string())?;
-        let xs = v.get("x").and_then(|a| a.as_array()).ok_or("dataset row needs an x array")?;
-        let label = v.get("y").and_then(|n| n.as_u64()).ok_or("dataset row needs an integer y")?;
+        let xs = v
+            .get("x")
+            .and_then(|a| a.as_array())
+            .ok_or("dataset row needs an x array")?;
+        let label = v
+            .get("y")
+            .and_then(|n| n.as_u64())
+            .ok_or("dataset row needs an integer y")?;
         if xs.is_empty() || xs.len() > MAX_FEATURES {
             return Err("dataset feature count is out of range".into());
         }
@@ -265,7 +269,14 @@ impl Net {
 
     /// Backward pass for one sample; accumulates into `g` for the groups in
     /// `mask`. Returns the sample loss and whether the argmax was correct.
-    fn backward(&self, x: &[f32], y: usize, s: &mut Scratch, g: &mut [Vec<f32>; 8], mask: &[bool; 8]) -> (f64, bool) {
+    fn backward(
+        &self,
+        x: &[f32],
+        y: usize,
+        s: &mut Scratch,
+        g: &mut [Vec<f32>; 8],
+        mask: &[bool; 8],
+    ) -> (f64, bool) {
         let (d, h, c, r) = (self.d, self.h, self.c, self.r);
         self.forward(x, s);
         let m = s.z2.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
@@ -446,7 +457,12 @@ fn baseline_accuracy(ds: &Dataset, train: &[usize], val: &[usize]) -> f64 {
     for &i in train {
         counts[ds.y[i] as usize] += 1;
     }
-    let maj = counts.iter().enumerate().max_by_key(|(_, c)| **c).map(|(k, _)| k).unwrap_or(0);
+    let maj = counts
+        .iter()
+        .enumerate()
+        .max_by_key(|(_, c)| **c)
+        .map(|(k, _)| k)
+        .unwrap_or(0);
     let hits = val.iter().filter(|&&i| ds.y[i] as usize == maj).count();
     hits as f64 / val.len().max(1) as f64
 }
@@ -492,7 +508,10 @@ fn fit(
             let mut sq = 0f64;
             for k in 0..8 {
                 if mask[k] {
-                    sq += g[k].iter().map(|v| (*v as f64 * inv as f64).powi(2)).sum::<f64>();
+                    sq += g[k]
+                        .iter()
+                        .map(|v| (*v as f64 * inv as f64).powi(2))
+                        .sum::<f64>();
                 }
             }
             let norm = sq.sqrt();
@@ -534,7 +553,15 @@ pub fn run_train(
     params.validate().map_err(|e| e.to_string())?;
     let ds = load_dataset(dataset)?;
     let (tr, va) = split(ds.rows());
-    if budget(tr.len(), ds.dim, params.hidden, ds.classes, 0, params.epochs) > MAX_MULTIPLY_ADDS {
+    if budget(
+        tr.len(),
+        ds.dim,
+        params.hidden,
+        ds.classes,
+        0,
+        params.epochs,
+    ) > MAX_MULTIPLY_ADDS
+    {
         return Err("the training budget exceeds the compute cap".into());
     }
     let (d, h, c) = (ds.dim, params.hidden, ds.classes);
@@ -566,14 +593,34 @@ pub fn run_train(
     }
     let (loss1, acc1) = evaluate(&net, &ds, &va);
     let plan = vec![
-        PlannedTensor { name: "fc1.weight".into(), dtype: Dt::F32, shape: vec![h, d] },
-        PlannedTensor { name: "fc1.bias".into(), dtype: Dt::F32, shape: vec![h] },
-        PlannedTensor { name: "fc2.weight".into(), dtype: Dt::F32, shape: vec![c, h] },
-        PlannedTensor { name: "fc2.bias".into(), dtype: Dt::F32, shape: vec![c] },
+        PlannedTensor {
+            name: "fc1.weight".into(),
+            dtype: Dt::F32,
+            shape: vec![h, d],
+        },
+        PlannedTensor {
+            name: "fc1.bias".into(),
+            dtype: Dt::F32,
+            shape: vec![h],
+        },
+        PlannedTensor {
+            name: "fc2.weight".into(),
+            dtype: Dt::F32,
+            shape: vec![c, h],
+        },
+        PlannedTensor {
+            name: "fc2.bias".into(),
+            dtype: Dt::F32,
+            shape: vec![c],
+        },
     ];
     let sha = write_streaming(
         out,
-        &[("format", "pt".into()), ("trainer", "nexus-native-cpu".into()), ("seed", params.seed.to_string())],
+        &[
+            ("format", "pt".into()),
+            ("trainer", "nexus-native-cpu".into()),
+            ("seed", params.seed.to_string()),
+        ],
         &plan,
         max_bytes,
         |i, _| Ok(encode(Dt::F32, &net.p[i])),
@@ -605,7 +652,9 @@ pub fn run_finetune(
     params.validate().map_err(|e| e.to_string())?;
     let src = StSource::open(base)?;
     let get = |name: &str, nd: usize| -> NResult<(Vec<f32>, Vec<usize>)> {
-        let (dt, shape) = src.meta(name).map_err(|_| "base is not a native MLP checkpoint".to_string())?;
+        let (dt, shape) = src
+            .meta(name)
+            .map_err(|_| "base is not a native MLP checkpoint".to_string())?;
         if dt != Dt::F32 || shape.len() != nd {
             return Err("base is not a native MLP checkpoint".into());
         }
@@ -657,10 +706,26 @@ pub fn run_finetune(
     }
     let (loss1, acc1) = evaluate(&net, &ds, &va);
     let plan = vec![
-        PlannedTensor { name: "base_model.model.fc1.lora_A.weight".into(), dtype: Dt::F32, shape: vec![r, d] },
-        PlannedTensor { name: "base_model.model.fc1.lora_B.weight".into(), dtype: Dt::F32, shape: vec![h, r] },
-        PlannedTensor { name: "base_model.model.fc2.lora_A.weight".into(), dtype: Dt::F32, shape: vec![r, h] },
-        PlannedTensor { name: "base_model.model.fc2.lora_B.weight".into(), dtype: Dt::F32, shape: vec![c, r] },
+        PlannedTensor {
+            name: "base_model.model.fc1.lora_A.weight".into(),
+            dtype: Dt::F32,
+            shape: vec![r, d],
+        },
+        PlannedTensor {
+            name: "base_model.model.fc1.lora_B.weight".into(),
+            dtype: Dt::F32,
+            shape: vec![h, r],
+        },
+        PlannedTensor {
+            name: "base_model.model.fc2.lora_A.weight".into(),
+            dtype: Dt::F32,
+            shape: vec![r, h],
+        },
+        PlannedTensor {
+            name: "base_model.model.fc2.lora_B.weight".into(),
+            dtype: Dt::F32,
+            shape: vec![c, r],
+        },
     ];
     let sha = write_streaming(
         out,
@@ -705,7 +770,16 @@ pub fn evaluate_mlp_file(model: &Path, dataset: &Path) -> NResult<(f64, f64)> {
         c: s2[0],
         r: 0,
         scale: 0.0,
-        p: [rd("fc1.weight")?, rd("fc1.bias")?, rd("fc2.weight")?, rd("fc2.bias")?, vec![], vec![], vec![], vec![]],
+        p: [
+            rd("fc1.weight")?,
+            rd("fc1.bias")?,
+            rd("fc2.weight")?,
+            rd("fc2.bias")?,
+            vec![],
+            vec![],
+            vec![],
+            vec![],
+        ],
     };
     let ds = load_dataset(dataset)?;
     if ds.dim != net.d || ds.classes > net.c {
@@ -732,7 +806,15 @@ mod tests {
 
     #[test]
     fn params_are_range_checked() {
-        let ok = TrainParams { hidden: 8, rank: 2, alpha: 4.0, epochs: 1, lr: 0.1, batch: 4, seed: 0 };
+        let ok = TrainParams {
+            hidden: 8,
+            rank: 2,
+            alpha: 4.0,
+            epochs: 1,
+            lr: 0.1,
+            batch: 4,
+            seed: 0,
+        };
         assert!(ok.validate().is_ok());
         assert!(TrainParams { lr: f32::NAN, ..ok }.validate().is_err());
         assert!(TrainParams { epochs: 0, ..ok }.validate().is_err());

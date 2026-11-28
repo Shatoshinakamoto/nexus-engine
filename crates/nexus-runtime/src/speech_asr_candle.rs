@@ -61,7 +61,12 @@ fn le16(b: &[u8], p: usize) -> Option<u16> {
     Some(u16::from_le_bytes([*b.get(p)?, *b.get(p + 1)?]))
 }
 fn le32(b: &[u8], p: usize) -> Option<u32> {
-    Some(u32::from_le_bytes([*b.get(p)?, *b.get(p + 1)?, *b.get(p + 2)?, *b.get(p + 3)?]))
+    Some(u32::from_le_bytes([
+        *b.get(p)?,
+        *b.get(p + 1)?,
+        *b.get(p + 2)?,
+        *b.get(p + 3)?,
+    ]))
 }
 
 /// Decodes a WAV file to mono 16 kHz `f32`.
@@ -78,7 +83,11 @@ pub fn decode_wav_to_mono_16k(bytes: &[u8]) -> Result<Pcm16k, &'static str> {
         let len = le32(bytes, pos + 4).ok_or("wav-truncated")? as usize;
         let body = pos + 8;
         // A data chunk of 0 or 0xFFFFFFFF (streamed WAV) runs to the end of the file.
-        let end = if id == b"data" && (len == 0 || len == u32::MAX as usize) { bytes.len() } else { body.checked_add(len).ok_or("wav-chunk-length-invalid")? };
+        let end = if id == b"data" && (len == 0 || len == u32::MAX as usize) {
+            bytes.len()
+        } else {
+            body.checked_add(len).ok_or("wav-chunk-length-invalid")?
+        };
         if end > bytes.len() {
             return Err("wav-chunk-runs-past-end");
         }
@@ -91,7 +100,11 @@ pub fn decode_wav_to_mono_16k(bytes: &[u8]) -> Result<Pcm16k, &'static str> {
             let rate = le32(bytes, body + 4).ok_or("wav-truncated")?;
             let bits = le16(bytes, body + 14).ok_or("wav-truncated")?;
             // Extensible format: the real tag is in the sub-format field.
-            let tag = if tag == 0xFFFE && len >= 26 { le16(bytes, body + 24).ok_or("wav-truncated")? } else { tag };
+            let tag = if tag == 0xFFFE && len >= 26 {
+                le16(bytes, body + 24).ok_or("wav-truncated")?
+            } else {
+                tag
+            };
             fmt = Some((tag, ch, rate, bits));
         } else if id == b"data" {
             data = Some((body, end));
@@ -130,10 +143,15 @@ pub fn decode_wav_to_mono_16k(bytes: &[u8]) -> Result<Pcm16k, &'static str> {
                 (1, 8) => (bytes[p] as f32 - 128.0) / 128.0,
                 (1, 16) => i16::from_le_bytes([bytes[p], bytes[p + 1]]) as f32 / 32768.0,
                 (1, 24) => {
-                    let raw = (bytes[p] as i32) | ((bytes[p + 1] as i32) << 8) | ((bytes[p + 2] as i8 as i32) << 16);
+                    let raw = (bytes[p] as i32)
+                        | ((bytes[p + 1] as i32) << 8)
+                        | ((bytes[p + 2] as i8 as i32) << 16);
                     raw as f32 / 8_388_608.0
                 }
-                (1, 32) => i32::from_le_bytes([bytes[p], bytes[p + 1], bytes[p + 2], bytes[p + 3]]) as f32 / 2_147_483_648.0,
+                (1, 32) => {
+                    i32::from_le_bytes([bytes[p], bytes[p + 1], bytes[p + 2], bytes[p + 3]]) as f32
+                        / 2_147_483_648.0
+                }
                 _ => f32::from_le_bytes([bytes[p], bytes[p + 1], bytes[p + 2], bytes[p + 3]]),
             };
             acc += if v.is_finite() { v } else { 0.0 };
@@ -157,7 +175,10 @@ pub fn decode_wav_to_mono_16k(bytes: &[u8]) -> Result<Pcm16k, &'static str> {
             })
             .collect()
     };
-    Ok(Pcm16k { samples, input_secs })
+    Ok(Pcm16k {
+        samples,
+        input_secs,
+    })
 }
 
 /// The Slaney-scale mel filter bank Whisper uses (`librosa.filters.mel`,
@@ -170,10 +191,24 @@ pub fn mel_filter_bank(n_mels: usize) -> Vec<f32> {
     let min_log_hz = 1000.0;
     let min_log_mel = min_log_hz / f_sp;
     let logstep = (6.4f64).ln() / 27.0;
-    let hz_to_mel = |f: f64| if f >= min_log_hz { min_log_mel + (f / min_log_hz).ln() / logstep } else { f / f_sp };
-    let mel_to_hz = |mel: f64| if mel >= min_log_mel { min_log_hz * (logstep * (mel - min_log_mel)).exp() } else { f_sp * mel };
+    let hz_to_mel = |f: f64| {
+        if f >= min_log_hz {
+            min_log_mel + (f / min_log_hz).ln() / logstep
+        } else {
+            f / f_sp
+        }
+    };
+    let mel_to_hz = |mel: f64| {
+        if mel >= min_log_mel {
+            min_log_hz * (logstep * (mel - min_log_mel)).exp()
+        } else {
+            f_sp * mel
+        }
+    };
     let (lo, hi) = (hz_to_mel(0.0), hz_to_mel(sr / 2.0));
-    let mel_f: Vec<f64> = (0..n_mels + 2).map(|i| mel_to_hz(lo + (hi - lo) * i as f64 / (n_mels + 1) as f64)).collect();
+    let mel_f: Vec<f64> = (0..n_mels + 2)
+        .map(|i| mel_to_hz(lo + (hi - lo) * i as f64 / (n_mels + 1) as f64))
+        .collect();
     let fft_freqs: Vec<f64> = (0..bins).map(|k| k as f64 * sr / n_fft as f64).collect();
     let mut w = vec![0f32; n_mels * bins];
     for i in 0..n_mels {
@@ -209,32 +244,57 @@ pub struct WhisperAsr {
 
 impl std::fmt::Debug for WhisperAsr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("WhisperAsr").field("model", &self.model_name).field("sha256", &self.model_sha256).finish()
+        f.debug_struct("WhisperAsr")
+            .field("model", &self.model_name)
+            .field("sha256", &self.model_sha256)
+            .finish()
     }
 }
 
 /// True when the folder holds the three files a whisper load needs.
 pub fn is_whisper_folder(dir: &Path) -> bool {
-    ["config.json", "tokenizer.json", "model.safetensors"].iter().all(|f| dir.join(f).is_file())
+    ["config.json", "tokenizer.json", "model.safetensors"]
+        .iter()
+        .all(|f| dir.join(f).is_file())
 }
 
 impl WhisperAsr {
     /// Loads a model folder. SECURITY: size-capped, safetensors only, no unsafe.
     pub fn load(dir: &Path) -> Result<Self, String> {
         let weights_path = dir.join("model.safetensors");
-        let size = std::fs::metadata(&weights_path).map_err(|_| "weights-missing".to_string())?.len();
+        let size = std::fs::metadata(&weights_path)
+            .map_err(|_| "weights-missing".to_string())?
+            .len();
         if size > MAX_WEIGHTS_BYTES {
             return Err("weights-too-large".into());
         }
         let weights = std::fs::read(&weights_path).map_err(|_| "weights-unreadable".to_string())?;
         let model_sha256 = hex::encode(Sha256::digest(&weights));
-        let config: Config = serde_json::from_slice(&std::fs::read(dir.join("config.json")).map_err(|_| "config-missing".to_string())?)
-            .map_err(|_| "config-invalid".to_string())?;
-        let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json")).map_err(|_| "tokenizer-invalid".to_string())?;
+        let config: Config = serde_json::from_slice(
+            &std::fs::read(dir.join("config.json")).map_err(|_| "config-missing".to_string())?,
+        )
+        .map_err(|_| "config-invalid".to_string())?;
+        let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
+            .map_err(|_| "tokenizer-invalid".to_string())?;
         let device = Device::Cpu;
-        let vb = VarBuilder::from_buffered_safetensors(weights, m::DTYPE, &device).map_err(|e| format!("weights-invalid:{}", e.to_string().chars().take(80).collect::<String>()))?;
-        let model = Whisper::load(&vb, config.clone()).map_err(|e| format!("model-load-failed:{}", e.to_string().chars().take(80).collect::<String>()))?;
-        let tok = |name: &str| tokenizer.token_to_id(name).ok_or_else(|| format!("tokenizer-missing-token:{name}"));
+        let vb =
+            VarBuilder::from_buffered_safetensors(weights, m::DTYPE, &device).map_err(|e| {
+                format!(
+                    "weights-invalid:{}",
+                    e.to_string().chars().take(80).collect::<String>()
+                )
+            })?;
+        let model = Whisper::load(&vb, config.clone()).map_err(|e| {
+            format!(
+                "model-load-failed:{}",
+                e.to_string().chars().take(80).collect::<String>()
+            )
+        })?;
+        let tok = |name: &str| {
+            tokenizer
+                .token_to_id(name)
+                .ok_or_else(|| format!("tokenizer-missing-token:{name}"))
+        };
         Ok(Self {
             sot: tok(m::SOT_TOKEN)?,
             eot: tok(m::EOT_TOKEN)?,
@@ -244,8 +304,20 @@ impl WhisperAsr {
                 let (sot, tr) = (tok(m::SOT_TOKEN)?, tok(m::TRANSLATE_TOKEN).unwrap_or(0));
                 if config.vocab_size > 51_000 && tr > sot {
                     ((sot + 1)..tr)
-                        .filter_map(|id| tokenizer.id_to_token(id).and_then(|t| t.strip_prefix("<|").and_then(|t| t.strip_suffix("|>")).map(str::to_string)).map(|c| (id, c)))
-                        .filter(|(_, c)| (2..=3).contains(&c.len()) && c.chars().all(|ch| ch.is_ascii_lowercase()))
+                        .filter_map(|id| {
+                            tokenizer
+                                .id_to_token(id)
+                                .and_then(|t| {
+                                    t.strip_prefix("<|")
+                                        .and_then(|t| t.strip_suffix("|>"))
+                                        .map(str::to_string)
+                                })
+                                .map(|c| (id, c))
+                        })
+                        .filter(|(_, c)| {
+                            (2..=3).contains(&c.len())
+                                && c.chars().all(|ch| ch.is_ascii_lowercase())
+                        })
                         .collect()
                 } else {
                     Vec::new()
@@ -258,7 +330,10 @@ impl WhisperAsr {
             config,
             device,
             model_sha256,
-            model_name: dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+            model_name: dir
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default(),
         })
     }
 
@@ -273,7 +348,13 @@ impl WhisperAsr {
     /// The general entry: task (transcribe or translate to English), optional
     /// segment timestamps, and language detection when `language` is `None` on a
     /// multilingual model and `detect` is true.
-    pub fn run(&mut self, pcm: &[f32], language: Option<&str>, task: Task, timestamps: bool) -> Result<Transcription, String> {
+    pub fn run(
+        &mut self,
+        pcm: &[f32],
+        language: Option<&str>,
+        task: Task,
+        timestamps: bool,
+    ) -> Result<Transcription, String> {
         let windows = pcm.len().div_ceil(m::N_SAMPLES).max(1);
         if windows > MAX_WINDOWS {
             return Err("audio-too-long".into());
@@ -284,7 +365,11 @@ impl WhisperAsr {
         }
         let given = language
             .filter(|l| l.len() == 2 && l.chars().all(|c| c.is_ascii_lowercase()))
-            .and_then(|l| self.tokenizer.token_to_id(&format!("<|{l}|>")).map(|id| (id, l.to_string())));
+            .and_then(|l| {
+                self.tokenizer
+                    .token_to_id(&format!("<|{l}|>"))
+                    .map(|id| (id, l.to_string()))
+            });
         let mut parts: Vec<String> = Vec::new();
         let mut segments: Vec<Segment> = Vec::new();
         let mut lang_used = given.as_ref().map(|g| g.1.clone());
@@ -308,36 +393,84 @@ impl WhisperAsr {
                 lang_used = Some(code);
                 Some(id)
             } else {
-                self.tokenizer.token_to_id(&format!("<|{}|>", lang_used.clone().unwrap_or_else(|| "en".into())))
+                self.tokenizer.token_to_id(&format!(
+                    "<|{}|>",
+                    lang_used.clone().unwrap_or_else(|| "en".into())
+                ))
             };
             let window_secs = (chunk.len() as f32 / 16_000.0).min(30.0);
-            let (text, segs) = self.decode_window(&features, lang_token, task, timestamps, window_secs)?;
+            let (text, segs) =
+                self.decode_window(&features, lang_token, task, timestamps, window_secs)?;
             let t = text.trim();
             if !t.is_empty() {
                 parts.push(t.to_string());
             }
             let offset = (w * 30) as f32;
-            segments.extend(segs.into_iter().map(|s| Segment { start: s.start + offset, end: s.end + offset, text: s.text }));
+            segments.extend(segs.into_iter().map(|s| Segment {
+                start: s.start + offset,
+                end: s.end + offset,
+                text: s.text,
+            }));
         }
-        Ok(Transcription { text: parts.join(" "), segments, language: lang_used.unwrap_or_else(|| "en".into()) })
+        Ok(Transcription {
+            text: parts.join(" "),
+            segments,
+            language: lang_used.unwrap_or_else(|| "en".into()),
+        })
     }
 
     /// The most likely language token after the start token.
     fn detect_language(&mut self, features: &Tensor) -> Result<(u32, String), String> {
-        let t = Tensor::new(&[self.sot][..], &self.device).map_err(e2s)?.unsqueeze(0).map_err(e2s)?;
-        let ys = self.model.decoder.forward(&t, features, true).map_err(e2s)?;
-        let logits = self.model.decoder.final_linear(&ys.i((..1, 0..1)).map_err(e2s)?).map_err(e2s)?.i(0).map_err(e2s)?.i(0).map_err(e2s)?.to_vec1::<f32>().map_err(e2s)?;
+        let t = Tensor::new(&[self.sot][..], &self.device)
+            .map_err(e2s)?
+            .unsqueeze(0)
+            .map_err(e2s)?;
+        let ys = self
+            .model
+            .decoder
+            .forward(&t, features, true)
+            .map_err(e2s)?;
+        let logits = self
+            .model
+            .decoder
+            .final_linear(&ys.i((..1, 0..1)).map_err(e2s)?)
+            .map_err(e2s)?
+            .i(0)
+            .map_err(e2s)?
+            .i(0)
+            .map_err(e2s)?
+            .to_vec1::<f32>()
+            .map_err(e2s)?;
         self.model.reset_kv_cache();
-        let best = self.languages.iter().max_by(|a, b| logits[a.0 as usize].partial_cmp(&logits[b.0 as usize]).unwrap_or(std::cmp::Ordering::Equal)).cloned();
+        let best = self
+            .languages
+            .iter()
+            .max_by(|a, b| {
+                logits[a.0 as usize]
+                    .partial_cmp(&logits[b.0 as usize])
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .cloned();
         best.ok_or_else(|| "no-language-tokens".to_string())
     }
 
-    fn decode_window(&mut self, features: &Tensor, lang_token: Option<u32>, task: Task, timestamps: bool, window_secs: f32) -> Result<(String, Vec<Segment>), String> {
+    fn decode_window(
+        &mut self,
+        features: &Tensor,
+        lang_token: Option<u32>,
+        task: Task,
+        timestamps: bool,
+        window_secs: f32,
+    ) -> Result<(String, Vec<Segment>), String> {
         self.model.reset_kv_cache();
         let mut tokens = vec![self.sot];
         if let (Some(l), true) = (lang_token, self.config.vocab_size > 51_000) {
             tokens.push(l);
-            tokens.push(if task == Task::Translate { self.translate } else { self.transcribe });
+            tokens.push(if task == Task::Translate {
+                self.translate
+            } else {
+                self.transcribe
+            });
         }
         if !timestamps {
             tokens.push(self.no_timestamps);
@@ -348,13 +481,25 @@ impl WhisperAsr {
         // Allowed: ordinary text tokens (ids up to the end token), the end token, and, in timestamp mode, timestamp tokens.
         let mask: Vec<f32> = (0..vocab as u32)
             .map(|i| {
-                let ok = (i <= self.eot && !self.config.suppress_tokens.contains(&i)) || (timestamps && i >= ts_begin);
-                if ok { 0.0 } else { f32::NEG_INFINITY }
+                let ok = (i <= self.eot && !self.config.suppress_tokens.contains(&i))
+                    || (timestamps && i >= ts_begin);
+                if ok {
+                    0.0
+                } else {
+                    f32::NEG_INFINITY
+                }
             })
             .collect();
         for i in 0..MAX_TOKENS_PER_WINDOW {
-            let t = Tensor::new(tokens.as_slice(), &self.device).map_err(e2s)?.unsqueeze(0).map_err(e2s)?;
-            let ys = self.model.decoder.forward(&t, features, i == 0).map_err(e2s)?;
+            let t = Tensor::new(tokens.as_slice(), &self.device)
+                .map_err(e2s)?
+                .unsqueeze(0)
+                .map_err(e2s)?;
+            let ys = self
+                .model
+                .decoder
+                .forward(&t, features, i == 0)
+                .map_err(e2s)?;
             let (_, seq, _) = ys.dims3().map_err(e2s)?;
             let mut lg = self
                 .model
@@ -371,28 +516,55 @@ impl WhisperAsr {
                 *l += *m;
             }
             if timestamps {
-                apply_timestamp_rules(&mut lg, &tokens[prompt_len..], ts_begin as usize, self.eot as usize);
+                apply_timestamp_rules(
+                    &mut lg,
+                    &tokens[prompt_len..],
+                    ts_begin as usize,
+                    self.eot as usize,
+                );
             }
-            let next = lg.iter().enumerate().fold((0usize, f32::NEG_INFINITY), |b, (j, v)| if *v > b.1 { (j, *v) } else { b }).0 as u32;
+            let next = lg
+                .iter()
+                .enumerate()
+                .fold((0usize, f32::NEG_INFINITY), |b, (j, v)| {
+                    if *v > b.1 {
+                        (j, *v)
+                    } else {
+                        b
+                    }
+                })
+                .0 as u32;
             if next == self.eot {
                 break;
             }
             tokens.push(next);
             // Degenerate loops: the same token eight times in a row ends the window.
-            if tokens.len() > prompt_len + 8 && tokens[tokens.len() - 8..].iter().all(|x| *x == next) {
+            if tokens.len() > prompt_len + 8
+                && tokens[tokens.len() - 8..].iter().all(|x| *x == next)
+            {
                 break;
             }
         }
         let seq = &tokens[prompt_len..];
         let text_ids: Vec<u32> = seq.iter().copied().filter(|t| *t < ts_begin).collect();
-        let text = self.tokenizer.decode(&text_ids, true).map_err(|_| "tokenizer-decode-failed".to_string())?;
+        let text = self
+            .tokenizer
+            .decode(&text_ids, true)
+            .map_err(|_| "tokenizer-decode-failed".to_string())?;
         let mut segs = Vec::new();
         if timestamps {
             let (mut start, mut buf): (Option<f32>, Vec<u32>) = (None, Vec::new());
             let mut push = |this: &Self, st: f32, en: f32, ids: &[u32]| -> Result<(), String> {
-                let tx = this.tokenizer.decode(ids, true).map_err(|_| "tokenizer-decode-failed".to_string())?;
+                let tx = this
+                    .tokenizer
+                    .decode(ids, true)
+                    .map_err(|_| "tokenizer-decode-failed".to_string())?;
                 if !tx.trim().is_empty() {
-                    segs.push(Segment { start: st, end: en.max(st), text: tx.trim().to_string() });
+                    segs.push(Segment {
+                        start: st,
+                        end: en.max(st),
+                        text: tx.trim().to_string(),
+                    });
                 }
                 Ok(())
             };
@@ -456,37 +628,58 @@ fn apply_timestamp_rules(lg: &mut [f32], seq: &[u32], ts_begin: usize, eot: usiz
     let pen_ts = n < 2 || seq[n - 2] as usize >= ts_begin;
     if last_ts {
         if pen_ts {
-            lg[ts_begin..].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+            lg[ts_begin..]
+                .iter_mut()
+                .for_each(|v| *v = f32::NEG_INFINITY);
         } else {
             lg[..eot].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
         }
     }
     if let Some(&last) = seq.iter().rev().find(|t| **t as usize >= ts_begin) {
-        let from = if last_ts && !pen_ts { last as usize } else { last as usize + 1 };
+        let from = if last_ts && !pen_ts {
+            last as usize
+        } else {
+            last as usize + 1
+        };
         let upto = from.min(lg.len());
         if upto > ts_begin {
-            lg[ts_begin..upto].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+            lg[ts_begin..upto]
+                .iter_mut()
+                .for_each(|v| *v = f32::NEG_INFINITY);
         }
     }
     if n == 0 {
-        lg[..ts_begin].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+        lg[..ts_begin]
+            .iter_mut()
+            .for_each(|v| *v = f32::NEG_INFINITY);
         let max_initial = (ts_begin + 50).min(lg.len());
-        lg[max_initial..].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+        lg[max_initial..]
+            .iter_mut()
+            .for_each(|v| *v = f32::NEG_INFINITY);
     }
     // A timestamp wins when its total probability beats the best single text token.
     let mx = lg.iter().copied().fold(f32::NEG_INFINITY, f32::max);
     if mx.is_finite() {
         let ts_sum: f32 = lg[ts_begin..].iter().map(|v| (v - mx).exp()).sum();
         let ts_lp = ts_sum.ln();
-        let text_best = lg[..ts_begin].iter().copied().fold(f32::NEG_INFINITY, f32::max) - mx;
+        let text_best = lg[..ts_begin]
+            .iter()
+            .copied()
+            .fold(f32::NEG_INFINITY, f32::max)
+            - mx;
         if ts_lp > text_best {
-            lg[..ts_begin].iter_mut().for_each(|v| *v = f32::NEG_INFINITY);
+            lg[..ts_begin]
+                .iter_mut()
+                .for_each(|v| *v = f32::NEG_INFINITY);
         }
     }
 }
 
 fn e2s(e: candle_core::Error) -> String {
-    format!("inference-failed:{}", e.to_string().chars().take(80).collect::<String>())
+    format!(
+        "inference-failed:{}",
+        e.to_string().chars().take(80).collect::<String>()
+    )
 }
 
 #[cfg(test)]
@@ -513,12 +706,18 @@ mod tests {
 
     #[test]
     fn a_16k_mono_wav_decodes_unchanged_and_stereo_is_averaged() {
-        let pcm: Vec<u8> = [0i16, 16384, -16384, 32767].iter().flat_map(|s| s.to_le_bytes()).collect();
+        let pcm: Vec<u8> = [0i16, 16384, -16384, 32767]
+            .iter()
+            .flat_map(|s| s.to_le_bytes())
+            .collect();
         let d = decode_wav_to_mono_16k(&wav(16000, 1, 16, 1, &pcm)).unwrap();
         assert_eq!(d.samples.len(), 4);
         assert!((d.samples[1] - 0.5).abs() < 1e-4 && (d.samples[2] + 0.5).abs() < 1e-4);
         // Stereo: left 0.5, right -0.5 averages to 0.
-        let st: Vec<u8> = [16384i16, -16384].iter().flat_map(|s| s.to_le_bytes()).collect();
+        let st: Vec<u8> = [16384i16, -16384]
+            .iter()
+            .flat_map(|s| s.to_le_bytes())
+            .collect();
         let d = decode_wav_to_mono_16k(&wav(16000, 2, 16, 1, &st)).unwrap();
         assert_eq!(d.samples.len(), 1);
         assert!(d.samples[0].abs() < 1e-4);
@@ -526,7 +725,9 @@ mod tests {
 
     #[test]
     fn resampling_changes_the_length_by_the_rate_ratio() {
-        let pcm: Vec<u8> = (0..8000).flat_map(|i| ((i % 100) as i16 * 100).to_le_bytes()).collect();
+        let pcm: Vec<u8> = (0..8000)
+            .flat_map(|i| ((i % 100) as i16 * 100).to_le_bytes())
+            .collect();
         let d = decode_wav_to_mono_16k(&wav(8000, 1, 16, 1, &pcm)).unwrap();
         assert_eq!(d.samples.len(), 16000);
         assert!((d.input_secs - 1.0).abs() < 1e-9);
@@ -534,21 +735,47 @@ mod tests {
 
     #[test]
     fn hostile_wav_files_are_refused_by_name() {
-        assert_eq!(decode_wav_to_mono_16k(b"RIFFxxxx").unwrap_err(), "wav-header-invalid");
-        assert_eq!(decode_wav_to_mono_16k(&wav(16000, 3, 16, 1, &[0; 12])).unwrap_err(), "wav-channels-unsupported");
-        assert_eq!(decode_wav_to_mono_16k(&wav(10, 1, 16, 1, &[0; 8])).unwrap_err(), "wav-sample-rate-unsupported");
-        assert_eq!(decode_wav_to_mono_16k(&wav(16000, 1, 12, 1, &[0; 8])).unwrap_err(), "wav-encoding-unsupported");
-        assert_eq!(decode_wav_to_mono_16k(&wav(16000, 1, 16, 1, &[])).unwrap_err(), "wav-no-samples");
+        assert_eq!(
+            decode_wav_to_mono_16k(b"RIFFxxxx").unwrap_err(),
+            "wav-header-invalid"
+        );
+        assert_eq!(
+            decode_wav_to_mono_16k(&wav(16000, 3, 16, 1, &[0; 12])).unwrap_err(),
+            "wav-channels-unsupported"
+        );
+        assert_eq!(
+            decode_wav_to_mono_16k(&wav(10, 1, 16, 1, &[0; 8])).unwrap_err(),
+            "wav-sample-rate-unsupported"
+        );
+        assert_eq!(
+            decode_wav_to_mono_16k(&wav(16000, 1, 12, 1, &[0; 8])).unwrap_err(),
+            "wav-encoding-unsupported"
+        );
+        assert_eq!(
+            decode_wav_to_mono_16k(&wav(16000, 1, 16, 1, &[])).unwrap_err(),
+            "wav-no-samples"
+        );
         // A chunk that claims to run past the end.
         let mut w = wav(16000, 1, 16, 1, &[0; 8]);
         w[40..44].copy_from_slice(&1_000_000u32.to_le_bytes());
-        assert_eq!(decode_wav_to_mono_16k(&w).unwrap_err(), "wav-chunk-runs-past-end");
+        assert_eq!(
+            decode_wav_to_mono_16k(&w).unwrap_err(),
+            "wav-chunk-runs-past-end"
+        );
         // Over the duration cap.
         let long = vec![0u8; 16000 * 2 * 601];
-        assert_eq!(decode_wav_to_mono_16k(&wav(16000, 1, 16, 1, &long)).unwrap_err(), "audio-too-long");
+        assert_eq!(
+            decode_wav_to_mono_16k(&wav(16000, 1, 16, 1, &long)).unwrap_err(),
+            "audio-too-long"
+        );
         // NaN float samples become silence, not NaN.
         let nan: Vec<u8> = f32::NAN.to_le_bytes().to_vec();
-        assert_eq!(decode_wav_to_mono_16k(&wav(16000, 1, 32, 3, &nan)).unwrap().samples, vec![0.0]);
+        assert_eq!(
+            decode_wav_to_mono_16k(&wav(16000, 1, 32, 3, &nan))
+                .unwrap()
+                .samples,
+            vec![0.0]
+        );
     }
 
     #[test]

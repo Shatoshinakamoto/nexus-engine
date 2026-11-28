@@ -457,7 +457,10 @@ pub fn build_refusal_guidance(sniff: &SniffReport) -> Option<RefusalGuidance> {
     if sc != SafetyClass::S2 && action != "refuse-with-guidance" {
         return None;
     }
-    let fmt = sniff.format.clone().unwrap_or_else(|| "unknown-unsafe".into());
+    let fmt = sniff
+        .format
+        .clone()
+        .unwrap_or_else(|| "unknown-unsafe".into());
     let explanation = sniff.guidance.clone().unwrap_or_else(|| {
         "This container embeds executable code or Python pickle instructions (UNX-SR-01) and is never unpickled on the host.".into()
     });
@@ -553,7 +556,11 @@ pub fn extract_producer_lineage(
         // Kohya LoRA metadata: NEVER read `ss_dataset_dirs`; only clean model hash/version!
         let is_kohya_lora = st.metadata.contains_key("ss_network_module")
             || st.metadata.contains_key("ss_network_dim");
-        if let Some(hash) = st.metadata.get("ss_sd_model_hash").or_else(|| st.metadata.get("sshs_model_hash")) {
+        if let Some(hash) = st
+            .metadata
+            .get("ss_sd_model_hash")
+            .or_else(|| st.metadata.get("sshs_model_hash"))
+        {
             push_edge(
                 &format!("model-hash:{hash}"),
                 if is_kohya_lora {
@@ -727,10 +734,7 @@ pub fn evaluate_local_capability_status(
     voice_consent_granted: bool,
 ) -> Vec<LocalCapabilityStatus> {
     let unsafe_refused = record.format.safety_class == SafetyClass::S2;
-    let needs_voice_consent = record
-        .features
-        .iter()
-        .any(|f| f.id == "voice-cloning")
+    let needs_voice_consent = record.features.iter().any(|f| f.id == "voice-cloning")
         || record
             .governance
             .sensitive
@@ -750,8 +754,7 @@ pub fn evaluate_local_capability_status(
                     task: t.id.clone(),
                     intrinsic_completeness: intrinsic,
                     local_state: LocalReadinessState::RefusedUnsafe,
-                    reason: "Refused: S2 container format may carry executable pickle/code."
-                        .into(),
+                    reason: "Refused: S2 container format may carry executable pickle/code.".into(),
                 };
             }
             if intrinsic == "incomplete" {
@@ -920,10 +923,7 @@ pub fn derive_ollama_capabilities(record: &TagRecord) -> Vec<String> {
     if has_feat("vision") || has_task("image-text-to-text") {
         push_unique("vision");
     }
-    if has_feat("embedding")
-        || has_task("feature-extraction")
-        || has_task("sentence-similarity")
-    {
+    if has_feat("embedding") || has_task("feature-extraction") || has_task("sentence-similarity") {
         push_unique("embedding");
     }
     if has_feat("thinking") {
@@ -1072,7 +1072,8 @@ mod tests {
 
     #[test]
     fn lineage_extractor_scrubs_local_paths() {
-        let yml = "models:\n  - model: Qwen/Qwen2.5-7B\n  - model: /home/alice/secret/local_model\n";
+        let yml =
+            "models:\n  - model: Qwen/Qwen2.5-7B\n  - model: /home/alice/secret/local_model\n";
         let edges = extract_producer_lineage(None, None, Some(yml), None, None);
         assert_eq!(edges.len(), 1);
         assert_eq!(edges[0].target, "Qwen/Qwen2.5-7B");

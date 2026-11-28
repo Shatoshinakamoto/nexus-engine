@@ -135,7 +135,9 @@ impl GenerationRecord {
                 self.record_version
             ));
         }
-        if self.output_digest.len() != 64 || !self.output_digest.bytes().all(|b| b.is_ascii_hexdigit()) {
+        if self.output_digest.len() != 64
+            || !self.output_digest.bytes().all(|b| b.is_ascii_hexdigit())
+        {
             return Err("output-digest-invalid (want sha256 64hex)".to_string());
         }
         let task = self.task.trim();
@@ -196,10 +198,17 @@ impl GenerationRecord {
             && t[13] == b':'
             && t[16] == b':'
             && t[19] == b'Z'
-            && self.generated_at[..10].bytes().all(|b| b.is_ascii_digit() || b == b'-')
-            && self.generated_at[11..19].bytes().all(|b| b.is_ascii_digit() || b == b':');
+            && self.generated_at[..10]
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b == b'-')
+            && self.generated_at[11..19]
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b == b':');
         if !iso_ok {
-            return Err(format!("generated-at-invalid:{} (want YYYY-MM-DDTHH:MM:SSZ)", self.generated_at));
+            return Err(format!(
+                "generated-at-invalid:{} (want YYYY-MM-DDTHH:MM:SSZ)",
+                self.generated_at
+            ));
         }
         match self.explicit_label.surface.as_str() {
             "visible" | "audible" | "text-disclosure" => {}
@@ -253,11 +262,19 @@ impl GenerationRecordStore {
     /// refused (one record per output).
     pub fn record(&mut self, rec: GenerationRecord) -> Result<usize, String> {
         rec.validate()?;
-        if self.records.iter().any(|r| r.output_digest == rec.output_digest) {
+        if self
+            .records
+            .iter()
+            .any(|r| r.output_digest == rec.output_digest)
+        {
             return Err(format!("record-duplicate-output:{}", rec.output_digest));
         }
         if self.records.len() >= MAX_RECORDS {
-            return Err(format!("records-cap-hit:{}>{}", self.records.len(), MAX_RECORDS));
+            return Err(format!(
+                "records-cap-hit:{}>{}",
+                self.records.len(),
+                MAX_RECORDS
+            ));
         }
         self.records.push(rec);
         Ok(self.records.len())
@@ -345,7 +362,9 @@ mod tests {
             explicit_label: ExplicitLabel {
                 required: true,
                 surface: "audible".to_string(),
-                reason: "synthetic speech of a real person: the explicit label is the deployer default".to_string(),
+                reason:
+                    "synthetic speech of a real person: the explicit label is the deployer default"
+                        .to_string(),
             },
             edit_assist: false,
             consent_ids: vec!["consent-0123456789abcdef0123456789abcdef".to_string()],
@@ -361,19 +380,34 @@ mod tests {
         // The digest forms are checked, never normalized.
         let mut rec = valid_record();
         rec.output_digest = "zz".repeat(32);
-        assert!(store.record(rec).unwrap_err().contains("output-digest-invalid"));
+        assert!(store
+            .record(rec)
+            .unwrap_err()
+            .contains("output-digest-invalid"));
         let mut rec = valid_record();
         rec.model_digests = vec!["short".to_string()];
-        assert!(store.record(rec).unwrap_err().starts_with("model-digest-invalid:"));
+        assert!(store
+            .record(rec)
+            .unwrap_err()
+            .starts_with("model-digest-invalid:"));
         let mut rec = valid_record();
         rec.generated_at = "November 27".to_string();
-        assert!(store.record(rec).unwrap_err().starts_with("generated-at-invalid:"));
+        assert!(store
+            .record(rec)
+            .unwrap_err()
+            .starts_with("generated-at-invalid:"));
         let mut rec = valid_record();
         rec.consent_ids = vec!["my-consent".to_string()];
-        assert!(store.record(rec).unwrap_err().starts_with("consent-id-invalid:"));
+        assert!(store
+            .record(rec)
+            .unwrap_err()
+            .starts_with("consent-id-invalid:"));
         let mut rec = valid_record();
         rec.explicit_label.surface = "invisible".to_string();
-        assert!(store.record(rec).unwrap_err().starts_with("explicit-surface-unsupported:"));
+        assert!(store
+            .record(rec)
+            .unwrap_err()
+            .starts_with("explicit-surface-unsupported:"));
         // One record per output digest.
         assert!(store
             .record(valid_record())
@@ -387,7 +421,9 @@ mod tests {
         let decision = provenance_decision();
         assert_eq!(decision.profile, "c2pa-2.4-content-credentials");
         assert!(decision.implicit_layer.contains("must survive export"));
-        assert!(decision.explicit_label.contains("default on for photoreal people"));
+        assert!(decision
+            .explicit_label
+            .contains("default on for photoreal people"));
         // No strip feature ships: the answer names the gates that fix it.
         assert!(decision.strip_feature.contains("none ships"));
         assert!(decision.strip_feature.contains("India IT Rules"));
@@ -409,25 +445,43 @@ mod tests {
         rec.explicit_label = ExplicitLabel {
             required: false,
             surface: "visible".to_string(),
-            reason: "assistive edit that does not substantially change the input (EU 50(2) exception)".to_string(),
+            reason:
+                "assistive edit that does not substantially change the input (EU 50(2) exception)"
+                    .to_string(),
         };
         rec.consent_ids.clear();
         store.record(rec).expect("records");
         // The contract carries the decision and the P5 boundary.
         let contract = contract_json(&store);
-        assert!(contract["provenance_decision"]["profile"].as_str().unwrap().contains("c2pa"));
-        assert!(contract["provenance_decision"]["strip_feature"].as_str().unwrap().contains("none ships"));
+        assert!(contract["provenance_decision"]["profile"]
+            .as_str()
+            .unwrap()
+            .contains("c2pa"));
+        assert!(contract["provenance_decision"]["strip_feature"]
+            .as_str()
+            .unwrap()
+            .contains("none ships"));
         assert!(contract["p5_boundary"].as_str().unwrap().contains("P5"));
-        assert!(contract["speech_connection"].as_str().unwrap().contains("F-G33"));
-        assert!(contract["layered_marking"].as_str().unwrap().contains("must survive export"));
-        assert!(contract["store"]["empty_means"].as_str().unwrap().contains("no media output"));
+        assert!(contract["speech_connection"]
+            .as_str()
+            .unwrap()
+            .contains("F-G33"));
+        assert!(contract["layered_marking"]
+            .as_str()
+            .unwrap()
+            .contains("must survive export"));
+        assert!(contract["store"]["empty_means"]
+            .as_str()
+            .unwrap()
+            .contains("no media output"));
     }
 
     #[test]
     fn verification_binds_the_record_to_the_bytes() {
         let rec = valid_record();
         // Matching bytes verify.
-        rec.verify_against_output(&"aa".repeat(32)).expect("verifies");
+        rec.verify_against_output(&"aa".repeat(32))
+            .expect("verifies");
         // A mismatch names both digests, never silently accepted.
         assert!(rec
             .verify_against_output(&"cc".repeat(32))
@@ -455,16 +509,25 @@ mod tests {
         }
         let mut rec = valid_record();
         rec.output_digest = format!("{:064x}", MAX_RECORDS);
-        assert!(store.record(rec).unwrap_err().starts_with("records-cap-hit:"));
+        assert!(store
+            .record(rec)
+            .unwrap_err()
+            .starts_with("records-cap-hit:"));
         // Settings bounds.
         let mut rec = valid_record();
         rec.output_digest = format!("{:064x}", 99999);
         rec.settings = "x".repeat(MAX_SETTINGS_BYTES + 1);
-        assert!(store.record(rec).unwrap_err().starts_with("settings-too-long:"));
+        assert!(store
+            .record(rec)
+            .unwrap_err()
+            .starts_with("settings-too-long:"));
         // Producer bounds.
         let mut rec = valid_record();
         rec.output_digest = format!("{:064x}", 99999);
         rec.producer = "p".repeat(129);
-        assert!(store.record(rec).unwrap_err().contains("producer-not-display-safe"));
+        assert!(store
+            .record(rec)
+            .unwrap_err()
+            .contains("producer-not-display-safe"));
     }
 }

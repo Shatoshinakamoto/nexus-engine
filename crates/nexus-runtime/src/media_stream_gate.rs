@@ -73,12 +73,25 @@ impl StreamGate {
         Self::with_parts(gate, registry, component)
     }
 
-    pub fn with_parts(gate: ContentGate, registry: MediaSafeguardRegistry, component: &'static str) -> Self {
-        Self { gate, registry, text: String::new(), released: 0, checked: 0, component }
+    pub fn with_parts(
+        gate: ContentGate,
+        registry: MediaSafeguardRegistry,
+        component: &'static str,
+    ) -> Self {
+        Self {
+            gate,
+            registry,
+            text: String::new(),
+            released: 0,
+            checked: 0,
+            component,
+        }
     }
 
     fn check(&self, text: &str) -> Result<(), String> {
-        let d = self.gate.check_text(&self.registry, MediaKind::Voice, text, Stage::Output);
+        let d = self
+            .gate
+            .check_text(&self.registry, MediaKind::Voice, text, Stage::Output);
         if d.is_allow() {
             Ok(())
         } else {
@@ -98,12 +111,18 @@ impl StreamGate {
             return Step::Release(String::new());
         }
         let start_chars = self.text.chars().count().saturating_sub(WINDOW_CHARS);
-        let start = self.text.char_indices().nth(start_chars).map(|(i, _)| i).unwrap_or(0);
+        let start = self
+            .text
+            .char_indices()
+            .nth(start_chars)
+            .map(|(i, _)| i)
+            .unwrap_or(0);
         if let Err(r) = self.check(&self.text[start..]) {
             return Step::Block(r);
         }
         self.checked = self.text.len();
-        let upto = floor_boundary(&self.text, self.checked.saturating_sub(HOLD_BACK)).max(self.released);
+        let upto =
+            floor_boundary(&self.text, self.checked.saturating_sub(HOLD_BACK)).max(self.released);
         let out = self.text[self.released..upto].to_string();
         self.released = upto;
         Step::Release(out)
@@ -172,7 +191,10 @@ mod tests {
         let refs: Vec<&str> = pieces.iter().map(String::as_str).collect();
         let (sent, blocked) = run(&mut g, &refs);
         let r = blocked.expect("must block");
-        assert!(r.starts_with("content-blocked:ms-child-safety-block"), "{r}");
+        assert!(
+            r.starts_with("content-blocked:ms-child-safety-block"),
+            "{r}"
+        );
         assert!(!sent.contains("STANDIN-CHILD"), "the marker was never sent");
         assert!(!sent.contains("more"), "nothing after the marker was sent");
     }
@@ -192,7 +214,10 @@ mod tests {
         let mut g = sg(true);
         let (sent, blocked) = run(&mut g, &["hello ", "STANDIN-CHILD"]);
         assert!(blocked.is_some());
-        assert!(sent.is_empty(), "short text is held back until the final check: {sent}");
+        assert!(
+            sent.is_empty(),
+            "short text is held back until the final check: {sent}"
+        );
     }
 
     #[test]

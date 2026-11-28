@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Formatting pass (RRB-071, part 1)
+
+### Changed
+- `cargo fmt --all` applied to the root workspace (179 files, whitespace and line breaks only). `cargo fmt --all -- --check` now passes, which is gate 13 of `validate-all.py`.
+
 ## 2026-11-28 - Script sweep: every script in `scripts/` run for real
 
 ### Added

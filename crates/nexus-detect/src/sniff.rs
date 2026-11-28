@@ -292,9 +292,8 @@ pub fn sniff_reader<R: Read + Seek>(
         // Directory Sector (`+24..40`), and Signature Sector (`+72..88`).
         for slot_off in [512usize, 1024usize] {
             if head.len() >= slot_off + 128 && &head[slot_off..slot_off + 8] == b"NXM21LOC" {
-                let logical_eof = u64::from_le_bytes(
-                    head[slot_off + 88..slot_off + 96].try_into().expect("8"),
-                );
+                let logical_eof =
+                    u64::from_le_bytes(head[slot_off + 88..slot_off + 96].try_into().expect("8"));
                 end = end.max(logical_eof);
                 for (off_rel, len_rel) in [(24usize, 32usize), (72usize, 80usize)] {
                     let off = u64::from_le_bytes(
@@ -631,9 +630,8 @@ fn refine_umf(head: &[u8], matches: &mut Vec<FormatMatch>) {
     if head.len() >= 40 {
         let manifest_off = u64::from_le_bytes(head[24..32].try_into().expect("8 bytes"));
         let manifest_len = u64::from_le_bytes(head[32..40].try_into().expect("8 bytes"));
-        evidence = format!(
-            "{evidence} MANIFEST_OFFSET {manifest_off} MANIFEST_LENGTH {manifest_len}"
-        );
+        evidence =
+            format!("{evidence} MANIFEST_OFFSET {manifest_off} MANIFEST_LENGTH {manifest_len}");
         if manifest_off > 0 && manifest_off < 64 {
             // 0x40 is the header end per section 6.1; a manifest placed inside the
             // header contradicts the specification.
@@ -761,22 +759,14 @@ mod tests {
         // and weights inside but their internal layout is not read yet, so they are
         // recognised by extension and named - never shown as unknown.
         let r = sniff(&[0u8; 64], "model.litertlm");
-        assert_eq!(
-            r.format.as_deref(),
-            Some("litertlm-bundle"),
-            "{r:?}"
-        );
+        assert_eq!(r.format.as_deref(), Some("litertlm-bundle"), "{r:?}");
         assert_eq!(r.safety_class, Some(SafetyClass::S1));
         assert_eq!(r.trust, Some(Trust::Guessed));
         assert!(has(&r, "not-byte-verified"), "{r:?}");
         assert!(!r.extension_mismatch && !r.polyglot, "{r:?}");
 
         let r = sniff(&[0u8; 64], "llm.task");
-        assert_eq!(
-            r.format.as_deref(),
-            Some("mediapipe-task-bundle"),
-            "{r:?}"
-        );
+        assert_eq!(r.format.as_deref(), Some("mediapipe-task-bundle"), "{r:?}");
         assert_eq!(r.safety_class, Some(SafetyClass::S1));
         assert_eq!(r.trust, Some(Trust::Guessed));
         assert!(has(&r, "not-byte-verified"), "{r:?}");
@@ -828,7 +818,12 @@ mod tests {
         ];
         let bytes = crate::zip::test_zip(&members);
         let report = sniff(&bytes, "pipeline.dduf");
-        assert_eq!(report.format.as_deref(), Some("dduf-archive"), "{:?}", report.findings);
+        assert_eq!(
+            report.format.as_deref(),
+            Some("dduf-archive"),
+            "{:?}",
+            report.findings
+        );
         assert!(
             report.findings.iter().any(|f| f.code == "dduf-conforms"),
             "{:?}",
@@ -843,7 +838,12 @@ mod tests {
         ];
         let bytes = crate::zip::test_zip(&members);
         let report = sniff(&bytes, "pipeline.dduf");
-        assert_eq!(report.format.as_deref(), Some("dduf-archive"), "{:?}", report.findings);
+        assert_eq!(
+            report.format.as_deref(),
+            Some("dduf-archive"),
+            "{:?}",
+            report.findings
+        );
         assert!(
             report
                 .findings
@@ -931,7 +931,12 @@ mod tests {
         assert_eq!(r.trust, Some(Trust::Derived));
         assert_eq!(r.safety_class, Some(SafetyClass::S0));
         assert_eq!(r.default_action.as_deref(), Some("inspect-only"));
-        let ev = &r.matches.iter().find(|m| m.id == "umf-composite").unwrap().evidence;
+        let ev = &r
+            .matches
+            .iter()
+            .find(|m| m.id == "umf-composite")
+            .unwrap()
+            .evidence;
         assert!(ev.contains("FORMAT_VER 1"), "{ev}");
         assert!(ev.contains("MANIFEST_OFFSET 64"), "{ev}");
     }

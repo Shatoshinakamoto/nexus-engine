@@ -340,22 +340,23 @@ impl Airlock {
 
             let args_hash = compute_args_hash(normalized_args_json);
             let artifact_id = compute_artifact_id(tool_name, &args_hash, raw_payload);
-            let (structure_map, concept_map, compressed_tokens) =
-                if let Some(build_comp) = compress_build_or_test_log(tool_name, text, Some(&artifact_id)) {
-                    let sm = StructureMap {
-                        kind: "build_log".to_string(),
-                        line_count: build_comp.total_lines,
-                        byte_size: raw_payload.len(),
-                        json_keys: Vec::new(),
-                        headers: build_comp.detected_toolchains.clone(),
-                    };
-                    (sm, build_comp.summary_text, build_comp.compressed_tokens)
-                } else {
-                    let sm = analyze_structure(raw_payload, Some(text));
-                    let cm = build_concept_map(&artifact_id, &sm);
-                    let ct = estimate_tokens(&cm);
-                    (sm, cm, ct)
+            let (structure_map, concept_map, compressed_tokens) = if let Some(build_comp) =
+                compress_build_or_test_log(tool_name, text, Some(&artifact_id))
+            {
+                let sm = StructureMap {
+                    kind: "build_log".to_string(),
+                    line_count: build_comp.total_lines,
+                    byte_size: raw_payload.len(),
+                    json_keys: Vec::new(),
+                    headers: build_comp.detected_toolchains.clone(),
                 };
+                (sm, build_comp.summary_text, build_comp.compressed_tokens)
+            } else {
+                let sm = analyze_structure(raw_payload, Some(text));
+                let cm = build_concept_map(&artifact_id, &sm);
+                let ct = estimate_tokens(&cm);
+                (sm, cm, ct)
+            };
             let created_at = current_unix_ms();
 
             let structure_map_json = serde_json::to_string(&structure_map).unwrap_or_else(|_| {
@@ -1665,7 +1666,9 @@ mod tests {
         };
 
         assert_eq!(structure_map.kind, "binary");
-        assert!(structure_map.headers.contains(&"mime:image/png".to_string()));
+        assert!(structure_map
+            .headers
+            .contains(&"mime:image/png".to_string()));
         assert!(structure_map
             .headers
             .contains(&"dimensions:640x480".to_string()));
@@ -1702,7 +1705,9 @@ mod tests {
             panic!("expected Intercepted");
         };
         assert_eq!(structure_map.kind, "image_data_uri");
-        assert!(structure_map.headers.contains(&"mime:image/png".to_string()));
+        assert!(structure_map
+            .headers
+            .contains(&"mime:image/png".to_string()));
         assert!(structure_map
             .headers
             .contains(&"dimensions:320x240".to_string()));

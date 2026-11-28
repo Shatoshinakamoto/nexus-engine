@@ -334,7 +334,10 @@ impl RuntimeTokenizer {
 
         let uses_chatml = spec.chat_renderer.is_none()
             && uses_gpt2_byte_encoding
-            && spec.chat_template.as_deref().is_some_and(|t| t.contains("<|im_start|>"))
+            && spec
+                .chat_template
+                .as_deref()
+                .is_some_and(|t| t.contains("<|im_start|>"))
             && token_to_id.contains_key("<|im_start|>")
             && token_to_id.contains_key("<|im_end|>");
 
@@ -360,7 +363,10 @@ impl RuntimeTokenizer {
                 && spec.merges.is_empty(),
             add_bos: spec.add_bos.unwrap_or(true),
             uses_chatml,
-            chatml_default_system: spec.chat_template.as_deref().and_then(chatml_default_system_from_template),
+            chatml_default_system: spec
+                .chat_template
+                .as_deref()
+                .and_then(chatml_default_system_from_template),
             add_space_prefix: spec.kind.eq_ignore_ascii_case("llama")
                 && spec.add_space_prefix == Some(true),
             bos_token_id,
@@ -792,9 +798,12 @@ impl RuntimeTokenizer {
             return self.encode_qwen3_coder_chat(messages);
         }
         if self.uses_chatml
-            && messages
-                .iter()
-                .all(|m| matches!(m.role.to_ascii_lowercase().as_str(), "system" | "user" | "assistant"))
+            && messages.iter().all(|m| {
+                matches!(
+                    m.role.to_ascii_lowercase().as_str(),
+                    "system" | "user" | "assistant"
+                )
+            })
         {
             return self.encode_chatml_chat(messages);
         }
@@ -999,7 +1008,11 @@ impl RuntimeTokenizer {
 
     /// `true` for ChatML models whose own template defines `<tools>`/`<tool_call>` tool tags (Qwen2.5-style Hermes format).
     pub fn supports_hermes_tools(&self) -> bool {
-        self.uses_chatml && self.chat_template.as_deref().is_some_and(|t| t.contains("<tool_call>") && t.contains("<tools>"))
+        self.uses_chatml
+            && self
+                .chat_template
+                .as_deref()
+                .is_some_and(|t| t.contains("<tool_call>") && t.contains("<tools>"))
     }
 
     /// Default system text of a ChatML template (used to keep the model's own system turn when only tools are added).
@@ -1014,9 +1027,14 @@ impl RuntimeTokenizer {
         let start = self.token_to_id["<|im_start|>"];
         let end = self.token_to_id["<|im_end|>"];
         let mut ids = Vec::new();
-        let has_system = messages.iter().any(|m| m.role.eq_ignore_ascii_case("system"));
+        let has_system = messages
+            .iter()
+            .any(|m| m.role.eq_ignore_ascii_case("system"));
         if !has_system {
-            let sys = self.system_prompt.as_deref().or(self.chatml_default_system.as_deref());
+            let sys = self
+                .system_prompt
+                .as_deref()
+                .or(self.chatml_default_system.as_deref());
             if let Some(sys) = sys.filter(|t| !t.is_empty()) {
                 ids.push(start);
                 ids.extend(self.encode(&format!("system\n{sys}"), false));
@@ -1030,7 +1048,10 @@ impl RuntimeTokenizer {
                 // Only the caller-controlled system turn may carry the tool tags as their single added tokens.
                 ids.extend(self.encode_with_tool_tag_tokens(&format!("system\n{}", m.content)));
             } else {
-                ids.extend(self.encode(&format!("{}\n{}", m.role.to_ascii_lowercase(), m.content), false));
+                ids.extend(self.encode(
+                    &format!("{}\n{}", m.role.to_ascii_lowercase(), m.content),
+                    false,
+                ));
             }
             ids.push(end);
             ids.extend(self.encode("\n", false));
@@ -1044,7 +1065,14 @@ impl RuntimeTokenizer {
     /// their single added-token ids when the vocabulary has them, as the model's own template does. Everything else is
     /// ordinary text (CWE-74): this is only called for the system turn, never for user or assistant text.
     fn encode_with_tool_tag_tokens(&self, text: &str) -> Vec<u32> {
-        const TAGS: [&str; 6] = ["<tools>", "</tools>", "<tool_call>", "</tool_call>", "<tool_response>", "</tool_response>"];
+        const TAGS: [&str; 6] = [
+            "<tools>",
+            "</tools>",
+            "<tool_call>",
+            "</tool_call>",
+            "<tool_response>",
+            "</tool_response>",
+        ];
         let mut out = Vec::new();
         let mut rest = text;
         while !rest.is_empty() {
@@ -1273,7 +1301,8 @@ fn chatml_default_system_from_template(template: &str) -> Option<String> {
     // Qwen2.5 style: `{%- if messages[0]['role'] == 'system' %} ... {%- else %} {{- 'You are Qwen, ...' }} {%- endif %}`.
     static ELSE_LITERAL: OnceLock<regex::Regex> = OnceLock::new();
     let re = ELSE_LITERAL.get_or_init(|| {
-        regex::Regex::new(r"\{%-?\s*else\s*-?%\}\s*\{\{-?\s*'([^'{}]+)'\s*-?\}\}").expect("valid regex")
+        regex::Regex::new(r"\{%-?\s*else\s*-?%\}\s*\{\{-?\s*'([^'{}]+)'\s*-?\}\}")
+            .expect("valid regex")
     });
     let anchor = template.find("<|im_start|>system")?;
     re.captures(&template[anchor..]).map(|c| c[1].to_string())
@@ -2266,10 +2295,8 @@ mod tests {
         let val: serde_json::Value = serde_json::from_str(&rendered).unwrap();
         assert_eq!(val["name"], "linux.filesystem.read_file");
 
-        let unknown = RuntimeTokenizer::render_tool_call_json(
-            "custom.vendor.tool",
-            &serde_json::json!({}),
-        );
+        let unknown =
+            RuntimeTokenizer::render_tool_call_json("custom.vendor.tool", &serde_json::json!({}));
         let unknown_val: serde_json::Value = serde_json::from_str(&unknown).unwrap();
         assert_eq!(unknown_val["name"], "custom.vendor.tool");
     }

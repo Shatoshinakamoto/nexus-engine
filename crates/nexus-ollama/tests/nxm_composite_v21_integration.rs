@@ -17,9 +17,8 @@
 use nexus_ollama::composite_v21::{
     add_component, compact_composite, create_composite, open_composite, relink_composite,
     remove_component, rollback_composite, union_component_licenses, verify_composite,
-    ComponentAddInput, ComponentLicense, ComponentSource, ComponentStore,
-    NxmV21Directory, SignatureEnvelope, VerifyOptions, SLOT_A_OFFSET, SLOT_BYTE_LEN,
-    SLOT_B_OFFSET,
+    ComponentAddInput, ComponentLicense, ComponentSource, ComponentStore, NxmV21Directory,
+    SignatureEnvelope, VerifyOptions, SLOT_A_OFFSET, SLOT_BYTE_LEN, SLOT_B_OFFSET,
 };
 use nexus_ollama::crypto_p256_jcs::{p256_public_key_from_private, to_jcs_bytes};
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,11 +26,7 @@ use std::fs;
 use std::io::{Seek, SeekFrom, Write};
 
 fn temp_test_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "nexus_v21_test_{}_{}",
-        tag,
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("nexus_v21_test_{}_{}", tag, std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -48,7 +43,9 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
 
     let mut store = ComponentStore::open(&store_dir).unwrap();
     store.register_approved_root("models", &ext_dir).unwrap();
-    store.register_approved_root("relocated", &ext_dir2).unwrap();
+    store
+        .register_approved_root("relocated", &ext_dir2)
+        .unwrap();
 
     // Create a linked backbone blob + a packed vision blob containing HDF5 magic AND ZIP EOCD!
     let linked_backbone = ext_dir.join("backbone.gguf");
@@ -87,7 +84,10 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
             license: Some(ComponentLicense {
                 component_id: "backbone".to_string(),
                 spdx_or_family: "Apache-2.0".to_string(),
-                flags: vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+                flags: vec![
+                    "commercial-allowed".to_string(),
+                    "attribution-required".to_string(),
+                ],
             }),
             source: ComponentSource::LinkedFile {
                 root_alias: "models".to_string(),
@@ -157,7 +157,9 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
     assert!(rep2.valid && rep2.signature_verified);
     assert_eq!(rep2.verified_blobs, 2);
     assert!(rep2.license_flags.contains(&"non-commercial".to_string()));
-    assert!(!rep2.license_flags.contains(&"commercial-allowed".to_string()));
+    assert!(!rep2
+        .license_flags
+        .contains(&"commercial-allowed".to_string()));
 
     // Generation 3 (`Slot A`): relink external backbone WITHOUT resigning (`UNX-CON-16`!)
     let id_root_before_relink = opened2.directory.identity_root_sha256.clone();
@@ -171,12 +173,18 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
     )
     .unwrap();
     assert_eq!(opened3.locator.generation, 3);
-    assert_eq!(opened3.directory.identity_root_sha256, id_root_before_relink);
+    assert_eq!(
+        opened3.directory.identity_root_sha256,
+        id_root_before_relink
+    );
 
     // Existing signature from Gen 2 STILL verifies after relink AND after compact!
     let opened4 = compact_composite(&out_nxm, &store).unwrap();
     assert_eq!(opened4.locator.generation, 4);
-    assert_eq!(opened4.directory.identity_root_sha256, id_root_before_relink);
+    assert_eq!(
+        opened4.directory.identity_root_sha256,
+        id_root_before_relink
+    );
     let rep4 = verify_composite(
         &out_nxm,
         &store,
@@ -205,7 +213,11 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
 
     // Stripped-locator downgrade attack (`UNX-SR-07`): zero both Slot A and Slot B -> refused!
     {
-        let mut f = fs::OpenOptions::new().read(true).write(true).open(&out_nxm).unwrap();
+        let mut f = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&out_nxm)
+            .unwrap();
         f.seek(SeekFrom::Start(SLOT_A_OFFSET as u64)).unwrap();
         f.write_all(&[0u8; SLOT_BYTE_LEN]).unwrap();
         f.seek(SeekFrom::Start(SLOT_B_OFFSET as u64)).unwrap();
@@ -324,7 +336,9 @@ fn forged_and_altered_files_are_refused_unx_sec05() {
     .unwrap();
     let forged_bytes = to_jcs_bytes(&serde_json::to_value(&env).unwrap()).unwrap();
     let original_len = opened.signature.as_ref().map(|s| {
-        to_jcs_bytes(&serde_json::to_value(s).unwrap()).unwrap().len()
+        to_jcs_bytes(&serde_json::to_value(s).unwrap())
+            .unwrap()
+            .len()
     });
     assert_eq!(Some(forged_bytes.len()), original_len, "same-length swap");
     {
@@ -335,7 +349,9 @@ fn forged_and_altered_files_are_refused_unx_sec05() {
     }
     let err = verify_composite(&forged, &store, &strict).unwrap_err();
     assert!(
-        err.to_string().contains("trust") || err.to_string().contains("key") || err.to_string().contains("signature"),
+        err.to_string().contains("trust")
+            || err.to_string().contains("key")
+            || err.to_string().contains("signature"),
         "a forged signature must be refused against the owner's trust list: {err}"
     );
     // Without a trust list the same file verifies as self-consistent: the
@@ -356,7 +372,8 @@ fn forged_and_altered_files_are_refused_unx_sec05() {
     fs::copy(&out_nxm, &altered).unwrap();
     {
         let mut f = fs::OpenOptions::new().write(true).open(&altered).unwrap();
-        f.seek(SeekFrom::Start(opened.locator.directory_offset)).unwrap();
+        f.seek(SeekFrom::Start(opened.locator.directory_offset))
+            .unwrap();
         f.write_all(&[0x5au8]).unwrap();
         f.sync_all().unwrap();
     }
@@ -367,7 +384,8 @@ fn forged_and_altered_files_are_refused_unx_sec05() {
     fs::copy(&out_nxm, &altered).unwrap();
     {
         let mut f = fs::OpenOptions::new().write(true).open(&altered).unwrap();
-        f.seek(SeekFrom::Start((SLOT_A_OFFSET + 24) as u64)).unwrap();
+        f.seek(SeekFrom::Start((SLOT_A_OFFSET + 24) as u64))
+            .unwrap();
         f.write_all(&[0x5au8]).unwrap();
         f.sync_all().unwrap();
     }

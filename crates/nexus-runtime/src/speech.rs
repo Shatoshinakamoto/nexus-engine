@@ -228,7 +228,9 @@ fn levenshtein_counts(a: &[String], b: &[String]) -> (usize, usize, usize, usize
         row[0] = i;
         for j in 1..=m {
             let cost = if a[i - 1] == b[j - 1] { 0 } else { 1 };
-            row[j] = (table[i - 1][j - 1] + cost).min(table[i - 1][j] + 1).min(row[j - 1] + 1);
+            row[j] = (table[i - 1][j - 1] + cost)
+                .min(table[i - 1][j] + 1)
+                .min(row[j - 1] + 1);
         }
         table.push(row);
     }
@@ -272,7 +274,11 @@ pub fn score_pair(reference: &str, hypothesis: &str) -> Result<ScoredPair, Strin
             .map(|c| c.to_ascii_lowercase())
             .collect();
         if normalized.chars().count() > MAX_COMPARISON_CHARS {
-            return Err(format!("comparison-cap-hit:{}>{}", normalized.chars().count(), MAX_COMPARISON_CHARS));
+            return Err(format!(
+                "comparison-cap-hit:{}>{}",
+                normalized.chars().count(),
+                MAX_COMPARISON_CHARS
+            ));
         }
         normalized.chars().map(|c| c.to_string()).collect()
     };
@@ -283,7 +289,11 @@ pub fn score_pair(reference: &str, hypothesis: &str) -> Result<ScoredPair, Strin
             .map(|c| c.to_ascii_lowercase())
             .collect();
         if normalized.chars().count() > MAX_COMPARISON_CHARS {
-            return Err(format!("comparison-cap-hit:{}>{}", normalized.chars().count(), MAX_COMPARISON_CHARS));
+            return Err(format!(
+                "comparison-cap-hit:{}>{}",
+                normalized.chars().count(),
+                MAX_COMPARISON_CHARS
+            ));
         }
         normalized.chars().map(|c| c.to_string()).collect()
     };
@@ -375,10 +385,17 @@ fn multipart_boundary(content_type: &str) -> Result<String, String> {
     if !lower.starts_with("multipart/form-data") {
         return Err("content-type-not-multipart".to_string());
     }
-    let idx = lower.find("boundary=").ok_or("multipart-boundary-missing")?;
+    let idx = lower
+        .find("boundary=")
+        .ok_or("multipart-boundary-missing")?;
     let raw = content_type[idx + "boundary=".len()..].trim();
     let raw = raw.strip_prefix('"').unwrap_or(raw);
-    let raw = raw.split(';').next().unwrap_or("").trim().trim_end_matches('"');
+    let raw = raw
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .trim_end_matches('"');
     if raw.is_empty() {
         return Err("multipart-boundary-missing".to_string());
     }
@@ -426,7 +443,10 @@ pub fn parse_multipart_audio(content_type: &str, body: &[u8]) -> Result<AudioUpl
         }
         parts += 1;
         if parts > MAX_MULTIPART_PARTS {
-            return Err(format!("multipart-parts-cap-hit:{}>{}", parts, MAX_MULTIPART_PARTS));
+            return Err(format!(
+                "multipart-parts-cap-hit:{}>{}",
+                parts, MAX_MULTIPART_PARTS
+            ));
         }
         // Headers end at the first CRLFCRLF; every conformant part has them.
         let (headers_end, header_block) = match find_sub(&body[pos..], b"\r\n\r\n") {
@@ -456,13 +476,21 @@ pub fn parse_multipart_audio(content_type: &str, body: &[u8]) -> Result<AudioUpl
                     return Err("multiple-file-parts".to_string());
                 }
                 if fname.len() > MAX_FILENAME_BYTES {
-                    return Err(format!("filename-too-long:{}>{}", fname.len(), MAX_FILENAME_BYTES));
+                    return Err(format!(
+                        "filename-too-long:{}>{}",
+                        fname.len(),
+                        MAX_FILENAME_BYTES
+                    ));
                 }
                 file = Some((fname, content.to_vec()));
             }
             None => {
                 if content.len() > MAX_FIELD_BYTES {
-                    return Err(format!("field-too-long:{}>{}", name.len() + content.len(), MAX_FIELD_BYTES));
+                    return Err(format!(
+                        "field-too-long:{}>{}",
+                        name.len() + content.len(),
+                        MAX_FIELD_BYTES
+                    ));
                 }
                 if !name.is_empty() {
                     fields.insert(name, String::from_utf8_lossy(content).to_string());
@@ -476,7 +504,11 @@ pub fn parse_multipart_audio(content_type: &str, body: &[u8]) -> Result<AudioUpl
         return Err("file-part-empty".to_string());
     }
     if bytes.len() as u64 > MAX_AUDIO_UPLOAD_BYTES {
-        return Err(format!("audio-too-large:{}>{}", bytes.len(), MAX_AUDIO_UPLOAD_BYTES));
+        return Err(format!(
+            "audio-too-large:{}>{}",
+            bytes.len(),
+            MAX_AUDIO_UPLOAD_BYTES
+        ));
     }
     let format = sniff_audio(&bytes)?;
     Ok(AudioUpload {
@@ -539,7 +571,12 @@ pub fn wav_duration_secs(bytes: &[u8]) -> Option<f64> {
             break;
         }
         let id = &bytes[pos..pos + 4];
-        let size = u32::from_le_bytes([bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]]) as usize;
+        let size = u32::from_le_bytes([
+            bytes[pos + 4],
+            bytes[pos + 5],
+            bytes[pos + 6],
+            bytes[pos + 7],
+        ]) as usize;
         let payload = pos + 8;
         if id == b"fmt " && size >= 16 && payload + size <= bytes.len() {
             byte_rate = Some(u32::from_le_bytes([
@@ -581,7 +618,9 @@ pub fn openai_error(message: &str, code: &str) -> serde_json::Value {
 /// Validates the transcription request fields carried by the multipart
 /// upload (`model` required; `language` an ISO 639-1 code or `auto`;
 /// `response_format` in the OpenAI set, default `json`).
-pub fn validate_transcription_fields(fields: &std::collections::BTreeMap<String, String>) -> Result<(String, String, String), String> {
+pub fn validate_transcription_fields(
+    fields: &std::collections::BTreeMap<String, String>,
+) -> Result<(String, String, String), String> {
     let model = fields
         .get("model")
         .map(|m| m.trim().to_string())
@@ -607,7 +646,9 @@ pub fn validate_transcription_fields(fields: &std::collections::BTreeMap<String,
 }
 
 /// Validates the `POST /v1/audio/speech` body (the OpenAI speech shape).
-pub fn validate_speech_request(body: &serde_json::Value) -> Result<(String, String, String, f64), String> {
+pub fn validate_speech_request(
+    body: &serde_json::Value,
+) -> Result<(String, String, String, f64), String> {
     let obj = body.as_object().ok_or("request-must-be-an-object")?;
     let model = obj
         .get("model")
@@ -703,7 +744,10 @@ mod tests {
         assert_eq!(report["aggregate"]["pair_count"], 2);
         let mean = report["aggregate"]["mean_wer"].as_f64().unwrap();
         assert!((mean - 1.0 / 6.0).abs() < 1e-6, "{mean}");
-        assert!(report["publication_fields"]["sample_set"].as_str().unwrap().contains("QA-04"));
+        assert!(report["publication_fields"]["sample_set"]
+            .as_str()
+            .unwrap()
+            .contains("QA-04"));
         assert!(score_pairs(&[]).unwrap_err() == "pairs-empty");
         let many: Vec<(String, String)> = (0..MAX_SCORE_PAIRS + 1)
             .map(|i| (format!("w{i}"), format!("w{i}")))
@@ -728,16 +772,20 @@ mod tests {
         body.extend(&wav);
         body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
 
-        let upload = parse_multipart_audio(
-            &format!("multipart/form-data; boundary={boundary}"),
-            &body,
-        )
-        .expect("parses");
+        let upload =
+            parse_multipart_audio(&format!("multipart/form-data; boundary={boundary}"), &body)
+                .expect("parses");
         assert_eq!(upload.format, "wav");
         assert_eq!(upload.filename.as_deref(), Some("clip.wav"));
         assert_eq!(upload.bytes, wav);
-        assert_eq!(upload.fields.get("model").map(String::as_str), Some("whisper-1"));
-        assert_eq!(upload.fields.get("language").map(String::as_str), Some("en"));
+        assert_eq!(
+            upload.fields.get("model").map(String::as_str),
+            Some("whisper-1")
+        );
+        assert_eq!(
+            upload.fields.get("language").map(String::as_str),
+            Some("en")
+        );
 
         // A missing model is the OpenAI-required refusal.
         let mut body2: Vec<u8> = Vec::new();
@@ -745,11 +793,9 @@ mod tests {
         body2.extend(b"Content-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\n");
         body2.extend(&wav);
         body2.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
-        let upload2 = parse_multipart_audio(
-            &format!("multipart/form-data; boundary={boundary}"),
-            &body2,
-        )
-        .expect("parses");
+        let upload2 =
+            parse_multipart_audio(&format!("multipart/form-data; boundary={boundary}"), &body2)
+                .expect("parses");
         assert!(validate_transcription_fields(&upload2.fields).unwrap_err() == "model-required");
 
         // A missing file part is a named refusal.
@@ -758,11 +804,12 @@ mod tests {
         body3.extend(b"Content-Disposition: form-data; name=\"model\"\r\n\r\n");
         body3.extend(b"m\r\n");
         body3.extend(format!("--{boundary}--\r\n").as_bytes());
-        assert!(
-            parse_multipart_audio(&format!("multipart/form-data; boundary={boundary}"), &body3)
-                .unwrap_err()
-                .contains("file-part-missing")
-        );
+        assert!(parse_multipart_audio(
+            &format!("multipart/form-data; boundary={boundary}"),
+            &body3
+        )
+        .unwrap_err()
+        .contains("file-part-missing"));
         // Unterminated multipart is refused.
         assert!(
             parse_multipart_audio(&format!("multipart/form-data; boundary={boundary}"), b"--")
@@ -774,14 +821,26 @@ mod tests {
     #[test]
     fn audio_sniffing_and_wav_duration_are_header_math() {
         assert_eq!(sniff_audio(b"RIFF\x24\x00\x00\x00WAVEfmt ").unwrap(), "wav");
-        assert_eq!(sniff_audio(b"ID3\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(), "mp3");
-        assert_eq!(sniff_audio(b"OggS\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(), "ogg");
-        assert_eq!(sniff_audio(b"fLaC\x00\x00\x00\x22\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(), "flac");
+        assert_eq!(
+            sniff_audio(b"ID3\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(),
+            "mp3"
+        );
+        assert_eq!(
+            sniff_audio(b"OggS\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(),
+            "ogg"
+        );
+        assert_eq!(
+            sniff_audio(b"fLaC\x00\x00\x00\x22\x00\x00\x00\x00\x00\x00\x00\x00").unwrap(),
+            "flac"
+        );
         assert_eq!(
             sniff_audio(&[0x1A, 0x45, 0xDF, 0xA3, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
             Ok("webm")
         );
-        assert_eq!(sniff_audio(b"\x00\x00\x00\x18ftypm4a\x00\x00\x00\x00").unwrap(), "mp4");
+        assert_eq!(
+            sniff_audio(b"\x00\x00\x00\x18ftypm4a\x00\x00\x00\x00").unwrap(),
+            "mp4"
+        );
         assert!(sniff_audio(b"just some text!!").is_err());
 
         // A 1-second 16-bit mono WAV at 16 kHz: byte rate 32000, data 32000.
@@ -814,17 +873,22 @@ mod tests {
         let mut fields = std::collections::BTreeMap::new();
         fields.insert("model".to_string(), "whisper-1".to_string());
         fields.insert("response_format".to_string(), "vtt".to_string());
-        let (model, language, response_format) = validate_transcription_fields(&fields).expect("valid");
+        let (model, language, response_format) =
+            validate_transcription_fields(&fields).expect("valid");
         assert_eq!(model, "whisper-1");
         assert_eq!(language, "auto");
         assert_eq!(response_format, "vtt");
         // A bad language code is named.
         fields.insert("language".to_string(), "english".to_string());
-        assert!(validate_transcription_fields(&fields).unwrap_err().contains("language-unsupported:english"));
+        assert!(validate_transcription_fields(&fields)
+            .unwrap_err()
+            .contains("language-unsupported:english"));
         // A bad response format is named.
         fields.remove("language");
         fields.insert("response_format".to_string(), "xml".to_string());
-        assert!(validate_transcription_fields(&fields).unwrap_err().contains("response-format-unsupported:xml"));
+        assert!(validate_transcription_fields(&fields)
+            .unwrap_err()
+            .contains("response-format-unsupported:xml"));
 
         // The speech shape: model, input, voice required; speed bounded.
         let body = json!({ "model": "tts-1", "input": "hello", "voice": "alloy" });
@@ -833,11 +897,28 @@ mod tests {
         assert_eq!(input, "hello");
         assert_eq!(voice, "alloy");
         assert!((speed - 1.0).abs() < 1e-9);
-        assert!(validate_speech_request(&json!({ "input": "hi" })).unwrap_err() == "model-required");
-        assert!(validate_speech_request(&json!({ "model": "m", "input": "hi" })).unwrap_err() == "voice-required");
-        assert!(validate_speech_request(&json!({ "model": "m", "input": "  ", "voice": "v" })).unwrap_err() == "input-empty");
-        assert!(validate_speech_request(&json!({ "model": "m", "input": "hi", "voice": "v", "speed": 9.0 })).unwrap_err().contains("speed-unsupported:9"));
-        assert!(validate_speech_request(&json!({ "model": "m", "input": "hi", "voice": "v", "response_format": "ogg" })).unwrap_err().contains("response-format-unsupported:ogg"));
+        assert!(
+            validate_speech_request(&json!({ "input": "hi" })).unwrap_err() == "model-required"
+        );
+        assert!(
+            validate_speech_request(&json!({ "model": "m", "input": "hi" })).unwrap_err()
+                == "voice-required"
+        );
+        assert!(
+            validate_speech_request(&json!({ "model": "m", "input": "  ", "voice": "v" }))
+                .unwrap_err()
+                == "input-empty"
+        );
+        assert!(validate_speech_request(
+            &json!({ "model": "m", "input": "hi", "voice": "v", "speed": 9.0 })
+        )
+        .unwrap_err()
+        .contains("speed-unsupported:9"));
+        assert!(validate_speech_request(
+            &json!({ "model": "m", "input": "hi", "voice": "v", "response_format": "ogg" })
+        )
+        .unwrap_err()
+        .contains("response-format-unsupported:ogg"));
 
         // The OpenAI error envelope has the four fields clients parse.
         let err = openai_error("no engine", "backend-unavailable");
@@ -851,18 +932,36 @@ mod tests {
         let contract = contract_json();
         let tasks = contract["tasks"].as_array().unwrap();
         assert_eq!(tasks.len(), 5);
-        let tts = tasks.iter().find(|t| t["task"] == "text-to-speech").unwrap();
+        let tts = tasks
+            .iter()
+            .find(|t| t["task"] == "text-to-speech")
+            .unwrap();
         assert_eq!(tts["kind"], "declared");
         assert!(tts["decider"].as_str().unwrap().contains("UNX-QA-03"));
         let clone = tasks.iter().find(|t| t["task"] == "voice-cloning").unwrap();
         assert_eq!(clone["kind"], "consent-gated");
-        assert!(clone["when_it_passes"].as_str().unwrap().contains("consent record"));
-        let stt = tasks.iter().find(|t| t["task"] == "speech-to-text").unwrap();
-        assert!(stt["decider"].as_str().unwrap().contains("api07-route-contract"));
+        assert!(clone["when_it_passes"]
+            .as_str()
+            .unwrap()
+            .contains("consent record"));
+        let stt = tasks
+            .iter()
+            .find(|t| t["task"] == "speech-to-text")
+            .unwrap();
+        assert!(stt["decider"]
+            .as_str()
+            .unwrap()
+            .contains("api07-route-contract"));
         // The worker dialect declares the whisper.cpp /inference convention.
         let dialect = contract["worker_dialect"]["stt"].as_object().unwrap();
-        assert!(dialect["worker_endpoint"].as_str().unwrap().contains("/inference"));
-        assert_eq!(dialect["request_fields"]["response_format"], "json | text | srt | verbose_json | vtt (optional, default json)");
+        assert!(dialect["worker_endpoint"]
+            .as_str()
+            .unwrap()
+            .contains("/inference"));
+        assert_eq!(
+            dialect["request_fields"]["response_format"],
+            "json | text | srt | verbose_json | vtt (optional, default json)"
+        );
         // The metrics registry carries the computed and the measured ones.
         let metrics = contract["metrics"].as_array().unwrap();
         assert_eq!(metrics.len(), 4);

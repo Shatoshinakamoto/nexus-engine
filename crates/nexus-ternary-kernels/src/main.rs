@@ -302,7 +302,9 @@ fn main() -> ExitCode {
                             let mut bytes = Vec::with_capacity(arr.len());
                             for v in arr {
                                 let Some(n) = v.as_u64().and_then(|n| u8::try_from(n).ok()) else {
-                                    eprintln!("Error: 'packed_bytes' entries must be integers in 0..=255");
+                                    eprintln!(
+                                        "Error: 'packed_bytes' entries must be integers in 0..=255"
+                                    );
                                     return ExitCode::FAILURE;
                                 };
                                 bytes.push(n);

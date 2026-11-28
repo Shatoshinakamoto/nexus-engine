@@ -309,7 +309,10 @@ mod tests {
         let ev = log.snapshot().last().expect("event").clone();
         assert_eq!(ev.kind, EventKind::Refusal);
         assert_eq!(ev.component, "composites");
-        assert_eq!(ev.cause, "verifymismatch", "bidi removed; newline split refused");
+        assert_eq!(
+            ev.cause, "verifymismatch",
+            "bidi removed; newline split refused"
+        );
         assert!(!ev.detail.contains('\n'), "no forged lines");
         assert!(!ev.detail.contains('\u{202E}'), "no direction override");
         assert!(!ev.detail.contains('\u{1B}'), "no terminal escape");
@@ -346,7 +349,12 @@ mod tests {
         log.set_sink(&path).expect("sink");
         assert!(log.has_sink());
         for i in 0..3 {
-            log.record(EventKind::IntegrityFailure, "tags", "digest", &format!("e{i}"));
+            log.record(
+                EventKind::IntegrityFailure,
+                "tags",
+                "digest",
+                &format!("e{i}"),
+            );
         }
         let text = std::fs::read_to_string(&path).expect("read sink");
         let lines: Vec<&str> = text.lines().collect();

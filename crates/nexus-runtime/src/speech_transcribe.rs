@@ -36,11 +36,16 @@ use serde_json::json;
 use crate::media_content_gate::Stage;
 use crate::media_safeguards::MediaKind;
 use crate::server::RuntimeAppState;
-use crate::speech_asr_candle::{Task, decode_wav_to_mono_16k, is_whisper_folder, WhisperAsr};
+use crate::speech_asr_candle::{decode_wav_to_mono_16k, is_whisper_folder, Task, WhisperAsr};
 
 /// True for `[A-Za-z0-9._-]{1,64}` without `..`.
 pub fn is_safe_model_name(name: &str) -> bool {
-    !name.is_empty() && name.len() <= 64 && !name.contains("..") && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+    !name.is_empty()
+        && name.len() <= 64
+        && !name.contains("..")
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
 /// Finds the Whisper folder to use: the requested name when it is one, else the
@@ -59,7 +64,10 @@ pub fn find_whisper_dir(models_dir: &Path, requested: &str) -> Option<PathBuf> {
         .filter(|n| n.starts_with("whisper") && is_safe_model_name(n))
         .collect();
     names.sort();
-    names.into_iter().map(|n| models_dir.join(n)).find(|d| is_whisper_folder(d))
+    names
+        .into_iter()
+        .map(|n| models_dir.join(n))
+        .find(|d| is_whisper_folder(d))
 }
 
 fn err(status: StatusCode, msg: &str, code: &str) -> Response {
@@ -67,10 +75,24 @@ fn err(status: StatusCode, msg: &str, code: &str) -> Response {
 }
 
 /// Transcribes one WAV upload. `None` when no Whisper folder is installed.
-pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language: &str, response_format: &str, wav: Vec<u8>, task: Task) -> Option<Response> {
+pub async fn transcribe_wav(
+    state: &Arc<RuntimeAppState>,
+    model: &str,
+    language: &str,
+    response_format: &str,
+    wav: Vec<u8>,
+    task: Task,
+) -> Option<Response> {
     let dir = find_whisper_dir(&state.models_dir, model)?;
-    if !matches!(response_format, "json" | "text" | "verbose_json" | "srt" | "vtt") {
-        return Some(err(StatusCode::BAD_REQUEST, "response-format-unsupported:use json, text, verbose_json, srt or vtt", "invalid-parameter"));
+    if !matches!(
+        response_format,
+        "json" | "text" | "verbose_json" | "srt" | "vtt"
+    ) {
+        return Some(err(
+            StatusCode::BAD_REQUEST,
+            "response-format-unsupported:use json, text, verbose_json, srt or vtt",
+            "invalid-parameter",
+        ));
     }
     let want_segments = matches!(response_format, "srt" | "vtt" | "verbose_json");
     let key = dir.file_name()?.to_string_lossy().to_string();
@@ -78,7 +100,13 @@ pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language:
     let decoded = match tokio::task::spawn_blocking(move || decode_wav_to_mono_16k(&wav)).await {
         Ok(Ok(p)) => p,
         Ok(Err(reason)) => return Some(err(StatusCode::BAD_REQUEST, reason, "invalid-audio")),
-        Err(_) => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "decode-task-failed", "internal-error")),
+        Err(_) => {
+            return Some(err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "decode-task-failed",
+                "internal-error",
+            ))
+        }
     };
     // 2. Load the model once and reuse it.
     let engine = {
@@ -90,22 +118,40 @@ pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language:
                 match tokio::task::spawn_blocking(move || WhisperAsr::load(&d)).await {
                     Ok(Ok(e)) => {
                         let arc = Arc::new(std::sync::Mutex::new(e));
-                        state.asr_engines.write().await.insert(key.clone(), Arc::clone(&arc));
+                        state
+                            .asr_engines
+                            .write()
+                            .await
+                            .insert(key.clone(), Arc::clone(&arc));
                         arc
                     }
-                    _ => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "the speech model could not be loaded", "backend-unavailable")),
+                    _ => {
+                        return Some(err(
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "the speech model could not be loaded",
+                            "backend-unavailable",
+                        ))
+                    }
                 }
             }
         }
     };
     // 3. Transcribe.
-    let lang = if language == "auto" { None } else { Some(language.to_string()) };
+    let lang = if language == "auto" {
+        None
+    } else {
+        Some(language.to_string())
+    };
     let eng2 = Arc::clone(&engine);
     let secs = decoded.input_secs;
     let result = tokio::task::spawn_blocking(move || {
         let mut g = eng2.lock().map_err(|_| "engine-poisoned".to_string())?;
         let t = g.run(&decoded.samples, lang.as_deref(), task, want_segments)?;
-        Ok::<(crate::speech_asr_candle::Transcription, String, String), String>((t, g.model_sha256.clone(), g.model_name.clone()))
+        Ok::<(crate::speech_asr_candle::Transcription, String, String), String>((
+            t,
+            g.model_sha256.clone(),
+            g.model_name.clone(),
+        ))
     })
     .await;
     let (tr, sha, name) = match result {
@@ -115,16 +161,47 @@ pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language:
     };
     let text = tr.text.clone();
     // 4. The transcript passes the content gate before it is stored or returned.
-    if let Err(reason) = crate::media_produce::gate_text(state, MediaKind::Voice, &text, Stage::Output, "speech-transcribe").await {
-        return Some((StatusCode::FORBIDDEN, Json(crate::speech::openai_error(&reason, "content-blocked"))).into_response());
+    if let Err(reason) = crate::media_produce::gate_text(
+        state,
+        MediaKind::Voice,
+        &text,
+        Stage::Output,
+        "speech-transcribe",
+    )
+    .await
+    {
+        return Some(
+            (
+                StatusCode::FORBIDDEN,
+                Json(crate::speech::openai_error(&reason, "content-blocked")),
+            )
+                .into_response(),
+        );
     }
     // 5. Mark and store. An empty transcript (silence) is a valid answer and is not stored.
     let record = if text.trim().is_empty() {
         None
     } else {
-        match crate::media_produce::finish_output(state, "transcript", "txt", text.clone().into_bytes(), &name, &sha, "candle-whisper", None).await {
+        match crate::media_produce::finish_output(
+            state,
+            "transcript",
+            "txt",
+            text.clone().into_bytes(),
+            &name,
+            &sha,
+            "candle-whisper",
+            None,
+        )
+        .await
+        {
             Ok(r) => Some(r),
-            Err(_) => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "the transcript could not be stored", "internal-error")),
+            Err(_) => {
+                return Some(err(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "the transcript could not be stored",
+                    "internal-error",
+                ))
+            }
         }
     };
     let nexus = json!({
@@ -134,8 +211,17 @@ pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language:
         "output_id": record.as_ref().map(|r| r.id.clone()),
         "provenance": record.as_ref().map(|r| r.provenance.clone()),
     });
-    let task_name = if task == Task::Translate { "translate" } else { "transcribe" };
-    let seg_json: Vec<serde_json::Value> = tr.segments.iter().enumerate().map(|(i, g)| json!({ "id": i, "start": g.start, "end": g.end, "text": g.text })).collect();
+    let task_name = if task == Task::Translate {
+        "translate"
+    } else {
+        "transcribe"
+    };
+    let seg_json: Vec<serde_json::Value> = tr
+        .segments
+        .iter()
+        .enumerate()
+        .map(|(i, g)| json!({ "id": i, "start": g.start, "end": g.end, "text": g.text }))
+        .collect();
     Some(match response_format {
         "srt" => ([(axum::http::header::CONTENT_TYPE, "application/x-subrip; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], render_srt(&tr.segments)).into_response(),
         "vtt" => ([(axum::http::header::CONTENT_TYPE, "text/vtt; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], render_vtt(&tr.segments)).into_response(),
@@ -148,22 +234,44 @@ pub async fn transcribe_wav(state: &Arc<RuntimeAppState>, model: &str, language:
 /// `HH:MM:SS<sep>mmm` for a time in seconds (sep `,` for SRT, `.` for WebVTT).
 fn clock(secs: f32, sep: char) -> String {
     let ms = (secs.max(0.0) * 1000.0).round() as u64;
-    format!("{:02}:{:02}:{:02}{}{:03}", ms / 3_600_000, (ms / 60_000) % 60, (ms / 1000) % 60, sep, ms % 1000)
+    format!(
+        "{:02}:{:02}:{:02}{}{:03}",
+        ms / 3_600_000,
+        (ms / 60_000) % 60,
+        (ms / 1000) % 60,
+        sep,
+        ms % 1000
+    )
 }
 
 /// Cue text made safe for a subtitle file: control characters removed, no blank lines
 /// (which would end the cue) and no `-->` (which would start a new timing line).
 /// SECURITY: CWE-74, model output cannot inject structure into the file.
 fn cue_text(t: &str) -> String {
-    let cleaned: String = t.chars().filter(|c| !c.is_control() || *c == '\n').collect();
-    cleaned.replace("-->", "->").lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n")
+    let cleaned: String = t
+        .chars()
+        .filter(|c| !c.is_control() || *c == '\n')
+        .collect();
+    cleaned
+        .replace("-->", "->")
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// SubRip rendering of timed segments.
 pub fn render_srt(segs: &[crate::speech_asr_candle::Segment]) -> String {
     let mut out = String::new();
     for (i, g) in segs.iter().enumerate() {
-        out.push_str(&format!("{}\n{} --> {}\n{}\n\n", i + 1, clock(g.start, ','), clock(g.end, ','), cue_text(&g.text)));
+        out.push_str(&format!(
+            "{}\n{} --> {}\n{}\n\n",
+            i + 1,
+            clock(g.start, ','),
+            clock(g.end, ','),
+            cue_text(&g.text)
+        ));
     }
     out
 }
@@ -172,7 +280,12 @@ pub fn render_srt(segs: &[crate::speech_asr_candle::Segment]) -> String {
 pub fn render_vtt(segs: &[crate::speech_asr_candle::Segment]) -> String {
     let mut out = String::from("WEBVTT\n\n");
     for g in segs {
-        out.push_str(&format!("{} --> {}\n{}\n\n", clock(g.start, '.'), clock(g.end, '.'), cue_text(&g.text)));
+        out.push_str(&format!(
+            "{} --> {}\n{}\n\n",
+            clock(g.start, '.'),
+            clock(g.end, '.'),
+            cue_text(&g.text)
+        ));
     }
     out
 }
@@ -185,8 +298,16 @@ mod tests {
     #[test]
     fn subtitle_files_have_the_right_shape_and_resist_injection() {
         let segs = vec![
-            Segment { start: 0.0, end: 2.5, text: "Hello there.".into() },
-            Segment { start: 3725.5, end: 3727.0, text: "a --> b\n\n99\n00:00:00,000 --> 00:00:01,000\nfake".into() },
+            Segment {
+                start: 0.0,
+                end: 2.5,
+                text: "Hello there.".into(),
+            },
+            Segment {
+                start: 3725.5,
+                end: 3727.0,
+                text: "a --> b\n\n99\n00:00:00,000 --> 00:00:01,000\nfake".into(),
+            },
         ];
         let srt = render_srt(&segs);
         assert!(srt.starts_with("1\n00:00:00,000 --> 00:00:02,500\nHello there.\n\n2\n01:02:05,500 --> 01:02:07,000\n"), "{srt}");
@@ -194,7 +315,10 @@ mod tests {
         assert_eq!(srt.matches("-->").count(), 2, "{srt}");
         assert!(!srt.contains("\n\n99"), "{srt}");
         let vtt = render_vtt(&segs);
-        assert!(vtt.starts_with("WEBVTT\n\n00:00:00.000 --> 00:00:02.500\nHello there."), "{vtt}");
+        assert!(
+            vtt.starts_with("WEBVTT\n\n00:00:00.000 --> 00:00:02.500\nHello there."),
+            "{vtt}"
+        );
         assert_eq!(clock(-1.0, ','), "00:00:00,000");
     }
 
@@ -203,7 +327,16 @@ mod tests {
         for ok in ["whisper-tiny", "whisper_1", "w.1"] {
             assert!(is_safe_model_name(ok), "{ok}");
         }
-        for bad in ["", "..", "a/b", "a\\b", "x..y", &"a".repeat(65), "w h", "w;rm"] {
+        for bad in [
+            "",
+            "..",
+            "a/b",
+            "a\\b",
+            "x..y",
+            &"a".repeat(65),
+            "w h",
+            "w;rm",
+        ] {
             assert!(!is_safe_model_name(bad), "{bad}");
         }
     }
@@ -213,14 +346,35 @@ mod tests {
         let d = std::env::temp_dir().join(format!("nexus_whisper_find_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("whisper-tiny")).unwrap();
-        assert!(find_whisper_dir(&d, "whisper-tiny").is_none(), "an empty folder is not a whisper folder");
+        assert!(
+            find_whisper_dir(&d, "whisper-tiny").is_none(),
+            "an empty folder is not a whisper folder"
+        );
         for f in ["config.json", "tokenizer.json", "model.safetensors"] {
             std::fs::write(d.join("whisper-tiny").join(f), b"x").unwrap();
         }
-        assert_eq!(find_whisper_dir(&d, "whisper-tiny").unwrap().file_name().unwrap(), "whisper-tiny");
+        assert_eq!(
+            find_whisper_dir(&d, "whisper-tiny")
+                .unwrap()
+                .file_name()
+                .unwrap(),
+            "whisper-tiny"
+        );
         // An unknown or hostile name falls back to the installed folder, never to a path.
-        assert_eq!(find_whisper_dir(&d, "../../etc").unwrap().file_name().unwrap(), "whisper-tiny");
-        assert_eq!(find_whisper_dir(&d, "whisper-1").unwrap().file_name().unwrap(), "whisper-tiny");
+        assert_eq!(
+            find_whisper_dir(&d, "../../etc")
+                .unwrap()
+                .file_name()
+                .unwrap(),
+            "whisper-tiny"
+        );
+        assert_eq!(
+            find_whisper_dir(&d, "whisper-1")
+                .unwrap()
+                .file_name()
+                .unwrap(),
+            "whisper-tiny"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 }

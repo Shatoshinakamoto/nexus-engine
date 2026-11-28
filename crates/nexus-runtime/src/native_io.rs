@@ -250,8 +250,11 @@ where
         let len = (t.elements()? as u64)
             .checked_mul(t.dtype.bytes() as u64)
             .ok_or_else(|| "tensor size overflows".to_string())?;
-        let end = offset.checked_add(len).ok_or_else(|| "output size overflows".to_string())?;
-        header.push_str(&serde_json::to_string(&t.name).map_err(|_| "bad tensor name".to_string())?);
+        let end = offset
+            .checked_add(len)
+            .ok_or_else(|| "output size overflows".to_string())?;
+        header
+            .push_str(&serde_json::to_string(&t.name).map_err(|_| "bad tensor name".to_string())?);
         header.push_str(&format!(
             ":{{\"dtype\":\"{}\",\"shape\":{},\"data_offsets\":[{},{}]}},",
             t.dtype.name(),
@@ -299,8 +302,10 @@ where
             .map_err(|_| "output could not be created".to_string())?;
         let mut hasher = Sha256::new();
         let hlen = (header.len() as u64).to_le_bytes();
-        f.write_all(&hlen).map_err(|_| "output write failed".to_string())?;
-        f.write_all(header.as_bytes()).map_err(|_| "output write failed".to_string())?;
+        f.write_all(&hlen)
+            .map_err(|_| "output write failed".to_string())?;
+        f.write_all(header.as_bytes())
+            .map_err(|_| "output write failed".to_string())?;
         hasher.update(hlen);
         hasher.update(header.as_bytes());
         for (i, t) in plan.iter().enumerate() {
@@ -309,7 +314,8 @@ where
             if bytes.len() != expect {
                 return Err("internal size mismatch".into());
             }
-            f.write_all(&bytes).map_err(|_| "output write failed".to_string())?;
+            f.write_all(&bytes)
+                .map_err(|_| "output write failed".to_string())?;
             hasher.update(&bytes);
         }
         f.flush().map_err(|_| "output write failed".to_string())?;
@@ -352,16 +358,25 @@ impl StSource {
     /// Dtype and shape of a tensor, refusing dtypes the writer cannot
     /// round-trip (a merge never silently casts).
     pub fn meta(&self, name: &str) -> NResult<(Dt, Vec<usize>)> {
-        let info = self.model.tensor_info(name).ok_or_else(|| "tensor missing".to_string())?;
+        let info = self
+            .model
+            .tensor_info(name)
+            .ok_or_else(|| "tensor missing".to_string())?;
         let dt = Dt::parse(&info.dtype).ok_or_else(|| "unsupported tensor dtype".to_string())?;
         Ok((dt, info.shape.clone()))
     }
 
     /// Decodes one tensor to `f32`.
     pub fn read(&self, name: &str) -> NResult<Vec<f32>> {
-        let info = self.model.tensor_info(name).ok_or_else(|| "tensor missing".to_string())?;
+        let info = self
+            .model
+            .tensor_info(name)
+            .ok_or_else(|| "tensor missing".to_string())?;
         let dt = Dt::parse(&info.dtype).ok_or_else(|| "unsupported tensor dtype".to_string())?;
-        let raw = self.model.tensor_bytes(info).map_err(|_| "tensor out of bounds".to_string())?;
+        let raw = self
+            .model
+            .tensor_bytes(info)
+            .map_err(|_| "tensor out of bounds".to_string())?;
         if raw.len() != info.num_elements * dt.bytes() {
             return Err("tensor byte length does not match its shape".into());
         }
@@ -370,7 +385,12 @@ impl StSource {
 
     /// Largest tensor size in elements (for the memory pre-check).
     pub fn max_elements(&self) -> usize {
-        self.model.tensors.iter().map(|t| t.num_elements).max().unwrap_or(0)
+        self.model
+            .tensors
+            .iter()
+            .map(|t| t.num_elements)
+            .max()
+            .unwrap_or(0)
     }
 
     /// Total payload bytes.
@@ -400,5 +420,8 @@ pub fn same_layout(a: &StSource, b: &StSource) -> NResult<()> {
 
 /// Metadata map helper for tests and reports.
 pub fn meta_map(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
-    pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect()
 }

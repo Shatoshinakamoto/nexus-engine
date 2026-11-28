@@ -185,15 +185,16 @@ pub fn read_optuna_store(
     if studies_truncated {
         notes.push(format!("studies capped at {MAX_STUDIES}"));
     }
-    let raw_studies: Vec<(i64, String)> =
-        raw_studies.into_iter().take(MAX_STUDIES).collect();
+    let raw_studies: Vec<(i64, String)> = raw_studies.into_iter().take(MAX_STUDIES).collect();
 
     let mut studies = Vec::with_capacity(raw_studies.len());
     for (study_id, study_name) in raw_studies {
         let study_name = cap_text(&study_name, &mut notes);
         let directions: Vec<String> = {
             let mut st = conn
-                .prepare("SELECT direction FROM study_directions WHERE study_id = ?1 ORDER BY objective")
+                .prepare(
+                    "SELECT direction FROM study_directions WHERE study_id = ?1 ORDER BY objective",
+                )
                 .map_err(sqlite_err)?;
             let rows = st
                 .query_map([study_id], |r| r.get::<_, String>(0))
@@ -232,7 +233,8 @@ pub fn read_optuna_store(
                     "parameter names capped at {MAX_PARAM_NAMES} in study {study_id}"
                 ));
             }
-            names.into_iter()
+            names
+                .into_iter()
                 .take(MAX_PARAM_NAMES)
                 .map(|n| cap_text(&n, &mut notes))
                 .collect()
@@ -246,9 +248,7 @@ pub fn read_optuna_store(
                 .prepare("SELECT tv.objective, MIN(tv.value), MAX(tv.value) FROM trial_values tv JOIN trials t ON tv.trial_id = t.trial_id WHERE t.study_id = ?1 AND t.state = 'COMPLETE' GROUP BY tv.objective ORDER BY tv.objective LIMIT 9")
                 .map_err(sqlite_err)?;
             let rows: Vec<(i64, Option<f64>, Option<f64>)> = st
-                .query_map([study_id], |r| {
-                    Ok((r.get(0)?, r.get(1)?, r.get(2)?))
-                })
+                .query_map([study_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
                 .map_err(sqlite_err)?
                 .filter_map(std::result::Result::ok)
                 .collect();
@@ -353,7 +353,8 @@ mod tests {
     struct TempDir(PathBuf);
     impl TempDir {
         fn new(tag: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("nexus-optuna-{tag}-{}", std::process::id()));
+            let dir =
+                std::env::temp_dir().join(format!("nexus-optuna-{tag}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Self(dir)

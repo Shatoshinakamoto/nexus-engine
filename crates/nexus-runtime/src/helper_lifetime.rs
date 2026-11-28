@@ -102,8 +102,10 @@ impl HelperRecord {
     pub fn idle_beyond(&self, idle_secs: u64, now: u64) -> bool {
         match self.seconds_since_health_ok {
             Some(secs) => secs >= idle_secs && self.state != HelperState::IdleUnloaded,
-            None => now.saturating_sub(self.started_at_epoch) >= idle_secs
-                && self.state != HelperState::IdleUnloaded,
+            None => {
+                now.saturating_sub(self.started_at_epoch) >= idle_secs
+                    && self.state != HelperState::IdleUnloaded
+            }
         }
     }
 }
@@ -125,8 +127,7 @@ impl StopHandle {
     }
     /// Fires the stop signal. Idempotent.
     pub fn fire(&self) {
-        self.stop
-            .store(true, std::sync::atomic::Ordering::SeqCst);
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
     }
     /// True once fired.
     pub fn is_fired(&self) -> bool {
@@ -179,10 +180,13 @@ impl HelperLifetime {
             seconds_since_health_ok: None,
             restart_history_epoch: Vec::new(),
         };
-        self.helpers
-            .lock()
-            .unwrap()
-            .insert(helper_id.to_string(), RegisteredHelper { record, stop: stop.clone() });
+        self.helpers.lock().unwrap().insert(
+            helper_id.to_string(),
+            RegisteredHelper {
+                record,
+                stop: stop.clone(),
+            },
+        );
         self.persist_state();
         stop
     }
@@ -416,7 +420,8 @@ mod tests {
     struct TempDir(PathBuf);
     impl TempDir {
         fn new(tag: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("nexus-helpers-{tag}-{}", std::process::id()));
+            let dir =
+                std::env::temp_dir().join(format!("nexus-helpers-{tag}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
             Self(dir)
@@ -439,10 +444,7 @@ mod tests {
 
     #[test]
     fn helpers_end_with_their_parent() {
-        let lifetime = HelperLifetime::new(
-            HelperLifetimeConfig::default(),
-            None,
-        );
+        let lifetime = HelperLifetime::new(HelperLifetimeConfig::default(), None);
         let stop = lifetime.register("asr-helper", None);
         let mut thread = Some(spawn_helper_thread(stop.flag()));
         std::thread::sleep(Duration::from_millis(20));
@@ -510,12 +512,9 @@ mod tests {
         let tmp = TempDir::new("sweep");
         let state_file = tmp.0.join("helpers.json");
         // A previous run left one helper (a pid that does not exist).
-        fs::write(
-            &state_file,
-            r#"[{"helper_id":"prev-asr","pid":400000000}]"#,
-        )
-        .unwrap();
-        let lifetime = HelperLifetime::new(HelperLifetimeConfig::default(), Some(state_file.clone()));
+        fs::write(&state_file, r#"[{"helper_id":"prev-asr","pid":400000000}]"#).unwrap();
+        let lifetime =
+            HelperLifetime::new(HelperLifetimeConfig::default(), Some(state_file.clone()));
         let swept = lifetime.sweep_orphans();
         assert_eq!(swept.len(), 1);
         assert_eq!(swept[0].0, "prev-asr");
@@ -543,7 +542,8 @@ mod tests {
     fn the_state_file_never_carries_paths_or_arguments() {
         let tmp = TempDir::new("privacy");
         let state_file = tmp.0.join("helpers.json");
-        let lifetime = HelperLifetime::new(HelperLifetimeConfig::default(), Some(state_file.clone()));
+        let lifetime =
+            HelperLifetime::new(HelperLifetimeConfig::default(), Some(state_file.clone()));
         lifetime.register("sandboxed-converter", None);
         let raw = fs::read_to_string(&state_file).unwrap();
         // No path separators anywhere: the file carries ids and pids only.

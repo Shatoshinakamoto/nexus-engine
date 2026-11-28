@@ -375,7 +375,8 @@ fn concat_sorted(a: &[u32], b: &[u32]) -> Vec<u32> {
 /// (`resource, current, max` triplets; empty where not declared).
 pub fn rlimits(target: IsolationTarget) -> &'static [(i32, u64, u64)] {
     // RLIMIT_CPU=0, RLIMIT_FSIZE=1, RLIMIT_NOFILE=7, RLIMIT_AS=9.
-    const PARSER: &[(i32, u64, u64)] = &[(9, 2 * GB, 2 * GB), (0, 600, 600), (1, 0, 0), (7, 64, 64)];
+    const PARSER: &[(i32, u64, u64)] =
+        &[(9, 2 * GB, 2 * GB), (0, 600, 600), (1, 0, 0), (7, 64, 64)];
     const HELPER: &[(i32, u64, u64)] = &[(0, 600, 600), (7, 256, 256)];
     match target {
         IsolationTarget::CpuParser => PARSER,
@@ -494,22 +495,57 @@ mod linux {
         let eperm_at = 5 + l;
         let mut p = Vec::with_capacity(6 + l);
         // [0] arch = seccomp_data.arch (offset 4).
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 4 });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 4,
+        });
         // [1] arch != AUDIT_ARCH_X86_64 -> EPERM (foreign arch never runs).
-        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: (eperm_at - 2) as u8, k: AUDIT_ARCH_X86_64 });
+        p.push(SockFilter {
+            code: BPF_JMP_JEQ_K,
+            jt: 0,
+            jf: (eperm_at - 2) as u8,
+            k: AUDIT_ARCH_X86_64,
+        });
         // [2] nr = seccomp_data.nr (offset 0).
-        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
+        p.push(SockFilter {
+            code: BPF_LD_W_ABS,
+            jt: 0,
+            jf: 0,
+            k: 0,
+        });
         // [3] x32 numbers -> EPERM.
-        p.push(SockFilter { code: BPF_JMP_JGE_K, jt: (eperm_at - 4) as u8, jf: 0, k: X32_SYSCALL_BIT });
+        p.push(SockFilter {
+            code: BPF_JMP_JGE_K,
+            jt: (eperm_at - 4) as u8,
+            jf: 0,
+            k: X32_SYSCALL_BIT,
+        });
         // [4..4+l) a denied syscall jumps to EPERM; a miss falls through.
         for (i, nr) in denied.iter().enumerate() {
             let here = 4 + i;
-            p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: (eperm_at - here - 1) as u8, jf: 0, k: *nr });
+            p.push(SockFilter {
+                code: BPF_JMP_JEQ_K,
+                jt: (eperm_at - here - 1) as u8,
+                jf: 0,
+                k: *nr,
+            });
         }
         // [4+l] no compare matched: allowed.
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ALLOW });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ALLOW,
+        });
         // [5+l] every refusal lands here.
-        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        p.push(SockFilter {
+            code: BPF_RET_K,
+            jt: 0,
+            jf: 0,
+            k: SECCOMP_RET_ERRNO_EPERM,
+        });
         p
     }
 
@@ -554,8 +590,17 @@ mod linux {
                 std::process::abort();
             }
             let program = build_seccomp_program(crate::isolation::denied_syscalls(target));
-            let prog = SockFProg { len: program.len() as u16, filter: program.as_ptr() };
-            if syscall(SYS_SECCOMP, SECCOMP_SET_MODE_FILTER, 0u64, &prog as *const SockFProg) != 0 {
+            let prog = SockFProg {
+                len: program.len() as u16,
+                filter: program.as_ptr(),
+            };
+            if syscall(
+                SYS_SECCOMP,
+                SECCOMP_SET_MODE_FILTER,
+                0u64,
+                &prog as *const SockFProg,
+            ) != 0
+            {
                 std::process::abort();
             }
         }
@@ -613,15 +658,27 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
                 return Err(std::io::Error::last_os_error());
             }
             for (res, cur, max) in crate::isolation::rlimits(plan.target) {
-                let rl = RLimit { cur: *cur, max: *max };
+                let rl = RLimit {
+                    cur: *cur,
+                    max: *max,
+                };
                 if setrlimit(*res, &rl) != 0 {
                     return Err(std::io::Error::last_os_error());
                 }
             }
             if let Some(program) = &plan.program {
                 // SECURITY: no allocation here; the program came from the parent.
-                let prog = SockFProg { len: program.len() as u16, filter: program.as_ptr() };
-                if syscall(SYS_SECCOMP, SECCOMP_SET_MODE_FILTER, 0u64, &prog as *const SockFProg) != 0 {
+                let prog = SockFProg {
+                    len: program.len() as u16,
+                    filter: program.as_ptr(),
+                };
+                if syscall(
+                    SYS_SECCOMP,
+                    SECCOMP_SET_MODE_FILTER,
+                    0u64,
+                    &prog as *const SockFProg,
+                ) != 0
+                {
                     return Err(std::io::Error::last_os_error());
                 }
             }
@@ -734,8 +791,14 @@ mod tests {
     fn spawn_hardening_gate_fails_closed_where_it_cannot_enforce() {
         // No profile asked: always fine. Profile asked: fine only where the Linux layers are enforced.
         assert!(require_spawn_hardening(None).is_ok());
-        assert_eq!(require_spawn_hardening(Some(IsolationTarget::CpuParser)).is_ok(), linux_enforced());
-        assert_eq!(require_spawn_hardening(Some(IsolationTarget::GpuHelper)).is_ok(), linux_enforced());
+        assert_eq!(
+            require_spawn_hardening(Some(IsolationTarget::CpuParser)).is_ok(),
+            linux_enforced()
+        );
+        assert_eq!(
+            require_spawn_hardening(Some(IsolationTarget::GpuHelper)).is_ok(),
+            linux_enforced()
+        );
     }
 
     #[test]
@@ -750,18 +813,32 @@ mod tests {
                 let prog = build_seccomp_program(denied);
                 // Every listed number is refused ...
                 for nr in denied {
-                    assert_eq!(evaluate(&prog, AUDIT_ARCH_X86_64, *nr), Some(EPERM), "{target:?} nr {nr}");
+                    assert_eq!(
+                        evaluate(&prog, AUDIT_ARCH_X86_64, *nr),
+                        Some(EPERM),
+                        "{target:?} nr {nr}"
+                    );
                 }
                 // ... every other x86_64 number is allowed (read, write,
                 // mmap, exit_group and the rest the loader needs) ...
                 for nr in 0u32..=460 {
                     if !denied.contains(&nr) {
-                        assert_eq!(evaluate(&prog, AUDIT_ARCH_X86_64, nr), Some(ALLOW), "{target:?} nr {nr}");
+                        assert_eq!(
+                            evaluate(&prog, AUDIT_ARCH_X86_64, nr),
+                            Some(ALLOW),
+                            "{target:?} nr {nr}"
+                        );
                     }
                 }
                 // ... x32 calls are refused, the x32 socket included ...
-                assert_eq!(evaluate(&prog, AUDIT_ARCH_X86_64, X32_SYSCALL_BIT | 41), Some(EPERM));
-                assert_eq!(evaluate(&prog, AUDIT_ARCH_X86_64, X32_SYSCALL_BIT), Some(EPERM));
+                assert_eq!(
+                    evaluate(&prog, AUDIT_ARCH_X86_64, X32_SYSCALL_BIT | 41),
+                    Some(EPERM)
+                );
+                assert_eq!(
+                    evaluate(&prog, AUDIT_ARCH_X86_64, X32_SYSCALL_BIT),
+                    Some(EPERM)
+                );
                 // ... and a foreign architecture (i386 int 0x80) never runs.
                 assert_eq!(evaluate(&prog, 0x4000_0003, 0), Some(EPERM));
             }
@@ -774,7 +851,10 @@ mod tests {
         for platform in platforms {
             for target in [IsolationTarget::CpuParser, IsolationTarget::GpuHelper] {
                 let layers = declared_layers(platform, target, false);
-                assert!(!layers.is_empty(), "{platform:?}/{target:?} declares layers");
+                assert!(
+                    !layers.is_empty(),
+                    "{platform:?}/{target:?} declares layers"
+                );
                 // Every layer names itself and carries a detail; every
                 // non-enforced layer carries the honest note.
                 for l in &layers {
@@ -790,14 +870,23 @@ mod tests {
         // is met by.
         let parser = declared_layers(PlatformId::Linux, IsolationTarget::CpuParser, true);
         let names: Vec<&str> = parser.iter().map(|l| l.name).collect();
-        for expected in ["no-network", "no-extra-file-access", "no-exec", "single-handle-input"] {
+        for expected in [
+            "no-network",
+            "no-extra-file-access",
+            "no-exec",
+            "single-handle-input",
+        ] {
             assert!(names.contains(&expected), "{expected} declared");
         }
         // When enforced (the x86_64 linux build), everything except the
         // opportunistic confinement is enforced.
-        assert!(parser.iter().all(|l| l.enforced || l.name == "path-confinement"));
+        assert!(parser
+            .iter()
+            .all(|l| l.enforced || l.name == "path-confinement"));
         // The opportunistic confinement stays honestly false everywhere.
-        assert!(parser.iter().any(|l| l.name == "path-confinement" && !l.enforced));
+        assert!(parser
+            .iter()
+            .any(|l| l.name == "path-confinement" && !l.enforced));
     }
 
     #[test]
@@ -855,13 +944,17 @@ mod tests {
         assert!(parser.iter().any(|&(r, c, _)| r == 1 && c == 0)); // FSIZE
         assert!(parser.iter().any(|&(r, c, _)| r == 9 && c == 2 * GB)); // AS
         assert!(parser.iter().any(|&(r, c, _)| r == 7 && c == 64)); // NOFILE
-        // The GPU helper has no AS cap (GPU mappings) and a larger
-        // handle budget.
+                                                                    // The GPU helper has no AS cap (GPU mappings) and a larger
+                                                                    // handle budget.
         let helper = rlimits(IsolationTarget::GpuHelper);
         assert!(!helper.iter().any(|&(r, _, _)| r == 9));
         assert!(helper.iter().any(|&(r, c, _)| r == 7 && c == 256));
         // Both cap CPU time.
-        assert!(rlimits(IsolationTarget::CpuParser).iter().any(|&(r, c, _)| r == 0 && c == 600));
-        assert!(rlimits(IsolationTarget::GpuHelper).iter().any(|&(r, c, _)| r == 0 && c == 600));
+        assert!(rlimits(IsolationTarget::CpuParser)
+            .iter()
+            .any(|&(r, c, _)| r == 0 && c == 600));
+        assert!(rlimits(IsolationTarget::GpuHelper)
+            .iter()
+            .any(|&(r, c, _)| r == 0 && c == 600));
     }
 }

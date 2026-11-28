@@ -221,7 +221,8 @@ pub struct RuntimeAppState {
     /// plus any installed classifier. Fails closed for the locked rule.
     pub content_gate: RwLock<crate::media_content_gate::ContentGate>,
     /// Loaded Whisper models by folder name (`speech_transcribe.rs`); loaded on first use.
-    pub asr_engines: RwLock<HashMap<String, Arc<std::sync::Mutex<crate::speech_asr_candle::WhisperAsr>>>>,
+    pub asr_engines:
+        RwLock<HashMap<String, Arc<std::sync::Mutex<crate::speech_asr_candle::WhisperAsr>>>>,
     /// The resident SD-Turbo pipeline (loaded on first use; the mutex also
     /// allows one generation at a time, CWE-400).
     pub image_engine: std::sync::Mutex<Option<crate::image_diffusion_candle::SdTurbo>>,
@@ -257,7 +258,8 @@ pub struct RuntimeAppState {
     /// Bounded ring of read-only P2P flow execution traces (`NX-P9`).
     pub p2p_flow_traces: RwLock<Vec<nexus_p2p_profile::FlowExecutionTrace>>,
     /// Cogentic-style proof-discovery sessions (`CG-01`); bounded, in memory only.
-    pub cogentic_sessions: RwLock<std::collections::BTreeMap<String, crate::cogentic::CogenticSession>>,
+    pub cogentic_sessions:
+        RwLock<std::collections::BTreeMap<String, crate::cogentic::CogenticSession>>,
     /// Helper lifetime registry (`UNX-RUN-24`): helpers end with their
     /// parent, health checks feed the restart budget, idlers unload, the
     /// orphan sweep runs at start against the previous run's state file.
@@ -359,9 +361,8 @@ impl RuntimeAppState {
         // `UNX-SEC-10`/`UNX-SR-17`: refusals, integrity failures, policy blocks
         // and exposure changes are logged (bounded ring + JSONL sink under the
         // models dir). Failure to open the sink leaves the log memory-only.
-        let _ = crate::security_events::init_sink(
-            &models_dir_pb.join(".nexus-security-events.jsonl"),
-        );
+        let _ =
+            crate::security_events::init_sink(&models_dir_pb.join(".nexus-security-events.jsonl"));
         let jobs_snapshot = models_dir_pb.join(".nexus-jobs-snapshot.json");
         Self {
             models_dir: models_dir_pb.clone(),
@@ -372,20 +373,28 @@ impl RuntimeAppState {
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
-            production_consent: RwLock::new(crate::production_consent::QuarantineRegistry::default()),
+            production_consent: RwLock::new(
+                crate::production_consent::QuarantineRegistry::default(),
+            ),
             content_gate: RwLock::new(crate::media_safety_models::build_gate(&models_dir_pb)),
             asr_engines: RwLock::new(HashMap::new()),
             image_engine: std::sync::Mutex::new(None),
             audio_engine: std::sync::Mutex::new(None),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
-            modification_records: RwLock::new(crate::modification_record::ModificationRecordStore::default()),
+            modification_records: RwLock::new(
+                crate::modification_record::ModificationRecordStore::default(),
+            ),
             qa_eval_gate: RwLock::new(crate::qa_eval_gate::QaEvalGate::default()),
-            generation_records: RwLock::new(crate::generation_record::GenerationRecordStore::default()),
+            generation_records: RwLock::new(
+                crate::generation_record::GenerationRecordStore::default(),
+            ),
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
-            produced_components: RwLock::new(crate::produced_component::ProducedComponentRegistry::new()),
+            produced_components: RwLock::new(
+                crate::produced_component::ProducedComponentRegistry::new(),
+            ),
             adapter_bindings: RwLock::new(crate::adapter_lifecycle::AdapterLifecycleRegistry::new()),
             active_sweeps: RwLock::new(active_sweeps),
             distributed_clusters: RwLock::new(distributed_clusters),
@@ -418,9 +427,9 @@ impl RuntimeAppState {
                 let _swept = lifetime.sweep_orphans();
                 Arc::new(lifetime)
             },
-            backend_installs: RwLock::new(
-                crate::backend_distribution::InstalledRegistry::load(&models_dir_pb.join("backend-registry")),
-            ),
+            backend_installs: RwLock::new(crate::backend_distribution::InstalledRegistry::load(
+                &models_dir_pb.join("backend-registry"),
+            )),
             backend_packages: crate::backend_distribution::BackendPackageCatalog {
                 packages: Vec::new(),
                 declared_without_package: vec![
@@ -992,13 +1001,23 @@ pub const P2P_ROUTES: &[&str] = &[
 ];
 
 /// Feature names of the runtime's P2P-AI handshake.
-pub const P2P_FEATURES: &[&str] = &["stateless", "tool-calls-out", "ollama-routes", "bearer-token", "limits"];
+pub const P2P_FEATURES: &[&str] = &[
+    "stateless",
+    "tool-calls-out",
+    "ollama-routes",
+    "bearer-token",
+    "limits",
+];
 
 /// `POST /api/pull` in the P2P-AI profile: the runtime loads `.nexus` files from its folder and cannot pull, so
 /// it answers 501 with the code `pull_unavailable` (C4); 404 with the profile off.
 async fn handle_p2p_pull() -> Response {
     if nexus_p2p_profile::active().is_none() {
-        return (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({ "error": "not found" })),
+        )
+            .into_response();
     }
     (
         StatusCode::NOT_IMPLEMENTED,
@@ -1017,7 +1036,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
     Router::new()
         .route("/health", get(handle_health))
         // P2P-AI profile (backend idea 13): handshake, version and pull; 404 / plain answers while it is off.
-        .route("/nexus/p2p/profile", get(nexus_p2p_profile::profile_handler))
+        .route(
+            "/nexus/p2p/profile",
+            get(nexus_p2p_profile::profile_handler),
+        )
         .route("/api/version", get(nexus_p2p_profile::api_version_handler))
         .route("/api/pull", post(handle_p2p_pull))
         // OpenAI-compatible endpoints
@@ -1041,74 +1063,280 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/models/convert", post(handle_nexus_models_convert))
         // Universal .nxm tags, fit, user labels & multi-store scanner (`UNX-P1`, `DR-03..08`)
         .route("/nexus/models/explain", get(handle_nexus_models_explain))
-        .route("/nexus/models/fit", get(crate::unx_routes::handle_nexus_models_fit))
-        .route("/nexus/models/label", post(crate::unx_routes::handle_nexus_models_label))
-        .route("/nexus/models/stores", get(crate::unx_routes::handle_nexus_models_stores))
-        .route("/nexus/generation/schema", get(crate::unx_routes::handle_nexus_generation_schema))
-        .route("/v1/nexus/adapters/validate", post(crate::unx_routes::handle_v1_nexus_adapters_validate))
-        .route("/v1/nexus/handoff/plan", get(crate::unx_routes::handle_v1_nexus_handoff_plan))
-        .route("/v1/nexus/helpers", get(crate::unx_routes::handle_v1_nexus_helpers))
-        .route("/v1/nexus/backends/catalog", get(crate::unx_routes::handle_v1_nexus_backend_catalog))
-        .route("/v1/nexus/backends/install-plan", post(crate::unx_routes::handle_v1_nexus_backend_install_plan))
-        .route("/v1/nexus/backends/installed", get(crate::unx_routes::handle_v1_nexus_backend_installed))
-        .route("/v1/nexus/backends/conformance", get(crate::unx_routes::handle_v1_nexus_backend_conformance_get))
-        .route("/v1/nexus/backends/load-plan", post(crate::unx_routes::handle_v1_nexus_backend_load_plan_post))
-        .route("/v1/nexus/documents/ingest", post(crate::unx_routes::handle_v1_nexus_documents_ingest))
-        .route("/v1/nexus/documents/search", get(crate::unx_routes::handle_v1_nexus_documents_search))
-        .route("/v1/nexus/documents/vector-search", post(crate::unx_routes::handle_v1_nexus_documents_vector_search))
-        .route("/v1/nexus/documents/attach", post(crate::unx_routes::handle_v1_nexus_documents_attach))
-        .route("/v1/nexus/documents/remember", post(crate::unx_routes::handle_v1_nexus_documents_remember))
-        .route("/v1/nexus/documents/stats", get(crate::unx_routes::handle_v1_nexus_documents_stats))
-        .route("/v1/nexus/dialects", get(crate::unx_routes::handle_v1_nexus_dialects_get))
-        .route("/v1/nexus/dialects", post(crate::unx_routes::handle_v1_nexus_dialects_post))
-        .route("/v1/messages", post(crate::unx_routes::handle_v1_dialect_anthropic_messages))
-        .route("/v1/responses", post(crate::unx_routes::handle_v1_dialect_responses))
-        .route("/sdapi/v1/txt2img", post(crate::unx_routes::handle_v1_dialect_txt2img))
-        .route("/v1/audio/transcriptions", post(crate::unx_routes::handle_v1_audio_transcriptions))
-        .route("/v1/audio/translations", post(crate::unx_routes::handle_v1_audio_translations))
-        .route("/v1/audio/speech", post(crate::unx_routes::handle_v1_audio_speech))
-        .route("/v1/nexus/voice/cascade", post(crate::unx_routes::handle_v1_nexus_voice_cascade_post))
-        .route("/v1/nexus/voice/cascade", get(crate::unx_routes::handle_v1_nexus_voice_cascade_get))
-        .route("/v1/nexus/vision/contract", get(crate::unx_routes::handle_v1_nexus_vision_contract))
-        .route("/v1/nexus/vision/zero-shot", post(crate::unx_routes::handle_v1_nexus_vision_zero_shot))
-        .route("/v1/nexus/speech/contract", get(crate::unx_routes::handle_v1_nexus_speech_contract))
-        .route("/v1/nexus/speech/score", post(crate::unx_routes::handle_v1_nexus_speech_score))
-        .route("/v1/nexus/speech/protocol", get(crate::unx_routes::handle_v1_nexus_speech_protocol))
-        .route("/v1/nexus/speech/reports", get(crate::unx_routes::handle_v1_nexus_speech_reports_get))
-        .route("/v1/nexus/speech/reports", post(crate::unx_routes::handle_v1_nexus_speech_reports_post))
-        .route("/v1/nexus/av/contract", get(crate::unx_routes::handle_v1_nexus_av_contract))
-        .route("/v1/nexus/av/plan", post(crate::unx_routes::handle_v1_nexus_av_plan))
-        .route("/v1/nexus/media/safeguards", get(crate::unx_routes::handle_v1_nexus_media_safeguards))
-        .route("/v1/nexus/media/safeguards/toggle", post(crate::unx_routes::handle_v1_nexus_media_toggle))
-        .route("/v1/nexus/media/safeguards/preset", post(crate::unx_routes::handle_v1_nexus_media_preset))
-        .route("/v1/nexus/media/consent", get(crate::unx_routes::handle_v1_nexus_media_consent_get))
-        .route("/v1/nexus/media/consent", post(crate::unx_routes::handle_v1_nexus_media_consent_post))
-        .route("/v1/nexus/media/consent/revoke", post(crate::unx_routes::handle_v1_nexus_media_consent_revoke))
-        .route("/v1/nexus/media/job-check", post(crate::unx_routes::handle_v1_nexus_media_job_check))
-        .route("/v1/nexus/production/consent-check", post(crate::unx_routes::handle_v1_nexus_production_consent_check))
-        .route("/v1/nexus/production/consent/quarantine", post(crate::unx_routes::handle_v1_nexus_production_consent_quarantine))
-        .route("/v1/nexus/production/text", post(crate::media_produce::handle_produce_text))
-        .route("/v1/nexus/production/outputs", get(crate::media_produce::handle_list_outputs))
-        .route("/v1/nexus/production/outputs/:id", get(crate::media_produce::handle_get_output))
-        .route("/v1/nexus/production/safety-status", get(crate::media_produce::handle_safety_status))
-        .route("/v1/nexus/production/safety-check", post(crate::media_produce::handle_safety_check))
-        .route("/v1/nexus/production/signing-key", get(crate::media_produce::handle_signing_key))
-        .route("/v1/nexus/production/verify-output", post(crate::media_produce::handle_verify_output))
-        .route("/v1/nexus/production/verify-file", post(crate::media_produce::handle_verify_file))
-        .route("/v1/nexus/tools/review", get(crate::unx_routes::handle_v1_nexus_tools_review_get).post(crate::unx_routes::handle_v1_nexus_tools_review_post))
-        .route("/v1/nexus/tools/review/licence/:tool_id", get(crate::unx_routes::handle_v1_nexus_tools_review_licence))
-        .route("/v1/nexus/metadata/sanitize", post(crate::unx_routes::handle_v1_nexus_metadata_sanitize))
-        .route("/v1/nexus/production/modification-record", get(crate::unx_routes::handle_v1_nexus_modification_record_get).post(crate::unx_routes::handle_v1_nexus_modification_record_post))
-        .route("/v1/nexus/production/eval-report", post(crate::unx_routes::handle_v1_nexus_eval_report_post))
-        .route("/v1/nexus/production/eval-report/:output_digest", get(crate::unx_routes::handle_v1_nexus_eval_report_availability))
-        .route("/v1/nexus/media/generation-record", get(crate::unx_routes::handle_v1_nexus_generation_record_get))
-        .route("/v1/nexus/media/generation-record", post(crate::unx_routes::handle_v1_nexus_generation_record_post))
-        .route("/v1/nexus/media/generation-record/verify", post(crate::unx_routes::handle_v1_nexus_generation_record_verify))
-        .route("/v1/nexus/memory/state", get(crate::unx_routes::handle_v1_nexus_memory_state))
-        .route("/v1/nexus/memory/policy", post(crate::unx_routes::handle_v1_nexus_memory_policy))
-        .route("/v1/nexus/memory/plan", post(crate::unx_routes::handle_v1_nexus_memory_plan))
-        .route("/v1/nexus/memory/reserve", post(crate::unx_routes::handle_v1_nexus_memory_reserve))
-        .route("/v1/nexus/memory/release", post(crate::unx_routes::handle_v1_nexus_memory_release))
+        .route(
+            "/nexus/models/fit",
+            get(crate::unx_routes::handle_nexus_models_fit),
+        )
+        .route(
+            "/nexus/models/label",
+            post(crate::unx_routes::handle_nexus_models_label),
+        )
+        .route(
+            "/nexus/models/stores",
+            get(crate::unx_routes::handle_nexus_models_stores),
+        )
+        .route(
+            "/nexus/generation/schema",
+            get(crate::unx_routes::handle_nexus_generation_schema),
+        )
+        .route(
+            "/v1/nexus/adapters/validate",
+            post(crate::unx_routes::handle_v1_nexus_adapters_validate),
+        )
+        .route(
+            "/v1/nexus/handoff/plan",
+            get(crate::unx_routes::handle_v1_nexus_handoff_plan),
+        )
+        .route(
+            "/v1/nexus/helpers",
+            get(crate::unx_routes::handle_v1_nexus_helpers),
+        )
+        .route(
+            "/v1/nexus/backends/catalog",
+            get(crate::unx_routes::handle_v1_nexus_backend_catalog),
+        )
+        .route(
+            "/v1/nexus/backends/install-plan",
+            post(crate::unx_routes::handle_v1_nexus_backend_install_plan),
+        )
+        .route(
+            "/v1/nexus/backends/installed",
+            get(crate::unx_routes::handle_v1_nexus_backend_installed),
+        )
+        .route(
+            "/v1/nexus/backends/conformance",
+            get(crate::unx_routes::handle_v1_nexus_backend_conformance_get),
+        )
+        .route(
+            "/v1/nexus/backends/load-plan",
+            post(crate::unx_routes::handle_v1_nexus_backend_load_plan_post),
+        )
+        .route(
+            "/v1/nexus/documents/ingest",
+            post(crate::unx_routes::handle_v1_nexus_documents_ingest),
+        )
+        .route(
+            "/v1/nexus/documents/search",
+            get(crate::unx_routes::handle_v1_nexus_documents_search),
+        )
+        .route(
+            "/v1/nexus/documents/vector-search",
+            post(crate::unx_routes::handle_v1_nexus_documents_vector_search),
+        )
+        .route(
+            "/v1/nexus/documents/attach",
+            post(crate::unx_routes::handle_v1_nexus_documents_attach),
+        )
+        .route(
+            "/v1/nexus/documents/remember",
+            post(crate::unx_routes::handle_v1_nexus_documents_remember),
+        )
+        .route(
+            "/v1/nexus/documents/stats",
+            get(crate::unx_routes::handle_v1_nexus_documents_stats),
+        )
+        .route(
+            "/v1/nexus/dialects",
+            get(crate::unx_routes::handle_v1_nexus_dialects_get),
+        )
+        .route(
+            "/v1/nexus/dialects",
+            post(crate::unx_routes::handle_v1_nexus_dialects_post),
+        )
+        .route(
+            "/v1/messages",
+            post(crate::unx_routes::handle_v1_dialect_anthropic_messages),
+        )
+        .route(
+            "/v1/responses",
+            post(crate::unx_routes::handle_v1_dialect_responses),
+        )
+        .route(
+            "/sdapi/v1/txt2img",
+            post(crate::unx_routes::handle_v1_dialect_txt2img),
+        )
+        .route(
+            "/v1/audio/transcriptions",
+            post(crate::unx_routes::handle_v1_audio_transcriptions),
+        )
+        .route(
+            "/v1/audio/translations",
+            post(crate::unx_routes::handle_v1_audio_translations),
+        )
+        .route(
+            "/v1/audio/speech",
+            post(crate::unx_routes::handle_v1_audio_speech),
+        )
+        .route(
+            "/v1/nexus/voice/cascade",
+            post(crate::unx_routes::handle_v1_nexus_voice_cascade_post),
+        )
+        .route(
+            "/v1/nexus/voice/cascade",
+            get(crate::unx_routes::handle_v1_nexus_voice_cascade_get),
+        )
+        .route(
+            "/v1/nexus/vision/contract",
+            get(crate::unx_routes::handle_v1_nexus_vision_contract),
+        )
+        .route(
+            "/v1/nexus/vision/zero-shot",
+            post(crate::unx_routes::handle_v1_nexus_vision_zero_shot),
+        )
+        .route(
+            "/v1/nexus/speech/contract",
+            get(crate::unx_routes::handle_v1_nexus_speech_contract),
+        )
+        .route(
+            "/v1/nexus/speech/score",
+            post(crate::unx_routes::handle_v1_nexus_speech_score),
+        )
+        .route(
+            "/v1/nexus/speech/protocol",
+            get(crate::unx_routes::handle_v1_nexus_speech_protocol),
+        )
+        .route(
+            "/v1/nexus/speech/reports",
+            get(crate::unx_routes::handle_v1_nexus_speech_reports_get),
+        )
+        .route(
+            "/v1/nexus/speech/reports",
+            post(crate::unx_routes::handle_v1_nexus_speech_reports_post),
+        )
+        .route(
+            "/v1/nexus/av/contract",
+            get(crate::unx_routes::handle_v1_nexus_av_contract),
+        )
+        .route(
+            "/v1/nexus/av/plan",
+            post(crate::unx_routes::handle_v1_nexus_av_plan),
+        )
+        .route(
+            "/v1/nexus/media/safeguards",
+            get(crate::unx_routes::handle_v1_nexus_media_safeguards),
+        )
+        .route(
+            "/v1/nexus/media/safeguards/toggle",
+            post(crate::unx_routes::handle_v1_nexus_media_toggle),
+        )
+        .route(
+            "/v1/nexus/media/safeguards/preset",
+            post(crate::unx_routes::handle_v1_nexus_media_preset),
+        )
+        .route(
+            "/v1/nexus/media/consent",
+            get(crate::unx_routes::handle_v1_nexus_media_consent_get),
+        )
+        .route(
+            "/v1/nexus/media/consent",
+            post(crate::unx_routes::handle_v1_nexus_media_consent_post),
+        )
+        .route(
+            "/v1/nexus/media/consent/revoke",
+            post(crate::unx_routes::handle_v1_nexus_media_consent_revoke),
+        )
+        .route(
+            "/v1/nexus/media/job-check",
+            post(crate::unx_routes::handle_v1_nexus_media_job_check),
+        )
+        .route(
+            "/v1/nexus/production/consent-check",
+            post(crate::unx_routes::handle_v1_nexus_production_consent_check),
+        )
+        .route(
+            "/v1/nexus/production/consent/quarantine",
+            post(crate::unx_routes::handle_v1_nexus_production_consent_quarantine),
+        )
+        .route(
+            "/v1/nexus/production/text",
+            post(crate::media_produce::handle_produce_text),
+        )
+        .route(
+            "/v1/nexus/production/outputs",
+            get(crate::media_produce::handle_list_outputs),
+        )
+        .route(
+            "/v1/nexus/production/outputs/:id",
+            get(crate::media_produce::handle_get_output),
+        )
+        .route(
+            "/v1/nexus/production/safety-status",
+            get(crate::media_produce::handle_safety_status),
+        )
+        .route(
+            "/v1/nexus/production/safety-check",
+            post(crate::media_produce::handle_safety_check),
+        )
+        .route(
+            "/v1/nexus/production/signing-key",
+            get(crate::media_produce::handle_signing_key),
+        )
+        .route(
+            "/v1/nexus/production/verify-output",
+            post(crate::media_produce::handle_verify_output),
+        )
+        .route(
+            "/v1/nexus/production/verify-file",
+            post(crate::media_produce::handle_verify_file),
+        )
+        .route(
+            "/v1/nexus/tools/review",
+            get(crate::unx_routes::handle_v1_nexus_tools_review_get)
+                .post(crate::unx_routes::handle_v1_nexus_tools_review_post),
+        )
+        .route(
+            "/v1/nexus/tools/review/licence/:tool_id",
+            get(crate::unx_routes::handle_v1_nexus_tools_review_licence),
+        )
+        .route(
+            "/v1/nexus/metadata/sanitize",
+            post(crate::unx_routes::handle_v1_nexus_metadata_sanitize),
+        )
+        .route(
+            "/v1/nexus/production/modification-record",
+            get(crate::unx_routes::handle_v1_nexus_modification_record_get)
+                .post(crate::unx_routes::handle_v1_nexus_modification_record_post),
+        )
+        .route(
+            "/v1/nexus/production/eval-report",
+            post(crate::unx_routes::handle_v1_nexus_eval_report_post),
+        )
+        .route(
+            "/v1/nexus/production/eval-report/:output_digest",
+            get(crate::unx_routes::handle_v1_nexus_eval_report_availability),
+        )
+        .route(
+            "/v1/nexus/media/generation-record",
+            get(crate::unx_routes::handle_v1_nexus_generation_record_get),
+        )
+        .route(
+            "/v1/nexus/media/generation-record",
+            post(crate::unx_routes::handle_v1_nexus_generation_record_post),
+        )
+        .route(
+            "/v1/nexus/media/generation-record/verify",
+            post(crate::unx_routes::handle_v1_nexus_generation_record_verify),
+        )
+        .route(
+            "/v1/nexus/memory/state",
+            get(crate::unx_routes::handle_v1_nexus_memory_state),
+        )
+        .route(
+            "/v1/nexus/memory/policy",
+            post(crate::unx_routes::handle_v1_nexus_memory_policy),
+        )
+        .route(
+            "/v1/nexus/memory/plan",
+            post(crate::unx_routes::handle_v1_nexus_memory_plan),
+        )
+        .route(
+            "/v1/nexus/memory/reserve",
+            post(crate::unx_routes::handle_v1_nexus_memory_reserve),
+        )
+        .route(
+            "/v1/nexus/memory/release",
+            post(crate::unx_routes::handle_v1_nexus_memory_release),
+        )
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/v1/nexus/offline",
@@ -1117,16 +1345,31 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // Provider-declared remote records + offline hiding (`UNX-DET-16`, `DR-28`).
         // Optional Hub lookup with consent, allow-list and cache (`UNX-DET-10`).
-        .route("/v1/nexus/hub/lookup", post(crate::unx_routes::handle_v1_nexus_hub_lookup))
+        .route(
+            "/v1/nexus/hub/lookup",
+            post(crate::unx_routes::handle_v1_nexus_hub_lookup),
+        )
         // Capability router and load policy (`UNX-RUN-04`).
-        .route("/v1/nexus/router/components", post(crate::unx_routes::handle_v1_nexus_router_components))
-        .route("/v1/nexus/router/policy", post(crate::unx_routes::handle_v1_nexus_router_policy))
-        .route("/v1/nexus/router/plan", post(crate::unx_routes::handle_v1_nexus_router_plan))
+        .route(
+            "/v1/nexus/router/components",
+            post(crate::unx_routes::handle_v1_nexus_router_components),
+        )
+        .route(
+            "/v1/nexus/router/policy",
+            post(crate::unx_routes::handle_v1_nexus_router_policy),
+        )
+        .route(
+            "/v1/nexus/router/plan",
+            post(crate::unx_routes::handle_v1_nexus_router_plan),
+        )
         .route(
             "/v1/nexus/router/surface",
             post(crate::unx_routes::handle_v1_nexus_router_surface),
         )
-        .route("/v1/nexus/router/state", get(crate::unx_routes::handle_v1_nexus_router_state))
+        .route(
+            "/v1/nexus/router/state",
+            get(crate::unx_routes::handle_v1_nexus_router_state),
+        )
         .route(
             "/v1/nexus/graphs/import",
             post(crate::unx_routes::handle_v1_nexus_graphs_import),
@@ -1139,7 +1382,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/datasets/import",
             post(crate::unx_routes::handle_v1_nexus_datasets_import),
         )
-        .route("/v1/nexus/converter/sandboxed", post(crate::unx_routes::handle_v1_nexus_converter_sandboxed))
+        .route(
+            "/v1/nexus/converter/sandboxed",
+            post(crate::unx_routes::handle_v1_nexus_converter_sandboxed),
+        )
         .route(
             "/v1/nexus/records/remote",
             get(crate::remote_records::handle_v1_nexus_records_remote_get)
@@ -1152,7 +1398,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // serves it, `UNX-D6`).
         .route("/v1/nexus/image/contract", get(handle_image_contract_get))
         .route("/v1/nexus/image/generate", post(handle_image_generate_post))
-        .route("/v1/images/generations", post(handle_openai_image_generations))
+        .route(
+            "/v1/images/generations",
+            post(handle_openai_image_generations),
+        )
         // Video and audio generation contracts (`UNX-RUN-10`; the
         // render refuses honestly until a backend serves it, `UNX-D6`).
         .route("/v1/nexus/video/contract", get(handle_video_contract_get))
@@ -1161,8 +1410,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/audio/generate", post(handle_audio_generate_post))
         // Realtime voice transport (`UNX-RUN-11`; the channel refuses
         // honestly until a speech backend serves it, `UNX-D6`).
-        .route("/v1/nexus/realtime/contract", get(handle_realtime_contract_get))
-        .route("/v1/nexus/realtime/channel", post(handle_realtime_channel_post))
+        .route(
+            "/v1/nexus/realtime/contract",
+            get(handle_realtime_contract_get),
+        )
+        .route(
+            "/v1/nexus/realtime/channel",
+            post(handle_realtime_channel_post),
+        )
         .route("/v1/nexus/jobs/events", get(handle_jobs_events))
         .route("/v1/nexus/jobs/scan", post(handle_jobs_scan_post))
         .route("/v1/nexus/jobs/convert", post(handle_jobs_convert_post))
@@ -1182,10 +1437,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/jobs/voice-finetune",
             post(handle_jobs_voice_finetune_post),
         )
-        .route(
-            "/v1/nexus/jobs/merge",
-            post(handle_jobs_merge_post),
-        )
+        .route("/v1/nexus/jobs/merge", post(handle_jobs_merge_post))
         .route(
             "/v1/nexus/jobs/quant-convert",
             post(handle_jobs_quant_convert_post),
@@ -1196,51 +1448,80 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/jobs/:job_id/limits/check",
             post(handle_jobs_limits_check_post),
         )
+        .route("/v1/nexus/jobs/connector", post(handle_jobs_connector_post))
         .route(
-            "/v1/nexus/jobs/connector",
-            post(handle_jobs_connector_post),
+            "/v1/nexus/composites/operate",
+            post(handle_composites_operate),
         )
-        .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
         .route("/v1/nexus/jobs/preview", post(handle_jobs_preview_post))
         .route("/v1/nexus/jobs/image", post(handle_jobs_image_post))
         .route("/v1/nexus/jobs/video", post(handle_jobs_video_post))
         .route("/v1/nexus/jobs/audio", post(handle_jobs_audio_post))
         .route("/v1/nexus/jobs/array", post(handle_jobs_array_post))
-        .route("/v1/nexus/jobs/queue/policy", post(handle_jobs_queue_policy_post))
+        .route(
+            "/v1/nexus/jobs/queue/policy",
+            post(handle_jobs_queue_policy_post),
+        )
         .route("/v1/nexus/jobs/:job_id", get(handle_jobs_get))
         .route("/v1/nexus/jobs/:job_id/cancel", post(handle_jobs_cancel))
         .route("/v1/nexus/jobs/:job_id/resume", post(handle_jobs_resume))
-        .route("/v1/nexus/backends", get(crate::unx_routes::handle_v1_nexus_backends_get))
-        .route("/v1/nexus/supervisor", get(crate::supervised_service::handle_list))
-        .route("/v1/nexus/supervisor/start", post(crate::supervised_service::handle_start))
-        .route("/v1/nexus/supervisor/stop", post(crate::supervised_service::handle_stop))
+        .route(
+            "/v1/nexus/backends",
+            get(crate::unx_routes::handle_v1_nexus_backends_get),
+        )
+        .route(
+            "/v1/nexus/supervisor",
+            get(crate::supervised_service::handle_list),
+        )
+        .route(
+            "/v1/nexus/supervisor/start",
+            post(crate::supervised_service::handle_start),
+        )
+        .route(
+            "/v1/nexus/supervisor/stop",
+            post(crate::supervised_service::handle_stop),
+        )
         // `.nxm` v2.1 Composite Lifecycle (`UNX-P2`)
         .route(
             "/v1/nexus/composites/prompt-help/plan",
             post(crate::unx_routes::handle_v1_nexus_composites_prompt_help_post),
         )
-        .route("/v1/nexus/composites/create", post(crate::unx_routes::handle_v1_nexus_composites_create))
-        .route("/v1/nexus/composites/verify", post(crate::unx_routes::handle_v1_nexus_composites_verify))
+        .route(
+            "/v1/nexus/composites/create",
+            post(crate::unx_routes::handle_v1_nexus_composites_create),
+        )
+        .route(
+            "/v1/nexus/composites/verify",
+            post(crate::unx_routes::handle_v1_nexus_composites_verify),
+        )
         .route(
             "/v1/nexus/composites/add-component",
             post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("add", st, body)),
         )
         .route(
             "/v1/nexus/composites/remove-component",
-            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("remove", st, body)),
+            post(|st, body| {
+                crate::unx_routes::handle_v1_nexus_composites_mutate("remove", st, body)
+            }),
         )
         .route(
             "/v1/nexus/composites/relink",
-            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("relink", st, body)),
+            post(|st, body| {
+                crate::unx_routes::handle_v1_nexus_composites_mutate("relink", st, body)
+            }),
         )
         .route(
             "/v1/nexus/composites/compact",
-            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("compact", st, body)),
+            post(|st, body| {
+                crate::unx_routes::handle_v1_nexus_composites_mutate("compact", st, body)
+            }),
         )
         .route(
             "/v1/nexus/composites/rollback",
-            post(|st, body| crate::unx_routes::handle_v1_nexus_composites_mutate("rollback", st, body)),
+            post(|st, body| {
+                crate::unx_routes::handle_v1_nexus_composites_mutate("rollback", st, body)
+            }),
         )
         // Model Production & Provenance (`UNX-P9`) + P2P Flow Viewer (`NX-P9`)
         .route(
@@ -1303,8 +1584,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
-        .route("/v1/nexus/state/commits", get(handle_v1_nexus_state_commits))
-        .route("/v1/nexus/state/persist", post(handle_v1_nexus_state_persist))
+        .route(
+            "/v1/nexus/state/commits",
+            get(handle_v1_nexus_state_commits),
+        )
+        .route(
+            "/v1/nexus/state/persist",
+            post(handle_v1_nexus_state_persist),
+        )
         .route(
             "/v1/nexus/datasets/append",
             post(handle_v1_nexus_datasets_append),
@@ -1405,8 +1692,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/runtime/config/reset",
             post(handle_v1_nexus_runtime_config_reset),
         )
-        .route("/v1/nexus/auto-configure", post(handle_v1_nexus_auto_configure))
-        .route("/v1/nexus/tune-for-device", post(handle_v1_nexus_tune_for_device))
+        .route(
+            "/v1/nexus/auto-configure",
+            post(handle_v1_nexus_auto_configure),
+        )
+        .route(
+            "/v1/nexus/tune-for-device",
+            post(handle_v1_nexus_tune_for_device),
+        )
         .route(
             "/v1/nexus/quorums",
             get(handle_v1_nexus_quorums_get).post(handle_v1_nexus_quorums_post),
@@ -1444,7 +1737,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_v1_nexus_format_verify),
         )
         // Conversion lineage (`UNX-CMP-11`): every conversion's record.
-        .route("/v1/nexus/conversions/lineage", get(handle_conversions_lineage))
+        .route(
+            "/v1/nexus/conversions/lineage",
+            get(handle_conversions_lineage),
+        )
         // `UNX-API-14`: streamed media uploads with file-handle outputs,
         // plus the declared API surface for the desktop and the proxy.
         .route(
@@ -1572,7 +1868,11 @@ pub async fn shutdown_signal() {
     #[cfg(windows)]
     let terminate = async {
         use tokio::signal::windows;
-        let (b, c, d) = (windows::ctrl_break(), windows::ctrl_close(), windows::ctrl_shutdown());
+        let (b, c, d) = (
+            windows::ctrl_break(),
+            windows::ctrl_close(),
+            windows::ctrl_shutdown(),
+        );
         match (b, c, d) {
             (Ok(mut b), Ok(mut c), Ok(mut d)) => {
                 tokio::select! { _ = b.recv() => {} _ = c.recv() => {} _ = d.recv() => {} }
@@ -1630,7 +1930,11 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
     let entries = state.remote_records.list();
     let mut data = data;
     if !offline {
-        data.extend(entries.iter().map(|e| crate::remote_records::v1_models_item(e, now)));
+        data.extend(
+            entries
+                .iter()
+                .map(|e| crate::remote_records::v1_models_item(e, now)),
+        );
     }
     if offline || !entries.is_empty() {
         return Json(serde_json::json!({
@@ -1708,10 +2012,16 @@ pub(crate) async fn gate_chat_text(
     text: &str,
     stage: crate::media_content_gate::Stage,
 ) -> std::result::Result<(), ApiError> {
-    crate::media_produce::gate_text(state, crate::media_safeguards::MediaKind::Voice, text, stage, "chat")
-        .await
-        .map(|_| ())
-        .map_err(|r| ApiError(RuntimeError::Security(r)))
+    crate::media_produce::gate_text(
+        state,
+        crate::media_safeguards::MediaKind::Voice,
+        text,
+        stage,
+        "chat",
+    )
+    .await
+    .map(|_| ())
+    .map_err(|r| ApiError(RuntimeError::Security(r)))
 }
 
 pub(crate) async fn handle_v1_chat_completions(
@@ -1747,16 +2057,15 @@ pub(crate) async fn handle_v1_chat_completions(
         req.temperature.or(Some(rt_cfg.default_temperature)),
         req.top_k.or(Some(rt_cfg.default_top_k)),
         req.top_p.or(Some(rt_cfg.default_top_p)),
-        req.repetition_penalty.or(Some(rt_cfg.default_repetition_penalty)),
+        req.repetition_penalty
+            .or(Some(rt_cfg.default_repetition_penalty)),
         req.seed,
         req.stop.map(StopInput::into_vec),
     )?;
     let tools = req.tools.unwrap_or_default();
-    crate::tool_calls::validate_tool_definitions(&tools)
+    crate::tool_calls::validate_tool_definitions(&tools).map_err(RuntimeError::InvalidInput)?;
+    let tool_choice = crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
         .map_err(RuntimeError::InvalidInput)?;
-    let tool_choice =
-        crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
-            .map_err(RuntimeError::InvalidInput)?;
     if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
         let hermes = engine.tokenizer().supports_hermes_tools();
         let block = if hermes {
@@ -1769,12 +2078,24 @@ pub(crate) async fn handle_v1_chat_completions(
                 first.content.push_str(&block);
             } else {
                 // Keep the model's own default system turn when the template defines one (Qwen: "You are Qwen ...").
-                let lead = if hermes { engine.tokenizer().chatml_default_system().unwrap_or("").to_string() } else { String::new() };
+                let lead = if hermes {
+                    engine
+                        .tokenizer()
+                        .chatml_default_system()
+                        .unwrap_or("")
+                        .to_string()
+                } else {
+                    String::new()
+                };
                 messages.insert(
                     0,
                     ChatMessageInput {
                         role: "system".to_string(),
-                        content: if hermes { format!("{lead}{block}") } else { block },
+                        content: if hermes {
+                            format!("{lead}{block}")
+                        } else {
+                            block
+                        },
                     },
                 );
             }
@@ -1806,7 +2127,8 @@ pub(crate) async fn handle_v1_chat_completions(
                             "model": model_clone,
                             "choices": [{ "index": 0, "delta": {}, "finish_reason": "content_filter" }]
                         });
-                        let _ = tx.blocking_send(Ok(Event::default().data(blocked_chunk.to_string())));
+                        let _ =
+                            tx.blocking_send(Ok(Event::default().data(blocked_chunk.to_string())));
                     }
                     Ok(r) => {
                         let (content_opt, calls) =
@@ -1819,7 +2141,8 @@ pub(crate) async fn handle_v1_chat_completions(
                                 content_opt.as_deref(),
                                 &calls,
                             ) {
-                                let _ = tx.blocking_send(Ok(Event::default().data(chunk.to_string())));
+                                let _ =
+                                    tx.blocking_send(Ok(Event::default().data(chunk.to_string())));
                             }
                         } else {
                             let c1 = serde_json::json!({
@@ -1897,7 +2220,8 @@ pub(crate) async fn handle_v1_chat_completions(
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
-                        let _ = tx.blocking_send(Ok(Event::default().data(chat_chunk(&t).to_string())));
+                        let _ =
+                            tx.blocking_send(Ok(Event::default().data(chat_chunk(&t).to_string())));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
@@ -2033,7 +2357,11 @@ async fn handle_v1_embeddings(
         Some(other) => {
             return Err(ApiError(RuntimeError::InvalidInput(format!(
                 "prompt_variant must be 'query' or 'passage', got '{}'",
-                other.chars().filter(|c| c.is_ascii_graphic()).take(24).collect::<String>()
+                other
+                    .chars()
+                    .filter(|c| c.is_ascii_graphic())
+                    .take(24)
+                    .collect::<String>()
             ))))
         }
     };
@@ -2090,7 +2418,9 @@ async fn handle_api_embed(
         EmbeddingsInput::Many(v) => v,
     };
     if texts.is_empty() {
-        return Err(ApiError(RuntimeError::InvalidInput("input must not be empty".into())));
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "input must not be empty".into(),
+        )));
     }
     let clean_model = validate_model_name(&req.model)?;
     let load_started = std::time::Instant::now();
@@ -2195,7 +2525,9 @@ async fn handle_v1_rerank(
         scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         let take = top_n.unwrap_or(scored.len()).min(scored.len());
         scored.truncate(take);
-        let tokens: usize = std::iter::once(q.tokens).chain(ds.iter().map(|d| d.tokens)).sum();
+        let tokens: usize = std::iter::once(q.tokens)
+            .chain(ds.iter().map(|d| d.tokens))
+            .sum();
         Ok::<_, RuntimeError>((docs, scored, tokens))
     })
     .await
@@ -2258,7 +2590,12 @@ async fn handle_v1_completions(
         .map_err(ApiError)?;
     let clean_model = validate_model_name(&req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
-    gate_chat_text(&state, &req.prompt, crate::media_content_gate::Stage::Prompt).await?;
+    gate_chat_text(
+        &state,
+        &req.prompt,
+        crate::media_content_gate::Stage::Prompt,
+    )
+    .await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -2266,7 +2603,8 @@ async fn handle_v1_completions(
         req.temperature.or(Some(rt_cfg.default_temperature)),
         req.top_k.or(Some(rt_cfg.default_top_k)),
         req.top_p.or(Some(rt_cfg.default_top_p)),
-        req.repetition_penalty.or(Some(rt_cfg.default_repetition_penalty)),
+        req.repetition_penalty
+            .or(Some(rt_cfg.default_repetition_penalty)),
         req.seed,
         req.stop.map(StopInput::into_vec),
     )?;
@@ -2312,7 +2650,8 @@ async fn handle_v1_completions(
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
-                        let _ = tx.blocking_send(Ok(Event::default().data(text_chunk(&t).to_string())));
+                        let _ =
+                            tx.blocking_send(Ok(Event::default().data(text_chunk(&t).to_string())));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
@@ -2518,7 +2857,8 @@ async fn handle_api_chat(
         opts.temperature.or(Some(rt_cfg.default_temperature)),
         opts.top_k.or(Some(rt_cfg.default_top_k)),
         opts.top_p.or(Some(rt_cfg.default_top_p)),
-        opts.repeat_penalty.or(Some(rt_cfg.default_repetition_penalty)),
+        opts.repeat_penalty
+            .or(Some(rt_cfg.default_repetition_penalty)),
         opts.seed,
         opts.stop,
     )?;
@@ -2643,7 +2983,12 @@ async fn handle_api_generate(
 ) -> std::result::Result<Response, ApiError> {
     let clean_model = validate_model_name(&req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
-    gate_chat_text(&state, &req.prompt, crate::media_content_gate::Stage::Prompt).await?;
+    gate_chat_text(
+        &state,
+        &req.prompt,
+        crate::media_content_gate::Stage::Prompt,
+    )
+    .await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let opts = req.options.unwrap_or_default();
     let rt_cfg = state.runtime_config.read().await.clone();
@@ -2652,7 +2997,8 @@ async fn handle_api_generate(
         opts.temperature.or(Some(rt_cfg.default_temperature)),
         opts.top_k.or(Some(rt_cfg.default_top_k)),
         opts.top_p.or(Some(rt_cfg.default_top_p)),
-        opts.repeat_penalty.or(Some(rt_cfg.default_repetition_penalty)),
+        opts.repeat_penalty
+            .or(Some(rt_cfg.default_repetition_penalty)),
         opts.seed,
         opts.stop,
     )?;
@@ -2662,7 +3008,8 @@ async fn handle_api_generate(
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
         let model_clone = clean_model.clone();
         let prompt = req.prompt;
-        let mut sg = crate::media_stream_gate::StreamGate::new(&state, "ollama-generate-stream").await;
+        let mut sg =
+            crate::media_stream_gate::StreamGate::new(&state, "ollama-generate-stream").await;
 
         tokio::task::spawn_blocking(move || {
             let line_of = |text: &str| {
@@ -2802,7 +3149,10 @@ async fn explain_blocking(
 
 fn read_bounded_nxm_container(path: &Path) -> Result<(u64, NxmV2Container)> {
     match open_model_container(path)? {
-        OpenedContainer::NxmV2 { file_size, container } => Ok((file_size, container)),
+        OpenedContainer::NxmV2 {
+            file_size,
+            container,
+        } => Ok((file_size, container)),
         OpenedContainer::NexusV1(_) => Err(RuntimeError::Format(
             "expected a `.nxm` v2 container, found `.nexus` v1".into(),
         )),
@@ -2952,7 +3302,10 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
     let remote_items = if offline {
         Vec::new()
     } else {
-        entries.iter().map(crate::remote_records::list_item).collect()
+        entries
+            .iter()
+            .map(crate::remote_records::list_item)
+            .collect()
     };
     Json(serde_json::json!({
         "models": items,
@@ -2985,10 +3338,10 @@ async fn handle_nexus_models_inspect(
         UniversalContainer::NxmV2(opened) => {
             let superblock: serde_json::Value = serde_json::from_str(&opened.seg0_superblock_json)
                 .unwrap_or_else(|_| serde_json::json!({ "raw": opened.seg0_superblock_json }));
-            let execution_dag: serde_json::Value =
-                serde_json::from_str(&opened.seg1_execution_dag_json).unwrap_or_else(|_| {
-                    serde_json::json!({ "raw": opened.seg1_execution_dag_json })
-                });
+            let execution_dag: serde_json::Value = serde_json::from_str(
+                &opened.seg1_execution_dag_json,
+            )
+            .unwrap_or_else(|_| serde_json::json!({ "raw": opened.seg1_execution_dag_json }));
             let mut body = serde_json::json!({
                 "model": clean,
                 "format": "nxm-v2",
@@ -3011,9 +3364,12 @@ async fn handle_nexus_models_inspect(
                 "tag_record": tag_record,
             });
             if let Some(ref nf) = opened.embedded_nexus {
-                let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
-                body["manifest"] = serde_json::to_value(nf.manifest()).unwrap_or(serde_json::Value::Null);
-                body["tier_plan"] = serde_json::to_value(tier_plan).unwrap_or(serde_json::Value::Null);
+                let tier_plan =
+                    TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
+                body["manifest"] =
+                    serde_json::to_value(nf.manifest()).unwrap_or(serde_json::Value::Null);
+                body["tier_plan"] =
+                    serde_json::to_value(tier_plan).unwrap_or(serde_json::Value::Null);
             }
             Ok(Json(body))
         }
@@ -3152,7 +3508,12 @@ async fn handle_nexus_models_convert(
     };
     let resolved_fmt = match requested_fmt {
         OutputContainerFormat::Auto => {
-            if req.output_name.trim().to_ascii_lowercase().ends_with(".nxm") {
+            if req
+                .output_name
+                .trim()
+                .to_ascii_lowercase()
+                .ends_with(".nxm")
+            {
                 OutputContainerFormat::NxmV2
             } else {
                 OutputContainerFormat::NexusV1
@@ -3215,10 +3576,9 @@ async fn handle_nexus_models_convert(
             "hold" => {
                 // A policy refusal: the request needs the explicit
                 // acceptance, it is not a malformed model.
-                return Err(RuntimeError::InvalidInput(
-                    gate.reason
-                        .unwrap_or_else(|| "the fidelity gate held the conversion".to_string()),
-                ));
+                return Err(RuntimeError::InvalidInput(gate.reason.unwrap_or_else(
+                    || "the fidelity gate held the conversion".to_string(),
+                )));
             }
             other => crate::fidelity_gate::FidelityGateRecord {
                 verdict: other.to_string(),
@@ -3229,8 +3589,9 @@ async fn handle_nexus_models_convert(
             },
         };
         entry.fidelity_gate = Some(gate_record.clone());
-        crate::conversion_lineage::append_lineage(&models_dir, &entry)
-            .map_err(|e| RuntimeError::Format(format!("the lineage ledger could not be written: {e}")))?;
+        crate::conversion_lineage::append_lineage(&models_dir, &entry).map_err(|e| {
+            RuntimeError::Format(format!("the lineage ledger could not be written: {e}"))
+        })?;
         Ok((manifest, entry, gate_record))
     })
     .await
@@ -3356,7 +3717,9 @@ async fn handle_jobs_events(
     State(state): State<Arc<RuntimeAppState>>,
     Query(query): Query<JobsEventsQuery>,
 ) -> Json<serde_json::Value> {
-    let events = state.jobs.events_since(query.since.unwrap_or(0), query.job.as_deref());
+    let events = state
+        .jobs
+        .events_since(query.since.unwrap_or(0), query.job.as_deref());
     let count = events.len();
     Json(serde_json::json!({
         "events": events,
@@ -3391,7 +3754,10 @@ async fn handle_jobs_scan_post(
         )
         .map_err(job_registry_error)?;
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "job": record }))))
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "job": record })),
+    ))
 }
 
 /// One compose operation on a `.nxm` v2.1 composite (`UNX-CMP-02`).
@@ -3457,12 +3823,18 @@ fn check_download_job(
     req: &CompositesOperateRequest,
     sha: &str,
 ) -> std::result::Result<Option<String>, ApiError> {
-    let Some(id) = req.job_id.as_deref().map(str::trim).filter(|i| !i.is_empty()) else {
+    let Some(id) = req
+        .job_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|i| !i.is_empty())
+    else {
         return Ok(None);
     };
-    let record = state.jobs.get(id).ok_or_else(|| {
-        ApiError(RuntimeError::InvalidInput(format!("job-unknown:{id}")))
-    })?;
+    let record = state
+        .jobs
+        .get(id)
+        .ok_or_else(|| ApiError(RuntimeError::InvalidInput(format!("job-unknown:{id}"))))?;
     if record.kind != crate::jobs::JobKind::Download {
         return Err(ApiError(RuntimeError::InvalidInput(format!(
             "job-kind-mismatch:{} is not a download job",
@@ -3537,13 +3909,18 @@ async fn handle_composites_operate(
                 allow_explicit_rollback: false,
             };
             let report = cv21::verify_composite(&path, &store, &opts)?;
-            let value = serde_json::to_value(&report)
-                .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("report serialization failed: {e}"))))?;
+            let value = serde_json::to_value(&report).map_err(|e| {
+                ApiError(RuntimeError::InvalidInput(format!(
+                    "report serialization failed: {e}"
+                )))
+            })?;
             Ok(Json(serde_json::json!({ "op": "verify", "result": value })))
         }
         "create" => {
             let out_name = req.output_name.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("create needs `output_name`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "create needs `output_name`".into(),
+                ))
             })?;
             if !out_name.trim().ends_with(".nxm") {
                 return Err(ApiError(RuntimeError::InvalidInput(
@@ -3554,10 +3931,17 @@ async fn handle_composites_operate(
             let uuid = req.uuid.as_deref().ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("create needs `uuid`".into()))
             })?;
-            let inputs: Vec<cv21::ComponentAddInput> = serde_json::from_value(req.components.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("create needs a `components` array".into()))
-            })?)
-            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
+            let inputs: Vec<cv21::ComponentAddInput> =
+                serde_json::from_value(req.components.ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput(
+                        "create needs a `components` array".into(),
+                    ))
+                })?)
+                .map_err(|e| {
+                    ApiError(RuntimeError::InvalidInput(format!(
+                        "invalid component input: {e}"
+                    )))
+                })?;
             let opened = cv21::create_composite(
                 &path,
                 uuid,
@@ -3577,10 +3961,17 @@ async fn handle_composites_operate(
         }
         "add" => {
             let path = resolve(&req.model)?;
-            let input: cv21::ComponentAddInput = serde_json::from_value(req.components.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("add needs a `components` object".into()))
-            })?)
-            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
+            let input: cv21::ComponentAddInput =
+                serde_json::from_value(req.components.ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput(
+                        "add needs a `components` object".into(),
+                    ))
+                })?)
+                .map_err(|e| {
+                    ApiError(RuntimeError::InvalidInput(format!(
+                        "invalid component input: {e}"
+                    )))
+                })?;
             let opened = cv21::add_component(&path, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "add",
@@ -3591,7 +3982,9 @@ async fn handle_composites_operate(
         "remove" => {
             let path = resolve(&req.model)?;
             let id = req.component_id.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("remove needs `component_id`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "remove needs `component_id`".into(),
+                ))
             })?;
             let opened = cv21::remove_component(&path, id, None, &store, None)?;
             Ok(Json(serde_json::json!({
@@ -3603,12 +3996,21 @@ async fn handle_composites_operate(
         "replace" => {
             let path = resolve(&req.model)?;
             let id = req.component_id.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("replace needs `component_id`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "replace needs `component_id`".into(),
+                ))
             })?;
-            let input: cv21::ComponentAddInput = serde_json::from_value(req.components.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("replace needs a `components` object".into()))
-            })?)
-            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid component input: {e}"))))?;
+            let input: cv21::ComponentAddInput =
+                serde_json::from_value(req.components.ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput(
+                        "replace needs a `components` object".into(),
+                    ))
+                })?)
+                .map_err(|e| {
+                    ApiError(RuntimeError::InvalidInput(format!(
+                        "invalid component input: {e}"
+                    )))
+                })?;
             let opened = cv21::replace_component(&path, id, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "replace",
@@ -3636,25 +4038,39 @@ async fn handle_composites_operate(
         }
         "unpack" => {
             let path = resolve(&req.model)?;
-            let report = cv21::unpack_composite(&path, &state.models_dir.join(".nexus-unpacked"), &store)?;
-            Ok(Json(serde_json::json!({ "op": "unpack", "result": report })))
+            let report =
+                cv21::unpack_composite(&path, &state.models_dir.join(".nexus-unpacked"), &store)?;
+            Ok(Json(
+                serde_json::json!({ "op": "unpack", "result": report }),
+            ))
         }
         "check_links" => {
             let path = resolve(&req.model)?;
             let statuses = cv21::check_linked_components(&path, &store)?;
-            Ok(Json(serde_json::json!({ "op": "check_links", "result": statuses })))
+            Ok(Json(
+                serde_json::json!({ "op": "check_links", "result": statuses }),
+            ))
         }
         "export_pipelines" => {
             let path = resolve(&req.model)?;
             let export = cv21::export_pipelines(&path)?;
-            Ok(Json(serde_json::json!({ "op": "export_pipelines", "result": export })))
+            Ok(Json(
+                serde_json::json!({ "op": "export_pipelines", "result": export }),
+            ))
         }
         "import_pipelines" => {
             let path = resolve(&req.model)?;
-            let export: cv21::PipelineExport = serde_json::from_value(req.export.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("import_pipelines needs `export`".into()))
-            })?)
-            .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("invalid pipeline export: {e}"))))?;
+            let export: cv21::PipelineExport =
+                serde_json::from_value(req.export.ok_or_else(|| {
+                    ApiError(RuntimeError::InvalidInput(
+                        "import_pipelines needs `export`".into(),
+                    ))
+                })?)
+                .map_err(|e| {
+                    ApiError(RuntimeError::InvalidInput(format!(
+                        "invalid pipeline export: {e}"
+                    )))
+                })?;
             let opened = cv21::import_pipelines(&path, &export, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "import_pipelines",
@@ -3665,11 +4081,15 @@ async fn handle_composites_operate(
         }
         "import_folder" => {
             let folder_name = req.folder.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("import_folder needs `folder` (a name inside models_dir)".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "import_folder needs `folder` (a name inside models_dir)".into(),
+                ))
             })?;
             let folder = resolve_subdir(&state.models_dir, folder_name)?;
             let out_name = req.output_name.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("import_folder needs `output_name`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "import_folder needs `output_name`".into(),
+                ))
             })?;
             if !out_name.trim().ends_with(".nxm") {
                 return Err(ApiError(RuntimeError::InvalidInput(
@@ -3678,23 +4098,38 @@ async fn handle_composites_operate(
             }
             let path = resolve(&req.output_name)?;
             let uuid = req.uuid.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("import_folder needs `uuid`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "import_folder needs `uuid`".into(),
+                ))
             })?;
             let (_opened, report) = cv21::import_folder_as_composite(
-                &folder, &path, uuid, serde_json::json!({}), &store, None,
+                &folder,
+                &path,
+                uuid,
+                serde_json::json!({}),
+                &store,
+                None,
             )?;
-            Ok(Json(serde_json::json!({ "op": "import_folder", "result": report })))
+            Ok(Json(
+                serde_json::json!({ "op": "import_folder", "result": report }),
+            ))
         }
         "import_ollama" => {
             let root_name = req.store_root.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("import_ollama needs `store_root` (a name inside models_dir)".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "import_ollama needs `store_root` (a name inside models_dir)".into(),
+                ))
             })?;
             let store_root = resolve_subdir(&state.models_dir, root_name)?;
             let model_ref = req.model_ref.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("import_ollama needs `model_ref`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "import_ollama needs `model_ref`".into(),
+                ))
             })?;
             let out_name = req.output_name.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("import_ollama needs `output_name`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "import_ollama needs `output_name`".into(),
+                ))
             })?;
             if !out_name.trim().ends_with(".nxm") {
                 return Err(ApiError(RuntimeError::InvalidInput(
@@ -3703,19 +4138,33 @@ async fn handle_composites_operate(
             }
             let path = resolve(&req.output_name)?;
             let uuid = req.uuid.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("import_ollama needs `uuid`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "import_ollama needs `uuid`".into(),
+                ))
             })?;
             let (_opened, report) = cv21::import_ollama_model_as_composite(
-                &store_root, model_ref, &path, uuid, serde_json::json!({}), &store, None,
+                &store_root,
+                model_ref,
+                &path,
+                uuid,
+                serde_json::json!({}),
+                &store,
+                None,
             )?;
-            Ok(Json(serde_json::json!({ "op": "import_ollama", "result": report })))
+            Ok(Json(
+                serde_json::json!({ "op": "import_ollama", "result": report }),
+            ))
         }
         "download_begin" => {
             let sha = req.sha256.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_begin needs `sha256`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_begin needs `sha256`".into(),
+                ))
             })?;
             let byte_len = req.byte_len.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_begin needs `byte_len`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_begin needs `byte_len`".into(),
+                ))
             })?;
             let job_id = check_download_job(&state, &req, sha)?;
             let session = store.begin_download(sha, byte_len)?;
@@ -3723,7 +4172,9 @@ async fn handle_composites_operate(
                 // Best-effort: a re-begin (adopting an existing partial)
                 // finds the job already running.
                 let _ = state.jobs.set_running(&id);
-                state.jobs.progress(&id, session.bytes_written, Some(session.expected_len));
+                state
+                    .jobs
+                    .progress(&id, session.bytes_written, Some(session.expected_len));
             }
             Ok(Json(serde_json::json!({
                 "op": "download_begin",
@@ -3733,23 +4184,33 @@ async fn handle_composites_operate(
         }
         "download_append" => {
             let sha = req.sha256.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_append needs `sha256`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_append needs `sha256`".into(),
+                ))
             })?;
             let byte_len = req.byte_len.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_append needs `byte_len`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_append needs `byte_len`".into(),
+                ))
             })?;
             let chunk_hex = req.chunk_hex.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_append needs `chunk_hex` (hex bytes)".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_append needs `chunk_hex` (hex bytes)".into(),
+                ))
             })?;
             let chunk = hex::decode(chunk_hex.trim()).map_err(|e| {
-                ApiError(RuntimeError::InvalidInput(format!("invalid chunk hex: {e}")))
+                ApiError(RuntimeError::InvalidInput(format!(
+                    "invalid chunk hex: {e}"
+                )))
             })?;
             let job_id = check_download_job(&state, &req, sha)?;
             let mut session = store.begin_download(sha, byte_len)?;
             let written = store.append_download_chunk(&mut session, &chunk)?;
             if let Some(id) = job_id {
                 let _ = state.jobs.set_running(&id);
-                state.jobs.progress(&id, written, Some(session.expected_len));
+                state
+                    .jobs
+                    .progress(&id, written, Some(session.expected_len));
             }
             Ok(Json(serde_json::json!({
                 "op": "download_append",
@@ -3759,57 +4220,85 @@ async fn handle_composites_operate(
         }
         "download_finish" => {
             let sha = req.sha256.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_finish needs `sha256`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_finish needs `sha256`".into(),
+                ))
             })?;
             let byte_len = req.byte_len.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_finish needs `byte_len`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_finish needs `byte_len`".into(),
+                ))
             })?;
             let job_id = check_download_job(&state, &req, sha)?;
             let mut session = store.begin_download(sha, byte_len)?;
             let finish = store.finish_download(&mut session);
             if let (Some(id), Err(_)) = (&job_id, &finish) {
-                let _ = state.jobs.finish_failed(&id, "download finished against the wrong bytes; the partial was discarded");
+                let _ = state.jobs.finish_failed(
+                    &id,
+                    "download finished against the wrong bytes; the partial was discarded",
+                );
             }
             let report = finish?;
             if let Some(id) = job_id {
-                state.jobs.progress(&id, session.expected_len, Some(session.expected_len));
+                state
+                    .jobs
+                    .progress(&id, session.expected_len, Some(session.expected_len));
                 state
                     .jobs
                     .finish_completed(&id, session.expected_len, session.expected_len)
                     .map_err(job_registry_error)?;
             }
-            Ok(Json(serde_json::json!({ "op": "download_finish", "result": report })))
+            Ok(Json(
+                serde_json::json!({ "op": "download_finish", "result": report }),
+            ))
         }
         "download_abort" => {
             let sha = req.sha256.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_abort needs `sha256`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_abort needs `sha256`".into(),
+                ))
             })?;
             let byte_len = req.byte_len.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("download_abort needs `byte_len`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "download_abort needs `byte_len`".into(),
+                ))
             })?;
             let job_id = check_download_job(&state, &req, sha)?;
             let session = store.begin_download(sha, byte_len)?;
             store.abort_download(&session)?;
             if let Some(id) = job_id {
-                state.jobs.finish_cancelled(&id).map_err(job_registry_error)?;
+                state
+                    .jobs
+                    .finish_cancelled(&id)
+                    .map_err(job_registry_error)?;
             }
-            Ok(Json(serde_json::json!({ "op": "download_abort", "aborted": true })))
+            Ok(Json(
+                serde_json::json!({ "op": "download_abort", "aborted": true }),
+            ))
         }
         "integrity_state" => {
             let path = resolve(&req.model)?;
             let st = cv21::file_integrity_state(&path, &store)?;
-            Ok(Json(serde_json::json!({ "op": "integrity_state", "result": st })))
+            Ok(Json(
+                serde_json::json!({ "op": "integrity_state", "result": st }),
+            ))
         }
         "verify_range" => {
             let path = resolve(&req.model)?;
             let sha = req.blob_sha256.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("verify_range needs `blob_sha256`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "verify_range needs `blob_sha256`".into(),
+                ))
             })?;
             let offset = req.range_offset.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("verify_range needs `range_offset`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "verify_range needs `range_offset`".into(),
+                ))
             })?;
             let len = req.range_len.ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("verify_range needs `range_len`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "verify_range needs `range_len`".into(),
+                ))
             })?;
             let opened = cv21::open_composite(&path)?;
             let identity = opened
@@ -3844,21 +4333,37 @@ async fn handle_composites_operate(
                 .offset
                 .as_deref()
                 .ok_or_else(|| {
-                    ApiError(RuntimeError::InvalidInput("packed blob has no offset".into()))
+                    ApiError(RuntimeError::InvalidInput(
+                        "packed blob has no offset".into(),
+                    ))
                 })?
                 .parse()
-                .map_err(|_| ApiError(RuntimeError::InvalidInput("packed blob offset is not numeric".into())))?;
-            let mut container = std::fs::File::open(&path)
-                .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("composite unreadable: {e}"))))?;
-            std::io::Seek::seek(&mut container, std::io::SeekFrom::Start(off))
-                .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("composite seek failed: {e}"))))?;
+                .map_err(|_| {
+                    ApiError(RuntimeError::InvalidInput(
+                        "packed blob offset is not numeric".into(),
+                    ))
+                })?;
+            let mut container = std::fs::File::open(&path).map_err(|e| {
+                ApiError(RuntimeError::InvalidInput(format!(
+                    "composite unreadable: {e}"
+                )))
+            })?;
+            std::io::Seek::seek(&mut container, std::io::SeekFrom::Start(off)).map_err(|e| {
+                ApiError(RuntimeError::InvalidInput(format!(
+                    "composite seek failed: {e}"
+                )))
+            })?;
             let report = cv21::verify_blob_range(&mut container, &store, identity, offset, len)?;
-            Ok(Json(serde_json::json!({ "op": "verify_range", "result": report })))
+            Ok(Json(
+                serde_json::json!({ "op": "verify_range", "result": report }),
+            ))
         }
         "view_blob" => {
             let path = resolve(&req.model)?;
             let sha = req.blob_sha256.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("view_blob needs `blob_sha256`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "view_blob needs `blob_sha256`".into(),
+                ))
             })?;
             let opened = cv21::open_composite(&path)?;
             let loc = opened
@@ -3879,29 +4384,41 @@ async fn handle_composites_operate(
                 ))));
             }
             let root_alias = loc.root_alias.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("linked blob has no root_alias".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "linked blob has no root_alias".into(),
+                ))
             })?;
             let rel = loc.rel_path_hint.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("linked blob has no rel_path_hint".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "linked blob has no rel_path_hint".into(),
+                ))
             })?;
             let blob_path = store.resolve_confined_link(root_alias, rel)?;
             let spec = cv21::ViewSpec {
                 tensor_prefixes: req.tensor_prefixes.clone().ok_or_else(|| {
-                    ApiError(RuntimeError::InvalidInput("view_blob needs `tensor_prefixes`".into()))
+                    ApiError(RuntimeError::InvalidInput(
+                        "view_blob needs `tensor_prefixes`".into(),
+                    ))
                 })?,
                 strip_prefix: req.strip_prefix.clone(),
             };
             let report = cv21::derive_blob_views(&blob_path, &spec)?;
-            Ok(Json(serde_json::json!({ "op": "view_blob", "result": report })))
+            Ok(Json(
+                serde_json::json!({ "op": "view_blob", "result": report }),
+            ))
         }
         "encoding_registry" => {
             let reg = nexus_ollama::ggml_ternary_bridge::encoding_registry();
-            Ok(Json(serde_json::json!({ "op": "encoding_registry", "result": reg })))
+            Ok(Json(
+                serde_json::json!({ "op": "encoding_registry", "result": reg }),
+            ))
         }
         "passthrough_report" => {
             let path = resolve(&req.model)?;
             let report = cv21::container_passthrough_report(&path)?;
-            Ok(Json(serde_json::json!({ "op": "passthrough_report", "result": report })))
+            Ok(Json(
+                serde_json::json!({ "op": "passthrough_report", "result": report }),
+            ))
         }
         op @ ("parity_enable" | "parity_check" | "parity_repair") => {
             let path = resolve(&req.model)?;
@@ -3916,8 +4433,10 @@ async fn handle_composites_operate(
                     serde_json::to_value(opened.directory.ledger.entries.last().unwrap())
                         .map_err(RuntimeError::Serialization)?
                 }
-                "parity_check" => serde_json::to_value(cv21::check_blob_parity(&path, sha, &store)?)
-                    .map_err(RuntimeError::Serialization)?,
+                "parity_check" => {
+                    serde_json::to_value(cv21::check_blob_parity(&path, sha, &store)?)
+                        .map_err(RuntimeError::Serialization)?
+                }
                 _ => serde_json::to_value(cv21::repair_blob_from_parity(&path, sha, &store)?)
                     .map_err(RuntimeError::Serialization)?,
             };
@@ -3932,11 +4451,15 @@ async fn handle_composites_operate(
             })?;
             let v1_file = resolve_subdir(&state.models_dir, v1_name)?;
             let component_id = req.component_id.as_deref().ok_or_else(|| {
-                ApiError(RuntimeError::InvalidInput("add_v1_passthrough needs `component_id`".into()))
+                ApiError(RuntimeError::InvalidInput(
+                    "add_v1_passthrough needs `component_id`".into(),
+                ))
             })?;
             let opened = cv21::add_v1_passthrough(&path, &v1_file, component_id, &store, None)?;
             let last = opened.directory.ledger.entries.last().unwrap();
-            Ok(Json(serde_json::json!({ "op": "add_v1_passthrough", "result": last })))
+            Ok(Json(
+                serde_json::json!({ "op": "add_v1_passthrough", "result": last }),
+            ))
         }
         "sbom_export" => {
             // `UNX-SEC-14`: bill of materials for a composite - components,
@@ -4000,11 +4523,13 @@ async fn handle_jobs_convert_post(
         )
         .map_err(job_registry_error)?;
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "poll GET /v1/nexus/jobs/:job_id or /v1/nexus/jobs/events?since=<seq> for progress",
-    })))
-    )
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "poll GET /v1/nexus/jobs/:job_id or /v1/nexus/jobs/events?since=<seq> for progress",
+        })),
+    ))
 }
 
 /// `POST /v1/nexus/jobs/production` body (`UNX-RUN-27`).
@@ -4311,18 +4836,19 @@ async fn handle_jobs_merge_post(
         confirmed: req.confirmed,
         native: req.native,
     };
-    let record = match crate::merge_backend::submit_merge_job(&state.jobs, &state.models_dir, &submit) {
-        Ok(r) => r,
-        Err(reason) => {
-            return (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(serde_json::json!({
-                    "error": format!("the merge job was refused: {reason}"),
-                })),
-            )
-                .into_response();
-        }
-    };
+    let record =
+        match crate::merge_backend::submit_merge_job(&state.jobs, &state.models_dir, &submit) {
+            Ok(r) => r,
+            Err(reason) => {
+                return (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(serde_json::json!({
+                        "error": format!("the merge job was refused: {reason}"),
+                    })),
+                )
+                    .into_response();
+            }
+        };
     spawn_job_runner(&state, &record.id);
     (
         StatusCode::ACCEPTED,
@@ -4518,7 +5044,9 @@ async fn handle_jobs_limits_check_post(
 ) -> std::result::Result<impl IntoResponse, ApiError> {
     let limits = crate::production_limits::ProductionLimits::default();
     limits.validate().map_err(|reason| {
-        ApiError(RuntimeError::InvalidInput(format!("the limits are invalid: {reason}")))
+        ApiError(RuntimeError::InvalidInput(format!(
+            "the limits are invalid: {reason}"
+        )))
     })?;
     let sample = crate::production_job::CapSample {
         disk_mb: req.disk_mb,
@@ -4539,20 +5067,26 @@ async fn handle_jobs_limits_check_post(
         limits.decompression_cap_bytes,
     );
     match stop {
-        None => Ok((StatusCode::OK, Json(serde_json::json!({
-            "job_id": job_id,
-            "stopped": false,
-            "report": "within limits",
-        })))),
+        None => Ok((
+            StatusCode::OK,
+            Json(serde_json::json!({
+                "job_id": job_id,
+                "stopped": false,
+                "report": "within limits",
+            })),
+        )),
         Some(stop) => {
             // Each limit stops the job; the cause is recorded so the
             // desktop is told why.
             let _ = crate::production_limits::stop_job_for_limit(&state.jobs, &stop);
-            Ok((StatusCode::OK, Json(serde_json::json!({
-                "job_id": job_id,
-                "stopped": true,
-                "stop": stop,
-            }))))
+            Ok((
+                StatusCode::OK,
+                Json(serde_json::json!({
+                    "job_id": job_id,
+                    "stopped": true,
+                    "stop": stop,
+                })),
+            ))
         }
     }
 }
@@ -4609,7 +5143,9 @@ async fn handle_jobs_connector_post(
             &submit,
             work,
         ),
-        None => crate::connector_training::submit_connector_job(&state.jobs, &state.models_dir, &submit),
+        None => {
+            crate::connector_training::submit_connector_job(&state.jobs, &state.models_dir, &submit)
+        }
     };
     let record = match submitted {
         Ok(r) => r,
@@ -4674,11 +5210,13 @@ async fn handle_jobs_download_post(
             }),
         )
         .map_err(job_registry_error)?;
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "the runtime does not fetch (offline-first): feed chunks via POST /v1/nexus/composites/operate op=download_append with this job_id; download_finish completes the job against the expected digest and length",
-    })))
-    )
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "the runtime does not fetch (offline-first): feed chunks via POST /v1/nexus/composites/operate op=download_append with this job_id; download_finish completes the job against the expected digest and length",
+        })),
+    ))
 }
 
 async fn handle_jobs_cancel(
@@ -4701,16 +5239,16 @@ async fn handle_jobs_resume(
     State(state): State<Arc<RuntimeAppState>>,
     axum::extract::Path(job_id): axum::extract::Path<String>,
 ) -> std::result::Result<impl IntoResponse, ApiError> {
-    let _ = state
-        .jobs
-        .resume(&job_id)
-        .map_err(job_registry_error)?;
+    let _ = state.jobs.resume(&job_id).map_err(job_registry_error)?;
     spawn_job_runner(&state, &job_id);
     let record = state
         .jobs
         .get(&job_id)
         .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("no such job".into())))?;
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "job": record }))))
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "job": record })),
+    ))
 }
 
 /// `POST /v1/nexus/jobs/preview` body (`UNX-RUN-08`).
@@ -4755,11 +5293,13 @@ async fn handle_jobs_preview_post(
         )
         .map_err(job_registry_error)?;
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "the render refuses honestly until a backend serves it (UNX-D6); the queue, the scheduling and the record are real (UNX-RUN-08)",
-    })))
-    )
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "the render refuses honestly until a backend serves it (UNX-D6); the queue, the scheduling and the record are real (UNX-RUN-08)",
+        })),
+    ))
 }
 
 /// `POST /v1/nexus/jobs/array` body (`UNX-RUN-08`): the convert items.
@@ -4836,12 +5376,14 @@ async fn handle_jobs_array_post(
         .jobs
         .get(&parent.id)
         .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("no such job".into())))?;
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "children": children,
-        "note": "each child is a real conversion job reported individually; the parent completes when all children are terminal (UNX-RUN-08)",
-    })))
-    )
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "children": children,
+            "note": "each child is a real conversion job reported individually; the parent completes when all children are terminal (UNX-RUN-08)",
+        })),
+    ))
 }
 
 /// `POST /v1/nexus/jobs/queue/policy` body (`UNX-RUN-08`).
@@ -4923,19 +5465,20 @@ async fn handle_image_generate_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ImageGenerateRequest>,
 ) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
-    let refusal = crate::image_backend::validate_image_gen_request(&crate::image_backend::ImageGenRequest {
-        task: req.task.clone(),
-        prompt: req.prompt.clone(),
-        negative_prompt: req.negative_prompt.clone(),
-        width: req.width,
-        height: req.height,
-        steps: req.steps,
-        cfg_scale: req.cfg_scale,
-        seed: req.seed,
-        sampler_name: req.sampler_name.clone(),
-        denoising_strength: req.denoising_strength,
-        model: req.model.clone(),
-    });
+    let refusal =
+        crate::image_backend::validate_image_gen_request(&crate::image_backend::ImageGenRequest {
+            task: req.task.clone(),
+            prompt: req.prompt.clone(),
+            negative_prompt: req.negative_prompt.clone(),
+            width: req.width,
+            height: req.height,
+            steps: req.steps,
+            cfg_scale: req.cfg_scale,
+            seed: req.seed,
+            sampler_name: req.sampler_name.clone(),
+            denoising_strength: req.denoising_strength,
+            model: req.model.clone(),
+        });
     if !refusal.is_empty() {
         return Err(ApiError(RuntimeError::InvalidInput(format!(
             "the image request was refused: {}",
@@ -4960,15 +5503,23 @@ async fn handle_image_generate_post(
     // A real render when an SD-Turbo folder is installed (text-to-image only).
     let i2i = req.task.as_deref() == Some("image-to-image");
     let init = match (&req.init_image_base64, &req.init_output_id) {
-        (Some(_), Some(_)) => return Err(ApiError(RuntimeError::InvalidInput("give either init_image_base64 or init_output_id, not both".into()))),
+        (Some(_), Some(_)) => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "give either init_image_base64 or init_output_id, not both".into(),
+            )))
+        }
         (Some(b), None) => Some(crate::image_produce::InitSource::Base64(b.clone())),
         (None, Some(id)) => Some(crate::image_produce::InitSource::Output(id.clone())),
         (None, None) => None,
     };
     if i2i && init.is_none() && crate::image_produce::backend_installed(&state) {
-        return Err(ApiError(RuntimeError::InvalidInput("image-to-image needs init_image_base64 or init_output_id".into())));
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "image-to-image needs init_image_base64 or init_output_id".into(),
+        )));
     }
-    if (req.task.as_deref() == Some("text-to-image") || i2i) && crate::image_produce::backend_installed(&state) {
+    if (req.task.as_deref() == Some("text-to-image") || i2i)
+        && crate::image_produce::backend_installed(&state)
+    {
         let ireq = crate::image_produce::ImageRequest {
             init: if i2i { init } else { None },
             strength: req.denoising_strength.unwrap_or(0.6),
@@ -4981,20 +5532,21 @@ async fn handle_image_generate_post(
         };
         if let Some(done) = crate::image_produce::produce_image(&state, ireq).await {
             return match done {
-                Ok(o) => {
-                    Ok((
-                        StatusCode::OK,
-                        Json(serde_json::json!({
-                            "ok": true,
-                            "output": o.record,
-                            "seed": o.seed,
-                            "format": "png",
-                            "image_base64": crate::image_produce::base64_encode(&o.png),
-                            "gate": { "checked_by": o.checked_by, "stages": ["prompt", "output"] },
-                        })),
-                    ))
-                }
-                Err((status, reason)) => Ok((status, Json(serde_json::json!({ "ok": false, "refused": reason })))),
+                Ok(o) => Ok((
+                    StatusCode::OK,
+                    Json(serde_json::json!({
+                        "ok": true,
+                        "output": o.record,
+                        "seed": o.seed,
+                        "format": "png",
+                        "image_base64": crate::image_produce::base64_encode(&o.png),
+                        "gate": { "checked_by": o.checked_by, "stages": ["prompt", "output"] },
+                    })),
+                )),
+                Err((status, reason)) => Ok((
+                    status,
+                    Json(serde_json::json!({ "ok": false, "refused": reason })),
+                )),
             };
         }
     }
@@ -5031,22 +5583,57 @@ async fn handle_openai_image_generations(
     Json(req): Json<OpenAiImageRequest>,
 ) -> Response {
     let _ = &req.model;
-    let oe = |status: StatusCode, msg: &str, code: &str| (status, Json(crate::speech::openai_error(msg, code))).into_response();
+    let oe = |status: StatusCode, msg: &str, code: &str| {
+        (status, Json(crate::speech::openai_error(msg, code))).into_response()
+    };
     if req.n.unwrap_or(1) != 1 {
-        return oe(StatusCode::BAD_REQUEST, "n-unsupported:this backend makes one image per request", "invalid-parameter");
+        return oe(
+            StatusCode::BAD_REQUEST,
+            "n-unsupported:this backend makes one image per request",
+            "invalid-parameter",
+        );
     }
     let fmt = req.response_format.as_deref().unwrap_or("b64_json");
     if fmt != "b64_json" && fmt != "url" {
-        return oe(StatusCode::BAD_REQUEST, "response-format-unsupported:use b64_json or url", "invalid-parameter");
+        return oe(
+            StatusCode::BAD_REQUEST,
+            "response-format-unsupported:use b64_json or url",
+            "invalid-parameter",
+        );
     }
-    let (w, h) = match req.size.as_deref().unwrap_or("512x512").split_once('x').and_then(|(a, b)| Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?))) {
+    let (w, h) = match req
+        .size
+        .as_deref()
+        .unwrap_or("512x512")
+        .split_once('x')
+        .and_then(|(a, b)| Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?)))
+    {
         Some(v) => v,
-        None => return oe(StatusCode::BAD_REQUEST, "size-invalid:use WIDTHxHEIGHT such as 512x512", "invalid-parameter"),
+        None => {
+            return oe(
+                StatusCode::BAD_REQUEST,
+                "size-invalid:use WIDTHxHEIGHT such as 512x512",
+                "invalid-parameter",
+            )
+        }
     };
     if !crate::image_produce::backend_installed(&state) {
-        return oe(StatusCode::NOT_IMPLEMENTED, "backend-unavailable:install the sd-turbo model folder to serve image generation", "backend-unavailable");
+        return oe(
+            StatusCode::NOT_IMPLEMENTED,
+            "backend-unavailable:install the sd-turbo model folder to serve image generation",
+            "backend-unavailable",
+        );
     }
-    let ireq = crate::image_produce::ImageRequest { prompt: req.prompt.clone(), width: w, height: h, steps: req.steps.unwrap_or(1), seed: req.seed, consent_id: req.consent_id.clone(), init: None, strength: 1.0 };
+    let ireq = crate::image_produce::ImageRequest {
+        prompt: req.prompt.clone(),
+        width: w,
+        height: h,
+        steps: req.steps.unwrap_or(1),
+        seed: req.seed,
+        consent_id: req.consent_id.clone(),
+        init: None,
+        strength: 1.0,
+    };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {
             let item = if fmt == "url" {
@@ -5054,14 +5641,32 @@ async fn handle_openai_image_generations(
             } else {
                 serde_json::json!({ "b64_json": crate::image_produce::base64_encode(&o.png), "output_id": o.record.id })
             };
-            let created = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-            ([("x-nexus-output-id", o.record.id.clone()), ("x-nexus-provenance", o.record.provenance.clone())], Json(serde_json::json!({ "created": created, "data": [item] }))).into_response()
+            let created = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            (
+                [
+                    ("x-nexus-output-id", o.record.id.clone()),
+                    ("x-nexus-provenance", o.record.provenance.clone()),
+                ],
+                Json(serde_json::json!({ "created": created, "data": [item] })),
+            )
+                .into_response()
         }
         Some(Err((status, reason))) => {
-            let code = if reason.starts_with("content-blocked") { "content-blocked" } else { "invalid-request" };
+            let code = if reason.starts_with("content-blocked") {
+                "content-blocked"
+            } else {
+                "invalid-request"
+            };
             oe(status, &reason, code)
         }
-        None => oe(StatusCode::NOT_IMPLEMENTED, "backend-unavailable", "backend-unavailable"),
+        None => oe(
+            StatusCode::NOT_IMPLEMENTED,
+            "backend-unavailable",
+            "backend-unavailable",
+        ),
     }
 }
 
@@ -5179,7 +5784,8 @@ async fn handle_audio_generate_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<MediaGenerationRequest>,
 ) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
-    let real = req.task.as_deref() == Some("text-to-audio") && crate::audio_produce::backend_installed(&state);
+    let real = req.task.as_deref() == Some("text-to-audio")
+        && crate::audio_produce::backend_installed(&state);
     let areq = crate::audio_produce::AudioRequest {
         prompt: req.prompt.clone().unwrap_or_default(),
         seconds: req.duration_secs.unwrap_or(10.0),
@@ -5204,7 +5810,10 @@ async fn handle_audio_generate_post(
                         "gate": { "checked_by": o.checked_by, "stages": ["prompt"] },
                     })),
                 ),
-                Err((status, reason)) => (status, Json(serde_json::json!({ "ok": false, "refused": reason }))),
+                Err((status, reason)) => (
+                    status,
+                    Json(serde_json::json!({ "ok": false, "refused": reason })),
+                ),
             });
         }
     }
@@ -5278,8 +5887,8 @@ async fn handle_jobs_image_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ImageJobStartRequest>,
 ) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
-    let refusals = crate::image_backend::validate_image_gen_request(
-        &crate::image_backend::ImageGenRequest {
+    let refusals =
+        crate::image_backend::validate_image_gen_request(&crate::image_backend::ImageGenRequest {
             task: Some(req.task.clone()),
             prompt: Some(req.prompt.clone()),
             negative_prompt: req.negative_prompt.clone(),
@@ -5291,8 +5900,7 @@ async fn handle_jobs_image_post(
             sampler_name: req.sampler_name.clone(),
             denoising_strength: req.denoising_strength,
             model: req.model.clone(),
-        },
-    );
+        });
     if !refusals.is_empty() {
         return Err(ApiError(RuntimeError::InvalidInput(format!(
             "the image request was refused: {}",
@@ -5328,11 +5936,13 @@ async fn handle_jobs_image_post(
         )
         .map_err(job_registry_error)?;
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); the render refuses honestly until a backend serves it (UNX-D6)",
-    })))
-    )
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); the render refuses honestly until a backend serves it (UNX-D6)",
+        })),
+    ))
 }
 
 /// `POST /v1/nexus/jobs/video` | `POST /v1/nexus/jobs/audio` bodies
@@ -5471,11 +6081,13 @@ async fn handle_jobs_video_post(
         )
         .map_err(job_registry_error)?;
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "the video job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
-    })))
-    )
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "the video job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
+        })),
+    ))
 }
 
 /// `POST /v1/nexus/jobs/audio` (`UNX-API-09`): the text-to-audio twin.
@@ -5524,11 +6136,13 @@ async fn handle_jobs_audio_post(
         )
         .map_err(job_registry_error)?;
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "the audio job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
-    })))
-    )
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "the audio job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
+        })),
+    ))
 }
 
 /// Fixed-refusal mapping for registry errors (they are already path-free).
@@ -5614,7 +6228,12 @@ async fn handle_v1_nexus_slices_configure(
     Json(req): Json<SlicesConfigureInput>,
 ) -> std::result::Result<Json<crate::fourth_mode::SliceSwarmAllocation>, ApiError> {
     let mut alloc = req.config.compute_allocation()?;
-    if let Some(qid) = req.custom_quorum_id.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(qid) = req
+        .custom_quorum_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         let reg = state.quorum_registry.read().await;
         let labels = reg
             .resolve_role_labels(qid, req.config.concurrency_m)
@@ -5989,7 +6608,9 @@ async fn handle_v1_nexus_datasets_ledger_export(
     match export_ledger_rows(&ledger, &req.row_ids, &req.spdx_license, &req.role) {
         Ok(export) => {
             let mut registry = state.ledger_exports.write().await;
-            registry.exports.insert(export.export_id.clone(), export.clone());
+            registry
+                .exports
+                .insert(export.export_id.clone(), export.clone());
             Json(export).into_response()
         }
         Err(refusal) => (
@@ -5998,7 +6619,8 @@ async fn handle_v1_nexus_datasets_ledger_export(
                 "error": refusal.reason,
                 "detail": refusal.member,
             })),
-        ).into_response(),
+        )
+            .into_response(),
     }
 }
 
@@ -6029,11 +6651,13 @@ async fn handle_v1_nexus_datasets_ledger_export_output(
             "export_id": req.export_id,
             "output_id": req.output_id,
             "recorded": true,
-        })).into_response(),
+        }))
+        .into_response(),
         Err(reason) => (
             StatusCode::NOT_FOUND,
             Json(serde_json::json!({"error": reason})),
-        ).into_response(),
+        )
+            .into_response(),
     }
 }
 
@@ -6279,10 +6903,9 @@ async fn handle_v1_nexus_cogentic(
                 .map_err(|e| RuntimeError::InvalidInput(fixed_create_error(&e)))?;
             let mut sessions = state.cogentic_sessions.write().await;
             if sessions.contains_key(&parsed.session_id) {
-                return Err(RuntimeError::InvalidInput(
-                    "session id already exists".to_string(),
-                )
-                .into());
+                return Err(
+                    RuntimeError::InvalidInput("session id already exists".to_string()).into(),
+                );
             }
             if sessions.len() >= COGENTIC_MAX_SESSIONS {
                 // Bounded memory: evict the lexicographically-first session id
@@ -6304,10 +6927,9 @@ async fn handle_v1_nexus_cogentic(
             })));
         }
         "inspect" => {
-            let id = req
-                .session_id
-                .as_deref()
-                .ok_or_else(|| RuntimeError::InvalidInput("inspect requires session_id".to_string()))?;
+            let id = req.session_id.as_deref().ok_or_else(|| {
+                RuntimeError::InvalidInput("inspect requires session_id".to_string())
+            })?;
             let sessions = state.cogentic_sessions.read().await;
             let sess = sessions
                 .get(id)
@@ -6325,30 +6947,33 @@ async fn handle_v1_nexus_cogentic(
         }
         "attempt" => {
             let id = session_id_of(&req)?;
-            let raw = req
-                .attempt
-                .ok_or_else(|| RuntimeError::InvalidInput("attempt requires an attempt payload".to_string()))?;
+            let raw = req.attempt.ok_or_else(|| {
+                RuntimeError::InvalidInput("attempt requires an attempt payload".to_string())
+            })?;
             let attempt: crate::cogentic::CogenticAttempt = serde_json::from_value(raw)
                 .map_err(|e| RuntimeError::InvalidInput(fixed_field_error(&e, "attempt")))?;
             let mut sessions = state.cogentic_sessions.write().await;
             let sess = sessions
                 .get_mut(&id)
                 .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
-            sess.submit_attempt(attempt).map_err(RuntimeError::InvalidInput)?;
+            sess.submit_attempt(attempt)
+                .map_err(RuntimeError::InvalidInput)?;
             return Ok(ok(serde_json::json!({ "ok": true, "action": "attempt" })));
         }
         "verdicts" => {
             let id = session_id_of(&req)?;
-            let raw_i = req
-                .individual
-                .ok_or_else(|| RuntimeError::InvalidInput("verdicts requires individual verdicts".to_string()))?;
-            let raw_c = req
-                .cross
-                .ok_or_else(|| RuntimeError::InvalidInput("verdicts requires the cross-draft verdict".to_string()))?;
-            let individual: Vec<crate::cogentic::CogenticVerdict> = serde_json::from_value(raw_i)
-                .map_err(|e| RuntimeError::InvalidInput(fixed_field_error(&e, "individual")))?;
-            let cross: crate::cogentic::CogenticCrossDraftVerdict = serde_json::from_value(raw_c)
-                .map_err(|e| RuntimeError::InvalidInput(fixed_field_error(&e, "cross")))?;
+            let raw_i = req.individual.ok_or_else(|| {
+                RuntimeError::InvalidInput("verdicts requires individual verdicts".to_string())
+            })?;
+            let raw_c = req.cross.ok_or_else(|| {
+                RuntimeError::InvalidInput("verdicts requires the cross-draft verdict".to_string())
+            })?;
+            let individual: Vec<crate::cogentic::CogenticVerdict> =
+                serde_json::from_value(raw_i)
+                    .map_err(|e| RuntimeError::InvalidInput(fixed_field_error(&e, "individual")))?;
+            let cross: crate::cogentic::CogenticCrossDraftVerdict =
+                serde_json::from_value(raw_c)
+                    .map_err(|e| RuntimeError::InvalidInput(fixed_field_error(&e, "cross")))?;
             let mut sessions = state.cogentic_sessions.write().await;
             let sess = sessions
                 .get_mut(&id)
@@ -6365,13 +6990,14 @@ async fn handle_v1_nexus_cogentic(
                 .get_mut(&id)
                 .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
             let summary = sess.advance_round().map_err(RuntimeError::InvalidInput)?;
-            return Ok(ok(serde_json::to_value(&summary).map_err(RuntimeError::from)?));
+            return Ok(ok(
+                serde_json::to_value(&summary).map_err(RuntimeError::from)?
+            ));
         }
         other => {
-            return Err(RuntimeError::InvalidInput(format!(
-                "unknown cogentic action '{other}'"
-            ))
-            .into());
+            return Err(
+                RuntimeError::InvalidInput(format!("unknown cogentic action '{other}'")).into(),
+            );
         }
     }
 }
@@ -6380,7 +7006,9 @@ fn session_id_of(req: &CogenticRouteRequest) -> std::result::Result<String, ApiE
     req.session_id
         .clone()
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| RuntimeError::InvalidInput("this action requires session_id".to_string()).into())
+        .ok_or_else(|| {
+            RuntimeError::InvalidInput("this action requires session_id".to_string()).into()
+        })
 }
 
 #[derive(Debug, Deserialize)]
@@ -6466,8 +7094,12 @@ async fn handle_v1_nexus_speculative_preview(
     }
     // Fail closed on out-of-range config values rather than silently clamping.
     let cfg = crate::speculative::PromptLookupConfig {
-        ngram_n: req.ngram_n.unwrap_or(crate::speculative::PromptLookupConfig::default().ngram_n),
-        draft_m: req.draft_m.unwrap_or(crate::speculative::PromptLookupConfig::default().draft_m),
+        ngram_n: req
+            .ngram_n
+            .unwrap_or(crate::speculative::PromptLookupConfig::default().ngram_n),
+        draft_m: req
+            .draft_m
+            .unwrap_or(crate::speculative::PromptLookupConfig::default().draft_m),
     };
     if let Err(msg) = cfg.validate() {
         return Err(RuntimeError::InvalidInput(msg).into());
@@ -6478,7 +7110,9 @@ async fn handle_v1_nexus_speculative_preview(
         &cfg,
     )
     .map_err(RuntimeError::InvalidInput)?;
-    Ok(Json(serde_json::to_value(&report).map_err(RuntimeError::from)?))
+    Ok(Json(
+        serde_json::to_value(&report).map_err(RuntimeError::from)?,
+    ))
 }
 
 #[derive(Debug, Deserialize)]
@@ -6586,7 +7220,10 @@ async fn handle_v1_nexus_distributed_nodes_register(
 ) -> std::result::Result<Json<crate::fourth_mode::DistributedCycleSchedule>, ApiError> {
     let mut clusters = state.distributed_clusters.write().await;
     let coord = clusters.get_mut(&req.cluster_id).ok_or_else(|| {
-        RuntimeError::InvalidInput(format!("Distributed cluster '{}' not found", req.cluster_id))
+        RuntimeError::InvalidInput(format!(
+            "Distributed cluster '{}' not found",
+            req.cluster_id
+        ))
     })?;
     for c in req.clients {
         coord.register_or_update_client(c)?;
@@ -6608,7 +7245,10 @@ async fn handle_v1_nexus_distributed_schedule(
 ) -> std::result::Result<Json<crate::fourth_mode::DistributedCycleSchedule>, ApiError> {
     let clusters = state.distributed_clusters.read().await;
     let coord = clusters.get(&req.cluster_id).ok_or_else(|| {
-        RuntimeError::InvalidInput(format!("Distributed cluster '{}' not found", req.cluster_id))
+        RuntimeError::InvalidInput(format!(
+            "Distributed cluster '{}' not found",
+            req.cluster_id
+        ))
     })?;
     let schedule = coord.compute_cycle_schedule()?;
     Ok(Json(schedule))
@@ -6628,7 +7268,10 @@ async fn handle_v1_nexus_distributed_prompt_execute(
 ) -> std::result::Result<Json<crate::fourth_mode::DistributedPromptExecutionReport>, ApiError> {
     let mut clusters = state.distributed_clusters.write().await;
     let coord = clusters.get_mut(&req.cluster_id).ok_or_else(|| {
-        RuntimeError::InvalidInput(format!("Distributed cluster '{}' not found", req.cluster_id))
+        RuntimeError::InvalidInput(format!(
+            "Distributed cluster '{}' not found",
+            req.cluster_id
+        ))
     })?;
     let root = req
         .codebase_merkle_root
@@ -6658,7 +7301,10 @@ async fn handle_v1_nexus_distributed_grow(
 ) -> std::result::Result<Json<crate::fourth_mode::DistributedCycleSchedule>, ApiError> {
     let mut clusters = state.distributed_clusters.write().await;
     let coord = clusters.get_mut(&req.cluster_id).ok_or_else(|| {
-        RuntimeError::InvalidInput(format!("Distributed cluster '{}' not found", req.cluster_id))
+        RuntimeError::InvalidInput(format!(
+            "Distributed cluster '{}' not found",
+            req.cluster_id
+        ))
     })?;
     coord.apply_network_live_model_growth(
         req.added_mitosis_cells_b,
@@ -6856,7 +7502,10 @@ async fn handle_v1_nexus_runtime_config_post(
         cfg.active_mode = mode;
     }
     if let Some(tier) = req.quality_tier {
-        if !matches!(tier.as_str(), "low" | "medium" | "high" | "ultra" | "custom") {
+        if !matches!(
+            tier.as_str(),
+            "low" | "medium" | "high" | "ultra" | "custom"
+        ) {
             return Err(RuntimeError::InvalidInput(
                 "quality_tier must be low, medium, high, ultra, or custom".into(),
             )
@@ -7029,9 +7678,10 @@ async fn handle_v1_nexus_auto_configure(
             .into());
         }
     }
-    let recommended = state
-        .hardware
-        .auto_configure(req.model_mode, req.quality_tier, req.model_size_b);
+    let recommended =
+        state
+            .hardware
+            .auto_configure(req.model_mode, req.quality_tier, req.model_size_b);
     let apply = req.apply.unwrap_or(true);
     let mut persisted = false;
     if apply {
@@ -7124,10 +7774,9 @@ async fn handle_v1_nexus_tune_for_device(
         .into());
     }
     if !req.target_tps.is_finite() || req.target_tps <= 0.0 || req.target_tps > 1_000_000.0 {
-        return Err(RuntimeError::InvalidInput(
-            "target_tps must be finite in (0, 1000000]".into(),
-        )
-        .into());
+        return Err(
+            RuntimeError::InvalidInput("target_tps must be finite in (0, 1000000]".into()).into(),
+        );
     }
     let min_ctx = req.min_context_tokens.unwrap_or(4096);
     if !(256..=1_048_576).contains(&min_ctx) {
@@ -7461,10 +8110,9 @@ async fn handle_v1_nexus_sweep_peer_delete(
         (removed, peers.clone())
     };
     if !removed {
-        return Err(RuntimeError::InvalidInput(format!(
-            "P2P sweep peer '{peer_id}' not found"
-        ))
-        .into());
+        return Err(
+            RuntimeError::InvalidInput(format!("P2P sweep peer '{peer_id}' not found")).into(),
+        );
     }
     let persisted = state.persist_fourth_mode_state().await?.is_some();
     Ok(Json(serde_json::json!({
@@ -7533,7 +8181,12 @@ async fn handle_v1_nexus_format_verify(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<FormatVerifyRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    if let Some(ref model_name) = req.model.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(ref model_name) = req
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         let clean = validate_model_name(model_name)?;
         let path = resolve_model_path(&state.models_dir, model_name)?;
         // SECURITY: kind from the magic; unknown magic or a name/content mismatch is refused (CWE-436).
@@ -7543,7 +8196,8 @@ async fn handle_v1_nexus_format_verify(
             .and_then(|s| s.to_str())
             .unwrap_or(&clean)
             .to_string();
-        let explained_opt = crate::tags::explain(&state.tag_cache, &state.models_dir, &rel_fname).ok();
+        let explained_opt =
+            crate::tags::explain(&state.tag_cache, &state.models_dir, &rel_fname).ok();
 
         if is_nxm {
             // Check if this is a `.nxm` v2.1 composite container (`NXM21LOC` active slot) first.
@@ -7566,9 +8220,11 @@ async fn handle_v1_nexus_format_verify(
             }
 
             let (file_size_bytes, container) = read_bounded_nxm_container(&path)?;
-            let roundtrip = container.to_page_aligned_bytes().map_err(RuntimeError::from)?;
-            let reparsed = NxmV2Container::from_page_aligned_bytes(&roundtrip)
+            let roundtrip = container
+                .to_page_aligned_bytes()
                 .map_err(RuntimeError::from)?;
+            let reparsed =
+                NxmV2Container::from_page_aligned_bytes(&roundtrip).map_err(RuntimeError::from)?;
             // UNX-INV-05 / UNX-TAX-06: Derive `unified_capabilities` from the verified TagRecord
             // instead of returning a hardcoded static list!
             let derived = explained_opt
@@ -7747,8 +8403,14 @@ mod tests {
             "telemetry_off": true, "installer_pinned": true,
             "connection_mode": "user-installed-isolated", "advisories": [],
             "lockfile_hashes": ["ab".repeat(32)],
-        })).unwrap();
-        state.tool_reviews.try_write().unwrap().record_review(review).unwrap();
+        }))
+        .unwrap();
+        state
+            .tool_reviews
+            .try_write()
+            .unwrap()
+            .record_review(review)
+            .unwrap();
     }
 
     use super::*;
@@ -7784,8 +8446,17 @@ mod tests {
             assert!(is_management_request(&post, path), "{path} is management");
         }
         // Inference and dialect routes are never management.
-        for path in ["/api/chat", "/api/generate", "/v1/chat/completions", "/v1/completions", "/v1/models"] {
-            assert!(!is_management_request(&post, path), "{path} is not management");
+        for path in [
+            "/api/chat",
+            "/api/generate",
+            "/v1/chat/completions",
+            "/v1/completions",
+            "/v1/models",
+        ] {
+            assert!(
+                !is_management_request(&post, path),
+                "{path} is not management"
+            );
         }
         // Production read routes are management (`UNX-API-16`).
         for path in [
@@ -8189,7 +8860,9 @@ mod tests {
         ));
         fs::create_dir_all(&nxm_dir).unwrap();
         let nxm_container = NxmV2Container {
-            seg0_superblock_json: r#"{"family":"nexus-hybrid","num_layers":4,"vocab_size":1024,"hidden_size":256}"#.to_string(),
+            seg0_superblock_json:
+                r#"{"family":"nexus-hybrid","num_layers":4,"vocab_size":1024,"hidden_size":256}"#
+                    .to_string(),
             seg1_execution_dag_json: r#"{"nodes":["embed","ssm","out"]}"#.to_string(),
             seg2_tiled_weights: vec![1, 2, 3, 4],
             seg3_ssm_state_templates: vec![],
@@ -8232,7 +8905,10 @@ mod tests {
         .await
         .ok()
         .unwrap();
-        assert_eq!(sg_list["active_profile"], serde_json::json!("standard_safe"));
+        assert_eq!(
+            sg_list["active_profile"],
+            serde_json::json!("standard_safe")
+        );
         assert_eq!(sg_list["total_safeguards"], serde_json::json!(13));
 
         let Json(sg_profile) = handle_v1_nexus_safeguards_profile(
@@ -8293,8 +8969,14 @@ mod tests {
         .await
         .ok()
         .unwrap();
-        assert_eq!(toggled_custom["active_profile"], serde_json::json!("custom"));
-        assert_eq!(toggled_custom["updated"]["enabled"], serde_json::json!(true));
+        assert_eq!(
+            toggled_custom["active_profile"],
+            serde_json::json!("custom")
+        );
+        assert_eq!(
+            toggled_custom["updated"]["enabled"],
+            serde_json::json!(true)
+        );
     }
 
     #[tokio::test]
@@ -8332,7 +9014,8 @@ mod tests {
             let _ = handle_v1_nexus_safeguards_profile(
                 State(Arc::clone(&state)),
                 Json(SafeguardProfileRequest {
-                    profile_id: crate::fourth_mode_safeguards::SafeguardProfileId::AuthorizedPentestLab,
+                    profile_id:
+                        crate::fourth_mode_safeguards::SafeguardProfileId::AuthorizedPentestLab,
                 }),
             )
             .await
@@ -8426,10 +9109,7 @@ mod tests {
                     auto_res["recommended"]["quality_tier"],
                     serde_json::json!(tier.as_str())
                 );
-                assert_eq!(
-                    auto_res["matrix"].as_array().map(|m| m.len()),
-                    Some(16)
-                );
+                assert_eq!(auto_res["matrix"].as_array().map(|m| m.len()), Some(16));
             }
         }
 
@@ -8484,10 +9164,12 @@ mod tests {
             get_res["runtime_config"]["default_max_tokens"],
             serde_json::json!(768)
         );
-        assert!(get_res["hardware"]["storage"]["estimated_read_mb_s"]
-            .as_u64()
-            .unwrap_or(0)
-            > 0);
+        assert!(
+            get_res["hardware"]["storage"]["estimated_read_mb_s"]
+                .as_u64()
+                .unwrap_or(0)
+                > 0
+        );
 
         let _ = fs::remove_dir_all(&base_dir);
     }
@@ -8566,7 +9248,10 @@ mod tests {
             .unwrap();
         assert_eq!(feasible_resp.status(), reqwest::StatusCode::OK);
         let feasible_json: serde_json::Value = feasible_resp.json().await.unwrap();
-        assert_eq!(feasible_json["plan"]["verdict"], serde_json::json!("FEASIBLE"));
+        assert_eq!(
+            feasible_json["plan"]["verdict"],
+            serde_json::json!("FEASIBLE")
+        );
         assert_eq!(feasible_json["applied"], serde_json::json!(true));
         assert_eq!(feasible_json["persisted"], serde_json::json!(true));
 
@@ -8661,11 +9346,9 @@ mod tests {
             location: Some("remote"),
             generated_at: std::time::SystemTime::now(),
         };
-        let (mut record, _) = nexus_detect::record::build_record(
-            &input,
-            nexus_detect::record::Vocabulary::builtin(),
-        )
-        .expect("fixture builds");
+        let (mut record, _) =
+            nexus_detect::record::build_record(&input, nexus_detect::record::Vocabulary::builtin())
+                .expect("fixture builds");
         for t in record.tasks.iter_mut() {
             t.trust = nexus_detect::record::Trust::Declared;
         }
@@ -8752,16 +9435,15 @@ mod tests {
         // 2. The event stream saw the lifecycle: queued -> running ->
         //    progress -> completed with a monotonic seq.
         let events_resp = client
-            .get(format!("{base_url}/v1/nexus/jobs/events?since=0&job={job_id}"))
+            .get(format!(
+                "{base_url}/v1/nexus/jobs/events?since=0&job={job_id}"
+            ))
             .send()
             .await
             .unwrap();
         let events_json: serde_json::Value = events_resp.json().await.unwrap();
         let events = events_json["events"].as_array().unwrap();
-        let names: Vec<&str> = events
-            .iter()
-            .filter_map(|e| e["event"].as_str())
-            .collect();
+        let names: Vec<&str> = events.iter().filter_map(|e| e["event"].as_str()).collect();
         assert!(names.contains(&"queued"), "{names:?}");
         assert!(names.contains(&"running"), "{names:?}");
         assert!(names.contains(&"progress"), "{names:?}");
@@ -8814,7 +9496,10 @@ mod tests {
         );
 
         // 4. Resume the cancelled job under the same id: it runs to completed.
-        let cancelled_id = cancelled.as_ref().unwrap()["id"].as_str().unwrap().to_string();
+        let cancelled_id = cancelled.as_ref().unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
         let resume = client
             .post(format!("{base_url}/v1/nexus/jobs/{cancelled_id}/resume"))
             .send()
@@ -8823,7 +9508,10 @@ mod tests {
         assert_eq!(resume.status(), reqwest::StatusCode::ACCEPTED);
         let resumed = wait_job_terminal(&client, &base_url, &cancelled_id).await;
         assert_eq!(resumed["state"], "completed", "{resumed}");
-        assert_eq!(resumed["id"], serde_json::Value::String(cancelled_id.clone()));
+        assert_eq!(
+            resumed["id"],
+            serde_json::Value::String(cancelled_id.clone())
+        );
 
         // 5. Downloads (`UNX-RUN-20`) validate digest and byte_len fail-closed.
         let dl = client
@@ -8866,7 +9554,9 @@ mod tests {
         // 1. A conversion through the job path: real synthetic GGUF source,
         //    completed record, real output container on disk.
         let gguf_path = base_dir.join("job-src.gguf");
-        build_synthetic_transformer_gguf(&gguf_path).map_err(RuntimeError::from).unwrap();
+        build_synthetic_transformer_gguf(&gguf_path)
+            .map_err(RuntimeError::from)
+            .unwrap();
         let start = client
             .post(format!("{base_url}/v1/nexus/jobs/convert"))
             .json(&serde_json::json!({
@@ -8883,7 +9573,10 @@ mod tests {
         let done = wait_job_terminal(&client, &base_url, &job_id).await;
         assert_eq!(done["state"], "completed", "{done}");
         assert_eq!(done["progress_total"], 2, "convert stages");
-        assert!(base_dir.join("job-out.nexus").exists(), "output kept on completion");
+        assert!(
+            base_dir.join("job-out.nexus").exists(),
+            "output kept on completion"
+        );
 
         // 2. A traversal source is refused before any record is created.
         let bad = client
@@ -8925,7 +9618,11 @@ mod tests {
                 }
             }]
         });
-        fs::write(base_dir.join(".nexus-jobs-snapshot.json"), serde_json::to_vec_pretty(&snapshot).unwrap()).unwrap();
+        fs::write(
+            base_dir.join(".nexus-jobs-snapshot.json"),
+            serde_json::to_vec_pretty(&snapshot).unwrap(),
+        )
+        .unwrap();
 
         let state2 = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
         let app2 = build_router(Arc::clone(&state2));
@@ -8958,7 +9655,10 @@ mod tests {
             resumed["error"],
             "the conversion failed; no output was kept"
         );
-        assert!(!base_dir.join("lost-out.nexus").exists(), "no output kept on failure");
+        assert!(
+            !base_dir.join("lost-out.nexus").exists(),
+            "no output kept on failure"
+        );
 
         server_task.abort();
         let _ = server_task.await;
@@ -9003,7 +9703,13 @@ mod tests {
         let preview_id = start_json["job"]["id"].as_str().unwrap().to_string();
         let done = wait_job_terminal(&client, &base_url, &preview_id).await;
         assert_eq!(done["state"], "failed", "{done}");
-        assert!(done["error"].as_str().unwrap().contains("preview render needs a loaded backend"), "{done}");
+        assert!(
+            done["error"]
+                .as_str()
+                .unwrap()
+                .contains("preview render needs a loaded backend"),
+            "{done}"
+        );
 
         // 2. The queue: two previews on gpu:0 with width 1 - the first
         //    runs, the second stays queued until the slot frees, then is
@@ -9053,12 +9759,17 @@ mod tests {
         let d2 = wait_job_terminal(&client, &base_url, &second_id).await;
         assert_eq!(d1["state"], "failed");
         assert_eq!(d2["state"], "failed");
-        assert!(d2["error"].as_str().unwrap().contains("preview render needs a loaded backend"));
+        assert!(d2["error"]
+            .as_str()
+            .unwrap()
+            .contains("preview render needs a loaded backend"));
 
         // 3. An array of two real conversions: the parent completes from
         //    its children and each child is reported individually.
         let gguf_path = base_dir.join("array-src.gguf");
-        build_synthetic_transformer_gguf(&gguf_path).map_err(RuntimeError::from).unwrap();
+        build_synthetic_transformer_gguf(&gguf_path)
+            .map_err(RuntimeError::from)
+            .unwrap();
         let arr = client
             .post(format!("{base_url}/v1/nexus/jobs/array"))
             .json(&serde_json::json!({
@@ -9094,13 +9805,21 @@ mod tests {
         assert_eq!(parent["state"], "completed", "{parent}");
         assert_eq!(parent["progress_done"], 2);
         assert_eq!(parent["children"].as_array().unwrap().len(), 2);
-        assert!(base_dir.join("array-out-1.nexus").exists(), "child 1 output kept");
-        assert!(base_dir.join("array-out-2.nexus").exists(), "child 2 output kept");
+        assert!(
+            base_dir.join("array-out-1.nexus").exists(),
+            "child 1 output kept"
+        );
+        assert!(
+            base_dir.join("array-out-2.nexus").exists(),
+            "child 2 output kept"
+        );
 
         // An over-cap array is refused before any record is created.
         let mut items = Vec::new();
         for i in 0..65 {
-            items.push(serde_json::json!({ "source": "array-src.gguf", "output_name": format!("x{i}") }));
+            items.push(
+                serde_json::json!({ "source": "array-src.gguf", "output_name": format!("x{i}") }),
+            );
         }
         let too_big = client
             .post(format!("{base_url}/v1/nexus/jobs/array"))
@@ -9152,11 +9871,22 @@ mod tests {
         let task_names: Vec<&str> = tasks.iter().map(|t| t["task"].as_str().unwrap()).collect();
         assert_eq!(
             task_names,
-            vec!["text-to-image", "image-to-image", "instruction-editing", "image-adapters"]
+            vec![
+                "text-to-image",
+                "image-to-image",
+                "instruction-editing",
+                "image-adapters"
+            ]
         );
         assert!(contract["done_when"].as_str().unwrap().contains("G1 to G4"));
-        assert!(contract["worker_dialect"]["api"].as_str().unwrap().contains("sdapi/v1/txt2img"));
-        assert!(contract["pipeline"]["rule"].as_str().unwrap().contains("only parts that fit"));
+        assert!(contract["worker_dialect"]["api"]
+            .as_str()
+            .unwrap()
+            .contains("sdapi/v1/txt2img"));
+        assert!(contract["pipeline"]["rule"]
+            .as_str()
+            .unwrap()
+            .contains("only parts that fit"));
 
         // 2. A valid request: refused honestly (no backend), never a
         //    fake image.
@@ -9175,7 +9905,10 @@ mod tests {
         assert_eq!(ok.status(), reqwest::StatusCode::BAD_REQUEST);
         let ok_json: serde_json::Value = ok.json().await.unwrap();
         let ok_msg = ok_json["error"]["message"].as_str().unwrap_or("");
-        assert!(ok_msg.contains("preview render needs a loaded backend"), "{ok_json}");
+        assert!(
+            ok_msg.contains("preview render needs a loaded backend"),
+            "{ok_json}"
+        );
 
         // 3. A bad request: every refusal named, no honest-failure mix.
         let bad = client
@@ -9215,8 +9948,14 @@ mod tests {
             .unwrap();
         assert_eq!(planned.status(), reqwest::StatusCode::BAD_REQUEST);
         let planned_json: serde_json::Value = planned.json().await.unwrap();
-        let msg = planned_json["error"]["message"].as_str().unwrap().to_string();
-        assert!(msg.contains("part-does-not-fit-base:tile-upscaler"), "{msg}");
+        let msg = planned_json["error"]["message"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert!(
+            msg.contains("part-does-not-fit-base:tile-upscaler"),
+            "{msg}"
+        );
 
         server_task.abort();
         let _ = server_task.await;
@@ -9293,24 +10032,74 @@ mod tests {
         }
 
         // The storm: the same switching sequence as the unit test.
-        let r = qa06_reserve(&client, &base_url, "transformer:q4k:qa06", "cpu", 4_000_000_000, true).await;
+        let r = qa06_reserve(
+            &client,
+            &base_url,
+            "transformer:q4k:qa06",
+            "cpu",
+            4_000_000_000,
+            true,
+        )
+        .await;
         assert_eq!(r["ok"], true, "{r}");
-        let r = qa06_reserve(&client, &base_url, "embedding:bge:qa06", "cpu", 500_000_000, false).await;
+        let r = qa06_reserve(
+            &client,
+            &base_url,
+            "embedding:bge:qa06",
+            "cpu",
+            500_000_000,
+            false,
+        )
+        .await;
         assert_eq!(r["ok"], true, "{r}");
-        let r = qa06_reserve(&client, &base_url, "audio-encoder:whisper:qa06", "cpu", 1_000_000_000, false).await;
+        let r = qa06_reserve(
+            &client,
+            &base_url,
+            "audio-encoder:whisper:qa06",
+            "cpu",
+            1_000_000_000,
+            false,
+        )
+        .await;
         assert_eq!(r["ok"], true, "{r}");
         assert_eq!(
             r["plan"]["evict"].as_array().unwrap(),
             &["embedding:bge:qa06".to_string()],
             "the unpinned embedder is the victim; the pin survives"
         );
-        let r = qa06_reserve(&client, &base_url, "image-diffusion:sd:qa06", "gpu:0", 2_000_000_000, false).await;
+        let r = qa06_reserve(
+            &client,
+            &base_url,
+            "image-diffusion:sd:qa06",
+            "gpu:0",
+            2_000_000_000,
+            false,
+        )
+        .await;
         assert_eq!(r["ok"], true, "{r}");
-        let r = qa06_reserve(&client, &base_url, "mmproj:projector:qa06", "gpu:0", 600_000_000, false).await;
+        let r = qa06_reserve(
+            &client,
+            &base_url,
+            "mmproj:projector:qa06",
+            "gpu:0",
+            600_000_000,
+            false,
+        )
+        .await;
         assert_eq!(r["ok"], true, "{r}");
-        let r = qa06_reserve(&client, &base_url, "transformer:q4k:qa06", "gpu:0", 4_000_000_000, false).await;
+        let r = qa06_reserve(
+            &client,
+            &base_url,
+            "transformer:q4k:qa06",
+            "gpu:0",
+            4_000_000_000,
+            false,
+        )
+        .await;
         assert_eq!(r["ok"], false, "{r}");
-        refusals.borrow_mut().push(r["refused"].as_str().unwrap().to_string());
+        refusals
+            .borrow_mut()
+            .push(r["refused"].as_str().unwrap().to_string());
 
         // The state stays consistent after the storm: every device at or
         // under its ceiling, every reservation an estimate with an owner.
@@ -9330,9 +10119,16 @@ mod tests {
                     sum += res["bytes"].as_u64().unwrap();
                 }
             }
-            assert!(sum <= ceilings[device].as_u64().unwrap(), "{device} over its ceiling: {sum}");
+            assert!(
+                sum <= ceilings[device].as_u64().unwrap(),
+                "{device} over its ceiling: {sum}"
+            );
         }
-        assert!(st["reservations"].as_array().unwrap().iter().any(|r| r["pinned"] == true));
+        assert!(st["reservations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["pinned"] == true));
 
         // Switch back: release, re-reserve, and the double release is a
         // named refusal - no failure anywhere.
@@ -9347,7 +10143,15 @@ mod tests {
             .unwrap();
         assert_eq!(rel["ok"], true, "{rel}");
         assert_eq!(rel["freed_bytes"], 1_000_000_000u64);
-        let r = qa06_reserve(&client, &base_url, "embedding:bge:qa06", "cpu", 500_000_000, false).await;
+        let r = qa06_reserve(
+            &client,
+            &base_url,
+            "embedding:bge:qa06",
+            "cpu",
+            500_000_000,
+            false,
+        )
+        .await;
         assert_eq!(r["ok"], true, "{r}");
         let rel2: serde_json::Value = client
             .post(format!("{base_url}/v1/nexus/memory/release"))
@@ -9359,7 +10163,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(rel2["ok"], false, "{rel2}");
-        refusals.borrow_mut().push(rel2["refused"].as_str().unwrap().to_string());
+        refusals
+            .borrow_mut()
+            .push(rel2["refused"].as_str().unwrap().to_string());
         let refusals = refusals.borrow();
         for reason in refusals.iter() {
             assert!(!reason.is_empty(), "every refusal is named");
@@ -9394,7 +10200,9 @@ mod tests {
         let client = reqwest::Client::new();
 
         let gguf_path = base_dir.join("imgjob-src.gguf");
-        build_synthetic_transformer_gguf(&gguf_path).map_err(RuntimeError::from).unwrap();
+        build_synthetic_transformer_gguf(&gguf_path)
+            .map_err(RuntimeError::from)
+            .unwrap();
 
         // 1. A free-slot image job: it runs through the stages (plan,
         //    validate, render) and reports progress_total 3; the render
@@ -9416,7 +10224,13 @@ mod tests {
         let image_id = start_json["job"]["id"].as_str().unwrap().to_string();
         let done = wait_job_terminal(&client, &base_url, &image_id).await;
         assert_eq!(done["state"], "failed", "{done}");
-        assert!(done["error"].as_str().unwrap().contains("preview render needs a loaded backend"), "{done}");
+        assert!(
+            done["error"]
+                .as_str()
+                .unwrap()
+                .contains("preview render needs a loaded backend"),
+            "{done}"
+        );
         assert_eq!(done["progress_total"], 3, "{done}");
 
         // 2. A bad image request: every refusal named BEFORE any record
@@ -9584,8 +10398,13 @@ mod tests {
         assert_eq!(offered.len(), 1);
         assert_eq!(offered[0]["id"], "prompt-help-improve-a-prompt");
         let not_offered = lm_only["not_offered"].as_array().unwrap();
-        assert!(not_offered.iter().any(|r| r["pipeline"] == "prompt-help-describe-an-image"
-            && r["reason"].as_str().unwrap().contains("no complete vision path")));
+        assert!(not_offered
+            .iter()
+            .any(|r| r["pipeline"] == "prompt-help-describe-an-image"
+                && r["reason"]
+                    .as_str()
+                    .unwrap()
+                    .contains("no complete vision path")));
 
         // 3. The vision path without the llm: neither offer.
         let vision_only = plan(
@@ -9681,7 +10500,10 @@ mod tests {
             "{r}"
         );
         assert_eq!(surface["composition"], "orchestrated");
-        assert!(surface["explain"].as_str().unwrap().contains("never the Hub id 'any-to-any'"));
+        assert!(surface["explain"]
+            .as_str()
+            .unwrap()
+            .contains("never the Hub id 'any-to-any'"));
 
         // 2. A single jointly trained component keeps the Hub id.
         let r: serde_json::Value = client
@@ -9693,7 +10515,10 @@ mod tests {
             .json()
             .await
             .unwrap();
-        assert_eq!(r["surface"]["capabilities"], serde_json::json!(["any-to-any"]));
+        assert_eq!(
+            r["surface"]["capabilities"],
+            serde_json::json!(["any-to-any"])
+        );
         assert_eq!(r["surface"]["composition"], "");
 
         // 3. Even a declared any-to-any model inside a cascade is
@@ -9719,7 +10544,13 @@ mod tests {
             .unwrap();
         assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_json: serde_json::Value = bad.json().await.unwrap();
-        assert!(bad_json["error"].as_str().unwrap().contains("component-unknown:ghost"), "{bad_json}");
+        assert!(
+            bad_json["error"]
+                .as_str()
+                .unwrap()
+                .contains("component-unknown:ghost"),
+            "{bad_json}"
+        );
 
         server_task.abort();
         let _ = server_task.await;
@@ -9769,10 +10600,19 @@ mod tests {
             task_names,
             vec!["text-to-video", "image-to-video", "image-text-to-video"]
         );
-        assert!(contract["done_when"].as_str().unwrap().contains("limits are documented"));
-        assert!(contract["limits"]["video"]["frames"]["worker_note"].as_str().unwrap().contains("14 (SVD) or 25"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("limits are documented"));
+        assert!(contract["limits"]["video"]["frames"]["worker_note"]
+            .as_str()
+            .unwrap()
+            .contains("14 (SVD) or 25"));
         assert_eq!(contract["limits"]["audio"]["sample_rate"], 32000);
-        assert!(contract["worker_dialect"]["video_worker"].as_str().unwrap().contains("Wan 2.1"));
+        assert!(contract["worker_dialect"]["video_worker"]
+            .as_str()
+            .unwrap()
+            .contains("Wan 2.1"));
 
         // 2. The audio contract: only the audio task.
         let audio: serde_json::Value = client
@@ -9803,7 +10643,13 @@ mod tests {
             .unwrap();
         assert_eq!(ok.status(), reqwest::StatusCode::BAD_REQUEST);
         let ok_json: serde_json::Value = ok.json().await.unwrap();
-        assert!(ok_json["error"]["message"].as_str().unwrap().contains("generation render needs a loaded backend"), "{ok_json}");
+        assert!(
+            ok_json["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("generation render needs a loaded backend"),
+            "{ok_json}"
+        );
 
         // 4. A broken audio request: every refusal named.
         let bad = client
@@ -9869,15 +10715,27 @@ mod tests {
             .iter()
             .map(|e| e.as_str().unwrap())
             .collect();
-        assert!(events.contains(&"input_audio_buffer.speech_started"), "{contract}");
+        assert!(
+            events.contains(&"input_audio_buffer.speech_started"),
+            "{contract}"
+        );
         assert!(events.contains(&"response.cancel"), "{contract}");
         assert!(events.contains(&"response.audio.delta"), "{contract}");
         assert_eq!(contract["vad"]["type"], "server_vad");
         assert_eq!(contract["vad"]["threshold"], 0.5);
         assert_eq!(contract["barge_in"]["flush_budget_ms"], 50);
-        assert!(contract["delays"]["first_audio_latency_ms"].as_str().unwrap().contains("speech_stopped"));
-        assert!(contract["honest_boundary"].as_str().unwrap().contains("UNX-D6"));
-        assert!(contract["done_when"].as_str().unwrap().contains("interruptible two-way speech"));
+        assert!(contract["delays"]["first_audio_latency_ms"]
+            .as_str()
+            .unwrap()
+            .contains("speech_stopped"));
+        assert!(contract["honest_boundary"]
+            .as_str()
+            .unwrap()
+            .contains("UNX-D6"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("interruptible two-way speech"));
 
         // 2. The channel: refused honestly (no speech backend).
         let refused = client
@@ -9894,7 +10752,10 @@ mod tests {
                 .contains("the realtime channel needs a loaded speech backend"),
             "{refused_json}"
         );
-        assert!(refused_json["error"]["message"].as_str().unwrap().contains("barge-in semantics"));
+        assert!(refused_json["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("barge-in semantics"));
 
         server_task.abort();
         let _ = server_task.await;
@@ -9943,10 +10804,22 @@ mod tests {
         assert_eq!(start.status(), reqwest::StatusCode::ACCEPTED);
         let start_json: serde_json::Value = start.json().await.unwrap();
         let video_id = start_json["job"]["id"].as_str().unwrap().to_string();
-        assert!(start_json["note"].as_str().unwrap().contains("generation record (UNX-SEC-08)"), "{start_json}");
+        assert!(
+            start_json["note"]
+                .as_str()
+                .unwrap()
+                .contains("generation record (UNX-SEC-08)"),
+            "{start_json}"
+        );
         let done = wait_job_terminal(&client, &base_url, &video_id).await;
         assert_eq!(done["state"], "failed", "{done}");
-        assert!(done["error"].as_str().unwrap().contains("generation render needs a loaded backend"), "{done}");
+        assert!(
+            done["error"]
+                .as_str()
+                .unwrap()
+                .contains("generation render needs a loaded backend"),
+            "{done}"
+        );
         assert_eq!(done["progress_total"], 3, "{done}");
 
         // 2. A video job broken before any record: the init image is a
@@ -9962,7 +10835,13 @@ mod tests {
             .unwrap();
         assert_eq!(bad.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_json: serde_json::Value = bad.json().await.unwrap();
-        assert!(bad_json["error"]["message"].as_str().unwrap().contains("init-handle-required"), "{bad_json}");
+        assert!(
+            bad_json["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("init-handle-required"),
+            "{bad_json}"
+        );
 
         // 3. An audio job obeying the cross-task rules: video fields
         //    refused by name before any record.
@@ -9979,7 +10858,13 @@ mod tests {
             .unwrap();
         assert_eq!(bad_audio.status(), reqwest::StatusCode::BAD_REQUEST);
         let bad_audio_json: serde_json::Value = bad_audio.json().await.unwrap();
-        assert!(bad_audio_json["error"]["message"].as_str().unwrap().contains("frames-not-allowed-for-audio:25"), "{bad_audio_json}");
+        assert!(
+            bad_audio_json["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("frames-not-allowed-for-audio:25"),
+            "{bad_audio_json}"
+        );
 
         // 4. The realtime channel: refused honestly, and the contract
         //    carries the measured delay fields.
@@ -9997,9 +10882,18 @@ mod tests {
             .json()
             .await
             .unwrap();
-        assert!(contract["delays"]["first_audio_latency_ms"].as_str().unwrap().contains("speech_stopped"));
-        assert!(contract["delays"]["measured"].as_str().unwrap().contains("timestamps"));
-        assert!(contract["honest_boundary"].as_str().unwrap().contains("never a fake conversation"));
+        assert!(contract["delays"]["first_audio_latency_ms"]
+            .as_str()
+            .unwrap()
+            .contains("speech_stopped"));
+        assert!(contract["delays"]["measured"]
+            .as_str()
+            .unwrap()
+            .contains("timestamps"));
+        assert!(contract["honest_boundary"]
+            .as_str()
+            .unwrap()
+            .contains("never a fake conversation"));
 
         server_task.abort();
         let _ = server_task.await;
@@ -10105,7 +10999,10 @@ mod tests {
         let list_json: serde_json::Value = list.json().await.unwrap();
         assert_eq!(list_json["offline"], false);
         assert_eq!(
-            list_json["provider_declared_models"].as_array().unwrap().len(),
+            list_json["provider_declared_models"]
+                .as_array()
+                .unwrap()
+                .len(),
             1,
             "remote entry visible on /nexus/models/list while online"
         );
@@ -10117,7 +11014,10 @@ mod tests {
             .unwrap();
         let stores_json: serde_json::Value = stores.json().await.unwrap();
         assert_eq!(
-            stores_json["provider_declared_records"].as_array().unwrap().len(),
+            stores_json["provider_declared_records"]
+                .as_array()
+                .unwrap()
+                .len(),
             1,
             "remote record visible on /nexus/models/stores while online"
         );
@@ -10189,7 +11089,13 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(list_off["offline"], true);
-        assert_eq!(list_off["provider_declared_models"].as_array().unwrap().len(), 0);
+        assert_eq!(
+            list_off["provider_declared_models"]
+                .as_array()
+                .unwrap()
+                .len(),
+            0
+        );
         assert_eq!(list_off["provider_declared_hidden_offline"], 1);
 
         let stores_off: serde_json::Value = client
@@ -10201,7 +11107,13 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(stores_off["offline"], true);
-        assert_eq!(stores_off["provider_declared_records"].as_array().unwrap().len(), 0);
+        assert_eq!(
+            stores_off["provider_declared_records"]
+                .as_array()
+                .unwrap()
+                .len(),
+            0
+        );
         assert_eq!(stores_off["provider_declared_hidden_offline"], 1);
 
         // 5. Back online: the entry is visible again (it was hidden, not deleted).
@@ -10219,7 +11131,10 @@ mod tests {
             .json()
             .await
             .unwrap();
-        assert_eq!(reg_back["count"], 1, "hidden offline means hidden, not deleted");
+        assert_eq!(
+            reg_back["count"], 1,
+            "hidden offline means hidden, not deleted"
+        );
 
         server_task.abort();
         let _ = server_task.await;
@@ -10252,7 +11167,11 @@ mod tests {
         let client = reqwest::Client::new();
 
         // 1. GET /v1/nexus/quorums lists built-in + community starter presets
-        let list_resp = client.get(format!("{base_url}/v1/nexus/quorums")).send().await.unwrap();
+        let list_resp = client
+            .get(format!("{base_url}/v1/nexus/quorums"))
+            .send()
+            .await
+            .unwrap();
         assert_eq!(list_resp.status(), reqwest::StatusCode::OK);
         let list_json: serde_json::Value = list_resp.json().await.unwrap();
         assert!(list_json["count"].as_u64().unwrap() >= 8);
@@ -10286,11 +11205,19 @@ mod tests {
         assert_eq!(create_resp.status(), reqwest::StatusCode::OK);
         let create_json: serde_json::Value = create_resp.json().await.unwrap();
         assert_eq!(create_json["persisted"], serde_json::json!(true));
-        assert_eq!(create_json["quorum"]["id"], serde_json::json!("custom_ui_quorum_test"));
+        assert_eq!(
+            create_json["quorum"]["id"],
+            serde_json::json!("custom_ui_quorum_test")
+        );
 
         // 3. Reloading RuntimeAppState from snapshot preserves custom quorum
         let reloaded = RuntimeAppState::with_persistence(&base_dir, Some(4096), Some(snap_path));
-        assert!(reloaded.quorum_registry.read().await.get("custom_ui_quorum_test").is_some());
+        assert!(reloaded
+            .quorum_registry
+            .read()
+            .await
+            .get("custom_ui_quorum_test")
+            .is_some());
 
         // 4. POST /v1/nexus/slices/configure honors custom_quorum_id
         let slice_resp = client
@@ -10308,7 +11235,10 @@ mod tests {
             .unwrap();
         assert_eq!(slice_resp.status(), reqwest::StatusCode::OK);
         let slice_json: serde_json::Value = slice_resp.json().await.unwrap();
-        assert_eq!(slice_json["slice_roles"][0], serde_json::json!("slice_0_seat_builder"));
+        assert_eq!(
+            slice_json["slice_roles"][0],
+            serde_json::json!("slice_0_seat_builder")
+        );
 
         // 5. POST /v1/nexus/quorums/evaluate exercises consensus & veto receipt
         let eval_resp = client
@@ -10324,11 +11254,16 @@ mod tests {
         assert_eq!(eval_resp.status(), reqwest::StatusCode::OK);
         let eval_json: serde_json::Value = eval_resp.json().await.unwrap();
         assert_eq!(eval_json["approved"], serde_json::json!(true));
-        assert!(eval_json["receipt_id"].as_str().unwrap().starts_with("nxquorum_"));
+        assert!(eval_json["receipt_id"]
+            .as_str()
+            .unwrap()
+            .starts_with("nxquorum_"));
 
         // 6. Deleting built-in fails closed; deleting custom succeeds
         let del_builtin = client
-            .delete(format!("{base_url}/v1/nexus/quorums/red_blue_verifier_judge"))
+            .delete(format!(
+                "{base_url}/v1/nexus/quorums/red_blue_verifier_judge"
+            ))
             .send()
             .await
             .unwrap();
@@ -10425,7 +11360,10 @@ mod tests {
             .unwrap();
         assert_eq!(ssrf_bad.status(), reqwest::StatusCode::BAD_REQUEST);
         let ssrf_err: serde_json::Value = ssrf_bad.json().await.unwrap();
-        assert_eq!(ssrf_err["error"]["type"], serde_json::json!("security_error"));
+        assert_eq!(
+            ssrf_err["error"]["type"],
+            serde_json::json!("security_error")
+        );
 
         for (pid, url) in [
             ("node-local", "http://127.0.0.1:11436"),
@@ -10509,10 +11447,7 @@ mod tests {
         // Snapshot persisted across restart cleanly
         let restored = RuntimeAppState::with_persistence(&base_dir, Some(4096), Some(snap_path));
         assert_eq!(restored.p2p_sweep_peers.read().await.len(), 2);
-        assert_eq!(
-            restored.governor_config.read().await.total_model_b,
-            625.0
-        );
+        assert_eq!(restored.governor_config.read().await.total_model_b, 625.0);
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -10601,7 +11536,12 @@ mod tests {
             base_url.clone(),
         )
         .await;
-        assert_eq!(created.status(), reqwest::StatusCode::OK, "{}", created.text().await.unwrap());
+        assert_eq!(
+            created.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            created.text().await.unwrap()
+        );
         let created_json: serde_json::Value = created.json().await.unwrap();
         assert_eq!(created_json["components"], 2, "{created_json}");
 
@@ -10614,7 +11554,12 @@ mod tests {
             base_url.clone(),
         )
         .await;
-        assert_eq!(exported.status(), reqwest::StatusCode::OK, "{}", exported.text().await.unwrap());
+        assert_eq!(
+            exported.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            exported.text().await.unwrap()
+        );
         let bill: serde_json::Value = exported.json().await.unwrap();
         assert_eq!(bill["op"], "sbom_export");
         assert_eq!(bill["file_uuid"], "01234567-89ab-4cde-8f01-314141000001");
@@ -10626,19 +11571,46 @@ mod tests {
         let packages = spdx["packages"].as_array().unwrap();
         assert_eq!(packages.len(), 2, "{spdx}");
         let opened = cv21::open_composite(&dir_path).unwrap();
-        let dir_backbone_digest = opened.directory.identity.components
-            .iter().find(|c| c.id == "backbone").unwrap().blob_sha256.clone();
-        let dir_sketch_digest = opened.directory.identity.components
-            .iter().find(|c| c.id == "sketch").unwrap().blob_sha256.clone();
-        let backbone_pkg = packages.iter()
-            .find(|p| p["SPDXID"] == "SPDXRef-Component-backbone").unwrap();
-        assert_eq!(backbone_pkg["checksums"][0]["checksumValue"], dir_backbone_digest.as_str());
+        let dir_backbone_digest = opened
+            .directory
+            .identity
+            .components
+            .iter()
+            .find(|c| c.id == "backbone")
+            .unwrap()
+            .blob_sha256
+            .clone();
+        let dir_sketch_digest = opened
+            .directory
+            .identity
+            .components
+            .iter()
+            .find(|c| c.id == "sketch")
+            .unwrap()
+            .blob_sha256
+            .clone();
+        let backbone_pkg = packages
+            .iter()
+            .find(|p| p["SPDXID"] == "SPDXRef-Component-backbone")
+            .unwrap();
+        assert_eq!(
+            backbone_pkg["checksums"][0]["checksumValue"],
+            dir_backbone_digest.as_str()
+        );
         assert_eq!(backbone_pkg["licenseConcluded"], "Apache-2.0");
-        let sketch_pkg = packages.iter()
-            .find(|p| p["SPDXID"] == "SPDXRef-Component-sketch").unwrap();
-        assert_eq!(sketch_pkg["checksums"][0]["checksumValue"], dir_sketch_digest.as_str());
+        let sketch_pkg = packages
+            .iter()
+            .find(|p| p["SPDXID"] == "SPDXRef-Component-sketch")
+            .unwrap();
+        assert_eq!(
+            sketch_pkg["checksums"][0]["checksumValue"],
+            dir_sketch_digest.as_str()
+        );
         assert_eq!(sketch_pkg["licenseConcluded"], "NOASSERTION");
-        assert!(sketch_pkg["comment"].as_str().unwrap().contains("OpenRAIL family"));
+        assert!(sketch_pkg["comment"]
+            .as_str()
+            .unwrap()
+            .contains("OpenRAIL family"));
 
         // The CycloneDX form: same components, digests and licences.
         let cdx = &bill["cyclonedx"];
@@ -10646,22 +11618,52 @@ mod tests {
         assert_eq!(cdx["specVersion"], "1.5");
         let cdx_components = cdx["components"].as_array().unwrap();
         assert_eq!(cdx_components.len(), 2, "{cdx}");
-        let cdx_backbone = cdx_components.iter()
-            .find(|c| c["bom-ref"] == "component:backbone").unwrap();
-        assert_eq!(cdx_backbone["hashes"][0]["content"], dir_backbone_digest.as_str());
+        let cdx_backbone = cdx_components
+            .iter()
+            .find(|c| c["bom-ref"] == "component:backbone")
+            .unwrap();
+        assert_eq!(
+            cdx_backbone["hashes"][0]["content"],
+            dir_backbone_digest.as_str()
+        );
         assert_eq!(cdx_backbone["licenses"][0]["license"]["id"], "Apache-2.0");
-        let cdx_sketch = cdx_components.iter()
-            .find(|c| c["bom-ref"] == "component:sketch").unwrap();
-        assert_eq!(cdx_sketch["hashes"][0]["content"], dir_sketch_digest.as_str());
-        assert_eq!(cdx_sketch["licenses"][0]["license"]["name"], "OpenRAIL family");
+        let cdx_sketch = cdx_components
+            .iter()
+            .find(|c| c["bom-ref"] == "component:sketch")
+            .unwrap();
+        assert_eq!(
+            cdx_sketch["hashes"][0]["content"],
+            dir_sketch_digest.as_str()
+        );
+        assert_eq!(
+            cdx_sketch["licenses"][0]["license"]["name"],
+            "OpenRAIL family"
+        );
         let cdx_text = cdx.to_string();
-        assert!(cdx_text.contains("nexus:lineage:0"), "the lineage rides the properties: {cdx_text}");
-        assert!(cdx_text.contains("nexus:backend-needed"), "the backends ride the properties");
+        assert!(
+            cdx_text.contains("nexus:lineage:0"),
+            "the lineage rides the properties: {cdx_text}"
+        );
+        assert!(
+            cdx_text.contains("nexus:backend-needed"),
+            "the backends ride the properties"
+        );
 
         // The backends the composite needs, derived from the formats.
         let backends = bill["backends_needed"].as_array().unwrap();
-        assert!(backends.iter().any(|b| b.as_str().unwrap().contains("gguf-conformant-backend")), "{backends:?}");
-        assert!(backends.iter().any(|b| b.as_str().unwrap().contains("safetensors-conformant-backend")), "{backends:?}");
+        assert!(
+            backends
+                .iter()
+                .any(|b| b.as_str().unwrap().contains("gguf-conformant-backend")),
+            "{backends:?}"
+        );
+        assert!(
+            backends.iter().any(|b| b
+                .as_str()
+                .unwrap()
+                .contains("safetensors-conformant-backend")),
+            "{backends:?}"
+        );
 
         // A non-composite path must be refused (CWE-22 stays the resolve's).
         let missing = operate(
@@ -10720,7 +11722,12 @@ mod tests {
             .send()
             .await
             .unwrap();
-        assert_eq!(registered.status(), reqwest::StatusCode::OK, "{}", registered.text().await.unwrap());
+        assert_eq!(
+            registered.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            registered.text().await.unwrap()
+        );
 
         // 1. Import a foreign workflow whose custom Python node is outside
         //    the documented subset: every unmapped step is named, and no
@@ -10738,17 +11745,28 @@ mod tests {
             .send()
             .await
             .unwrap();
-        assert_eq!(partial.status(), reqwest::StatusCode::OK, "{}", partial.text().await.unwrap());
+        assert_eq!(
+            partial.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            partial.text().await.unwrap()
+        );
         let partial_json: serde_json::Value = partial.json().await.unwrap();
         let report = &partial_json["import"];
         assert_eq!(report["workflow_nodes"], 3, "{partial_json}");
         assert_eq!(report["mapped_count"], 2, "{partial_json}");
-        assert!(report["graph"].is_null(), "a partial import yields no graph: {partial_json}");
+        assert!(
+            report["graph"].is_null(),
+            "a partial import yields no graph: {partial_json}"
+        );
         let unmapped = report["unmapped"].as_array().unwrap();
         assert_eq!(unmapped.len(), 1, "{partial_json}");
         assert_eq!(unmapped[0]["node_id"], "n7");
         assert_eq!(unmapped[0]["class_type"], "SomeCustomPythonNode");
-        assert!(unmapped[0]["reason"].as_str().unwrap().contains("outside the documented subset"));
+        assert!(unmapped[0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("outside the documented subset"));
 
         // 2. A fully mappable workflow imports as a graph with the loader's
         //    checkpoint name as the exact component id and the KSampler's
@@ -10766,7 +11784,12 @@ mod tests {
             .send()
             .await
             .unwrap();
-        assert_eq!(full.status(), reqwest::StatusCode::OK, "{}", full.text().await.unwrap());
+        assert_eq!(
+            full.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            full.text().await.unwrap()
+        );
         let full_json: serde_json::Value = full.json().await.unwrap();
         let graph = full_json["import"]["graph"].clone();
         assert!(!graph.is_null(), "{full_json}");
@@ -10795,7 +11818,12 @@ mod tests {
             .send()
             .await
             .unwrap();
-        assert_eq!(run.status(), reqwest::StatusCode::OK, "{}", run.text().await.unwrap());
+        assert_eq!(
+            run.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            run.text().await.unwrap()
+        );
         let run_json: serde_json::Value = run.json().await.unwrap();
         let executed = &run_json["run"];
         assert_eq!(executed["executed"], true, "{run_json}");
@@ -10814,26 +11842,38 @@ mod tests {
         // 4. A graph with one unresolvable node refuses the whole run,
         //    naming the node, with nothing applied (422).
         let mut bad_graph = graph.clone();
-        bad_graph["nodes"].as_array_mut().unwrap().push(serde_json::json!({
-            "id": "speak", "kind": "capability", "task": "text-to-speech",
-            "media": ["text", "audio"]
-        }));
-        bad_graph["edges"].as_array_mut().unwrap().push(
-            serde_json::json!({ "from": "n6", "to": "speak" }),
-        );
+        bad_graph["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
+                "id": "speak", "kind": "capability", "task": "text-to-speech",
+                "media": ["text", "audio"]
+            }));
+        bad_graph["edges"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({ "from": "n6", "to": "speak" }));
         let refused = client
             .post(format!("{base_url}/v1/nexus/graphs/run"))
             .json(&serde_json::json!({ "graph": bad_graph, "apply": true }))
             .send()
             .await
             .unwrap();
-        assert_eq!(refused.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY, "{}", refused.text().await.unwrap());
+        assert_eq!(
+            refused.status(),
+            reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            refused.text().await.unwrap()
+        );
         let refused_json: serde_json::Value = refused.json().await.unwrap();
         assert_eq!(refused_json["outcome"], "refused");
         assert_eq!(refused_json["run"]["executed"], false);
         let refusals = refused_json["run"]["refusals"].as_array().unwrap();
         assert_eq!(refusals.len(), 1, "{refused_json}");
-        assert!(refusals[0].as_str().unwrap().contains("node 'speak'"), "{refused_json}");
+        assert!(
+            refusals[0].as_str().unwrap().contains("node 'speak'"),
+            "{refused_json}"
+        );
 
         // 5. A graph with a code-shaped task name (never mangled) is
         //    refused at validation with the offending value named.
@@ -10852,18 +11892,23 @@ mod tests {
             .send()
             .await
             .unwrap();
-        assert_eq!(hostile.status(), reqwest::StatusCode::BAD_REQUEST, "{}", hostile.text().await.unwrap());
+        assert_eq!(
+            hostile.status(),
+            reqwest::StatusCode::BAD_REQUEST,
+            "{}",
+            hostile.text().await.unwrap()
+        );
         let hostile_text = hostile.text().await.unwrap();
-        assert!(hostile_text.contains("task may only contain"), "{hostile_text}");
+        assert!(
+            hostile_text.contains("task may only contain"),
+            "{hostile_text}"
+        );
 
         // 6. The graphs routes are management-guarded (a GET is never
         //    management, but the POST prefix is: this test's state has no
         //    token, so the guard passes - the prefix is pinned by the unit
         //    assertion below).
-        assert!(is_management_request(
-            &Method::POST,
-            "/v1/nexus/graphs/run"
-        ));
+        assert!(is_management_request(&Method::POST, "/v1/nexus/graphs/run"));
         assert!(is_management_request(
             &Method::POST,
             "/v1/nexus/graphs/import"
@@ -10904,11 +11949,7 @@ mod tests {
             r#"[{"conversations":[{"from":"human","value":"hi"},{"from":"gpt","value":"yo"}]}]"#,
         )
         .unwrap();
-        fs::write(
-            base_dir.join("table.csv"),
-            "prompt,response\na,b\nc,d\n",
-        )
-        .unwrap();
+        fs::write(base_dir.join("table.csv"), "prompt,response\na,b\nc,d\n").unwrap();
         fs::write(
             base_dir.join("metadata.jsonl"),
             "{\"caption\":\"a cat\"}\n{\"caption\":\"a dog\"}\n",
@@ -10942,7 +11983,12 @@ mod tests {
 
         // 1. Preference JSONL — imports and reports rows + content hash.
         let r = import("preference_jsonl", "prefs.jsonl").await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["report"]["rows"], 2);
         assert_eq!(body["report"]["format"], "preference_jsonl");
@@ -10950,32 +11996,59 @@ mod tests {
 
         // 2. Alpaca JSON.
         let r = import("alpaca_json", "alpaca.json").await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["report"]["rows"], 1);
 
         // 3. ShareGPT JSON.
         let r = import("sharegpt_json", "sharegpt.json").await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["report"]["rows"], 1);
 
         // 4. CSV — header columns recorded.
         let r = import("csv", "table.csv").await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["report"]["rows"], 2);
         assert_eq!(body["report"]["columns"][0], "prompt");
 
         // 5. Diffusers metadata.jsonl.
-        let r = import("diffusers_metadata", "metadata.jsonl").await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let r = import("diffusers_metadata", "metadata.jsonl")
+            .await
+            .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["report"]["rows"], 2);
 
         // 6. Piper metadata.csv resolves the WAV sidecar by stem.
         let r = import("piper_csv", "wavs/metadata.csv").await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["report"]["rows"], 1);
 
@@ -11052,35 +12125,66 @@ mod tests {
         let r = import(serde_json::json!({
             "format": "preference_jsonl", "member": "rows.jsonl",
             "skip_pii": true, "datasets_library_version": "5.0.1"
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        }))
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
 
         // 2. A Datasets-library version below 5.0.1 is refused.
         let r = import(serde_json::json!({
             "format": "preference_jsonl", "member": "rows.jsonl",
             "skip_pii": true, "datasets_library_version": "4.9.0"
-        })).await.unwrap();
+        }))
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body["error"].as_str().unwrap_or("").contains("datasets-library-too-old"), "{body}");
+        assert!(
+            body["error"]
+                .as_str()
+                .unwrap_or("")
+                .contains("datasets-library-too-old"),
+            "{body}"
+        );
 
         // 3. A compression bomb is refused from its declared size.
         let r = import(serde_json::json!({
             "format": "parquet", "member": "bomb.gz",
             "skip_pii": true, "datasets_library_version": "5.0.1"
-        })).await.unwrap();
+        }))
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body["error"].as_str().unwrap_or("").contains("decompression-bomb"), "{body}");
+        assert!(
+            body["error"]
+                .as_str()
+                .unwrap_or("")
+                .contains("decompression-bomb"),
+            "{body}"
+        );
 
         // 4. A loading script is refused by the intake gate.
         let r = import(serde_json::json!({
             "format": "preference_jsonl", "member": "load.py",
             "skip_pii": true, "datasets_library_version": "5.0.1"
-        })).await.unwrap();
+        }))
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body["error"].as_str().unwrap_or("").contains("untrusted-loader-script"), "{body}");
+        assert!(
+            body["error"]
+                .as_str()
+                .unwrap_or("")
+                .contains("untrusted-loader-script"),
+            "{body}"
+        );
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -11107,23 +12211,56 @@ mod tests {
         // Seed the ledger directly (append_verified_row scrubs secrets and
         // refuses unverified trust, so the refusal cases need a seeded row).
         let mut ledger = state.dataset_ledger.write().await;
-        let seed = |row_id: &str, licence: &str, trust: OriginTrustClass, text: &str| NxDatasetRow {
-            row_id: row_id.to_string(),
-            domain_tags: vec!["math".to_string()],
-            problem_ast_hash: format!("ast-{row_id}"),
-            failed_attempt_dpo_negative: None,
-            verified_solution_dpo_positive: text.to_string(),
-            verifier_proof_hash: format!("proof-{row_id}"),
-            origin_trust: trust,
-            surprise_score: 0.5,
-            spdx_license: licence.to_string(),
-            merkle_lineage_hash: format!("lineage-{row_id}"),
-            origin_peer_pubkey: "pubkey".to_string(),
-        };
-        ledger.rows.insert("good".to_string(), seed("good", "Apache-2.0", OriginTrustClass::ExternalSource, "clean solution"));
-        ledger.rows.insert("nolic".to_string(), seed("nolic", "not a licence", OriginTrustClass::ExternalSource, "sol"));
-        ledger.rows.insert("secret".to_string(), seed("secret", "Apache-2.0", OriginTrustClass::ExternalSource, "use key sk-abcdef123456 here"));
-        ledger.rows.insert("unver".to_string(), seed("unver", "Apache-2.0", OriginTrustClass::UnverifiedModelHypothesis, "sol"));
+        let seed =
+            |row_id: &str, licence: &str, trust: OriginTrustClass, text: &str| NxDatasetRow {
+                row_id: row_id.to_string(),
+                domain_tags: vec!["math".to_string()],
+                problem_ast_hash: format!("ast-{row_id}"),
+                failed_attempt_dpo_negative: None,
+                verified_solution_dpo_positive: text.to_string(),
+                verifier_proof_hash: format!("proof-{row_id}"),
+                origin_trust: trust,
+                surprise_score: 0.5,
+                spdx_license: licence.to_string(),
+                merkle_lineage_hash: format!("lineage-{row_id}"),
+                origin_peer_pubkey: "pubkey".to_string(),
+            };
+        ledger.rows.insert(
+            "good".to_string(),
+            seed(
+                "good",
+                "Apache-2.0",
+                OriginTrustClass::ExternalSource,
+                "clean solution",
+            ),
+        );
+        ledger.rows.insert(
+            "nolic".to_string(),
+            seed(
+                "nolic",
+                "not a licence",
+                OriginTrustClass::ExternalSource,
+                "sol",
+            ),
+        );
+        ledger.rows.insert(
+            "secret".to_string(),
+            seed(
+                "secret",
+                "Apache-2.0",
+                OriginTrustClass::ExternalSource,
+                "use key sk-abcdef123456 here",
+            ),
+        );
+        ledger.rows.insert(
+            "unver".to_string(),
+            seed(
+                "unver",
+                "Apache-2.0",
+                OriginTrustClass::UnverifiedModelHypothesis,
+                "sol",
+            ),
+        );
         drop(ledger);
 
         let app = build_router(Arc::clone(&state));
@@ -11140,54 +12277,110 @@ mod tests {
         };
 
         // 1. A qualifying row export succeeds with its own digest.
-        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
-            "row_ids": ["good"], "spdx_license": "Apache-2.0", "role": "training-set"
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/datasets/ledger-export",
+            serde_json::json!({
+                "row_ids": ["good"], "spdx_license": "Apache-2.0", "role": "training-set"
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["record_count"], 1);
         let export_id = body["export_id"].as_str().unwrap().to_string();
         assert_eq!(body["dataset_sha256"].as_str().unwrap().len(), 64);
 
         // 2. A row without a known licence is refused (export empty).
-        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
-            "row_ids": ["nolic"], "spdx_license": "Apache-2.0", "role": "training-set"
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/datasets/ledger-export",
+            serde_json::json!({
+                "row_ids": ["nolic"], "spdx_license": "Apache-2.0", "role": "training-set"
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body["error"].as_str().unwrap_or("").contains("no-qualifying-rows"));
+        assert!(body["error"]
+            .as_str()
+            .unwrap_or("")
+            .contains("no-qualifying-rows"));
 
         // 3. A row with a planted secret is refused.
-        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
-            "row_ids": ["secret"], "spdx_license": "Apache-2.0", "role": "training-set"
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/datasets/ledger-export",
+            serde_json::json!({
+                "row_ids": ["secret"], "spdx_license": "Apache-2.0", "role": "training-set"
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
 
         // 4. A row with an unverified origin trust is refused.
-        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
-            "row_ids": ["unver"], "spdx_license": "Apache-2.0", "role": "training-set"
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/datasets/ledger-export",
+            serde_json::json!({
+                "row_ids": ["unver"], "spdx_license": "Apache-2.0", "role": "training-set"
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
 
         // 5. An unknown export licence is refused.
-        let r = post("/v1/nexus/datasets/ledger-export", serde_json::json!({
-            "row_ids": ["good"], "spdx_license": "Nope License", "role": "training-set"
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/datasets/ledger-export",
+            serde_json::json!({
+                "row_ids": ["good"], "spdx_license": "Nope License", "role": "training-set"
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body["error"].as_str().unwrap_or("").contains("unknown-licence"));
+        assert!(body["error"]
+            .as_str()
+            .unwrap_or("")
+            .contains("unknown-licence"));
 
         // 6. An output is recorded as trained on the export.
-        let r = post("/v1/nexus/datasets/ledger-export/output", serde_json::json!({
-            "export_id": export_id, "output_id": "out-aaa"
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/datasets/ledger-export/output",
+            serde_json::json!({
+                "export_id": export_id, "output_id": "out-aaa"
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
 
         // 7. Removing the source row withdraws the export and quarantines its output.
-        let r = post("/v1/nexus/datasets/ledger-export/withdraw", serde_json::json!({
-            "row_id": "good"
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/datasets/ledger-export/withdraw",
+            serde_json::json!({
+                "row_id": "good"
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["withdrawn_exports"], serde_json::json!([export_id]));
         assert_eq!(body["quarantined_outputs"], serde_json::json!(["out-aaa"]));
@@ -11292,8 +12485,15 @@ mod tests {
             "record": record(vec!["commercial-allowed".to_string()]),
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-ok",
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        }))
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["component"]["blob_sha256"], out_sha);
         assert_eq!(body["component"]["provenance"], "local-production");
@@ -11307,10 +12507,17 @@ mod tests {
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-nc",
         })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["component"]["inherited_license_flags"],
-            serde_json::json!(["non-commercial", "attribution-required"]));
+        assert_eq!(
+            body["component"]["inherited_license_flags"],
+            serde_json::json!(["non-commercial", "attribution-required"])
+        );
         assert_eq!(body["export_allowed"], true);
 
         // 3. An unknown dataset licence blocks export.
@@ -11318,8 +12525,15 @@ mod tests {
             "record": record(vec!["unknown-license".to_string()]),
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-unknown",
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        }))
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["export_allowed"], false);
         assert_eq!(body["export_block"], "unknown-licence");
@@ -11329,22 +12543,36 @@ mod tests {
             "record": record(vec!["commercial-allowed".to_string(), "non-commercial".to_string()]),
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-conflict",
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        }))
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["export_allowed"], false);
         assert_eq!(body["export_block"], "licence-conflict");
 
         // 5. The operator decision unblocks the unknown-licence export.
         let r = client
-            .post(format!("{base_url}/v1/nexus/production/components/decision"))
+            .post(format!(
+                "{base_url}/v1/nexus/production/components/decision"
+            ))
             .json(&serde_json::json!({
                 "component_id": "comp-unknown", "decision": true
             }))
             .send()
             .await
             .unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["export_allowed"], true);
 
@@ -11355,7 +12583,9 @@ mod tests {
             "record": bad_record,
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-bad",
-        })).await.unwrap();
+        }))
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
 
         // 7. The component routes are management-guarded.
@@ -11459,50 +12689,93 @@ mod tests {
         };
 
         // 1. Bind the adapter to its base by digest.
-        let r = post("/v1/nexus/adapters/bind", serde_json::json!({
-            "base_sha256": base_sha, "adapter_sha256": adapter_sha,
-            "base_component_id": "base-comp", "adapter_component_id": "adapter-comp",
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/adapters/bind",
+            serde_json::json!({
+                "base_sha256": base_sha, "adapter_sha256": adapter_sha,
+                "base_component_id": "base-comp", "adapter_component_id": "adapter-comp",
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         let binding_id = body["binding"]["binding_id"].as_str().unwrap().to_string();
         assert_eq!(body["binding"]["status"], "bound");
 
         // 2. Merge the adapter into a new component with a production record.
-        let r = post("/v1/nexus/adapters/merge", serde_json::json!({
-            "binding_id": binding_id,
-            "output_path": out_path.to_string_lossy(),
-            "record": record,
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/adapters/merge",
+            serde_json::json!({
+                "binding_id": binding_id,
+                "output_path": out_path.to_string_lossy(),
+                "record": record,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["merged"]["merged_component_sha256"], out_sha);
         assert_eq!(body["merged"]["record"]["job_kind"], "merge");
 
         // 3. The base and adapter are unchanged and still bound (pair kept).
-        let r = post("/v1/nexus/adapters/merge", serde_json::json!({
-            "binding_id": binding_id,
-            "output_path": out_path.to_string_lossy(),
-            "record": record,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/adapters/merge",
+            serde_json::json!({
+                "binding_id": binding_id,
+                "output_path": out_path.to_string_lossy(),
+                "record": record,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["error"], "binding-not-bound");
 
         // 4. The user removes the binding; the pair is discarded.
-        let r = post("/v1/nexus/adapters/bindings/remove", serde_json::json!({
-            "binding_id": binding_id,
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::OK, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/adapters/bindings/remove",
+            serde_json::json!({
+                "binding_id": binding_id,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::OK,
+            "{}",
+            r.text().await.unwrap()
+        );
 
         // 5. Removing again is refused.
-        let r = post("/v1/nexus/adapters/bindings/remove", serde_json::json!({
-            "binding_id": binding_id,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/adapters/bindings/remove",
+            serde_json::json!({
+                "binding_id": binding_id,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::NOT_FOUND);
 
         // 6. The adapter routes are management-guarded.
-        assert!(is_management_request(&Method::POST, "/v1/nexus/adapters/bind"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/adapters/bind"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -11546,14 +12819,22 @@ mod tests {
         };
 
         // 1. A production job submitted without user confirmation is refused.
-        let r = post("/v1/nexus/jobs/production", serde_json::json!({
-            "job_kind": "merge", "tool": tool,
-            "recipe_blob_sha256": recipe_sha, "input_digests": [in_sha],
-            "output_name": "merged-model", "confirmed": false,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/jobs/production",
+            serde_json::json!({
+                "job_kind": "merge", "tool": tool,
+                "recipe_blob_sha256": recipe_sha, "input_digests": [in_sha],
+                "output_name": "merged-model", "confirmed": false,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["error"], "the production job was refused: confirmation-required");
+        assert_eq!(
+            body["error"],
+            "the production job was refused: confirmation-required"
+        );
 
         // 2. A pickle checkpoint is refused on submit.
         let r = post("/v1/nexus/jobs/production", serde_json::json!({
@@ -11565,15 +12846,28 @@ mod tests {
         })).await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body["error"].as_str().unwrap().contains("pickle-checkpoint-refused"));
+        assert!(body["error"]
+            .as_str()
+            .unwrap()
+            .contains("pickle-checkpoint-refused"));
 
         // 3. A confirmed submit starts the job (merge).
-        let r = post("/v1/nexus/jobs/production", serde_json::json!({
-            "job_kind": "merge", "tool": tool,
-            "recipe_blob_sha256": recipe_sha, "input_digests": [in_sha],
-            "output_name": "merged-model", "device": "cpu", "confirmed": true,
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/jobs/production",
+            serde_json::json!({
+                "job_kind": "merge", "tool": tool,
+                "recipe_blob_sha256": recipe_sha, "input_digests": [in_sha],
+                "output_name": "merged-model", "device": "cpu", "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         let job_id = body["job"]["id"].as_str().unwrap().to_string();
         assert_eq!(body["job"]["kind"], "merge");
@@ -11581,23 +12875,40 @@ mod tests {
 
         // 4. Cancel it (it runs asynchronously and may finish-failed, but the
         //    cancel is honoured and the job folder is removed).
-        let r = post(&format!("/v1/nexus/jobs/{job_id}/cancel"), serde_json::json!({}))
-            .await
-            .unwrap();
+        let r = post(
+            &format!("/v1/nexus/jobs/{job_id}/cancel"),
+            serde_json::json!({}),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::OK);
         let done = wait_job_terminal(&client, &base_url, &job_id).await;
-        assert!(done["state"] == "cancelled" || done["state"] == "failed", "{done}");
+        assert!(
+            done["state"] == "cancelled" || done["state"] == "failed",
+            "{done}"
+        );
 
         // 5. Resume the cancelled job and finish it.
-        let r = post(&format!("/v1/nexus/jobs/{job_id}/resume"), serde_json::json!({}))
-            .await
-            .unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let r = post(
+            &format!("/v1/nexus/jobs/{job_id}/resume"),
+            serde_json::json!({}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["job"]["state"], "queued");
 
         // 6. The production route is management-guarded.
-        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/production"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/jobs/production"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -11655,30 +12966,51 @@ mod tests {
         assert_eq!(trl["reference"], serde_json::json!(true));
 
         // 2. A text adapter job submitted without confirmation is refused.
-        let r = post("/v1/nexus/jobs/text-adapter", serde_json::json!({
-            "backend": "trl-peft", "base_model_digest": base_sha,
-            "dataset_digest": dataset_sha, "adapter_kind": "lora",
-            "recipe_blob_sha256": recipe_sha, "output_name": "my-lora",
-            "confirmed": false,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/jobs/text-adapter",
+            serde_json::json!({
+                "backend": "trl-peft", "base_model_digest": base_sha,
+                "dataset_digest": dataset_sha, "adapter_kind": "lora",
+                "recipe_blob_sha256": recipe_sha, "output_name": "my-lora",
+                "confirmed": false,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["error"], "the text adapter job was refused: confirmation-required");
+        assert_eq!(
+            body["error"],
+            "the text adapter job was refused: confirmation-required"
+        );
 
         // 3. A confirmed LoRA job starts (fine-tune).
-        let r = post("/v1/nexus/jobs/text-adapter", serde_json::json!({
-            "backend": "trl-peft", "base_model_digest": base_sha,
-            "dataset_digest": dataset_sha, "adapter_kind": "lora",
-            "recipe_blob_sha256": recipe_sha, "output_name": "my-lora",
-            "device": "cpu", "confirmed": true,
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/jobs/text-adapter",
+            serde_json::json!({
+                "backend": "trl-peft", "base_model_digest": base_sha,
+                "dataset_digest": dataset_sha, "adapter_kind": "lora",
+                "recipe_blob_sha256": recipe_sha, "output_name": "my-lora",
+                "device": "cpu", "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["job"]["kind"], "fine-tune");
         assert_eq!(body["job"]["state"], "queued");
 
         // 4. The text-adapter route is management-guarded.
-        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/text-adapter"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/jobs/text-adapter"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -11735,30 +13067,51 @@ mod tests {
         }
 
         // 2. A media adapter job submitted without confirmation is refused.
-        let r = post("/v1/nexus/jobs/media-adapter", serde_json::json!({
-            "backend": "kohya-sd-scripts", "base_model_digest": base_sha,
-            "dataset_digest": dataset_sha, "caption_sidecar_digest": sidecar_sha,
-            "adapter_kind": "image-lora", "recipe_blob_sha256": recipe_sha,
-            "output_name": "my-image-lora", "confirmed": false,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/jobs/media-adapter",
+            serde_json::json!({
+                "backend": "kohya-sd-scripts", "base_model_digest": base_sha,
+                "dataset_digest": dataset_sha, "caption_sidecar_digest": sidecar_sha,
+                "adapter_kind": "image-lora", "recipe_blob_sha256": recipe_sha,
+                "output_name": "my-image-lora", "confirmed": false,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["error"], "the media adapter job was refused: confirmation-required");
+        assert_eq!(
+            body["error"],
+            "the media adapter job was refused: confirmation-required"
+        );
 
         // 3. A confirmed image LoRA job starts (fine-tune).
-        let r = post("/v1/nexus/jobs/media-adapter", serde_json::json!({
-            "backend": "kohya-sd-scripts", "base_model_digest": base_sha,
-            "dataset_digest": dataset_sha, "caption_sidecar_digest": sidecar_sha,
-            "adapter_kind": "image-lora", "recipe_blob_sha256": recipe_sha,
-            "output_name": "my-image-lora", "device": "cpu", "confirmed": true,
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/jobs/media-adapter",
+            serde_json::json!({
+                "backend": "kohya-sd-scripts", "base_model_digest": base_sha,
+                "dataset_digest": dataset_sha, "caption_sidecar_digest": sidecar_sha,
+                "adapter_kind": "image-lora", "recipe_blob_sha256": recipe_sha,
+                "output_name": "my-image-lora", "device": "cpu", "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["job"]["kind"], "fine-tune");
         assert_eq!(body["job"]["state"], "queued");
 
         // 4. The media-adapter route is management-guarded.
-        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/media-adapter"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/jobs/media-adapter"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -11812,24 +13165,37 @@ mod tests {
         assert_eq!(rows[0]["telemetry_off"], serde_json::json!(true));
 
         // The consent the later steps use must exist on this installation (W5-F2).
-        let r = post("/v1/nexus/media/consent", serde_json::json!({
-            "id": "consent-0000000000000000000000000a11ce01", "subject": "Test Person",
-            "purpose": "unit test of the voice fine-tune route", "scope": "voice-cloning",
-            "granted_date": "2026-11-28", "written": true,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/media/consent",
+            serde_json::json!({
+                "id": "consent-0000000000000000000000000a11ce01", "subject": "Test Person",
+                "purpose": "unit test of the voice fine-tune route", "scope": "voice-cloning",
+                "granted_date": "2026-11-28", "written": true,
+            }),
+        )
+        .await
+        .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["ok"], serde_json::json!(true));
 
         // 2. A voice fine-tune job without consent is refused (`UNX-SEC-18`).
-        let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
-            "base_weights_digest": base_sha, "base_weights_kind": "safetensors",
-            "sample_set_digest": sample_sha, "consent_record_id": "",
-            "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
-            "confirmed": true,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/jobs/voice-finetune",
+            serde_json::json!({
+                "base_weights_digest": base_sha, "base_weights_kind": "safetensors",
+                "sample_set_digest": sample_sha, "consent_record_id": "",
+                "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
+                "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["error"], "the voice fine-tune job was refused: consent-required");
+        assert_eq!(
+            body["error"],
+            "the voice fine-tune job was refused: consent-required"
+        );
 
         // 3. A pickle base is not offered (`UNX-D18`).
         let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
@@ -11840,7 +13206,10 @@ mod tests {
         })).await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert!(body["error"].as_str().unwrap().contains("piper-fine-tuning-not-offered"));
+        assert!(body["error"]
+            .as_str()
+            .unwrap()
+            .contains("piper-fine-tuning-not-offered"));
 
         // 4. A confirmed voice fine-tune job with safetensors base starts.
         let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
@@ -11849,13 +13218,21 @@ mod tests {
             "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
             "device": "cpu", "confirmed": true,
         })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["job"]["kind"], "fine-tune");
         assert_eq!(body["job"]["state"], "queued");
 
         // 5. The voice-finetune route is management-guarded.
-        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/voice-finetune"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/jobs/voice-finetune"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -11909,38 +13286,64 @@ mod tests {
         assert_eq!(rows[0]["version"], "0.0.5.1");
 
         // 2. A merge without confirmation is refused (`UNX-SR-24`).
-        let r = post("/v1/nexus/jobs/merge", serde_json::json!({
-            "backend": "mergekit", "method": "linear",
-            "recipe_blob_sha256": recipe_sha,
-            "input_digests": [base_a, base_b],
-            "local_model_paths": ["/models/a", "/models/b"],
-            "output_name": "merged-model", "confirmed": false,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/jobs/merge",
+            serde_json::json!({
+                "backend": "mergekit", "method": "linear",
+                "recipe_blob_sha256": recipe_sha,
+                "input_digests": [base_a, base_b],
+                "local_model_paths": ["/models/a", "/models/b"],
+                "output_name": "merged-model", "confirmed": false,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["error"], "the merge job was refused: confirmation-required");
+        assert_eq!(
+            body["error"],
+            "the merge job was refused: confirmation-required"
+        );
 
         // 3. A non-absolute local path is refused (the card step needs one).
-        let r = post("/v1/nexus/jobs/merge", serde_json::json!({
-            "backend": "mergekit", "method": "linear",
-            "recipe_blob_sha256": recipe_sha,
-            "input_digests": [base_a, base_b],
-            "local_model_paths": ["org/model", "/models/b"],
-            "output_name": "merged-model", "confirmed": true,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/jobs/merge",
+            serde_json::json!({
+                "backend": "mergekit", "method": "linear",
+                "recipe_blob_sha256": recipe_sha,
+                "input_digests": [base_a, base_b],
+                "local_model_paths": ["org/model", "/models/b"],
+                "output_name": "merged-model", "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["error"], "the merge job was refused: merge-input-not-absolute-local-path");
+        assert_eq!(
+            body["error"],
+            "the merge job was refused: merge-input-not-absolute-local-path"
+        );
 
         // 4. A confirmed merge with absolute local paths starts.
-        let r = post("/v1/nexus/jobs/merge", serde_json::json!({
-            "backend": "mergekit", "method": "slerp",
-            "recipe_blob_sha256": recipe_sha,
-            "input_digests": [base_a, base_b],
-            "local_model_paths": ["/models/a", "/models/b"],
-            "output_name": "merged-model", "device": "cpu", "confirmed": true,
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/jobs/merge",
+            serde_json::json!({
+                "backend": "mergekit", "method": "slerp",
+                "recipe_blob_sha256": recipe_sha,
+                "input_digests": [base_a, base_b],
+                "local_model_paths": ["/models/a", "/models/b"],
+                "output_name": "merged-model", "device": "cpu", "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["job"]["kind"], "merge");
         assert_eq!(body["job"]["state"], "queued");
@@ -11999,56 +13402,95 @@ mod tests {
         assert_eq!(rows[1]["backend_id"], "nexus-ollama");
 
         // 2. A quantise without confirmation is refused (`UNX-SR-24`).
-        let r = post("/v1/nexus/jobs/quant-convert", serde_json::json!({
-            "backend": "llama-cpp", "kind": "quantise",
-            "source_digest": source_sha, "calibration_digest": calib_sha,
-            "method": "q4_k", "use_imatrix": true,
-            "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
-            "confirmed": false,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/jobs/quant-convert",
+            serde_json::json!({
+                "backend": "llama-cpp", "kind": "quantise",
+                "source_digest": source_sha, "calibration_digest": calib_sha,
+                "method": "q4_k", "use_imatrix": true,
+                "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
+                "confirmed": false,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["error"], "the quantise/convert job was refused: confirmation-required");
+        assert_eq!(
+            body["error"],
+            "the quantise/convert job was refused: confirmation-required"
+        );
 
         // 3. A bad calibration digest is refused (`UNX-FMT-17`).
-        let r = post("/v1/nexus/jobs/quant-convert", serde_json::json!({
-            "backend": "llama-cpp", "kind": "quantise",
-            "source_digest": source_sha, "calibration_digest": "not-a-digest",
-            "method": "q4_k",
-            "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
-            "confirmed": true,
-        })).await.unwrap();
+        let r = post(
+            "/v1/nexus/jobs/quant-convert",
+            serde_json::json!({
+                "backend": "llama-cpp", "kind": "quantise",
+                "source_digest": source_sha, "calibration_digest": "not-a-digest",
+                "method": "q4_k",
+                "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
+                "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let body: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(body["error"], "the quantise/convert job was refused: invalid-calibration-digest");
+        assert_eq!(
+            body["error"],
+            "the quantise/convert job was refused: invalid-calibration-digest"
+        );
 
         // 4. A confirmed quantise with calibration data starts.
-        let r = post("/v1/nexus/jobs/quant-convert", serde_json::json!({
-            "backend": "llama-cpp", "kind": "quantise",
-            "source_digest": source_sha, "calibration_digest": calib_sha,
-            "method": "q4_k", "use_imatrix": true,
-            "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
-            "device": "cpu", "confirmed": true,
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/jobs/quant-convert",
+            serde_json::json!({
+                "backend": "llama-cpp", "kind": "quantise",
+                "source_digest": source_sha, "calibration_digest": calib_sha,
+                "method": "q4_k", "use_imatrix": true,
+                "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
+                "device": "cpu", "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["job"]["kind"], "quantise");
         assert_eq!(body["job"]["state"], "queued");
 
         // 5. A confirmed native conversion starts.
-        let r = post("/v1/nexus/jobs/quant-convert", serde_json::json!({
-            "backend": "nexus-ollama", "kind": "convert",
-            "source_digest": source_sha, "calibration_digest": calib_sha,
-            "output_format": "nxm",
-            "recipe_blob_sha256": recipe_sha, "output_name": "converted-model",
-            "device": "cpu", "confirmed": true,
-        })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/jobs/quant-convert",
+            serde_json::json!({
+                "backend": "nexus-ollama", "kind": "convert",
+                "source_digest": source_sha, "calibration_digest": calib_sha,
+                "output_format": "nxm",
+                "recipe_blob_sha256": recipe_sha, "output_name": "converted-model",
+                "device": "cpu", "confirmed": true,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["job"]["kind"], "convert");
 
         // 6. The quant-convert route is management-guarded.
-        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/quant-convert"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/jobs/quant-convert"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -12058,14 +13500,20 @@ mod tests {
     async fn a_production_job_needs_a_recorded_tool_review() {
         // Real-run W5-F11: the pin list alone must not start a job.
         use sha2::{Digest, Sha256};
-        let base_dir = std::env::temp_dir().join(format!("nexus_rt_f11_{}_{}", std::process::id(), now_unix_secs()));
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_f11_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
         let _ = fs::remove_dir_all(&base_dir);
         fs::create_dir_all(&base_dir).unwrap();
         let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
-        tokio::spawn(async move { axum::serve(listener, app).await.unwrap(); });
+        tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
         let client = reqwest::Client::new();
         let body = serde_json::json!({
             "job_kind": "merge",
@@ -12079,7 +13527,10 @@ mod tests {
         let r = client.post(&url).json(&body).send().await.unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
         let j: serde_json::Value = r.json().await.unwrap();
-        assert_eq!(j["error"], "the production job was refused: tool-review-not-recorded");
+        assert_eq!(
+            j["error"],
+            "the production job was refused: tool-review-not-recorded"
+        );
         // Allow: after the review is recorded.
         record_mergekit_review(&state);
         let r = client.post(&url).json(&body).send().await.unwrap();
@@ -12131,25 +13582,40 @@ mod tests {
             "input_digests": [format!("{:x}", Sha256::digest(b"a")), format!("{:x}", Sha256::digest(b"b"))],
             "output_name": "merged-model", "confirmed": true,
         })).await.unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         let job_id = body["job"]["id"].as_str().unwrap().to_string();
 
         // 2. A sample within limits reports `within limits`.
-        let r = post(&format!("/v1/nexus/jobs/{job_id}/limits/check"), serde_json::json!({
-            "disk_mb": 100, "memory_mb": 100, "gpu_memory_mb": 100,
-            "gpu_temp_c": 60, "wall_secs_elapsed": 10,
-        })).await.unwrap();
+        let r = post(
+            &format!("/v1/nexus/jobs/{job_id}/limits/check"),
+            serde_json::json!({
+                "disk_mb": 100, "memory_mb": 100, "gpu_memory_mb": 100,
+                "gpu_temp_c": 60, "wall_secs_elapsed": 10,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::OK);
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["stopped"], serde_json::json!(false));
         assert_eq!(body["report"], "within limits");
 
         // 3. A disk sample over the cap stops the job and tells why.
-        let r = post(&format!("/v1/nexus/jobs/{job_id}/limits/check"), serde_json::json!({
-            "disk_mb": 9_000_000, "memory_mb": 100, "gpu_memory_mb": 100,
-            "gpu_temp_c": 60, "wall_secs_elapsed": 10,
-        })).await.unwrap();
+        let r = post(
+            &format!("/v1/nexus/jobs/{job_id}/limits/check"),
+            serde_json::json!({
+                "disk_mb": 9_000_000, "memory_mb": 100, "gpu_memory_mb": 100,
+                "gpu_temp_c": 60, "wall_secs_elapsed": 10,
+            }),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::OK);
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["stopped"], serde_json::json!(true));
@@ -12174,17 +13640,25 @@ mod tests {
         })).await.unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         let job2 = body["job"]["id"].as_str().unwrap().to_string();
-        let r = post(&format!("/v1/nexus/jobs/{job2}/limits/check"), serde_json::json!({
-            "disk_mb": 100, "memory_mb": 100, "gpu_memory_mb": 100,
-            "gpu_temp_c": 60, "wall_secs_elapsed": 10,
-            "compressed_bytes": 1024, "inflated_bytes": 4u64 * 1024 * 1024 * 1024,
-        })).await.unwrap();
+        let r = post(
+            &format!("/v1/nexus/jobs/{job2}/limits/check"),
+            serde_json::json!({
+                "disk_mb": 100, "memory_mb": 100, "gpu_memory_mb": 100,
+                "gpu_temp_c": 60, "wall_secs_elapsed": 10,
+                "compressed_bytes": 1024, "inflated_bytes": 4u64 * 1024 * 1024 * 1024,
+            }),
+        )
+        .await
+        .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["stopped"], serde_json::json!(true));
         assert_eq!(body["stop"]["cause"], "decompression-cap-exceeded");
 
         // 6. The limits route is management-guarded.
-        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/job_1/limits/check"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/jobs/job_1/limits/check"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -12223,22 +13697,27 @@ mod tests {
             client.post(url).json(&body).send()
         };
 
-        let connector_body = |confirmed: bool, output: &str| serde_json::json!({
-            "backend": "connector-peft",
-            "encoder_digest": encoder_sha,
-            "language_model_digest": lm_sha,
-            "dataset_digest": dataset_sha,
-            "connector_kind": "adapter",
-            "recipe_blob_sha256": recipe_sha,
-            "output_name": output,
-            "device": "cpu",
-            "confirmed": confirmed,
-        });
+        let connector_body = |confirmed: bool, output: &str| {
+            serde_json::json!({
+                "backend": "connector-peft",
+                "encoder_digest": encoder_sha,
+                "language_model_digest": lm_sha,
+                "dataset_digest": dataset_sha,
+                "connector_kind": "adapter",
+                "recipe_blob_sha256": recipe_sha,
+                "output_name": output,
+                "device": "cpu",
+                "confirmed": confirmed,
+            })
+        };
 
         // 1. A connector job without confirmation is refused.
-        let r = post("/v1/nexus/jobs/connector", connector_body(false, "connector-1"))
-            .await
-            .unwrap();
+        let r = post(
+            "/v1/nexus/jobs/connector",
+            connector_body(false, "connector-1"),
+        )
+        .await
+        .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
 
         // 2. A connector job whose encoder equals its language model is
@@ -12258,16 +13737,27 @@ mod tests {
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
 
         // 3. A confirmed connector job is accepted as a production job.
-        let r = post("/v1/nexus/jobs/connector", connector_body(true, "connector-2"))
-            .await
-            .unwrap();
-        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let r = post(
+            "/v1/nexus/jobs/connector",
+            connector_body(true, "connector-2"),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            r.status(),
+            reqwest::StatusCode::ACCEPTED,
+            "{}",
+            r.text().await.unwrap()
+        );
         let body: serde_json::Value = r.json().await.unwrap();
         let job_id = body["job"]["id"].as_str().unwrap().to_string();
         assert_eq!(body["job"]["kind"], "fine-tune");
 
         // 4. The connector route is management-guarded.
-        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/connector"));
+        assert!(is_management_request(
+            &Method::POST,
+            "/v1/nexus/jobs/connector"
+        ));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -12308,8 +13798,11 @@ mod tests {
             ("GET", "/v1/nexus/datasets/ledger", false),
         ];
 
-        let send = |method: &str, path: &str, with_body: bool,
-                    auth: Option<&str>, origin: Option<&str>| {
+        let send = |method: &str,
+                    path: &str,
+                    with_body: bool,
+                    auth: Option<&str>,
+                    origin: Option<&str>| {
             let url = format!("{base_url}{path}");
             let mut req = match method {
                 "POST" => client.post(url),
@@ -12352,9 +13845,15 @@ mod tests {
 
         // 3. A valid token on an allowed origin reaches the handler (not
         //    401 and not 403).
-        let r = send("GET", "/v1/nexus/jobs", false, Some("test-token"), Some("http://localhost:1234"))
-            .await
-            .unwrap();
+        let r = send(
+            "GET",
+            "/v1/nexus/jobs",
+            false,
+            Some("test-token"),
+            Some("http://localhost:1234"),
+        )
+        .await
+        .unwrap();
         assert_ne!(r.status(), reqwest::StatusCode::UNAUTHORIZED);
         assert_ne!(r.status(), reqwest::StatusCode::FORBIDDEN);
 
@@ -12383,10 +13882,7 @@ mod tests {
         });
         let client = reqwest::Client::new();
         let post = |path: &str, body: serde_json::Value| {
-            client
-                .post(format!("{base_url}{path}"))
-                .json(&body)
-                .send()
+            client.post(format!("{base_url}{path}")).json(&body).send()
         };
 
         // 1. A voice-dataset job without a consent record is refused.
@@ -12399,7 +13895,10 @@ mod tests {
         assert_eq!(r.status(), reqwest::StatusCode::OK);
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["ok"], serde_json::json!(false));
-        assert_eq!(body["refused"], serde_json::json!("production-consent-required:voice-cloning"));
+        assert_eq!(
+            body["refused"],
+            serde_json::json!("production-consent-required:voice-cloning")
+        );
 
         // 2. A text-dataset job passes with no consent, and carries no
         //    person tag.
@@ -12522,8 +14021,11 @@ mod tests {
         let client = reqwest::Client::new();
 
         let h = "a".repeat(64);
-        let review = |tool_id: &str, version: &str, licence: &str,
-                      mode: &str, advisories: serde_json::Value| {
+        let review = |tool_id: &str,
+                      version: &str,
+                      licence: &str,
+                      mode: &str,
+                      advisories: serde_json::Value| {
             serde_json::json!({
                 "tool_id": tool_id,
                 "version": version,
@@ -12549,19 +14051,34 @@ mod tests {
         // 2. A copyleft tool may not be bundled.
         let r = client
             .post(format!("{base_url}/v1/nexus/tools/review"))
-            .json(&review("one-trainer", "1.0.0", "AGPL-3.0", "bundled-permissive-native", serde_json::json!([])))
+            .json(&review(
+                "one-trainer",
+                "1.0.0",
+                "AGPL-3.0",
+                "bundled-permissive-native",
+                serde_json::json!([]),
+            ))
             .send()
             .await
             .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["ok"], serde_json::json!(false));
-        assert!(body["refused"].as_str().unwrap().starts_with("copyleft-not-bundled:"));
+        assert!(body["refused"]
+            .as_str()
+            .unwrap()
+            .starts_with("copyleft-not-bundled:"));
 
         // 3. A copyleft tool as a user-installed connection records, and the
         //    licence is named before install.
         let r = client
             .post(format!("{base_url}/v1/nexus/tools/review"))
-            .json(&review("one-trainer", "1.0.0", "AGPL-3.0", "user-installed-isolated", serde_json::json!([])))
+            .json(&review(
+                "one-trainer",
+                "1.0.0",
+                "AGPL-3.0",
+                "user-installed-isolated",
+                serde_json::json!([]),
+            ))
             .send()
             .await
             .unwrap();
@@ -12569,7 +14086,9 @@ mod tests {
         assert_eq!(body["ok"], serde_json::json!(true));
 
         let r = client
-            .get(format!("{base_url}/v1/nexus/tools/review/licence/one-trainer"))
+            .get(format!(
+                "{base_url}/v1/nexus/tools/review/licence/one-trainer"
+            ))
             .send()
             .await
             .unwrap();
@@ -12581,8 +14100,13 @@ mod tests {
         // 4. LLaMA-Factory is refused below 0.9.4.
         let r = client
             .post(format!("{base_url}/v1/nexus/tools/review"))
-            .json(&review("llama-factory", "0.9.3", "AGPL-3.0", "user-installed-isolated",
-                serde_json::json!([{ "id": "GHSA-xj56-p8mm-qmxj", "status": "confirmed-clear" }])))
+            .json(&review(
+                "llama-factory",
+                "0.9.3",
+                "AGPL-3.0",
+                "user-installed-isolated",
+                serde_json::json!([{ "id": "GHSA-xj56-p8mm-qmxj", "status": "confirmed-clear" }]),
+            ))
             .send()
             .await
             .unwrap();
@@ -12594,7 +14118,12 @@ mod tests {
             .await
             .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
-        let lf = body["offered"].as_array().unwrap().iter().find(|o| o["tool_id"] == "llama-factory").unwrap();
+        let lf = body["offered"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|o| o["tool_id"] == "llama-factory")
+            .unwrap();
         assert_eq!(lf["offered"], serde_json::json!(false));
 
         // 5. A not-used tool is refused.
@@ -12605,7 +14134,10 @@ mod tests {
             .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["ok"], serde_json::json!(false));
-        assert_eq!(body["refused"], serde_json::json!("tool-unreviewed:autoawq"));
+        assert_eq!(
+            body["refused"],
+            serde_json::json!("tool-unreviewed:autoawq")
+        );
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -12665,7 +14197,9 @@ mod tests {
         assert_ne!(kohya["ss_dataset_dirs"], "/home/user/private/dataset-a");
         assert_eq!(kohya["ss_dataset_dirs"].as_str().unwrap().len(), 64);
         // The prompt field is stripped.
-        assert!(body["files"]["comfyui-workflow.json"].get("prompt").is_none());
+        assert!(body["files"]["comfyui-workflow.json"]
+            .get("prompt")
+            .is_none());
         // A non-sensitive field is kept.
         assert_eq!(kohya["steps"], serde_json::json!("3000"));
         // No local detail survives anywhere.
@@ -12704,7 +14238,9 @@ mod tests {
         let out = "1".repeat(64);
         let base = "2".repeat(64);
         let r = client
-            .post(format!("{base_url}/v1/nexus/production/modification-record"))
+            .post(format!(
+                "{base_url}/v1/nexus/production/modification-record"
+            ))
             .json(&serde_json::json!({
                 "output_component_digest": out,
                 "modification": "adapter",
@@ -12723,28 +14259,44 @@ mod tests {
         // 2. The criterion is shown as quoted text with its source and
         //    date.
         let r = client
-            .get(format!("{base_url}/v1/nexus/production/modification-record"))
+            .get(format!(
+                "{base_url}/v1/nexus/production/modification-record"
+            ))
             .send()
             .await
             .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["count"], serde_json::json!(1));
-        assert!(body["criterion_quote"].as_str().unwrap().contains("one third"));
+        assert!(body["criterion_quote"]
+            .as_str()
+            .unwrap()
+            .contains("one third"));
         assert_eq!(
             body["criterion_source"],
             serde_json::json!("https://digital-strategy.ec.europa.eu/en/faqs/general-purpose-ai-models-ai-act-questions-answers")
         );
-        assert_eq!(body["criterion_source_date"], serde_json::json!("2025-09-09"));
+        assert_eq!(
+            body["criterion_source_date"],
+            serde_json::json!("2025-09-09")
+        );
         let record = &body["records"][out.as_str()];
         assert_eq!(record["modification"], serde_json::json!("adapter"));
         assert_eq!(record["base_component_digest"], serde_json::json!(base));
-        assert_eq!(record["compute_criterion"]["computes_ratio"], serde_json::json!(false));
-        assert_eq!(record["compute_criterion"]["verdict"], serde_json::json!("none"));
+        assert_eq!(
+            record["compute_criterion"]["computes_ratio"],
+            serde_json::json!(false)
+        );
+        assert_eq!(
+            record["compute_criterion"]["verdict"],
+            serde_json::json!("none")
+        );
         assert_eq!(record["makes_no_compliance_claim"], serde_json::json!(true));
 
         // 3. An unknown modification kind is refused.
         let r = client
-            .post(format!("{base_url}/v1/nexus/production/modification-record"))
+            .post(format!(
+                "{base_url}/v1/nexus/production/modification-record"
+            ))
             .json(&serde_json::json!({
                 "output_component_digest": "4".repeat(64),
                 "modification": "nonsense",
@@ -12758,7 +14310,10 @@ mod tests {
             .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["ok"], serde_json::json!(false));
-        assert_eq!(body["refused"], serde_json::json!("modification-kind-unknown:nonsense"));
+        assert_eq!(
+            body["refused"],
+            serde_json::json!("modification-kind-unknown:nonsense")
+        );
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
@@ -12795,7 +14350,10 @@ mod tests {
             .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["ok"], serde_json::json!(false));
-        assert!(body["refused"].as_str().unwrap().starts_with("qa10-no-report:"));
+        assert!(body["refused"]
+            .as_str()
+            .unwrap()
+            .starts_with("qa10-no-report:"));
 
         // 2. The same suite runs on the base and on the output; the report
         //    is recorded and states what was not measured.
@@ -12824,10 +14382,16 @@ mod tests {
             .unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["availability"], serde_json::json!("available"));
-        assert_eq!(body["report"]["suite_id"], serde_json::json!("qa-10-eval-suite"));
+        assert_eq!(
+            body["report"]["suite_id"],
+            serde_json::json!("qa-10-eval-suite")
+        );
         assert_eq!(body["report"]["base_score"], serde_json::json!(10.0));
         assert_eq!(body["report"]["output_score"], serde_json::json!(8.5));
-        assert!(!body["report"]["not_measured"].as_array().unwrap().is_empty());
+        assert!(!body["report"]["not_measured"]
+            .as_array()
+            .unwrap()
+            .is_empty());
 
         // 4. A below-threshold report without acceptance is blocked.
         let out2 = "2".repeat(64);
@@ -12856,4 +14420,3 @@ mod tests {
         let _ = fs::remove_dir_all(&base_dir);
     }
 }
-

@@ -89,7 +89,11 @@ impl CanonicalGenerationOptions {
             .or_else(|| ollama_opts.and_then(|o| o.get("stop")))
             .map(|v| match v {
                 Value::String(s) => vec![s.clone()],
-                Value::Array(arr) => arr.iter().filter_map(Value::as_str).map(str::to_string).collect(),
+                Value::Array(arr) => arr
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect(),
                 _ => Vec::new(),
             })
             .unwrap_or_default();
@@ -234,10 +238,7 @@ impl CanonicalGenerationOptions {
                 if let Some(v) = self.top_k {
                     out.insert("top_k".into(), json!(v));
                 }
-                out.insert(
-                    "max_tokens".into(),
-                    json!(self.max_tokens.unwrap_or(1024)),
-                );
+                out.insert("max_tokens".into(), json!(self.max_tokens.unwrap_or(1024)));
                 if !self.stop.is_empty() {
                     out.insert("stop_sequences".into(), json!(self.stop));
                 }
@@ -315,10 +316,16 @@ pub struct FlowSpec {
 /// refusing cyclic graphs or dangling edge endpoints (`CWE-835`, `ADR-019`).
 pub fn toposort_flow_dag(flow: &FlowSpec) -> Result<Vec<String>, String> {
     if flow.nodes.is_empty() || flow.nodes.len() > MAX_FLOW_NODES {
-        return Err(format!("flow nodes count {} outside 1..={MAX_FLOW_NODES}", flow.nodes.len()));
+        return Err(format!(
+            "flow nodes count {} outside 1..={MAX_FLOW_NODES}",
+            flow.nodes.len()
+        ));
     }
     if flow.edges.len() > MAX_FLOW_EDGES {
-        return Err(format!("flow edges count {} exceeds {MAX_FLOW_EDGES}", flow.edges.len()));
+        return Err(format!(
+            "flow edges count {} exceeds {MAX_FLOW_EDGES}",
+            flow.edges.len()
+        ));
     }
     let mut indegree: BTreeMap<String, usize> = BTreeMap::new();
     let mut adj: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -330,7 +337,10 @@ pub fn toposort_flow_dag(flow: &FlowSpec) -> Result<Vec<String>, String> {
     }
     for e in &flow.edges {
         if !indegree.contains_key(&e.from) || !indegree.contains_key(&e.to) {
-            return Err(format!("edge '{} -> {}' references unknown node", e.from, e.to));
+            return Err(format!(
+                "edge '{} -> {}' references unknown node",
+                e.from, e.to
+            ));
         }
         if e.from == e.to {
             return Err(format!("self-loop on node '{}' refused", e.from));
@@ -362,14 +372,19 @@ pub fn toposort_flow_dag(flow: &FlowSpec) -> Result<Vec<String>, String> {
     }
 
     if order.len() != flow.nodes.len() {
-        return Err("cyclic flow graph refused (toposort visited fewer nodes than declared)".to_string());
+        return Err(
+            "cyclic flow graph refused (toposort visited fewer nodes than declared)".to_string(),
+        );
     }
     Ok(order)
 }
 
 /// Evaluates a bounded `JSONPath` subset (`$`, `$.a.b`, `$.items[0].text`, `<= 16` hops)
 /// without regexes or arbitrary script evaluation (`ADR-019`).
-pub fn project_jsonpath_subset<'a>(root: &'a Value, expr: &str) -> Result<Option<&'a Value>, String> {
+pub fn project_jsonpath_subset<'a>(
+    root: &'a Value,
+    expr: &str,
+) -> Result<Option<&'a Value>, String> {
     let trimmed = expr.trim();
     if trimmed == "$" || trimmed.is_empty() {
         return Ok(Some(root));
@@ -422,7 +437,9 @@ pub fn reduce_join_inputs(
             let mut map = Map::new();
             for (node_id, val) in upstream_outputs {
                 let projected = match projection {
-                    Some(p) => project_jsonpath_subset(val, p)?.cloned().unwrap_or(Value::Null),
+                    Some(p) => project_jsonpath_subset(val, p)?
+                        .cloned()
+                        .unwrap_or(Value::Null),
                     None => val.clone(),
                 };
                 map.insert(node_id.clone(), projected);
@@ -432,7 +449,9 @@ pub fn reduce_join_inputs(
         JoinMode::First => {
             for (_node_id, val) in upstream_outputs {
                 let projected = match projection {
-                    Some(p) => project_jsonpath_subset(val, p)?.cloned().unwrap_or(Value::Null),
+                    Some(p) => project_jsonpath_subset(val, p)?
+                        .cloned()
+                        .unwrap_or(Value::Null),
                     None => val.clone(),
                 };
                 if !projected.is_null() {
@@ -564,7 +583,9 @@ mod tests {
 
         let anth = canon.to_dialect(ProviderDialect::Anthropic);
         assert!(anth.unsupported_options.contains(&"seed".to_string()));
-        assert!(anth.unsupported_options.contains(&"repeat_penalty".to_string()));
+        assert!(anth
+            .unsupported_options
+            .contains(&"repeat_penalty".to_string()));
 
         let ollama = canon.to_dialect(ProviderDialect::Ollama);
         assert!(ollama.unsupported_options.is_empty());
@@ -611,10 +632,26 @@ mod tests {
                 },
             ],
             edges: vec![
-                FlowEdgeSpec { from: "edit".into(), to: "test_linux".into(), condition: None },
-                FlowEdgeSpec { from: "edit".into(), to: "test_win".into(), condition: None },
-                FlowEdgeSpec { from: "test_linux".into(), to: "verdict".into(), condition: None },
-                FlowEdgeSpec { from: "test_win".into(), to: "verdict".into(), condition: None },
+                FlowEdgeSpec {
+                    from: "edit".into(),
+                    to: "test_linux".into(),
+                    condition: None,
+                },
+                FlowEdgeSpec {
+                    from: "edit".into(),
+                    to: "test_win".into(),
+                    condition: None,
+                },
+                FlowEdgeSpec {
+                    from: "test_linux".into(),
+                    to: "verdict".into(),
+                    condition: None,
+                },
+                FlowEdgeSpec {
+                    from: "test_win".into(),
+                    to: "verdict".into(),
+                    condition: None,
+                },
             ],
         };
         let order = toposort_flow_dag(&flow).unwrap();

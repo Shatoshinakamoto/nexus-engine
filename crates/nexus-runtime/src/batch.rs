@@ -214,7 +214,9 @@ impl BatchScheduler {
 
     fn check_id(&self, id: &str) -> Result<(), String> {
         if id.is_empty() || id.chars().count() > KV_MAX_ID_CHARS {
-            return Err(format!("request id must be 1..={KV_MAX_ID_CHARS} characters"));
+            return Err(format!(
+                "request id must be 1..={KV_MAX_ID_CHARS} characters"
+            ));
         }
         if self.running.iter().any(|r| r.id == id) || self.queue.iter().any(|r| r.id == id) {
             return Err("request id is already active".to_string());
@@ -227,7 +229,10 @@ impl BatchScheduler {
     pub fn enqueue(&mut self, req: BatchRequest) -> Result<(), String> {
         self.check_id(&req.id)?;
         if self.queue.len() >= self.cfg.max_queued {
-            return Err(format!("queue is full (max_queued={})", self.cfg.max_queued));
+            return Err(format!(
+                "queue is full (max_queued={})",
+                self.cfg.max_queued
+            ));
         }
         let ceiling = self.cache.max_sequence_tokens();
         if req.prompt_tokens == 0 || u64::from(req.prompt_tokens) > ceiling {
@@ -581,9 +586,15 @@ mod tests {
         s.enqueue(req("a", 1, 1)).expect("first");
         assert!(s.enqueue(req("a", 1, 1)).is_err(), "duplicate active id");
         assert!(s.enqueue(req("b", 0, 1)).is_err(), "zero prompt");
-        assert!(s.enqueue(req("b", u32::MAX, 1)).is_err(), "prompt above ceiling");
+        assert!(
+            s.enqueue(req("b", u32::MAX, 1)).is_err(),
+            "prompt above ceiling"
+        );
         assert!(s.enqueue(req("b", 1, 0)).is_err(), "zero max_new");
-        assert!(s.enqueue(req("b", 1, BATCH_MAX_NEW + 1)).is_err(), "max_new cap");
+        assert!(
+            s.enqueue(req("b", 1, BATCH_MAX_NEW + 1)).is_err(),
+            "max_new cap"
+        );
         // Admit "a" so the queue is empty, then fill it to the cap.
         let _ = s.step().expect("admit a");
         for i in 0..8 {
@@ -679,7 +690,11 @@ mod tests {
         s.enqueue(lo).expect("enqueue lo");
         let r = s.step().expect("admit and decode");
         assert_eq!(r.admitted, vec!["important", "expendable"]);
-        assert_eq!(r.preempted, vec!["expendable"], "largest priority preempted");
+        assert_eq!(
+            r.preempted,
+            vec!["expendable"],
+            "largest priority preempted"
+        );
         assert_eq!(r.decode_tokens, 1, "the important sequence decoded");
     }
 
@@ -691,7 +706,11 @@ mod tests {
         assert_eq!(r.admitted, vec!["a"]);
         assert_eq!(r.decode_tokens, 0, "service never decodes");
         let (_, cache) = s.stats();
-        let seq = cache.seqs.iter().find(|q| q.seq_id == "a").expect("sequence");
+        let seq = cache
+            .seqs
+            .iter()
+            .find(|q| q.seq_id == "a")
+            .expect("sequence");
         assert_eq!(seq.seq_len, 8, "exactly the prompt, nothing appended");
         // The decode pass stays available separately.
         let r2 = s.step().expect("step");

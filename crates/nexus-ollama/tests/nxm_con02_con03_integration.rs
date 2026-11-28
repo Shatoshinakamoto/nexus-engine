@@ -22,7 +22,7 @@
 use nexus_ollama::composite_v21::{
     add_component, create_composite, open_composite, verify_composite, ComponentAddInput,
     ComponentLicense, ComponentSource, ComponentStore, ExtensionLocatorSlot, VerifyOptions,
-    MAX_DIRECTORY_BYTES, PAGE_SIZE, SLOT_A_OFFSET, SLOT_B_OFFSET, SLOT_BYTE_LEN,
+    MAX_DIRECTORY_BYTES, PAGE_SIZE, SLOT_A_OFFSET, SLOT_BYTE_LEN, SLOT_B_OFFSET,
 };
 use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
@@ -44,7 +44,11 @@ fn temp_test_dir(tag: &str) -> PathBuf {
 
 /// Read page 0, mutate it, write it back.
 fn with_page0(path: &Path, f: impl FnOnce(&mut [u8; PAGE])) {
-    let mut file = OpenOptions::new().read(true).write(true).open(path).unwrap();
+    let mut file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .unwrap();
     let mut page0 = [0u8; PAGE];
     file.read_exact(&mut page0).unwrap();
     f(&mut page0);
@@ -55,7 +59,9 @@ fn with_page0(path: &Path, f: impl FnOnce(&mut [u8; PAGE])) {
 
 fn decode_slot(page0: &[u8; PAGE], off: usize, file_len: u64) -> ExtensionLocatorSlot {
     let slot_bytes: [u8; SLOT_BYTE_LEN] = page0[off..off + SLOT_BYTE_LEN].try_into().unwrap();
-    ExtensionLocatorSlot::decode(&slot_bytes, file_len).unwrap().unwrap()
+    ExtensionLocatorSlot::decode(&slot_bytes, file_len)
+        .unwrap()
+        .unwrap()
 }
 
 /// A two-generation unsigned composite: gen 1 packs one component, gen 2 adds
@@ -160,7 +166,11 @@ fn inspection_reads_page0_and_directory_only_within_a_fixed_bound() {
     //    full verification must fail on the digest.
     let (off, len) = packed_blob_extent(&opened);
     {
-        let mut f = OpenOptions::new().read(true).write(true).open(&path).unwrap();
+        let mut f = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
         f.seek(SeekFrom::Start(off)).unwrap();
         f.write_all(&vec![0u8; len as usize]).unwrap();
         f.sync_all().unwrap();
@@ -259,7 +269,11 @@ fn crash_injection_at_every_commit_step_leaves_readable_or_refused_files() {
         allow_explicit_rollback: true,
         ..opts.clone()
     };
-    assert!(verify_composite(&copy, &store, &rollback_opts).unwrap().valid);
+    assert!(
+        verify_composite(&copy, &store, &rollback_opts)
+            .unwrap()
+            .valid
+    );
 
     // Crash step 3: a torn write of the whole of page 0 — both slots zeroed.
     // The reader must refuse (SEG 0 declares 2.1-composite: "extension lost",
@@ -292,16 +306,24 @@ fn crash_injection_at_every_commit_step_leaves_readable_or_refused_files() {
         let f = fs::File::open(&path).unwrap();
         let mut page0 = [0u8; PAGE];
         (&f).read_exact(&mut page0).unwrap();
-        decode_slot(&page0, SLOT_B_OFFSET, f.metadata().unwrap().len()).directory_offset
-            + 512 // half of a small directory, page-aligned read cut short
+        decode_slot(&page0, SLOT_B_OFFSET, f.metadata().unwrap().len()).directory_offset + 512
+        // half of a small directory, page-aligned read cut short
     };
-    let cut: Vec<u8> = fs::read(&path).unwrap().into_iter().take(mid_dir as usize).collect();
+    let cut: Vec<u8> = fs::read(&path)
+        .unwrap()
+        .into_iter()
+        .take(mid_dir as usize)
+        .collect();
     fs::write(&copy, &cut).unwrap();
     let opened = open_composite(&copy).unwrap();
     assert_eq!(opened.active_slot, "A");
     assert_eq!(opened.locator.generation, 1);
     assert_eq!(opened.directory.identity.components.len(), 1);
-    assert!(verify_composite(&copy, &store, &rollback_opts).unwrap().valid);
+    assert!(
+        verify_composite(&copy, &store, &rollback_opts)
+            .unwrap()
+            .valid
+    );
 
     // Crash step 5: dead bytes appended after the last fsync but before the
     // slot flip (crash between payload sync and Page 0 update). The reader

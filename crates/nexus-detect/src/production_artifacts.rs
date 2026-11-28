@@ -80,9 +80,7 @@ pub struct ProductionArtefact {
 /// A `.pth` inside a recognised checkpoint folder belongs to that folder
 /// and is never additionally paired as RVC.
 pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
-    let _ = scan
-        .len()
-        .min(MAX_SCAN_ENTRIES); // bound acknowledged; slices below honour it
+    let _ = scan.len().min(MAX_SCAN_ENTRIES); // bound acknowledged; slices below honour it
     let entries: Vec<&(PathBuf, u64)> = scan.iter().take(MAX_SCAN_ENTRIES).collect();
 
     // Group by parent directory (case-sensitive path, marker names
@@ -102,10 +100,7 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let lower = file_name.to_ascii_lowercase();
-        by_dir
-            .entry(parent)
-            .or_default()
-            .push((file_name, lower));
+        by_dir.entry(parent).or_default().push((file_name, lower));
     }
 
     // Trainer checkpoint folders.
@@ -128,11 +123,7 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
         }
         let hits = files
             .iter()
-            .filter(|(_, lower)| {
-                TRAINER_CHECKPOINT_MARKERS
-                    .iter()
-                    .any(|m| lower == m)
-            })
+            .filter(|(_, lower)| TRAINER_CHECKPOINT_MARKERS.iter().any(|m| lower == m))
             .count();
         if hits >= MIN_CHECKPOINT_MARKERS {
             checkpoint_dirs.push(dir.clone());
@@ -146,9 +137,7 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
             .map(|files| {
                 files
                     .iter()
-                    .map(|(name, _)| {
-                        dir.join(name).to_string_lossy().replace('\\', "/")
-                    })
+                    .map(|(name, _)| dir.join(name).to_string_lossy().replace('\\', "/"))
                     .collect()
             })
             .unwrap_or_default();
@@ -178,9 +167,7 @@ pub fn recognize_artefacts(scan: &[(PathBuf, u64)]) -> Vec<ProductionArtefact> {
         }
         let lower = rel.to_ascii_lowercase();
         if let Some(stem) = lower.strip_suffix(".pth") {
-            pth_stems
-                .entry(stem.to_string())
-                .or_insert(rel);
+            pth_stems.entry(stem.to_string()).or_insert(rel);
         }
     }
     let mut paired_stems: Vec<String> = Vec::new();
@@ -293,7 +280,10 @@ mod tests {
         ];
         let out = recognize_artefacts(&scan);
         assert_eq!(out.len(), 1);
-        assert_eq!(out[0].kind, "trainer-checkpoint", "no RVC pairing inside a checkpoint folder");
+        assert_eq!(
+            out[0].kind, "trainer-checkpoint",
+            "no RVC pairing inside a checkpoint folder"
+        );
     }
 
     #[test]
@@ -301,7 +291,10 @@ mod tests {
         assert!(recognize_artefacts(&[]).is_empty());
         // Long paths are skipped, not matched.
         let long = "a".repeat(2000);
-        let scan = vec![(p(&format!("{long}.pth")), 1), (p(&format!("{long}.index")), 1)];
+        let scan = vec![
+            (p(&format!("{long}.pth")), 1),
+            (p(&format!("{long}.index")), 1),
+        ];
         assert!(recognize_artefacts(&scan).is_empty());
         // More entries than the cap: the cap holds, nothing panics.
         let big: Vec<(PathBuf, u64)> = (0..MAX_SCAN_ENTRIES + 10)

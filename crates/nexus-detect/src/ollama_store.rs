@@ -515,16 +515,21 @@ mod tests {
 
     #[test]
     fn digest_validator_rejects_traversal_and_uppercase() {
-        assert!(is_valid_sha256_digest(&format!("sha256:{}", "a".repeat(64))));
+        assert!(is_valid_sha256_digest(&format!(
+            "sha256:{}",
+            "a".repeat(64)
+        )));
         assert!(!is_valid_sha256_digest("sha256:../etc/passwd"));
-        assert!(!is_valid_sha256_digest(&format!("sha256:{}", "A".repeat(64))));
+        assert!(!is_valid_sha256_digest(&format!(
+            "sha256:{}",
+            "A".repeat(64)
+        )));
     }
 
     #[test]
     fn inert_template_inspector_detects_tools_thinking_and_fim() {
-        let feats = inspect_inert_chat_template(
-            "{{ messages }} <tool_call> <think> <|fim_prefix|>",
-        );
+        let feats =
+            inspect_inert_chat_template("{{ messages }} <tool_call> <think> <|fim_prefix|>");
         assert!(feats.contains(&"chat"));
         assert!(feats.contains(&"tools"));
         assert!(feats.contains(&"thinking"));

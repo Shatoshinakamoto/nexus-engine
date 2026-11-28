@@ -37,9 +37,7 @@ use nexus_ollama::composite_v21::{
     ComponentSource, ComponentStore, CompositeBinding, CompositePipeline, VerifyOptions,
     DEFAULT_CHUNK_SIZE_BYTES,
 };
-use nexus_p2p_profile::{
-    toposort_flow_dag, FlowExecutionTrace, FlowSpec, FlowStageTraceEvent,
-};
+use nexus_p2p_profile::{toposort_flow_dag, FlowExecutionTrace, FlowSpec, FlowStageTraceEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -47,15 +45,15 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use crate::backend_protocol::{builtin_backend_catalog, OfflinePolicyState};
+use crate::dataset_formats::{
+    format_import_report_json, import_alpaca_json, import_csv_table, import_diffusers_metadata,
+    import_parquet, import_piper_csv, import_preference_jsonl, import_sharegpt_json,
+};
 use crate::error::RuntimeError;
 use crate::production::{
     build_validated_production_record, export_eu_ai_act_modification_record, import_jsonl_dataset,
     import_paired_media_dataset, EvaluationSummary, ProductionDatasetRef, ProductionParentRef,
     ProductionRecordV1, ProductionToolRef,
-};
-use crate::dataset_formats::{
-    format_import_report_json, import_alpaca_json, import_csv_table, import_diffusers_metadata,
-    import_parquet, import_piper_csv, import_preference_jsonl, import_sharegpt_json,
 };
 use crate::server::{resolve_model_path, validate_model_name, RuntimeAppState};
 
@@ -66,11 +64,17 @@ fn err_resp(status: StatusCode, msg: impl Into<String>) -> Response {
 fn resolve_confined_child(base: &Path, rel: &str) -> Result<PathBuf, Response> {
     let trimmed = rel.trim();
     if trimmed.is_empty() || trimmed.len() > 256 {
-        return Err(err_resp(StatusCode::BAD_REQUEST, "path must be 1..=256 characters"));
+        return Err(err_resp(
+            StatusCode::BAD_REQUEST,
+            "path must be 1..=256 characters",
+        ));
     }
     let p = Path::new(trimmed);
     if p.is_absolute() {
-        return Err(err_resp(StatusCode::FORBIDDEN, "absolute paths are forbidden"));
+        return Err(err_resp(
+            StatusCode::FORBIDDEN,
+            "absolute paths are forbidden",
+        ));
     }
     for c in p.components() {
         if !matches!(c, Component::Normal(_)) {
@@ -245,7 +249,8 @@ pub async fn handle_v1_nexus_backend_install_plan(
     Json(req): Json<crate::backend_distribution::InstallRequest>,
 ) -> Response {
     let runtime_version = env!("CARGO_PKG_VERSION").to_string();
-    match crate::backend_distribution::plan_install(&state.backend_packages, &req, &runtime_version) {
+    match crate::backend_distribution::plan_install(&state.backend_packages, &req, &runtime_version)
+    {
         Ok(plan) => Json(serde_json::json!({
             "ok": true,
             "slot": plan.slot,
@@ -609,7 +614,13 @@ pub async fn handle_v1_nexus_handoff_plan(
         Ok(_) => return err_resp(StatusCode::BAD_REQUEST, "not a regular file"),
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
     };
-    let platform = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
+    let platform = if cfg!(windows) {
+        "windows"
+    } else if cfg!(target_os = "macos") {
+        "macos"
+    } else {
+        "linux"
+    };
     match crate::handoff::choose_handoff(
         platform,
         meta.len(),
@@ -665,8 +676,10 @@ pub async fn handle_v1_nexus_adapters_validate(
         hidden_size: req.hidden_size,
     };
     match crate::adapters::validate_adapter_fit(&plan, &req.base, &req.engine_tensor_names) {
-        Ok(()) => Json(serde_json::json!({ "ok": true, "rank": plan.rank, "targets": plan.targets.len() }))
-            .into_response(),
+        Ok(()) => Json(
+            serde_json::json!({ "ok": true, "rank": plan.rank, "targets": plan.targets.len() }),
+        )
+        .into_response(),
         Err(refused) => Json(serde_json::json!({
             "ok": false,
             "refused": { "field": refused.field, "reason": refused.reason }
@@ -845,11 +858,12 @@ pub async fn handle_v1_nexus_hub_lookup(
 // 3. `GET /nexus/models/stores` (`DR-05`, `UNX-FMT-06..08`, `UNX-DET-15`)
 // =============================================================================
 
-pub async fn handle_nexus_models_stores(
-    State(state): State<Arc<RuntimeAppState>>,
-) -> Response {
+pub async fn handle_nexus_models_stores(State(state): State<Arc<RuntimeAppState>>) -> Response {
     let Ok(root) = ApprovedRoot::new(&state.models_dir) else {
-        return err_resp(StatusCode::BAD_REQUEST, "models_dir could not be opened as ApprovedRoot");
+        return err_resp(
+            StatusCode::BAD_REQUEST,
+            "models_dir could not be opened as ApprovedRoot",
+        );
     };
     let limits = Limits::default();
     let scan = match scan_root(&root, &limits) {
@@ -875,7 +889,9 @@ pub async fn handle_nexus_models_stores(
         .iter()
         .filter(|f| nexus_detect::optuna_store::is_store_candidate(&f.relative))
         .take(nexus_detect::optuna_store::MAX_STORES_PER_SCAN)
-        .filter_map(|f| nexus_detect::optuna_store::read_optuna_store(&root, &f.relative, &limits).ok())
+        .filter_map(|f| {
+            nexus_detect::optuna_store::read_optuna_store(&root, &f.relative, &limits).ok()
+        })
         .collect();
 
     // Variant grouping across discovered models.
@@ -902,7 +918,8 @@ pub async fn handle_nexus_models_stores(
 
     // Image-tool store layouts (`UNX-DET-14`): read-only folder-to-role
     // detection at trust `guessed`; no file is moved or opened.
-    let image_tool_layouts = nexus_detect::image_stores::ImageStoreRegistry::builtin().detect(&scan);
+    let image_tool_layouts =
+        nexus_detect::image_stores::ImageStoreRegistry::builtin().detect(&scan);
 
     // Production artefacts (`UNX-FMT-18`): RVC `.pth`+`.index` pairs and
     // trainer checkpoint folders, recognised by name and folder shape only -
@@ -923,7 +940,10 @@ pub async fn handle_nexus_models_stores(
     let remote_records: Vec<_> = if offline {
         Vec::new()
     } else {
-        remote_entries.iter().map(crate::remote_records::stores_item).collect()
+        remote_entries
+            .iter()
+            .map(crate::remote_records::stores_item)
+            .collect()
     };
     Json(json!({
         "models_dir": state.models_dir.display().to_string(),
@@ -1048,7 +1068,9 @@ pub async fn handle_v1_nexus_backend_load_plan_post(
         || requested.starts_with('/')
         || requested.contains('\\')
         || requested == ".."
-        || requested.split('/').any(|part| part == ".." || part.is_empty())
+        || requested
+            .split('/')
+            .any(|part| part == ".." || part.is_empty())
     {
         return (
             StatusCode::BAD_REQUEST,
@@ -1059,7 +1081,10 @@ pub async fn handle_v1_nexus_backend_load_plan_post(
         )
             .into_response();
     }
-    let base = state.models_dir.canonicalize().unwrap_or(state.models_dir.clone());
+    let base = state
+        .models_dir
+        .canonicalize()
+        .unwrap_or(state.models_dir.clone());
     let target = base.join(&requested);
     let canonical = match target.canonicalize() {
         Ok(c) => c,
@@ -1087,7 +1112,9 @@ pub async fn handle_v1_nexus_backend_load_plan_post(
     let (folder, primary): (std::path::PathBuf, Option<String>) = if canonical.is_file() {
         (
             canonical.parent().unwrap_or(&base).to_path_buf(),
-            canonical.file_name().map(|n| n.to_string_lossy().to_string()),
+            canonical
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string()),
         )
     } else {
         (canonical.clone(), None)
@@ -1152,7 +1179,10 @@ pub async fn handle_v1_nexus_documents_search(
         .and_then(|v| v.parse().ok())
         .unwrap_or(5)
         .min(crate::documents::MAX_SEARCH_RESULTS);
-    let scope = params.get("scope").cloned().unwrap_or_else(|| "documents".to_string());
+    let scope = params
+        .get("scope")
+        .cloned()
+        .unwrap_or_else(|| "documents".to_string());
     let index = state.documents.read().await;
     let citations = index.search_text(&q, k, &scope);
     Json(serde_json::json!({ "query": q, "scope": scope, "citations": citations })).into_response()
@@ -1251,9 +1281,7 @@ pub async fn handle_v1_nexus_documents_stats(
 
 /// `GET /v1/nexus/dialects` (`UNX-API-10`): the declared adapters, the
 /// parity rows they satisfy and the enabled set.
-pub async fn handle_v1_nexus_dialects_get(
-    State(state): State<Arc<RuntimeAppState>>,
-) -> Response {
+pub async fn handle_v1_nexus_dialects_get(State(state): State<Arc<RuntimeAppState>>) -> Response {
     let enabled = state.dialect_adapters.read().await;
     Json(serde_json::json!({
         "adapters": crate::dialects::adapters(),
@@ -1302,10 +1330,7 @@ pub async fn handle_v1_nexus_dialects_post(
 
 /// The enabled-gate shared by the dialect routes: a disabled adapter
 /// answers 404 with the named refusal (optional by default).
-async fn dialect_enabled(
-    state: &RuntimeAppState,
-    id: &str,
-) -> bool {
+async fn dialect_enabled(state: &RuntimeAppState, id: &str) -> bool {
     state.dialect_adapters.read().await.contains(id)
 }
 
@@ -1346,8 +1371,8 @@ async fn run_chat_dialect(
             serde_json::json!({ "refused": format!("stream-unsupported-in-adapter-v1:{id}") }),
         ));
     }
-    let req: crate::server::OpenAiChatRequest = serde_json::from_value(neutral.clone())
-        .map_err(|e| {
+    let req: crate::server::OpenAiChatRequest =
+        serde_json::from_value(neutral.clone()).map_err(|e| {
             (
                 StatusCode::BAD_REQUEST,
                 serde_json::json!({ "refused": format!("translation-invalid:{e}") }),
@@ -1360,10 +1385,10 @@ async fn run_chat_dialect(
                 response.into_body(),
                 crate::api_surface::LIMIT_TEXT_BYTES as usize,
             )
-                .await
-                .unwrap_or_default();
-            let parsed: serde_json::Value = serde_json::from_slice(&body_bytes)
-                .unwrap_or(serde_json::Value::Null);
+            .await
+            .unwrap_or_default();
+            let parsed: serde_json::Value =
+                serde_json::from_slice(&body_bytes).unwrap_or(serde_json::Value::Null);
             if status.is_success() {
                 Ok(parsed)
             } else {
@@ -1400,18 +1425,24 @@ pub async fn handle_v1_dialect_anthropic_messages(
     let (neutral, notes) = match crate::dialects::translate_anthropic_messages(&body) {
         Ok(t) => t,
         Err(reason) => {
-            return Json(crate::dialects::anthropic_error("invalid_request_error", &reason))
-                .into_response()
+            return Json(crate::dialects::anthropic_error(
+                "invalid_request_error",
+                &reason,
+            ))
+            .into_response()
         }
     };
-    let model = body.get("model").and_then(Value::as_str).unwrap_or("").to_string();
+    let model = body
+        .get("model")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
     match run_chat_dialect(state, neutral, "anthropic-messages").await {
         Ok(chat) => {
             let mut answer = crate::dialects::chat_to_anthropic_message(&chat, &model);
             if !notes.is_empty() {
-                answer["nexus_dialect_notes"] = Value::Array(
-                    notes.into_iter().map(Value::String).collect(),
-                );
+                answer["nexus_dialect_notes"] =
+                    Value::Array(notes.into_iter().map(Value::String).collect());
             }
             Json(answer).into_response()
         }
@@ -1423,7 +1454,10 @@ pub async fn handle_v1_dialect_anthropic_messages(
                 .to_string();
             (
                 status,
-                Json(crate::dialects::anthropic_error(anthropic_error_kind(status), &message)),
+                Json(crate::dialects::anthropic_error(
+                    anthropic_error_kind(status),
+                    &message,
+                )),
             )
                 .into_response()
         }
@@ -1451,14 +1485,17 @@ pub async fn handle_v1_dialect_responses(
                 .into_response()
         }
     };
-    let model = body.get("model").and_then(Value::as_str).unwrap_or("").to_string();
+    let model = body
+        .get("model")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
     match run_chat_dialect(state, neutral, "responses").await {
         Ok(chat) => {
             let mut answer = crate::dialects::chat_to_responses(&chat, &model);
             if !notes.is_empty() {
-                answer["nexus_dialect_notes"] = Value::Array(
-                    notes.into_iter().map(Value::String).collect(),
-                );
+                answer["nexus_dialect_notes"] =
+                    Value::Array(notes.into_iter().map(Value::String).collect());
             }
             Json(answer).into_response()
         }
@@ -1712,20 +1749,33 @@ async fn run_audio_transcription(
             }
         } else {
             return (
-                StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                Json(crate::speech::openai_error(
-                    "the request must be multipart/form-data with a file part, or a raw audio/* body",
-                    "content-type-unsupported",
-                )),
-            )
-                .into_response();
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Json(crate::speech::openai_error(
+                "the request must be multipart/form-data with a file part, or a raw audio/* body",
+                "content-type-unsupported",
+            )),
+        )
+            .into_response();
         };
     // Real transcription (W5-F12): a WAV upload is transcribed by the native
     // Whisper backend when a Whisper folder is installed. Other formats keep the
     // honest refusal below until they are built.
     if format == "wav" {
-        let task = if mode == "translations" { crate::speech_asr_candle::Task::Translate } else { crate::speech_asr_candle::Task::Transcribe };
-        if let Some(resp) = crate::speech_transcribe::transcribe_wav(&state, &model, &language, &response_format, std::mem::take(&mut audio_bytes), task).await {
+        let task = if mode == "translations" {
+            crate::speech_asr_candle::Task::Translate
+        } else {
+            crate::speech_asr_candle::Task::Transcribe
+        };
+        if let Some(resp) = crate::speech_transcribe::transcribe_wav(
+            &state,
+            &model,
+            &language,
+            &response_format,
+            std::mem::take(&mut audio_bytes),
+            task,
+        )
+        .await
+        {
             return resp;
         }
     }
@@ -1788,8 +1838,16 @@ pub async fn handle_v1_audio_speech(
         Ok((model, input, voice, speed)) => {
             // Real synthesis (W5-F12) when a Piper worker and a voice are installed;
             // otherwise the honest refusal below.
-            let wants = body.get("response_format").and_then(|v| v.as_str()).unwrap_or("mp3").to_ascii_lowercase();
-            if let Some(resp) = crate::speech_synthesize::synthesize_speech(&state, &model, &input, &voice, speed, &wants).await {
+            let wants = body
+                .get("response_format")
+                .and_then(|v| v.as_str())
+                .unwrap_or("mp3")
+                .to_ascii_lowercase();
+            if let Some(resp) = crate::speech_synthesize::synthesize_speech(
+                &state, &model, &input, &voice, speed, &wants,
+            )
+            .await
+            {
                 return resp;
             }
             (
@@ -1855,7 +1913,9 @@ pub async fn handle_v1_nexus_voice_cascade_post(
     Json(req): Json<crate::voice_cascade::CascadeRequest>,
 ) -> Response {
     match crate::voice_cascade::plan_cascade(&req) {
-        Ok(plan) => Json(serde_json::json!({ "ok": plan.loadable(), "plan": plan })).into_response(),
+        Ok(plan) => {
+            Json(serde_json::json!({ "ok": plan.loadable(), "plan": plan })).into_response()
+        }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -1912,9 +1972,7 @@ pub async fn handle_v1_nexus_speech_reports_post(
 /// `GET /v1/nexus/av/contract` (`UNX-RUN-17`): the tasks, the binding
 /// vocabulary (page-05 section 7.1), the sampling policy and the
 /// done-when.
-pub async fn handle_v1_nexus_av_contract(
-    State(_state): State<Arc<RuntimeAppState>>,
-) -> Response {
+pub async fn handle_v1_nexus_av_contract(State(_state): State<Arc<RuntimeAppState>>) -> Response {
     Json(crate::av::contract_json()).into_response()
 }
 
@@ -1925,7 +1983,9 @@ pub async fn handle_v1_nexus_av_plan(
     Json(req): Json<crate::av::AvRequest>,
 ) -> Response {
     match crate::av::plan_av_request(&req) {
-        Ok(plan) => Json(serde_json::json!({ "ok": plan.loadable(), "plan": plan })).into_response(),
+        Ok(plan) => {
+            Json(serde_json::json!({ "ok": plan.loadable(), "plan": plan })).into_response()
+        }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -1968,7 +2028,11 @@ pub async fn handle_v1_nexus_media_safeguards(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Response {
     let ms = state.media_safety.read().await;
-    Json(crate::media_safeguards::contract_json(&ms.registry, &ms.consents)).into_response()
+    Json(crate::media_safeguards::contract_json(
+        &ms.registry,
+        &ms.consents,
+    ))
+    .into_response()
 }
 
 /// `POST /v1/nexus/media/safeguards/toggle` (`UNX-SEC-07`): toggle one
@@ -2072,7 +2136,9 @@ pub async fn handle_v1_nexus_media_job_check(
 ) -> Response {
     let ms = state.media_safety.read().await;
     match crate::media_safeguards::evaluate_job(&ms.registry, &ms.consents, &req) {
-        Ok(applied) => Json(serde_json::json!({ "ok": true, "applied_rules": applied })).into_response(),
+        Ok(applied) => {
+            Json(serde_json::json!({ "ok": true, "applied_rules": applied })).into_response()
+        }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -2100,7 +2166,11 @@ pub async fn handle_v1_nexus_production_consent_check(
     Json(req): Json<ProductionConsentCheckRequest>,
 ) -> Response {
     let ms = state.media_safety.read().await;
-    match crate::production_consent::check_production_consent_switched(&ms.registry, &ms.consents, &req.request) {
+    match crate::production_consent::check_production_consent_switched(
+        &ms.registry,
+        &ms.consents,
+        &req.request,
+    ) {
         Ok(record) => Json(serde_json::json!({
             "ok": true,
             "consent_on_file": record.map(|r| r.id.clone()),
@@ -2206,7 +2276,10 @@ pub async fn handle_v1_nexus_tools_review_licence(
 ) -> Response {
     let reviews = state.tool_reviews.read().await;
     match reviews.licence_before_install(&tool_id) {
-        Ok(licence) => Json(serde_json::json!({ "ok": true, "tool_id": tool_id, "licence": licence })).into_response(),
+        Ok(licence) => {
+            Json(serde_json::json!({ "ok": true, "tool_id": tool_id, "licence": licence }))
+                .into_response()
+        }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -2448,7 +2521,8 @@ pub async fn handle_v1_nexus_generation_record_verify(
     Json(req): Json<VerifyGenerationRecordRequest>,
 ) -> Response {
     match req.record.verify_against_output(&req.actual_output_digest) {
-        Ok(()) => Json(serde_json::json!({ "ok": true, "verified": req.record.output_digest })).into_response(),
+        Ok(()) => Json(serde_json::json!({ "ok": true, "verified": req.record.output_digest }))
+            .into_response(),
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -2505,19 +2579,20 @@ pub struct MemoryReleaseRequest {
 // the numbers so the desktop is told why.
 // -----------------------------------------------------------------------------
 
-fn arbiter_policy(req_policy: &Option<String>) -> Result<crate::memory_arbiter::ArbiterPolicy, Response> {
+fn arbiter_policy(
+    req_policy: &Option<String>,
+) -> Result<crate::memory_arbiter::ArbiterPolicy, Response> {
     match req_policy.as_deref() {
         None => Ok(crate::memory_arbiter::ArbiterPolicy::Lru),
-        Some(p) => crate::memory_arbiter::ArbiterPolicy::parse(p)
-            .map_err(|reason| Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()),
+        Some(p) => crate::memory_arbiter::ArbiterPolicy::parse(p).map_err(|reason| {
+            Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()
+        }),
     }
 }
 
 /// `GET /v1/nexus/memory/state` (`UNX-RUN-25`): the budgets, the
 /// reservations and the estimate disclaimer.
-pub async fn handle_v1_nexus_memory_state(
-    State(state): State<Arc<RuntimeAppState>>,
-) -> Response {
+pub async fn handle_v1_nexus_memory_state(State(state): State<Arc<RuntimeAppState>>) -> Response {
     let arbiter = state.memory_arbiter.read().await;
     let mut body = arbiter.state_json();
     body["contract"] = crate::memory_arbiter::contract_json();
@@ -2536,7 +2611,8 @@ pub async fn handle_v1_nexus_memory_policy(
             "ok": true,
             "device": req.device,
             "ceiling_bytes": req.ceiling_bytes,
-        })).into_response(),
+        }))
+        .into_response(),
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -2786,7 +2862,9 @@ pub async fn handle_v1_nexus_composites_create(
         &store,
         None,
     ) {
-        Ok(opened) => Json(json!({ "ok": true, "output": clean_out, "composite": opened })).into_response(),
+        Ok(opened) => {
+            Json(json!({ "ok": true, "output": clean_out, "composite": opened })).into_response()
+        }
         Err(e) => {
             crate::security_events::record(
                 crate::security_events::EventKind::Refusal,
@@ -2913,8 +2991,12 @@ pub async fn handle_v1_nexus_composites_mutate(
             remove_component(&path, cid, None, &store, None)
         }
         "relink" => {
-            let (Some(sha), Some(rel)) = (req.blob_sha256.as_deref(), req.new_rel_path.as_deref()) else {
-                return err_resp(StatusCode::BAD_REQUEST, "missing 'blob_sha256' or 'new_rel_path'");
+            let (Some(sha), Some(rel)) = (req.blob_sha256.as_deref(), req.new_rel_path.as_deref())
+            else {
+                return err_resp(
+                    StatusCode::BAD_REQUEST,
+                    "missing 'blob_sha256' or 'new_rel_path'",
+                );
             };
             relink_composite(&path, sha, "models", rel, &store)
         }
@@ -2924,7 +3006,9 @@ pub async fn handle_v1_nexus_composites_mutate(
     };
 
     match res {
-        Ok(opened) => Json(json!({ "ok": true, "action": action, "composite": opened })).into_response(),
+        Ok(opened) => {
+            Json(json!({ "ok": true, "action": action, "composite": opened })).into_response()
+        }
         Err(e) => {
             crate::security_events::record(
                 crate::security_events::EventKind::Refusal,
@@ -2977,9 +3061,12 @@ pub async fn handle_v1_nexus_production_dataset_import(
         "image-folder" => {
             import_paired_media_dataset(&target, "image", &req.spdx_license, req.consent_record_ids)
         }
-        "speech-folder" => {
-            import_paired_media_dataset(&target, "speech", &req.spdx_license, req.consent_record_ids)
-        }
+        "speech-folder" => import_paired_media_dataset(
+            &target,
+            "speech",
+            &req.spdx_license,
+            req.consent_record_ids,
+        ),
         other => Err(format!("unsupported dataset import format '{other}'")),
     };
     match manifest {
@@ -3262,7 +3349,11 @@ pub async fn handle_v1_nexus_p2p_flows_validate(
         Ok(o) => o,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
     };
-    let trace_id = format!("trace-{}-{}", req.flow.flow_id, state.p2p_flow_traces.read().await.len() + 1);
+    let trace_id = format!(
+        "trace-{}-{}",
+        req.flow.flow_id,
+        state.p2p_flow_traces.read().await.len() + 1
+    );
     let trace = match FlowExecutionTrace::summarize(&trace_id, &req.flow, req.stages) {
         Ok(t) => t,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
@@ -3315,7 +3406,10 @@ pub async fn handle_v1_nexus_router_components(
     let result = match req.action.as_str() {
         "register" => {
             let Some(desc) = req.component else {
-                return err_resp(StatusCode::BAD_REQUEST, "missing 'component' payload for register");
+                return err_resp(
+                    StatusCode::BAD_REQUEST,
+                    "missing 'component' payload for register",
+                );
             };
             router.register(desc)
         }
@@ -3464,7 +3558,10 @@ pub async fn handle_v1_nexus_graphs_run(
             } else {
                 // The refusal is the done-when: a graph that cannot run on
                 // conformant backends refuses with every node named.
-                (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "outcome": "refused", "run": report })))
+                (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(json!({ "outcome": "refused", "run": report })),
+                )
                     .into_response()
             }
         }
@@ -3488,7 +3585,10 @@ pub async fn handle_v1_nexus_datasets_import(
     let Some(member) = req.get("member").and_then(|v| v.as_str()) else {
         return err_resp(StatusCode::BAD_REQUEST, "missing 'member' field");
     };
-    let skip_pii = req.get("skip_pii").and_then(|v| v.as_bool()).unwrap_or(false);
+    let skip_pii = req
+        .get("skip_pii")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     // UNX-SR-21 (`UNX-SEC-17`): the Datasets library must be at the pinned
     // minimum version before any member is read.
     let datasets_library_version = req
@@ -3507,11 +3607,9 @@ pub async fn handle_v1_nexus_datasets_import(
     let root = &state.models_dir;
     // The full intake gate: data formats only, no loading script, no pickle,
     // paths confined, decompression bounded (`UNX-SEC-17`).
-    if let Err(refusal) = crate::dataset_intake::enforce_intake_rules(
-        root,
-        &rel_member,
-        datasets_library_version,
-    ) {
+    if let Err(refusal) =
+        crate::dataset_intake::enforce_intake_rules(root, &rel_member, datasets_library_version)
+    {
         crate::security_events::record(
             crate::security_events::EventKind::Refusal,
             "dataset",
@@ -3523,26 +3621,22 @@ pub async fn handle_v1_nexus_datasets_import(
             format!("{}: {}", refusal.reason, refusal.member),
         );
     }
-    let report = match crate::dataset_formats::import_dataset_member(
-        root,
-        format,
-        &rel_member,
-        skip_pii,
-    ) {
-        Ok(report) => report,
-        Err(refusal) => {
-            crate::security_events::record(
-                crate::security_events::EventKind::Refusal,
-                "dataset",
-                "format-import-refused",
-                &format!("{}: {}", refusal.reason, refusal.member),
-            );
-            return err_resp(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                format!("{}: {}", refusal.reason, refusal.member),
-            );
-        }
-    };
+    let report =
+        match crate::dataset_formats::import_dataset_member(root, format, &rel_member, skip_pii) {
+            Ok(report) => report,
+            Err(refusal) => {
+                crate::security_events::record(
+                    crate::security_events::EventKind::Refusal,
+                    "dataset",
+                    "format-import-refused",
+                    &format!("{}: {}", refusal.reason, refusal.member),
+                );
+                return err_resp(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    format!("{}: {}", refusal.reason, refusal.member),
+                );
+            }
+        };
     Json(json!({
         "outcome": "ok",
         "report": format_import_report_json(&report),
@@ -3583,7 +3677,7 @@ pub async fn handle_v1_nexus_converter_sandboxed(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<SandboxedConvertRequest>,
 ) -> Response {
-    use crate::sandboxed_converter::{SandboxedConverter, SandboxRefusal};
+    use crate::sandboxed_converter::{SandboxRefusal, SandboxedConverter};
     // SECURITY (`CWE-22`, `CWE-59`): S2 source must be a single regular filename
     // inside `models_dir` (no path separators, traversal, NULs, or symlinks).
     let raw_src = req.source.trim();
@@ -3593,13 +3687,26 @@ pub async fn handle_v1_nexus_converter_sandboxed(
         || raw_src.contains("..")
         || raw_src.contains('\0')
     {
-        return err_resp(StatusCode::BAD_REQUEST, "invalid source filename (must stay inside models_dir)");
+        return err_resp(
+            StatusCode::BAD_REQUEST,
+            "invalid source filename (must stay inside models_dir)",
+        );
     }
     let source = state.models_dir.join(raw_src);
     match std::fs::symlink_metadata(&source) {
         Ok(meta) if meta.file_type().is_file() => {}
-        Ok(_) => return err_resp(StatusCode::BAD_REQUEST, "source must be a regular file (no symlinks)"),
-        Err(_) => return err_resp(StatusCode::NOT_FOUND, format!("source '{raw_src}' not found in models_dir")),
+        Ok(_) => {
+            return err_resp(
+                StatusCode::BAD_REQUEST,
+                "source must be a regular file (no symlinks)",
+            )
+        }
+        Err(_) => {
+            return err_resp(
+                StatusCode::NOT_FOUND,
+                format!("source '{raw_src}' not found in models_dir"),
+            )
+        }
     }
     let clean_out = match validate_model_name(&req.output_name) {
         Ok(v) => v,
@@ -3642,8 +3749,14 @@ pub async fn handle_v1_nexus_converter_sandboxed(
         "sandboxed-converter",
         "attempt",
         &match &outcome {
-            Ok(v) => format!("sandboxed conversion completed ({})", v["profile"].as_str().unwrap_or("")),
-            Err(r) => format!("sandboxed conversion refused ({})", r["outcome"].as_str().unwrap_or("unknown")),
+            Ok(v) => format!(
+                "sandboxed conversion completed ({})",
+                v["profile"].as_str().unwrap_or("")
+            ),
+            Err(r) => format!(
+                "sandboxed conversion refused ({})",
+                r["outcome"].as_str().unwrap_or("unknown")
+            ),
         },
     );
     match outcome {

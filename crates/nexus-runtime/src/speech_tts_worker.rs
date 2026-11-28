@@ -59,7 +59,9 @@ pub fn find_voice_files(models_dir: &Path) -> Option<(PathBuf, PathBuf, String)>
         if depth == 0 || out.is_some() {
             return;
         }
-        let Ok(rd) = std::fs::read_dir(dir) else { return };
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            return;
+        };
         let mut entries: Vec<_> = rd.flatten().collect();
         entries.sort_by_key(|e| e.file_name());
         for e in &entries {
@@ -71,8 +73,15 @@ pub fn find_voice_files(models_dir: &Path) -> Option<(PathBuf, PathBuf, String)>
             } else if ft.is_file() && p.extension().map(|x| x == "onnx").unwrap_or(false) {
                 let json = PathBuf::from(format!("{}.json", p.display()));
                 if json.is_file() {
-                    let name = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-                    if !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')) {
+                    let name = p
+                        .file_stem()
+                        .map(|s| s.to_string_lossy().to_string())
+                        .unwrap_or_default();
+                    if !name.is_empty()
+                        && name
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+                    {
                         *out = Some((p, json, name));
                         return;
                     }
@@ -83,7 +92,10 @@ pub fn find_voice_files(models_dir: &Path) -> Option<(PathBuf, PathBuf, String)>
     let mut roots: Vec<PathBuf> = std::fs::read_dir(models_dir)
         .ok()?
         .flatten()
-        .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false) && e.file_name().to_string_lossy().starts_with("piper"))
+        .filter(|e| {
+            e.file_type().map(|t| t.is_dir()).unwrap_or(false)
+                && e.file_name().to_string_lossy().starts_with("piper")
+        })
         .map(|e| e.path())
         .collect();
     roots.sort();
@@ -108,7 +120,12 @@ pub fn configured_bin() -> Option<PathBuf> {
 pub fn discover(models_dir: &Path) -> Option<PiperVoice> {
     let bin = configured_bin()?;
     let (onnx, config, name) = find_voice_files(models_dir)?;
-    Some(PiperVoice { bin, onnx, config, name })
+    Some(PiperVoice {
+        bin,
+        onnx,
+        config,
+        name,
+    })
 }
 
 /// The arguments for one synthesis (no text in them).
@@ -143,20 +160,32 @@ pub fn worker_env(home: &Path) -> Vec<(String, String)> {
 
 /// Checks that bytes are a PCM WAV a person can play (RIFF/WAVE, `fmt `, `data`).
 pub fn looks_like_wav(b: &[u8]) -> bool {
-    b.len() > 44 && &b[0..4] == b"RIFF" && &b[8..12] == b"WAVE" && b.windows(4).any(|w| w == b"fmt ") && b.windows(4).any(|w| w == b"data")
+    b.len() > 44
+        && &b[0..4] == b"RIFF"
+        && &b[8..12] == b"WAVE"
+        && b.windows(4).any(|w| w == b"fmt ")
+        && b.windows(4).any(|w| w == b"data")
 }
 
 /// Synthesises `text` with the worker. Blocking; call from a blocking thread.
 ///
 /// SECURITY: see the module header; every failure is a fixed string.
-pub fn synthesize(v: &PiperVoice, models_dir: &Path, text: &str, speed: f64) -> Result<Vec<u8>, String> {
+pub fn synthesize(
+    v: &PiperVoice,
+    models_dir: &Path,
+    text: &str,
+    speed: f64,
+) -> Result<Vec<u8>, String> {
     if text.trim().is_empty() || text.chars().count() > MAX_TEXT_CHARS {
         return Err("text-length-invalid".into());
     }
-    crate::isolation::require_spawn_hardening(Some(crate::isolation::IsolationTarget::GpuHelper)).map_err(|_| "isolation-unavailable".to_string())?;
+    crate::isolation::require_spawn_hardening(Some(crate::isolation::IsolationTarget::GpuHelper))
+        .map_err(|_| "isolation-unavailable".to_string())?;
     let mut rnd = [0u8; 8];
     getrandom::getrandom(&mut rnd).map_err(|_| "random-source-unavailable".to_string())?;
-    let scratch = models_dir.join("production-jobs").join(format!("tts-{}", hex::encode(rnd)));
+    let scratch = models_dir
+        .join("production-jobs")
+        .join(format!("tts-{}", hex::encode(rnd)));
     std::fs::create_dir_all(&scratch).map_err(|_| "scratch-unavailable".to_string())?;
     let result = run_worker(v, &scratch, text, speed);
     let _ = std::fs::remove_dir_all(&scratch);
@@ -205,7 +234,8 @@ fn run_worker(v: &PiperVoice, scratch: &Path, text: &str, speed: f64) -> Result<
     if !status.success() {
         return Err("worker-failed".into());
     }
-    let meta = std::fs::symlink_metadata(&out).map_err(|_| "worker-produced-no-audio".to_string())?;
+    let meta =
+        std::fs::symlink_metadata(&out).map_err(|_| "worker-produced-no-audio".to_string())?;
     if !meta.is_file() || meta.len() == 0 || meta.len() > MAX_WAV_BYTES {
         return Err("worker-output-invalid".into());
     }
@@ -233,11 +263,17 @@ mod tests {
         let v = d.join("piper-x/en/medium");
         std::fs::create_dir_all(&v).unwrap();
         std::fs::write(v.join("en_US-test-medium.onnx"), b"x").unwrap();
-        assert!(find_voice_files(&d).is_none(), "the .json sidecar is missing");
+        assert!(
+            find_voice_files(&d).is_none(),
+            "the .json sidecar is missing"
+        );
         std::fs::write(v.join("en_US-test-medium.onnx.json"), b"{}").unwrap();
         let (onnx, json, name) = find_voice_files(&d).unwrap();
         assert_eq!(name, "en_US-test-medium");
-        assert!(onnx.ends_with("en_US-test-medium.onnx") && json.ends_with("en_US-test-medium.onnx.json"));
+        assert!(
+            onnx.ends_with("en_US-test-medium.onnx")
+                && json.ends_with("en_US-test-medium.onnx.json")
+        );
         // A folder that does not start with `piper` is ignored.
         let o = dir("find_other");
         std::fs::create_dir_all(o.join("other")).unwrap();
@@ -250,9 +286,16 @@ mod tests {
 
     #[test]
     fn the_text_never_appears_in_the_arguments_and_speed_maps_to_length_scale() {
-        let v = PiperVoice { bin: "/x/piper".into(), onnx: "/m/v.onnx".into(), config: "/m/v.onnx.json".into(), name: "v".into() };
+        let v = PiperVoice {
+            bin: "/x/piper".into(),
+            onnx: "/m/v.onnx".into(),
+            config: "/m/v.onnx.json".into(),
+            name: "v".into(),
+        };
         let a = build_args(&v, Path::new("/s/out.wav"), 2.0);
-        assert!(a.windows(2).any(|w| w[0] == "--length-scale" && w[1] == "0.500"));
+        assert!(a
+            .windows(2)
+            .any(|w| w[0] == "--length-scale" && w[1] == "0.500"));
         assert!(a.iter().all(|s| !s.contains("secret text")));
         let slow = build_args(&v, Path::new("/s/out.wav"), 0.25);
         assert!(slow.contains(&"4.000".to_string()));
@@ -266,22 +309,44 @@ mod tests {
         assert_eq!(get("DO_NOT_TRACK"), Some("1"));
         assert_eq!(get("HF_HUB_OFFLINE"), Some("1"));
         assert_eq!(get("HF_TOKEN"), Some(""));
-        assert!(env.iter().all(|(k, _)| !k.contains("KEY") && !k.contains("SECRET")));
+        assert!(env
+            .iter()
+            .all(|(k, _)| !k.contains("KEY") && !k.contains("SECRET")));
     }
 
     #[test]
     fn hostile_input_and_a_missing_worker_fail_with_fixed_strings() {
         let d = dir("host");
-        let v = PiperVoice { bin: "/nonexistent/piper".into(), onnx: "/m/v.onnx".into(), config: "/m/v.onnx.json".into(), name: "v".into() };
-        assert_eq!(synthesize(&v, &d, "  ", 1.0).unwrap_err(), "text-length-invalid");
-        assert_eq!(synthesize(&v, &d, &"a".repeat(MAX_TEXT_CHARS + 1), 1.0).unwrap_err(), "text-length-invalid");
+        let v = PiperVoice {
+            bin: "/nonexistent/piper".into(),
+            onnx: "/m/v.onnx".into(),
+            config: "/m/v.onnx.json".into(),
+            name: "v".into(),
+        };
+        assert_eq!(
+            synthesize(&v, &d, "  ", 1.0).unwrap_err(),
+            "text-length-invalid"
+        );
+        assert_eq!(
+            synthesize(&v, &d, &"a".repeat(MAX_TEXT_CHARS + 1), 1.0).unwrap_err(),
+            "text-length-invalid"
+        );
         // SECURITY: where the isolation profile cannot be applied (Windows: no seccomp, no
         // no-new-privs) the worker is refused before any spawn, so the answer is `isolation-unavailable`.
         // The Piper worker is therefore unavailable on Windows by design (fail closed).
-        let expected = if cfg!(windows) { "isolation-unavailable" } else { "worker-start-failed" };
+        let expected = if cfg!(windows) {
+            "isolation-unavailable"
+        } else {
+            "worker-start-failed"
+        };
         assert_eq!(synthesize(&v, &d, "hello", 1.0).unwrap_err(), expected);
         // The scratch folder is gone afterwards.
-        assert_eq!(std::fs::read_dir(d.join("production-jobs")).map(|r| r.count()).unwrap_or(0), 0);
+        assert_eq!(
+            std::fs::read_dir(d.join("production-jobs"))
+                .map(|r| r.count())
+                .unwrap_or(0),
+            0
+        );
         assert!(!looks_like_wav(b"RIFF....WAVE"));
         let _ = std::fs::remove_dir_all(&d);
     }

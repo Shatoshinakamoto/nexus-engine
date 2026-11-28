@@ -171,15 +171,18 @@ pub struct FolderReport {
 /// files such as `unet/diffusion_pytorch_model.safetensors` do not count as
 /// markers. Sub-folders are treated as component groups, not as evidence.
 fn has_marker(files: &[FolderFile], marker: &str) -> bool {
-    files
-        .iter()
-        .any(|f| {
-            f.relative
-                .file_name()
-                .and_then(|n| n.to_str())
-                .map(|n| n == marker && f.relative.parent().is_some_and(|p| p.as_os_str().is_empty()))
-                .unwrap_or(false)
-        })
+    files.iter().any(|f| {
+        f.relative
+            .file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| {
+                n == marker
+                    && f.relative
+                        .parent()
+                        .is_some_and(|p| p.as_os_str().is_empty())
+            })
+            .unwrap_or(false)
+    })
 }
 
 /// The layout a folder's names imply (by id), or `None` when nothing matches.
@@ -209,16 +212,11 @@ fn folder_layout(files: &[FolderFile], entry: &crate::registry::FormatEntry) -> 
 
 /// Classifies `files` (paths + sizes) by name and returns the roles detection
 /// needs, without opening anything.
-pub fn classify_names(
-    names: &[(PathBuf, u64)],
-) -> Vec<FolderFile> {
+pub fn classify_names(names: &[(PathBuf, u64)]) -> Vec<FolderFile> {
     names
         .iter()
         .map(|(p, len)| {
-            let file_name = p
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("");
+            let file_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             let class = role(file_name, p);
             FolderFile {
                 relative: p.clone(),
@@ -238,9 +236,7 @@ fn role(file_name: &str, full: &Path) -> NameClass {
     if CONFIG_JSON_FILES.iter().any(|c| lower == *c) {
         return NameClass::ConfigJson;
     }
-    if full.extension().and_then(|e| e.to_str()) == Some("py")
-        || lower.ends_with(PY_SUFFIX)
-    {
+    if full.extension().and_then(|e| e.to_str()) == Some("py") || lower.ends_with(PY_SUFFIX) {
         return NameClass::Python;
     }
     if matches!(
@@ -350,9 +346,8 @@ fn parse_json_no_dup_top(bytes: &[u8]) -> Result<Value> {
     }
     // The string was balanced; now parse normally (we already verified top-level key
     // uniqueness, so a duplicate-key error is a separate, more specific message).
-    serde_json::from_str(text).map_err(|e| {
-        DetectError::Limit(format!("config JSON did not parse: {e}"))
-    })
+    serde_json::from_str(text)
+        .map_err(|e| DetectError::Limit(format!("config JSON did not parse: {e}")))
 }
 
 /// Reads one config JSON file within `limits` and returns its declared facts.
@@ -365,10 +360,7 @@ fn parse_json_no_dup_top(bytes: &[u8]) -> Result<Value> {
 /// `limits.max_metadata_bytes` (CWE-400). Parsed with duplicate-key rejection:
 /// two `architectures` keys is a malformed file, not a conflict to merge.
 /// Values are display-safe before they reach the caller (UNX-SR-10).
-pub fn read_config_json(
-    file: &mut ConfinedFile,
-    limits: &Limits,
-) -> Result<JsonDeclared> {
+pub fn read_config_json(file: &mut ConfinedFile, limits: &Limits) -> Result<JsonDeclared> {
     if file.len > limits.max_metadata_bytes {
         return Err(DetectError::Limit(format!(
             "config JSON is {} bytes, cap {}",
@@ -385,14 +377,14 @@ pub fn read_config_json(
     // records the keys of the top-level object and errors on repeats, then
     // re-parses to the `Value` for the rest of the logic.
     let value = parse_json_no_dup_top(&bytes).map_err(|e| {
-        DetectError::Limit(format!("config JSON did not parse (duplicate keys, malformed, or not an object): {e}"))
+        DetectError::Limit(format!(
+            "config JSON did not parse (duplicate keys, malformed, or not an object): {e}"
+        ))
     })?;
     let obj = match value {
         Value::Object(m) => m,
         _ => {
-            return Err(DetectError::Limit(
-                "config JSON is not an object".into(),
-            ));
+            return Err(DetectError::Limit("config JSON is not an object".into()));
         }
     };
 
@@ -431,27 +423,24 @@ pub fn read_config_json(
 /// # Security
 /// `vocabulary.txt` and `vocab.json` are read only when they fit under the cap.
 /// `merges.txt` is not read: it is only a role marker. (CWE-400.)
-pub fn read_tokenizer(
-    file: &mut ConfinedFile,
-    limits: &Limits,
-) -> Result<TokenizerFacts> {
+pub fn read_tokenizer(file: &mut ConfinedFile, limits: &Limits) -> Result<TokenizerFacts> {
     let mut out = TokenizerFacts {
         source: Some(file.relative.display().to_string()),
         ..Default::default()
     };
-    let name = file.relative.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    let name = file
+        .relative
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("");
     let lower = name.to_ascii_lowercase();
     let count_lines = if file.len <= limits.max_metadata_bytes {
         let mut bytes = Vec::with_capacity(usize::try_from(file.len).unwrap_or(0));
         file.file.read_to_end(&mut bytes).ok();
         match lower.as_str() {
-            "vocabulary.txt" | "vocab.txt" => Some(
-                bytes
-                    .iter()
-                    .filter(|b| **b == b'\n')
-                    .count()
-                    .max(1),
-            ),
+            "vocabulary.txt" | "vocab.txt" => {
+                Some(bytes.iter().filter(|b| **b == b'\n').count().max(1))
+            }
             "vocab.json" => {
                 let ok = serde_json::from_slice::<Value>(&bytes)
                     .ok()
@@ -481,10 +470,7 @@ pub fn read_tokenizer(
 /// as `None` for that key, and the raw block is not echoed. This bounds the
 /// parser's surface (CWE-400, CWE-502) while still reading the declared fields
 /// (UNX-FMT-05).
-pub fn read_front_matter(
-    file: &mut ConfinedFile,
-    limits: &Limits,
-) -> Result<FrontMatter> {
+pub fn read_front_matter(file: &mut ConfinedFile, limits: &Limits) -> Result<FrontMatter> {
     let mut out = FrontMatter::default();
     if file.len > limits.max_metadata_bytes {
         return Err(DetectError::Limit(format!(
@@ -520,8 +506,9 @@ pub fn read_front_matter(
                         let inner = raw_value.trim_start_matches('[').trim_end_matches(']');
                         values = inner
                             .split(',')
-                            .map(|s| display_safe(s.trim().trim_matches(|c| c == '"' || c == '\''))
-                                .0)
+                            .map(|s| {
+                                display_safe(s.trim().trim_matches(|c| c == '"' || c == '\'')).0
+                            })
                             .filter(|s| !s.is_empty())
                             .collect();
                     } else if raw_value.is_empty() {
@@ -540,10 +527,9 @@ pub fn read_front_matter(
                         }
                         i = j - 1; // resume the outer loop after the block list
                     } else {
-                        values.push(display_safe(
-                            raw_value.trim_matches(|c| c == '"' || c == '\''),
-                        )
-                        .0);
+                        values.push(
+                            display_safe(raw_value.trim_matches(|c| c == '"' || c == '\'')).0,
+                        );
                     }
                     out.fields.insert(key, values);
                 }
@@ -609,10 +595,13 @@ pub fn build_report(
     }
 
     let (safety_class, default_action, guidance) = match layout.as_deref() {
-        Some(id) => registry.get(id).map_or(
-            (None, None, None),
-            |e| (Some(e.safety_class), Some(e.default_action.clone()), e.guidance.clone()),
-        ),
+        Some(id) => registry.get(id).map_or((None, None, None), |e| {
+            (
+                Some(e.safety_class),
+                Some(e.default_action.clone()),
+                e.guidance.clone(),
+            )
+        }),
         None => (None, None, None),
     };
 
@@ -675,7 +664,13 @@ mod tests {
             "tokenizer_config.json",
             "README.md",
         ]);
-        let report = build_report(&files, &reg, Default::default(), None, FrontMatter::default());
+        let report = build_report(
+            &files,
+            &reg,
+            Default::default(),
+            None,
+            FrontMatter::default(),
+        );
         assert_eq!(report.layout.as_deref(), Some("transformers-repo"));
         assert_eq!(report.safety_class, Some(SafetyClass::S0));
         assert!(!report.custom_code);
@@ -684,19 +679,18 @@ mod tests {
     #[test]
     fn transformers_repo_with_py_is_custom_code_s2() {
         let reg = crate::registry::FormatRegistry::builtin();
-        let files = scan_names(&[
-            "config.json",
-            "model.safetensors",
-            "modeling_foo.py",
-        ]);
-        let report = build_report(&files, &reg, Default::default(), None, FrontMatter::default());
+        let files = scan_names(&["config.json", "model.safetensors", "modeling_foo.py"]);
+        let report = build_report(
+            &files,
+            &reg,
+            Default::default(),
+            None,
+            FrontMatter::default(),
+        );
         assert_eq!(report.layout.as_deref(), Some("transformers-custom-code"));
         assert_eq!(report.safety_class, Some(SafetyClass::S2));
         assert!(report.custom_code);
-        assert!(report
-            .findings
-            .iter()
-            .any(|f| f.code == "custom-code"));
+        assert!(report.findings.iter().any(|f| f.code == "custom-code"));
     }
 
     #[test]
@@ -713,10 +707,7 @@ mod tests {
         );
         let report = build_report(&files, &reg, facts, None, FrontMatter::default());
         assert_eq!(report.layout.as_deref(), Some("transformers-custom-code"));
-        assert!(report
-            .findings
-            .iter()
-            .any(|f| f.code == "auto-map"));
+        assert!(report.findings.iter().any(|f| f.code == "auto-map"));
     }
 
     #[test]
@@ -726,7 +717,13 @@ mod tests {
             "model_index.json",
             "unet/diffusion_pytorch_model.safetensors",
         ]);
-        let report = build_report(&files, &reg, Default::default(), None, FrontMatter::default());
+        let report = build_report(
+            &files,
+            &reg,
+            Default::default(),
+            None,
+            FrontMatter::default(),
+        );
         assert_eq!(report.layout.as_deref(), Some("diffusers-folder"));
         assert_eq!(report.safety_class, Some(SafetyClass::S0));
     }
@@ -734,11 +731,14 @@ mod tests {
     #[test]
     fn peft_adapter_is_recognised() {
         let reg = crate::registry::FormatRegistry::builtin();
-        let files = scan_names(&[
-            "adapter_config.json",
-            "adapter_model.safetensors",
-        ]);
-        let report = build_report(&files, &reg, Default::default(), None, FrontMatter::default());
+        let files = scan_names(&["adapter_config.json", "adapter_model.safetensors"]);
+        let report = build_report(
+            &files,
+            &reg,
+            Default::default(),
+            None,
+            FrontMatter::default(),
+        );
         assert_eq!(report.layout.as_deref(), Some("peft-adapter-safe"));
     }
 
@@ -761,7 +761,13 @@ mod tests {
             "config_sentence_transformers.json",
             "1_Pooling/model.safetensors",
         ]);
-        let report = build_report(&files, &reg, Default::default(), None, FrontMatter::default());
+        let report = build_report(
+            &files,
+            &reg,
+            Default::default(),
+            None,
+            FrontMatter::default(),
+        );
         assert_eq!(report.layout.as_deref(), Some("sentence-transformers"));
     }
 
@@ -848,11 +854,7 @@ mod tests {
         let s = Scratch::new();
         let p = s.0.join("config.json");
         // SECURITY: two `architectures` keys is malformed, not a merge.
-        fs::write(
-            &p,
-            r#"{"architectures":["A"],"architectures":["B"]}"#,
-        )
-        .unwrap();
+        fs::write(&p, r#"{"architectures":["A"],"architectures":["B"]}"#).unwrap();
         let limits = Limits::default();
         let mut cf = crate::acquire::ApprovedRoot::new(&s.0)
             .unwrap()
@@ -901,7 +903,13 @@ mod tests {
     fn unknown_folder_is_no_layout() {
         let reg = crate::registry::FormatRegistry::builtin();
         let files = scan_names(&["random.bin", "notes.txt"]);
-        let report = build_report(&files, &reg, Default::default(), None, FrontMatter::default());
+        let report = build_report(
+            &files,
+            &reg,
+            Default::default(),
+            None,
+            FrontMatter::default(),
+        );
         assert_eq!(report.layout, None);
     }
 
@@ -918,7 +926,10 @@ mod tests {
             // The result may be Ok or Err; the point is that it returns.
             let _ = parse_json_no_dup_top(text.as_bytes());
         }
-        assert!(parse_json_no_dup_top(br#"{"": 1, "": 2}"#).is_err(), "real duplicate");
+        assert!(
+            parse_json_no_dup_top(br#"{"": 1, "": 2}"#).is_err(),
+            "real duplicate"
+        );
     }
 
     /// RRB-W2-03: a string VALUE equal to an earlier value is not a duplicate key.

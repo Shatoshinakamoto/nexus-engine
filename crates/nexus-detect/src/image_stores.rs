@@ -123,7 +123,10 @@ impl ImageStoreRegistry {
     /// Parses and validates the tables. Every role id must be in `roles`
     /// (`CWE-20`); duplicate tools and duplicate folders are refused; the
     /// tables are bounded (`CWE-400`).
-    pub fn from_json(json: &str, roles: &std::collections::BTreeSet<String>) -> Result<Self, String> {
+    pub fn from_json(
+        json: &str,
+        roles: &std::collections::BTreeSet<String>,
+    ) -> Result<Self, String> {
         let bad = |m: &str| format!("image store folders: {m}");
         let v: serde_json::Value = serde_json::from_str(json).map_err(|e| bad(&e.to_string()))?;
         let tools: Vec<StoreTool> =
@@ -160,7 +163,10 @@ impl ImageStoreRegistry {
                     return Err(bad(&format!("bad folder path in '{}'", t.tool)));
                 }
                 if !seen_folders.insert(f.folder.clone()) {
-                    return Err(bad(&format!("duplicate folder '{}' in '{}'", f.folder, t.tool)));
+                    return Err(bad(&format!(
+                        "duplicate folder '{}' in '{}'",
+                        f.folder, t.tool
+                    )));
                 }
                 for r in &f.roles {
                     if r.is_empty() || !roles.contains(r) {
@@ -232,14 +238,11 @@ impl ImageStoreRegistry {
                     });
                 }
             }
-            let marker = scan
-                .files
-                .iter()
-                .any(|f| {
-                    t.marker_files
-                        .iter()
-                        .any(|m| f.relative.to_string_lossy().replace('\\', "/") == *m)
-                });
+            let marker = scan.files.iter().any(|f| {
+                t.marker_files
+                    .iter()
+                    .any(|m| f.relative.to_string_lossy().replace('\\', "/") == *m)
+            });
             if folders_seen.is_empty() && !marker {
                 continue;
             }
@@ -271,11 +274,24 @@ mod tests {
     fn builtin_tables_validate_against_the_role_registry() {
         let registry = ImageStoreRegistry::builtin();
         let ids: Vec<&str> = registry.tools().iter().map(|t| t.tool.as_str()).collect();
-        for expected in ["comfyui", "automatic1111-forge", "swarmui", "stability-matrix", "invokeai"] {
-            assert!(ids.contains(&expected), "missing tool {expected} in {ids:?}");
+        for expected in [
+            "comfyui",
+            "automatic1111-forge",
+            "swarmui",
+            "stability-matrix",
+            "invokeai",
+        ] {
+            assert!(
+                ids.contains(&expected),
+                "missing tool {expected} in {ids:?}"
+            );
         }
         // InvokeAI has no folder table: its roles live in its own DB.
-        let invoke = registry.tools().iter().find(|t| t.tool == "invokeai").unwrap();
+        let invoke = registry
+            .tools()
+            .iter()
+            .find(|t| t.tool == "invokeai")
+            .unwrap();
         assert!(invoke.folders.is_empty());
         assert!(invoke.marker_files.contains(&"invokeai.yaml".to_string()));
     }
@@ -300,12 +316,19 @@ mod tests {
         let registry = ImageStoreRegistry::builtin();
         let scan = scan_with(&["models/Stable-diffusion", "models/Lora"]);
         let hits = registry.detect(&scan);
-        let hit = hits.iter().find(|h| h.tool == "automatic1111-forge").expect("a1111 hit");
+        let hit = hits
+            .iter()
+            .find(|h| h.tool == "automatic1111-forge")
+            .expect("a1111 hit");
         assert_eq!(hit.trust, "guessed");
         let mut names: Vec<&str> = hit.folders_seen.iter().map(|f| f.folder.as_str()).collect();
         names.sort();
         assert_eq!(names, ["models/Lora", "models/Stable-diffusion"]);
-        let lora = hit.folders_seen.iter().find(|f| f.folder == "models/Lora").unwrap();
+        let lora = hit
+            .folders_seen
+            .iter()
+            .find(|f| f.folder == "models/Lora")
+            .unwrap();
         assert_eq!(lora.roles, vec!["lora"]);
         assert_eq!(lora.files, 1);
         // No other tool matches this layout.
@@ -318,7 +341,10 @@ mod tests {
         // The user pointed the scanner at the A1111 models folder itself.
         let scan = scan_with(&["Stable-diffusion", "VAE"]);
         let hits = registry.detect(&scan);
-        assert!(hits.iter().any(|h| h.tool == "automatic1111-forge"), "{hits:?}");
+        assert!(
+            hits.iter().any(|h| h.tool == "automatic1111-forge"),
+            "{hits:?}"
+        );
         // And at SwarmUI's Models folder.
         let scan2 = scan_with(&["Stable-Diffusion", "controlnet"]);
         let hits2 = registry.detect(&scan2);
@@ -339,7 +365,10 @@ mod tests {
             len: 16,
         });
         let hits2 = registry.detect(&with_marker);
-        let hit = hits2.iter().find(|h| h.tool == "invokeai").expect("marker hit");
+        let hit = hits2
+            .iter()
+            .find(|h| h.tool == "invokeai")
+            .expect("marker hit");
         assert!(hit.folders_seen.is_empty());
         assert_eq!(hit.trust, "guessed");
     }
@@ -348,7 +377,9 @@ mod tests {
     fn empty_and_foreign_scans_match_nothing() {
         let registry = ImageStoreRegistry::builtin();
         assert!(registry.detect(&scan_with(&[])).is_empty());
-        assert!(registry.detect(&scan_with(&["ollama/blobs", "huggingface/hub"])).is_empty());
+        assert!(registry
+            .detect(&scan_with(&["ollama/blobs", "huggingface/hub"]))
+            .is_empty());
     }
 
     #[test]
@@ -357,11 +388,11 @@ mod tests {
         let base = r#"{"tools":[{"tool":"t","display_name":"T","folders":[{"folder":"x","roles":["lora"]}]}]}"#;
         assert!(ImageStoreRegistry::from_json(base, &roles).is_ok());
 
-        let bad_role =
-            r#"{"tools":[{"tool":"t","display_name":"T","folders":[{"folder":"x","roles":["nope"]}]}]}"#;
+        let bad_role = r#"{"tools":[{"tool":"t","display_name":"T","folders":[{"folder":"x","roles":["nope"]}]}]}"#;
         assert!(ImageStoreRegistry::from_json(bad_role, &roles).is_err());
 
-        let dup_tool = r#"{"tools":[{"tool":"t","display_name":"T"},{"tool":"t","display_name":"T2"}]}"#;
+        let dup_tool =
+            r#"{"tools":[{"tool":"t","display_name":"T"},{"tool":"t","display_name":"T2"}]}"#;
         assert!(ImageStoreRegistry::from_json(dup_tool, &roles).is_err());
 
         let dup_folder = r#"{"tools":[{"tool":"t","display_name":"T","folders":[{"folder":"x","roles":["lora"]},{"folder":"x","roles":["lora"]}]}]}"#;
@@ -377,8 +408,9 @@ mod tests {
         // UNX-TAX-09 ComfyUI table also uses, so a folder maps the same role
         // on both tables (checked at the registry JSON level).
         let registry = ImageStoreRegistry::builtin();
-        let eco: serde_json::Value = serde_json::from_str(crate::image_ecosystem::IMAGE_ECOSYSTEMS_JSON)
-            .expect("ecosystem registry parses");
+        let eco: serde_json::Value =
+            serde_json::from_str(crate::image_ecosystem::IMAGE_ECOSYSTEMS_JSON)
+                .expect("ecosystem registry parses");
         let eco_roles: std::collections::BTreeSet<String> = eco["comfyui_folders"]
             .as_array()
             .unwrap()

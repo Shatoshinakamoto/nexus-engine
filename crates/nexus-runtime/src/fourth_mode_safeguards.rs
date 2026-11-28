@@ -245,7 +245,10 @@ fn keyed_receipt(key: &[u8; 32], tag: &str, material: &str, seq: u64, prev: &str
     mac.update(&seq.to_le_bytes());
     mac.update(b":");
     mac.update(prev.as_bytes());
-    format!("nxguard_{}", &hex::encode(mac.finalize().into_bytes())[..24])
+    format!(
+        "nxguard_{}",
+        &hex::encode(mac.finalize().into_bytes())[..24]
+    )
 }
 
 fn random_key() -> [u8; 32] {
@@ -293,11 +296,19 @@ fn cidr_contains(net: std::net::IpAddr, len: u8, ip: std::net::IpAddr) -> bool {
     use std::net::IpAddr::{V4, V6};
     match (net, ip) {
         (V4(n), V4(i)) => {
-            let mask = if len == 0 { 0 } else { u32::MAX << (32 - u32::from(len)) };
+            let mask = if len == 0 {
+                0
+            } else {
+                u32::MAX << (32 - u32::from(len))
+            };
             (u32::from(n) & mask) == (u32::from(i) & mask)
         }
         (V6(n), V6(i)) => {
-            let mask = if len == 0 { 0 } else { u128::MAX << (128 - u32::from(len)) };
+            let mask = if len == 0 {
+                0
+            } else {
+                u128::MAX << (128 - u32::from(len))
+            };
             (u128::from(n) & mask) == (u128::from(i) & mask)
         }
         _ => false,
@@ -308,7 +319,10 @@ fn cidr_contains(net: std::net::IpAddr, len: u8, ip: std::net::IpAddr) -> bool {
 /// `./lab/x`, never `./lab-evil`).
 fn path_within(base: &str, target: &str) -> bool {
     let base = base.trim_end_matches('/');
-    target == base || target.strip_prefix(base).map_or(false, |rest| rest.starts_with('/'))
+    target == base
+        || target
+            .strip_prefix(base)
+            .map_or(false, |rest| rest.starts_with('/'))
 }
 
 /// Matches a target against a scope allow-list.
@@ -388,9 +402,8 @@ impl SafeguardPolicyRegistry {
             }
         }
         // An entry the built-in table does not define cannot be a locked one (its flags came from the file).
-        self.safeguards.retain(|e| {
-            e.configurable || default_safeguard_entries().iter().any(|b| b.id == e.id)
-        });
+        self.safeguards
+            .retain(|e| e.configurable || default_safeguard_entries().iter().any(|b| b.id == e.id));
         if self.audit_log.len() > MAX_SAFEGUARD_AUDIT_LOG {
             let overflow = self.audit_log.len() - MAX_SAFEGUARD_AUDIT_LOG;
             self.audit_log.drain(0..overflow);
@@ -472,7 +485,10 @@ impl SafeguardPolicyRegistry {
                 }
             }
             // A damaged key file is not silently replaced: old receipts would stop verifying without a trace.
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "receipt key file is damaged"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "receipt key file is damaged",
+            ));
         }
         let key = random_key();
         let mut opts = std::fs::OpenOptions::new();
@@ -491,7 +507,9 @@ impl SafeguardPolicyRegistry {
     /// Re-computes every chained receipt. Returns how many were verified; legacy (seq 0) records are skipped.
     /// Fails with the receipt id of the first record whose chain link or HMAC does not match.
     pub fn verify_audit_chain(&self) -> std::result::Result<usize, String> {
-        let Some(key) = self.receipt_key else { return Ok(0) };
+        let Some(key) = self.receipt_key else {
+            return Ok(0);
+        };
         let mut verified = 0;
         for (i, r) in self.audit_log.iter().enumerate() {
             if r.seq == 0 {
@@ -526,7 +544,11 @@ impl SafeguardPolicyRegistry {
     ) -> String {
         self.audit_seq = self.audit_seq.saturating_add(1);
         let key = *self.receipt_key.get_or_insert_with(random_key);
-        let prev = self.audit_log.last().map(|r| r.receipt_id.clone()).unwrap_or_default();
+        let prev = self
+            .audit_log
+            .last()
+            .map(|r| r.receipt_id.clone())
+            .unwrap_or_default();
         let receipt_id = keyed_receipt(
             &key,
             event,
@@ -613,7 +635,11 @@ impl SafeguardPolicyRegistry {
         self.record_audit(
             id,
             "toggle",
-            if updated.enabled { "enabled" } else { "disabled" },
+            if updated.enabled {
+                "enabled"
+            } else {
+                "disabled"
+            },
             updated.scope_allowlist.first().cloned(),
             format!(
                 "enabled={}, require_confirmation={}, scopes={}",
@@ -677,8 +703,10 @@ impl SafeguardPolicyRegistry {
                     ) {
                         s.enabled = false;
                         s.require_confirmation = false;
-                        s.policy_note =
-                            Some("Relaxed for synthetic benchmark/architecture sandbox iteration.".into());
+                        s.policy_note = Some(
+                            "Relaxed for synthetic benchmark/architecture sandbox iteration."
+                                .into(),
+                        );
                     }
                 }
             }
@@ -689,7 +717,10 @@ impl SafeguardPolicyRegistry {
             "apply_profile",
             self.active_profile.clone().as_str(),
             None,
-            format!("Activated open-source safeguard profile '{}'", self.active_profile),
+            format!(
+                "Activated open-source safeguard profile '{}'",
+                self.active_profile
+            ),
         );
         profile_id
     }
@@ -1104,7 +1135,13 @@ mod tests {
 
         // Attempting to disable immutable core safeguard must fail closed
         let err = reg
-            .toggle_safeguard("core_runtime_memory_and_sandbox_integrity", false, None, None, None)
+            .toggle_safeguard(
+                "core_runtime_memory_and_sandbox_integrity",
+                false,
+                None,
+                None,
+                None,
+            )
             .unwrap_err();
         assert!(err.to_string().contains("locked runtime core invariant"));
 
@@ -1122,25 +1159,49 @@ mod tests {
         // Strict airgap restores all 12 domain safeguards + offline lockdown ON
         reg.apply_profile(SafeguardProfileId::StrictAirgap);
         assert_eq!(reg.active_profile, "strict_airgap");
-        assert!(reg
-            .safeguards
-            .iter()
-            .all(|s| s.enabled));
+        assert!(reg.safeguards.iter().all(|s| s.enabled));
     }
 
     // ---- regression tests for real-run W5 findings (W5-F7, W5-F9) ----
 
     #[test]
     fn scope_matcher_compares_addresses_and_path_segments_not_text() {
-        let lab = vec!["127.0.0.1/8".to_string(), "::1/128".to_string(), "./lab".to_string()];
-        for ok in ["127.0.0.1", "127.1.2.3", "localhost", "::1", "[::1]", "./lab", "./lab/target1", "LOCALHOST"] {
+        let lab = vec![
+            "127.0.0.1/8".to_string(),
+            "::1/128".to_string(),
+            "./lab".to_string(),
+        ];
+        for ok in [
+            "127.0.0.1",
+            "127.1.2.3",
+            "localhost",
+            "::1",
+            "[::1]",
+            "./lab",
+            "./lab/target1",
+            "LOCALHOST",
+        ] {
             assert!(scope_matches(&lab, ok).is_some(), "{ok} must be in scope");
         }
         for bad in [
-            "127.attacker.example", "127.0.0.1.evil.example", "127.", "./lab-evil/x", "./lab_other",
-            "10.0.0.5", "203.0.113.50", "example.com", "./lab/../etc", "./lab/\0", "", "::2", "128.0.0.1",
+            "127.attacker.example",
+            "127.0.0.1.evil.example",
+            "127.",
+            "./lab-evil/x",
+            "./lab_other",
+            "10.0.0.5",
+            "203.0.113.50",
+            "example.com",
+            "./lab/../etc",
+            "./lab/\0",
+            "",
+            "::2",
+            "128.0.0.1",
         ] {
-            assert!(scope_matches(&lab, bad).is_none(), "{bad:?} must be out of scope");
+            assert!(
+                scope_matches(&lab, bad).is_none(),
+                "{bad:?} must be out of scope"
+            );
         }
         // an exact entry and a wildcard entry keep their segment boundary
         let w = vec!["host.lab".to_string(), "./out/*".to_string()];
@@ -1156,7 +1217,14 @@ mod tests {
     #[test]
     fn a_tampered_state_file_cannot_unlock_or_remove_the_core() {
         let mut reg = SafeguardPolicyRegistry::new();
-        reg.toggle_safeguard("destructive_fs_and_infra", false, None, None, Some("keep".into())).unwrap();
+        reg.toggle_safeguard(
+            "destructive_fs_and_infra",
+            false,
+            None,
+            None,
+            Some("keep".into()),
+        )
+        .unwrap();
         let mut json: serde_json::Value = serde_json::to_value(&reg).unwrap();
         // 1. the core is made configurable, switched off and its confirmation removed
         for e in json["safeguards"].as_array_mut().unwrap() {
@@ -1167,21 +1235,39 @@ mod tests {
             }
         }
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json.clone()).unwrap();
-        let core = loaded.safeguards.iter().find(|e| e.id == "core_runtime_memory_and_sandbox_integrity").unwrap();
+        let core = loaded
+            .safeguards
+            .iter()
+            .find(|e| e.id == "core_runtime_memory_and_sandbox_integrity")
+            .unwrap();
         assert!(core.enabled && !core.configurable && core.require_confirmation);
         // the user's own saved choice survives
-        let kept = loaded.safeguards.iter().find(|e| e.id == "destructive_fs_and_infra").unwrap();
+        let kept = loaded
+            .safeguards
+            .iter()
+            .find(|e| e.id == "destructive_fs_and_infra")
+            .unwrap();
         assert!(!kept.enabled);
-        assert!(loaded.audit_log.iter().any(|r| r.event == "core_reimposed"), "the repair is audited");
+        assert!(
+            loaded.audit_log.iter().any(|r| r.event == "core_reimposed"),
+            "the repair is audited"
+        );
         // 2. the core entry is deleted from the file
-        json["safeguards"].as_array_mut().unwrap().retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
+        json["safeguards"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
         assert_eq!(loaded.safeguards.len(), 13);
         let mut loaded = loaded;
-        let d = loaded.evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true).unwrap();
+        let d = loaded
+            .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)
+            .unwrap();
         assert_eq!(d.status, SafeguardEvaluationStatus::BlockedLockedCore);
         // an untouched file loads without any repair record
-        let clean: SafeguardPolicyRegistry = serde_json::from_value(serde_json::to_value(SafeguardPolicyRegistry::new()).unwrap()).unwrap();
+        let clean: SafeguardPolicyRegistry =
+            serde_json::from_value(serde_json::to_value(SafeguardPolicyRegistry::new()).unwrap())
+                .unwrap();
         assert!(clean.audit_log.is_empty());
     }
 
@@ -1192,19 +1278,29 @@ mod tests {
         let mut a = SafeguardPolicyRegistry::new();
         let mut b = SafeguardPolicyRegistry::new();
         for r in [&mut a, &mut b] {
-            r.toggle_safeguard("destructive_fs_and_infra", false, None, None, None).ok();
-            r.toggle_safeguard("destructive_fs_and_infra", true, None, None, None).ok();
-            r.toggle_safeguard("destructive_fs_and_infra", false, None, None, None).ok();
+            r.toggle_safeguard("destructive_fs_and_infra", false, None, None, None)
+                .ok();
+            r.toggle_safeguard("destructive_fs_and_infra", true, None, None, None)
+                .ok();
+            r.toggle_safeguard("destructive_fs_and_infra", false, None, None, None)
+                .ok();
         }
         assert!(a.audit_log.len() >= 3);
-        assert_ne!(a.audit_log[0].receipt_id, b.audit_log[0].receipt_id, "an unkeyed receipt would match");
+        assert_ne!(
+            a.audit_log[0].receipt_id, b.audit_log[0].receipt_id,
+            "an unkeyed receipt would match"
+        );
         assert_eq!(a.audit_log[1].prev_receipt_id, a.audit_log[0].receipt_id);
         assert_eq!(a.verify_audit_chain().unwrap(), a.audit_log.len());
         a.audit_log.remove(1);
-        assert!(a.verify_audit_chain().is_err(), "a removed record must break the chain");
+        assert!(
+            a.verify_audit_chain().is_err(),
+            "a removed record must break the chain"
+        );
         // A forged receipt id is not accepted either.
         let mut c = SafeguardPolicyRegistry::new();
-        c.toggle_safeguard("destructive_fs_and_infra", false, None, None, None).ok();
+        c.toggle_safeguard("destructive_fs_and_infra", false, None, None, None)
+            .ok();
         c.audit_log[0].receipt_id = "nxguard_000000000000000000000000".into();
         assert!(c.verify_audit_chain().is_err());
     }

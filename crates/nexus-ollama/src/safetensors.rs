@@ -381,7 +381,10 @@ impl SafetensorsModel {
         // Dropping them removes chat control tokens and makes the bos id fall outside the vocabulary.
         if let Some(added) = tok_json.get("added_tokens").and_then(|v| v.as_array()) {
             for a in added {
-                let (Some(id), Some(content)) = (a.get("id").and_then(|v| v.as_u64()), a.get("content").and_then(|v| v.as_str())) else {
+                let (Some(id), Some(content)) = (
+                    a.get("id").and_then(|v| v.as_u64()),
+                    a.get("content").and_then(|v| v.as_str()),
+                ) else {
                     continue;
                 };
                 // SECURITY: same sparse-id bound as the main vocabulary (CWE-400, B6).
@@ -441,14 +444,19 @@ impl SafetensorsModel {
 
         // Recognise the Qwen2 pre-tokenizer from its regex (single-digit split + optional-prefix letters).
         let pre_tokenizer = {
-            let text = tok_json.get("pre_tokenizer").map(|v| v.to_string()).unwrap_or_default();
-            (text.contains("p{N}|") && text.contains("[^\\\\r\\\\n\\\\p{L}\\\\p{N}]?\\\\p{L}+")).then(|| "qwen2".to_string())
+            let text = tok_json
+                .get("pre_tokenizer")
+                .map(|v| v.to_string())
+                .unwrap_or_default();
+            (text.contains("p{N}|") && text.contains("[^\\\\r\\\\n\\\\p{L}\\\\p{N}]?\\\\p{L}+"))
+                .then(|| "qwen2".to_string())
         };
         // `add_bos_token` in tokenizer_config.json decides whether the tokenizer prepends BOS; absent means no.
-        let add_bos = self
-            .tokenizer_config_json
-            .as_ref()
-            .map(|c| c.get("add_bos_token").and_then(|v| v.as_bool()).unwrap_or(false));
+        let add_bos = self.tokenizer_config_json.as_ref().map(|c| {
+            c.get("add_bos_token")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false)
+        });
 
         Some(NexusTokenizer {
             kind,

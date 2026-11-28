@@ -225,7 +225,8 @@ fn verified_copy(source: &Path, folder: &Path, file_name: &str) -> Result<CopyOu
             src_meta.len()
         ));
     }
-    let (src_digest, src_len) = digest_file(source).map_err(|e| format!("source digest failed: {e}"))?;
+    let (src_digest, src_len) =
+        digest_file(source).map_err(|e| format!("source digest failed: {e}"))?;
     let dest = folder.join(file_name);
     let mut out = fs::OpenOptions::new()
         .write(true)
@@ -243,7 +244,9 @@ fn verified_copy(source: &Path, folder: &Path, file_name: &str) -> Result<CopyOu
     let mut buf = vec![0u8; 8 * 1024 * 1024];
     let mut written = 0u64;
     loop {
-        let n = in_file.read(&mut buf).map_err(|e| format!("read failed: {e}"))?;
+        let n = in_file
+            .read(&mut buf)
+            .map_err(|e| format!("read failed: {e}"))?;
         if n == 0 {
             break;
         }
@@ -306,7 +309,8 @@ pub fn prepare_handoff(
                     ));
                 }
             }
-            let (sha256, len) = digest_file(component).map_err(|e| format!("digest failed: {e}"))?;
+            let (sha256, len) =
+                digest_file(component).map_err(|e| format!("digest failed: {e}"))?;
             if len != decision.component_bytes && decision.component_bytes != 0 {
                 return Err(format!(
                     "container length {len} does not match the recorded component size {}",
@@ -348,14 +352,14 @@ pub fn prepare_handoff(
             })
         }
         HandoffMode::CachedCopy => {
-            let (src_digest, src_len) = digest_file(component)
-                .map_err(|e| format!("digest failed: {e}"))?;
+            let (src_digest, src_len) =
+                digest_file(component).map_err(|e| format!("digest failed: {e}"))?;
             let folder = cache_root.join(&src_digest[..16.min(src_digest.len())]);
             let dest = folder.join("component.bin");
             if dest.exists() {
                 // Re-verify the cached copy instead of trusting it.
-                let (cached_digest, cached_len) = digest_file(&dest)
-                    .map_err(|e| format!("cached copy unreadable: {e}"))?;
+                let (cached_digest, cached_len) =
+                    digest_file(&dest).map_err(|e| format!("cached copy unreadable: {e}"))?;
                 if cached_digest == src_digest && cached_len == src_len {
                     decision.cache_hit = true;
                     decision.component_bytes = cached_len;
@@ -391,7 +395,8 @@ mod tests {
     struct TempDir(PathBuf);
     impl TempDir {
         fn new(tag: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("nexus-handoff-{tag}-{}", std::process::id()));
+            let dir =
+                std::env::temp_dir().join(format!("nexus-handoff-{tag}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
             Self(dir)
@@ -459,8 +464,14 @@ mod tests {
         assert!(err.contains("exceeds the container length"));
         // A recorded size that disagrees with the file is refused.
         let mut decision = choose_handoff("linux", 8192, true, false, false, false).unwrap();
-        let err = prepare_handoff(&container, vec![], &mut decision, &tmp.0, &tmp.0.join("cache"))
-            .unwrap_err();
+        let err = prepare_handoff(
+            &container,
+            vec![],
+            &mut decision,
+            &tmp.0,
+            &tmp.0.join("cache"),
+        )
+        .unwrap_err();
         assert!(err.contains("does not match the recorded component size"));
     }
 
@@ -470,8 +481,8 @@ mod tests {
         let container = tmp.0.join("model.nexus");
         let payload: Vec<u8> = (0..65536u32).map(|i| (i % 251) as u8).collect();
         fs::write(&container, &payload).unwrap();
-        let mut decision = choose_handoff("windows", payload.len() as u64, true, false, false, false)
-            .unwrap();
+        let mut decision =
+            choose_handoff("windows", payload.len() as u64, true, false, false, false).unwrap();
         let artifact = prepare_handoff(
             &container,
             vec![],

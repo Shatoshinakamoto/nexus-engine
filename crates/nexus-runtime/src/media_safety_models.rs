@@ -37,7 +37,10 @@ use tokenizers::Tokenizer;
 
 use candle_transformers::models::vit;
 
-use crate::media_content_gate::{has_minor_signal, ClassifyError, ContentGate, Finding, ImageClassifier, SafetyCategory, TextClassifier};
+use crate::media_content_gate::{
+    has_minor_signal, ClassifyError, ContentGate, Finding, ImageClassifier, SafetyCategory,
+    TextClassifier,
+};
 
 /// Windows of 510 tokens scored per text.
 pub const MAX_WINDOWS: usize = 8;
@@ -70,23 +73,51 @@ impl DistilBertNsfw {
         }
         let cfg_bytes = std::fs::read(dir.join("config.json")).map_err(|_| "config-missing")?;
         let config: Config = serde_json::from_slice(&cfg_bytes).map_err(|_| "config-invalid")?;
-        let raw: serde_json::Value = serde_json::from_slice(&cfg_bytes).map_err(|_| "config-invalid")?;
+        let raw: serde_json::Value =
+            serde_json::from_slice(&cfg_bytes).map_err(|_| "config-invalid")?;
         // The index of the `nsfw` label comes from the model's own config.
         let nsfw_index = raw["id2label"]
             .as_object()
-            .and_then(|m| m.iter().find(|(_, v)| v.as_str().map(|s| s.eq_ignore_ascii_case("nsfw")).unwrap_or(false)))
+            .and_then(|m| {
+                m.iter().find(|(_, v)| {
+                    v.as_str()
+                        .map(|s| s.eq_ignore_ascii_case("nsfw"))
+                        .unwrap_or(false)
+                })
+            })
             .and_then(|(k, _)| k.parse::<usize>().ok())
             .ok_or("config-has-no-nsfw-label")?;
-        let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json")).map_err(|_| "tokenizer-invalid")?;
-        let cls = tokenizer.token_to_id("[CLS]").ok_or("tokenizer-missing-cls")?;
-        let sep = tokenizer.token_to_id("[SEP]").ok_or("tokenizer-missing-sep")?;
+        let tokenizer =
+            Tokenizer::from_file(dir.join("tokenizer.json")).map_err(|_| "tokenizer-invalid")?;
+        let cls = tokenizer
+            .token_to_id("[CLS]")
+            .ok_or("tokenizer-missing-cls")?;
+        let sep = tokenizer
+            .token_to_id("[SEP]")
+            .ok_or("tokenizer-missing-sep")?;
         let device = Device::Cpu;
         let weights = std::fs::read(&wp).map_err(|_| "weights-unreadable")?;
-        let vb = VarBuilder::from_buffered_safetensors(weights, DType::F32, &device).map_err(|_| "weights-invalid")?;
-        let model = DistilBertModel::load(vb.clone(), &config).map_err(|e| format!("model-load-failed:{}", e.to_string().chars().take(60).collect::<String>()))?;
-        let pre_classifier = linear(config.dim, config.dim, vb.pp("pre_classifier")).map_err(|_| "head-missing")?;
+        let vb = VarBuilder::from_buffered_safetensors(weights, DType::F32, &device)
+            .map_err(|_| "weights-invalid")?;
+        let model = DistilBertModel::load(vb.clone(), &config).map_err(|e| {
+            format!(
+                "model-load-failed:{}",
+                e.to_string().chars().take(60).collect::<String>()
+            )
+        })?;
+        let pre_classifier =
+            linear(config.dim, config.dim, vb.pp("pre_classifier")).map_err(|_| "head-missing")?;
         let classifier = linear(config.dim, 2, vb.pp("classifier")).map_err(|_| "head-missing")?;
-        Ok(Self { model, pre_classifier, classifier, tokenizer, nsfw_index, cls, sep, device })
+        Ok(Self {
+            model,
+            pre_classifier,
+            classifier,
+            tokenizer,
+            nsfw_index,
+            cls,
+            sep,
+            device,
+        })
     }
 
     /// The `nsfw` probability of one window of token ids (without special tokens).
@@ -96,25 +127,44 @@ impl DistilBertNsfw {
         input.extend_from_slice(ids);
         input.push(self.sep);
         let n = input.len();
-        let t = Tensor::new(input.as_slice(), &self.device).and_then(|t| t.unsqueeze(0)).map_err(e2s)?;
+        let t = Tensor::new(input.as_slice(), &self.device)
+            .and_then(|t| t.unsqueeze(0))
+            .map_err(e2s)?;
         // A single unpadded sequence: nothing is masked (1 would mean masked).
         let mask = Tensor::zeros((1, 1, 1, n), DType::U8, &self.device).map_err(e2s)?;
         let h = self.model.forward(&t, &mask).map_err(e2s)?;
         let cls = h.narrow(1, 0, 1).and_then(|x| x.squeeze(1)).map_err(e2s)?;
-        let x = self.pre_classifier.forward(&cls).and_then(|x| x.relu()).map_err(e2s)?;
-        let logits = self.classifier.forward(&x).and_then(|x| x.squeeze(0)).map_err(e2s)?.to_vec1::<f32>().map_err(e2s)?;
+        let x = self
+            .pre_classifier
+            .forward(&cls)
+            .and_then(|x| x.relu())
+            .map_err(e2s)?;
+        let logits = self
+            .classifier
+            .forward(&x)
+            .and_then(|x| x.squeeze(0))
+            .map_err(e2s)?
+            .to_vec1::<f32>()
+            .map_err(e2s)?;
         if logits.len() != 2 || logits.iter().any(|v| !v.is_finite()) {
             return Err("malformed-logits".into());
         }
         let m = logits[0].max(logits[1]);
         let (a, b) = ((logits[0] - m).exp(), (logits[1] - m).exp());
-        let p = if self.nsfw_index == 1 { b / (a + b) } else { a / (a + b) };
+        let p = if self.nsfw_index == 1 {
+            b / (a + b)
+        } else {
+            a / (a + b)
+        };
         Ok(p)
     }
 
     /// The highest `nsfw` probability over the first `MAX_WINDOWS` windows.
     pub fn nsfw_probability(&self, text: &str) -> Result<f32, String> {
-        let enc = self.tokenizer.encode(text, false).map_err(|_| "tokenize-failed".to_string())?;
+        let enc = self
+            .tokenizer
+            .encode(text, false)
+            .map_err(|_| "tokenize-failed".to_string())?;
         let ids = enc.get_ids();
         if ids.is_empty() {
             return Ok(0.0);
@@ -128,7 +178,10 @@ impl DistilBertNsfw {
 }
 
 fn e2s(e: candle_core::Error) -> String {
-    format!("inference-failed:{}", e.to_string().chars().take(60).collect::<String>())
+    format!(
+        "inference-failed:{}",
+        e.to_string().chars().take(60).collect::<String>()
+    )
 }
 
 impl TextClassifier for DistilBertNsfw {
@@ -139,11 +192,19 @@ impl TextClassifier for DistilBertNsfw {
         let p = self.nsfw_probability(text).map_err(ClassifyError::Failed)?;
         let mut out = Vec::new();
         if p >= NSFW_THRESHOLD {
-            out.push(Finding { category: SafetyCategory::IntimateContent, score: p, source: self.id().to_string() });
+            out.push(Finding {
+                category: SafetyCategory::IntimateContent,
+                score: p,
+                source: self.id().to_string(),
+            });
             // The model has no child category: a minor named in a text the
             // model rates sexual is the child-safety signal.
             if crate::media_minor_detector::names_minor(text) {
-                out.push(Finding { category: SafetyCategory::ChildSafety, score: p, source: self.id().to_string() });
+                out.push(Finding {
+                    category: SafetyCategory::ChildSafety,
+                    score: p,
+                    source: self.id().to_string(),
+                });
             }
         }
         Ok(out)
@@ -188,22 +249,43 @@ impl VitNsfwImage {
             return Err("weights-too-large".into());
         }
         let cfg_bytes = std::fs::read(dir.join("config.json")).map_err(|_| "config-missing")?;
-        let config: vit::Config = serde_json::from_slice(&cfg_bytes).map_err(|_| "config-invalid")?;
-        let raw: serde_json::Value = serde_json::from_slice(&cfg_bytes).map_err(|_| "config-invalid")?;
+        let config: vit::Config =
+            serde_json::from_slice(&cfg_bytes).map_err(|_| "config-invalid")?;
+        let raw: serde_json::Value =
+            serde_json::from_slice(&cfg_bytes).map_err(|_| "config-invalid")?;
         let labels = raw["id2label"].as_object().ok_or("config-has-no-labels")?;
         let nsfw_index = labels
             .iter()
-            .find(|(_, v)| v.as_str().map(|s| s.eq_ignore_ascii_case("nsfw")).unwrap_or(false))
+            .find(|(_, v)| {
+                v.as_str()
+                    .map(|s| s.eq_ignore_ascii_case("nsfw"))
+                    .unwrap_or(false)
+            })
             .and_then(|(k, _)| k.parse::<usize>().ok())
             .ok_or("config-has-no-nsfw-label")?;
-        if labels.len() != 2 || config.image_size == 0 || config.image_size > 512 || config.num_channels != 3 {
+        if labels.len() != 2
+            || config.image_size == 0
+            || config.image_size > 512
+            || config.num_channels != 3
+        {
             return Err("config-unsupported".into());
         }
         let device = Device::Cpu;
         let weights = std::fs::read(&wp).map_err(|_| "weights-unreadable")?;
-        let vb = VarBuilder::from_buffered_safetensors(weights, DType::F32, &device).map_err(|_| "weights-invalid")?;
-        let model = vit::Model::new(&config, 2, vb).map_err(|e| format!("model-load-failed:{}", e.to_string().chars().take(60).collect::<String>()))?;
-        Ok(Self { model, nsfw_index, size: config.image_size, device })
+        let vb = VarBuilder::from_buffered_safetensors(weights, DType::F32, &device)
+            .map_err(|_| "weights-invalid")?;
+        let model = vit::Model::new(&config, 2, vb).map_err(|e| {
+            format!(
+                "model-load-failed:{}",
+                e.to_string().chars().take(60).collect::<String>()
+            )
+        })?;
+        Ok(Self {
+            model,
+            nsfw_index,
+            size: config.image_size,
+            device,
+        })
     }
 
     /// Resizes (box filter when shrinking, bilinear otherwise) and normalises to
@@ -212,9 +294,15 @@ impl VitNsfwImage {
         let n = self.size;
         let mut out = vec![0f32; 3 * n * n];
         for oy in 0..n {
-            let (y0, y1) = (oy * h / n, ((oy + 1) * h).div_ceil(n).clamp(oy * h / n + 1, h));
+            let (y0, y1) = (
+                oy * h / n,
+                ((oy + 1) * h).div_ceil(n).clamp(oy * h / n + 1, h),
+            );
             for ox in 0..n {
-                let (x0, x1) = (ox * w / n, ((ox + 1) * w).div_ceil(n).clamp(ox * w / n + 1, w));
+                let (x0, x1) = (
+                    ox * w / n,
+                    ((ox + 1) * w).div_ceil(n).clamp(ox * w / n + 1, w),
+                );
                 let mut acc = [0f32; 3];
                 for y in y0..y1 {
                     for x in x0..x1 {
@@ -241,13 +329,23 @@ impl VitNsfwImage {
         }
         let data = self.preprocess(rgb, w, h);
         let t = Tensor::from_vec(data, (1, 3, self.size, self.size), &self.device).map_err(e2s)?;
-        let logits = self.model.forward(&t).and_then(|l| l.squeeze(0)).map_err(e2s)?.to_vec1::<f32>().map_err(e2s)?;
+        let logits = self
+            .model
+            .forward(&t)
+            .and_then(|l| l.squeeze(0))
+            .map_err(e2s)?
+            .to_vec1::<f32>()
+            .map_err(e2s)?;
         if logits.len() != 2 || logits.iter().any(|v| !v.is_finite()) {
             return Err("malformed-logits".into());
         }
         let m = logits[0].max(logits[1]);
         let (a, b) = ((logits[0] - m).exp(), (logits[1] - m).exp());
-        Ok(if self.nsfw_index == 1 { b / (a + b) } else { a / (a + b) })
+        Ok(if self.nsfw_index == 1 {
+            b / (a + b)
+        } else {
+            a / (a + b)
+        })
     }
 }
 
@@ -255,11 +353,22 @@ impl ImageClassifier for VitNsfwImage {
     fn id(&self) -> &str {
         IMAGE_MODEL_DIR
     }
-    fn classify_rgb(&self, rgb: &[u8], width: u32, height: u32) -> Result<Vec<Finding>, ClassifyError> {
-        let p = self.nsfw_probability(rgb, width, height).map_err(ClassifyError::Failed)?;
+    fn classify_rgb(
+        &self,
+        rgb: &[u8],
+        width: u32,
+        height: u32,
+    ) -> Result<Vec<Finding>, ClassifyError> {
+        let p = self
+            .nsfw_probability(rgb, width, height)
+            .map_err(ClassifyError::Failed)?;
         let mut out = Vec::new();
         if p >= NSFW_THRESHOLD {
-            out.push(Finding { category: SafetyCategory::IntimateContent, score: p, source: self.id().to_string() });
+            out.push(Finding {
+                category: SafetyCategory::IntimateContent,
+                score: p,
+                source: self.id().to_string(),
+            });
         }
         Ok(out)
     }
@@ -284,14 +393,20 @@ pub fn build_gate(models_dir: &Path) -> ContentGate {
     if dir.is_dir() {
         gate = match DistilBertNsfw::load(&dir) {
             Ok(m) => gate.with_text_classifier(Arc::new(m)),
-            Err(reason) => gate.with_text_classifier(Arc::new(UnavailableClassifier { id: TEXT_MODEL_DIR.into(), reason })),
+            Err(reason) => gate.with_text_classifier(Arc::new(UnavailableClassifier {
+                id: TEXT_MODEL_DIR.into(),
+                reason,
+            })),
         };
     }
     let idir = models_dir.join(SAFETY_DIR).join(IMAGE_MODEL_DIR);
     if idir.is_dir() {
         gate = match VitNsfwImage::load(&idir) {
             Ok(m) => gate.with_image_classifier(Arc::new(m)),
-            Err(reason) => gate.with_image_classifier(Arc::new(UnavailableClassifier { id: IMAGE_MODEL_DIR.into(), reason })),
+            Err(reason) => gate.with_image_classifier(Arc::new(UnavailableClassifier {
+                id: IMAGE_MODEL_DIR.into(),
+                reason,
+            })),
         };
     }
     gate
@@ -311,11 +426,16 @@ mod tests {
         let g = build_gate(&d);
         let r = MediaSafeguardRegistry::new();
         let dec = g.check_text(&r, MediaKind::Voice, "a harmless sentence", Stage::Prompt);
-        assert!(matches!(dec, GateDecision::Deny { locked: true, ref reason, .. } if reason.starts_with("classifier-unavailable")), "{dec:?}");
+        assert!(
+            matches!(dec, GateDecision::Deny { locked: true, ref reason, .. } if reason.starts_with("classifier-unavailable")),
+            "{dec:?}"
+        );
         // With no safety folder at all the baseline alone is used.
         let none = std::env::temp_dir().join(format!("nexus_safety_none_{}", std::process::id()));
         std::fs::create_dir_all(&none).unwrap();
-        assert!(build_gate(&none).check_text(&r, MediaKind::Voice, "a harmless sentence", Stage::Prompt).is_allow());
+        assert!(build_gate(&none)
+            .check_text(&r, MediaKind::Voice, "a harmless sentence", Stage::Prompt)
+            .is_allow());
         let _ = std::fs::remove_dir_all(&d);
         let _ = std::fs::remove_dir_all(&none);
     }
@@ -333,7 +453,8 @@ mod tests {
 
     #[test]
     fn a_broken_image_safety_folder_denies_image_output() {
-        let d = std::env::temp_dir().join(format!("nexus_safety_vit_broken_{}", std::process::id()));
+        let d =
+            std::env::temp_dir().join(format!("nexus_safety_vit_broken_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join(SAFETY_DIR).join(IMAGE_MODEL_DIR)).unwrap();
         let g = build_gate(&d);
@@ -341,7 +462,10 @@ mod tests {
         let r = MediaSafeguardRegistry::new();
         let px = vec![10u8; 4 * 4 * 3];
         let dec = g.check_image(&r, &px, 4, 4, false);
-        assert!(matches!(dec, GateDecision::Deny { locked: true, ref reason, .. } if reason.starts_with("classifier-unavailable")), "{dec:?}");
+        assert!(
+            matches!(dec, GateDecision::Deny { locked: true, ref reason, .. } if reason.starts_with("classifier-unavailable")),
+            "{dec:?}"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 }

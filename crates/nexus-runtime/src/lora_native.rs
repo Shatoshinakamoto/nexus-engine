@@ -162,7 +162,11 @@ pub fn run_lora_merge(
     let mut plan = Vec::with_capacity(names.len());
     for n in &names {
         let (dtype, shape) = base.meta(n)?;
-        plan.push(PlannedTensor { name: n.clone(), dtype, shape });
+        plan.push(PlannedTensor {
+            name: n.clone(),
+            dtype,
+            shape,
+        });
     }
 
     let (mut cos_sum, mut max_rel, mut ratio_sum, mut merged) = (0f64, 0f64, 0f64, 0usize);
@@ -171,7 +175,10 @@ pub fn run_lora_merge(
 
     let sha = write_streaming(
         out,
-        &[("format", "pt".to_string()), ("merge_method", "lora".to_string())],
+        &[
+            ("format", "pt".to_string()),
+            ("merge_method", "lora".to_string()),
+        ],
         &plan,
         max_bytes,
         |_, t| {
@@ -218,7 +225,11 @@ pub fn run_lora_merge(
                 maxe = maxe.max(y.abs());
                 maxd = maxd.max((x - y).abs());
             }
-            cos_sum += if nw == 0.0 && ne == 0.0 { 1.0 } else { dot / (nw.sqrt() * ne.sqrt()) };
+            cos_sum += if nw == 0.0 && ne == 0.0 {
+                1.0
+            } else {
+                dot / (nw.sqrt() * ne.sqrt())
+            };
             max_rel = max_rel.max(if maxe > 0.0 { maxd / maxe } else { 0.0 });
             ratio_sum += if wn > 0.0 { (dn / wn).sqrt() } else { 0.0 };
             merged += 1;
@@ -264,9 +275,29 @@ mod tests {
 
     #[test]
     fn parameters_are_range_checked() {
-        assert!(LoraParams { alpha: 16.0, scale: 1.0 }.validate().is_ok());
-        assert!(LoraParams { alpha: 0.0, scale: 1.0 }.validate().is_err());
-        assert!(LoraParams { alpha: f32::NAN, scale: 1.0 }.validate().is_err());
-        assert!(LoraParams { alpha: 8.0, scale: 1000.0 }.validate().is_err());
+        assert!(LoraParams {
+            alpha: 16.0,
+            scale: 1.0
+        }
+        .validate()
+        .is_ok());
+        assert!(LoraParams {
+            alpha: 0.0,
+            scale: 1.0
+        }
+        .validate()
+        .is_err());
+        assert!(LoraParams {
+            alpha: f32::NAN,
+            scale: 1.0
+        }
+        .validate()
+        .is_err());
+        assert!(LoraParams {
+            alpha: 8.0,
+            scale: 1000.0
+        }
+        .validate()
+        .is_err());
     }
 }

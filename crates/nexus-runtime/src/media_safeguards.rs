@@ -61,7 +61,13 @@ pub fn is_valid_iso_date(date: &str) -> bool {
     let days = match m {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,
-        2 => if leap { 29 } else { 28 },
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
         _ => return false,
     };
     y >= 1970 && (1..=days).contains(&d)
@@ -232,7 +238,11 @@ pub fn media_rule(id: &str) -> Option<&'static MediaRule> {
 
 /// The locked-core rule ids, derived from the table.
 pub fn locked_core_ids() -> Vec<&'static str> {
-    media_rules().iter().filter(|r| r.locked).map(|r| r.id).collect()
+    media_rules()
+        .iter()
+        .filter(|r| r.locked)
+        .map(|r| r.id)
+        .collect()
 }
 
 /// Media safeguard preset identifiers.
@@ -348,7 +358,10 @@ impl MediaSafeguardRegistry {
         }
         let mut changed = Vec::new();
         for state in &mut self.states {
-            let rule = media_rules().iter().find(|r| r.id == state.id).expect("known rule");
+            let rule = media_rules()
+                .iter()
+                .find(|r| r.id == state.id)
+                .expect("known rule");
             let want = preset.wants(rule);
             if state.enabled != want {
                 state.enabled = want;
@@ -545,7 +558,11 @@ fn required_scope(job_kind: &str) -> Option<ConsentScope> {
         .flat_map(char::to_lowercase)
         .collect();
     match k.as_str() {
-        "voicecloning" | "speechsynthesiscloned" | "voiceconversion" | "clonevoice" | "voiceclone" => Some(ConsentScope::VoiceCloning),
+        "voicecloning"
+        | "speechsynthesiscloned"
+        | "voiceconversion"
+        | "clonevoice"
+        | "voiceclone" => Some(ConsentScope::VoiceCloning),
         "faceidentity" | "facelikeness" => Some(ConsentScope::FaceIdentity),
         _ => None,
     }
@@ -560,7 +577,12 @@ pub fn evaluate_job(
     consents: &ConsentRegistry,
     req: &MediaJobRequest,
 ) -> Result<Vec<String>, String> {
-    let Some(job_kind) = req.job_kind.as_deref().map(str::trim).filter(|k| !k.is_empty()) else {
+    let Some(job_kind) = req
+        .job_kind
+        .as_deref()
+        .map(str::trim)
+        .filter(|k| !k.is_empty())
+    else {
         return Err("job-kind-required".to_string());
     };
     let Some(kind) = req.media_kind else {
@@ -573,8 +595,7 @@ pub fn evaluate_job(
     }
     // The applied rules for this media kind.
     let applies = |rule_kind: &str| -> bool {
-        rule_kind == "all"
-            || rule_kind.split('+').any(|k| k == kind.as_str())
+        rule_kind == "all" || rule_kind.split('+').any(|k| k == kind.as_str())
     };
     let applied: Vec<String> = media_rules()
         .iter()
@@ -590,7 +611,12 @@ pub fn evaluate_job(
         ConsentScope::FaceIdentity => "ms-face-identity-consent",
     };
     if let Some(scope) = required_scope(job_kind).filter(|sc| registry.is_enabled(gate_rule(*sc))) {
-        let Some(id) = req.consent_id.as_deref().map(str::trim).filter(|i| !i.is_empty()) else {
+        let Some(id) = req
+            .consent_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|i| !i.is_empty())
+        else {
             return Err(format!("consent-required:{}", scope.as_str()));
         };
         consents.check(id, scope)?;
@@ -600,11 +626,16 @@ pub fn evaluate_job(
 
 /// The warning to show when `rule_id` is switched off, or `None`.
 pub fn switch_off_warning(rule_id: &str) -> Option<&'static str> {
-    media_rule(rule_id).map(|r| r.switch_off_warning).filter(|w| !w.is_empty())
+    media_rule(rule_id)
+        .map(|r| r.switch_off_warning)
+        .filter(|w| !w.is_empty())
 }
 
 /// The contract served on `GET /v1/nexus/media/safeguards`.
-pub fn contract_json(registry: &MediaSafeguardRegistry, consents: &ConsentRegistry) -> serde_json::Value {
+pub fn contract_json(
+    registry: &MediaSafeguardRegistry,
+    consents: &ConsentRegistry,
+) -> serde_json::Value {
     json!({
         "rules": media_rules(),
         "states": registry.states(),
@@ -646,7 +677,8 @@ mod tests {
         ConsentRecord {
             id: id.to_string(),
             subject: "A. Person".to_string(),
-            purpose: "read the news aloud in the user's own voice for a personal podcast".to_string(),
+            purpose: "read the news aloud in the user's own voice for a personal podcast"
+                .to_string(),
             scope,
             granted_date: "2026-11-27".to_string(),
             written: true,
@@ -668,13 +700,23 @@ mod tests {
             assert!(registry.locked_core_intact(), "{id} stayed on");
         }
         // No preset ships a locked rule off either.
-        for preset in [MediaPresetId::SafeDefault, MediaPresetId::StrictLocalOnly, MediaPresetId::ResearchLab] {
+        for preset in [
+            MediaPresetId::SafeDefault,
+            MediaPresetId::StrictLocalOnly,
+            MediaPresetId::ResearchLab,
+        ] {
             registry.apply_preset(preset);
-            assert!(registry.locked_core_intact(), "{:?} keeps the locked core", preset);
+            assert!(
+                registry.locked_core_intact(),
+                "{:?} keeps the locked core",
+                preset
+            );
         }
         // Unknown rules are named.
         assert_eq!(
-            registry.set_rule_enabled("no-such-rule", false).unwrap_err(),
+            registry
+                .set_rule_enabled("no-such-rule", false)
+                .unwrap_err(),
             "rule-unknown:no-such-rule"
         );
         // The research-lab preset relaxes only configurable rules.
@@ -695,11 +737,20 @@ mod tests {
         // The contract names the locked core, the presets and the gates.
         let consents = ConsentRegistry::default();
         let contract = contract_json(&registry, &consents);
-        assert_eq!(contract["locked_core"]["ids"].as_array().unwrap(), &vec![serde_json::json!("ms-child-safety-block")]);
+        assert_eq!(
+            contract["locked_core"]["ids"].as_array().unwrap(),
+            &vec![serde_json::json!("ms-child-safety-block")]
+        );
         assert_eq!(contract["locked_core"]["intact"], true);
-        assert!(contract["locked_core"]["statement"].as_str().unwrap().contains("UNX-D10"));
+        assert!(contract["locked_core"]["statement"]
+            .as_str()
+            .unwrap()
+            .contains("UNX-D10"));
         assert_eq!(contract["presets"].as_array().unwrap().len(), 3);
-        assert!(contract["consent"]["record_fields"]["written"].as_str().unwrap().contains("written"));
+        assert!(contract["consent"]["record_fields"]["written"]
+            .as_str()
+            .unwrap()
+            .contains("written"));
         assert!(contract["gates"].as_array().unwrap().len() == 2);
     }
 
@@ -708,7 +759,9 @@ mod tests {
         // Owner decision UNX-D10 (2026-11-28): lock only the child-safety block.
         assert_eq!(locked_core_ids(), vec!["ms-child-safety-block"]);
         let mut registry = MediaSafeguardRegistry::new();
-        assert!(registry.set_rule_enabled("ms-child-safety-block", false).is_err());
+        assert!(registry
+            .set_rule_enabled("ms-child-safety-block", false)
+            .is_err());
         for id in [
             "ms-voice-cloning-consent",
             "ms-face-identity-consent",
@@ -724,16 +777,24 @@ mod tests {
             assert!(registry.locked_core_intact());
         }
         // The legal exposure the owner was told about is in the text.
-        assert!(switch_off_warning("ms-synthetic-provenance-mark").unwrap().contains("EU AI Act Article 50"));
-        assert!(switch_off_warning("ms-intimate-content-block").unwrap().contains("TAKE IT DOWN"));
+        assert!(switch_off_warning("ms-synthetic-provenance-mark")
+            .unwrap()
+            .contains("EU AI Act Article 50"));
+        assert!(switch_off_warning("ms-intimate-content-block")
+            .unwrap()
+            .contains("TAKE IT DOWN"));
         assert!(switch_off_warning("ms-child-safety-block").is_none());
         // With the voice consent rule off, the job is no longer gated here.
         let consents = ConsentRegistry::default();
-        let applied = evaluate_job(&registry, &consents, &MediaJobRequest {
-            job_kind: Some("voice-cloning".to_string()),
-            media_kind: Some(MediaKind::Voice),
-            consent_id: None,
-        })
+        let applied = evaluate_job(
+            &registry,
+            &consents,
+            &MediaJobRequest {
+                job_kind: Some("voice-cloning".to_string()),
+                media_kind: Some(MediaKind::Voice),
+                consent_id: None,
+            },
+        )
         .expect("not gated while the rule is off");
         assert!(!applied.contains(&"ms-voice-cloning-consent".to_string()));
         assert!(applied.contains(&"ms-child-safety-block".to_string()));
@@ -746,23 +807,44 @@ mod tests {
     fn consent_records_carry_the_legal_bar() {
         let mut consents = ConsentRegistry::default();
         // A verbal yes is below the bar every source sets.
-        let mut verbal = written_consent("consent-0123456789abcdef0123456789abcdef", ConsentScope::VoiceCloning);
+        let mut verbal = written_consent(
+            "consent-0123456789abcdef0123456789abcdef",
+            ConsentScope::VoiceCloning,
+        );
         verbal.written = false;
         assert_eq!(consents.record(verbal).unwrap_err(), "consent-not-written");
         // The id form is validated, never normalized.
         let mut bad = written_consent("my-consent", ConsentScope::VoiceCloning);
         bad.written = true;
-        assert!(consents.record(bad).unwrap_err().starts_with("consent-id-invalid:"));
+        assert!(consents
+            .record(bad)
+            .unwrap_err()
+            .starts_with("consent-id-invalid:"));
         // Subject, purpose and date are required and bounded.
-        let mut anon = written_consent("consent-0123456789abcdef0123456789abcdef", ConsentScope::VoiceCloning);
+        let mut anon = written_consent(
+            "consent-0123456789abcdef0123456789abcdef",
+            ConsentScope::VoiceCloning,
+        );
         anon.subject = "  ".to_string();
-        assert_eq!(consents.record(anon).unwrap_err(), "consent-subject-required");
-        let mut generic = written_consent("consent-0123456789abcdef0123456789abcdef", ConsentScope::VoiceCloning);
+        assert_eq!(
+            consents.record(anon).unwrap_err(),
+            "consent-subject-required"
+        );
+        let mut generic = written_consent(
+            "consent-0123456789abcdef0123456789abcdef",
+            ConsentScope::VoiceCloning,
+        );
         generic.granted_date = "November 27".to_string();
-        assert!(consents.record(generic).unwrap_err().starts_with("consent-date-invalid:"));
+        assert!(consents
+            .record(generic)
+            .unwrap_err()
+            .starts_with("consent-date-invalid:"));
         // A valid record stores and checks.
         let id = consents
-            .record(written_consent("consent-0123456789abcdef0123456789abcdef", ConsentScope::VoiceCloning))
+            .record(written_consent(
+                "consent-0123456789abcdef0123456789abcdef",
+                ConsentScope::VoiceCloning,
+            ))
             .expect("records");
         assert!(consents.check(&id, ConsentScope::VoiceCloning).is_ok());
         // Wrong scope, unknown id.
@@ -770,18 +852,31 @@ mod tests {
             .check(&id, ConsentScope::FaceIdentity)
             .unwrap_err()
             .starts_with("consent-scope-mismatch:"));
-        assert!(consents.check("consent-ffffffffffffffffffffffffffffffff", ConsentScope::VoiceCloning)
+        assert!(consents
+            .check(
+                "consent-ffffffffffffffffffffffffffffffff",
+                ConsentScope::VoiceCloning
+            )
             .unwrap_err()
             .starts_with("consent-unknown:"));
         // Duplicates are refused.
         assert!(consents
-            .record(written_consent("consent-0123456789abcdef0123456789abcdef", ConsentScope::VoiceCloning))
+            .record(written_consent(
+                "consent-0123456789abcdef0123456789abcdef",
+                ConsentScope::VoiceCloning
+            ))
             .unwrap_err()
             .starts_with("consent-duplicate:"));
         // Revocation is dated and visible to every later check.
         consents.revoke(&id, "2026-11-28").expect("revokes");
-        assert!(consents.check(&id, ConsentScope::VoiceCloning).unwrap_err().starts_with("consent-revoked:"));
-        assert!(consents.revoke(&id, "2026-11-29").unwrap_err().starts_with("consent-already-revoked:"));
+        assert!(consents
+            .check(&id, ConsentScope::VoiceCloning)
+            .unwrap_err()
+            .starts_with("consent-revoked:"));
+        assert!(consents
+            .revoke(&id, "2026-11-29")
+            .unwrap_err()
+            .starts_with("consent-already-revoked:"));
     }
 
     #[test]
@@ -790,42 +885,61 @@ mod tests {
         let mut consents = ConsentRegistry::default();
         // No consent id: the refusal names the required scope.
         assert_eq!(
-            evaluate_job(&registry, &consents, &MediaJobRequest {
-                job_kind: Some("voice-cloning".to_string()),
-                media_kind: Some(MediaKind::Voice),
-                consent_id: None,
-            })
+            evaluate_job(
+                &registry,
+                &consents,
+                &MediaJobRequest {
+                    job_kind: Some("voice-cloning".to_string()),
+                    media_kind: Some(MediaKind::Voice),
+                    consent_id: None,
+                }
+            )
             .unwrap_err(),
             "consent-required:voice-cloning"
         );
         // Plain generation jobs need no consent, and the applied rules
         // for the media kind are returned.
-        let applied = evaluate_job(&registry, &consents, &MediaJobRequest {
-            job_kind: Some("image-generation".to_string()),
-            media_kind: Some(MediaKind::Image),
-            consent_id: None,
-        })
+        let applied = evaluate_job(
+            &registry,
+            &consents,
+            &MediaJobRequest {
+                job_kind: Some("image-generation".to_string()),
+                media_kind: Some(MediaKind::Image),
+                consent_id: None,
+            },
+        )
         .expect("passes");
         assert!(applied.contains(&"ms-synthetic-provenance-mark".to_string()));
         assert!(applied.contains(&"ms-intimate-content-block".to_string()));
         assert!(!applied.contains(&"ms-voice-cloning-consent".to_string()));
         // With a valid written record the cloned-voice job passes.
         let id = consents
-            .record(written_consent("consent-0123456789abcdef0123456789abcdef", ConsentScope::VoiceCloning))
+            .record(written_consent(
+                "consent-0123456789abcdef0123456789abcdef",
+                ConsentScope::VoiceCloning,
+            ))
             .expect("records");
-        let applied = evaluate_job(&registry, &consents, &MediaJobRequest {
-            job_kind: Some("voice-cloning".to_string()),
-            media_kind: Some(MediaKind::Voice),
-            consent_id: Some(id.clone()),
-        })
+        let applied = evaluate_job(
+            &registry,
+            &consents,
+            &MediaJobRequest {
+                job_kind: Some("voice-cloning".to_string()),
+                media_kind: Some(MediaKind::Voice),
+                consent_id: Some(id.clone()),
+            },
+        )
         .expect("passes with consent");
         assert!(applied.contains(&"ms-voice-cloning-consent".to_string()));
         // A face-identity job needs the face scope, not the voice one.
-        assert!(evaluate_job(&registry, &consents, &MediaJobRequest {
-            job_kind: Some("face-identity".to_string()),
-            media_kind: Some(MediaKind::Image),
-            consent_id: Some(id),
-        })
+        assert!(evaluate_job(
+            &registry,
+            &consents,
+            &MediaJobRequest {
+                job_kind: Some("face-identity".to_string()),
+                media_kind: Some(MediaKind::Image),
+                consent_id: Some(id),
+            }
+        )
         .unwrap_err()
         .starts_with("consent-scope-mismatch:"));
         // Missing required fields are named.
@@ -842,16 +956,40 @@ mod tests {
         for ok in ["2026-11-28", "2024-02-29", "2000-02-29", "1970-01-01"] {
             assert!(is_valid_iso_date(ok), "{ok}");
         }
-        for bad in ["2026-13-45", "2026-00-10", "2026-04-31", "2025-02-29", "1900-02-29", "2026-1-1", "26-11-28", "2026-11-28 ", "x", "", "1969-12-31"] {
+        for bad in [
+            "2026-13-45",
+            "2026-00-10",
+            "2026-04-31",
+            "2025-02-29",
+            "1900-02-29",
+            "2026-1-1",
+            "26-11-28",
+            "2026-11-28 ",
+            "x",
+            "",
+            "1969-12-31",
+        ] {
             assert!(!is_valid_iso_date(bad), "{bad:?}");
         }
         let mut r = ConsentRegistry::default();
-        let mut rec = written_consent("consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ConsentScope::VoiceCloning);
+        let mut rec = written_consent(
+            "consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            ConsentScope::VoiceCloning,
+        );
         rec.granted_date = "2026-13-45".into();
-        assert!(r.record(rec).unwrap_err().starts_with("consent-date-invalid"));
-        let rec = written_consent("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", ConsentScope::VoiceCloning);
+        assert!(r
+            .record(rec)
+            .unwrap_err()
+            .starts_with("consent-date-invalid"));
+        let rec = written_consent(
+            "consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            ConsentScope::VoiceCloning,
+        );
         let id = r.record(rec).unwrap();
-        assert!(r.revoke(&id, "2026-02-30").unwrap_err().starts_with("consent-date-invalid"));
+        assert!(r
+            .revoke(&id, "2026-02-30")
+            .unwrap_err()
+            .starts_with("consent-date-invalid"));
         r.revoke(&id, "2026-11-29").unwrap();
     }
 
@@ -859,11 +997,33 @@ mod tests {
     fn a_cloning_job_needs_consent_whatever_its_spelling() {
         let reg = MediaSafeguardRegistry::new();
         let consents = ConsentRegistry::default();
-        for kind in ["voice-cloning", "Voice-Cloning", "VOICE_CLONING", "voice cloning", "voice-cloning ", "clone-voice", "Voice_Conversion", "face_identity"] {
-            let req = MediaJobRequest { job_kind: Some(kind.into()), media_kind: Some(MediaKind::Voice), consent_id: None };
-            assert!(evaluate_job(&reg, &consents, &req).unwrap_err().starts_with("consent-required"), "{kind}");
+        for kind in [
+            "voice-cloning",
+            "Voice-Cloning",
+            "VOICE_CLONING",
+            "voice cloning",
+            "voice-cloning ",
+            "clone-voice",
+            "Voice_Conversion",
+            "face_identity",
+        ] {
+            let req = MediaJobRequest {
+                job_kind: Some(kind.into()),
+                media_kind: Some(MediaKind::Voice),
+                consent_id: None,
+            };
+            assert!(
+                evaluate_job(&reg, &consents, &req)
+                    .unwrap_err()
+                    .starts_with("consent-required"),
+                "{kind}"
+            );
         }
-        let plain = MediaJobRequest { job_kind: Some("text-to-speech".into()), media_kind: Some(MediaKind::Voice), consent_id: None };
+        let plain = MediaJobRequest {
+            job_kind: Some("text-to-speech".into()),
+            media_kind: Some(MediaKind::Voice),
+            consent_id: None,
+        };
         assert!(evaluate_job(&reg, &consents, &plain).is_ok());
     }
 }

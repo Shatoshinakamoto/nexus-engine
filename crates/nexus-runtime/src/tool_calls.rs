@@ -96,11 +96,17 @@ pub struct ChatToolCall {
 /// Validates the incoming `tools` list (`<= 64` functions, non-empty ASCII/identifier names).
 pub fn validate_tool_definitions(tools: &[ToolDefinition]) -> Result<(), String> {
     if tools.len() > MAX_TOOL_DEFS {
-        return Err(format!("tools count {} exceeds limit {MAX_TOOL_DEFS}", tools.len()));
+        return Err(format!(
+            "tools count {} exceeds limit {MAX_TOOL_DEFS}",
+            tools.len()
+        ));
     }
     for t in tools {
         if t.kind != "function" {
-            return Err(format!("unsupported tool type '{}' (expected 'function')", t.kind));
+            return Err(format!(
+                "unsupported tool type '{}' (expected 'function')",
+                t.kind
+            ));
         }
         let name = t.function.name.trim();
         if name.is_empty()
@@ -144,7 +150,9 @@ pub fn format_tools_prompt_block(
     }
     match choice {
         NormalizedToolChoice::Required => {
-            s.push_str("Policy: You MUST emit at least one <tool_call>...</tool_call> in this turn.\n");
+            s.push_str(
+                "Policy: You MUST emit at least one <tool_call>...</tool_call> in this turn.\n",
+            );
         }
         NormalizedToolChoice::Named(name) => {
             s.push_str(&format!(
@@ -160,7 +168,10 @@ pub fn format_tools_prompt_block(
 /// Hermes/Qwen-style tool block for ChatML models whose own template asks for `<tools>` and `<tool_call>` tags
 /// (Qwen2.5 and similar). Appended to the system turn exactly as that template phrases it, so a small model sees the
 /// format it was trained on instead of the generic NEXUS block (RRW1-08 real-model finding).
-pub fn format_tools_prompt_block_hermes(tools: &[ToolDefinition], choice: &NormalizedToolChoice) -> String {
+pub fn format_tools_prompt_block_hermes(
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+) -> String {
     if tools.is_empty() || *choice == NormalizedToolChoice::None {
         return String::new();
     }
@@ -169,12 +180,18 @@ pub fn format_tools_prompt_block_hermes(tools: &[ToolDefinition], choice: &Norma
     );
     for t in tools {
         s.push('\n');
-        s.push_str(&python_style_json(&serde_json::to_value(t).unwrap_or_default()));
+        s.push_str(&python_style_json(
+            &serde_json::to_value(t).unwrap_or_default(),
+        ));
     }
     s.push_str("\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>");
     match choice {
-        NormalizedToolChoice::Required => s.push_str("\nYou MUST emit at least one <tool_call> in this turn."),
-        NormalizedToolChoice::Named(name) => s.push_str(&format!("\nYou MUST call the function \"{name}\" using <tool_call>.")),
+        NormalizedToolChoice::Required => {
+            s.push_str("\nYou MUST emit at least one <tool_call> in this turn.")
+        }
+        NormalizedToolChoice::Named(name) => s.push_str(&format!(
+            "\nYou MUST call the function \"{name}\" using <tool_call>."
+        )),
         _ => {}
     }
     s
@@ -185,16 +202,39 @@ pub fn format_tools_prompt_block_hermes(tools: &[ToolDefinition], choice: &Norma
 fn python_style_json(v: &serde_json::Value) -> String {
     use serde_json::Value;
     match v {
-        Value::Array(a) => format!("[{}]", a.iter().map(python_style_json).collect::<Vec<_>>().join(", ")),
+        Value::Array(a) => format!(
+            "[{}]",
+            a.iter()
+                .map(python_style_json)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
         Value::Object(m) => {
             // serde_json keeps keys sorted, so restore the conventional JSON-Schema / tool order first.
-            const FIRST: [&str; 9] = ["type", "function", "name", "description", "parameters", "properties", "required", "items", "enum"];
+            const FIRST: [&str; 9] = [
+                "type",
+                "function",
+                "name",
+                "description",
+                "parameters",
+                "properties",
+                "required",
+                "items",
+                "enum",
+            ];
             let rank = |k: &str| FIRST.iter().position(|f| *f == k).unwrap_or(FIRST.len());
             let mut keys: Vec<&String> = m.keys().collect();
             keys.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
             format!(
                 "{{{}}}",
-                keys.iter().map(|k| format!("{}: {}", serde_json::to_string(k).unwrap_or_default(), python_style_json(&m[*k]))).collect::<Vec<_>>().join(", ")
+                keys.iter()
+                    .map(|k| format!(
+                        "{}: {}",
+                        serde_json::to_string(k).unwrap_or_default(),
+                        python_style_json(&m[*k])
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             )
         }
         other => other.to_string(),
@@ -255,7 +295,7 @@ pub fn extract_tool_calls(
                 let items: Vec<&serde_json::Value> = match &val {
                     serde_json::Value::Array(arr) => arr.iter().collect(),
                     serde_json::Value::Object(obj) => {
-                        if let Some( serde_json::Value::Array(tc) ) = obj.get("tool_calls") {
+                        if let Some(serde_json::Value::Array(tc)) = obj.get("tool_calls") {
                             tc.iter().collect()
                         } else {
                             vec![&val]
@@ -311,15 +351,26 @@ fn parse_single_tool_json(
 /// `additionalProperties: true` (a model that echoes schema keywords such as `type` is hallucinating arguments).
 pub fn arguments_match_schema(args: &serde_json::Value, schema: &serde_json::Value) -> bool {
     use serde_json::Value;
-    let Some(args) = args.as_object() else { return false };
-    let Some(schema) = schema.as_object() else { return true };
+    let Some(args) = args.as_object() else {
+        return false;
+    };
+    let Some(schema) = schema.as_object() else {
+        return true;
+    };
     let props = schema.get("properties").and_then(Value::as_object);
     if let Some(Value::Array(required)) = schema.get("required") {
-        if required.iter().filter_map(Value::as_str).any(|k| !args.contains_key(k)) {
+        if required
+            .iter()
+            .filter_map(Value::as_str)
+            .any(|k| !args.contains_key(k))
+        {
             return false;
         }
     }
-    let extra_ok = schema.get("additionalProperties").and_then(Value::as_bool).unwrap_or(props.is_none());
+    let extra_ok = schema
+        .get("additionalProperties")
+        .and_then(Value::as_bool)
+        .unwrap_or(props.is_none());
     for (key, value) in args {
         let Some(prop) = props.and_then(|p| p.get(key)) else {
             if extra_ok {
@@ -394,7 +445,11 @@ fn parse_tool_value(
 
     // SECURITY (OWASP LLM07, CWE-20): arguments must satisfy the declared parameter schema; a call with invented,
     // missing or wrongly typed arguments is not returned as a tool call (RRW1-08).
-    if let Some(schema) = tools.iter().find(|t| t.function.name == name).and_then(|t| t.function.parameters.as_ref()) {
+    if let Some(schema) = tools
+        .iter()
+        .find(|t| t.function.name == name)
+        .and_then(|t| t.function.parameters.as_ref())
+    {
         let args: serde_json::Value = serde_json::from_str(&args_json_str).ok()?;
         if !arguments_match_schema(&args, schema) {
             return None;
@@ -536,7 +591,10 @@ mod tests {
         assert!(rcalls.is_empty());
 
         let sse = build_openai_tool_call_sse_chunks("chatcmpl-1", 100, "test", None, &calls);
-        assert_eq!(sse.last().unwrap()["choices"][0]["finish_reason"], "tool_calls");
+        assert_eq!(
+            sse.last().unwrap()["choices"][0]["finish_reason"],
+            "tool_calls"
+        );
     }
 
     /// `UNX-API-15` containment: template text is untrusted input. The
@@ -552,8 +610,15 @@ mod tests {
         let hostile =
             "Answer: {{ ''.__class__.__mro__[1].__subclasses__() }}\n<tool_call>{{ 7*7 }}</tool_call>";
         let (content, calls) = extract_tool_calls(hostile, &tools, &NormalizedToolChoice::Auto);
-        assert!(calls.is_empty(), "template text must not become a tool call");
-        assert_eq!(content.as_deref(), Some(hostile), "hostile text passes through verbatim");
+        assert!(
+            calls.is_empty(),
+            "template text must not become a tool call"
+        );
+        assert_eq!(
+            content.as_deref(),
+            Some(hostile),
+            "hostile text passes through verbatim"
+        );
         // Template text naming a declared tool with non-object arguments is
         // dropped: arguments must be a JSON object, never a template string.
         let sneaky = r#"<tool_call>{"name":"get_weather","arguments":"{{ 7*7 }}"}</tool_call>"#;
@@ -561,7 +626,8 @@ mod tests {
         assert!(calls.is_empty(), "template string arguments are refused");
         // Template text inside a *valid* argument travels as data: the
         // canonical JSON arguments carry it verbatim - nothing is evaluated.
-        let templated = r#"<tool_call>{"name":"get_weather","arguments":{"city":"{{ 7*7 }}"}}</tool_call>"#;
+        let templated =
+            r#"<tool_call>{"name":"get_weather","arguments":{"city":"{{ 7*7 }}"}}</tool_call>"#;
         let (_, calls) = extract_tool_calls(templated, &tools, &NormalizedToolChoice::Auto);
         assert_eq!(calls.len(), 1);
         assert_eq!(calls[0].function.arguments, r#"{"city":"{{ 7*7 }}"}"#);
@@ -575,13 +641,37 @@ mod tests {
     #[test]
     fn arguments_are_checked_against_the_tool_schema() {
         let schema = serde_json::json!({"type":"object","properties":{"city":{"type":"string"},"days":{"type":"integer"},"unit":{"type":"string","enum":["c","f"]}},"required":["city"]});
-        assert!(arguments_match_schema(&serde_json::json!({"city":"Paris"}), &schema));
-        assert!(arguments_match_schema(&serde_json::json!({"city":"Paris","days":3,"unit":"c"}), &schema));
-        assert!(!arguments_match_schema(&serde_json::json!({}), &schema), "missing required");
-        assert!(!arguments_match_schema(&serde_json::json!({"city":1}), &schema), "wrong type");
-        assert!(!arguments_match_schema(&serde_json::json!({"city":"Paris","type":"object"}), &schema), "invented key");
-        assert!(!arguments_match_schema(&serde_json::json!({"city":"Paris","unit":"k"}), &schema), "enum");
-        assert!(arguments_match_schema(&serde_json::json!({"city":"Paris","x":1}), &serde_json::json!({"type":"object","properties":{"city":{"type":"string"}},"additionalProperties":true})));
+        assert!(arguments_match_schema(
+            &serde_json::json!({"city":"Paris"}),
+            &schema
+        ));
+        assert!(arguments_match_schema(
+            &serde_json::json!({"city":"Paris","days":3,"unit":"c"}),
+            &schema
+        ));
+        assert!(
+            !arguments_match_schema(&serde_json::json!({}), &schema),
+            "missing required"
+        );
+        assert!(
+            !arguments_match_schema(&serde_json::json!({"city":1}), &schema),
+            "wrong type"
+        );
+        assert!(
+            !arguments_match_schema(
+                &serde_json::json!({"city":"Paris","type":"object"}),
+                &schema
+            ),
+            "invented key"
+        );
+        assert!(
+            !arguments_match_schema(&serde_json::json!({"city":"Paris","unit":"k"}), &schema),
+            "enum"
+        );
+        assert!(arguments_match_schema(
+            &serde_json::json!({"city":"Paris","x":1}),
+            &serde_json::json!({"type":"object","properties":{"city":{"type":"string"}},"additionalProperties":true})
+        ));
     }
 
     /// RRW1-08: the Hermes block must equal the text Qwen2.5's own template renders (checked against transformers).

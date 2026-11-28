@@ -43,7 +43,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::media_safeguards::{ConsentRegistry, ConsentRecord, ConsentScope};
+use crate::media_safeguards::{ConsentRecord, ConsentRegistry, ConsentScope};
 
 /// The `UNX-SEC-18` sensitive tags a produced model or output carries.
 /// The tags extend the `sensitive:` vocabulary to production jobs.
@@ -136,10 +136,7 @@ pub fn check_production_consent<'a>(
         return Ok(None);
     };
     let Some(id) = req.consent_id.as_deref() else {
-        return Err(format!(
-            "production-consent-required:{}",
-            scope.as_str()
-        ));
+        return Err(format!("production-consent-required:{}", scope.as_str()));
     };
     // The `UNX-SEC-07` check refuses unknown, revoked and scope-mismatched
     // records; reuse it so one store and one rule hold for every job.
@@ -216,7 +213,11 @@ impl QuarantineRegistry {
         if !is_sha256_hex(output_digest) {
             return Err(format!("output-digest-invalid:{}", output_digest));
         }
-        if self.by_consent.iter().any(|o| o.consent_id == consent_id && o.output_digest == output_digest) {
+        if self
+            .by_consent
+            .iter()
+            .any(|o| o.consent_id == consent_id && o.output_digest == output_digest)
+        {
             return Err(format!("output-already-recorded:{}", output_digest));
         }
         self.by_consent.push(QuarantinedOutput {
@@ -253,7 +254,11 @@ impl QuarantineRegistry {
     /// The revocation date stamped on the outputs of one consent.
     pub fn revoke(&mut self, consent_id: &str, date: &str) -> Result<usize, String> {
         let mut count = 0;
-        for o in self.by_consent.iter_mut().filter(|o| o.consent_id == consent_id) {
+        for o in self
+            .by_consent
+            .iter_mut()
+            .filter(|o| o.consent_id == consent_id)
+        {
             if o.revoked_date.is_empty() {
                 o.revoked_date = date.to_string();
                 count += 1;
@@ -306,7 +311,10 @@ impl ProductionConsentState {
     }
 
     /// The consent gate for one production job.
-    pub fn check_job(&self, req: &ProductionConsentRequest) -> Result<Option<&ConsentRecord>, String> {
+    pub fn check_job(
+        &self,
+        req: &ProductionConsentRequest,
+    ) -> Result<Option<&ConsentRecord>, String> {
         check_production_consent(&self.consents, req)
     }
 
@@ -324,7 +332,8 @@ mod tests {
         ConsentRecord {
             id: id.to_string(),
             subject: "A. Person".to_string(),
-            purpose: "read the news aloud in the user's own voice for a personal podcast".to_string(),
+            purpose: "read the news aloud in the user's own voice for a personal podcast"
+                .to_string(),
             scope,
             granted_date: "2026-11-27".to_string(),
             written: true,
@@ -348,15 +357,25 @@ mod tests {
         let consents = ConsentRegistry::default();
         let mut reg = crate::media_safeguards::MediaSafeguardRegistry::new();
         assert!(check_production_consent_switched(&reg, &consents, &voice_request(None)).is_err());
-        reg.set_rule_enabled("ms-voice-cloning-consent", false).unwrap();
-        assert!(check_production_consent_switched(&reg, &consents, &voice_request(None)).unwrap().is_none());
+        reg.set_rule_enabled("ms-voice-cloning-consent", false)
+            .unwrap();
+        assert!(
+            check_production_consent_switched(&reg, &consents, &voice_request(None))
+                .unwrap()
+                .is_none()
+        );
         // The face switch is independent of the voice switch.
         let face = ProductionConsentRequest {
-            dataset_kind: ProductionDatasetKind::Face, private_data: false, consent_id: None,
+            dataset_kind: ProductionDatasetKind::Face,
+            private_data: false,
+            consent_id: None,
         };
         assert!(check_production_consent_switched(&reg, &consents, &face).is_err());
-        reg.set_rule_enabled("ms-face-identity-consent", false).unwrap();
-        assert!(check_production_consent_switched(&reg, &consents, &face).unwrap().is_none());
+        reg.set_rule_enabled("ms-face-identity-consent", false)
+            .unwrap();
+        assert!(check_production_consent_switched(&reg, &consents, &face)
+            .unwrap()
+            .is_none());
     }
 
     #[test]
@@ -369,7 +388,8 @@ mod tests {
 
         // With a consent id that is not on file, the `UNX-SEC-07` check
         // names the unknown record.
-        let err = check_production_consent(&consents, &voice_request(Some("consent-missing"))).unwrap_err();
+        let err = check_production_consent(&consents, &voice_request(Some("consent-missing")))
+            .unwrap_err();
         assert_eq!(err, "consent-unknown:consent-missing");
     }
 
@@ -403,7 +423,12 @@ mod tests {
     #[test]
     fn a_job_on_a_voice_dataset_with_valid_consent_passes() {
         let mut consents = ConsentRegistry::default();
-        consents.record(written_consent("consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ConsentScope::VoiceCloning)).unwrap();
+        consents
+            .record(written_consent(
+                "consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                ConsentScope::VoiceCloning,
+            ))
+            .unwrap();
         let record = check_production_consent(
             &consents,
             &voice_request(Some("consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")),
@@ -418,7 +443,10 @@ mod tests {
         let mut state = ProductionConsentState::new();
         state
             .consents
-            .record(written_consent("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", ConsentScope::VoiceCloning))
+            .record(written_consent(
+                "consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                ConsentScope::VoiceCloning,
+            ))
             .unwrap();
         state
             .consents
@@ -426,9 +454,14 @@ mod tests {
             .unwrap();
         // After revocation the job is refused, naming the revocation.
         let err = state
-            .check_job(&voice_request(Some("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")))
+            .check_job(&voice_request(Some(
+                "consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            )))
             .unwrap_err();
-        assert_eq!(err, "consent-revoked:consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        assert_eq!(
+            err,
+            "consent-revoked:consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        );
     }
 
     #[test]
@@ -436,11 +469,16 @@ mod tests {
         let mut state = ProductionConsentState::new();
         state
             .consents
-            .record(written_consent("consent-cccccccccccccccccccccccccccccccc", ConsentScope::FaceIdentity))
+            .record(written_consent(
+                "consent-cccccccccccccccccccccccccccccccc",
+                ConsentScope::FaceIdentity,
+            ))
             .unwrap();
         // A voice job offers a face-identity record: scope mismatch.
         let err = state
-            .check_job(&voice_request(Some("consent-cccccccccccccccccccccccccccccccc")))
+            .check_job(&voice_request(Some(
+                "consent-cccccccccccccccccccccccccccccccc",
+            )))
             .unwrap_err();
         assert!(err.starts_with("consent-scope-mismatch:"), "{err}");
         assert!(err.contains("voice-cloning"));
@@ -453,12 +491,19 @@ mod tests {
         let mut state = ProductionConsentState::new();
         state
             .consents
-            .record(written_consent("consent-dddddddddddddddddddddddddddddddd", ConsentScope::VoiceCloning))
+            .record(written_consent(
+                "consent-dddddddddddddddddddddddddddddddd",
+                ConsentScope::VoiceCloning,
+            ))
             .unwrap();
         let d1 = "1".repeat(64);
         let d2 = "2".repeat(64);
-        state.record_output("consent-dddddddddddddddddddddddddddddddd", &d1).unwrap();
-        state.record_output("consent-dddddddddddddddddddddddddddddddd", &d2).unwrap();
+        state
+            .record_output("consent-dddddddddddddddddddddddddddddddd", &d1)
+            .unwrap();
+        state
+            .record_output("consent-dddddddddddddddddddddddddddddddd", &d2)
+            .unwrap();
         // Not quarantined before revocation.
         assert!(!state.quarantine.is_quarantined(&d1));
         let n = state
@@ -469,10 +514,15 @@ mod tests {
         assert!(state.quarantine.is_quarantined(&d1));
         assert!(state.quarantine.is_quarantined(&d2));
         assert_eq!(
-            state.quarantine.quarantined_for_consent("consent-dddddddddddddddddddddddddddddddd").len(),
+            state
+                .quarantine
+                .quarantined_for_consent("consent-dddddddddddddddddddddddddddddddd")
+                .len(),
             2
         );
-        let q = state.quarantine.quarantined_for_consent("consent-dddddddddddddddddddddddddddddddd")[0];
+        let q = state
+            .quarantine
+            .quarantined_for_consent("consent-dddddddddddddddddddddddddddddddd")[0];
         assert_eq!(q.revoked_date, "2026-11-28");
     }
 
@@ -481,12 +531,18 @@ mod tests {
         let mut state = ProductionConsentState::new();
         state
             .consents
-            .record(written_consent("consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", ConsentScope::VoiceCloning))
+            .record(written_consent(
+                "consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                ConsentScope::VoiceCloning,
+            ))
             .unwrap();
         let err = state
             .revoke_consent_quarantines("consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "2026-11-28")
             .unwrap_err();
-        assert_eq!(err, "no-outputs-to-quarantine:consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee");
+        assert_eq!(
+            err,
+            "no-outputs-to-quarantine:consent-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        );
     }
 
     #[test]
@@ -502,7 +558,10 @@ mod tests {
             private_data: false,
             consent_id: None,
         };
-        assert_eq!(sensitive_tags_for_job(&face), vec![SensitiveTag::FaceIdentity]);
+        assert_eq!(
+            sensitive_tags_for_job(&face),
+            vec![SensitiveTag::FaceIdentity]
+        );
 
         // Private data adds the trained-on-private-data tag.
         let private_voice = ProductionConsentRequest {
@@ -512,7 +571,10 @@ mod tests {
         };
         assert_eq!(
             sensitive_tags_for_job(&private_voice),
-            vec![SensitiveTag::VoiceCloning, SensitiveTag::TrainedOnPrivateData]
+            vec![
+                SensitiveTag::VoiceCloning,
+                SensitiveTag::TrainedOnPrivateData
+            ]
         );
 
         // A text job carries no person tag.
@@ -528,7 +590,9 @@ mod tests {
     fn an_invalid_output_digest_is_refused() {
         let mut state = ProductionConsentState::new();
         assert_eq!(
-            state.record_output("consent-x", "not-a-digest").unwrap_err(),
+            state
+                .record_output("consent-x", "not-a-digest")
+                .unwrap_err(),
             "output-digest-invalid:not-a-digest"
         );
     }

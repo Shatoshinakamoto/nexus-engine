@@ -121,7 +121,9 @@ impl AdvisoryStatus {
     }
 }
 
-fn deserialize_advisories<'de, D>(deserializer: D) -> Result<Vec<(String, AdvisoryStatus)>, D::Error>
+fn deserialize_advisories<'de, D>(
+    deserializer: D,
+) -> Result<Vec<(String, AdvisoryStatus)>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -253,7 +255,10 @@ fn parse_version(v: &str) -> Result<(u64, u64, u64), String> {
         if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
             return Err(format!("version-invalid:{v}"));
         }
-        nums.push(p.parse::<u64>().map_err(|_| format!("version-invalid:{v}"))?);
+        nums.push(
+            p.parse::<u64>()
+                .map_err(|_| format!("version-invalid:{v}"))?,
+        );
     }
     Ok((nums[0], nums[1], nums[2]))
 }
@@ -352,7 +357,11 @@ mod tests {
     use super::*;
 
     fn hash(seed: char) -> String {
-        (seed.to_string() + "0").repeat(32).chars().take(64).collect()
+        (seed.to_string() + "0")
+            .repeat(32)
+            .chars()
+            .take(64)
+            .collect()
     }
 
     fn copyleft_review(tool_id: &str, licence: ToolLicence) -> ToolReview {
@@ -434,7 +443,9 @@ mod tests {
     #[test]
     fn a_duplicate_review_is_refused() {
         let mut registry = ToolReviewRegistry::default();
-        registry.record_review(copyleft_review("pipe", ToolLicence::Gpl30OrLater)).unwrap();
+        registry
+            .record_review(copyleft_review("pipe", ToolLicence::Gpl30OrLater))
+            .unwrap();
         let err = registry
             .record_review(copyleft_review("pipe", ToolLicence::Gpl30OrLater))
             .unwrap_err();
@@ -447,13 +458,19 @@ mod tests {
         // and only after GHSA-xj56-p8mm-qmxj is confirmed.
         let mut too_old = copyleft_review("llama-factory", ToolLicence::Agpl30OrLater);
         too_old.version = "0.9.3".to_string();
-        too_old.advisories = vec![(LLAMA_FACTORY_GATE_ADVISORY.to_string(), AdvisoryStatus::ConfirmedClear)];
+        too_old.advisories = vec![(
+            LLAMA_FACTORY_GATE_ADVISORY.to_string(),
+            AdvisoryStatus::ConfirmedClear,
+        )];
         assert!(llama_factory_offered(&too_old).is_err());
 
         // 0.9.4 but the advisory is not queried: refused.
         let mut unqueried = copyleft_review("llama-factory", ToolLicence::Agpl30OrLater);
         unqueried.version = LLAMA_FACTORY_MIN_VERSION.to_string();
-        unqueried.advisories = vec![(LLAMA_FACTORY_GATE_ADVISORY.to_string(), AdvisoryStatus::NotQueried)];
+        unqueried.advisories = vec![(
+            LLAMA_FACTORY_GATE_ADVISORY.to_string(),
+            AdvisoryStatus::NotQueried,
+        )];
         assert_eq!(
             llama_factory_offered(&unqueried).unwrap_err(),
             format!("llama-factory-advisory-not-queried:{LLAMA_FACTORY_GATE_ADVISORY}")
@@ -462,13 +479,19 @@ mod tests {
         // 0.9.4 and the advisory confirmed clear: offered.
         let mut cleared = copyleft_review("llama-factory", ToolLicence::Agpl30OrLater);
         cleared.version = LLAMA_FACTORY_MIN_VERSION.to_string();
-        cleared.advisories = vec![(LLAMA_FACTORY_GATE_ADVISORY.to_string(), AdvisoryStatus::ConfirmedClear)];
+        cleared.advisories = vec![(
+            LLAMA_FACTORY_GATE_ADVISORY.to_string(),
+            AdvisoryStatus::ConfirmedClear,
+        )];
         assert!(llama_factory_offered(&cleared).is_ok());
 
         // 0.9.4 but the advisory is confirmed unfixed: refused.
         let mut unfixed = copyleft_review("llama-factory", ToolLicence::Agpl30OrLater);
         unfixed.version = LLAMA_FACTORY_MIN_VERSION.to_string();
-        unfixed.advisories = vec![(LLAMA_FACTORY_GATE_ADVISORY.to_string(), AdvisoryStatus::ConfirmedUnfixed)];
+        unfixed.advisories = vec![(
+            LLAMA_FACTORY_GATE_ADVISORY.to_string(),
+            AdvisoryStatus::ConfirmedUnfixed,
+        )];
         assert!(llama_factory_offered(&unfixed).is_err());
     }
 
@@ -493,12 +516,23 @@ mod tests {
         let mut registry = ToolReviewRegistry::default();
         let mut bad = copyleft_review("trl", ToolLicence::Lgpl30Only);
         bad.telemetry_off = false;
-        assert_eq!(registry.record_review(bad).unwrap_err(), "tool-review-telemetry-on:trl");
+        assert_eq!(
+            registry.record_review(bad).unwrap_err(),
+            "tool-review-telemetry-on:trl"
+        );
         let mut bad = copyleft_review("trl", ToolLicence::Lgpl30Only);
         bad.installer_pinned = false;
-        assert_eq!(registry.record_review(bad).unwrap_err(), "tool-review-installer-not-pinned:trl");
-        assert!(registry.is_offered("trl").is_err(), "a refused review leaves the tool unreviewed");
-        registry.record_review(copyleft_review("trl", ToolLicence::Lgpl30Only)).unwrap();
+        assert_eq!(
+            registry.record_review(bad).unwrap_err(),
+            "tool-review-installer-not-pinned:trl"
+        );
+        assert!(
+            registry.is_offered("trl").is_err(),
+            "a refused review leaves the tool unreviewed"
+        );
+        registry
+            .record_review(copyleft_review("trl", ToolLicence::Lgpl30Only))
+            .unwrap();
         assert!(registry.is_offered("trl").unwrap());
     }
 }

@@ -107,10 +107,16 @@ fn sixteen_mib(head: &[u8]) -> Vec<u8> {
 
 fn budget_of(id: &str) -> (u64, Option<String>) {
     let v: serde_json::Value = serde_json::from_str(BUDGETS_JSON).expect("budget file parses");
-    let ops = v.get("operations").and_then(|o| o.as_array()).expect("operations");
+    let ops = v
+        .get("operations")
+        .and_then(|o| o.as_array())
+        .expect("operations");
     for o in ops {
         if o.get("id").and_then(|x| x.as_str()) == Some(id) {
-            let ms = o.get("budget_ms").and_then(|x| x.as_u64()).expect("budget_ms");
+            let ms = o
+                .get("budget_ms")
+                .and_then(|x| x.as_u64())
+                .expect("budget_ms");
             let at = o
                 .get("measured_at")
                 .and_then(|x| x.as_str())
@@ -134,10 +140,7 @@ fn check(id: &str, elapsed: Duration) {
 }
 
 fn overlay_path(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!(
-        "nexus_detect_perf_{name}_{}",
-        std::process::id()
-    ))
+    std::env::temp_dir().join(format!("nexus_detect_perf_{name}_{}", std::process::id()))
 }
 
 #[test]
@@ -157,7 +160,10 @@ fn sniff_16mb_is_within_budget() {
     )
     .expect("sniff");
     let elapsed = start.elapsed();
-    assert!(report.format.is_some(), "the safetensors magic is recognised");
+    assert!(
+        report.format.is_some(),
+        "the safetensors magic is recognised"
+    );
     check("sniff_16mb", elapsed);
 }
 
@@ -167,9 +173,8 @@ fn safetensors_header_1k_tensors_is_within_budget() {
     let bytes = safetensors_file(1_000, 64);
     let limits = Limits::default();
     let start = Instant::now();
-    let header =
-        read_safetensors_header(&mut Cursor::new(&bytes), bytes.len() as u64, &limits)
-            .expect("header");
+    let header = read_safetensors_header(&mut Cursor::new(&bytes), bytes.len() as u64, &limits)
+        .expect("header");
     let elapsed = start.elapsed();
     assert_eq!(header.tensors.len(), 1_000);
     check("safetensors_header_1k_tensors", elapsed);

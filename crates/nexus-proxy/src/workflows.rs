@@ -183,7 +183,9 @@ pub fn execute_workflow_pipeline_tuned(
 
         // 4. Failure Memory Check
         let args_hash = compute_canonical_args_hash(&step.args);
-        if tuning.failure_loop_guard && failure_memory.is_blocked(&session_id, &step.tool_name, &args_hash) {
+        if tuning.failure_loop_guard
+            && failure_memory.is_blocked(&session_id, &step.tool_name, &args_hash)
+        {
             return WorkflowResponse {
                 workflow_run_id,
                 status: "failed".to_string(),

@@ -59,8 +59,8 @@ fn native_format(name: &str) -> NativeFormat {
     match ext.as_deref() {
         Some("txt") | Some("text") | Some("log") => NativeFormat::PlainText,
         Some("md") | Some("markdown") => NativeFormat::Markdown,
-        Some("png") | Some("jpg") | Some("jpeg") | Some("webp") | Some("gif")
-        | Some("tiff") | Some("bmp") => NativeFormat::Image,
+        Some("png") | Some("jpg") | Some("jpeg") | Some("webp") | Some("gif") | Some("tiff")
+        | Some("bmp") => NativeFormat::Image,
         Some(e) => NativeFormat::Binary(e.to_string()),
         None => NativeFormat::PlainText,
     }
@@ -137,7 +137,11 @@ pub fn chunk_text(text: &str) -> Vec<Chunk> {
         } else {
             let mut best: Option<usize> = None;
             for i in (start + 1..=cut.saturating_sub(1)).rev() {
-                if chars[i - 1] == '.' || chars[i - 1] == '!' || chars[i - 1] == '?' || chars[i - 1] == '\n' {
+                if chars[i - 1] == '.'
+                    || chars[i - 1] == '!'
+                    || chars[i - 1] == '?'
+                    || chars[i - 1] == '\n'
+                {
                     best = Some(i);
                     break;
                 }
@@ -402,7 +406,11 @@ impl DocumentIndex {
                 scored.push((i, score));
             }
         }
-        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+        scored.sort_by(|a, b| {
+            b.1.partial_cmp(&a.1)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.0.cmp(&b.0))
+        });
         scored
             .into_iter()
             .take(k)
@@ -417,14 +425,23 @@ impl DocumentIndex {
                     end: c.end,
                     snippet,
                     score,
-                    source: if scope == "memories" { "memory" } else { "document" },
+                    source: if scope == "memories" {
+                        "memory"
+                    } else {
+                        "document"
+                    },
                 }
             })
             .collect()
     }
 
     /// Attaches an embedding to one stored document chunk.
-    pub fn attach_vector(&mut self, doc_id: &str, chunk: usize, vector: Vec<f32>) -> Result<(), String> {
+    pub fn attach_vector(
+        &mut self,
+        doc_id: &str,
+        chunk: usize,
+        vector: Vec<f32>,
+    ) -> Result<(), String> {
         if vector.is_empty() || vector.len() > MAX_VECTOR_DIMS {
             return Err(format!("vector-dims-refused:{}", vector.len()));
         }
@@ -455,7 +472,12 @@ impl DocumentIndex {
     }
 
     /// Cosine top-k over attached vectors in the requested scope.
-    pub fn search_vector(&self, query: Vec<f32>, k: usize, scope: &str) -> Result<Vec<Citation>, String> {
+    pub fn search_vector(
+        &self,
+        query: Vec<f32>,
+        k: usize,
+        scope: &str,
+    ) -> Result<Vec<Citation>, String> {
         if query.iter().any(|v| !v.is_finite()) {
             return Err("vector-not-finite".to_string());
         }
@@ -485,7 +507,11 @@ impl DocumentIndex {
             }
             scored.push((i, dot(v, &query) / denom));
         }
-        scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+        scored.sort_by(|a, b| {
+            b.1.partial_cmp(&a.1)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.0.cmp(&b.0))
+        });
         Ok(scored
             .into_iter()
             .take(k)
@@ -500,7 +526,11 @@ impl DocumentIndex {
                     end: c.end,
                     snippet,
                     score,
-                    source: if scope == "memories" { "memory" } else { "document" },
+                    source: if scope == "memories" {
+                        "memory"
+                    } else {
+                        "document"
+                    },
                 }
             })
             .collect())
@@ -516,7 +546,11 @@ impl DocumentIndex {
             return Err(format!("memory-cap-hit:{}", MAX_MEMORIES));
         }
         if text.chars().count() > MAX_CHUNK_CHARS {
-            return Err(format!("memory-too-long:{}>{}", text.chars().count(), MAX_CHUNK_CHARS));
+            return Err(format!(
+                "memory-too-long:{}>{}",
+                text.chars().count(),
+                MAX_CHUNK_CHARS
+            ));
         }
         let digest = sha256_hex(text.as_bytes());
         let doc_id = format!("mem:{}", &digest[..16]);
@@ -542,7 +576,11 @@ impl DocumentIndex {
     }
 
     /// Attaches an embedding to a stored memory.
-    pub fn attach_memory_vector(&mut self, memory_index: usize, vector: Vec<f32>) -> Result<(), String> {
+    pub fn attach_memory_vector(
+        &mut self,
+        memory_index: usize,
+        vector: Vec<f32>,
+    ) -> Result<(), String> {
         if vector.is_empty() || vector.len() > MAX_VECTOR_DIMS {
             return Err(format!("vector-dims-refused:{}", vector.len()));
         }
@@ -620,7 +658,11 @@ mod tests {
         if chunks.len() > 1 && chunks[1].start > 0 {
             let prev_text: String = text.chars().collect();
             let prefix = chunks[1].text.chars().take(chunks[1].start);
-            let source: String = prev_text.chars().skip(chunks[1].start).take(chunks[1].text.chars().count()).collect();
+            let source: String = prev_text
+                .chars()
+                .skip(chunks[1].start)
+                .take(chunks[1].text.chars().count())
+                .collect();
             assert_eq!(
                 chunks[1].text, source,
                 "the chunk text must equal the source slice over its range"
@@ -651,7 +693,9 @@ mod tests {
     fn full_text_search_ranks_and_cites_passages() {
         let mut index = DocumentIndex::default();
         let doc = "The quiet llama grazes. A qwen model answered. The llama slept in the sun.";
-        let outcome = index.ingest("notes.md", doc.as_bytes(), false).expect("ingest");
+        let outcome = index
+            .ingest("notes.md", doc.as_bytes(), false)
+            .expect("ingest");
         assert!(outcome.doc_id.starts_with("doc:"));
         let hits = index.search_text("llama", 5, "documents");
         assert!(!hits.is_empty());
@@ -659,7 +703,11 @@ mod tests {
         assert_eq!(top.name, "notes.md");
         assert!(top.score >= 1.0);
         // The citation range slices the source to the snippet.
-        let cited: String = doc.chars().skip(top.start).take(top.end - top.start).collect();
+        let cited: String = doc
+            .chars()
+            .skip(top.start)
+            .take(top.end - top.start)
+            .collect();
         assert!(cited.contains(&top.snippet) || top.snippet.is_empty() || cited.contains("llama"));
         // An unknown term returns nothing.
         assert!(index.search_text("hippopotamus", 5, "documents").is_empty());
@@ -673,24 +721,36 @@ mod tests {
             .expect("ingest");
         let v1 = vec![1.0, 0.0, 0.0];
         let v2 = vec![0.0, 1.0, 0.0];
-        index.attach_vector(&outcome.doc_id, 0, v1.clone()).expect("attach");
+        index
+            .attach_vector(&outcome.doc_id, 0, v1.clone())
+            .expect("attach");
         // A dimension mismatch is refused with both numbers.
-        assert!(index.attach_vector(&outcome.doc_id, 0, vec![1.0, 2.0]).is_err());
+        assert!(index
+            .attach_vector(&outcome.doc_id, 0, vec![1.0, 2.0])
+            .is_err());
         // A zero query is refused.
-        assert!(index.search_vector(vec![0.0, 0.0, 0.0], 5, "documents").is_err());
+        assert!(index
+            .search_vector(vec![0.0, 0.0, 0.0], 5, "documents")
+            .is_err());
         // The nearest vector wins; a non-finite query is refused.
-        let hits = index.search_vector(vec![0.9, 0.1, 0.0], 5, "documents").expect("search");
+        let hits = index
+            .search_vector(vec![0.9, 0.1, 0.0], 5, "documents")
+            .expect("search");
         assert_eq!(hits.len(), 1);
         assert!(hits[0].score > 0.99);
         assert_eq!(hits[0].source, "document");
-        assert!(index.search_vector(vec![f32::NAN, 1.0, 0.0], 5, "documents").is_err());
+        assert!(index
+            .search_vector(vec![f32::NAN, 1.0, 0.0], 5, "documents")
+            .is_err());
         let _ = v2;
     }
 
     #[test]
     fn memories_remember_recall_and_caps() {
         let mut index = DocumentIndex::default();
-        let m0 = index.remember("Prefers concise answers about rust.").expect("remember");
+        let m0 = index
+            .remember("Prefers concise answers about rust.")
+            .expect("remember");
         let m1 = index.remember("Birthday is in March.").expect("remember");
         assert!(m0.doc_id.starts_with("mem:"));
         index
@@ -699,7 +759,9 @@ mod tests {
         index
             .attach_memory_vector(1, vec![0.0, 1.0, 0.0])
             .expect("attach");
-        let hits = index.search_vector(vec![0.8, 0.2, 0.0], 2, "memories").expect("recall");
+        let hits = index
+            .search_vector(vec![0.8, 0.2, 0.0], 2, "memories")
+            .expect("recall");
         assert_eq!(hits.len(), 2);
         assert_eq!(hits[0].source, "memory");
         assert!(hits[0].snippet.contains("rust"));

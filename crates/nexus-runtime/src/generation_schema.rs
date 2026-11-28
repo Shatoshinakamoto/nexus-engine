@@ -155,7 +155,8 @@ pub fn validate_openai_extras(extras: &BTreeMap<String, serde_json::Value>) -> R
     let mut refused: Vec<String> = Vec::new();
     for (field, value) in extras {
         if let Some(condition) = dialect.refused_conditionally.get(field) {
-            let violates = field == "n" && !matches!(value, serde_json::Value::Number(n) if n.as_u64() == Some(1));
+            let violates = field == "n"
+                && !matches!(value, serde_json::Value::Number(n) if n.as_u64() == Some(1));
             if violates {
                 refused.push(format!("{field}: {condition}"));
             }
@@ -218,7 +219,10 @@ mod tests {
         assert_eq!(resolve_sampler("temperature-0"), Some("greedy"));
         assert_eq!(resolve_sampler("topk"), Some("top_k"));
         assert_eq!(resolve_sampler("unknown-thing"), None);
-        assert_eq!(resolve_scheduler("DPM++ 2M Karras"), Some("dpm++_2m_karras"));
+        assert_eq!(
+            resolve_scheduler("DPM++ 2M Karras"),
+            Some("dpm++_2m_karras")
+        );
         assert_eq!(resolve_scheduler("dpm++2m_karras"), Some("dpm++_2m_karras"));
         assert_eq!(resolve_scheduler("DPMSolver-multistep"), Some("dpm++_2m"));
         assert_eq!(resolve_scheduler("euler_a"), Some("euler-ancestral"));
@@ -229,14 +233,8 @@ mod tests {
     #[test]
     fn openai_extras_validation_refuses_with_named_reasons() {
         let mut extras = BTreeMap::new();
-        extras.insert(
-            "presence_penalty".to_string(),
-            serde_json::json!(0.5),
-        );
-        extras.insert(
-            "frequency_penalty".to_string(),
-            serde_json::json!(0.5),
-        );
+        extras.insert("presence_penalty".to_string(), serde_json::json!(0.5));
+        extras.insert("frequency_penalty".to_string(), serde_json::json!(0.5));
         let err = validate_openai_extras(&extras).unwrap_err();
         assert!(err.contains("presence_penalty"));
         assert!(err.contains("frequency_penalty"));

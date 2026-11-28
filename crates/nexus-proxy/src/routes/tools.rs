@@ -16,7 +16,8 @@ use serde_json::{json, Value};
 use crate::cache::{canonicalize_json_str, compute_canonical_args_hash, now_epoch_ms};
 use crate::error::ProxyError;
 use crate::executor::{
-    execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse, TOOL_OUTPUT_ARCHIVAL_FAILED,
+    execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse,
+    TOOL_OUTPUT_ARCHIVAL_FAILED,
 };
 use crate::server::AppState;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
@@ -114,7 +115,8 @@ pub(crate) async fn execute_gateway_tool(
     // requested guarantee before issuing any potentially side-effecting call.
     if level != "readonly" && req.idempotency_key.is_some() {
         return Err(ProxyError::NotImplemented(
-            "Idempotency for side-effecting tool calls is not implemented; no action was executed".to_string(),
+            "Idempotency for side-effecting tool calls is not implemented; no action was executed"
+                .to_string(),
         ));
     }
 
@@ -126,7 +128,11 @@ pub(crate) async fn execute_gateway_tool(
     }
     // SECURITY: an approval id is accepted only in its exact format (32 lowercase hex characters, CWE-20),
     // checked before the cache or the gateway is touched.
-    if req.approval_id.as_deref().is_some_and(|id| !is_approval_id(id)) {
+    if req
+        .approval_id
+        .as_deref()
+        .is_some_and(|id| !is_approval_id(id))
+    {
         return Err(ProxyError::BadRequest(
             "approval_id must be 32 lowercase hex characters".to_string(),
         ));
@@ -227,7 +233,9 @@ pub(crate) async fn execute_gateway_tool(
             .pointer("/approval/id")
             .and_then(Value::as_str)
             .filter(|v| is_approval_id(v))
-            .ok_or_else(|| ProxyError::Upstream("MCP Gateway returned an invalid approval".to_string()))?
+            .ok_or_else(|| {
+                ProxyError::Upstream("MCP Gateway returned an invalid approval".to_string())
+            })?
             .to_string();
         crate::events::approval_requested(&session_id, &tool_name, &id);
         return Ok(ToolExecuteResponse {
@@ -309,12 +317,13 @@ pub(crate) async fn execute_gateway_tool(
     };
     let ttl = req.ttl;
     let tuned_airlock;
-    let effective_airlock: &nexus_airlock::Airlock = if tuning.airlock_threshold == crate::ProxyRuntimeTuning::default().airlock_threshold {
-        state.airlock.as_ref()
-    } else {
-        tuned_airlock = nexus_airlock::Airlock::with_threshold(tuning.airlock_threshold);
-        &tuned_airlock
-    };
+    let effective_airlock: &nexus_airlock::Airlock =
+        if tuning.airlock_threshold == crate::ProxyRuntimeTuning::default().airlock_threshold {
+            state.airlock.as_ref()
+        } else {
+            tuned_airlock = nexus_airlock::Airlock::with_threshold(tuning.airlock_threshold);
+            &tuned_airlock
+        };
     let airlock_result = effective_airlock.intercept(
         &tool_name,
         &canonicalize_json_str(&req.args.to_string()),
@@ -331,7 +340,11 @@ pub(crate) async fn execute_gateway_tool(
         }) => (concept_map, Some(artifact_id)),
         // The MCP operation has already run. Never leak raw output or imply
         // that a failed archive means the side effect did not occur.
-        Err(_) => return Err(ProxyError::Internal(TOOL_OUTPUT_ARCHIVAL_FAILED.to_string())),
+        Err(_) => {
+            return Err(ProxyError::Internal(
+                TOOL_OUTPUT_ARCHIVAL_FAILED.to_string(),
+            ))
+        }
     };
 
     if cache_allowed {
@@ -375,7 +388,9 @@ pub(crate) async fn execute_gateway_tool(
 
 /// A gateway approval id: 32 lowercase hex characters.
 pub(crate) fn is_approval_id(v: &str) -> bool {
-    v.len() == 32 && v.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    v.len() == 32
+        && v.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 pub(crate) fn is_virtual_tool(name: &str) -> bool {
@@ -467,9 +482,18 @@ mod approval_tests {
                 async move {
                     seen.lock().unwrap().push(body.clone());
                     match body.get("approval_id").and_then(Value::as_str) {
-                        None => (axum::http::StatusCode::ACCEPTED, Json(json!({ "approval": { "id": ID, "status": "pending" } }))),
-                        Some(ID) => (axum::http::StatusCode::OK, Json(json!({ "result": "written" }))),
-                        Some(_) => (axum::http::StatusCode::FORBIDDEN, Json(json!({ "error": "not approved" }))),
+                        None => (
+                            axum::http::StatusCode::ACCEPTED,
+                            Json(json!({ "approval": { "id": ID, "status": "pending" } })),
+                        ),
+                        Some(ID) => (
+                            axum::http::StatusCode::OK,
+                            Json(json!({ "result": "written" })),
+                        ),
+                        Some(_) => (
+                            axum::http::StatusCode::FORBIDDEN,
+                            Json(json!({ "error": "not approved" })),
+                        ),
                     }
                 }
             }),
@@ -484,21 +508,32 @@ mod approval_tests {
         let store = Arc::new(NexusStore::open_in_memory().unwrap());
         store
             .upsert_tool_card(&ToolCard {
-                id: "fs:note".into(), server_name: "fs".into(), tool_name: "note".into(),
-                capability_tags: String::new(), one_line_purpose: "test".into(),
-                compact_signature: "note()".into(), full_schema_json: "{}".into(),
-                side_effect_level: "readonly".into(), embedding: None,
+                id: "fs:note".into(),
+                server_name: "fs".into(),
+                tool_name: "note".into(),
+                capability_tags: String::new(),
+                one_line_purpose: "test".into(),
+                compact_signature: "note()".into(),
+                full_schema_json: "{}".into(),
+                side_effect_level: "readonly".into(),
+                embedding: None,
             })
             .unwrap();
         AppState {
-            config: ProxyConfig { mock_ollama: true, ..ProxyConfig::default() },
+            config: ProxyConfig {
+                mock_ollama: true,
+                ..ProxyConfig::default()
+            },
             store,
             airlock: Arc::new(Airlock::with_threshold(250)),
             cache: Arc::new(ToolCache::new()),
             failure_memory: Arc::new(FailureMemory::new()),
             verifier: Arc::new(Verifier::new()),
             http_client: reqwest::Client::new(),
-            mcp_gateway: Some(crate::server::McpGatewayConfig { base_url: url, token: "t".repeat(32) }),
+            mcp_gateway: Some(crate::server::McpGatewayConfig {
+                base_url: url,
+                token: "t".repeat(32),
+            }),
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),
             offline_policy: Default::default(),
@@ -506,8 +541,11 @@ mod approval_tests {
     }
 
     async fn call(st: &AppState, extra: Value) -> Result<ToolExecuteResponse, ProxyError> {
-        let mut body = json!({ "tool_name": "fs:note", "session_id": "appr", "args": { "text": "hi" } });
-        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        let mut body =
+            json!({ "tool_name": "fs:note", "session_id": "appr", "args": { "text": "hi" } });
+        body.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
         let req: ToolExecuteRequest = serde_json::from_value(body).unwrap();
         let card = st.store.get_tool_card("fs:note").unwrap().unwrap();
         execute_gateway_tool(req, card, st).await
@@ -521,17 +559,27 @@ mod approval_tests {
         assert!(!held.success);
         assert_eq!(held.error.as_deref(), Some("approval_required"));
         assert!(held.summary.contains(ID));
-        assert!(!st.failure_memory.is_blocked("appr", "fs:note", &compute_canonical_args_hash(&json!({ "text": "hi" }))));
+        assert!(!st.failure_memory.is_blocked(
+            "appr",
+            "fs:note",
+            &compute_canonical_args_hash(&json!({ "text": "hi" }))
+        ));
 
         let ran = call(&st, json!({ "approval_id": ID })).await.unwrap();
         assert!(ran.success, "{ran:?}");
         assert_eq!(seen.lock().unwrap().last().unwrap()["approval_id"], ID);
 
         let before = seen.lock().unwrap().len();
-        assert!(matches!(call(&st, json!({ "approval_id": "../x" })).await, Err(ProxyError::BadRequest(_))));
+        assert!(matches!(
+            call(&st, json!({ "approval_id": "../x" })).await,
+            Err(ProxyError::BadRequest(_))
+        ));
         assert_eq!(seen.lock().unwrap().len(), before, "a bad id is never sent");
         let other = "f".repeat(32);
-        assert!(matches!(call(&st, json!({ "approval_id": other })).await, Err(ProxyError::PermissionDenied(_))));
+        assert!(matches!(
+            call(&st, json!({ "approval_id": other })).await,
+            Err(ProxyError::PermissionDenied(_))
+        ));
     }
 
     #[test]
