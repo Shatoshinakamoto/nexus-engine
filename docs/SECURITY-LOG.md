@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real-run W4: bounded, configurable proxy upstream timeout
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (bounded resource use), CWE-20 (input validation)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `crates/nexus-proxy/src/server.rs`
+- **What changed:** the upstream request timeout was a constant 30 s. It is now read from `NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30, allowed 1 to 3600; anything else stops the proxy at start instead of falling back silently.
+- **Why it is secure now:** the timeout stays bounded (NIST SC-5), and a misconfiguration fails closed (SI-10).
+- **Verification:** `tests/e2e/real_w4` (`test_invalid_upstream_timeout_stops_start`, chat through a real runtime taking over 30 s); run `HistoryTest/runs/2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17`.
+- **Open findings from the same work (no fix yet):** the gateway and bind rule held under test; see the results page for RRB-W4-01 to -10.
+
 ## 2026-11-28 — Real-run W3: consent gate vs D10 switch, composite-verify exit code and rollback store
 - **Type:** patch (and one accepted-until-fixed risk)
 - **CVE / CWE / advisory:** none; CWE-754 and CWE-345 (verifier exit code, anti-rollback ledger), CWE-359 (consent), CWE-345 (constant scores in scaffold)

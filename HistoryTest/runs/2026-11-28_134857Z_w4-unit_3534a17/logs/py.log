@@ -1,0 +1,18 @@
+................................. [ 18%]
+...................s..........................s............ [ 52%]
+...........F........................s.s.................... [ 85%]
+.........................                                                [100%]
+=================================== FAILURES ===================================
+______________ InventoryTests.test_generated_files_match_sources _______________
+
+self = <test_master_roadmap_inventory.InventoryTests testMethod=test_generated_files_match_sources>
+
+    def test_generated_files_match_sources(self):
+        result = subprocess.run([sys.executable, '-I', str(ROOT / 'scripts/master-roadmap-inventory.py'), '--check'], cwd=ROOT, capture_output=True, text=True)
+>       self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+E       AssertionError: 1 != 0 : STALE: docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt; regenerate with python3 -I scripts/master-roadmap-inventory.py
+
+tests/test_master_roadmap_inventory.py:89: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_master_roadmap_inventory.py::InventoryTests::test_generated_files_match_sources
+1 failed, 171 passed, 4 skipped, 65 subtests passed in 10.84s

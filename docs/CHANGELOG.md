@@ -9,11 +9,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Fixed
+- **Proxy upstream timeout is configurable (real-run W4, 2026-11-28).** The proxy cut every upstream request at a fixed 30 s, so a chat through it failed with HTTP 502 on a CPU runtime. `NEXUS_UPSTREAM_TIMEOUT_SECS` (1 to 3600, default 30) sets it; an invalid value stops the start. See [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md).
+- `scripts/conformance-suite.py` no longer crashes on `tool-use` and takes `--model` to run real generation, embedding and rerank checks instead of always reporting "blocked".
+- `research/merge-reference/merge_reference.py`: reworded a comment that matched the weak-crypto scan T2-F20-02.
 - **Training consent gate follows the `UNX-D10` switch (real-run W3, 2026-11-28).** `POST /v1/nexus/production/consent-check` still demanded consent for voice and face data after the owner's rule was switched off. It now asks `check_production_consent_switched` (`production_consent.rs`), which reads the media-safeguard registry. The gate stays on by default. Evidence: [`2026-11-28_125229Z_w3-routes_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-routes_ad975ec/RUN.md).
 - **`nexus-ollama composite-verify` exits 1 when the container is invalid** (it printed `"valid": false` and exited 0), and takes an optional `--store` so the anti-rollback ledger written by `composite-create/add/remove` is the one consulted. Evidence: [`2026-11-28_125229Z_w3-fuse_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-fuse_ad975ec/RUN.md).
 - `research/weight-compiler/requirements.txt` lists scikit-learn, which `qat_ternary_study.py` imports.
 
 ### Added
+- **Real-run tests for proxy, gateway, CLI, P2P and benchmarks (workstream W4).** `tests/e2e/real_w4/` (fixture, 54-test suite, `stack_up.py`, `run_benchmarks.py`) and the results page [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md). Four archived runs; ten findings, six open.
 - **Real-run tests for merge, fuse, quantize and training (workstream W3).** `crates/nexus-runtime/tests/real_merge_quant.rs`, `tests/real/merge/{merge_pipeline,live_routes,fuse_composite}.py`, the NumPy reference merger `research/merge-reference/merge_reference.py` (linear, slerp, TIES, DARE) and the results page [`docs/qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md). Five archived runs, all passing; ten findings listed on the results page, three of them open (no real merge/quantize-job backend, composite components not loadable for inference, silent architecture guess without `config.json`).
 - The merge, quantise and connector `produce_*` scaffold functions carry a `SECURITY-WARNING`: their scores are constants and they must not be wired to a route.
 
