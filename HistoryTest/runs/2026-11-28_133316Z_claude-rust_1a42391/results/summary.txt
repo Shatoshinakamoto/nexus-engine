@@ -1,0 +1,11 @@
+id: 2026-11-28_133316Z_claude-rust_1a42391
+verdict: pass
+verdict_reason: not recorded
+passed: 37
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1a4239139671c494ae813379df3ef50d941937ee
+machine: cloud

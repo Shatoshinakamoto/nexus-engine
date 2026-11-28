@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8dcfe364e4e15b4d22761dd9d7932f4e7b17229cfb6d3a987f87d69eff866bf1",
+   "size": 1883
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "afd534295b454bca4e3606d142439c5632ab4f119c273ef93b2d4841589880aa",
+   "size": 130
+  },
+  "logs/realchat2.log": {
+   "sha256": "2b80ee6252a2b5902e5770abefbaa72c1be32d6c66a65db770f39d8530433950",
+   "size": 2454
+  },
+  "results/results.json": {
+   "sha256": "5f6c6f0062adcca1fa0e84919db7a299d7fdf783528e8ee70ae38d8ff52d8de9",
+   "size": 13127
+  },
+  "results/summary.txt": {
+   "sha256": "95a3783b08fe7be3eb7d7a6e7fcaaea00890ecfa0bb83967eb916661e0b9b2d0",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6fa8eb55ebf3fdd21044e6220c3292899e7adc21291a3157b4598d45a77df8ad",
+  "run_id": "2026-11-28_125236Z_w3-train_ad975ec"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "w6-chat",
+  "collected_utc": "2026-11-28T13:40:41Z",
+  "commit": "b1242c24703b305dbccc44f4971ed3dc56528f5f",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:40:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_134041Z_claude-rust_b1242c2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 31,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri window chat with a real model (smollm2-135m via real runtime and proxy)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

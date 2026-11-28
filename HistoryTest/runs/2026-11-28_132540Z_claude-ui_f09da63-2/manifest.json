@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "66000a5b6346a17b8db6a76e0f27d85b685f4517c3695f72ba38a73f09f5d3c3",
+   "size": 1840
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "893dcd59e8f4915824ccbc64f8399d39fe926158120591a8b8e065e53fe885f5",
+   "size": 130
+  },
+  "logs/tab-tour.log": {
+   "sha256": "7f1a57523657323ecff223ab0dc20c76fdf597e5565db055fd6fee7ebfc68168",
+   "size": 6388
+  },
+  "logs/ui-smoke.log": {
+   "sha256": "bc1d82edf1d7f17b0745082027e45479b386e496d47e19bfeb89ec7092ba3de6",
+   "size": 9525
+  },
+  "results/report.json": {
+   "sha256": "c846e588fedaf8bbd6e2024006661a9eab51e79d4f55cdc5d929eb7f68b7bf70",
+   "size": 11979
+  },
+  "results/summary.txt": {
+   "sha256": "b31b7ba59305604427a0df0557eb0a30131e5312b705c7a1d550cd8951764669",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "be4a47a62a2818a2f0fc76f10e38e7e2de28390b9696b9c5ee5ac759ad7fd472",
+  "run_id": "2026-11-28_132540Z_claude-ui_f09da63"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4k41l7",
+  "collected_utc": "2026-11-28T13:25:40Z",
+  "commit": "f09da63f196dab6b1ec96bf9b240d0d88e78e801",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:25:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132540Z_claude-ui_f09da63-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 304,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui ui-smoke and tab tour in a real Chromium",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
