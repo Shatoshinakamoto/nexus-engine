@@ -61,6 +61,7 @@ pub mod production_routes;
 pub mod production_consent;
 pub mod tool_review;
 pub mod metadata_hygiene;
+pub mod modification_record;
 pub mod text_production_backend;
 pub mod image_video_production_backend;
 pub mod merge_backend;

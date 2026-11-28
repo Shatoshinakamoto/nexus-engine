@@ -220,6 +220,9 @@ pub struct RuntimeAppState {
     /// The recorded review of each production tool (`UNX-SEC-19`); a tool
     /// is offered only after one review exists.
     pub tool_reviews: RwLock<crate::tool_review::ToolReviewRegistry>,
+    /// The modification records on the exports of produced models
+    /// (`UNX-SEC-21`); one record per output digest.
+    pub modification_records: RwLock<crate::modification_record::ModificationRecordStore>,
     /// Generation records for produced media (`UNX-SEC-08`); one record
     /// per output digest, bounded, in memory only.
     pub generation_records: RwLock<crate::generation_record::GenerationRecordStore>,
@@ -345,6 +348,7 @@ impl RuntimeAppState {
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             production_consent: RwLock::new(crate::production_consent::QuarantineRegistry::default()),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
+            modification_records: RwLock::new(crate::modification_record::ModificationRecordStore::default()),
             generation_records: RwLock::new(crate::generation_record::GenerationRecordStore::default()),
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
@@ -1032,6 +1036,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/tools/review", get(crate::unx_routes::handle_v1_nexus_tools_review_get).post(crate::unx_routes::handle_v1_nexus_tools_review_post))
         .route("/v1/nexus/tools/review/licence/:tool_id", get(crate::unx_routes::handle_v1_nexus_tools_review_licence))
         .route("/v1/nexus/metadata/sanitize", post(crate::unx_routes::handle_v1_nexus_metadata_sanitize))
+        .route("/v1/nexus/production/modification-record", get(crate::unx_routes::handle_v1_nexus_modification_record_get).post(crate::unx_routes::handle_v1_nexus_modification_record_post))
         .route("/v1/nexus/media/generation-record", get(crate::unx_routes::handle_v1_nexus_generation_record_get))
         .route("/v1/nexus/media/generation-record", post(crate::unx_routes::handle_v1_nexus_generation_record_post))
         .route("/v1/nexus/media/generation-record/verify", post(crate::unx_routes::handle_v1_nexus_generation_record_verify))
@@ -11932,6 +11937,93 @@ mod tests {
         let text = body.to_string();
         assert!(!text.contains("/home/user/private"));
         assert!(!text.contains("my private place"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run_sec21_modification_record() {
+        // `UNX-SEC-21`: the modification record is generated for each
+        // produced model; the criterion is shown as quoted text with its
+        // source and date; NEXUS computes no ratio and shows no pass or
+        // fail.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_sec21_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // 1. The record is generated for one produced model.
+        let out = "1".repeat(64);
+        let base = "2".repeat(64);
+        let r = client
+            .post(format!("{base_url}/v1/nexus/production/modification-record"))
+            .json(&serde_json::json!({
+                "output_component_digest": out,
+                "modification": "adapter",
+                "base_component_digest": base,
+                "dataset_digests": ["3".repeat(64)],
+                "tool_id": "peft",
+                "tool_version": "0.15.0",
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+
+        // 2. The criterion is shown as quoted text with its source and
+        //    date.
+        let r = client
+            .get(format!("{base_url}/v1/nexus/production/modification-record"))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["count"], serde_json::json!(1));
+        assert!(body["criterion_quote"].as_str().unwrap().contains("one third"));
+        assert_eq!(
+            body["criterion_source"],
+            serde_json::json!("https://digital-strategy.ec.europa.eu/en/faqs/general-purpose-ai-models-ai-act-questions-answers")
+        );
+        assert_eq!(body["criterion_source_date"], serde_json::json!("2025-09-09"));
+        let record = &body["records"][out.as_str()];
+        assert_eq!(record["modification"], serde_json::json!("adapter"));
+        assert_eq!(record["base_component_digest"], serde_json::json!(base));
+        assert_eq!(record["compute_criterion"]["computes_ratio"], serde_json::json!(false));
+        assert_eq!(record["compute_criterion"]["verdict"], serde_json::json!("none"));
+        assert_eq!(record["makes_no_compliance_claim"], serde_json::json!(true));
+
+        // 3. An unknown modification kind is refused.
+        let r = client
+            .post(format!("{base_url}/v1/nexus/production/modification-record"))
+            .json(&serde_json::json!({
+                "output_component_digest": "4".repeat(64),
+                "modification": "nonsense",
+                "base_component_digest": base,
+                "dataset_digests": [],
+                "tool_id": "x",
+                "tool_version": "1.0.0",
+            }))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(false));
+        assert_eq!(body["refused"], serde_json::json!("modification-kind-unknown:nonsense"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
