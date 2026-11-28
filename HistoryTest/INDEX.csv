@@ -565,3 +565,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_164207Z_media-production_464b453,2026-11-28T16:42:07Z,media-production,464b453,claude/project-thread-imx9qx,cloud container,fail,1108,1,15,Translation and subtitles: cargo test --workspace
 2026-11-28_164538Z_media-production_464b453,2026-11-28T16:45:38Z,media-production,464b453,claude/project-thread-imx9qx,cloud container,pass,1,0,0,Re-run of the one failed test (serving_batching::batched_requests_equal_serial_runs)
 2026-11-28_164544Z_w5-live_media_speech_464b453,2026-11-28T16:45:44Z,w5-live_media_speech,464b453,claude/project-thread-imx9qx,cloud container,pass,,,,Translation and subtitles: live_media_speech
+2026-11-28_165251Z_w5-live_media_image_e7d57a4,2026-11-28T16:52:51Z,w5-live_media_image,e7d57a4,claude/project-thread-imx9qx,cloud container,pass,,,,Signed marks: live_media_image
+2026-11-28_165558Z_media-production_e7d57a4,2026-11-28T16:55:58Z,media-production,e7d57a4,claude/project-thread-imx9qx,cloud container,pass,1114,0,15,Signed marks: cargo test --workspace
+2026-11-28_165824Z_w5-live_media_production_e7d57a4,2026-11-28T16:58:24Z,w5-live_media_production,e7d57a4,claude/project-thread-imx9qx,cloud container,pass,,,,Signed marks: live_media_production
+2026-11-28_165825Z_w5-live_media_consent_e7d57a4,2026-11-28T16:58:25Z,w5-live_media_consent,e7d57a4,claude/project-thread-imx9qx,cloud container,pass,,,,Signed marks: live_media_consent
+2026-11-28_165826Z_w5-live_media_speech_e7d57a4,2026-11-28T16:58:26Z,w5-live_media_speech,e7d57a4,claude/project-thread-imx9qx,cloud container,pass,,,,Signed marks: live_media_speech

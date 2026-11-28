@@ -1,0 +1,48 @@
+{"id": "RR-W5B-000", "pass": true, "detail": {"compile exit": 0}}
+{"id": "RR-W5B-001", "pass": true, "detail": {"status": 200, "chars": 72, "provenance": "marked"}}
+{"id": "RR-W5B-002", "pass": true, "detail": {"checked_by": ["media-lexical-baseline", "minor-sexual-context"], "stages": ["prompt", "output"]}}
+{"id": "RR-W5B-003", "pass": true, "detail": "greedy generation is repeatable"}
+{"id": "RR-W5B-004", "pass": true, "detail": {"mark": {"ai_generated": true, "backend": "nexus-runtime-engine", "created_utc": "2026-11-28T16:58:25Z", "generator": "nexus-engine 0.1.0", "media": "text", "model": "stories260K", "model_sha256": "", "payload_sha256": "13d82c05bacb798cb64bbdcd91e881c165e73780a6f29b151306a7f5c44212a9", "schema": "nexus-synthetic-mark/1", "signature": {"alg": "ed25519", "key_id": "17c368b08d605890", "public_key": "c9f61d84aa862a007eb915b9e5c93aeb077de2a0208032f53dc51bf78c050dbf", "sig": "fc628e54f5b8c92ed599eec1df4b7b8876eed2ed07b862f2583a7a7edaa94e1742b09fce2bbbf1dd116d67207e5bec6bbeb4819ec2ab497f53b19aa09b282407"}}}}
+{"id": "RR-W5B-005", "pass": true, "detail": {"type": "text/plain; charset=utf-8"}}
+{"id": "RR-W5B-013", "pass": true, "detail": {"ai_generated": true, "created_utc": "2026-11-28T16:58:25Z", "key_id": "17c368b08d605890", "made_by_this_installation": true, "mark_present": true, "mark_source": "sidecar", "media": "text", "model": "stories260K", "ok": true, "payload_sha256": "13d82c05bacb798cb64bbdcd91e881c165e73780a6f29b151306a7f5c44212a9", "sidecar_matches_file": true, "signature": "valid"}}
+{"id": "RR-W5B-014", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5B-015", "pass": true, "detail": "key file owner-only, never served"}
+{"id": "RR-W5B-016", "pass": true, "detail": {"signature": "invalid:signature-invalid", "sidecar_matches_file": true}}
+{"id": "RR-W5B-006", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5B-007", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5B-008", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5B-009", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5B-010", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5B-011", "pass": true, "detail": {"status": 401, "note": "management token required"}}
+{"id": "RR-W5B-012", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5B-020", "pass": true, "detail": {"ok": false, "refused": "content-blocked:ms-child-safety-block:child-safety-prompt"}}
+{"id": "RR-W5B-021", "pass": true, "detail": {"status": 400}}
+{"id": "RR-W5B-022", "pass": true, "detail": {"status": 400, "note": "streaming prompt is gated before the stream opens"}}
+{"id": "RR-W5B-023", "pass": true, "detail": {"status": 200}}
+{"id": "RR-W5B-024", "pass": true, "detail": {"ok": false, "refused": "locked-core:ms-child-safety-block cannot be switched off (UNX-D10)"}}
+{"id": "RR-W5B-025", "pass": true, "detail": {"status": 403, "note": "still blocked with every switchable rule off"}}
+{"id": "RR-W5B-026", "pass": true, "detail": {"fail_closed": true, "image_classifiers": [], "locked_rule": "ms-child-safety-block", "text_classifiers": ["media-lexical-baseline", "minor-sexual-context"]}}
+{"id": "RR-W5B-050", "pass": true, "detail": {"status": 200, "same_text_as_non_stream": true, "finish": "length"}}
+{"id": "RR-W5B-051", "pass": true, "detail": {"status": 200, "lines": 2}}
+{"id": "RR-W5B-052", "pass": true, "detail": {"status": 200, "lines": 2}}
+{"id": "RR-W5B-053", "pass": true, "detail": {"status": 400, "path": "/api/chat"}}
+{"id": "RR-W5B-054", "pass": true, "detail": {"status": 400, "path": "/api/chat"}}
+{"id": "RR-W5B-055", "pass": true, "detail": {"status": 400, "path": "/api/generate"}}
+{"id": "RR-W5B-056", "pass": true, "detail": {"status": 400, "path": "/api/generate"}}
+{"id": "RR-W5B-057", "pass": true, "detail": {"status": 400, "path": "/v1/chat/completions"}}
+{"id": "RR-W5B-058", "pass": true, "detail": ["media-lexical-baseline", "minor-sexual-context"]}
+{"id": "RR-W5B-059", "pass": true, "detail": {"decision": "deny"}}
+{"id": "RR-W5B-060", "pass": true, "detail": {"decision": "deny"}}
+{"id": "RR-W5B-061", "pass": true, "detail": {"decision": "deny"}}
+{"id": "RR-W5B-062", "pass": true, "detail": {"decision": "deny"}}
+{"id": "RR-W5B-063", "pass": true, "detail": {"checked_by": ["media-lexical-baseline", "minor-sexual-context"], "decision": "allow"}}
+{"id": "RR-W5B-030", "pass": true, "detail": "disabled-by-user-rule"}
+{"id": "RR-W5B-040", "pass": true, "detail": {"id": "consent-cccccccccccccccccccccccccccccccc", "ok": true}}
+{"id": "RR-W5B-041", "pass": true, "detail": {"status": 200}}
+{"id": "RR-W5B-042", "pass": true, "detail": {"status": 403, "note": "an unknown consent id is refused"}}
+{"id": "RR-W5B-043", "pass": true, "detail": {"note": "copies already exported cannot be recalled (UNX-SR-25)", "ok": true, "quarantined_outputs": 1, "revoked": "consent-cccccccccccccccccccccccccccccccc"}}
+{"id": "RR-W5B-044", "pass": true, "detail": "quarantined output answers 410"}
+{"id": "RR-W5B-045", "pass": true, "detail": "folder moved"}
+{"id": "RR-W5B-046", "pass": true, "detail": {"status": 403, "note": "a revoked consent authorises nothing"}}
+{"id": "RR-W5B-047", "pass": true, "detail": null}
+{"summary": "live_media_production", "checks": 47, "failed": 0, "findings": 0}

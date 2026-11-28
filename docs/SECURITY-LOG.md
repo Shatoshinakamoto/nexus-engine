@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Signed provenance marks (Ed25519)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-327, CWE-732, CWE-347, CWE-345
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`media_signing.rs`, `media_provenance.rs`, `media_output_registry.rs`, `media_produce.rs`), `Cargo.toml` (`ring` pinned)
+- **What changed:** every provenance mark is signed with an installation Ed25519 key; verification routes report valid, unsigned or invalid and whether the key is this installation's. The key file is created owner-only (0600 in a 0700 folder) through a temp file and a hard link, never overwritten, never logged or served; a malformed key file is an error, not silently replaced.
+- **Why it is secure now:** vetted library (NIST SC-13), key from the OS random source, tamper evidence for the mark (SI-7). Residual: the mark can be stripped, the key file is on disk (TODO: FIDO-locked or OS key store), and this is not a C2PA manifest.
+- **Verification:** `ring` 0.17.14 OSV.dev lookup 2026-11-28: no advisory returned. Unit tests (3 in `media_signing`, 1 in `media_provenance`), live checks in `live_media_image.py` (49/49, forged mark reported invalid) and `live_media_production.py` (47/47).
+
 ## 2026-11-28 — Whisper translation and subtitle output
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-74, CWE-20, CWE-400
