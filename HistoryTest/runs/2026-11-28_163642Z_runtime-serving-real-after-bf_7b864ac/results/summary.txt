@@ -1,0 +1,11 @@
+id: 2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 25
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 143.5
+commit: 7b864acf1fc2b1aff43480f0c1706b2d6737caab
+machine: cloud

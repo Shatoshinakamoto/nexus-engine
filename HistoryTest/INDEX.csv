@@ -539,3 +539,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_161504Z_runtime-supervisor_0d47df9,2026-11-28T16:15:04Z,runtime-supervisor,0d47df9,claude/project-thread-n5y0r4,cloud container,pass,674,0,5,nexus-runtime cargo suite with the supervisor wired into the server
 2026-11-28_161713Z_runtime-supervisor-real_0d47df9,2026-11-28T16:17:13Z,runtime-supervisor-real,0d47df9,claude/project-thread-n5y0r4,cloud container,pass,4,0,0,"Real server: SIGKILLed helper is restarted, server keeps serving"
 2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9,2026-11-28T16:17:19Z,runtime-server-after-supervisor,0d47df9,claude/project-thread-n5y0r4,cloud container,pass,10,0,1,Existing real-server suite after supervisor wiring
+2026-11-28_163144Z_w1-batched-forward_7b864ac,2026-11-28T16:31:44Z,w1-batched-forward,7b864ac,,cloud container,pass,1,0,0,Batched multi-sequence weight pass: identical output and speed-up on real models
+2026-11-28_163428Z_runtime-batched-forward_7b864ac,2026-11-28T16:34:28Z,runtime-batched-forward,7b864ac,,cloud container,pass,646,0,4,cargo test nexus-runtime (batched forward wired in)
+2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac,2026-11-28T16:36:42Z,runtime-serving-real-after-bf,7b864ac,,cloud container,pass,25,0,0,"Real serving, batching and supervisor suites after the batched pass"

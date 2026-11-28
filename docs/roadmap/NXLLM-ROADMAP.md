@@ -215,11 +215,12 @@ benefits must not be confused with model-generation speedups.
     parity on SmolLM2-135M and Qwen2.5-0.5B. Prefix sharing (copy-on-write fork) is **not wired**.
   - Continuous batching (`NEXUS_BATCHING=1`): **implemented, acceptance run** for per-request
     output equal to serial under a tight KV budget with preemption (real SmolLM2 over HTTP). It is
-    iteration-level scheduling; a batched multi-sequence weight pass is **not built**, so there is no
-    throughput gain over serial.
+    iteration-level scheduling; since the batched multi-sequence weight pass (**implemented, acceptance run**: output
+    identical, prefill x3.3, 8 concurrent requests x1.4 to 1.9 on SmolLM2-135M and Qwen2.5-0.5B, 4 vCPU) every
+    decoding request of a tick shares one weight read.
   - Speculative decoding (`NEXUS_SPECULATIVE=prompt-lookup`): **implemented, acceptance run** for
-    identical greedy output on two real models and exact KV rollback; **no speed-up yet** (needs the
-    batched verification pass); model-based drafting and stochastic speculation are **not wired**.
+    identical greedy output on two real models and exact KV rollback; verification is one batched pass, measured
+    x2.9 to 3.0 faster on a repetitive prompt; model-based drafting and stochastic speculation are **not wired**.
   - The `decode_loop` rehearsal stays a rehearsal; the served path uses `GenSession` instead.
   - The tokens/second exit gate against llama.cpp is still open.
 

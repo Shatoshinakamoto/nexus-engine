@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Serving: batched weight pass input validation and bounds
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`engine.rs` `forward_batch`, `matvec_tensor_batch`, `serving.rs` tick)
+- **What changed:** the batched forward pass validates batch size (at most 128 items), token ids, positions and state indices before computing; the scheduler groups decode steps so no call exceeds the cap.
+- **Why it is secure now:** bounded work per call and no out-of-range indexing (SI-10, SC-5); output is bit-identical to the serial path, so batching cannot change or mix up answers between requests (tested with two interleaved sequences).
+- **Verification:** [`2026-11-28_163428Z_runtime-batched-forward_7b864ac`](../HistoryTest/runs/2026-11-28_163428Z_runtime-batched-forward_7b864ac/RUN.md) 646 passed, 0 failed; [`2026-11-28_163144Z_w1-batched-forward_7b864ac`](../HistoryTest/runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md) real models; [`2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac`](../HistoryTest/runs/2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac/RUN.md) 25 passed.
+
 ## 2026-11-28 — Serving: supervised helper routes (directory allow-list, management guard)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-78, CWE-426, CWE-59, CWE-732, CWE-400

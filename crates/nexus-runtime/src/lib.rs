@@ -123,7 +123,7 @@ pub mod memory_arbiter;
 pub mod voice_cascade;
 
 pub use engine::{
-    embed_lookup, matvec_tensor, matvec_tensor_threads, sharded_matvec_count, GenSession, GenerationResult, InferenceState, KvLayerCache, NexusEngine, SpecOptions, SpecReport, KV_PAGE_TOKENS,
+    embed_lookup, matvec_tensor, matvec_tensor_batch, BatchToken, StepPlan, batched_forward_enabled, matvec_tensor_threads, sharded_matvec_count, GenSession, GenerationResult, InferenceState, KvLayerCache, NexusEngine, SpecOptions, SpecReport, KV_PAGE_TOKENS,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
@@ -193,6 +193,8 @@ pub use tokenizer::{ChatMessageInput, RuntimeTokenizer};
 
 /// Hard cap on row-shard threads per matvec (`CWE-400`).
 pub const MATVEC_MAX_THREADS: usize = 16;
+/// Most tokens one batched forward pass may carry (`CWE-400`).
+pub const MAX_BATCH_ITEMS: usize = 128;
 /// Matrices smaller than this many elements stay serial: thread start-up would cost more than it saves.
 pub const MATVEC_PARALLEL_MIN_ELEMS: usize = 512 * 1024;
 
