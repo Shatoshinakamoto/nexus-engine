@@ -608,3 +608,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_202210Z_claude-rust_f0dd9cf,2026-11-28T20:22:10Z,claude-rust,f0dd9cf,w6-msi2,cloud container,pass,34,0,0,installer static tests after MSI follow-up
 2026-11-28_202724Z_claude-rust_ec21abe,2026-11-28T20:27:24Z,claude-rust,ec21abe,w6-fixwxs,cloud container,pass,36,0,0,installer tests and conflict-marker check
 2026-11-28_203904Z_claude-rust_3618642,2026-11-28T20:39:04Z,claude-rust,3618642,w6-wxs3,cloud container,pass,36,0,0,installer tests after SetDirectory condition fix
+2026-11-28_210322Z_claude-rust_1a3a285,2026-11-28T21:03:22Z,claude-rust,1a3a285,w6-wxs4,cloud container,pass,36,0,0,installer tests after command-line INSTALLDIR restore

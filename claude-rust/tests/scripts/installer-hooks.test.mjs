@@ -56,6 +56,12 @@ test("F17: a fresh per-machine MSI install goes to Program Files and never uses 
   assert.match(cond, /^NOT Installed AND NOT WIX_UPGRADE_DETECTED AND /);
   assert.match(cond, /NEXUS_USER_INSTALLDIR AND \(INSTALLDIR = NEXUS_USER_INSTALLDIR\)/);
   assert.match(cond, /NEXUS_NSIS_INSTALLDIR AND \(INSTALLDIR = NEXUS_NSIS_INSTALLDIR\)/);
+  // AppSearch overwrites a command-line INSTALLDIR: it is saved before AppSearch and restored right after it,
+  // and the restore is conditional on a value having been given.
+  assert.match(code, /<Property Id="NEXUS_CMDLINE_INSTALLDIR" Secure="yes" \/>/);
+  assert.match(code, /<SetProperty Id="NEXUS_CMDLINE_INSTALLDIR" Value="\[INSTALLDIR\]" Before="AppSearch"[^>]*>INSTALLDIR<\/SetProperty>/);
+  assert.match(code, /<SetProperty Action="NexusRestoreInstallDir" Id="INSTALLDIR" Value="\[NEXUS_CMDLINE_INSTALLDIR\]" After="AppSearch"[^>]*>NEXUS_CMDLINE_INSTALLDIR<\/SetProperty>/);
+  assert.doesNotMatch(code, /<SetProperty[^>]*Condition=/, "SetProperty conditions are element text too");
   assert.match(code, /<Component Id="NexusMsiInstallDirMarker"/);
   // The fragment is only linked when something references it, so package.mjs must name both the file and the component.
   assert.match(pack, /fragmentPaths: \[join\(here, "src-tauri", "windows", "msi-install-dir\.wxs"\)\]/);
