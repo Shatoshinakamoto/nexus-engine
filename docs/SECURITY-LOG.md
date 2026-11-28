@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Windows: MSI install folder finding and Defender follow-up
+- **Type:** finding (fixed in #301, re-test pending) and accepted risk (open)
+- **CVE / CWE / advisory:** none; CWE-732, CWE-427
+- **Severity:** not scored; KEV no
+- **Affected:** NEXUS Desktop MSI; unsigned `nexus-desktop.exe`
+- **What changed:** found that the per-machine MSI could install into a user-writable folder. The Defender detection no longer reproduces; no exclusion was added; admin prompts were approved by the owner only.
+- **Why it is secure now:** the MSI fix is not yet re-tested on Windows. The Defender report to Microsoft is with the owner.
+- **Verification:** [W7 page](qa/real-run/w7-windows.md), section 8.
+
 ## 2026-11-28 — Windows: per-machine MSI never takes its folder from a per-user registry value (W6, F17)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-732, CWE-427

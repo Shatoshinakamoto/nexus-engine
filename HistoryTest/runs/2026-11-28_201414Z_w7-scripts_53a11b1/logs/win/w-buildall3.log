@@ -1,0 +1,23 @@
+NEXUS Engine build-all
+  repository: D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51
+  artifacts:  D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\dist
+preflight:
+  cargo     present
+  node      present
+  npm       present
+  python3   present
+  git       present
+RUN   workspace: cargo build --release --locked --workspace
+PASS  workspace: 5/5 required binaries built
+PASS  workspace: packaged nexus-engine-windows-AMD64.zip
+RUN   desktop: npm ci (root)
+RUN   desktop: npm ci (claude-ui)
+RUN   desktop: npm ci (claude-rust)
+RUN   desktop: claude-ui build (typecheck + vite)
+RUN   desktop: service programs
+RUN   desktop: package.mjs --out D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\dist\desktop-windows --bundles nsis --services target/release
+PASS  desktop: installers, SHA256SUMS, manifest and SBOM written
+PASS  manifest: 5 artifacts hashed -> dist/BUILD-MANIFEST.json
+build-all result: PASS
+
+NEXUS build-all exit code: 0

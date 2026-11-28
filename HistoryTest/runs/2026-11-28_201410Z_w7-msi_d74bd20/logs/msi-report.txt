@@ -1,0 +1,80 @@
+removed {7178CADE-B821-4A10-9CFE-1B76AB40B4E6} first, exit 0
+msi nexus-desktop_0.1.0_x64_en-US.msi sha256=5512E1AC68449327B656EE69742DB0527A1523232AD41270F30D3B382AF1BC4F
+msi nexus-desktop_0.1.0_x64_en-US.msi sha256=BB275F5836A694E0E09ECBEE6E0B57B0D90F5D9C1506291432E57BB6DCA9F17E
+msi nexus-desktop_0.1.1_x64_en-US.msi sha256=5C1284802F150089AFDD6488FCB331715626324C546A70B9867FCE8EDBB23F8F
+PASS install previous exit 0
+--- state after install previous
+  install folder: C:\Program Files\NEXUS Desktop
+  entry: NEXUS Desktop 0.1.0 {7178CADE-B821-4A10-9CFE-1B76AB40B4E6}
+  file: \nexus-desktop.exe 17584640 C8C70138732A
+  file: \Uninstall NEXUS Desktop.lnk 959 1B8F3CE93A97
+  file: \bin\nexus-proxy.exe 10701824 30B434DD6213
+  file: \bin\nexus-runtime.exe 38085120 E31252B33501
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C
+  file: \gateway\gateway.js 1561263 54446DF264F3
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D
+  file: \gateway\re2.wasm 858542 79E025A30D20
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B
+  shortcut: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop\NEXUS Desktop.lnk
+  shortcut: C:\Users\[REDACTED:username]\Desktop\NEXUS Desktop.lnk
+PASS installs under Program Files C:\Program Files\NEXUS Desktop
+PASS upgrade to current (same version number) exit 0
+--- state after upgrade to current
+  install folder: C:\Program Files\NEXUS Desktop
+  entry: NEXUS Desktop 0.1.0 {890E6AC6-0E08-4795-AD9C-FAA0259A0215}
+  file: \nexus-desktop.exe 17584640 5AC980CBC212
+  file: \Uninstall NEXUS Desktop.lnk 959 0FDEF18CA7CE
+  file: \bin\nexus-proxy.exe 10701824 30B434DD6213
+  file: \bin\nexus-runtime.exe 38063104 86B6749DA48D
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C
+  file: \gateway\gateway.js 1561263 54446DF264F3
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D
+  file: \gateway\re2.wasm 858542 79E025A30D20
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B
+  shortcut: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop\NEXUS Desktop.lnk
+  shortcut: C:\Users\[REDACTED:username]\Desktop\NEXUS Desktop.lnk
+PASS same-version upgrade replaced the program 
+PASS one installed entry after same-version upgrade 1
+PASS upgrade to higher version exit 0
+--- state after upgrade to newer
+  install folder: C:\Program Files\NEXUS Desktop
+  entry: NEXUS Desktop 0.1.1 {FB845108-378C-492B-9B5E-13A086568651}
+  file: \nexus-desktop.exe 17565696 EB8E1F814895
+  file: \Uninstall NEXUS Desktop.lnk 959 D7F96FEB136C
+  file: \bin\nexus-proxy.exe 10485760 05F3AA5FE993
+  file: \bin\nexus-runtime.exe 28999680 E7FD5998F236
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C
+  file: \gateway\gateway.js 1561263 54446DF264F3
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D
+  file: \gateway\re2.wasm 858542 79E025A30D20
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B
+  shortcut: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop\NEXUS Desktop.lnk
+  shortcut: C:\Users\[REDACTED:username]\Desktop\NEXUS Desktop.lnk
+PASS one installed entry with the higher version 
+downgrade attempt exit 1603
+PASS downgrade leaves the higher version entries=1
+--- state after downgrade attempt
+  install folder: C:\Program Files\NEXUS Desktop
+  entry: NEXUS Desktop 0.1.1 {FB845108-378C-492B-9B5E-13A086568651}
+  file: \nexus-desktop.exe 17565696 EB8E1F814895
+  file: \Uninstall NEXUS Desktop.lnk 959 D7F96FEB136C
+  file: \bin\nexus-proxy.exe 10485760 05F3AA5FE993
+  file: \bin\nexus-runtime.exe 28999680 E7FD5998F236
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C
+  file: \gateway\gateway.js 1561263 54446DF264F3
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D
+  file: \gateway\re2.wasm 858542 79E025A30D20
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B
+  shortcut: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop\NEXUS Desktop.lnk
+  shortcut: C:\Users\[REDACTED:username]\Desktop\NEXUS Desktop.lnk
+phase Install done
+running before uninstall: nexus-desktop,nexus-proxy,nexus-runtime
+PASS uninstall 0.1.1 exit 0 (3010 = restart needed)
+--- state after uninstall
+  install folder: C:\Program Files\NEXUS Desktop
+  entry: none
+  install folder: none
+PASS uninstall removes the entry 
+PASS uninstall removes the program folder C:\Program Files\NEXUS Desktop
+PASS uninstall leaves no NEXUS process 
+phase Uninstall done

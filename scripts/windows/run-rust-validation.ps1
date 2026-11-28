@@ -52,7 +52,16 @@ function Invoke-LoggedCommand {
 
     try {
         Push-Location $repoRoot
-        & $Executable @Arguments 2>&1 | Tee-Object -FilePath $logPath -Append
+        # Native tools write progress and warnings to stderr. With 'Stop', Windows PowerShell 5.1 turns the first
+        # such line into a terminating error and a passing cargo or npm step was reported as failed. The step's
+        # result is its exit code only.
+        $previousPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & $Executable @Arguments 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logPath -Append
+        } finally {
+            $ErrorActionPreference = $previousPreference
+        }
         $exitCode = $LASTEXITCODE
         if ($null -eq $exitCode) { $exitCode = 0 }
     } catch {
@@ -71,8 +80,14 @@ function Invoke-LoggedCommand {
         started_at_utc = $started; duration_seconds = [Math]::Round($timer.Elapsed.TotalSeconds, 3)
         log = (Split-Path $logPath -Leaf)
     })
-    Write-Host "[$status] $Name (exit $exitCode) — $logPath"
+    Write-Host "[$status] $Name (exit $exitCode) - $logPath"
     return [int]$exitCode
+}
+
+# The py launcher counts only when it can really start Python 3 (a stale registration breaks "py -3").
+$pyWorks = $false
+if (Get-Command 'py' -ErrorAction SilentlyContinue) {
+    try { & py -3 -c "" 2>$null; $pyWorks = ($LASTEXITCODE -eq 0) } catch { $pyWorks = $false }
 }
 
 Push-Location $repoRoot
@@ -92,7 +107,7 @@ try {
     if (Get-Command 'npm' -ErrorAction SilentlyContinue) {
         Invoke-LoggedCommand -Name 'environment-npm' -Executable 'npm' -Arguments @('--version') | Out-Null
     }
-    if (Get-Command 'py' -ErrorAction SilentlyContinue) {
+    if ($pyWorks) {
         Invoke-LoggedCommand -Name 'environment-python' -Executable 'py' -Arguments @('-3', '--version') | Out-Null
     } elseif (Get-Command 'python' -ErrorAction SilentlyContinue) {
         Invoke-LoggedCommand -Name 'environment-python' -Executable 'python' -Arguments @('--version') | Out-Null
@@ -128,9 +143,8 @@ try {
     }
 
     if (-not $SkipTier5) {
-        $pythonLauncher = Get-Command 'py' -ErrorAction SilentlyContinue
         $tierReportPath = Join-Path $runDir 'tier5-adversarial.json'
-        if ($pythonLauncher) {
+        if ($pyWorks) {
             Invoke-LoggedCommand -Name 'tier5-full' -Executable 'py' -Arguments @('-3', 'tests/security/run_tier5.py', '--report', $tierReportPath) | Out-Null
         } else {
             Invoke-LoggedCommand -Name 'tier5-full' -Executable 'python' -Arguments @('tests/security/run_tier5.py', '--report', $tierReportPath) | Out-Null

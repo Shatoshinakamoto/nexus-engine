@@ -1,0 +1,76 @@
+== Home view
+ 1: link, Skip to content,
+ 2: Main navigation, Home, button, Services, savings and getting started (Ctrl+1), current page,
+ 3: Chat, button, Talk to models through the NEXUS proxy (Ctrl+2),
+ 4: Models, button, Installed, local files, downloads and conversion (Ctrl+3),
+ 5: Tools, button, ToolCards, routing, toolkits and the MCP gateway (Ctrl+4),
+ 6: Workflows, button, Multi-step tool runs (Ctrl+5),
+ 7: Memory, button, Memories, failures, Airlock artifacts and storage (Ctrl+6),
+ 8: Runtime Exp, button, Native .nexus/.nxm runtime controls (Ctrl+7),
+ 9: API, button, Try allowed proxy and runtime requests and copy them as curl (Ctrl+8),
+10: Connections, button, P2P-AI gateways, OpenAI-compatible providers and the node helper (Ctrl+9),
+11: Router Exp, button, 9router‑style local runtime routing,
+12: Swarm & Graph Exp, button, Visual slicing‑swarm editor,
+13: Fourth mode Exp, button, Dynamic slicing & auto‑slice control,
+14: Research Exp, button, Cogentic-style prove/verify proof-discovery sessions,
+15: Activity, button, Audit log and service events,
+16: Help, button, Guides, shortcuts and client setup,
+17: Settings, button, Services, privacy, keys and appearance,
+18: standard proxy MEDIUM, button, Active model mode and quality tier (Settings › Engine tuning),
+19: Collapse sidebar, button,
+20: Display mode group, Simple, toggle button, off,
+21: Advanced, toggle button, on,
+22: Layout, button, Customize sidebar order, hidden tabs and presets,
+23: Search or run a command… Ctrl K, button,
+24: Offline Mode status group, Offline NEXUS Desktop sends no telemetry., button, Offline — NEXUS Desktop sends no telemetry.,
+25: Service status group, Proxy Stopped, button, NEXUS Proxy: Stopped on port 11435,
+== Chat view (from the start of the main content)
+ 1: Conversations complementary, Search chats, edit, Scan Off
+ 2: New chat, button,
+ 3: Scan Copied last phrase to clipboard
+ 4: Generation parameters, button,
+ 5: Scan Copied last phrase to clipboard
+ 6: Chat mode group, Standard, toggle button, on,
+ 7: Native, toggle button, off,
+ 8: Mamba, toggle button, off,
+ 9: Fourth, toggle button, off,
+10: Quality tier group, low, toggle button, off,
+11: medium, toggle button, on,
+12: high, toggle button, off,
+13: ultra, toggle button, off,
+14: Message, edit, Message NEXUS… (Enter to send, Shift+Enter for a new line), Scan Off cap M saved
+15: Attach image: No file chosen, button, No file chosen, Scan
+16: Copied last phrase to clipboard
+17: NEXUS Desktop,
+18: link, Skip to content,
+19: Main navigation, Home, button, Services, savings and getting started (Ctrl+1),
+20: Chat, button, Talk to models through the NEXUS proxy (Ctrl+2), current page,
+21: Models, button, Installed, local files, downloads and conversion (Ctrl+3),
+22: Tools, button, ToolCards, routing, toolkits and the MCP gateway (Ctrl+4),
+23: Workflows, button, Multi-step tool runs (Ctrl+5),
+24: Memory, button, Memories, failures, Airlock artifacts and storage (Ctrl+6),
+== Settings view (from the start of the main content)
+ 1: Settings sections navigation, Services, button, current page,
+ 2: Models, button,
+ 3: Chat, button,
+ 4: Engine tuning, button,
+ 5: Privacy, button,
+ 6: Keys, button,
+ 7: Appearance, button,
+ 8: Backup, button,
+ 9: Advanced, button,
+10: Offline demo replies, switch, on,
+11: NEXUS Proxy turned on, switch, on,
+12: Start NEXUS Proxy with the app, switch, off,
+13: Program, edit, nexus-proxy, Scan Off nexus-proxy selected
+14: Port, spin button, 11435, minimum 1024 and maximum 65535, 11435 selected
+== Confirmation dialog (Tab between its controls)
+ 1: NEXUS Desktop window, disabled,
+ 2: Copied last phrase to clipboard
+ 3: Copied last phrase to clipboard
+ 4: Copied last phrase to clipboard
+== Confirmation dialog
+ 0: MainInstructionIcon, image,
+ 1: Apply, button,
+ 2: Cancel, button,
+ 3: Apply, button,

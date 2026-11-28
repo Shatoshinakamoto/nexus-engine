@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c44438765e255891c5731caf8b10484abc468836d299486d25f15efae15a804d",
+   "size": 1447
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8f26b7fbc193a71122a0e71c24bd84ad1727249f8778865840ec08527330a380",
+   "size": 125
+  },
+  "logs/desk/audit.jsonl": {
+   "sha256": "7bd91a54601413373114eb3560e4376dc2d5106d50f97e5e658aea90121b30f0",
+   "size": 4127
+  },
+  "logs/desk/installer-test-report.txt": {
+   "sha256": "b71ac07bc32c710065d7ff89c47ddcda6552999dc00f9133bdca0bc4f9a13630",
+   "size": 4102
+  },
+  "logs/desk/lifecycle-report.txt": {
+   "sha256": "6502b306d8abab467c407dede6839f083679829f341423d830220e35fa9e922d",
+   "size": 1130
+  },
+  "logs/desk/views.log": {
+   "sha256": "54e07d7b29a39ea89e888a967098cb4331a686805c20d246483d2ab1e9ce4d6e",
+   "size": 7465
+  },
+  "results/summary.txt": {
+   "sha256": "2b64d9913fba9c56416dac9754d2cad9c0f5640123022cc632f6cbbd73023bdd",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9f396ab805bfec10532c7d9e6bbe05cf56a019a94ed0e03bcdfde6a08a2b923",
+  "run_id": "2026-11-28_201414Z_w7-scripts_53a11b1"
+ },
+ "run": {
+  "area": "w7-desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T20:14:14Z",
+  "commit": "53a11b10",
+  "count_unit": "",
+  "date_utc": "2026-11-28T20:14:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_201414Z_w7-desktop_53a11b1",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NSIS installer test and desktop lifecycle 20/20",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

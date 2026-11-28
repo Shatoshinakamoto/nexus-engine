@@ -77,10 +77,15 @@ STAGES = ("workspace", "desktop", "manifest")
 
 
 def run(argv: list[str], cwd: pathlib.Path = ROOT) -> tuple[int, str]:
-    """Runs one child with an argument list (never a shell, CWE-78)."""
+    """Runs one child with an argument list (never a shell, CWE-78).
+
+    The program is resolved on PATH first: on Windows npm is `npm.cmd`, which CreateProcess does not find by the
+    bare name. SECURITY: every npm argument in this file is a constant, so the command interpreter that runs a .cmd
+    file receives nothing from the caller.
+    """
     try:
         proc = subprocess.run(
-            argv,
+            [shutil.which(argv[0]) or argv[0], *argv[1:]],
             cwd=str(cwd),
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,

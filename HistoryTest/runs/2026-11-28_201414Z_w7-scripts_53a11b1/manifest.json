@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0eb23f192c99b8bed83bc722b43d2df4a168bf5edd82c0552f36cd656b2680d4",
+   "size": 1600
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d765e4adbda479e8cd0e2d3d19e86d2108e409ed2f43be75b46451d481d54b97",
+   "size": 125
+  },
+  "logs/win/isolation-spike.txt": {
+   "sha256": "09aff6c85865f0c7d985247475dfec29c87e49cd123824cb5997bd2f084ecd23",
+   "size": 12253
+  },
+  "logs/win/w-allval.log": {
+   "sha256": "cca9605a5df40dd23288932772c9541a8240a7dcc0ede54edf8a96a0988d48ee",
+   "size": 7419
+  },
+  "logs/win/w-buildall3.log": {
+   "sha256": "67b76b811d085d42258dbd0d77812532a916ef552684ce8b64eb8235e73130d0",
+   "size": 1001
+  },
+  "logs/win/w-crlf.log": {
+   "sha256": "99c5aa693860dc4cc049acf0c3e07e584397691051965959150adf61920d2f47",
+   "size": 2711
+  },
+  "logs/win/w-rustval3.log": {
+   "sha256": "557cfbee7904443bd199ccc691b2a3574299f8617dca4e366a0a28aa6746fa0c",
+   "size": 4787
+  },
+  "results/summary.txt": {
+   "sha256": "fa5880cd68aae5d534b71fe65c2571c5fd84c789a176540bb2939605d5c7f412",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07de7364bc792be8c4a6cc95128ad99294d83a8558decb48adb730f49f082cfb",
+  "run_id": "2026-11-28_201414Z_w7-narrator_d74bd20"
+ },
+ "run": {
+  "area": "w7-scripts",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T20:14:14Z",
+  "commit": "53a11b10",
+  "count_unit": "",
+  "date_utc": "2026-11-28T20:14:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_201414Z_w7-scripts_53a11b1",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/win/w-allval.log": {
+    "username": 20
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows build and validation scripts, CRLF and isolation scripts",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

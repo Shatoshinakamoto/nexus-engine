@@ -1,0 +1,9 @@
+msi nexus-desktop_0.1.0_x64_en-US.msi sha256=5512E1AC68449327B656EE69742DB0527A1523232AD41270F30D3B382AF1BC4F
+msi nexus-desktop_0.1.0_x64_en-US.msi sha256=BB275F5836A694E0E09ECBEE6E0B57B0D90F5D9C1506291432E57BB6DCA9F17E
+msi nexus-desktop_0.1.1_x64_en-US.msi sha256=5C1284802F150089AFDD6488FCB331715626324C546A70B9867FCE8EDBB23F8F
+PASS install previous exit 0
+--- state after install previous
+  entry: NEXUS Desktop 0.1.0 {7178CADE-B821-4A10-9CFE-1B76AB40B4E6}
+  install folder: none
+  shortcut: C:\ProgramData\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop\NEXUS Desktop.lnk
+  shortcut: C:\Users\[REDACTED:username]\Desktop\NEXUS Desktop.lnk

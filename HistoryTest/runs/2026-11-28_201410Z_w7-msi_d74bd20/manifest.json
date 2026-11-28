@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8dd6895343acd257f68886352e3ac7195853c9e0f7ae7d5daa048d37bc5dffe5",
+   "size": 1390
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4e644719f581f393c8266f612f1bcc207104d2aa4acc35ad19d9cfea14a61122",
+   "size": 121
+  },
+  "logs/msi-report.txt": {
+   "sha256": "7a55115f161658df6ff94d193e5cbb8a4a71bea3106dc9dab94478dc9870df72",
+   "size": 4467
+  },
+  "results/summary.txt": {
+   "sha256": "e7264039ba86d2d339e9747a47c7c8b9d0069f6d3694f033a039185b06b2ee1b",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cff78393f57bb6f7685fd8db4b222c9781c5937cd6c2a8813b57e25effd8d384",
+  "run_id": "2026-11-28_200128Z_w4-live-model_b44c0dc"
+ },
+ "run": {
+  "area": "w7-msi",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T20:14:10Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T20:14:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_201410Z_w7-msi_d74bd20",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/msi-report.txt": {
+    "username": 4
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MSI install, upgrades, refused downgrade, uninstall while running (clean start)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

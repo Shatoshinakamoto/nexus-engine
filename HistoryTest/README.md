@@ -158,6 +158,11 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-28 20:15:17 | w4-live-model | `53a11b1` | partial | [live-model-validation with a model big enough to answer (qwen2.5:1.5b)](runs/2026-11-28_201517Z_w4-live-model_53a11b1/RUN.md) |
+| 2026-11-28 20:14:14 | w7-scripts | `53a11b1` | partial | [Windows build and validation scripts, CRLF and isolation scripts](runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md) |
+| 2026-11-28 20:14:14 | w7-narrator | `d74bd20` | partial | [Narrator phrases on Home, Chat, Settings and a confirmation dialog](runs/2026-11-28_201414Z_w7-narrator_d74bd20/RUN.md) |
+| 2026-11-28 20:14:14 | w7-desktop | `53a11b1` | pass | [NSIS installer test and desktop lifecycle 20/20](runs/2026-11-28_201414Z_w7-desktop_53a11b1/RUN.md) |
+| 2026-11-28 20:14:13 | w7-msi | `d74bd20` | fail | [Per-machine MSI installed into the user folder after an NSIS install](runs/2026-11-28_201413Z_w7-msi_d74bd20/RUN.md) |
+| 2026-11-28 20:14:10 | w7-msi | `d74bd20` | pass | [MSI install, upgrades, refused downgrade, uninstall while running (clean start)](runs/2026-11-28_201410Z_w7-msi_d74bd20/RUN.md) |
 | 2026-11-28 20:01:28 | w4-live-model | `b44c0dc` | partial | [live-model-validation with real Ollama and SmolLM2 135M](runs/2026-11-28_200128Z_w4-live-model_b44c0dc/RUN.md) |
 | 2026-11-28 19:54:08 | claude-rust | `2e1261f` | pass | [installer static tests after F17](runs/2026-11-28_195408Z_claude-rust_2e1261f/RUN.md) |
 | 2026-11-28 19:46:58 | scripts-sweep | `19050de` | pass | [Script sweep after mirror removal and clippy/fmt](runs/2026-11-28_194658Z_scripts-sweep_19050de/RUN.md) |

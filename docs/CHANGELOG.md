@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Real-run W7 second pass: MSI, Narrator, Windows scripts
+
+### Fixed
+- `run-rust-validation.ps1` parses in Windows PowerShell 5.1 and judges steps by exit code; `build-all.py` finds `npm.cmd`; the `.cmd` wrappers fall back to `python`.
+
+### Added
+- `scripts/win/msi-test.ps1` and `narrator-pass.ps1`; second-pass results on the [W7 page](qa/real-run/w7-windows.md).
+
 ## 2026-11-28 - Windows: MSI no longer installs into a user-writable folder (W6, F17)
 
 ### Fixed

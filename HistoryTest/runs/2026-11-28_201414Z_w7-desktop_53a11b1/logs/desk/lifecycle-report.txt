@@ -1,0 +1,22 @@
+installer sha256=399DC532BE39B0A68E9742E27107C4AB8B057C6D187F6FC7ADB8E307BE9C26BF
+PASS services start with the app nexus-proxy#47372,nexus-runtime#48664
+PASS services listen on loopback only 127.0.0.1
+PASS view tour has no failure 
+PASS no Tauri global, no page network, no popups, frozen prototypes undefined blocked true true
+PASS saving restarts the proxy without demo replies true -> false
+PASS one confirmation with Cancel focused count=1 focus=Cancel
+PASS dialog closes when the request expires 
+PASS expiry is recorded proxy.configSet expired
+PASS proxy mode unchanged after expiry 
+PASS declining closes the dialog and is recorded declined
+PASS window close quits 
+PASS quit leaves no service 
+PASS proxy stops with exit code 0 Stopped (exited with code 0)
+PASS runtime stops with exit code 0 Stopped (exited with code 0)
+PASS second copy hands over and exits 
+PASS killing the app ends its services 
+PASS relaunch after kill runs both services nexus-proxy#42332,nexus-runtime#38048
+PASS uninstall exit 0 
+PASS uninstall removes the program folder 
+PASS uninstall leaves no process 
+failed checks: 0
