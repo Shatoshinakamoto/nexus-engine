@@ -130,7 +130,7 @@ pub fn classify_key(key: &str) -> Option<SensitiveKind> {
 /// True when a VALUE looks like a local path, a home folder, a UNC share or a URL, whatever its key is called.
 ///
 /// SECURITY: key names are an allow-list of known producers; values are the real leak. A producer-specific
-/// key not on the list (W5-F13) must still not carry `/home/jane` or `C:\Users\jane` out (CWE-200, UNX-SR-25).
+/// key not on the list (W5-F13) must still not carry `/home/jane` or a Windows drive-letter user folder out (CWE-200, UNX-SR-25).
 pub fn value_looks_local(value: &str) -> bool {
     let v = value.trim();
     let lower = v.to_ascii_lowercase();
