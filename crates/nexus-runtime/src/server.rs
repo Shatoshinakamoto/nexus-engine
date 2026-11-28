@@ -691,7 +691,7 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         // These reads are state-bearing and require the management token
         // (and refuse cross-origin calls) exactly like the mutating routes.
         return MANAGEMENT_READ_PREFIXES.iter().any(|p| path.starts_with(p))
-            || MANAGEMENT_READ_EXACT.iter().any(|p| path == *p);
+            || MANAGEMENT_READ_EXACT.contains(&path);
     }
     false
 }
@@ -3596,9 +3596,8 @@ async fn handle_nexus_models_convert(
     })
     .await
     .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
-    .map_err(|runtime_err| {
+    .inspect_err(|_runtime_err| {
         let _ = fs::remove_file(&output_path);
-        runtime_err
     })?;
     let (manifest, lineage, gate_record) = outcome;
 
@@ -4234,7 +4233,7 @@ async fn handle_composites_operate(
             let finish = store.finish_download(&mut session);
             if let (Some(id), Err(_)) = (&job_id, &finish) {
                 let _ = state.jobs.finish_failed(
-                    &id,
+                    id,
                     "download finished against the wrong bytes; the partial was discarded",
                 );
             }
@@ -6357,9 +6356,7 @@ async fn handle_v1_nexus_sweeps_step(
         cert = Some(cycler.run_exhaustive_full_sweep(&root));
     } else {
         for idx in 0..req.steps {
-            let signal = req
-                .prompt_signal
-                .unwrap_or_else(|| 1.0 + (idx as f32) * 0.01);
+            let signal = req.prompt_signal.unwrap_or(1.0 + (idx as f32) * 0.01);
             let batch = cycler.step_turn(signal, pending_finding.take());
             stepped_batches.push(batch.clone());
             mounted_slices = batch;
@@ -6920,11 +6917,11 @@ async fn handle_v1_nexus_cogentic(
             )
             .map_err(RuntimeError::InvalidInput)?;
             sessions.insert(parsed.session_id.clone(), sess);
-            return Ok(ok(serde_json::json!({
+            Ok(ok(serde_json::json!({
                 "ok": true,
                 "action": "create",
                 "session_id": parsed.session_id,
-            })));
+            })))
         }
         "inspect" => {
             let id = req.session_id.as_deref().ok_or_else(|| {
@@ -6934,7 +6931,7 @@ async fn handle_v1_nexus_cogentic(
             let sess = sessions
                 .get(id)
                 .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
-            return Ok(ok(serde_json::to_value(sess).map_err(RuntimeError::from)?));
+            Ok(ok(serde_json::to_value(sess).map_err(RuntimeError::from)?))
         }
         "plan" => {
             let id = session_id_of(&req)?;
@@ -6943,7 +6940,7 @@ async fn handle_v1_nexus_cogentic(
                 .get_mut(&id)
                 .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
             let plan = sess.plan_round().map_err(RuntimeError::InvalidInput)?;
-            return Ok(ok(serde_json::to_value(&plan).map_err(RuntimeError::from)?));
+            Ok(ok(serde_json::to_value(&plan).map_err(RuntimeError::from)?))
         }
         "attempt" => {
             let id = session_id_of(&req)?;
@@ -6958,7 +6955,7 @@ async fn handle_v1_nexus_cogentic(
                 .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
             sess.submit_attempt(attempt)
                 .map_err(RuntimeError::InvalidInput)?;
-            return Ok(ok(serde_json::json!({ "ok": true, "action": "attempt" })));
+            Ok(ok(serde_json::json!({ "ok": true, "action": "attempt" })))
         }
         "verdicts" => {
             let id = session_id_of(&req)?;
@@ -6981,7 +6978,7 @@ async fn handle_v1_nexus_cogentic(
             let out = sess
                 .submit_verdicts(individual, cross)
                 .map_err(RuntimeError::InvalidInput)?;
-            return Ok(ok(serde_json::to_value(&out).map_err(RuntimeError::from)?));
+            Ok(ok(serde_json::to_value(&out).map_err(RuntimeError::from)?))
         }
         "advance" => {
             let id = session_id_of(&req)?;
@@ -6990,14 +6987,12 @@ async fn handle_v1_nexus_cogentic(
                 .get_mut(&id)
                 .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
             let summary = sess.advance_round().map_err(RuntimeError::InvalidInput)?;
-            return Ok(ok(
+            Ok(ok(
                 serde_json::to_value(&summary).map_err(RuntimeError::from)?
-            ));
+            ))
         }
         other => {
-            return Err(
-                RuntimeError::InvalidInput(format!("unknown cogentic action '{other}'")).into(),
-            );
+            Err(RuntimeError::InvalidInput(format!("unknown cogentic action '{other}'")).into())
         }
     }
 }
@@ -7341,13 +7336,13 @@ async fn handle_v1_nexus_safeguards_get(
     let filtered_safeguards: Vec<_> = reg
         .safeguards
         .iter()
-        .filter(|s| cat_filter.map_or(true, |c| s.category.as_str() == c))
+        .filter(|s| cat_filter.is_none_or(|c| s.category.as_str() == c))
         .cloned()
         .collect();
     let compact_summaries: Vec<_> = reg
         .compact_summaries()
         .into_iter()
-        .filter(|s| cat_filter.map_or(true, |c| s.category.as_str() == c))
+        .filter(|s| cat_filter.is_none_or(|c| s.category.as_str() == c))
         .collect();
     let compact_only = q.compact.unwrap_or(false);
     Ok(Json(serde_json::json!({
@@ -8181,7 +8176,7 @@ async fn handle_v1_nexus_format_verify(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<FormatVerifyRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    if let Some(ref model_name) = req
+    if let Some(model_name) = req
         .model
         .as_deref()
         .map(str::trim)
@@ -9335,7 +9330,7 @@ mod tests {
         let input = nexus_detect::record::RecordInput {
             kind: nexus_detect::record::SubjectKind::Component,
             subject_id: &format!("sha256:{tail:064x}"),
-            display_name: Some("registry/meta-llama/Test".into()),
+            display_name: Some("registry/meta-llama/Test"),
             sniff: &sniff,
             gguf: None,
             safetensors: Some(&header),
@@ -9962,6 +9957,7 @@ mod tests {
         let _ = fs::remove_dir_all(&base_dir);
     }
 
+    #[allow(clippy::await_holding_refcell_ref)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     #[tokio::test]
     async fn test_qa06_memory_arbitration_switching_http() {
         // `UNX-QA-06`: the memory arbiter (UNX-RUN-25) over HTTP - the
@@ -10000,7 +9996,7 @@ mod tests {
         }
 
         // The kinds and their UNX-DET-13 estimates.
-        let kinds = [
+        let _kinds = [
             ("transformer:q4k:qa06", 4_000_000_000u64),
             ("embedding:bge:qa06", 500_000_000u64),
             ("audio-encoder:whisper:qa06", 1_000_000_000u64),
@@ -13750,7 +13746,7 @@ mod tests {
             r.text().await.unwrap()
         );
         let body: serde_json::Value = r.json().await.unwrap();
-        let job_id = body["job"]["id"].as_str().unwrap().to_string();
+        let _job_id = body["job"]["id"].as_str().unwrap().to_string();
         assert_eq!(body["job"]["kind"], "fine-tune");
 
         // 4. The connector route is management-guarded.

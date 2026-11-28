@@ -107,7 +107,7 @@ pub struct RoutePolicy {
 
 /// The declared surface. Families use prefix rows (`method: ANY`).
 pub fn route_table() -> &'static [RoutePolicy] {
-    &ROUTE_TABLE
+    ROUTE_TABLE
 }
 
 static ROUTE_TABLE: &[RoutePolicy] = &[

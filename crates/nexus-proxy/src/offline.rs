@@ -41,7 +41,7 @@ use serde::{Deserialize, Serialize};
 
 /// The proxy's offline policy. Same field names as the runtime's
 /// `OfflinePolicyState` minus the runtime-only internals.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct ProxyOfflinePolicy {
     /// When true, only loopback targets may be reached.
     pub offline_mode: bool,
@@ -49,16 +49,6 @@ pub struct ProxyOfflinePolicy {
     pub allow_lan_p2p: bool,
     /// Outbound attempts refused since process start (saturating).
     pub blocked_outbound_attempts: u64,
-}
-
-impl Default for ProxyOfflinePolicy {
-    fn default() -> Self {
-        Self {
-            offline_mode: false,
-            allow_lan_p2p: false,
-            blocked_outbound_attempts: 0,
-        }
-    }
 }
 
 impl ProxyOfflinePolicy {

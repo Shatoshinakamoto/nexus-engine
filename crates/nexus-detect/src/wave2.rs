@@ -742,7 +742,7 @@ mod tests {
         .unwrap();
         assert!(obj.object_dtype);
         // An over-cap header is refused (CWE-400).
-        let big = " ".repeat((MAX_NPY_HEADER_BYTES as usize + 1) as usize);
+        let big = " ".repeat(MAX_NPY_HEADER_BYTES as usize + 1);
         let over = npy_bytes(1, &format!("{{'descr': '{}', }}", &big[..64]));
         let r = std::io::Cursor::new(over);
         // Rewrite the declared length to exceed the cap: use version 2.

@@ -204,6 +204,7 @@ fn bound_line_verbatim(line: &str) -> String {
     )
 }
 
+#[allow(clippy::collapsible_if, clippy::implicit_saturating_sub)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Detects `MSVC`, `gcc`/`clang`, `rustc`, `go test`, and `pytest` compiler/test
 /// diagnostics in `raw_log`, preserving every matched diagnostic line **verbatim**
 /// (`NX-P5`, `NIST AU-9`, `SI-11`, `OWASP LLM01`).

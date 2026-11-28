@@ -43,7 +43,7 @@ pub struct ProductionRoute {
 /// recipe, status, events, cancel, result, list datasets and production
 /// records. Every route is management-guarded.
 pub fn production_route_table() -> &'static [ProductionRoute] {
-    &PRODUCTION_ROUTES
+    PRODUCTION_ROUTES
 }
 
 static PRODUCTION_ROUTES: &[ProductionRoute] = &[

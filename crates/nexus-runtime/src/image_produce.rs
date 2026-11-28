@@ -106,8 +106,8 @@ pub fn check_limits(prompt: &str, width: u32, height: u32, steps: u32) -> Option
     }
     if !(sd::MIN_SIDE..=sd::MAX_SIDE).contains(&width)
         || !(sd::MIN_SIDE..=sd::MAX_SIDE).contains(&height)
-        || width % 64 != 0
-        || height % 64 != 0
+        || !width.is_multiple_of(64)
+        || !height.is_multiple_of(64)
     {
         return Some(format!(
             "size-unsupported:this backend makes multiples of 64 from {} to {}",

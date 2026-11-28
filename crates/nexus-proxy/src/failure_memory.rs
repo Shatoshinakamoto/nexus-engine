@@ -77,6 +77,7 @@ impl FailureMemory {
         map.get(&key).cloned()
     }
 
+    #[allow(clippy::unnecessary_sort_by)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Lists recorded failure blocks, optionally filtered by `session_id`.
     pub fn list_failures(&self, session_id: Option<&str>) -> Vec<FailureRecord> {
         let Ok(map) = self.records.read() else {
@@ -84,7 +85,7 @@ impl FailureMemory {
         };
         let mut rows: Vec<FailureRecord> = map
             .values()
-            .filter(|rec| session_id.map_or(true, |sid| rec.session_id == sid))
+            .filter(|rec| session_id.is_none_or(|sid| rec.session_id == sid))
             .cloned()
             .collect();
         rows.sort_by(|a, b| b.failed_at_ms.cmp(&a.failed_at_ms));

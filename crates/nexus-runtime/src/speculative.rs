@@ -409,6 +409,7 @@ pub const ASSISTED_PREVIEW_MAX_STEPS: usize = 256;
 /// Most steps returned in the per-step list (totals still cover every step).
 pub const ASSISTED_PREVIEW_LISTED_STEPS: usize = 32;
 
+#[allow(unused_assignments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Replays the prompt-lookup drafter against a supplied reference continuation
 /// (`AG-02`): at each step the drafter proposes from the context so far, the
 /// proposal is compared to the reference, the longest agreeing prefix is

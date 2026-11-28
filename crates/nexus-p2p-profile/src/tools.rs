@@ -306,6 +306,7 @@ fn score_tool_for_query(tool: &CompiledRequestTool, query_lower: &str) -> usize 
 /// `[AVAILABLE_TOOL_ENGRAMS]`, and returns `(engram_lines, filtered_raw_tools)`
 /// with every tool name kept byte-identical (`NX-P3`) and the first 256 bytes of
 /// every description preserved verbatim (`NX-P6`).
+#[allow(clippy::type_complexity)] // the (tools, selected) pair and the HTTP refusal are the whole contract
 pub fn compile_and_select_request_tools(
     raw_tools: &[Value],
     stage: Option<&P2pStageHint>,

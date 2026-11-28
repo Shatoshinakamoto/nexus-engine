@@ -330,6 +330,7 @@ fn scale_min_k4(j: usize, q: &[u8]) -> (u8, u8) {
     }
 }
 
+#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Dequantizes `n` elements of type `ty` from `data` to f32.
 pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
     use GgmlType::*;
@@ -661,7 +662,7 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
 /// - CWE-20 / CWE-190: Rejects non-256-aligned inputs and sanitizes non-finite `f32` inputs to `0.0`.
 /// - CWE-369: Zero-amax blocks skip division by zero and emit zero trits (`xi = 1`).
 pub fn quantize_tq1_0(x: &[f32]) -> Result<Vec<u8>> {
-    if x.len() % 256 != 0 {
+    if !x.len().is_multiple_of(256) {
         return fmt_err("TQ1_0 needs a multiple of 256 elements");
     }
     let mut out = Vec::with_capacity((x.len() / 256) * 54);
@@ -692,7 +693,7 @@ pub fn quantize_tq1_0(x: &[f32]) -> Result<Vec<u8>> {
                 let xi = (trit + 1) as u8;
                 q = q.wrapping_mul(3).wrapping_add(xi);
             }
-            let packed = (((q as u16) * 256 + 242) / 243) as u8;
+            let packed = ((q as u16) * 256).div_ceil(243) as u8;
             out.push(packed);
         }
         // Next 80 elements -> 16 bytes (5 trits/byte across stride 16).
@@ -708,7 +709,7 @@ pub fn quantize_tq1_0(x: &[f32]) -> Result<Vec<u8>> {
                 let xi = (trit + 1) as u8;
                 q = q.wrapping_mul(3).wrapping_add(xi);
             }
-            let packed = (((q as u16) * 256 + 242) / 243) as u8;
+            let packed = ((q as u16) * 256).div_ceil(243) as u8;
             out.push(packed);
         }
         // Final 16 elements -> 4 bytes (4 trits/byte shifted into top 4 trits across stride 4).
@@ -725,7 +726,7 @@ pub fn quantize_tq1_0(x: &[f32]) -> Result<Vec<u8>> {
                 q = q.wrapping_mul(3).wrapping_add(xi);
             }
             q = q.wrapping_mul(3);
-            let packed = (((q as u16) * 256 + 242) / 243) as u8;
+            let packed = ((q as u16) * 256).div_ceil(243) as u8;
             out.push(packed);
         }
         out.extend_from_slice(&d_bits.to_le_bytes());
@@ -740,7 +741,7 @@ pub fn quantize_tq1_0(x: &[f32]) -> Result<Vec<u8>> {
 /// - CWE-20 / CWE-190: Rejects non-256-aligned inputs and sanitizes non-finite `f32` inputs to `0.0`.
 /// - CWE-369: Zero-amax blocks skip division by zero and emit zero trits (`xi = 1`).
 pub fn quantize_tq2_0(x: &[f32]) -> Result<Vec<u8>> {
-    if x.len() % 256 != 0 {
+    if !x.len().is_multiple_of(256) {
         return fmt_err("TQ2_0 needs a multiple of 256 elements");
     }
     let mut out = Vec::with_capacity((x.len() / 256) * 66);

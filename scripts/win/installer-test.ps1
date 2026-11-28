@@ -29,6 +29,8 @@ param(
   [Parameter(Mandatory)][string]$Work
 )
 $ErrorActionPreference = 'Stop'
+# Inputs are checked first so a typo fails with a clear message before anything is created (CWE-20).
+foreach ($f in @($Previous, $Current, $Newer)) { if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { throw "installer is not a file: $f" } }
 if (Test-Path $Work) { throw "-Work already exists: $Work" }
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NEXUS Desktop'
 $installDir = Join-Path $env:LOCALAPPDATA 'NEXUS Desktop'

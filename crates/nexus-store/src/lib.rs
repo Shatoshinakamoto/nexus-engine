@@ -345,7 +345,7 @@ pub fn encode_embedding_blob(vec: &[f32]) -> Vec<u8> {
 /// # Security
 /// Validates buffer alignment and rejects `NaN`/`Inf` values that could poison
 /// downstream cosine similarity rankings (`CWE-20`).
-#[allow(clippy::chunks_exact_to_as_chunks)] // Keep compatibility with the workspace Rust 1.75 MSRV.
+#[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)] // Keep compatibility with the workspace Rust 1.75 MSRV.
 pub fn decode_embedding_blob(bytes: &[u8]) -> Result<Vec<f32>, StoreError> {
     // SECURITY: Ensure byte buffer length is divisible by sizeof(f32) == 4 (CWE-20, CWE-125).
     let chunks = bytes.chunks_exact(4);
@@ -2944,7 +2944,7 @@ mod tests {
             .expect("seed cards");
 
         let removed = store
-            .reconcile_gateway_tool_cards(&[keep.clone()])
+            .reconcile_gateway_tool_cards(std::slice::from_ref(&keep))
             .expect("reconcile cards");
         assert_eq!(removed, 1);
         assert!(store

@@ -49,19 +49,15 @@ static UNIVERSAL_TEMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 /// Target output container format for `nexus-ollama compile` (`Consolidation Stage 2.2`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
+#[derive(Default)]
 pub enum OutputContainerFormat {
     /// Selects `.nxm` v2 when output ends with `.nxm`, otherwise `.nexus` v1 (`default`).
+    #[default]
     Auto,
     /// Classic 64-byte-aligned `.nexus` v1 binary container.
     NexusV1,
     /// 4096-byte page-aligned 8-segment `.nxm` v2 universal container.
     NxmV2,
-}
-
-impl Default for OutputContainerFormat {
-    fn default() -> Self {
-        Self::Auto
-    }
 }
 
 impl OutputContainerFormat {
@@ -72,7 +68,7 @@ impl OutputContainerFormat {
                 let is_nxm = output
                     .extension()
                     .and_then(|e| e.to_str())
-                    .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+                    .is_some_and(|e| e.eq_ignore_ascii_case("nxm"));
                 if is_nxm {
                     Self::NxmV2
                 } else {
@@ -189,6 +185,7 @@ pub struct NxmV2Opened {
     pub embedded_nexus: Option<NexusFile>,
 }
 
+#[allow(clippy::large_enum_variant)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Unified opened native model container (`UNX-FMT-02`).
 pub enum UniversalContainer {
     NexusV1 {
@@ -309,6 +306,7 @@ pub fn compute_nxm_segments_root(segment_digests: &[[u8; 32]; 8], enc_mask: u8) 
     h.finalize().into()
 }
 
+#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 fn open_nxm_v2_from_handle(
     path_buf: PathBuf,
     file: &mut File,

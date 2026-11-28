@@ -424,7 +424,7 @@ impl CogenticSession {
     pub fn plan_round(&mut self) -> Result<CogenticRoundPlan, String> {
         match self.status {
             CogenticStatus::Open => {}
-            CogenticStatus::DraftAccepted { .. } => {
+            CogenticStatus::DraftAccepted => {
                 return Err("a draft already cleared verification; consolidate it".to_string())
             }
             CogenticStatus::BudgetExhausted => {
@@ -672,8 +672,7 @@ impl CogenticSession {
         let accepted_attempt_id = self
             .last_outcome
             .clone()
-            .map(|o| o.accepted_attempt_id)
-            .flatten();
+            .and_then(|o| o.accepted_attempt_id);
 
         // --- Auditor: promote isolated-verified fragments (paper §2.3) --------
         let mut promoted = 0usize;
@@ -791,11 +790,10 @@ impl CogenticSession {
 
         self.pending_attempts.clear();
         self.pending_verdicts = verdicts; // kept for inspection until next plan
-        let next_round_open =
-            accepted_attempt_id.is_none() && self.round + 1 <= self.problem.max_rounds;
+        let next_round_open = accepted_attempt_id.is_none() && self.round < self.problem.max_rounds;
         let summary = CogenticRoundSummary {
             closed_round: self.round,
-            accepted_attempt_id: accepted_attempt_id,
+            accepted_attempt_id,
             ledger_promoted: promoted,
             exclusions_recorded: exclusions,
             advisor_notes: notes,

@@ -212,7 +212,7 @@ pub fn translate_anthropic_messages(body: &Value) -> Result<(Value, Vec<String>)
     if let Some(stream) = body.get("stream").and_then(Value::as_bool) {
         obj.insert("stream".into(), json!(stream));
     }
-    if let Some(tools) = body.get("tools").and_then(Value::as_array) {
+    if let Some(_tools) = body.get("tools").and_then(Value::as_array) {
         return Err("tools-unsupported-in-adapter-v1".to_string());
     }
     if body.get("metadata").is_some() {

@@ -56,6 +56,7 @@ pub fn parse_policy(s: &str) -> Option<QuantPolicy> {
     QuantPolicy::from_str(s).ok()
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Runs a quantisation, gates it and records its lineage.
 ///
 /// On a hold without `accept_low`, the output is removed and the report comes

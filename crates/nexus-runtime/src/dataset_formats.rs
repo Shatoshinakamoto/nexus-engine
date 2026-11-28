@@ -480,6 +480,7 @@ pub fn import_csv_table(
 // Shared finish: content hash + PII scan
 // ---------------------------------------------------------------------------
 
+#[allow(unused_assignments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 fn finish_rows(
     format: &str,
     member: &str,
@@ -789,7 +790,7 @@ pub fn decode_parquet_subset(raw: &[u8]) -> Result<ParquetDecode, FormatRefusal>
     }
     let footer_len =
         i32::from_le_bytes(raw[raw.len() - 8..raw.len() - 4].try_into().unwrap()) as usize;
-    if footer_len < 6 || footer_len > PARQUET_MAX_FOOTER {
+    if !(6..=PARQUET_MAX_FOOTER).contains(&footer_len) {
         return Err(FormatRefusal::new("footer-length", "parquet"));
     }
     let footer_start = raw.len() - 8 - footer_len;
@@ -948,40 +949,28 @@ fn decode_plain_column(
                 .chunks_exact(8)
                 .map(|c| i64::from_le_bytes(c.try_into().unwrap()))
                 .collect();
-            Ok(vals
-                .into_iter()
-                .map(|v| serde_json::Value::from(v))
-                .collect())
+            Ok(vals.into_iter().map(serde_json::Value::from).collect())
         }
         1 => {
             let vals: Vec<i32> = slice
                 .chunks_exact(4)
                 .map(|c| i32::from_le_bytes(c.try_into().unwrap()))
                 .collect();
-            Ok(vals
-                .into_iter()
-                .map(|v| serde_json::Value::from(v))
-                .collect())
+            Ok(vals.into_iter().map(serde_json::Value::from).collect())
         }
         5 => {
             let vals: Vec<f64> = slice
                 .chunks_exact(8)
                 .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
                 .collect();
-            Ok(vals
-                .into_iter()
-                .map(|v| serde_json::Value::from(v))
-                .collect())
+            Ok(vals.into_iter().map(serde_json::Value::from).collect())
         }
         4 => {
             let vals: Vec<f32> = slice
                 .chunks_exact(4)
                 .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
                 .collect();
-            Ok(vals
-                .into_iter()
-                .map(|v| serde_json::Value::from(v))
-                .collect())
+            Ok(vals.into_iter().map(serde_json::Value::from).collect())
         }
         6 => {
             // BYTE_ARRAY — 4-byte LE length prefix per value.
@@ -1007,6 +996,7 @@ fn decode_plain_column(
     }
 }
 
+#[allow(unused_assignments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Import a parquet member through the bounded subset reader.
 pub fn import_parquet(
     root: &Path,

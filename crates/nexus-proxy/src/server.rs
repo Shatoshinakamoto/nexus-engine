@@ -644,7 +644,7 @@ mod gateway_registry_tests {
         let second = card("second");
         assert!(validate_gateway_registry(&[second.clone(), first.clone()], &policies).is_ok());
         assert!(validate_gateway_registry(&[first.clone(), first.clone()], &policies).is_err());
-        assert!(validate_gateway_registry(&[first.clone()], &policies).is_err());
+        assert!(validate_gateway_registry(std::slice::from_ref(&first), &policies).is_err());
         assert!(validate_gateway_registry(&[first.clone(), card("other")], &policies).is_err());
         let mut bad = second.clone();
         bad.side_effect_level = "write".into();

@@ -98,6 +98,7 @@ struct Huff {
 }
 
 impl Huff {
+    #[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Builds a canonical Huffman table from code lengths; refuses over-subscribed sets.
     fn new(lengths: &[u8]) -> Result<Self, &'static str> {
         let mut count = [0u16; 16];
@@ -422,7 +423,7 @@ pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
     // zlib wrapper: two header bytes, then DEFLATE, then a 4-byte Adler-32 (not needed: the CRCs vouch for the bytes).
     if idat.len() < 6
         || idat[0] & 0x0F != 8
-        || (((idat[0] as u16) << 8) | idat[1] as u16) % 31 != 0
+        || !(((idat[0] as u16) << 8) | idat[1] as u16).is_multiple_of(31)
         || idat[1] & 0x20 != 0
     {
         return Err("png-zlib-header-invalid");

@@ -310,7 +310,7 @@ mod tests {
         // The acceptance: NEXUS computes no ratio and shows no pass or
         // fail.
         let criterion = ComputeCriterion::shown();
-        assert_eq!(criterion.computes_ratio, false);
+        assert!(!criterion.computes_ratio);
         assert_eq!(criterion.verdict, "none");
 
         let out = "4".repeat(64);
@@ -323,7 +323,7 @@ mod tests {
             "0.15.0",
         )
         .unwrap();
-        assert_eq!(record.compute_criterion.computes_ratio, false);
+        assert!(!record.compute_criterion.computes_ratio);
         assert_eq!(record.compute_criterion.verdict, "none");
         // The record makes no compliance claim.
         assert!(record.makes_no_compliance_claim);

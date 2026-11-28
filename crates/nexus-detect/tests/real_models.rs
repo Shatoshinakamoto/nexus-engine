@@ -124,6 +124,7 @@ const EXPECT: &[(&str, &str, &str)] = &[
     ),
 ];
 
+#[allow(clippy::format_in_format_args)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 #[test]
 fn real_files_are_detected_and_tagged() {
     let Some(dir) = models_dir() else {

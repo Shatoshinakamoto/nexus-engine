@@ -112,7 +112,7 @@ fn derive_backends(opened: &OpenedComposite) -> Vec<String> {
             "pipeline-capability:{} (routed per UNX-CMP-09/UNX-RUN-04)",
             pipeline.capability
         );
-        if !backends.iter().any(|b| *b == need) {
+        if !backends.contains(&need) {
             backends.push(need);
         }
     }

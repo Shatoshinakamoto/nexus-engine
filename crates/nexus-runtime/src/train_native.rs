@@ -209,6 +209,7 @@ impl Net {
         self.r > 0
     }
 
+    #[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Forward pass; returns logits in `z2` and keeps activations for backprop.
     fn forward(&self, x: &[f32], s: &mut Scratch) {
         let (d, h, c, r) = (self.d, self.h, self.c, self.r);
@@ -267,6 +268,7 @@ impl Net {
         }
     }
 
+    #[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Backward pass for one sample; accumulates into `g` for the groups in
     /// `mask`. Returns the sample loss and whether the argmax was correct.
     fn backward(
@@ -489,7 +491,7 @@ fn fit(
         }
         for chunk in order.chunks(params.batch) {
             batches += 1;
-            if batches % 16 == 0 {
+            if batches.is_multiple_of(16) {
                 if let Some(cause) = stop() {
                     return Err(cause.to_string());
                 }

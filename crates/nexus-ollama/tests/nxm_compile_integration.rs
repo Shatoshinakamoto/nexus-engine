@@ -84,7 +84,7 @@ fn compile_gguf_to_nxm_v2_round_trip_with_fidelity_report() {
             .get("fidelity_report")
             .and_then(|v| v.get("layers"))
             .and_then(|v| v.as_array())
-            .map_or(false, |arr| arr.len() == report.fidelity_report.len()),
+            .is_some_and(|arr| arr.len() == report.fidelity_report.len()),
         "per-tensor fidelity_report.layers missing or incomplete in SEG 0"
     );
     assert!(

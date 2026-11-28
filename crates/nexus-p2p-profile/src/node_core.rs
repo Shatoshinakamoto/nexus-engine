@@ -100,7 +100,7 @@ fn b64_val(b: u8) -> Option<u32> {
 /// Decodes canonical padded Base64 of exact byte length `expected_len`, rejecting
 /// non-canonical padding bits (`CWE-20`, `CWE-347`).
 pub fn decode_canonical_base64_exact(s: &str, expected_len: usize) -> Option<Vec<u8>> {
-    if s.len() % 4 != 0 {
+    if !s.len().is_multiple_of(4) {
         return None;
     }
     let mut out = Vec::with_capacity((s.len() / 4) * 3);
@@ -1461,7 +1461,7 @@ pub fn decode_p2pg_plan(bytes: &[u8]) -> Result<P2pGpuExecutionPlan, &'static st
     if bytes.len() < 60 + 32 || bytes.len() > 65_536 {
         return Err("bad_p2pg_length");
     }
-    if &bytes[0..4] != &P2PG_MAGIC || &bytes[4..18] != P2PG_SCHEMA_V1 {
+    if bytes[0..4] != P2PG_MAGIC || &bytes[4..18] != P2PG_SCHEMA_V1 {
         return Err("bad_p2pg_magic");
     }
     if u16::from_le_bytes([bytes[18], bytes[19]]) != 1 {

@@ -391,7 +391,7 @@ fn fit(
             order.swap(i, rng.below(i + 1));
         }
         for chunk in order.chunks(params.batch) {
-            if batches % 8 == 0 {
+            if batches.is_multiple_of(8) {
                 if let Some(why) = stop() {
                     return Err(why.to_string());
                 }

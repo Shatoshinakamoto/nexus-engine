@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::media_provenance::{mark_output, sha256_hex};
+use crate::media_provenance::sha256_hex;
 
 /// The folder (below the models folder) that holds produced outputs.
 pub const OUTPUT_DIR: &str = "produced-outputs";

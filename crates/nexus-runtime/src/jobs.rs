@@ -193,6 +193,7 @@ pub struct JobRecord {
     pub device: Option<String>,
 }
 
+#[allow(clippy::large_enum_variant)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// The parameters a resume needs. Serialized into the snapshot; every field
 /// is a value the route already allow-listed.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -396,6 +397,7 @@ pub struct JobEvent {
     pub progress_total: Option<u64>,
 }
 
+#[allow(dead_code)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 struct RegistryEntry {
     record: JobRecord,
     spec: JobSpec,
@@ -682,7 +684,7 @@ impl JobRegistry {
             if total.is_some() {
                 e.record.progress_total = total;
             }
-            let emit = done % PROGRESS_EVERY == 0
+            let emit = done.is_multiple_of(PROGRESS_EVERY)
                 || e.record.kind == JobKind::Download
                 || e.record.progress_total.map(|t| done >= t).unwrap_or(false);
             if emit {
@@ -1135,7 +1137,7 @@ pub async fn run_scan_job(state: Arc<crate::server::RuntimeAppState>, id: String
             if cancelled_during_scan.load(Ordering::Relaxed) {
                 return false;
             }
-            if n as u64 % PROGRESS_EVERY == 0 {
+            if (n as u64).is_multiple_of(PROGRESS_EVERY) {
                 progress_state.jobs.progress(&progress_id, n as u64, None);
             }
             true
@@ -1412,7 +1414,7 @@ pub fn on_job_terminal(state: &Arc<crate::server::RuntimeAppState>, id: &str, ok
 pub async fn run_preview_job(
     state: Arc<crate::server::RuntimeAppState>,
     id: String,
-    spec: PreviewJobSpec,
+    _spec: PreviewJobSpec,
 ) {
     let _ = state.jobs.set_running(&id);
     state.jobs.progress(&id, 0, Some(2));

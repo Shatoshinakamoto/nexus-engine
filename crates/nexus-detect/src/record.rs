@@ -1144,9 +1144,7 @@ pub fn build_record(
         if let Some(e) = eco.as_ref() {
             let (site_roles, _) = e.declared_site_tags(&st.metadata);
             for r in site_roles {
-                if !roles.contains_key(&r) {
-                    roles.insert(r, Trust::Declared);
-                }
+                roles.entry(r).or_insert(Trust::Declared);
             }
         }
     }

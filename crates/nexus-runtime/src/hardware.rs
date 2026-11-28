@@ -38,18 +38,14 @@ static CACHED_HARDWARE_PROFILE: OnceLock<HardwareProfile> = OnceLock::new();
 /// Classified backing storage technology for model weight streaming & mmap lookahead tuning.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum StorageKind {
     Nvme,
     SataSsd,
     Hdd,
     Ramdisk,
+    #[default]
     Unknown,
-}
-
-impl Default for StorageKind {
-    fn default() -> Self {
-        Self::Unknown
-    }
 }
 
 /// Real read-only storage capability snapshot for a target models/state directory.

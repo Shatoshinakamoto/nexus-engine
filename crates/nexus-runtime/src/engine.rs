@@ -128,7 +128,7 @@ impl PrefixCache {
                 .take_while(|(a, b)| a == b)
                 .count();
             let k = common / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
-            if k > 0 && best.map_or(true, |(_, bk)| k > bk) {
+            if k > 0 && best.is_none_or(|(_, bk)| k > bk) {
                 best = Some((i, k));
             }
         }
@@ -733,10 +733,10 @@ impl NexusEngine {
             .values()
             .map(|w| {
                 f32_bytes(&w.conv_weight)
-                    + w.conv_bias.as_ref().map(|v| f32_bytes(v)).unwrap_or(0)
+                    + w.conv_bias.as_ref().map(&f32_bytes).unwrap_or(0)
                     + f32_bytes(&w.x_proj_weight)
                     + f32_bytes(&w.dt_proj_weight)
-                    + w.dt_proj_bias.as_ref().map(|v| f32_bytes(v)).unwrap_or(0)
+                    + w.dt_proj_bias.as_ref().map(&f32_bytes).unwrap_or(0)
                     + f32_bytes(&w.a_log)
                     + f32_bytes(&w.d_skip)
             })
@@ -972,9 +972,9 @@ impl NexusEngine {
     fn linear_batch(&self, name: &str, xs: &[&[f32]]) -> Result<Vec<Vec<f32>>> {
         let rows = self.tensor_out_rows(name)?;
         let mut outs: Vec<Vec<f32>> = (0..xs.len()).map(|_| vec![0.0f32; rows]).collect();
-        let big = xs.first().map_or(false, |x| {
-            x.len().saturating_mul(rows) >= crate::MATVEC_PARALLEL_MIN_ELEMS
-        });
+        let big = xs
+            .first()
+            .is_some_and(|x| x.len().saturating_mul(rows) >= crate::MATVEC_PARALLEL_MIN_ELEMS);
         matvec_tensor_batch(
             &self.file,
             name,

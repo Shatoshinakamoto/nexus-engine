@@ -73,6 +73,7 @@ impl Default for BatchingConfig {
 }
 
 impl BatchingConfig {
+    #[allow(clippy::field_reassign_with_default)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Reads `NEXUS_BATCHING` (`1`/`true` enables) and `NEXUS_BATCH_MAX_RUNNING`, `NEXUS_BATCH_MAX_QUEUED`,
     /// `NEXUS_BATCH_KV_TOKENS`, `NEXUS_BATCH_PREFILL_CHUNK`. Invalid values keep the defaults (`CWE-20`).
     pub fn from_env() -> Self {
@@ -135,6 +136,7 @@ impl BatchingConfig {
     }
 }
 
+#[allow(clippy::large_enum_variant)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 enum Event {
     Token(u32, String),
     Done(Result<GenerationResult>),
@@ -449,7 +451,7 @@ fn scheduler_thread(
                 // Pick each group member's state in group order (iteration order of `active` may differ).
                 let mut by_id: HashMap<&str, &mut InferenceState> = active
                     .iter_mut()
-                    .filter(|(i, _)| group_ids.iter().any(|g| *g == i))
+                    .filter(|(i, _)| group_ids.contains(&i))
                     .map(|(i, a)| (i.as_str(), a.session.state_mut()))
                     .collect();
                 for gid in &group_ids {

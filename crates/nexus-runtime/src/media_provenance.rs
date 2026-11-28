@@ -268,7 +268,7 @@ fn embed_wav(wav: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> 
         return Err("wav-size-invalid");
     }
     let mut out = wav.to_vec();
-    let mut push_chunk = |out: &mut Vec<u8>, id: &[u8; 4], body: &[u8]| {
+    let push_chunk = |out: &mut Vec<u8>, id: &[u8; 4], body: &[u8]| {
         out.extend_from_slice(id);
         out.extend_from_slice(&(body.len() as u32).to_le_bytes());
         out.extend_from_slice(body);

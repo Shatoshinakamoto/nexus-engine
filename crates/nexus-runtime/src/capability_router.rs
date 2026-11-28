@@ -177,6 +177,7 @@ pub struct RouteDecision {
 /// is marked `orchestrated`, never the Hub id `any-to-any`.
 pub const ORCHESTRATED: &str = "orchestrated";
 
+#[allow(clippy::doc_lazy_continuation)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// The capability surface under the strict any-to-any rule
 /// (`UNX-CMP-09`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -493,7 +494,7 @@ impl CapabilityRouter {
             let fits_count = if self.components.get(id).map(|e| e.loaded).unwrap_or(false) {
                 true
             } else {
-                loaded_count + 1 <= self.max_loaded
+                loaded_count < self.max_loaded
             };
             if fits_bytes && fits_count {
                 break;
@@ -940,6 +941,7 @@ mod cmp09_tests {
         assert_eq!(surface.composition, ORCHESTRATED);
     }
 
+    #[allow(clippy::field_reassign_with_default)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     #[test]
     fn the_router_method_refuses_unknown_and_empty_ids() {
         let mut router = CapabilityRouter::default();
@@ -956,7 +958,7 @@ mod cmp09_tests {
         let err = router.capability_surface_of(&[]).unwrap_err();
         assert!(err.contains("at least one"), "{err}");
         let err = router
-            .capability_surface_of(&(0..65).map(|i| "ear").collect::<Vec<_>>())
+            .capability_surface_of(&(0..65).map(|_i| "ear").collect::<Vec<_>>())
             .unwrap_err();
         assert!(err.contains("at most 64"), "{err}");
     }

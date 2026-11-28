@@ -347,7 +347,7 @@ mod tests {
 
     fn builtin() -> ImageEcosystem {
         let vocab = crate::record::Vocabulary::builtin();
-        ImageEcosystem::builtin(&vocab).expect("builtin tables")
+        ImageEcosystem::builtin(vocab).expect("builtin tables")
     }
 
     fn meta(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {

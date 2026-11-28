@@ -257,7 +257,7 @@ pub fn embedding_space(engine: &NexusEngine, prompt_variant: &str) -> EmbeddingS
 pub fn mean_pool_embed(
     engine: &NexusEngine,
     texts: &[&str],
-    prompt_variant: &str,
+    _prompt_variant: &str,
 ) -> Result<Vec<EmbeddedText>, RuntimeError> {
     if texts.len() > MAX_BATCH_TEXTS {
         return Err(RuntimeError::InvalidInput(format!(

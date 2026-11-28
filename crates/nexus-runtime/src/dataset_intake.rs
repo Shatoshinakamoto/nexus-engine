@@ -111,7 +111,7 @@ fn zip_declared_uncompressed(raw: &[u8]) -> Option<u64> {
     let eocd = raw
         .get(search_start..raw.len())?
         .windows(4)
-        .position(|w| w == &[0x50, 0x4b, 0x05, 0x06])?;
+        .position(|w| w == [0x50, 0x4b, 0x05, 0x06])?;
     let eocd_abs = search_start + eocd;
     // EOCD: sig(4) disk(2) cd_disk(2) n_disk(2) n_total(2) cd_size(4) cd_off(4)
     let field = raw.get(eocd_abs + 4..eocd_abs + 20)?;

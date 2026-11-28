@@ -209,6 +209,7 @@ impl Default for HubLookupConfig {
 }
 
 impl HubLookupConfig {
+    #[allow(clippy::field_reassign_with_default)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Loads the owner allow-list from `models_dir/.nexus-hub-allowlist.json`
     /// (`{"owners": ["owner-a", ...]}`). A missing file means nobody is
     /// allow-listed; a malformed file is refused, never ignored.
@@ -462,7 +463,7 @@ pub fn run_lookup(
         ));
     }
     // 3. Repo id shape (`CWE-22`).
-    let (owner, _name) = validate_repo_id(repo_id).map_err(|e| e)?;
+    let (owner, _name) = validate_repo_id(repo_id)?;
     // 4. Allow-list: host fixed to the configured first host; owner recorded.
     if config.allowed_owners.is_empty() || !config.allowed_owners.iter().any(|o| o == &owner) {
         return Ok(refused(

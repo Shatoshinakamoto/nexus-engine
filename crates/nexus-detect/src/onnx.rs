@@ -221,8 +221,10 @@ pub fn sniff_onnx_prefix(prefix: &[u8]) -> bool {
         return false;
     }
     let mut cursor = std::io::Cursor::new(prefix);
-    let mut limits = Limits::default();
-    limits.max_metadata_bytes = prefix.len() as u64;
+    let limits = Limits {
+        max_metadata_bytes: prefix.len() as u64,
+        ..Limits::default()
+    };
     if let Ok(hdr) = read_onnx_reader(&mut cursor, prefix.len() as u64, &limits) {
         return hdr.is_valid_onnx_model();
     }
@@ -1561,12 +1563,12 @@ pub fn build_synthetic_onnx(
         let mut shape = Vec::new();
         for &d in dims {
             let mut dim_msg = Vec::new();
-            push_varint(&mut dim_msg, (1 << 3) | 0);
+            push_varint(&mut dim_msg, 1 << 3);
             push_varint(&mut dim_msg, d);
             push_bytes_field(&mut shape, 1, &dim_msg);
         }
         let mut tensor_type = Vec::new();
-        push_varint(&mut tensor_type, (1 << 3) | 0);
+        push_varint(&mut tensor_type, 1 << 3);
         push_varint(&mut tensor_type, elem_type as u64);
         push_bytes_field(&mut tensor_type, 2, &shape);
 
@@ -1589,9 +1591,9 @@ pub fn build_synthetic_onnx(
 
     // Initializer weight (with optional external_data location)
     let mut init = Vec::new();
-    push_varint(&mut init, (1 << 3) | 0);
+    push_varint(&mut init, 1 << 3);
     push_varint(&mut init, 4);
-    push_varint(&mut init, (2 << 3) | 0);
+    push_varint(&mut init, 2 << 3);
     push_varint(&mut init, 1); // FLOAT
     push_bytes_field(&mut init, 8, b"weight_0");
     if let Some(loc) = external_location {
@@ -1599,7 +1601,7 @@ pub fn build_synthetic_onnx(
         push_bytes_field(&mut kv, 1, b"location");
         push_bytes_field(&mut kv, 2, loc.as_bytes());
         push_bytes_field(&mut init, 13, &kv);
-        push_varint(&mut init, (14 << 3) | 0);
+        push_varint(&mut init, 14 << 3);
         push_varint(&mut init, 1); // EXTERNAL
     } else {
         push_bytes_field(&mut init, 9, &[0u8; 16]);
@@ -1617,11 +1619,11 @@ pub fn build_synthetic_onnx(
 
     let mut opset = Vec::new();
     push_bytes_field(&mut opset, 1, b"");
-    push_varint(&mut opset, (2 << 3) | 0);
+    push_varint(&mut opset, 2 << 3);
     push_varint(&mut opset, opset_version);
 
     let mut model = Vec::new();
-    push_varint(&mut model, (1 << 3) | 0);
+    push_varint(&mut model, 1 << 3);
     push_varint(&mut model, ir_version);
     push_bytes_field(&mut model, 2, b"nexus-synth");
     push_bytes_field(&mut model, 7, &graph);

@@ -113,12 +113,10 @@ fn is_task_id(s: &str) -> bool {
 fn evidence(text: &str) -> Result<String, String> {
     let t = text.trim();
     if t.is_empty() || t.len() > 256 {
-        return Err(format!("capability status: evidence length"));
+        return Err("capability status: evidence length".to_string());
     }
     if crate::record::looks_local(t) {
-        return Err(format!(
-            "capability status: evidence carries a local detail"
-        ));
+        return Err("capability status: evidence carries a local detail".to_string());
     }
     Ok(t.to_string())
 }
@@ -153,13 +151,13 @@ impl StatusLedger {
         note: &str,
     ) -> Result<&CapabilityStatus, String> {
         if !is_task_id(task) {
-            return Err(format!("capability status: task id"));
+            return Err("capability status: task id".to_string());
         }
         if !matches!(declared_trust, "declared" | "derived" | "guessed") {
-            return Err(format!("capability status: declared trust"));
+            return Err("capability status: declared trust".to_string());
         }
         if note.trim().is_empty() {
-            return Err(format!("capability status: evidence length"));
+            return Err("capability status: evidence length".to_string());
         }
         let ev = evidence(&format!("record declares it ({declared_trust}); {note}"))?;
         let status = self
@@ -198,10 +196,10 @@ impl StatusLedger {
         verified_at: &str,
     ) -> Result<&CapabilityStatus, String> {
         if !is_task_id(task) {
-            return Err(format!("capability status: task id"));
+            return Err("capability status: task id".to_string());
         }
         if !is_name(backend, 64) || !is_name(backend_version, 32) {
-            return Err(format!("capability status: backend name or version"));
+            return Err("capability status: backend name or version".to_string());
         }
         let status = self
             .statuses
@@ -238,10 +236,10 @@ impl StatusLedger {
         failed_at: &str,
     ) -> Result<&CapabilityStatus, String> {
         if !is_task_id(task) {
-            return Err(format!("capability status: task id"));
+            return Err("capability status: task id".to_string());
         }
         if !is_name(backend, 64) || !is_name(backend_version, 32) {
-            return Err(format!("capability status: backend name or version"));
+            return Err("capability status: backend name or version".to_string());
         }
         let reason = evidence(reason)?;
         let status = self
@@ -275,7 +273,7 @@ impl StatusLedger {
     /// for the new version). Returns how many were revoked.
     pub fn expire_backend(&mut self, backend: &str, new_version: &str) -> Result<usize, String> {
         if !is_name(backend, 64) {
-            return Err(format!("capability status: backend name"));
+            return Err("capability status: backend name".to_string());
         }
         let ev = evidence(&format!("backend {backend} changed to {new_version}"))?;
         let mut n = 0usize;
@@ -474,6 +472,6 @@ mod tests {
     fn an_untracked_capability_is_not_available() {
         let l = StatusLedger::default();
         assert!(!l.is_available(T));
-        assert!(is_available(None) == false);
+        assert!(!is_available(None));
     }
 }

@@ -262,15 +262,15 @@ pub fn validate_component_load_policy(
             format,
             "pickle" | "pytorch-bin" | "torchscript" | "keras-h5"
         );
-    if is_s3 {
-        if !allow_isolated_unsafe_pickle || backend.connection_mode != "user-installed-isolated" {
-            return Err((
+    if is_s3
+        && (!allow_isolated_unsafe_pickle || backend.connection_mode != "user-installed-isolated")
+    {
+        return Err((
                 rpc_error_codes::SANDBOX_POLICY_VIOLATION,
                 format!(
                     "UNX-SEC-06: unsafe format '{format}' (safety class S3) refused; convert to .safetensors/.gguf or run inside an explicit isolated converter sandbox"
                 ),
             ));
-        }
     }
     // Copyleft license boundary (`UNX-LEG-02`): AGPL/GPL backends MUST use `user-installed-isolated`.
     let lic_upper = backend.spdx_license.to_ascii_uppercase();

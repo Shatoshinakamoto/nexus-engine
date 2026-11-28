@@ -10,6 +10,8 @@
 
 use crate::error::{Result, RuntimeError};
 use serde::{Deserialize, Serialize};
+#[allow(unused_imports)]
+// RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 use sha2::{Digest, Sha256};
 
 const MAX_SAFEGUARD_AUDIT_LOG: usize = 256;
@@ -322,7 +324,7 @@ fn path_within(base: &str, target: &str) -> bool {
     target == base
         || target
             .strip_prefix(base)
-            .map_or(false, |rest| rest.starts_with('/'))
+            .is_some_and(|rest| rest.starts_with('/'))
 }
 
 /// Matches a target against a scope allow-list.

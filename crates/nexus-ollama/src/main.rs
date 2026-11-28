@@ -586,7 +586,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let is_gguf = source
                 .extension()
                 .and_then(|e| e.to_str())
-                .map_or(false, |e| e.eq_ignore_ascii_case("gguf"));
+                .is_some_and(|e| e.eq_ignore_ascii_case("gguf"));
             let report = if is_gguf {
                 nexus_ollama::compile_gguf_to_nxm_v2(&source, &output, &opts, cap)?
             } else {

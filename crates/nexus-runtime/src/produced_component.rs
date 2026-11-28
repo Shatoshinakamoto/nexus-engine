@@ -330,7 +330,7 @@ mod cmp12_tests {
         // Recording the operator decision unblocks export.
         record_export_decision(&mut registry, "comp-u", true).unwrap();
         let comp = registry.components.get("comp-u").unwrap();
-        assert!(export_allowed(&comp));
+        assert!(export_allowed(comp));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

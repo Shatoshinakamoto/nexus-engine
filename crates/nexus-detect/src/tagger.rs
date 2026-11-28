@@ -141,6 +141,7 @@ mod tests {
         assert!(!t.outcome.polyglot);
     }
 
+    #[allow(clippy::field_reassign_with_default)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     #[test]
     fn medusa_head_tensors_emit_the_draft_head_feature() {
         // A Medusa-style companion head ships as a safetensors adapter whose
