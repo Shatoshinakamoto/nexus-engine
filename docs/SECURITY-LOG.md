@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Serving: KV-budgeted batching, bounded queue, single engine per model
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-404
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`serving.rs`, `engine.rs`, `server.rs`)
+- **What changed:** optional scheduler enforces a hard KV page budget, bounded running set and queue, refuses prompts that can never fit, fails requests preempted repeatedly; engine load race fixed so a model has one budget.
+- **Why it is secure now:** bounded resources (SC-5); no duplicate engines or leaked scheduler threads (the thread holds only a weak engine reference when idle).
+- **Verification:** [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md) 631 passed; [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md); [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md). No new dependency.
 ## 2026-11-28 — Real merge, quantise, LoRA and train backends with measured gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-22, CWE-59, CWE-20, CWE-400, CWE-200

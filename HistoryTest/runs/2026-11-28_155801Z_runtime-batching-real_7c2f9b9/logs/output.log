@@ -1,0 +1,9 @@
+test_concurrent_replies_equal_serial_replies (__main__.BatchingReal.test_concurrent_replies_equal_serial_replies) ... ok
+test_plain_server_reports_no_batching (__main__.BatchingReal.test_plain_server_reports_no_batching) ... ok
+test_prompt_larger_than_budget_is_refused_not_hung (__main__.BatchingReal.test_prompt_larger_than_budget_is_refused_not_hung) ... ok
+test_streamed_replies_equal_serial_replies (__main__.BatchingReal.test_streamed_replies_equal_serial_replies) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 104.367s
+
+OK

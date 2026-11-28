@@ -5703,3 +5703,103 @@ mod serving_session {
         assert!(kv2.key_row(0).is_none());
     }
 }
+
+mod serving_batching {
+    use super::*;
+    use nexus_runtime::serving::BatchingConfig;
+
+    fn compile(scratch: &ScratchDir) -> PathBuf {
+        let source = scratch.path().join("source.gguf");
+        build_synthetic_transformer_gguf(&source).unwrap();
+        let out = scratch.path().join("m.nexus");
+        compile_gguf(
+            &source,
+            &out,
+            &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false },
+        )
+        .unwrap();
+        out
+    }
+
+    fn prompts() -> Vec<String> {
+        (0..6).map(|i| format!("the quick brown fox {} jumps over the lazy dog number {}", i, i * 7)).collect()
+    }
+
+    fn serial(path: &Path, n: usize) -> Vec<(Vec<u32>, String)> {
+        let eng = NexusEngine::load(path, Some(256)).unwrap();
+        let p = GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() };
+        prompts()
+            .iter()
+            .map(|t| {
+                let r = eng.generate(t, &p, |_, _| true).unwrap();
+                (r.token_ids, r.finish_reason)
+            })
+            .collect()
+    }
+
+    fn concurrent(path: &Path, cfg: BatchingConfig, n: usize) -> (Vec<(Vec<u32>, String)>, Arc<NexusEngine>) {
+        let eng = Arc::new(NexusEngine::load(path, Some(256)).unwrap());
+        eng.enable_batching(cfg).unwrap();
+        let p = GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() };
+        let handles: Vec<_> = prompts()
+            .into_iter()
+            .map(|t| {
+                let e = Arc::clone(&eng);
+                let p = p.clone();
+                std::thread::spawn(move || {
+                    let mut streamed = Vec::new();
+                    let r = e.generate(&t, &p, |tok, _| { streamed.push(tok); true }).unwrap();
+                    assert_eq!(streamed, r.token_ids, "streamed tokens must equal the final tokens");
+                    (r.token_ids, r.finish_reason)
+                })
+            })
+            .collect();
+        (handles.into_iter().map(|h| h.join().unwrap()).collect(), eng)
+    }
+
+    #[test]
+    fn batched_requests_equal_serial_runs() {
+        let scratch = ScratchDir::new("batch_equal");
+        let path = compile(&scratch);
+        let want = serial(&path, 20);
+        let (got, eng) = concurrent(&path, BatchingConfig { enabled: true, ..BatchingConfig::default() }, 20);
+        assert_eq!(got, want);
+        let st = eng.batching_stats().unwrap();
+        assert_eq!(st.finished.load(std::sync::atomic::Ordering::Relaxed), 6);
+    }
+
+    #[test]
+    fn tight_kv_budget_preempts_and_still_matches_serial() {
+        let scratch = ScratchDir::new("batch_preempt");
+        let path = compile(&scratch);
+        let want = serial(&path, 90);
+        // 12 pages = 128 tokens for 6 concurrent requests of ~30-40 tokens each: pages must run out.
+        let cfg = BatchingConfig { enabled: true, kv_tokens: 192, max_running: 6, prefill_chunk: 4, ..BatchingConfig::default() };
+        let (got, eng) = concurrent(&path, cfg, 90);
+        assert_eq!(got, want, "preemption by recompute must not change any output");
+        let st = eng.batching_stats().unwrap();
+        assert!(st.preempted.load(std::sync::atomic::Ordering::Relaxed) > 0, "budget was not tight enough: vacuous test");
+    }
+
+    #[test]
+    fn oversized_prompt_is_refused_and_cancel_works() {
+        let scratch = ScratchDir::new("batch_refuse");
+        let path = compile(&scratch);
+        let eng = Arc::new(NexusEngine::load(&path, Some(256)).unwrap());
+        eng.enable_batching(BatchingConfig { enabled: true, kv_tokens: 64, ..BatchingConfig::default() }).unwrap();
+        let big = "word ".repeat(400);
+        let p = GenParams { max_tokens: 4, temperature: 0.0, ..GenParams::default() };
+        assert!(eng.generate(&big, &p, |_, _| true).is_err());
+        assert!(eng.batching_stats().unwrap().refused.load(std::sync::atomic::Ordering::Relaxed) >= 1);
+        // Cancelling from the callback ends the request with finish_reason "cancelled".
+        // Cancellation is asynchronous (the scheduler may run a few tokens ahead of the caller), so ask for many
+        // tokens and check the request stopped long before the limit.
+        let p = GenParams { max_tokens: 3000, temperature: 0.0, ..GenParams::default() };
+        let eng = Arc::new(NexusEngine::load(&path, Some(256)).unwrap());
+        eng.enable_batching(BatchingConfig { enabled: true, ..BatchingConfig::default() }).unwrap();
+        let mut n = 0;
+        let r = eng.generate("hello there", &p, |_, _| { n += 1; n < 2 }).unwrap();
+        assert_eq!(r.finish_reason, "cancelled");
+        assert!(r.generated_tokens < 3000);
+    }
+}

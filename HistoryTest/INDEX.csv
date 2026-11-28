@@ -529,4 +529,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_154932Z_media-production_c5cd6ee,2026-11-28T15:49:32Z,media-production,c5cd6ee,claude/project-thread-imx9qx,cloud container,pass,1044,0,14,"PR2 after merging main (paged KV, speculative decoding): cargo test --workspace"
 2026-11-28_155425Z_claude-ui_2059ee3,2026-11-28T15:54:25Z,claude-ui,2059ee3,w6-f10,cloud container,pass,179,0,0,UI unit tests and smoke after F7/F8/F10
 2026-11-28_155608Z_native-backends_3d44f22,2026-11-28T15:56:08Z,native-backends,3d44f22,claude/project-thread-od4h92,cloud container,pass,1,0,0,"Real SmolLM2 merge and quantise, debug build re-run"
+2026-11-28_155610Z_runtime-batching_7c2f9b9,2026-11-28T15:56:10Z,runtime-batching,7c2f9b9,claude/project-thread-n5y0r4,cloud container,pass,631,0,5,nexus-runtime cargo suite with the batching scheduler wired in
 2026-11-28_155725Z_claude-rust_a1347c8,2026-11-28T15:57:25Z,claude-rust,a1347c8,w6-f12,cloud container,pass,31,0,0,core and installer-hook tests after F12/F13
+2026-11-28_155801Z_runtime-batching-real_7c2f9b9,2026-11-28T15:58:01Z,runtime-batching-real,7c2f9b9,claude/project-thread-n5y0r4,cloud container,pass,4,0,0,Real model: concurrent chat equals serial under a tight KV budget
+2026-11-28_155945Z_runtime-server-batching_7c2f9b9,2026-11-28T15:59:45Z,runtime-server-batching,7c2f9b9,claude/project-thread-n5y0r4,cloud container,pass,11,0,0,Existing real-server suite with batching on
+2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9,2026-11-28T16:00:22Z,runtime-greedy-after-batching,7c2f9b9,claude/project-thread-n5y0r4,cloud container,pass,11,0,1,HF greedy parity and speculative equality after batching change
