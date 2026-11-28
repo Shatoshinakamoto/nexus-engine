@@ -18,7 +18,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
@@ -26,9 +25,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -91,16 +87,6 @@ def main():
     check("seven unit tests pin the tables, detection and refusals",
           src.count("#[test]") == 7, str(src.count("#[test]")))
 
-    # Python mirror replays detection.
-    mirror = mirror_path("mirror_det14.py")
-    if Path(mirror).exists():
-        mres = subprocess.run([sys.executable, mirror], capture_output=True, text=True)
-        m = re.search(r"# (\d+)/(\d+) checks passed", mres.stdout)
-        check("Python mirror replays image-store detection (10/10)",
-              mres.returncode == 0 and m and m.group(1) == m.group(2),
-              m.group(0) if m else mres.stdout.strip().splitlines()[-1:])
-    else:
-        check("Python mirror replays image-store detection (10/10)", False, SKIP_DETAIL)
 
     # Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

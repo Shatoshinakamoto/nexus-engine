@@ -51,7 +51,7 @@ check("ProductionDatasetKind enum", "enum ProductionDatasetKind" in src)
 check("SensitiveTag enum", "enum SensitiveTag" in src)
 check("QuarantineRegistry", "struct QuarantineRegistry" in src)
 check("ProductionConsentState", "struct ProductionConsentState" in src)
-check("reuses SEC-07 ConsentRegistry", "use crate::media_safeguards::{ConsentRegistry" in src)
+check("reuses SEC-07 ConsentRegistry", "use crate::media_safeguards::{" in src and "ConsentRegistry" in src)  # rustfmt keeps the list sorted
 
 # The acceptance: a job on a voice or face dataset without consent is
 # refused; the refusal names the missing consent.

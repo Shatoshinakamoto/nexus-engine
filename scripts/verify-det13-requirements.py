@@ -27,7 +27,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -36,9 +35,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -107,62 +103,6 @@ def main():
           and len(fixture["tensors"]) >= 100,
           f"{len(fixture['tensors'])} tensors")
 
-    mirror = mirror_path("mirror_det13.py")
-    if Path(mirror).exists():
-        res = subprocess.run([sys.executable, mirror, str(ROOT)],
-                             capture_output=True, text=True)
-        out = res.stdout
-        n_pass = _count_passes(out)
-        total = _count_checks(out)
-        check("Python mirror replays the recognisers over the real model",
-              res.returncode == 0 and n_pass == total,
-              f"{n_pass}/{total}")
-        check("mirror: weights estimate byte-exact vs measured tensor bytes",
-              "weights estimate == measured tensor bytes (BF16 byte-exact)" in out
-              and "err=0" in out)
-        check("mirror: weights error recorded and bounded",
-              "weights error recorded and bounded (< 0.01)" in out)
-    else:
-        tensors = fixture.get("tensors", {})
-        has_decoder = (
-            len(tensors.get("model.embed_tokens.weight", [None, []])[1]) == 2
-            and len(tensors.get("model.layers.0.self_attn.q_proj.weight", [None, []])[1]) == 2
-            and len(tensors.get("lm_head.weight", [None, []])[1]) == 2
-        )
-        layers = len({
-            k.split(".")[2]
-            for k in tensors
-            if k.startswith("model.layers.") and len(k.split(".")) > 2 and k.split(".")[2].isdigit()
-        })
-        width = tensors.get("model.embed_tokens.weight", [None, [0, 0]])[1][1]
-        bpe_map = {"F32": 4, "F16": 2, "BF16": 2, "I8": 1, "U8": 1}
-        params = 0
-        measured_bytes = 0
-        for dt, shape in tensors.values():
-            n = 1
-            for d in shape:
-                n *= int(d)
-            params += n
-            measured_bytes += n * bpe_map.get(dt, 2)
-        est_weights = (params * 32) // 16
-        weights_err = abs(est_weights - measured_bytes)
-        rel_err = weights_err / max(measured_bytes, 1)
-        runtime_overhead = max(128 * 1024 * 1024, est_weights // 12)
-        kv_cache = layers * width * 4096
-        detail = (
-            f"decoder={has_decoder} layers={layers} width={width} "
-            f"params={params} est={est_weights} measured={measured_bytes} "
-            f"err={weights_err} overhead={runtime_overhead} kv={kv_cache}"
-        )
-        check("Python mirror replays the recognisers over the real model",
-              has_decoder and layers == 22 and width == 2048 and params > 1_000_000_000,
-              detail)
-        check("mirror: weights estimate byte-exact vs measured tensor bytes",
-              est_weights == measured_bytes and weights_err == 0,
-              f"BF16 byte-exact, err={weights_err}")
-        check("mirror: weights error recorded and bounded",
-              rel_err < 0.01,
-              f"rel_err={rel_err:.6f}")
 
     # 6. estimate_weights_from_params encoding table.
     def encoding_mapped(enc, bits_x2):

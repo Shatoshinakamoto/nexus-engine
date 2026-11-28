@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "863c74a0379eb7cace9d674cea22d3713ca35d087ee87dc33edac95d476a767c",
+   "size": 1376
+  },
+  "command.txt": {
+   "sha256": "88e602b673ee6b8164a38e1bfacbf9b3f48d32905a2f2e0e0c5d5a9255e140e0",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "67eb8999f4d865538feb7c39038b49362c497d0e3743481bb2ac545f61932655",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "aa7f68e19036e5ad34ac4e08a72c29af0ef3eb3ccd7b75b6e93fe24c722c66cf",
+   "size": 8644
+  },
+  "results/summary.txt": {
+   "sha256": "cce9bd9271b53f30f998da6d247bbd671f5e818f8d0dd65e4fd5e640fa6ebfaf",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ef3e9a5b288920809cfa1b6874876e812dbb169ddbbfa16bac744438c2276320",
+  "run_id": "2026-11-28_192911Z_scripts-sweep_7a2ee2c"
+ },
+ "run": {
+  "area": "scripts-sweep",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "19050def94c746b15511a2416b2d0ce3e2be7af8",
+  "count_unit": "",
+  "date_utc": "2026-11-28T19:46:58Z",
+  "dirty": false,
+  "duration_s": 22.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_194658Z_scripts-sweep_19050de",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Script sweep after mirror removal and clippy/fmt",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -18,7 +18,7 @@ python3 scripts/script-sweep.py [--json FILE] [--only TEXT]
 | `--only TEXT` | string, none | Runs only the cases whose label contains `TEXT`, for a quick re-run of one script. |
 | `-h`, `--help` | flag | Shows the usage line. |
 
-No environment variables are read by the sweep. `NEXUS_MIRROR_DIR` is read by the verify scripts it runs (see [`docs/files/verify-mirror-scripts.md`](../files/verify-mirror-scripts.md)).
+No environment variables are read by the sweep.
 
 **Exit codes.** 0 when every case exited with the code it is expected to (some cases expect 1, 2 or 3 because they test a refusal), 1 otherwise. **Output.** One `[PASS]` or `[FAIL]` line per case, the last two output lines of a failing case, and a summary line `# N/M cases behaved as expected`.
 

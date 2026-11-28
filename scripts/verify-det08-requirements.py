@@ -17,7 +17,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
@@ -25,9 +24,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -95,61 +91,6 @@ def main():
     check("integration test pins legacy-entry parsing (serde default)",
           "parsed.capability_diff.is_none()" in test)
 
-    # Python mirror replays the diff logic.
-    mirror = mirror_path("mirror_det08.py")
-    if Path(mirror).exists():
-        mres = subprocess.run([sys.executable, mirror], capture_output=True, text=True)
-        m = re.search(r"# (\d+)/(\d+) checks passed", mres.stdout)
-        check("Python mirror replays the capability diff (9/9)",
-              mres.returncode == 0 and m and m.group(1) == m.group(2),
-              m.group(0) if m else mres.stdout.strip().splitlines()[-1:])
-    else:
-        def _derive_summary(components, bindings, pipelines):
-            lines = []
-            for cid, role, opt in components:
-                suffix = ":optional" if opt else ""
-                lines.append(f"component:{cid}:{role}{suffix}")
-            for s, dst, kind in bindings:
-                lines.append(f"binding:{s}->{dst}:{kind}")
-            for pid, task, parts in pipelines:
-                lines.append(f"pipeline:{pid}:{task}:{','.join(parts)}")
-            return sorted(lines)
-
-        def _cap_diff(before, after):
-            bset, aset = set(before), set(after)
-            return sorted(aset - bset), sorted(bset - aset)
-
-        s0 = []
-        s1 = _derive_summary(
-            [("vision", "adapter", False), ("llm", "llm", False)],
-            [("vision", "llm", "proj")],
-            [("vlm-chat", "image-question-answering", ["vision", "proj", "llm"])],
-        )
-        d_create = _cap_diff(s0, s1)
-        s2 = _derive_summary(
-            [("vision", "adapter", False), ("llm", "llm", False), ("extra", "adapter", True)],
-            [("vision", "llm", "proj")],
-            [("vlm-chat", "image-question-answering", ["vision", "proj", "llm"])],
-        )
-        d_add = _cap_diff(s1, s2)
-        d_rem = _cap_diff(s2, s1)
-        d_compact = _cap_diff(s1, s1)
-        s3 = _derive_summary(
-            [("vision", "adapter", False), ("llm", "llm", False), ("imp", "adapter", False)],
-            [("vision", "llm", "proj")],
-            [("vlm-chat", "image-question-answering", ["vision", "proj", "llm"])],
-        )
-        d_imp = _cap_diff(s1, s3)
-        d_rb = _cap_diff(s3, s1)
-        ok = (
-            d_create == (s1, [])
-            and d_add == (["component:extra:adapter:optional"], [])
-            and d_rem == ([], ["component:extra:adapter:optional"])
-            and d_compact == ([], [])
-            and d_imp[0] == ["component:imp:adapter"]
-            and d_rb == ([], d_imp[0])
-        )
-        check("Python mirror replays the capability diff (9/9)", ok, "9/9 inline mirror")
 
     # Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

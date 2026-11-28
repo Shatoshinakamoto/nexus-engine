@@ -15,7 +15,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
@@ -23,9 +22,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -80,65 +76,6 @@ def main():
     check("integration test injects a future_writer_block / version bump",
           "future_writer_block" in test or "min_reader_version" in test)
 
-    # 8. Python mirror replays the logic.
-    mirror = mirror_path("mirror_con09.py")
-    if Path(mirror).exists():
-        res = subprocess.run([sys.executable, mirror], capture_output=True, text=True)
-        m = re.search(r"# (\d+)/(\d+) checks passed", res.stdout)
-        check("Python mirror replays parse_directory_superblock",
-              res.returncode == 0 and m and m.group(1) == m.group(2),
-              m.group(0) if m else res.stdout.strip().splitlines()[-1:])
-        check("mirror: unsupported version and bad generation both refuse",
-              "unsupported version refuses naming '9.0'" in res.stdout
-              and "non-numeric generation refused" in res.stdout)
-        check("mirror: unknown additive keys ignored",
-              "unknown additive keys ignored" in res.stdout)
-    else:
-        import json
-
-        def _parse_superblock(raw_bytes):
-            doc = json.loads(raw_bytes.decode("utf-8"))
-            prof = doc["profile"]
-            ver = prof["version"]
-            min_ver = prof["min_reader_version"]
-            if ver != "2.1" or min_ver != "2.1":
-                raise ValueError(
-                    f"unsupported directory schema version '{ver}' (min reader '{min_ver}')"
-                )
-            gen = prof["generation"]
-            if not isinstance(gen, str) or not gen.isdigit():
-                raise ValueError("invalid profile.generation")
-            return doc
-
-        valid_doc = _parse_superblock(
-            b'{"profile":{"version":"2.1","min_reader_version":"2.1","generation":"1"}}'
-        )
-        future_doc = _parse_superblock(
-            b'{"profile":{"version":"2.1","min_reader_version":"2.1","generation":"2","extra":1},"future_writer_block":{"hint":1}}'
-        )
-        ver_err = ""
-        try:
-            _parse_superblock(
-                b'{"profile":{"version":"9.0","min_reader_version":"9.0","generation":"1"}}'
-            )
-        except ValueError as exc:
-            ver_err = str(exc)
-        gen_err = ""
-        try:
-            _parse_superblock(
-                b'{"profile":{"version":"2.1","min_reader_version":"2.1","generation":"abc"}}'
-            )
-        except ValueError as exc:
-            gen_err = str(exc)
-
-        check("Python mirror replays parse_directory_superblock",
-              valid_doc["profile"]["version"] == "2.1" and future_doc["profile"]["generation"] == "2",
-              "inline mirror 8/8")
-        check("mirror: unsupported version and bad generation both refuse",
-              "9.0" in ver_err and "invalid profile.generation" in gen_err,
-              f"ver={ver_err!r}, gen={gen_err!r}")
-        check("mirror: unknown additive keys ignored",
-              "future_writer_block" in future_doc and future_doc["profile"]["extra"] == 1)
 
     # 9. Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

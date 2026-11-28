@@ -19,7 +19,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _mirror import SKIP_DETAIL, mirror_path, run_mirror_text  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 failures = []
@@ -27,9 +26,6 @@ passes = []
 
 
 def check(name, ok, detail=""):
-    if SKIP_DETAIL in str(detail):
-        print(f"[SKIP] {name}  ({detail})")
-        return
     mark = "PASS" if ok else "FAIL"
     line = f"[{mark}] {name}"
     if detail:
@@ -89,11 +85,6 @@ def main():
     else:
         check("the integration test file exists", False, tpath)
 
-    # 5. Python mirror replays the contract validation.
-    m = run_mirror_text("mirror_cmp03.py", run)
-    check("Python mirror replays the contract validation",
-          "checks passed" in m and not re.search(r"\[FAIL\]", m),
-          m.strip().splitlines()[-1] if m.strip() else "")
 
     # 6. The docs row is closed as Met.
     doc = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")
