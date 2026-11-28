@@ -10,6 +10,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** matvec shards run on scoped threads over disjoint output slices; thread count bounded to 16 (`NEXUS_MATVEC_THREADS`).
 - **Why it is secure now:** shard plan validated against real tensor length before slicing; no shared mutable state; bounded threads (SC-5, SI-10).
 - **Verification:** [`2026-11-28_152655Z_runtime-sharded-matvec_7787623`](../HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md) 570 passed; [`2026-11-28_152853Z_runtime-sharded-greedy_7787623`](../HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md). No new dependency.
+## 2026-11-28 — Content gate, fail-closed child-safety rule, provenance mark, consent quarantine
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-693, CWE-176, CWE-1333, CWE-532, CWE-22, CWE-59
+- **Severity:** not scored (closes real-run findings W5-F6 high and W5-F3 high); KEV no
+- **Affected:** `nexus-runtime` (`media_content_gate.rs`, `media_provenance.rs`, `media_output_registry.rs`, `media_produce.rs`, `server.rs` chat routes, `unx_routes.rs` revocation routes)
+- **What changed:** prompts and outputs of the chat routes and the new production text route pass a content gate; the locked child-safety rule fails closed; every stored output carries the Art. 50 mark (unless the switchable rule is off, recorded); revoking a consent moves its outputs to quarantine on disk.
+- **Why it is secure now:** a missing or failing classifier denies (NIST SC-24); the locked rule ignores switches (UNX-D10); logs carry rule and stage, not content (AU-3, CWE-532); output ids validated and files re-hashed on read (CWE-22, SI-7). Known gaps: baseline is word level, streamed output is not gated, mark is unsigned (see the feature page, section 6).
+- **Verification:** `cargo test --workspace` (HistoryTest run `media-production`, see changelog) and `tests/real/production/live_media_production.py` 29/29. No new dependency; no live advisory lookup was needed.
 
 ## 2026-11-28 — Real-run W1: graceful stop route, fail-closed isolation, schema-checked tool calls
 - **Type:** hardening

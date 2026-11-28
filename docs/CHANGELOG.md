@@ -13,6 +13,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `matvec_tensor` splits matrices of 512 K elements or more into row shards (`sharding::plan_row_shards`) and runs them on scoped threads; output is bit-identical to the serial kernel. `NEXUS_MATVEC_THREADS` (1..=16, default CPU count capped at 8). `matvec_tensor_threads`, `sharded_matvec_count`.
 - Page: [`features/serving-runtime.md`](features/serving-runtime.md). Qwen2.5-0.5B Q8_0 on 4 cores: 4.4 to 11.7 tok/s, identical greedy tokens.
 - Evidence: [`2026-11-28_152655Z_runtime-sharded-matvec_7787623`](../HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md), [`2026-11-28_152853Z_runtime-sharded-greedy_7787623`](../HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md).
+## 2026-11-28 - Real media production, content gate, provenance mark, output quarantine (PR 1 of 3)
+
+### Added
+- `media_content_gate.rs`: the content hook for prompts and outputs (W5-F6). Locked child-safety rule, switchable intimate-content rule, always-on lexical baseline, pluggable `TextClassifier` and `ImageClassifier`, **fail closed** on any classifier error, labelled stub classifier for tests (no prohibited content anywhere).
+- `media_provenance.rs`: EU AI Act Art. 50 machine-readable mark in WAV (`nxPV`, `LIST/INFO`) and PNG (`tEXt`) plus a sidecar with the file digest.
+- `media_output_registry.rs`: stored outputs with a durable `record.json`; revocation moves the outputs of a consent to `.quarantine` (W5-F3).
+- `media_produce.rs` and routes `POST /v1/nexus/production/text`, `GET /v1/nexus/production/outputs[/:id]`, `GET /v1/nexus/production/safety-status`: **real text production** through the runtime engine (first real production backend, W5-F12 started).
+- `tests/real/production/live_media_production.py` (29 checks, real `stories260K`).
+- Docs: [`features/real-media-production.md`](features/real-media-production.md).
+### Changed
+- `/v1/chat/completions` and `/v1/completions` pass the prompt through the gate before an engine loads and the non-streamed output before it is returned.
+- Both revocation routes (`/v1/nexus/media/consent/revoke`, `/v1/nexus/production/consent/quarantine`) quarantine the outputs of the consent.
+- Still open: speech, transcription, image and video backends (PR 2 and 3), model-backed classifiers, streamed-output gating.
 
 ## 2026-11-28 - Real-run W1 second pass: tools, faults, Windows stop, WGSL
 

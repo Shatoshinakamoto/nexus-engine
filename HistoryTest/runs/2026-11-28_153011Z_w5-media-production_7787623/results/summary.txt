@@ -1,0 +1,11 @@
+id: 2026-11-28_153011Z_w5-media-production_7787623
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: 7787623e93140535a2d51c8e55889e66d3cac9e5
+machine: cloud
