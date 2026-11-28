@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Serving: paged KV cache, stepwise sessions, greedy speculative decoding (RRW1-09, part 2)
+
+### Added
+- `KvLayerCache` is paged (16 tokens per page, `truncate` rollback) and attention gathers through `gqa_attention_step_paged`, bit-identical to the contiguous kernel.
+- `NexusEngine::begin_session` / `GenSession` (chunked `prefill`, `step`, `finish`); serial `generate*` now runs on it.
+- Opt-in prompt-lookup speculative decoding (`NEXUS_SPECULATIVE=prompt-lookup`, `NEXUS_SPEC_NGRAM`, `NEXUS_SPEC_DRAFT`) for greedy attention-only models; `speculative` counters in results. Output is identical to plain greedy. No speed-up yet (no batched verification pass), documented in the feature page.
+- `tests/real/runtime/test_serving_real.py` (real SmolLM2-135M and Qwen2.5-0.5B).
+- Evidence: [`2026-11-28_153818Z_runtime-paged-spec_92cf28b`](../HistoryTest/runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md), [`2026-11-28_154008Z_runtime-paged-greedy_92cf28b`](../HistoryTest/runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md), [`2026-11-28_154206Z_runtime-spec-real_92cf28b`](../HistoryTest/runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md).
+
 ## 2026-11-28 - Serving: row-sharded parallel matvec (RRW1-09, part 1)
 
 ### Added

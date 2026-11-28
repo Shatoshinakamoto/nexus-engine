@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac71a54543aafadcf3fb6b239ee2e032e10941d7dc57d467db2bb44758137316",
+   "size": 1645
+  },
+  "command.txt": {
+   "sha256": "820656010cedfedafa1632626475aa591d5381da387b7e6d20e9564bfb4fc6a0",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "c18bfb3452be2740a1c9a1d075d743d73d92b187bfa9a1390009080f7ae285bd",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "655590bfdabaed65b2252aa7458e45363e8fb8d4df52b09860a903806c16edf4",
+   "size": 64245
+  },
+  "results/summary.txt": {
+   "sha256": "1aa790297da8f46a020b4a51abeef451474aba4edbfcc27a9b6b7f2afc2ff81c",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d3162c8218b68c0be15b87c73f0160f5558814906f5f2d7320ec0d52f6ca4682",
+  "run_id": "2026-11-28_153011Z_w5-media-production_7787623"
+ },
+ "run": {
+  "area": "runtime-paged-spec",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "92cf28bef40f8b1862870c925b90a8acd76406a9",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:38:18Z",
+  "dirty": true,
+  "duration_s": 109.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_153818Z_runtime-paged-spec_92cf28b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 628,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime + ternary-kernels cargo suites with paged KV and speculative sessions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
