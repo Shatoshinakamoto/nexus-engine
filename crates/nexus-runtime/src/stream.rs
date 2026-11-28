@@ -9,7 +9,7 @@
 /// Buffers tokens until neither UTF-8 decoding nor a possible stop is incomplete.
 /// Callback text may therefore be associated with a later token in the batch.
 pub(crate) struct OutputBuffer<'a> {
-    stops: &'a [String],
+    stops: std::borrow::Cow<'a, [String]>,
     pending_text: String,
     pending_tokens: Vec<u32>,
     pub(crate) text: String,
@@ -19,7 +19,18 @@ pub(crate) struct OutputBuffer<'a> {
 impl<'a> OutputBuffer<'a> {
     pub(crate) fn new(stops: &'a [String]) -> Self {
         Self {
-            stops,
+            stops: std::borrow::Cow::Borrowed(stops),
+            pending_text: String::new(),
+            pending_tokens: Vec::new(),
+            text: String::new(),
+            tokens: Vec::new(),
+        }
+    }
+
+    /// Owning variant for sessions that outlive the caller's stop list (continuous batching).
+    pub(crate) fn new_owned(stops: Vec<String>) -> OutputBuffer<'static> {
+        OutputBuffer {
+            stops: std::borrow::Cow::Owned(stops),
             pending_text: String::new(),
             pending_tokens: Vec::new(),
             text: String::new(),

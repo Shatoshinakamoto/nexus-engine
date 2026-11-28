@@ -22,11 +22,12 @@ use crate::error::{Result, RuntimeError};
 use crate::gpu_inference::{GpuQ8Device, GpuQ8Offload, GpuQ8Options};
 use crate::hardware::{HardwareProfile, TierPlan, TierPlanner};
 use crate::sampler::{GenParams, Sampler};
+use crate::speculative::{PromptLookupConfig, PromptLookupDrafter};
 use crate::stream::OutputBuffer;
 use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
 use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
 use nexus_ternary_kernels::{
-    f16_to_f32, gqa_attention_step, matmul_packed_bytes, matvec_f16, matvec_f32, matvec_q4_0,
+    f16_to_f32, gqa_attention_step_paged, matmul_packed_bytes, matvec_f16, matvec_f32, matvec_q4_0,
     matvec_q8_0, moe_topk_select, rmsnorm, rope_inplace, rope_inplace_interleaved,
     rope_inplace_with_factors, ssm_step, swiglu_elementwise, SsmLayerState, SsmWeights,
     TernaryValue,
@@ -39,13 +40,18 @@ use std::time::Instant;
 /// Maximum UTF-8 prompt size accepted by `NexusEngine::generate` (`128 KiB`, `CWE-400`).
 pub const MAX_PROMPT_BYTES: usize = 128 * 1024;
 
-/// Per-layer Key/Value cache allocated exclusively for Attention layers.
+/// Tokens per KV page. A page is the unit of allocation, truncation and (in the batching scheduler) accounting.
+pub const KV_PAGE_TOKENS: usize = 16;
+
+/// Per-layer paged Key/Value cache allocated exclusively for Attention layers (PagedAttention layout).
+///
+/// Keys and values live in fixed pages of [`KV_PAGE_TOKENS`] tokens instead of one ever-growing buffer, so a
+/// sequence never reallocates-and-copies its history, a rejected speculative draft is rolled back by
+/// [`KvLayerCache::truncate`] without recomputing, and memory is claimed page by page.
 #[derive(Debug, Clone)]
 pub struct KvLayerCache {
-    /// Cached keys `[seq_len * num_kv_heads * head_dim]`.
-    pub k: Vec<f32>,
-    /// Cached values `[seq_len * num_kv_heads * head_dim]`.
-    pub v: Vec<f32>,
+    k_pages: Vec<Box<[f32]>>,
+    v_pages: Vec<Box<[f32]>>,
     /// Current cached token count.
     pub seq_len: usize,
     /// Stride per token (`num_kv_heads * head_dim`).
@@ -55,15 +61,10 @@ pub struct KvLayerCache {
 impl KvLayerCache {
     /// Creates an empty KV cache for a layer with `kv_stride = num_kv_heads * head_dim`.
     pub fn new(kv_stride: usize) -> Self {
-        Self {
-            k: Vec::new(),
-            v: Vec::new(),
-            seq_len: 0,
-            kv_stride,
-        }
+        Self { k_pages: Vec::new(), v_pages: Vec::new(), seq_len: 0, kv_stride }
     }
 
-    /// Appends one token's `(k_vec, v_vec)` slices to the KV cache.
+    /// Appends one token's `(k_vec, v_vec)` slices, claiming a new page when the last one is full.
     pub fn append(&mut self, k_vec: &[f32], v_vec: &[f32]) -> Result<()> {
         if k_vec.len() != self.kv_stride || v_vec.len() != self.kv_stride {
             return Err(RuntimeError::Format(format!(
@@ -73,22 +74,69 @@ impl KvLayerCache {
                 v_vec.len()
             )));
         }
-        self.k.extend_from_slice(k_vec);
-        self.v.extend_from_slice(v_vec);
+        let slot = self.seq_len % KV_PAGE_TOKENS;
+        if slot == 0 && self.k_pages.len() * KV_PAGE_TOKENS == self.seq_len {
+            let n = KV_PAGE_TOKENS * self.kv_stride;
+            self.k_pages.push(vec![0.0f32; n].into_boxed_slice());
+            self.v_pages.push(vec![0.0f32; n].into_boxed_slice());
+        }
+        let page = self.seq_len / KV_PAGE_TOKENS;
+        let off = slot * self.kv_stride;
+        self.k_pages[page][off..off + self.kv_stride].copy_from_slice(k_vec);
+        self.v_pages[page][off..off + self.kv_stride].copy_from_slice(v_vec);
         self.seq_len += 1;
         Ok(())
     }
 
-    /// Returns current KV cache memory usage in bytes.
-    pub fn memory_bytes(&self) -> usize {
-        (self.k.len() + self.v.len()) * std::mem::size_of::<f32>()
+    /// Rolls the cache back to `new_len` tokens and releases pages no longer needed (speculative rollback).
+    /// A `new_len` at or beyond the current length is a no-op.
+    pub fn truncate(&mut self, new_len: usize) {
+        if new_len >= self.seq_len {
+            return;
+        }
+        let pages = new_len.div_ceil(KV_PAGE_TOKENS);
+        self.k_pages.truncate(pages);
+        self.v_pages.truncate(pages);
+        self.seq_len = new_len;
     }
 
-    /// Clears all cached keys and values.
+    /// Page slices in block-table order, for the attention kernel.
+    fn page_slices(&self) -> (Vec<&[f32]>, Vec<&[f32]>) {
+        (
+            self.k_pages.iter().map(|p| &p[..]).collect(),
+            self.v_pages.iter().map(|p| &p[..]).collect(),
+        )
+    }
+
+    /// Number of pages currently held.
+    pub fn page_count(&self) -> usize {
+        self.k_pages.len()
+    }
+
+    /// Bytes of K and V actually holding tokens (`seq_len`-based, matches the pre-paging figure).
+    pub fn memory_bytes(&self) -> usize {
+        self.seq_len * self.kv_stride * 2 * std::mem::size_of::<f32>()
+    }
+
+    /// Bytes allocated in pages (>= [`Self::memory_bytes`]; the difference is the tail-page slack).
+    pub fn allocated_bytes(&self) -> usize {
+        self.k_pages.len() * KV_PAGE_TOKENS * self.kv_stride * 2 * std::mem::size_of::<f32>()
+    }
+
+    /// Clears all cached keys and values and frees the pages.
     pub fn reset(&mut self) {
-        self.k.clear();
-        self.v.clear();
+        self.k_pages.clear();
+        self.v_pages.clear();
         self.seq_len = 0;
+    }
+
+    /// Copy of token `t`'s key row (test and diagnostics helper).
+    pub fn key_row(&self, t: usize) -> Option<&[f32]> {
+        if t >= self.seq_len {
+            return None;
+        }
+        let off = (t % KV_PAGE_TOKENS) * self.kv_stride;
+        self.k_pages.get(t / KV_PAGE_TOKENS).map(|p| &p[off..off + self.kv_stride])
     }
 }
 
@@ -220,6 +268,9 @@ pub struct GenerationResult {
     /// Selected adapter identity, even if the tensor was never reached.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gpu_q8_device: Option<GpuQ8Device>,
+    /// Speculative-decoding counters (all zero when speculation was off).
+    #[serde(default)]
+    pub speculative: SpecReport,
 }
 
 /// Native zero-copy `.nexus` v1 inference engine.
@@ -752,10 +803,13 @@ impl NexusEngine {
         kv_cache.append(&k, &v)?;
 
         let mut attn_out = vec![0.0f32; q_dim];
-        gqa_attention_step(
+        // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
+        let (kp, vp) = kv_cache.page_slices();
+        gqa_attention_step_paged(
             &q,
-            &kv_cache.k,
-            &kv_cache.v,
+            &kp,
+            &vp,
+            KV_PAGE_TOKENS,
             kv_cache.seq_len,
             n_q,
             n_kv,
@@ -978,6 +1032,22 @@ impl NexusEngine {
     where
         F: FnMut(u32, &str) -> bool,
     {
+        let mut session = self.begin_session(prompt_ids, params, SpecOptions::from_env())?;
+        session.prefill(usize::MAX)?;
+        while !session.is_done() {
+            session.step(&mut on_token)?;
+        }
+        Ok(session.finish(&mut on_token))
+    }
+
+    /// Starts a stepwise generation [`GenSession`]. The serial `generate*` calls and the continuous-batching
+    /// scheduler both drive this one implementation, so their token streams cannot diverge.
+    pub fn begin_session<'e>(
+        &'e self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        spec: SpecOptions,
+    ) -> Result<GenSession<'e>> {
         params.validate()?;
         let stops = combined_stop_sequences(
             &self.file.manifest().tokenizer.stop_sequences,
@@ -991,100 +1061,41 @@ impl NexusEngine {
                 arch.max_seq_len
             )));
         }
-
-        let start = Instant::now();
-        let mut state = self.new_state()?;
-        let mut sampler = Sampler::new(params.seed);
-
-        // 1. Prompt prefill: feed every prompt token through `forward_token`.
-        let mut last_logits = Vec::new();
-        for (pos, &tok) in prompt_ids.iter().enumerate() {
-            last_logits = self.forward_token(tok, pos, &mut state)?;
-        }
-
+        let state = self.new_state()?;
+        // Speculation is lossless only for deterministic greedy decoding (argmax) over an attention-only model
+        // (SSM state cannot be rolled back). Anything else silently decodes plainly.
+        let spec_enabled = spec.enabled
+            && params.temperature <= 0.0
+            && (params.repetition_penalty - 1.0).abs() <= 1e-6
+            && state.ssm_states.iter().all(Option::is_none);
+        let drafter = if spec_enabled {
+            Some(PromptLookupDrafter::new(spec.lookup).map_err(RuntimeError::InvalidInput)?)
+        } else {
+            None
+        };
         let max_gen = params
             .max_tokens
             .min(arch.max_seq_len.saturating_sub(prompt_ids.len()));
-
-        let mut history = prompt_ids.clone();
-        let mut output = OutputBuffer::new(&stops);
-        let mut ttft_ms = 0.0f64;
-        let mut finish_reason = "length".to_string();
-        let mut decoder = self.tokenizer.stream_decoder();
-        let mut matched_stop_sequence = false;
-
-        // 2. Autoregressive decode loop.
-        for step in 0..max_gen {
-            let next_tok = sampler.sample(&last_logits, &history, params)?;
-            if step == 0 {
-                ttft_ms = start.elapsed().as_secs_f64() * 1000.0;
-            }
-
-            if self.tokenizer.is_stop_token(next_tok) {
-                finish_reason = "stop".to_string();
-                break;
-            }
-
-            let piece = decoder.push(next_tok);
-            history.push(next_tok);
-            let (matched, cancelled) =
-                output.push(next_tok, &piece, decoder.has_pending(), &mut on_token);
-            if cancelled {
-                finish_reason = "cancelled".to_string();
-                break;
-            }
-            if matched {
-                matched_stop_sequence = true;
-                finish_reason = "stop".to_string();
-                break;
-            }
-
-            // Compute logits for the next step unless this was the final requested token.
-            if step + 1 < max_gen {
-                let next_pos = prompt_ids.len() + step;
-                last_logits = self.forward_token(next_tok, next_pos, &mut state)?;
-            }
-        }
-
-        if finish_reason != "cancelled" && !matched_stop_sequence {
-            let trailing = decoder.finish();
-            let (matched, cancelled) = output.finish(&trailing, &mut on_token);
-            if cancelled {
-                finish_reason = "cancelled".to_string();
-            } else if matched {
-                finish_reason = "stop".to_string();
-            }
-        }
-        let generated_ids = output.tokens;
-        let generated_text = output.text;
-
-        let total_ms = start.elapsed().as_secs_f64() * 1000.0;
-        if ttft_ms == 0.0 {
-            ttft_ms = total_ms;
-        }
-        let tokens_per_sec = if total_ms > 0.0 {
-            (generated_ids.len() as f64) / (total_ms / 1000.0)
-        } else {
-            0.0
-        };
-
-        Ok(GenerationResult {
-            text: generated_text,
-            generated_tokens: generated_ids.len(),
-            token_ids: generated_ids,
-            prompt_tokens: prompt_ids.len(),
-            ttft_ms,
-            total_ms,
-            tokens_per_sec,
-            active_param_ratio: self.tier_plan.active_param_ratio,
-            experts_evaluated: state.experts_evaluated,
-            experts_skipped: state.experts_skipped,
-            kv_cache_bytes: state.kv_cache_bytes(),
-            ssm_state_bytes: state.ssm_state_bytes(),
-            finish_reason,
-            gpu_q8_matvecs: state.gpu_q8_matvecs,
-            cpu_matvecs: state.cpu_matvecs,
-            gpu_q8_device: self.gpu_q8.as_ref().map(|gpu| gpu.device().clone()),
+        Ok(GenSession {
+            engine: self,
+            params: params.clone(),
+            history: prompt_ids.clone(),
+            prompt_ids,
+            state,
+            sampler: Sampler::new(params.seed),
+            output: OutputBuffer::new_owned(stops),
+            decoder: self.tokenizer.stream_decoder(),
+            start: Instant::now(),
+            ttft_ms: 0.0,
+            finish_reason: "length".to_string(),
+            matched_stop: false,
+            prefill_pos: 0,
+            last_logits: Vec::new(),
+            step: 0,
+            max_gen,
+            done: false,
+            drafter,
+            spec_report: SpecReport::default(),
         })
     }
 
@@ -1121,6 +1132,261 @@ impl NexusEngine {
             )));
         }
         Ok(entry.shape[0])
+    }
+}
+
+/// Speculative-decoding options (prompt-lookup drafting, greedy verification).
+#[derive(Debug, Clone)]
+pub struct SpecOptions {
+    /// Master switch. Off by default; `NEXUS_SPECULATIVE=prompt-lookup` turns it on for serial `generate*`.
+    pub enabled: bool,
+    /// Drafter configuration (n-gram key length and draft length).
+    pub lookup: PromptLookupConfig,
+}
+
+impl SpecOptions {
+    /// Speculation off.
+    pub fn off() -> Self {
+        Self { enabled: false, lookup: PromptLookupConfig::default() }
+    }
+
+    /// Reads `NEXUS_SPECULATIVE` (`prompt-lookup` enables; anything else is off) and the optional
+    /// `NEXUS_SPEC_NGRAM` / `NEXUS_SPEC_DRAFT` bounds (invalid values keep the defaults, `CWE-20`).
+    pub fn from_env() -> Self {
+        let enabled = std::env::var("NEXUS_SPECULATIVE").map(|v| v == "prompt-lookup").unwrap_or(false);
+        let mut lookup = PromptLookupConfig::default();
+        let get = |k: &str| std::env::var(k).ok().and_then(|v| v.trim().parse::<usize>().ok());
+        if let Some(n) = get("NEXUS_SPEC_NGRAM") {
+            lookup.ngram_n = n;
+        }
+        if let Some(m) = get("NEXUS_SPEC_DRAFT") {
+            lookup.draft_m = m;
+        }
+        if lookup.validate().is_err() {
+            lookup = PromptLookupConfig::default();
+        }
+        Self { enabled, lookup }
+    }
+}
+
+/// What speculation did during one generation (all zero when it was off).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SpecReport {
+    /// Draft rounds attempted (a round needs a non-empty proposal).
+    pub rounds: u64,
+    /// Draft tokens proposed.
+    pub proposed: u64,
+    /// Draft tokens confirmed by the target model and emitted.
+    pub accepted: u64,
+    /// KV tokens rolled back after a rejected draft suffix.
+    pub rolled_back: u64,
+}
+
+/// One in-flight generation, advanced by [`GenSession::prefill`] and [`GenSession::step`].
+///
+/// Holds the per-request state (KV pages, sampler, output buffer) so a scheduler can interleave many sessions
+/// token by token (continuous batching) while each one produces exactly what a serial run would.
+pub struct GenSession<'e> {
+    engine: &'e NexusEngine,
+    params: GenParams,
+    prompt_ids: Vec<u32>,
+    history: Vec<u32>,
+    state: InferenceState,
+    sampler: Sampler,
+    output: OutputBuffer<'static>,
+    decoder: crate::tokenizer::TokenStreamDecoder<'e>,
+    start: Instant,
+    ttft_ms: f64,
+    finish_reason: String,
+    matched_stop: bool,
+    prefill_pos: usize,
+    last_logits: Vec<f32>,
+    step: usize,
+    max_gen: usize,
+    done: bool,
+    drafter: Option<PromptLookupDrafter>,
+    spec_report: SpecReport,
+}
+
+impl<'e> GenSession<'e> {
+    /// True once generation ended (stop, length, cancel).
+    pub fn is_done(&self) -> bool {
+        self.done
+    }
+
+    /// True while prompt tokens remain to be prefilled.
+    pub fn needs_prefill(&self) -> bool {
+        self.prefill_pos < self.prompt_ids.len()
+    }
+
+    /// Prompt length in tokens.
+    pub fn prompt_len(&self) -> usize {
+        self.prompt_ids.len()
+    }
+
+    /// Tokens this session may still generate at most.
+    pub fn max_new_tokens(&self) -> usize {
+        self.max_gen
+    }
+
+    /// Tokens emitted so far.
+    pub fn generated(&self) -> usize {
+        self.step
+    }
+
+    /// Speculation counters so far.
+    pub fn spec_report(&self) -> &SpecReport {
+        &self.spec_report
+    }
+
+    /// KV pages currently held across attention layers (per layer, the first attention layer's count).
+    pub fn kv_pages(&self) -> usize {
+        self.state.kv_caches.iter().flatten().map(KvLayerCache::page_count).next().unwrap_or(0)
+    }
+
+    /// Feeds up to `max_tokens` prompt tokens through the model (chunked prefill: a scheduler passes a small
+    /// chunk so running decodes are not stalled behind a long prompt). Returns `true` when prefill is complete.
+    pub fn prefill(&mut self, max_tokens: usize) -> Result<bool> {
+        let end = self.prefill_pos.saturating_add(max_tokens).min(self.prompt_ids.len());
+        while self.prefill_pos < end {
+            let tok = self.prompt_ids[self.prefill_pos];
+            self.last_logits = self.engine.forward_token(tok, self.prefill_pos, &mut self.state)?;
+            self.prefill_pos += 1;
+        }
+        if self.max_gen == 0 && !self.needs_prefill() {
+            self.done = true;
+        }
+        Ok(!self.needs_prefill())
+    }
+
+    /// Handles one accepted token exactly as the serial loop does: stop token, streaming, stop sequences,
+    /// cancellation. Returns `false` when generation ended.
+    fn emit<F: FnMut(u32, &str) -> bool>(&mut self, tok: u32, on_token: &mut F) -> bool {
+        if self.engine.tokenizer.is_stop_token(tok) {
+            self.finish_reason = "stop".to_string();
+            self.done = true;
+            return false;
+        }
+        let piece = self.decoder.push(tok);
+        self.history.push(tok);
+        let (matched, cancelled) =
+            self.output.push(tok, &piece, self.decoder.has_pending(), on_token);
+        if cancelled {
+            self.finish_reason = "cancelled".to_string();
+            self.done = true;
+            return false;
+        }
+        if matched {
+            self.matched_stop = true;
+            self.finish_reason = "stop".to_string();
+            self.done = true;
+            return false;
+        }
+        self.step += 1;
+        if self.step >= self.max_gen {
+            self.done = true;
+            return false;
+        }
+        true
+    }
+
+    /// Generates one token (plus, with speculation on, any draft tokens the model confirms in the same round).
+    /// Prefill must be complete.
+    pub fn step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<()> {
+        if self.done {
+            return Ok(());
+        }
+        if self.needs_prefill() {
+            return Err(RuntimeError::InvalidInput("step called before prefill finished".into()));
+        }
+        let tok = self.sampler.sample(&self.last_logits, &self.history, &self.params)?;
+        if self.step == 0 {
+            self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
+        }
+        if !self.emit(tok, on_token) {
+            return Ok(());
+        }
+        let pos = self.prompt_ids.len() + self.step - 1;
+        let remaining = self.max_gen - self.step;
+        let drafts = match &self.drafter {
+            Some(d) => {
+                let mut v = d.draft(&self.history);
+                v.truncate(remaining);
+                v
+            }
+            None => Vec::new(),
+        };
+        if drafts.is_empty() {
+            self.last_logits = self.engine.forward_token(tok, pos, &mut self.state)?;
+            return Ok(());
+        }
+        // Verification chain: logits after `tok`, then after each draft token. Sequential forwards (no batched
+        // weight pass yet), so this gives correctness and rollback, not a speed-up.
+        let mut chain: Vec<Vec<f32>> = Vec::with_capacity(drafts.len() + 1);
+        chain.push(self.engine.forward_token(tok, pos, &mut self.state)?);
+        for (i, &d) in drafts.iter().enumerate() {
+            chain.push(self.engine.forward_token(d, pos + 1 + i, &mut self.state)?);
+        }
+        let draft_usize: Vec<usize> = drafts.iter().map(|&d| d as usize).collect();
+        let accepted = crate::speculative::verify_greedy_speculative_step(&draft_usize, &chain)
+            .map(|o| o.accepted_draft_count)
+            .unwrap_or(0);
+        self.spec_report.rounds += 1;
+        self.spec_report.proposed += drafts.len() as u64;
+        self.spec_report.accepted += accepted as u64;
+        self.spec_report.rolled_back += (drafts.len() - accepted) as u64;
+        // Roll back KV entries of the rejected suffix: valid entries are `tok` plus the accepted drafts.
+        let keep = pos + 1 + accepted;
+        for kv in self.state.kv_caches.iter_mut().flatten() {
+            kv.truncate(keep);
+        }
+        self.state.tokens_processed = self.state.tokens_processed.saturating_sub(drafts.len() - accepted);
+        for &d in drafts.iter().take(accepted) {
+            if !self.emit(d, on_token) {
+                return Ok(());
+            }
+        }
+        self.last_logits = chain.swap_remove(accepted);
+        Ok(())
+    }
+
+    /// Flushes the decoder tail and builds the result. Call once after [`Self::is_done`].
+    pub fn finish<F: FnMut(u32, &str) -> bool>(mut self, on_token: &mut F) -> GenerationResult {
+        if self.finish_reason != "cancelled" && !self.matched_stop {
+            let trailing = self.decoder.finish();
+            let (matched, cancelled) = self.output.finish(&trailing, on_token);
+            if cancelled {
+                self.finish_reason = "cancelled".to_string();
+            } else if matched {
+                self.finish_reason = "stop".to_string();
+            }
+        }
+        let total_ms = self.start.elapsed().as_secs_f64() * 1000.0;
+        if self.ttft_ms == 0.0 {
+            self.ttft_ms = total_ms;
+        }
+        let generated = self.output.tokens.len();
+        let tokens_per_sec = if total_ms > 0.0 { generated as f64 / (total_ms / 1000.0) } else { 0.0 };
+        let eng = self.engine;
+        GenerationResult {
+            text: self.output.text,
+            generated_tokens: generated,
+            token_ids: self.output.tokens,
+            prompt_tokens: self.prompt_ids.len(),
+            ttft_ms: self.ttft_ms,
+            total_ms,
+            tokens_per_sec,
+            active_param_ratio: eng.tier_plan.active_param_ratio,
+            experts_evaluated: self.state.experts_evaluated,
+            experts_skipped: self.state.experts_skipped,
+            kv_cache_bytes: self.state.kv_cache_bytes(),
+            ssm_state_bytes: self.state.ssm_state_bytes(),
+            finish_reason: self.finish_reason,
+            gpu_q8_matvecs: self.state.gpu_q8_matvecs,
+            cpu_matvecs: self.state.cpu_matvecs,
+            gpu_q8_device: eng.gpu_q8.as_ref().map(|gpu| gpu.device().clone()),
+            speculative: self.spec_report,
+        }
     }
 }
 

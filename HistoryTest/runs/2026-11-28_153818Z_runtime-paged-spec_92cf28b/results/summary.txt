@@ -1,0 +1,11 @@
+id: 2026-11-28_153818Z_runtime-paged-spec_92cf28b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 628
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 109.9
+commit: 92cf28bef40f8b1862870c925b90a8acd76406a9
+machine: cloud
