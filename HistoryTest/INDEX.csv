@@ -449,3 +449,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_121340Z_hub-lookup_fa52c63,2026-11-28T12:13:40Z,hub-lookup,fa52c63,,cloud container,pass,1,0,0,UNX-DET-10 live Hub lookup over the new HTTPS transport
 2026-11-28_121624Z_workspace_8a63875,2026-11-28T12:16:24Z,workspace,8a63875,,cloud container,pass,954,0,14,"Full Rust workspace run after the build, seccomp, supervisor and Hub transport fixes"
 2026-11-28_121844Z_docs-tests_8a63875,2026-11-28T12:18:44Z,docs-tests,8a63875,,cloud container,pass,,,,Coverage audit regression tests and the UNX doc checks
+2026-11-28_122717Z_docs-tests_0f7a1fd,2026-11-28T12:27:17Z,docs-tests,0f7a1fd,,cloud container,fail,,,,docs checks for the real-run test plan
+2026-11-28_122727Z_docs-tests_0f7a1fd,2026-11-28T12:27:27Z,docs-tests,0f7a1fd,,cloud container,pass,,,,docs checks for the real-run test plan (after inventory regenerated)

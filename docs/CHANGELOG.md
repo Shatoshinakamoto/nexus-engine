@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added (2026-11-28)
+
+- `docs/qa/real-run-test-plan.md`: plan for real-model, conversion, merge, runtime and desktop safeguard-friction testing, split into eight workstreams. Docs only; nothing in it has been executed yet.
+
 ### Visible behaviour changes (page 09, section 6) - crosswalk (`UNX-DOC-07`, 2026-11-26)
 
 Every deliberate compatibility exception announced in advance on page 09, section 6, gets its changelog entry the moment it lands. This crosswalk tracks the seven announced changes so no release can ship one silently. Each entry lands **before** the change ships.
