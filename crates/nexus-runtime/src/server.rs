@@ -223,6 +223,9 @@ pub struct RuntimeAppState {
     /// The modification records on the exports of produced models
     /// (`UNX-SEC-21`); one record per output digest.
     pub modification_records: RwLock<crate::modification_record::ModificationRecordStore>,
+    /// The `UNX-QA-10` evaluation reports for produced models; no model
+    /// reaches `available` without one.
+    pub qa_eval_gate: RwLock<crate::qa_eval_gate::QaEvalGate>,
     /// Generation records for produced media (`UNX-SEC-08`); one record
     /// per output digest, bounded, in memory only.
     pub generation_records: RwLock<crate::generation_record::GenerationRecordStore>,
@@ -349,6 +352,7 @@ impl RuntimeAppState {
             production_consent: RwLock::new(crate::production_consent::QuarantineRegistry::default()),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             modification_records: RwLock::new(crate::modification_record::ModificationRecordStore::default()),
+            qa_eval_gate: RwLock::new(crate::qa_eval_gate::QaEvalGate::default()),
             generation_records: RwLock::new(crate::generation_record::GenerationRecordStore::default()),
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
@@ -1037,6 +1041,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/tools/review/licence/:tool_id", get(crate::unx_routes::handle_v1_nexus_tools_review_licence))
         .route("/v1/nexus/metadata/sanitize", post(crate::unx_routes::handle_v1_nexus_metadata_sanitize))
         .route("/v1/nexus/production/modification-record", get(crate::unx_routes::handle_v1_nexus_modification_record_get).post(crate::unx_routes::handle_v1_nexus_modification_record_post))
+        .route("/v1/nexus/production/eval-report", post(crate::unx_routes::handle_v1_nexus_eval_report_post))
+        .route("/v1/nexus/production/eval-report/:output_digest", get(crate::unx_routes::handle_v1_nexus_eval_report_availability))
         .route("/v1/nexus/media/generation-record", get(crate::unx_routes::handle_v1_nexus_generation_record_get))
         .route("/v1/nexus/media/generation-record", post(crate::unx_routes::handle_v1_nexus_generation_record_post))
         .route("/v1/nexus/media/generation-record/verify", post(crate::unx_routes::handle_v1_nexus_generation_record_verify))
@@ -12024,6 +12030,98 @@ mod tests {
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["ok"], serde_json::json!(false));
         assert_eq!(body["refused"], serde_json::json!("modification-kind-unknown:nonsense"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run_qa10_eval_gate() {
+        // `UNX-QA-10`: the same suite runs on the base and on the output;
+        // no produced model reaches `available` without a report; each
+        // report states what was not measured.
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_qa10_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+
+        // 1. No produced model reaches `available` without a report.
+        let out = "1".repeat(64);
+        let r = client
+            .get(format!("{base_url}/v1/nexus/production/eval-report/{out}"))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(false));
+        assert!(body["refused"].as_str().unwrap().starts_with("qa10-no-report:"));
+
+        // 2. The same suite runs on the base and on the output; the report
+        //    is recorded and states what was not measured.
+        let r = client
+            .post(format!("{base_url}/v1/nexus/production/eval-report"))
+            .json(&serde_json::json!({
+                "output_digest": out,
+                "modality": "text",
+                "base_score": 10.0,
+                "output_score": 8.5,
+                "passed_threshold": true,
+                "not_measured": ["adversarial-robustness"],
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+
+        // 3. With a passing report the model reaches `available`.
+        let r = client
+            .get(format!("{base_url}/v1/nexus/production/eval-report/{out}"))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["availability"], serde_json::json!("available"));
+        assert_eq!(body["report"]["suite_id"], serde_json::json!("qa-10-eval-suite"));
+        assert_eq!(body["report"]["base_score"], serde_json::json!(10.0));
+        assert_eq!(body["report"]["output_score"], serde_json::json!(8.5));
+        assert!(!body["report"]["not_measured"].as_array().unwrap().is_empty());
+
+        // 4. A below-threshold report without acceptance is blocked.
+        let out2 = "2".repeat(64);
+        client
+            .post(format!("{base_url}/v1/nexus/production/eval-report"))
+            .json(&serde_json::json!({
+                "output_digest": out2,
+                "modality": "speech",
+                "base_score": 5.0,
+                "output_score": 9.0,
+                "passed_threshold": false,
+                "not_measured": ["listening-check"],
+            }))
+            .send()
+            .await
+            .unwrap();
+        let r = client
+            .get(format!("{base_url}/v1/nexus/production/eval-report/{out2}"))
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["availability"], serde_json::json!("blocked"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
