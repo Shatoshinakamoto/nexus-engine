@@ -134,7 +134,7 @@ def unx_state(detail: str) -> tuple[str, str]:
     for label in labels:
         if re.match(r'^(?:Partial|Partly|Source partly|P0 part|Linux part)', label, re.I):
             return 'source-partial', label
-        if re.match(r'^(?:Met|Done|Source done|Reader done|Recorded|First host measurement|Windows host verified)\b', label, re.I):
+        if re.match(r'^(?:Met|Done|Source done|Reader done|Recorded|First host measurement|Windows host verified|P7 note|P0 draft)\b', label, re.I):
             # A source-done claim may explicitly acknowledge partial delivery.
             if (re.search(r'partial|partly|\bopen\b|await|provisional', label, re.I)
                     or re.search(r'\b(?:row stays|row remains)\s+partial\b', detail, re.I)):

@@ -4,12 +4,12 @@ Reachable Markdown documents: 181
 
 SOURCE_ENTRIES_TOTAL = 17718
 SOURCE_CHECKED_CHECKBOXES = 17067
-SOURCE_CLAIMS_DONE_UNX_ROWS = 157
-SOURCE_PARTIAL_UNX_ROWS = 26
+SOURCE_CLAIMS_DONE_UNX_ROWS = 161
+SOURCE_PARTIAL_UNX_ROWS = 30
 SOURCE_UNCHECKED_CHECKBOXES = 76
-SOURCE_UNMARKED_ENTRIES = 392
-SOURCE_CHECKED_OR_CLAIMED_DONE = 17224
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 494
+SOURCE_UNMARKED_ENTRIES = 384
+SOURCE_CHECKED_OR_CLAIMED_DONE = 17228
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 490
 INDEPENDENTLY_VERIFIED = 1
 NOT_INDEPENDENTLY_VERIFIED = 17717
 
@@ -27,7 +27,7 @@ Historical/deprecated checkboxes: total=27; checked=7; claims-done=0; partial=0;
 Other linked document checkboxes: total=156; checked=128; claims-done=0; partial=0; unchecked=28; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
 UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=0; partial=0; unchecked=0; unmarked=181; independently-verified=0
-UNX task backlog: total=191; checked=0; claims-done=157; partial=26; unchecked=0; unmarked=8; independently-verified=1
+UNX task backlog: total=191; checked=0; claims-done=161; partial=30; unchecked=0; unmarked=0; independently-verified=1
 Unmarked plan actions and milestones: total=203; checked=0; claims-done=0; partial=0; unchecked=0; unmarked=203; independently-verified=0
 
 BY SOURCE DOCUMENT (source entries, not deduplicated)
@@ -45,7 +45,7 @@ docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-
 docs/roadmap/NXLLM-ROADMAP.md: total=82; checked-or-claimed=28; partial-unchecked-or-unmarked=54
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
 docs/roadmap/universal-nxm/07-nexus-parity-map.md: total=181; checked-or-claimed=0; partial-unchecked-or-unmarked=181
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md: total=191; checked-or-claimed=157; partial-unchecked-or-unmarked=34
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md: total=191; checked-or-claimed=161; partial-unchecked-or-unmarked=30
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md: total=8; checked-or-claimed=0; partial-unchecked-or-unmarked=8
 docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md: total=20; checked-or-claimed=19; partial-unchecked-or-unmarked=1
 docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md: total=27; checked-or-claimed=27; partial-unchecked-or-unmarked=0
