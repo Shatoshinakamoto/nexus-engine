@@ -1,0 +1,46 @@
+=== fuzz_ecosystem_json 2026-11-28T12:39:20Z
+exit=1 fuzz_ecosystem_json
+   9: __libc_start_main_impl
+             at ./csu/../csu/libc-start.c:360:3
+  10: _start
+=== fuzz_folders 2026-11-28T12:43:20Z
+exit=1 fuzz_folders
+   8: __libc_start_main_impl
+             at ./csu/../csu/libc-start.c:360:3
+   9: _start
+=== fuzz_gguf_header 2026-11-28T12:43:25Z
+exit=0 fuzz_gguf_header
+"\001\000\377\375" # Uses: 18
+###### End of recommended dictionary. ######
+Done 4423598 runs in 91 second(s)
+=== fuzz_gguf_tensors 2026-11-28T12:46:07Z
+exit=0 fuzz_gguf_tensors
+"(!GG" # Uses: 21
+###### End of recommended dictionary. ######
+Done 3406918 runs in 91 second(s)
+=== fuzz_onnx 2026-11-28T12:48:53Z
+exit=0 fuzz_onnx
+"\212\000\000\000" # Uses: 0
+###### End of recommended dictionary. ######
+Done 2123273 runs in 91 second(s)
+=== fuzz_piper_json 2026-11-28T12:50:26Z
+exit=0 fuzz_piper_json
+"\000\000\000\000\000\000\000\022" # Uses: 0
+###### End of recommended dictionary. ######
+Done 95302 runs in 91 second(s)
+=== fuzz_registry_json 2026-11-28T12:51:58Z
+exit=0 fuzz_registry_json
+"pac]_id" # Uses: 4
+###### End of recommended dictionary. ######
+Done 1491763 runs in 91 second(s)
+=== fuzz_safetensors_header 2026-11-28T12:53:31Z
+exit=0 fuzz_safetensors_header
+"\000\000\000\000\000\000\000n" # Uses: 47
+###### End of recommended dictionary. ######
+Done 4394658 runs in 91 second(s)
+=== fuzz_sniff 2026-11-28T12:55:05Z
+exit=0 fuzz_sniff
+"\001\001" # Uses: 1
+###### End of recommended dictionary. ######
+Done 1020561 runs in 91 second(s)
+DONE

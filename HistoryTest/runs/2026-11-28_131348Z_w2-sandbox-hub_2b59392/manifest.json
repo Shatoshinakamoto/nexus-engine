@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "734a5a0e8c18551497113bc69ca1ba1b5134d66df1ae6fc6ed1a4d8b3b4701de",
+   "size": 1403
+  },
+  "command.txt": {
+   "sha256": "2d56cc1995b1f0276492b15306c06a413b0403a8717f556661f69f25e0e68be2",
+   "size": 179
+  },
+  "environment.md": {
+   "sha256": "83067bd5be98d0d9a3cad3efb2ea8d06b484d8fd43dedcca1ee99af300b59819",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "7ee4ae5b9d51ac44e1c75e50d92c468528799cef7075aa105bb80dc9a48570a2",
+   "size": 10883
+  },
+  "results/summary.txt": {
+   "sha256": "44e235858433afdbd388f7f98de0e26db85871232b2ef45853c10a2a21ea243f",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "055c3f3481cd413f0e71b332c7af84bf4edd5247a4c36e4cdfff1b7f98aea3d5",
+  "run_id": "2026-11-28_131214Z_w2-detect-ollama_2b59392"
+ },
+ "run": {
+  "area": "w2-sandbox-hub",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2b593928d8552c15cc2b54c3ee4a73b4632256a1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T13:13:48Z",
+  "dirty": false,
+  "duration_s": 16.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_131348Z_w2-sandbox-hub_2b59392",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W2-formats-thread",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W2 sandbox escape attempts and live Hub lookup",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
