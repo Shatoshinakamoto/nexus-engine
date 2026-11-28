@@ -258,6 +258,16 @@ mod tests {
             .claimed_by_extension(".gguf")
             .iter()
             .any(|f| f.id == "gguf"));
+        // UNX-FMT-14: the LiteRT-LM and MediaPipe bundle kinds are named by
+        // extension (page 02 section 3.9), so they are never shown as unknown.
+        assert!(r
+            .claimed_by_extension(".litertlm")
+            .iter()
+            .any(|f| f.id == "litertlm-bundle"));
+        assert!(r
+            .claimed_by_extension(".task")
+            .iter()
+            .any(|f| f.id == "mediapipe-task-bundle"));
     }
 
     #[test]

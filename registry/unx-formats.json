@@ -191,6 +191,36 @@
       "default_action": "inspect-only"
     },
     {
+      "id": "litertlm-bundle",
+      "name": "LiteRT-LM .litertlm bundle",
+      "kind": "single-file",
+      "extensions": [
+        ".litertlm"
+      ],
+      "detection": {
+        "method": "extension-only-opaque",
+        "rule": "LiteRT-LM bundle; carries a tokenizer and weights inside, internal layout not read yet (page 02 section 3.9)"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
+      "id": "mediapipe-task-bundle",
+      "name": "MediaPipe .task bundle",
+      "kind": "single-file",
+      "extensions": [
+        ".task"
+      ],
+      "detection": {
+        "method": "extension-only-opaque",
+        "rule": "MediaPipe Tasks bundle; carries a tokenizer and weights inside, internal layout not read yet (page 02 section 3.9)"
+      },
+      "safety_class": "S1",
+      "planned_tier": "T3",
+      "default_action": "inspect-only"
+    },
+    {
       "id": "executorch-pte",
       "name": "ExecuTorch .pte program",
       "kind": "single-file",

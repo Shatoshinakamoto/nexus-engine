@@ -756,6 +756,33 @@ mod tests {
     }
 
     #[test]
+    fn litertlm_and_mediapipe_bundles_are_named_not_unknown() {
+        // UNX-FMT-14: the two bundle kinds of page 02 section 3.9 carry a tokenizer
+        // and weights inside but their internal layout is not read yet, so they are
+        // recognised by extension and named - never shown as unknown.
+        let r = sniff(&[0u8; 64], "model.litertlm");
+        assert_eq!(
+            r.format.as_deref(),
+            Some("litertlm-bundle"),
+            "{r:?}"
+        );
+        assert_eq!(r.safety_class, Some(SafetyClass::S1));
+        assert_eq!(r.trust, Some(Trust::Guessed));
+        assert!(has(&r, "not-byte-verified"), "{r:?}");
+        assert!(!r.extension_mismatch && !r.polyglot, "{r:?}");
+
+        let r = sniff(&[0u8; 64], "llm.task");
+        assert_eq!(
+            r.format.as_deref(),
+            Some("mediapipe-task-bundle"),
+            "{r:?}"
+        );
+        assert_eq!(r.safety_class, Some(SafetyClass::S1));
+        assert_eq!(r.trust, Some(Trust::Guessed));
+        assert!(has(&r, "not-byte-verified"), "{r:?}");
+    }
+
+    #[test]
     fn dual_format_files_are_polyglots() {
         // GGUF with a ZIP appended: valid as two structures.
         let mut v = gguf();
