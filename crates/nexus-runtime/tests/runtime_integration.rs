@@ -5790,11 +5790,16 @@ mod serving_batching {
         let big = "word ".repeat(400);
         let p = GenParams { max_tokens: 4, temperature: 0.0, ..GenParams::default() };
         assert!(eng.generate(&big, &p, |_, _| true).is_err());
+        assert!(eng.batching_stats().unwrap().refused.load(std::sync::atomic::Ordering::Relaxed) >= 1);
         // Cancelling from the callback ends the request with finish_reason "cancelled".
-        let p = GenParams { max_tokens: 16, temperature: 0.0, ..GenParams::default() };
+        // Cancellation is asynchronous (the scheduler may run a few tokens ahead of the caller), so ask for many
+        // tokens and check the request stopped long before the limit.
+        let p = GenParams { max_tokens: 3000, temperature: 0.0, ..GenParams::default() };
+        let eng = Arc::new(NexusEngine::load(&path, Some(256)).unwrap());
+        eng.enable_batching(BatchingConfig { enabled: true, ..BatchingConfig::default() }).unwrap();
         let mut n = 0;
         let r = eng.generate("hello there", &p, |_, _| { n += 1; n < 2 }).unwrap();
         assert_eq!(r.finish_reason, "cancelled");
-        assert!(eng.batching_stats().unwrap().refused.load(std::sync::atomic::Ordering::Relaxed) >= 1);
+        assert!(r.generated_tokens < 3000);
     }
 }
