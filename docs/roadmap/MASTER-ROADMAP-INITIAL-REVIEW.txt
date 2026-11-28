@@ -310,3 +310,13 @@ W8 REVIEW OF THE NATIVE PRODUCTION BACKENDS - 2026-11-28 (PR #274, runs 2026-11-
   HistoryTest on main (RRB-067); UNX-RUN-03 and the Windows halves of UNX-SEC-03 and UNX-QA-08 stay unmarked
   until the run folder is in the repository.
 - Totals unchanged: 3 of 17,718 independently verified.
+
+W8 REVIEW OF SERVING WIRING - 2026-11-28 (PRs #267, #268, #275, #280; runs 152655Z to 161719Z)
+- Sharded matvec, paged KV, continuous batching, greedy prompt-lookup speculative decoding and the supervisor
+  routes are now on the served path and ran against real SmolLM2 and Qwen2.5 models with token-identical output
+  and a 4-thread speedup (RRB-068 closes the main part of RRB-054).
+- UNX-RUN-02 stays Partial and unmarked: restart and budget give-up ran in a real server, but the health probe,
+  isolation profile and orphan sweep are not reachable there. No other UNX row names batching, paging, sharding
+  or speculative decoding, so no other row changes.
+- Not run: draft-model speculation, tensor shards, memory arbiter under ulimit, GPU.
+- Totals unchanged: 3 of 17,718 independently verified.
