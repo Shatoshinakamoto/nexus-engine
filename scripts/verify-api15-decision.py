@@ -147,8 +147,8 @@ check(
 p09 = read("docs", "roadmap", "universal-nxm", "09-roadmap-goals-and-tasks.md")
 row = next((ln for ln in p09.splitlines() if ln.startswith("| `UNX-API-15` |")), "")
 check(
-    "page 09 UNX-API-15 row carries the source-done marker naming this proof",
-    "**Source done on 2026-11-26:**" in row
+    "page 09 UNX-API-15 row carries the status marker naming this proof",
+    ("**Source done on 2026-11-26:**" in row or "**Met on 2026-11-28:**" in row)
     and "verify-api15-decision.py" in row
     and "chat-template-and-tool-call-rendering.md" in row,
     row[:120],
