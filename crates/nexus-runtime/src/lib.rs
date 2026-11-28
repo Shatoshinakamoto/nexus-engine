@@ -116,6 +116,8 @@ pub mod media_output_registry;
 pub mod image_diffusion_candle;
 pub mod image_produce;
 pub mod media_produce;
+pub mod media_minor_detector;
+pub mod media_stream_gate;
 pub mod media_safety_models;
 pub mod speech_asr_candle;
 pub mod speech_transcribe;
