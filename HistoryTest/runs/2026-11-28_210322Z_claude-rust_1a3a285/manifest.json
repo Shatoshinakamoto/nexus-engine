@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6b0b05fff9d194c96159e20a1bf9268d26939ff61a5e0fc88b8b7932c8ac9a8",
+   "size": 1407
+  },
+  "command.txt": {
+   "sha256": "bab406f6113a96433600a93f6e45b02333ea17deab38efb114cefbaba84ece60",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "c1e73ab9d5511088af5c18242cfb18fa5cdef47fc7a505334ca222eed16a7af3",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "292234dba4f03e4967714f5863d9e4b23ff9ea61660583f7ae6d8553496893b2",
+   "size": 19
+  },
+  "results/summary.txt": {
+   "sha256": "de5d2b9ab01752381f373b4d5d9c56036f05dc7b787399c437aadffc5e09c774",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2373953928254c424d20458960354fc8d940e82bd6175490acc72bd140e1aa59",
+  "run_id": "2026-11-28_203904Z_claude-rust_3618642"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "w6-wxs4",
+  "collected_utc": "",
+  "commit": "1a3a28542d7421b1db9b6e55a05cddc0886b9acd",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T21:03:22Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_210322Z_claude-rust_1a3a285",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "installer tests after command-line INSTALLDIR restore",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

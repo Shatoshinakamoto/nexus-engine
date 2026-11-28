@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Fix: MSI keeps a command-line INSTALLDIR when AppSearch overwrites it (W6, F17)
+
+### Fixed
+- Windows Installer's AppSearch runs after the command line and overwrites INSTALLDIR with the per-user registry value, so `msiexec INSTALLDIR=<folder>` was replaced by Program Files whenever the old NSIS value existed. The fragment now saves the command-line value before AppSearch and restores it right after (`NEXUS_CMDLINE_INSTALLDIR`, `NexusRestoreInstallDir`), so the folder override only touches a folder that really came from the per-user key. Without a command-line value nothing is restored. Edge: a command-line folder identical to the per-user value is still moved to Program Files. Action order found and proposed by the PC thread (49 save, 50 AppSearch, 51 restore, 801 SetINSTALLDIR); the PC re-tests the upgrade case too.
+
 ## 2026-11-28 - Fix: MSI folder override condition really applies (W6, F17)
 
 ### Fixed
