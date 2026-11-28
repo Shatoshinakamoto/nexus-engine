@@ -244,6 +244,9 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/production/records` | v1 nexus production records get |
 | `POST` | `/v1/nexus/production/eu-ai-act-export` | v1 nexus production eu export |
 | `POST` | `/v1/nexus/production/components` | v1 nexus production component register |
+| `GET` | `/v1/nexus/production/signing-key` | Public half (Ed25519 key id and public key) of this installation's signing key; it signs the provenance marks of outputs made here. Not a C2PA certificate. Management route. |
+| `POST` | `/v1/nexus/production/verify-output` | Body `{"id":"out_..."}`: checks a stored output against its embedded mark, its sidecar and this installation's key; 410 when quarantined, 400 for a malformed id. |
+| `POST` | `/v1/nexus/production/verify-file` | Raw bytes of an exported WAV, PNG or text file (at most 2 MB): reports whether a provenance mark is embedded and whether its signature is valid. Empty body is refused. |
 | `POST` | `/v1/nexus/production/components/decision` | v1 nexus production component decision |
 | `GET` | `/v1/nexus/tools/review` | v1 nexus tools review get |
 | `GET` | `/v1/nexus/tools/review/licence/:tool_id` | v1 nexus tools review licence |
@@ -285,9 +288,15 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/jobs/audio` | jobs audio post |
 | `POST` | `/v1/nexus/jobs/array` | jobs array post |
 | `POST` | `/v1/nexus/jobs/queue/policy` | jobs queue policy post |
+| `POST` | `/v1/nexus/jobs/native` | Starts a native production job (merge, LoRA merge, quantise, small CPU train, LoRA fine-tune) on the bundled backends after the same consent and recipe gates as other production jobs (`UNX-SR-24`, `UNX-SEC-19`); input files are re-hashed against `input_digests`. Poll the job, then read its result. Management route. |
+| `GET` | `/v1/nexus/jobs/:job_id/result` | Measured report, quality-gate verdict and (for a passed job) the validated production record of a native job; 404 when there is none. Management route. |
 | `GET` | `/v1/nexus/jobs/:job_id` | jobs get |
 | `POST` | `/v1/nexus/jobs/:job_id/cancel` | jobs cancel |
 | `POST` | `/v1/nexus/jobs/:job_id/resume` | jobs resume |
+| `POST` | `/v1/nexus/shutdown` | Graceful stop: in-flight requests finish, then the process exits (202 `{"status":"shutting_down"}`). Management token and local Origin required, loopback bind (CWE-306, CWE-352). |
+| `GET` | `/v1/nexus/supervisor` | Supervised helpers with pid, state, restarts, last exit code and health-probe counters; `enabled:false` without `NEXUS_SUPERVISOR_DIR`. Management route. See [serving-runtime.md](./serving-runtime.md). |
+| `POST` | `/v1/nexus/supervisor/start` | Starts a helper by bare file name from the operator directory `NEXUS_SUPERVISOR_DIR` with a bounded restart policy and optional `health_probe`; 403 when disabled. Management route. |
+| `POST` | `/v1/nexus/supervisor/stop` | Body `{"name":...}`: kills and forgets a supervised helper. Management route. |
 | `POST` | `/v1/nexus/composites/operate` | composites operate |
 | `POST` | `/v1/nexus/composites/prompt-help/plan` | v1 nexus composites prompt help post |
 | `POST` | `/v1/nexus/composites/create` | v1 nexus composites create |
