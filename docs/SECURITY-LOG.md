@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real-run W3: consent gate vs D10 switch, composite-verify exit code and rollback store
+- **Type:** patch (and one accepted-until-fixed risk)
+- **CVE / CWE / advisory:** none; CWE-754 and CWE-345 (verifier exit code, anti-rollback ledger), CWE-359 (consent), CWE-345 (constant scores in scaffold)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `production_consent.rs`, `unx_routes.rs`, `nexus-ollama/src/main.rs`, `merge_backend.rs`, `quant_convert_backend.rs`, `connector_training.rs`
+- **What changed:** the training consent check reads the D10 switch; `composite-verify` fails closed on an invalid container and can read the same store as the mutating commands; scaffold functions with constant scores are marked. Open: no real merge/quantize backend exists, so no produced model can claim a measured score yet (UNX-QA-10 keeps unmeasured outputs blocked).
+- **Why it is secure now:** a script or CI step that trusts the exit code can no longer accept a tampered composite (NIST SI-7); anti-rollback is checked against the ledger that was written (SI-7(1)); the consent gate is on by default and off only by the user's warned action (NIST AC-3, PL-4).
+- **Verification:** `cargo test -p nexus-runtime --lib production_consent`, `tests/real/merge/*.py`; runs under `HistoryTest/runs/2026-11-28_12*Z_w3-*_ad975ec` (all pass).
+
 ## 2026-11-28 — `UNX-D10`: only the child-safety block is locked (accepted risk)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-359 (consent), CWE-400 and CWE-20 (decoder and output rules)
