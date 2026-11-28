@@ -233,6 +233,9 @@ pub const REVIEWED_PRODUCTION_TOOLS: &[(&str, &str)] = &[
     // `UNX-RUN-32`: the native `nexus-ollama` compiler is a bundled,
     // permissive, native build this installation pins and ships.
     ("nexus-ollama", "0.1.0"),
+    // The in-process native compute backends (merge, LoRA merge, quantise,
+    // small CPU train / LoRA fine-tune): bundled, permissive, reviewed in-tree.
+    ("nexus-native", "0.1.0"),
 ];
 
 /// True when the tool is a reviewed, pinned build: a `user-installed-isolated`
@@ -394,6 +397,12 @@ pub struct ProductionJobSpec {
     pub caps: ProductionCaps,
     /// The device lease (`cpu` or `gpu:<n>`).
     pub device: String,
+    /// The native work order, when the bundled `nexus-native` backend runs
+    /// the job in-process. It holds local input paths, so it is persisted
+    /// with the job (needed to resume) but never serialised into a record or
+    /// a route response (`UNX-SR-11`, `CWE-200`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native: Option<crate::native_work::NativeJob>,
 }
 
 /// `POST /v1/nexus/jobs/production` body (`UNX-RUN-27`).
@@ -455,6 +464,20 @@ pub fn submit_production_job(
     models_dir: &Path,
     req: &ProductionJobSubmitRequest,
 ) -> Result<JobRecord, &'static str> {
+    submit_production_job_with(registry, models_dir, req, None)
+}
+
+/// [`submit_production_job`] with an optional native work order. The same
+/// gates run first (confirmation, pinned tool, digests, caps, name, device);
+/// a native order is then validated against the job (the bundled
+/// `nexus-native` tool only, the job kind must match the op, the files must
+/// exist and be acceptable inputs, and the digest list must match them).
+pub fn submit_production_job_with(
+    registry: &JobRegistry,
+    models_dir: &Path,
+    req: &ProductionJobSubmitRequest,
+    native: Option<crate::native_work::NativeJob>,
+) -> Result<JobRecord, &'static str> {
     // 1. `UNX-SR-24`: a production job starts only from an explicit user
     //    confirmation; no model output, agent, workflow or schedule can
     //    start one.
@@ -487,6 +510,18 @@ pub fn submit_production_job(
     validate_output_name(&req.output_name)?;
     validate_device(&req.device)?;
 
+    // 5b. A native order runs only on the bundled native tool, only for the
+    //     matching job kind, and only on inputs that are real, acceptable
+    //     files (`CWE-20`, `CWE-22`).
+    if let Some(n) = &native {
+        if req.tool.id != crate::native_work::NATIVE_TOOL_ID {
+            return Err("native-work-needs-the-native-tool");
+        }
+        if n.work.job_kind() != req.job_kind {
+            return Err("native-work-kind-mismatch");
+        }
+        n.validate_for_submit(&req.input_digests)?;
+    }
     // The job folder is created empty and owned by the job; a cancelled
     // job removes it so it leaves nothing in the store.
     let spec = ProductionJobSpec {
@@ -498,6 +533,7 @@ pub fn submit_production_job(
         resume_from: req.resume_from.clone(),
         caps,
         device: req.device.clone(),
+        native,
     };
     // Create the record first; the job folder is derived from its id so
     // the folder digest and the checkpoint match are both well-defined.
@@ -602,6 +638,13 @@ pub async fn run_production_job(
         cleanup_job_folder(&state.models_dir, &id);
         let _ = state.jobs.finish_cancelled(&id);
         crate::jobs::on_job_terminal(&state, &id, false);
+        return;
+    }
+    // A native work order runs in-process on the bundled backends and ends
+    // in a measured, gated result. Without one, no reviewed backend is
+    // bundled for the job, so it refuses honestly.
+    if let Some(native) = spec.native.clone() {
+        crate::native_work::run_native_job(state, id, spec, native).await;
         return;
     }
     let _ = state.jobs.finish_failed(&id, production_backend_refusal());

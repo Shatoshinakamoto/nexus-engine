@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "68c9016cd5208764bcd730b79b218149cce7337071c52595b68f35692973e6e7",
+   "size": 1550
+  },
+  "command.txt": {
+   "sha256": "c09cf14a9c2f530878fcd1ddaedcf223510f54349c6312cfc6683757f746cc98",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "3380cc66d0691d6d7b2ff7be9673433b04092a25b32f555d1fe3b1a24e7af012",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "f1427b9f176e3bdb21b87a614625b0fcca8337e641e7bc1e045c71f4db0e15ae",
+   "size": 108198
+  },
+  "results/summary.txt": {
+   "sha256": "c6194b4137909f1783a933213395eaad11583220c17854179c7e717f2f2d8714",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "69f3aa447caa8512169c4a13535c60f6c3e5b5cd6856936b3c2e05202007d5bd",
+  "run_id": "2026-11-28_153706Z_native-backends_3d44f22"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-od4h92",
+  "collected_utc": "",
+  "commit": "3d44f2228d183fec65ea30c7b23e1f3f067b1aa9",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:39:09Z",
+  "dirty": true,
+  "duration_s": 316.3,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_153909Z_runtime_3d44f22",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 946,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "native backends thread",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full workspace suite with native backends",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

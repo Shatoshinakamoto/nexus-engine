@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "72894ea7316ae25a9eabef4d9a2cda021573bed7e14bfe86502316319939991c",
+   "size": 2322
+  },
+  "command.txt": {
+   "sha256": "22f00cecebc416938c1edb9d9c1560394c5332e7ff74581627073789f06c7fa9",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "1f0bd0a2c4a4c171de91f18382ad2b03a379316944af7242ddf32170a02457fc",
+   "size": 428
+  },
+  "logs/output.log": {
+   "sha256": "b43dfed6cd52e153117c1ff982f918d8bbf8f8007809fb83920d964eb09e0682",
+   "size": 15497
+  },
+  "results/summary.txt": {
+   "sha256": "6c6e38e60e9c7eb0a2d990ef25962ba79e33a53d152e687b2931d3df46fbd11f",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d3162c8218b68c0be15b87c73f0160f5558814906f5f2d7320ec0d52f6ca4682",
+  "run_id": "2026-11-28_153011Z_w5-media-production_7787623"
+ },
+ "run": {
+  "area": "native-backends",
+  "branch_or_pr": "claude/project-thread-od4h92",
+  "collected_utc": "",
+  "commit": "3d44f2228d183fec65ea30c7b23e1f3f067b1aa9",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:37:06Z",
+  "dirty": false,
+  "duration_s": 119.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_153706Z_native-backends_3d44f22",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native backends thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Native merge, LoRA merge, quantise, train backends (real SmolLM2, NumPy parity)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
