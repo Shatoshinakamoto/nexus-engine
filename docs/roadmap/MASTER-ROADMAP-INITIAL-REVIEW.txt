@@ -1,0 +1,118 @@
+NEXUS MASTER ROADMAP - INITIAL SOURCE REVIEW (HISTORICAL SNAPSHOT)
+This records the earlier UNX-only review. Its totals and update instructions
+refer to that earlier scope, not the current combined checklist. For current
+inventory and totals, see MASTER-ROADMAP-CHECKLIST.txt and
+MASTER-ROADMAP-TOTALS.txt; regenerate both using master-roadmap-inventory.py.
+
+NEXUS MASTER ROADMAP - CHECKLIST AND SOURCE REVIEW
+Snapshot: 2026-11-28 UTC | Base commit: a52c44c07f53795c1b5c4e9e557477050cd33c7d
+
+PURPOSE AND COUNTING RULES
+The master roadmap is an index, not a finite, non-overlapping task list. The
+counted universe below is the 191 distinct UNX task rows in
+ docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md section 3.
+One row = one checklist item, not a subtask or a measure of effort. A row may
+cover many deliverables; recurring items may never be permanently finished.
+[x] = the row's stated acceptance was independently checked in this review.
+[ ] = not independently closed in this review; it may already be implemented,
+      partial, planned, blocked, or a recurring obligation. It is NOT a claim
+      that the feature is missing. Check the linked row's complete text.
+The single [x] records owner decisions in documentation, not product readiness.
+Source annotations are quoted labels, not independently validated status. A
+blank annotation means no recognized status label was extracted from the row.
+
+COUNTED UNX TOTAL: 191 | VERIFIED COMPLETE: 1 | NOT YET VERIFIED: 190
+These 190 are potential review/verification items, NOT a measured count of
+remaining development tasks. Actual project completion cannot be determined
+from this initial sample. Full definitions, conditions and exceptions remain
+in the source row; phase and dependencies are copied for navigation.
+
+INITIAL PRIORITIES (these are cross-references, not additional counted items)
+1. UNX-DET-10: confirm desired live Hub lookup. The HTTP route injects
+   NoTransport; a cache miss cannot fetch even if consent and allow-list pass.
+   Review hub_lookup.rs and unx_routes.rs before calling it live functionality.
+2. UNX-RUN-21 / UNX-SEC-03 / UNX-QA-08: run and archive platform-specific
+   isolation and per-phase Linux/Windows evidence, including escape tests.
+   The roadmap states Windows spike and Linux phase runs remain open; check
+   later evidence before declaring platform readiness.
+3. UNX-QA-05: fixed-seed image reproduction against a reference engine with
+   stated tolerance and published results.
+4. UNX-QA-11: repeat a merge, quantization and training recipe and record
+   equality, tolerance, or explained differences.
+5. UNX-QA-03 / UNX-QA-04 / UNX-QA-09 / UNX-QA-12: distinguish contract and
+   synthetic test evidence from actual backend, corpus and fidelity results.
+6. UNX-DOC-05 / UNX-DOC-06 / UNX-DOC-07: check recurring documentation,
+   catalog/advisory refresh and visible-change release note obligations.
+7. N9/M9 and legacy Task 5.3b: publish reproducible real-checkpoint quality,
+   latency, throughput and memory comparisons on target devices. Overlaps QA.
+8. Fourth Mode: independently map concrete CAP requirements to implemented
+   behavior and test evidence; generic receipts do not prove each capability.
+9. Installer signing and multi-host/live external integration: resolve external
+   credentials/hardware prerequisites without treating fixtures as live proof.
+10. Reconcile contradictory dated documents before using their claims as truth.
+11. UNX-DOC-04: reconcile missing planned feature registrations and correct
+    the coverage matrix's F-18 milestone parser error, with regression tests.
+
+SOURCE REVIEW COMPLETED THIS PASS
+- UNX-DOC-01: checked all 18 dated decision entries in page 09 section 4
+  and the dated design records in docs/SECURITY-LOG.md. The decisions are
+  recorded; the separate choice of the D10 locked content rules was deferred.
+- UNX-DOC-04: coverage-audit --check passed (31 features, 228 routes, 13 CLI
+  commands), and regenerating the matrix reproduced the committed file. But
+  the current F-01..F-31 inventory does not clearly register new UNX planned
+  feature rows. In addition, coverage-audit.py's pipe-delimited parser splits
+  the F-18 math expression at |W_{ij}|, so docs/COVERAGE.md incorrectly lists
+  its milestone as W_{ij} instead of M3. Reconcile registration and fix the
+  parser/report before closing this row; a passing audit alone is insufficient.
+- UNX-DET-10: crates/nexus-runtime/src/hub_lookup.rs implements fail-closed
+  NoTransport; handle_v1_nexus_hub_lookup in unx_routes.rs passes it directly.
+  The static/mirror verifier passed 25/25, but that is not a live network test.
+- UNX-CON-09 / UNX-CON-12: inspected parse_directory_superblock,
+  open_composite and mask-warning code. Static/mirror verifiers passed 14/14
+  and 13/13 respectively; Rust behavior was not executed in this environment.
+- UNX-SEC-12: inspected text.rs hidden/display_safe and record.rs call sites.
+  Static/mirror verifier passed 15/15, but this is not proof that every UI path
+  sanitizes every string. UNX-DET-08 passed 14/14 and UNX-DET-13 29/29 by
+  static/mirror verifiers; they are not substitutes for Rust or live-load tests.
+- Fourth Mode: fourth_mode_domains.rs verify_and_execute_capability maps many
+  IDs to a shared domain check, generates a receipt and marks it verified.
+  verify-fourth-mode-checklist.py passes on catalog/checklist consistency;
+  it does not independently execute all 16,860 distinct requirements.
+- Docs: master-roadmap-check PASS 180/180; docs-tests PASS (six checks);
+  unx-plan-check PASS (191 tasks); coverage audit PASS. No Rust toolchain was
+  available in this environment, so Cargo, platform probes, model and GPU
+  validation were not run. Existing Windows results are reported history,
+  not newly reproduced here.
+
+OTHER MASTER-INDEX SCOPES (NOT ADDED TO THE UNX TOTAL)
+- docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md: 20 checkbox lines,
+  19 marked [x] and 1 [ ] in that document (including one external Drive
+  workspace item). These are author marks, not independent audit results;
+  they overlap UNX and other plans. The open item is Task 5.3b (real hardware).
+- docs/roadmap/DESKTOP-UI-PORT-GOALS.md: 13 UIP checklist rows, all marked
+  [x] by that document. Review implementation and platform tests separately;
+  UIP rows overlap desktop work in UNX and verification plans.
+- docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: 41 checked checklist lines
+  in that document; these are recorded prior work, not this pass's verification.
+- docs/roadmap/NXLLM-ROADMAP.md: N1-N6, N9/M9, N10/M10 and exit gates.
+  These are broad, partly overlapping goals, not added as discrete tasks.
+  Its old 'docs only' UNX and no-N10-notebook statements conflict with later
+  code and docs/ROADMAP_STATUS.md; use dated evidence and reconcile explicitly.
+- docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md and the matching .md/.txt
+  encyclopedia: 16,860 unique CAP identifiers, document-claimed checked.
+  Do not sum them with the UNX backlog or call 16,860 features independently
+  verified. Much of this catalog is research/aspirational; mapping and actual
+  per-requirement implementation remain to be assessed.
+- Other architecture plans, parity maps, release checklists, security rules,
+  research ideas, and historical documents in the master index may contain
+  additional uncounted work. Some overlap, some are historical/non-goals.
+  No defensible all-project numeric total exists until these are reconciled.
+
+HOW TO UPDATE
+Use the source row's complete done-when and dependencies, inspect its actual
+code and tests, run the appropriate tests and capture limitations. Only change
+[ ] to [x] after all acceptance criteria are evidenced; leave partial/blocked
+rows unchecked. Update both this file and MASTER-ROADMAP-TOTALS.txt, including
+per-group sums; preserve the snapshot and evidence dates. When rows are added
+or removed, enumerate unique section-3 task IDs again and recheck duplicates.
+Do not add CAP/UIP/legacy totals to UNX without a deduplication crosswalk.

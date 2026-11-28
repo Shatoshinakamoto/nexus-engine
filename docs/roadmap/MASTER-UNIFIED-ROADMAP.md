@@ -12,6 +12,12 @@ today. The universal-NXM roadmap says what should be true next, with task ids. T
 specs and the Track 2 frontier pages are inputs and history — honest about their status, never
 silent. Nothing on this page links into `HistoryTest/`.
 
+For the recursively combined inventory, see the [master checklist](MASTER-ROADMAP-CHECKLIST.txt)
+and [numerical totals](MASTER-ROADMAP-TOTALS.txt); the [initial source review](MASTER-ROADMAP-INITIAL-REVIEW.txt)
+records early findings. The inventory counts source entries across linked plans, including overlapping
+and historical work; a source-checked box is not independent proof of implementation. Regenerate or
+check it with `python3 -I scripts/master-roadmap-inventory.py [--check]`.
+
 
 ## Implementation status (2026-11-26)
 
