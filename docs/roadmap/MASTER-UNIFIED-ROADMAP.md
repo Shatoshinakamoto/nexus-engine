@@ -202,6 +202,7 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10 feasibility notebook. Findings feed the universal-NXM pages; each report is a dated snapshot.
 
 - [Tagger accuracy on the pinned corpus: static cross-check report of `UNX-QA-02` (2026-11-26)](../qa/unx-tagger-accuracy.md)
+- [Real-run results W2: format detection, conversion round trips, TQ bridge, sandbox, fuzz (2026-11-28)](../qa/real-run/w2-formats.md)
 - [Real-run results W3: merge, fuse, quantize and training tests with findings (2026-11-28)](../qa/real-run/w3-merge.md)
 - [Comprehensive remediation plan and further source review](../reports/20261120-comprehensive-remediation-plan.md)
 - [Deep source follow-up: additional reliability, privacy and compatibility findings](../reports/20261120-deep-source-followup.md)

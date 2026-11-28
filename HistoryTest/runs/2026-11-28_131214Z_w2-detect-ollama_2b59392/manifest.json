@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed2e55fe2969a69048a20923114d8d1502acab575d126b43362a59f782acf9c2",
+   "size": 1619
+  },
+  "command.txt": {
+   "sha256": "a2ee4799e0b6f2536b12d03b9e6fe270a2b4e6d7d9ad899585ddc284c20dab50",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "39b3de8b4c931214c6e2097c26bdea6de0a6ac9fd70e3b1080f79d3fe59f969e",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "b586a87a7ce9cfdad3b6b01cb158d880415d5d7d28b92d805e4ed0b0e066b075",
+   "size": 30783
+  },
+  "results/summary.txt": {
+   "sha256": "5d482c5998d0ca24bbf8dc744ee4da075f639343ce5acb64de2514a54f3d0728",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6fa8eb55ebf3fdd21044e6220c3292899e7adc21291a3157b4598d45a77df8ad",
+  "run_id": "2026-11-28_125236Z_w3-train_ad975ec"
+ },
+ "run": {
+  "area": "w2-detect-ollama",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2b593928d8552c15cc2b54c3ee4a73b4632256a1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T13:12:14Z",
+  "dirty": false,
+  "duration_s": 93.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_131214Z_w2-detect-ollama_2b59392",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 271,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W2-formats-thread",
+  "shortened_logs": [],
+  "skipped": 9,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W2 detect + ollama tests with real models and real TQ blocks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

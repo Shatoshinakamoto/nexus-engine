@@ -642,3 +642,39 @@ fn test_security_path_traversal_and_manifest_tamper_rejected() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// RRB-W2-08 / RRB-W2-09: the manifest records a payload SHA-256, a flipped weight byte
+/// is caught by `verify_payload_digest`, and bytes after the payload are refused at open.
+#[test]
+fn payload_digest_detects_flipped_weights_and_trailing_bytes_are_refused() {
+    use nexus_ollama::nexus_format::PayloadVerification;
+    use nexus_ollama::NexusFile;
+    let dir = temp_test_dir("payload_digest");
+    let gguf = dir.join("t.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let out = dir.join("t.nexus");
+    compile_gguf(&gguf, &out, &CompileOptions::default()).unwrap();
+
+    let good = NexusFile::open(&out).unwrap();
+    assert!(good.manifest().payload_sha256.is_some());
+    assert_eq!(good.verify_payload_digest().unwrap(), PayloadVerification::Verified);
+    let payload_at = good.header().payload_offset as usize;
+    drop(good);
+
+    // A flipped payload byte still opens (zero-copy), but the digest check fails closed.
+    let mut bytes = fs::read(&out).unwrap();
+    bytes[payload_at + 10] ^= 0xFF;
+    let flipped = dir.join("flipped.nexus");
+    fs::write(&flipped, &bytes).unwrap();
+    let f = NexusFile::open(&flipped).unwrap();
+    assert!(f.verify_payload_digest().is_err());
+    drop(f);
+
+    // Trailing bytes are refused at open.
+    let mut bytes = fs::read(&out).unwrap();
+    bytes.extend_from_slice(&[0u8; 64]);
+    let trailing = dir.join("trailing.nexus");
+    fs::write(&trailing, &bytes).unwrap();
+    let err = NexusFile::open(&trailing).err().expect("trailing bytes refused").to_string();
+    assert!(err.contains("trailing"), "{err}");
+}

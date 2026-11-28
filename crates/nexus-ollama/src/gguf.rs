@@ -424,6 +424,8 @@ impl GgufFile {
         Some(NexusTokenizer {
             kind,
             pre_tokenizer,
+            // GGUF records whether the tokenizer prepends BOS; absent keeps the legacy default (prepend).
+            add_bos: self.get_meta("tokenizer.ggml.add_bos_token").and_then(|v| v.as_bool()),
             add_space_prefix,
             vocab,
             scores,
