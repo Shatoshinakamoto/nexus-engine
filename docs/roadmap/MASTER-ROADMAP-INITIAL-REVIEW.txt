@@ -224,3 +224,13 @@ W8 REVIEW OF W5 RESULTS - 2026-11-28 (docs/qa/real-run/w5-production.md in PR #2
 - Candidates W5 proposes for marking: UNX-SEC-07, UNX-SEC-19, the D10 switch. Deferred: the evidence runs are in
   PR #253 and not yet on main, and a row is marked only against archived runs in the repository. Review after merge.
 - Defects RRB-016 to RRB-029 are in docs/qa/real-run/bug-ledger.md.
+
+W8 REVIEW OF W6 RESULTS - 2026-11-28 (docs/qa/real-run/w6-desktop.md in PR #254)
+- Real Tauri window on Xvfb, source build and installed .deb: friction suite 36/36 after four fixes; claude-ui
+  177/177, ui-smoke and tab tour 304/304 in light and dark. Four frictions found and fixed (RRB-030..033);
+  approvals, loopback and ordinary settings were checked and are not bugs.
+- Not run: chat with a real model and MCP tools, Windows installers, upgrade, settings import, screen reader,
+  Model Workshop convert/merge. Desktop rows (UNX-DSK-*, DR-*) that need those stay unverified.
+- Contradiction recorded, not resolved (needs the owner): SECURITY-LOG 2026-11-26 DR-28 vs the claude-rust
+  behaviour of Offline Mode on models.pull (RRB-034).
+- W6 claimed no rows; none marked.

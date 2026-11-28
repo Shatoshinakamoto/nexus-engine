@@ -50,3 +50,14 @@ Source: W5 results page `docs/qa/real-run/w5-production.md` (PR #253; runs of co
 | RRB-027 | metadata | W5-F13 | medium | open | none | Sanitiser matches exact keys; author, URL and a Windows user path survive |
 | RRB-028 | docs honesty | W5-F14 | high | open | none | Shared capability receipts and the constant 100% checklist are not evidence; 15,000 of 16,860 entries are template-generated |
 | RRB-029 | qa gate | W5-F15 | medium | open | none | `UNX-QA-10` gate trusts `passed_threshold` from the request |
+
+Source: W6 results page `docs/qa/real-run/w6-desktop.md` (PR #254; runs of 2026-11-28 `132540Z`, base `4b6ffa4`). W6 ids in brackets.
+
+| Id | Area | Found by | Severity | Status | Fixing PR | Note |
+|---|---|---|---|---|---|---|
+| RRB-030 | safeguard-friction | W6 F1 | medium | fixed | #254 | First-run wizard: model download with default Offline Mode on was a dead end; now explains where to switch it off. Offline Mode not bypassed |
+| RRB-031 | safeguard-friction | W6 F2 | high | fixed | #254 | Chat over about 250 exchanges or 2 MiB failed on every send; UI now fits history inside the shell caps (caps unchanged) |
+| RRB-032 | safeguard-friction | W6 F3 | medium | fixed | #254 | Expired approval dialog stayed on screen on Linux |
+| RRB-033 | accessibility | W6 F4 | low | fixed | #254 | Help arrow keys onto Guides jumped focus into the article |
+| RRB-034 | docs vs code | W6 open observation | medium | open | none | `SECURITY-LOG.md` (2026-11-26, DR-28) says shells refuse `models.pull`/`catalog.search` in Offline Mode; in `claude-rust` only the demo bridge does, the real pull is gated by the approval dialog and privacy switch. Owner decision: change the shell or the wording |
+| RRB-035 | desktop | W6 open observation | low | open | none | Ollama is looked up on `127.0.0.1` only; an instance bound to `[::1]` is not found |
