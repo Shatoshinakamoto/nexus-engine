@@ -275,7 +275,11 @@ mod tests {
         let v = PiperVoice { bin: "/nonexistent/piper".into(), onnx: "/m/v.onnx".into(), config: "/m/v.onnx.json".into(), name: "v".into() };
         assert_eq!(synthesize(&v, &d, "  ", 1.0).unwrap_err(), "text-length-invalid");
         assert_eq!(synthesize(&v, &d, &"a".repeat(MAX_TEXT_CHARS + 1), 1.0).unwrap_err(), "text-length-invalid");
-        assert_eq!(synthesize(&v, &d, "hello", 1.0).unwrap_err(), "worker-start-failed");
+        // SECURITY: where the isolation profile cannot be applied (Windows: no seccomp, no
+        // no-new-privs) the worker is refused before any spawn, so the answer is `isolation-unavailable`.
+        // The Piper worker is therefore unavailable on Windows by design (fail closed).
+        let expected = if cfg!(windows) { "isolation-unavailable" } else { "worker-start-failed" };
+        assert_eq!(synthesize(&v, &d, "hello", 1.0).unwrap_err(), expected);
         // The scratch folder is gone afterwards.
         assert_eq!(std::fs::read_dir(d.join("production-jobs")).map(|r| r.count()).unwrap_or(0), 0);
         assert!(!looks_like_wav(b"RIFF....WAVE"));

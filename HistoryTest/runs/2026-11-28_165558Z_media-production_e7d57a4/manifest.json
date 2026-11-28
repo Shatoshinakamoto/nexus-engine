@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e25a9e9aa9da6f48a4c0a191d19b7636a998dc5e6a1f1db1931ac346c4e6b37e",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "b601f981f9d85c4bcc8e9f55f5a6c4cfedb58a5dcb72cc67a6f4f11471d5ee8a",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "8fdf241e88b8e55c99c7c7d6606f12d71d6b338cc84d01abb9ea5d1de0075287",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "473a45f0dde763922c41287dfba896d82816ccd2a21c0e1fbb7bd72ef09e42a1",
+   "size": 113615
+  },
+  "results/summary.txt": {
+   "sha256": "3ac667a549441d0264d5e58af613fbbdbec80d175f767f4b597ec19f9f765be5",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "715872181b5e5b2d73eb4fc411b33e312ebb445c90c88e0b74c38cef99db3d32",
+  "run_id": "2026-11-28_165251Z_w5-live_media_image_e7d57a4"
+ },
+ "run": {
+  "area": "media-production",
+  "branch_or_pr": "claude/project-thread-imx9qx",
+  "collected_utc": "",
+  "commit": "e7d57a45c94e101b35e8a203812d496982e5690e",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:55:58Z",
+  "dirty": false,
+  "duration_s": 145.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_165558Z_media-production_e7d57a4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1114,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Signed marks: cargo test --workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -299,6 +299,90 @@ pub async fn quarantine_consent_outputs(state: &RuntimeAppState, consent_id: &st
     Ok(moved.len())
 }
 
+/// What a verification found.
+fn verification_json(file_bytes: &[u8], sidecar: Option<&str>, models_dir: &std::path::Path) -> serde_json::Value {
+    use crate::media_provenance::{read_mark, verify_sidecar, SignatureStatus};
+    // The mark: embedded in the file (WAV, PNG), else from a sidecar (text).
+    let (mark, source, sidecar_ok) = match read_mark(file_bytes) {
+        Ok(m) => (Some(m), "embedded", sidecar.map(|s| verify_sidecar(file_bytes, s).is_ok())),
+        Err(_) => match sidecar.map(|s| verify_sidecar(file_bytes, s)) {
+            Some(Ok(m)) => (Some(m), "sidecar", Some(true)),
+            Some(Err(_)) => (None, "none", Some(false)),
+            None => (None, "none", None),
+        },
+    };
+    let ours = crate::media_signing::SigningKey::load_or_create(models_dir).ok().map(|k| k.public_key_hex());
+    let (status, key_id, trusted) = match mark.as_ref().map(|m| m.signature_status()) {
+        None => ("no-mark".to_string(), None, false),
+        Some(SignatureStatus::Unsigned) => ("unsigned".to_string(), None, false),
+        Some(SignatureStatus::Invalid(r)) => (format!("invalid:{r}"), None, false),
+        Some(SignatureStatus::Valid { key_id, public_key }) => ("valid".to_string(), Some(key_id), ours.as_deref() == Some(public_key.as_str())),
+    };
+    json!({
+        "ok": true,
+        "mark_present": mark.is_some(),
+        "mark_source": source,
+        "ai_generated": mark.as_ref().map(|m| m.ai_generated),
+        "media": mark.as_ref().map(|m| m.media.clone()),
+        "model": mark.as_ref().map(|m| m.model.clone()),
+        "created_utc": mark.as_ref().map(|m| m.created_utc.clone()),
+        "payload_sha256": mark.as_ref().map(|m| m.payload_sha256.clone()),
+        "signature": status,
+        "key_id": key_id,
+        "made_by_this_installation": trusted,
+        "sidecar_matches_file": sidecar_ok,
+    })
+}
+
+/// `GET /v1/nexus/production/signing-key`: the public half of the installation signing key.
+pub async fn handle_signing_key(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let dir = state.models_dir.clone();
+    match tokio::task::spawn_blocking(move || crate::media_signing::SigningKey::load_or_create(&dir)).await {
+        Ok(Ok(k)) => Json(json!({ "ok": true, "alg": "ed25519", "key_id": k.key_id(), "public_key": k.public_key_hex(), "scope": "signs the provenance marks of outputs made by this installation; not a C2PA certificate" })).into_response(),
+        _ => refuse(StatusCode::INTERNAL_SERVER_ERROR, "signing-key-unavailable"),
+    }
+}
+
+/// `POST /v1/nexus/production/verify-output` body: `{ "id": "out_..." }`.
+#[derive(Debug, Deserialize)]
+pub struct VerifyOutputRequest {
+    pub id: String,
+}
+
+/// `POST /v1/nexus/production/verify-output`: checks the stored file of one output against its mark,
+/// its sidecar and this installation's key.
+pub async fn handle_verify_output(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<VerifyOutputRequest>) -> Response {
+    let dir = state.models_dir.clone();
+    let id = req.id.clone();
+    let r = tokio::task::spawn_blocking(move || {
+        let (_, bytes) = media_output_registry::read_output(&dir, &id)?;
+        let side = media_output_registry::read_sidecar(&dir, &id);
+        Ok::<_, String>(verification_json(&bytes, side.as_deref(), &dir))
+    })
+    .await;
+    match r {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(e)) if e == "output-quarantined" => refuse(StatusCode::GONE, &e),
+        Ok(Err(e)) if e == "output-id-invalid" => refuse(StatusCode::BAD_REQUEST, &e),
+        Ok(Err(e)) if e == "output-digest-mismatch" => Json(json!({ "ok": true, "mark_present": false, "signature": "file-changed-after-storage", "sidecar_matches_file": false })).into_response(),
+        Ok(Err(e)) => refuse(StatusCode::NOT_FOUND, &e),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "verify-task-failed"),
+    }
+}
+
+/// `POST /v1/nexus/production/verify-file`: the raw bytes of an exported WAV, PNG or text file
+/// (at most 2 MB, the body limit) are checked for an embedded mark and its signature.
+pub async fn handle_verify_file(State(state): State<Arc<RuntimeAppState>>, body: axum::body::Bytes) -> Response {
+    if body.is_empty() {
+        return refuse(StatusCode::BAD_REQUEST, "file-empty");
+    }
+    let dir = state.models_dir.clone();
+    match tokio::task::spawn_blocking(move || verification_json(&body, None, &dir)).await {
+        Ok(v) => Json(v).into_response(),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "verify-task-failed"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
