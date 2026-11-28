@@ -469,6 +469,7 @@ fn pid_alive(pid: u32) -> bool {
     {
         // Best effort on non-Linux: a recorded pid from another boot is swept
         // regardless, because we cannot probe liveness portably here.
+        let _ = pid;
         false
     }
 }
@@ -545,6 +546,7 @@ pub fn record_helper(models_dir: &Path, boot_id: u64, name: &str, pid: u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::collections::BTreeMap;
 
     fn policy() -> RestartPolicy {
@@ -556,6 +558,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     fn sanitized() -> BTreeMap<String, String> {
         let mut m = BTreeMap::new();
         m.insert("PATH".to_string(), "/usr/bin:/bin".to_string());

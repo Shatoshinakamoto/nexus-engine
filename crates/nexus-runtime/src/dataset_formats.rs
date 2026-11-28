@@ -946,29 +946,37 @@ fn decode_plain_column(
     match ptype {
         2 => {
             let vals: Vec<i64> = slice
-                .chunks_exact(8)
-                .map(|c| i64::from_le_bytes(c.try_into().unwrap()))
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|c| i64::from_le_bytes(*c))
                 .collect();
             Ok(vals.into_iter().map(serde_json::Value::from).collect())
         }
         1 => {
             let vals: Vec<i32> = slice
-                .chunks_exact(4)
-                .map(|c| i32::from_le_bytes(c.try_into().unwrap()))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| i32::from_le_bytes(*c))
                 .collect();
             Ok(vals.into_iter().map(serde_json::Value::from).collect())
         }
         5 => {
             let vals: Vec<f64> = slice
-                .chunks_exact(8)
-                .map(|c| f64::from_le_bytes(c.try_into().unwrap()))
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|c| f64::from_le_bytes(*c))
                 .collect();
             Ok(vals.into_iter().map(serde_json::Value::from).collect())
         }
         4 => {
             let vals: Vec<f32> = slice
-                .chunks_exact(4)
-                .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| f32::from_le_bytes(*c))
                 .collect();
             Ok(vals.into_iter().map(serde_json::Value::from).collect())
         }

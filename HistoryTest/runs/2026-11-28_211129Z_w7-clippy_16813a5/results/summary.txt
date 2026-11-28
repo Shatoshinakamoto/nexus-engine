@@ -1,0 +1,11 @@
+id: 2026-11-28_211129Z_w7-clippy_16813a5
+verdict: pass
+verdict_reason: not recorded
+passed: 1107
+failed: 0
+skipped: 16
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 16813a59
+machine: pc

@@ -1649,6 +1649,8 @@ pub async fn handle_v1_nexus_speech_score(
 // -----------------------------------------------------------------------------
 
 /// Reads the request body bounded by the audio transport cap.
+// The error is the ready-made HTTP response the route returns at once, so its size does not matter.
+#[allow(clippy::result_large_err)]
 async fn read_audio_body(request: axum::extract::Request) -> Result<Vec<u8>, Response> {
     let bytes = axum::body::to_bytes(
         request.into_body(),

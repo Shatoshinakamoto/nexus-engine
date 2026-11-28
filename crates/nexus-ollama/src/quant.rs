@@ -666,7 +666,7 @@ pub fn quantize_tq1_0(x: &[f32]) -> Result<Vec<u8>> {
         return fmt_err("TQ1_0 needs a multiple of 256 elements");
     }
     let mut out = Vec::with_capacity((x.len() / 256) * 54);
-    for blk in x.chunks_exact(256) {
+    for blk in x.as_chunks::<256>().0 {
         let amax = blk.iter().fold(
             0.0f32,
             |m, &v| {
@@ -745,7 +745,7 @@ pub fn quantize_tq2_0(x: &[f32]) -> Result<Vec<u8>> {
         return fmt_err("TQ2_0 needs a multiple of 256 elements");
     }
     let mut out = Vec::with_capacity((x.len() / 256) * 66);
-    for blk in x.chunks_exact(256) {
+    for blk in x.as_chunks::<256>().0 {
         let amax = blk.iter().fold(
             0.0f32,
             |m, &v| {
