@@ -1,6 +1,6 @@
 # Unified multi-modal `.nxm`: plan, taxonomy and reference catalog
 
-**Status:** plan (docs only), 2026-11-23. Nothing in this repository changes behaviour with these pages. No source file, test, build script or desktop app was touched.
+**Status:** plan (docs only), 2026-11-23 *(historical statement; code for the plan has since been merged, see [`../../qa/real-run/README.md`](../../qa/real-run/README.md) for the verified state as of 2026-11-28)*. Nothing in this repository changes behaviour with these pages. No source file, test, build script or desktop app was touched.
 
 **Asked for by:** the project owner, 2026-11-23: plan which other model file formats NEXUS should support, plan tags and automatic tagging aligned with Hugging Face, plan image, voice and video generation models inside `.nxm`, plan one combined `.nxm` made of many model types that works out its own tags as it grows, keep everything the current `.nxm` does compatible, and write down what the popular desktop apps and engines offer so the desktop app and the backend can be planned against them.
 

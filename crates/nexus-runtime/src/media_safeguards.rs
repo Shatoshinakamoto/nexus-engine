@@ -40,6 +40,33 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+/// True for a real calendar day written `YYYY-MM-DD` (leap years honoured). A consent record's date is evidence,
+/// so `2026-13-45` is refused (real-run W5 finding W5-F4; CWE-20).
+pub fn is_valid_iso_date(date: &str) -> bool {
+    let parts: Vec<&str> = date.split('-').collect();
+    if parts.len() != 3
+        || parts[0].len() != 4
+        || parts[1].len() != 2
+        || parts[2].len() != 2
+        || !parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return false;
+    }
+    let (y, m, d): (u32, u32, u32) = (
+        parts[0].parse().unwrap_or(0),
+        parts[1].parse().unwrap_or(0),
+        parts[2].parse().unwrap_or(0),
+    );
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => if leap { 29 } else { 28 },
+        _ => return false,
+    };
+    y >= 1970 && (1..=days).contains(&d)
+}
+
 /// Most stored consent records (`CWE-400`).
 pub const MAX_CONSENT_RECORDS: usize = 256;
 /// Longest subject/person field (a name, display-safe).
@@ -400,13 +427,7 @@ impl ConsentRecord {
             return Err("consent-not-written".to_string());
         }
         let date = self.granted_date.trim();
-        let parts: Vec<&str> = date.split('-').collect();
-        if parts.len() != 3
-            || parts[0].len() != 4
-            || parts[1].len() != 2
-            || parts[2].len() != 2
-            || !parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit()))
-        {
+        if !is_valid_iso_date(date) {
             return Err(format!("consent-date-invalid:{date}"));
         }
         Ok(())
@@ -470,13 +491,7 @@ impl ConsentRegistry {
         if record.revoked {
             return Err(format!("consent-already-revoked:{id}"));
         }
-        let parts: Vec<&str> = date.split('-').collect();
-        if parts.len() != 3
-            || parts[0].len() != 4
-            || parts[1].len() != 2
-            || parts[2].len() != 2
-            || !parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit()))
-        {
+        if !is_valid_iso_date(date) {
             return Err(format!("consent-date-invalid:{date}"));
         }
         record.revoked = true;
@@ -518,10 +533,20 @@ pub struct MediaJobRequest {
 }
 
 /// The job kinds that require a consent record, with their scope.
+///
+/// SECURITY (CWE-178, real-run W5 finding W5-F5): the caller names its own job kind, so the match must not depend on
+/// spelling. The kind is lower-cased and every `-`, `_` and space is dropped before it is compared, so
+/// `Voice_Cloning`, `voice cloning` and `VOICE-CLONING` need the same consent as `voice-cloning`, and so does any kind
+/// that names a clone of a voice (`clone-voice`).
 fn required_scope(job_kind: &str) -> Option<ConsentScope> {
-    match job_kind {
-        "voice-cloning" | "speech-synthesis-cloned" | "voice-conversion" => Some(ConsentScope::VoiceCloning),
-        "face-identity" => Some(ConsentScope::FaceIdentity),
+    let k: String = job_kind
+        .chars()
+        .filter(|c| !matches!(c, '-' | '_' | ' '))
+        .flat_map(char::to_lowercase)
+        .collect();
+    match k.as_str() {
+        "voicecloning" | "speechsynthesiscloned" | "voiceconversion" | "clonevoice" | "voiceclone" => Some(ConsentScope::VoiceCloning),
+        "faceidentity" | "facelikeness" => Some(ConsentScope::FaceIdentity),
         _ => None,
     }
 }
@@ -808,5 +833,37 @@ mod tests {
             evaluate_job(&registry, &consents, &MediaJobRequest::default()).unwrap_err(),
             "job-kind-required"
         );
+    }
+
+    // ---- regression tests for real-run W5 findings W5-F4 and W5-F5 ----
+
+    #[test]
+    fn dates_must_be_real_calendar_days() {
+        for ok in ["2026-11-28", "2024-02-29", "2000-02-29", "1970-01-01"] {
+            assert!(is_valid_iso_date(ok), "{ok}");
+        }
+        for bad in ["2026-13-45", "2026-00-10", "2026-04-31", "2025-02-29", "1900-02-29", "2026-1-1", "26-11-28", "2026-11-28 ", "x", "", "1969-12-31"] {
+            assert!(!is_valid_iso_date(bad), "{bad:?}");
+        }
+        let mut r = ConsentRegistry::default();
+        let mut rec = written_consent("consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ConsentScope::VoiceCloning);
+        rec.granted_date = "2026-13-45".into();
+        assert!(r.record(rec).unwrap_err().starts_with("consent-date-invalid"));
+        let rec = written_consent("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", ConsentScope::VoiceCloning);
+        let id = r.record(rec).unwrap();
+        assert!(r.revoke(&id, "2026-02-30").unwrap_err().starts_with("consent-date-invalid"));
+        r.revoke(&id, "2026-11-29").unwrap();
+    }
+
+    #[test]
+    fn a_cloning_job_needs_consent_whatever_its_spelling() {
+        let reg = MediaSafeguardRegistry::new();
+        let consents = ConsentRegistry::default();
+        for kind in ["voice-cloning", "Voice-Cloning", "VOICE_CLONING", "voice cloning", "voice-cloning ", "clone-voice", "Voice_Conversion", "face_identity"] {
+            let req = MediaJobRequest { job_kind: Some(kind.into()), media_kind: Some(MediaKind::Voice), consent_id: None };
+            assert!(evaluate_job(&reg, &consents, &req).unwrap_err().starts_with("consent-required"), "{kind}");
+        }
+        let plain = MediaJobRequest { job_kind: Some("text-to-speech".into()), media_kind: Some(MediaKind::Voice), consent_id: None };
+        assert!(evaluate_job(&reg, &consents, &plain).is_ok());
     }
 }

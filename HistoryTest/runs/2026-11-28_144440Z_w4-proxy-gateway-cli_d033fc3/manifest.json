@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cda0543ed3b897947bd611b632cacac8d49390b4d56cb9aea27a4aa3bb6fcf57",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4e2d47181873c935933bdeb3daf12eee8401db704b9eb0c3552e7b64dd501199",
+   "size": 139
+  },
+  "logs/real-w4-rerun.log": {
+   "sha256": "8c6cd0efad9f9604e79c2eee8f0809b60a733468f00e1f8eef693da8c324a2d6",
+   "size": 371
+  },
+  "results/summary.txt": {
+   "sha256": "c77f575c6524c06273c1a9851e82a39e1ef107b7fd0e21c8bbef0e97da81e741",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed1d9f1f36185e9c588afe4ab0d03e3cb2bec8f3ef04e25d63f16d0e96b0f72c",
+  "run_id": "2026-11-28_143230Z_w1-runtime-tools_7bf0152"
+ },
+ "run": {
+  "area": "w4-proxy-gateway-cli",
+  "branch_or_pr": "claude/w4-followup",
+  "collected_utc": "2026-11-28T14:44:40Z",
+  "commit": "d033fc307c2e4683976f329c65d7c836edbbb7ae",
+  "count_unit": "",
+  "date_utc": "2026-11-28T14:44:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 54,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "real-run W4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W4 suite re-run on main with W1 runtime routes (54 of 54)",
+  "verdict": "pass",
+  "verdict_reason": "all pass"
+ },
+ "schema": 1
+}

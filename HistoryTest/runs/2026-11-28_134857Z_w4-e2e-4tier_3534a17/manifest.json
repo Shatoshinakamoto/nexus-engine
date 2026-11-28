@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed349236c2e89173f69021dac935d03d44cb9804ade7f9c1ab04998de49ededb",
+   "size": 1496
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4a46dba89967f5b64910e030c748b46ccf1bcc174d19d1ca83f68f22c88a2095",
+   "size": 324
+  },
+  "logs/e2e-4tier.log": {
+   "sha256": "058b5c5970973490c56b8d6c2ea465feb7649710df466f0221dd038399f892fc",
+   "size": 27887
+  },
+  "results/summary.txt": {
+   "sha256": "00754baf64912b573c3c173963318a8d78f428b0cae3611190dabaa0098f4fb7",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c0d8d536fe18e10fafcee930e7f1ac5df577cdb0a5616fd3444bfad96e2c4b2e",
+  "run_id": "2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17"
+ },
+ "run": {
+  "area": "w4-e2e-4tier",
+  "branch_or_pr": "claude/project-thread-lxmm9h",
+  "collected_utc": "2026-11-28T13:48:57Z",
+  "commit": "3534a176552db75ff696193fcfe923031f14b03f",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:48:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_134857Z_w4-e2e-4tier_3534a17",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 234,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "real-run W4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "4-tier Python E2E suite on a release build",
+  "verdict": "pass",
+  "verdict_reason": "all pass"
+ },
+ "schema": 1
+}

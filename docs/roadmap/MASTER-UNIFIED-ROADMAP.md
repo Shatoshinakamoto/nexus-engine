@@ -30,8 +30,8 @@ check it with `python3 -I scripts/master-roadmap-inventory.py [--check]`.
 | 5 | Desktop Phase 11: `.p2pjoin` join-file helper, `DR-03` Help classify, `DR-28` Offline Mode surfacing & refusals, `P36` string catalog | Shipped in `claude-ui/` & `claude-rust/core` with parity fixtures |
 
 **Executed review, 2026-11-28.** The first `cargo test --workspace` on main found that `nexus-runtime`
-did not compile. After the fixes the suite passes (954 passed, 0 failed). `UNX-DET-10` and `UNX-RUN-02` are now
-independently verified. The bugs, the evidence and the rows left open are in the
+did not compile. After the fixes the suite passes (954 passed, 0 failed). `UNX-DET-10` is now independently
+verified (`UNX-RUN-02` was marked and then set to Partial the same day, because no server code calls the supervisor). The bugs, the evidence and the rows left open are in the
 [initial source review](MASTER-ROADMAP-INITIAL-REVIEW.txt), section "EXECUTED REVIEW".
 
 The ledger sentences in [docs/ROADMAP_STATUS.md](../ROADMAP_STATUS.md) and
@@ -120,6 +120,10 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Decision record: who renders chat templates and parses tool calls (`UNX-API-15`)](../architecture/chat-template-and-tool-call-rendering.md) and its automated proof ([command reference](../commands/verify-api15-decision.md))
 - [Table confirmations for the four remaining fingerprint families (`UNX-DET-03`)](../qa/unx-det03-table-confirmations.md)
 - [Converter sandbox escape review (`UNX-SEC-03`)](../qa/unx-sec03-escape-review.md)
+- [Real-run verification: status vocabulary, evidence rules and feature registration (W8)](../qa/real-run/README.md)
+- [Real-run bug ledger (`RRB-nnn`)](../qa/real-run/bug-ledger.md)
+- [Real-run test and validation plan for engine and desktop (2026-11-28, planned)](../qa/real-run-test-plan.md)
+- [fetch-models command (real-run test model downloader)](../commands/fetch-models.md)
 - [Command Reference: build all binaries and the desktop installers (`build-all`)](../commands/build-all.md)
 - [Command reference: local HTTP inference measurements](../commands/benchmark-http.md)
 - [Command reference: native CPU measurements](../commands/benchmark-native.md)
@@ -201,7 +205,14 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10 feasibility notebook. Findings feed the universal-NXM pages; each report is a dated snapshot.
 
 - [Tagger accuracy on the pinned corpus: static cross-check report of `UNX-QA-02` (2026-11-26)](../qa/unx-tagger-accuracy.md)
+- [Real-run results W2: format detection, conversion round trips, TQ bridge, sandbox, fuzz (2026-11-28)](../qa/real-run/w2-formats.md)
+- [Real-run results W1: runtime with real models, parity with transformers, findings and not-run list (2026-11-28)](../qa/real-run/w1-runtime.md)
 - [Real-run results W3: merge, fuse, quantize and training tests with findings (2026-11-28)](../qa/real-run/w3-merge.md)
+- [Real-run results W4: proxy, MCP gateway, CLI, P2P and benchmarks (2026-11-28)](../qa/real-run/w4-middleware.md)
+- [Real-run results W5: production, media safeguards and Fourth Mode profiles with findings (2026-11-28)](../qa/real-run/w5-production.md)
+- [Real-run results W6: desktop apps, tab tour and safeguard friction (2026-11-28)](../qa/real-run/w6-desktop.md)
+- [Real-run results W6: desktop chat with a real model (2026-11-28)](../qa/real-run/w6-desktop-chat.md)
+- [Real-run production tests: commands and arguments (2026-11-28)](../commands/real-run-production-tests.md)
 - [Comprehensive remediation plan and further source review](../reports/20261120-comprehensive-remediation-plan.md)
 - [Deep source follow-up: additional reliability, privacy and compatibility findings](../reports/20261120-deep-source-followup.md)
 - [Full validation, failure, GPU and model-format review](../reports/20261120-full-log-gpu-format-review.md)

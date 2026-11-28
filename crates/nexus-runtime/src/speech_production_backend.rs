@@ -402,6 +402,40 @@ pub fn submit_voice_fine_tune_job(
     submit_production_job(registry, models_dir, &submit)
 }
 
+/// Submits a voice fine-tuning job after checking the consent id against the consent records on this installation
+/// (`UNX-SEC-18`, `UNX-D10`).
+///
+/// Why: [`submit_voice_fine_tune_job`] checks only the SHAPE of the consent id (a `consent-` prefix and a length),
+/// so an id nobody ever recorded, a revoked record or a face-identity record all passed (real-run W5, finding
+/// W5-F2). With the owner's voice-cloning rule ON (the default) this wrapper requires a record that exists, is not
+/// revoked and has the voice-cloning scope. With the rule switched OFF (`UNX-D10`: switchable, with a legal warning)
+/// the job is not gated on the records, exactly as `evaluate_job` behaves.
+///
+/// Security: CWE-285 / CWE-639 (a caller cannot invent a consent), CWE-359; NIST AC-3, AU-10.
+pub fn submit_voice_fine_tune_job_checked(
+    registry: &JobRegistry,
+    models_dir: &Path,
+    req: &VoiceFineTuneJobRequest,
+    media: &crate::media_safeguards::MediaSafetyState,
+) -> Result<JobRecord, &'static str> {
+    if media.registry.is_enabled("ms-voice-cloning-consent") {
+        // The shape check first, so an empty id keeps its existing reason.
+        if req.consent_record_id.trim().is_empty() || !is_valid_consent_id(&req.consent_record_id) {
+            return Err("consent-required");
+        }
+        match media
+            .consents
+            .check(req.consent_record_id.trim(), crate::media_safeguards::ConsentScope::VoiceCloning)
+        {
+            Ok(_) => {}
+            Err(e) if e.starts_with("consent-revoked") => return Err("consent-revoked"),
+            Err(e) if e.starts_with("consent-scope-mismatch") => return Err("consent-scope-mismatch"),
+            Err(_) => return Err("consent-unknown"),
+        }
+    }
+    submit_voice_fine_tune_job(registry, models_dir, req)
+}
+
 /// Produces a voice adapter (voice fine-tuning, ONNX export) and its
 /// validated `ProductionRecordV1` with the consent record bound in and the
 /// evaluation summary the `UNX-QA-10` gate decides on. The adapter is
@@ -656,6 +690,52 @@ mod run30_tests {
         };
         let record = submit_voice_fine_tune_job(&registry, &dir, &ok).expect("submits");
         assert_eq!(record.kind, crate::jobs::JobKind::FineTune);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // ---- regression tests for real-run W5 finding W5-F2 (consent id checked only for its shape) ----
+
+    #[test]
+    fn the_checked_submit_needs_a_recorded_unrevoked_voice_consent() {
+        use crate::media_safeguards::{ConsentRecord, ConsentScope, MediaSafetyState};
+        let registry = JobRegistry::new(None);
+        let dir = std::env::temp_dir().join(format!("nexus_w5f2_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let id = |n: u32| format!("consent-{:032x}", n);
+        let req = |consent: &str| VoiceFineTuneJobRequest {
+            base_weights_digest: "a".repeat(64),
+            base_weights_kind: "safetensors".into(),
+            sample_set_digest: "b".repeat(64),
+            consent_record_id: consent.into(),
+            recipe_blob_sha256: "c".repeat(64),
+            output_name: "my-voice".into(),
+            device: "cpu".into(),
+            confirmed: true,
+        };
+        let rec = |n: u32, scope: ConsentScope| ConsentRecord {
+            id: id(n), subject: "Test Person".into(), purpose: "unit test".into(), scope,
+            granted_date: "2026-11-28".into(), written: true, revoked: false, revoked_date: None,
+        };
+        let mut media = MediaSafetyState::new();
+        media.consents.record(rec(1, ConsentScope::VoiceCloning)).unwrap();
+        media.consents.record(rec(2, ConsentScope::FaceIdentity)).unwrap();
+        media.consents.record(rec(3, ConsentScope::VoiceCloning)).unwrap();
+        media.consents.revoke(&id(3), "2026-11-29").unwrap();
+        // DENY: empty, never recorded, face-identity record, revoked record.
+        for (consent, want) in [
+            ("".to_string(), "consent-required"),
+            (id(99), "consent-unknown"),
+            (id(2), "consent-scope-mismatch"),
+            (id(3), "consent-revoked"),
+        ] {
+            assert_eq!(submit_voice_fine_tune_job_checked(&registry, &dir, &req(&consent), &media).unwrap_err(), want);
+        }
+        // ALLOW: a recorded, unrevoked voice-cloning consent.
+        assert!(submit_voice_fine_tune_job_checked(&registry, &dir, &req(&id(1)), &media).is_ok());
+        // UNX-D10: with the owner's voice-consent rule switched off the records are not required.
+        media.registry.set_rule_enabled("ms-voice-cloning-consent", false).unwrap();
+        assert!(submit_voice_fine_tune_job_checked(&registry, &dir, &req(&id(99)), &media).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

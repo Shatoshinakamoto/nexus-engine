@@ -180,6 +180,15 @@ impl ToolReview {
                 self.licence.as_str()
             ));
         }
+        // SECURITY: the review must actually record the two properties the rules require (real-run W5 finding
+        // W5-F10). A review that says telemetry is on, or that the installer is not a pinned install, is a review
+        // that FAILED, and a failed review must not make the tool offerable (UNX-SR-24, UNX-SR-15; CWE-1357).
+        if !self.telemetry_off {
+            return Err(format!("tool-review-telemetry-on:{}", self.tool_id));
+        }
+        if !self.installer_pinned {
+            return Err(format!("tool-review-installer-not-pinned:{}", self.tool_id));
+        }
         if self.lockfile_hashes.is_empty() {
             return Err(format!("tool-review-pin-needs-hash:{}", self.tool_id));
         }
@@ -465,5 +474,21 @@ mod tests {
             registry.is_offered("llama-factory").unwrap_err(),
             format!("llama-factory-advisory-unreviewed:{LLAMA_FACTORY_GATE_ADVISORY}")
         );
+    }
+
+    // ---- regression test for real-run W5 finding W5-F10 ----
+
+    #[test]
+    fn a_review_with_telemetry_on_or_an_unpinned_installer_is_refused() {
+        let mut registry = ToolReviewRegistry::default();
+        let mut bad = copyleft_review("trl", ToolLicence::Lgpl30Only);
+        bad.telemetry_off = false;
+        assert_eq!(registry.record_review(bad).unwrap_err(), "tool-review-telemetry-on:trl");
+        let mut bad = copyleft_review("trl", ToolLicence::Lgpl30Only);
+        bad.installer_pinned = false;
+        assert_eq!(registry.record_review(bad).unwrap_err(), "tool-review-installer-not-pinned:trl");
+        assert!(registry.is_offered("trl").is_err(), "a refused review leaves the tool unreviewed");
+        registry.record_review(copyleft_review("trl", ToolLicence::Lgpl30Only)).unwrap();
+        assert!(registry.is_offered("trl").unwrap());
     }
 }

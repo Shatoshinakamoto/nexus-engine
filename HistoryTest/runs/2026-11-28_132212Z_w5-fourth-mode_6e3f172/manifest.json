@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5e13f6c1f85f1260aaa378afbee9460ca69bf0ffe7d2f7f04adb67a7ab46681",
+   "size": 1641
+  },
+  "command.txt": {
+   "sha256": "6435d5200212b8607c6551381454c67fcfbffbab5499ac0bfc3bf6263b720733",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "f75d5cd7f14718682146d1b606bc44e5bfe8da84f8f7d1cd8bf6c085d95392e7",
+   "size": 223
+  },
+  "logs/output.log": {
+   "sha256": "661ed3c3e5fb48241d48a815e742a9c4102736a466f097b73a7841f7289d447c",
+   "size": 7902
+  },
+  "results/summary.txt": {
+   "sha256": "4bad65466b6982a40925748af18358ac87f171ac95208e6b4ab62bafe0be7858",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4c716966f7afa7947ff836f3351bba3deca09b04bc4f8b4cb69a6ca86fd577b4",
+  "run_id": "2026-11-28_132212Z_w5-media-consent_6e3f172"
+ },
+ "run": {
+  "area": "w5-fourth-mode",
+  "branch_or_pr": "claude/project-thread-f10rc0",
+  "collected_utc": "",
+  "commit": "6e3f172f279b1c1c5c98b897c39577eb84ec5093",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:22:12Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132212Z_w5-fourth-mode_6e3f172",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 2
+   }
+  },
+  "requested_by": "w5-production-safeguards",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5 Fourth Mode safeguard profiles and locked core",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

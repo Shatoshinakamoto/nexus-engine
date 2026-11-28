@@ -56,7 +56,7 @@ class TestCoverageAudit(unittest.TestCase):
         rows = {r["id"]: r for r in self.audit.feature_table()}
         self.assertEqual(rows["F-18"]["milestone"], "M3")
         for fid, row in rows.items():
-            self.assertRegex(row["milestone"], r"^M\d", f"{fid}: {row['milestone']!r}")
+            self.assertRegex(row["milestone"], r"^(M\d|UNX-P\d)", f"{fid}: {row['milestone']!r}")
 
     def test_files_are_tracked_and_in_a_stable_order(self):
         if self.audit.TRACKED is None:

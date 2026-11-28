@@ -1,0 +1,67 @@
+test_benchmark_live_against_real_model (test_cli_real.Cli.test_benchmark_live_against_real_model) ... ok
+test_registry_check_and_catalog (test_cli_real.Cli.test_registry_check_and_catalog) ... ok
+test_status_with_proxy_down (test_cli_real.Cli.test_status_with_proxy_down) ... ok
+test_tools_add_rejects_shell_metacharacters (test_cli_real.Cli.test_tools_add_rejects_shell_metacharacters) ... ok
+test_tools_register_route_graph_airlock_against_real_proxy_db (test_cli_real.Cli.test_tools_register_route_graph_airlock_against_real_proxy_db) ... ok
+test_version_and_help (test_cli_real.Cli.test_version_and_help) ... ok
+test_nexus_cli_flags (test_cli_real.Docs.test_nexus_cli_flags) ... ok
+test_nexus_ir_flags (test_cli_real.Docs.test_nexus_ir_flags) ... ok
+test_nexus_proxy_flags (test_cli_real.Docs.test_nexus_proxy_flags) ... ok
+test_nexus_ternary_flags (test_cli_real.Docs.test_nexus_ternary_flags) ... ok
+test_hostile_input_fails_closed (test_cli_real.IR.test_hostile_input_fails_closed) ... ok
+test_inspect_real_gguf_and_safetensors (test_cli_real.IR.test_inspect_real_gguf_and_safetensors) ... ok
+test_route_is_labelled_simulation (test_cli_real.IR.test_route_is_labelled_simulation) ... ok
+test_bad_arguments_exit_non_zero (test_cli_real.Ternary.test_bad_arguments_exit_non_zero) ... ok
+test_matmul_backends_agree_with_reference (test_cli_real.Ternary.test_matmul_backends_agree_with_reference) ... ok
+test_quantize_matches_numpy_absmean_reference (test_cli_real.Ternary.test_quantize_matches_numpy_absmean_reference) ... ok
+test_invalid_upstream_timeout_stops_start (test_proxy_gateway_real.BindAndProfile.test_invalid_upstream_timeout_stops_start) ... ok
+test_loopback_spellings_are_accepted (test_proxy_gateway_real.BindAndProfile.test_loopback_spellings_are_accepted)
+Safeguard-friction check: legitimate local spellings must start and answer. ... ok
+test_non_loopback_host_refused_without_profile (test_proxy_gateway_real.BindAndProfile.test_non_loopback_host_refused_without_profile) ... ok
+test_profile_needs_token_file_and_rejects_weak_token (test_proxy_gateway_real.BindAndProfile.test_profile_needs_token_file_and_rejects_weak_token) ... ok
+test_chat_with_token_generates (test_proxy_gateway_real.P2PProfileReal.test_chat_with_token_generates) ... ok
+test_handshake_and_version (test_proxy_gateway_real.P2PProfileReal.test_handshake_and_version) ... ok
+test_limits (test_proxy_gateway_real.P2PProfileReal.test_limits) ... ok
+test_non_node_routes_refused (test_proxy_gateway_real.P2PProfileReal.test_non_node_routes_refused) ... ok
+test_token_required (test_proxy_gateway_real.P2PProfileReal.test_token_required) ... ok
+test_airlock_250_251_boundary_and_query (test_proxy_gateway_real.Real.test_airlock_250_251_boundary_and_query) ... ok
+test_cache_hit_on_readonly_repeat (test_proxy_gateway_real.Real.test_cache_hit_on_readonly_repeat) ... ok
+test_catalogue_routes (test_proxy_gateway_real.Real.test_catalogue_routes) ... ok
+test_chat_ndjson_stream (test_proxy_gateway_real.Real.test_chat_ndjson_stream) ... ok
+test_chat_non_stream_real_generation (test_proxy_gateway_real.Real.test_chat_non_stream_real_generation) ... ok
+test_concurrent_gateway_calls_are_all_served (test_proxy_gateway_real.Real.test_concurrent_gateway_calls_are_all_served) ... ok
+test_config_validation_all_or_nothing (test_proxy_gateway_real.Real.test_config_validation_all_or_nothing) ... ok
+test_embed_route (test_proxy_gateway_real.Real.test_embed_route) ... expected failure
+test_events_stream_has_no_content (test_proxy_gateway_real.Real.test_events_stream_has_no_content) ... ok
+test_failure_memory_blocks_repeat (test_proxy_gateway_real.Real.test_failure_memory_blocks_repeat) ... 
+[W4-METRIC] failure statuses 502 200 200 failures=1
+ok
+test_gateway_denies_path_outside_root (test_proxy_gateway_real.Real.test_gateway_denies_path_outside_root) ... ok
+test_gateway_discovery_exact_allow_list (test_proxy_gateway_real.Real.test_gateway_discovery_exact_allow_list) ... ok
+test_gateway_read_list_and_real_output (test_proxy_gateway_real.Real.test_gateway_read_list_and_real_output) ... ok
+test_granted_write_changes_the_real_file (test_proxy_gateway_real.Real.test_granted_write_changes_the_real_file) ... ok
+test_malformed_json_rejected (test_proxy_gateway_real.Real.test_malformed_json_rejected) ... ok
+test_memory_roundtrip_and_session_isolation (test_proxy_gateway_real.Real.test_memory_roundtrip_and_session_isolation) ... ok
+test_offline_mode_allows_loopback_blocks_remote (test_proxy_gateway_real.Real.test_offline_mode_allows_loopback_blocks_remote) ... 
+[W4-METRIC] POST /nexus/offline with an unknown field -> HTTP 200 (docs say 'exactly' the two fields; RRB-W4-03)
+ok
+test_openai_chat_and_sse (test_proxy_gateway_real.Real.test_openai_chat_and_sse) ... ok
+test_packed_prompt_overhead_recorded (test_proxy_gateway_real.Real.test_packed_prompt_overhead_recorded)
+Records how many tokens the proxy adds to a 2-token user message (finding, not a pass/fail on quality). ... 
+[W4-METRIC] original_tokens=2 packed_tokens=586
+ok
+test_prompt_injection_in_tool_output_stays_in_airlock (test_proxy_gateway_real.Real.test_prompt_injection_in_tool_output_stays_in_airlock) ... ok
+test_ps_route (test_proxy_gateway_real.Real.test_ps_route) ... expected failure
+test_schema_validation_rejects_bad_arguments (test_proxy_gateway_real.Real.test_schema_validation_rejects_bad_arguments) ... ok
+test_secret_redaction_in_tool_output (test_proxy_gateway_real.Real.test_secret_redaction_in_tool_output) ... ok
+test_session_fs_root_refuses_without_operator_allow_list (test_proxy_gateway_real.Real.test_session_fs_root_refuses_without_operator_allow_list) ... ok
+test_state_summary_and_ledger (test_proxy_gateway_real.Real.test_state_summary_and_ledger) ... ok
+test_task_graph_reflects_session (test_proxy_gateway_real.Real.test_task_graph_reflects_session) ... ok
+test_unknown_model_fails_closed (test_proxy_gateway_real.Real.test_unknown_model_fails_closed) ... ok
+test_workflow_real_steps_and_pause_on_destructive (test_proxy_gateway_real.Real.test_workflow_real_steps_and_pause_on_destructive) ... ok
+test_write_requires_grant_and_unlisted_tools_refused (test_proxy_gateway_real.Real.test_write_requires_grant_and_unlisted_tools_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 54 tests in 246.199s
+
+OK (expected failures=2)

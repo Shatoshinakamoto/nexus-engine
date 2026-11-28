@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-181 reachable local Markdown documents traced recursively from
+193 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -88,6 +88,7 @@ docs/commands/desktop-sbom.md | checkbox-only | total=0 | source-claimed complet
 docs/commands/desktop-scripts.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/docs-tests.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/external-signing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/fetch-models.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/fido-signing-key.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/gen-container-token.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/history-test.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -96,6 +97,7 @@ docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 
 docs/commands/nexus-proxy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ternary.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/p2p-runtime-parity-gate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/real-run-production-tests.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-fetch-headers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-plan-check.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-qa02-evaluate.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -147,6 +149,16 @@ docs/files/unx-license-flag-table.md | checkbox-only | total=0 | source-claimed 
 docs/files/unx-registries-and-corpora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/unx-taxonomy-and-format-registries.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/advisory-scan-log.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/bug-ledger.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w1-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w2-formats.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w3-merge.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w4-middleware.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w5-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w6-desktop-chat.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -407,7 +419,7 @@ tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | need
 [x] UNX-RUN-01 | Backend protocol specification
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:209 | source-claims-done | independently-verified=no | phase=P0, final in P3; dependencies=`UNX-D3`; label=P0 draft done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):
 [x] UNX-RUN-02 | Supervisor: start, verify, isolate, limit, restart
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:210 | source-claims-done | independently-verified=yes | phase=P3; dependencies=`UNX-RUN-01`; label=Met on 2026-11-28:
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:210 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-RUN-01`; label=Met on 2026-11-28:
 [x] UNX-RUN-03 | Isolation profiles for Windows, Linux and macOS
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:211 | source-claims-done | independently-verified=no | phase=P3; dependencies=none; label=Met on 2026-11-28:
 [x] UNX-RUN-04 | Capability router and load policy across component kinds
@@ -535,7 +547,7 @@ tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | need
 [x] UNX-SEC-06 | Review of each candidate backend: licence, advisories, build, bill of materials, pin
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:288 | source-claims-done | independently-verified=no | phase=P3 onward; dependencies=`UNX-D6`; label=Source done on 2026-11-26 for every backend that is bundled:
 [x] UNX-SEC-07 | Media safeguard presets and consent records
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:289 | source-claims-done | independently-verified=no | phase=P4, P5; dependencies=`UNX-D10`; label=Source done on 2026-11-26:
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:289 | source-claims-done | independently-verified=yes | phase=P4, P5; dependencies=`UNX-D10`; label=Source done on 2026-11-26:
 [ ] UNX-SEC-08 | Generation record format and choice of provenance marking: the record format and speech in P4 (review F-G33), image and video specifics in P5
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:290 | source-partial | independently-verified=no | phase=P4, P5; dependencies=none; label=Source done on 2026-11-26 (Partial per the F-G33 split: the record format and speech in P4 - this row; image and video specifics in P5):
 [x] UNX-SEC-09 | Licence flag table and its upkeep
@@ -805,31 +817,31 @@ tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | need
 [ ] docs/roadmap/NXLLM-ROADMAP.md:491 | **Make the goal precise:** distinguish per-request decode speed from aggregate
     source=docs/roadmap/NXLLM-ROADMAP.md:491 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:513 | `UNX-P0`: owner decisions and specifications.
-    source=docs/roadmap/NXLLM-ROADMAP.md:513 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:513 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:514 | `UNX-P1`: inspect and tag every model file, read-only, without executing
-    source=docs/roadmap/NXLLM-ROADMAP.md:514 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:514 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:516 | `UNX-P2`: composite `.nxm`, with many components in one file, linked or
-    source=docs/roadmap/NXLLM-ROADMAP.md:516 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:516 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:518 | `UNX-P3`: isolated helper backends; embeddings, reranking and image input.
-    source=docs/roadmap/NXLLM-ROADMAP.md:518 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:518 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:519 | `UNX-P4`: speech. `UNX-P5`: image generation. `UNX-P6`: video, music and
-    source=docs/roadmap/NXLLM-ROADMAP.md:519 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:519 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:521 | `UNX-P7`: research. Do the native low-bit encodings hold quality on non-text
-    source=docs/roadmap/NXLLM-ROADMAP.md:521 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:521 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:524 | `UNX-P8`: workflows, signed distribution and a full parity pass against the
-    source=docs/roadmap/NXLLM-ROADMAP.md:524 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:524 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:526 | `UNX-P9`: model production (fine-tuning, adapters, merging, quantising and
-    source=docs/roadmap/NXLLM-ROADMAP.md:526 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:526 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:535 | It builds on N2 (ingestion) and N6 (vision ingest, signing). It replaces
-    source=docs/roadmap/NXLLM-ROADMAP.md:535 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:535 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:537 | It assumes Stage 2 of
-    source=docs/roadmap/NXLLM-ROADMAP.md:537 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:537 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:540 | The honesty rules in section 8 apply unchanged. No phase claims a speed or
-    source=docs/roadmap/NXLLM-ROADMAP.md:540 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:540 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:542 | **Status:** plan only. No code, test or endpoint exists for any `UNX` phase.
-    source=docs/roadmap/NXLLM-ROADMAP.md:542 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:542 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:545 | **Exit gates:** one per phase, listed in
-    source=docs/roadmap/NXLLM-ROADMAP.md:545 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
+    source=docs/roadmap/NXLLM-ROADMAP.md:545 | source-unmarked | independently-verified=no | section=UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 [ ] docs/roadmap/universal-nxm/10-handoff-and-next-steps.md:145 | The locked set of content rules for generated media (`UNX-D10`), before `UNX-P4`.
     source=docs/roadmap/universal-nxm/10-handoff-and-next-steps.md:145 | source-unmarked | independently-verified=no | section=Owner items still open
 [ ] docs/roadmap/universal-nxm/10-handoff-and-next-steps.md:146 | How much of the existing roadmap's open validation work must close first (page 09, section 5, the risk from review F-G09). Passthrough work in P1 to P5 may proceed while it is open; only `UNX-P7` waits.

@@ -373,7 +373,11 @@ fn compile_auto_v1(
                 return compile_gguf(p, output, opts);
             }
         }
-        return fmt_err(format!("unrecognized model file format: '{}'", p.display()));
+        return fmt_err(format!(
+            "unrecognized model file format: '{}'",
+            // SECURITY: file name only (CWE-200, RRB-W2-07).
+            p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+        ));
     }
 
     if p.is_dir() {
@@ -785,6 +789,7 @@ fn finalize_manifest(
         tokenizer,
         tensors: staging.entries().to_vec(),
         hardware_profiles,
+        payload_sha256: None, // filled by `NexusPayloadStaging::finalize` (RRB-W2-08)
         conversion_report: ConversionReport {
             policy: policy.to_string(),
             total_source_bytes,
@@ -842,6 +847,7 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
     NexusTokenizer {
         kind: "byte".to_string(),
         pre_tokenizer: None,
+        add_bos: None,
         add_space_prefix: None,
         vocab,
         scores: Vec::new(),

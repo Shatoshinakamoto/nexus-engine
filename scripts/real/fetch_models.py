@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""scripts/real/fetch_models.py -- shared downloader for the real-model test runs (TEST TOOLING, not a product feature).
+
+Purpose: the real-run test plan (docs/qa/real-run-test-plan.md) needs small public checkpoints on disk. This script is
+the one place that knows which ones, at which Hub revision, with which SHA-256, under which licence. W1..W8 test
+threads call it instead of downloading by hand, so every run records the same names, revisions and digests.
+
+Where it fits: scripts/real/. Reads scripts/real/models.lock.json (the pins). Nothing in the crates, packages or
+desktop apps reads this file. Models are NEVER stored in the repository: the destination must be outside any Git work
+tree (default: $NEXUS_REAL_MODELS, else ~/.cache/nexus-real-models).
+
+Inputs / trust boundary: (1) command-line arguments (model ids, destination) -- validated against the lock file's
+allow-list; (2) the lock file (reviewed in Git); (3) bytes from huggingface.co -- untrusted until the SHA-256 (LFS
+files) or Git blob id (small files) matches the pin. Output: files under <dest>/<model-id>/, a `.verified.json`
+marker per model, and a machine-readable JSON summary on stdout with `--json`.
+
+Security controls:
+- Only https://huggingface.co is contacted; TLS verification is never disabled (NIST SC-8, SC-13). The agent proxy and
+  its CA bundle are honoured through the standard HTTPS_PROXY / SSL_CERT_FILE variables.
+- Pinned revision + digest per file; a mismatch deletes the partial file and fails closed (CWE-494, NIST SI-7).
+- File names come from the lock file only and are checked to stay inside the model folder (CWE-22, CWE-59); no archive is
+  extracted and nothing downloaded is executed or unpickled (CWE-502). `.bin` / pickle files are not in the lock.
+- Destination inside a Git work tree is refused so weights can not be committed (supply-chain hygiene, repo size).
+- Licence gate: a model whose licence is not in ALLOWED_LICENCES is skipped and reported, never fetched (principle 6).
+- Size cap per file and per run (CWE-400); downloads resume via .part files and are renamed only after verification.
+- No credentials are read or sent; gated models are not supported.
+Dependencies: Python standard library only (3.9+), so there is nothing to check for CVEs.
+
+Usage:
+  python3 -I scripts/real/fetch_models.py list
+  python3 -I scripts/real/fetch_models.py fetch tiny-llama-260k smollm2-135m-instruct
+  python3 -I scripts/real/fetch_models.py fetch --set smoke        # smallest useful set
+  python3 -I scripts/real/fetch_models.py verify [ids...]          # re-hash what is on disk
+  python3 -I scripts/real/fetch_models.py path tiny-llama-260k     # print the model folder
+  python3 -I scripts/real/fetch_models.py pin [ids]                # DEV: refresh the lock (all, or only ids) from the Hub (review the diff!)
+Exit codes: 0 ok, 1 failure (download/verify/licence), 2 usage error.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+LOCK_PATH = HERE / "models.lock.json"
+HUB = "https://huggingface.co"
+USER_AGENT = "nexus-real-run-fetch/1"  # SECURITY: generic client name, no user/project details sent to the Hub
+MAX_FILE_BYTES = 2 * 1024**3          # SECURITY: CWE-400 per-file cap (the largest pinned file is ~1.3 GB)
+MAX_RUN_BYTES = 6 * 1024**3           # SECURITY: CWE-400 per-invocation cap
+# SECURITY: licences that permit test use of the weights; anything else is skipped and reported.
+ALLOWED_LICENCES = {"apache-2.0", "mit", "bsd-3-clause", "cc-by-4.0", "openrail++"}
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+REL_RE = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
+
+# ---- Roster (the source for `pin`). id -> (repo, files, licence note, role). Revisions are resolved by `pin`. ----
+# `licence_override` is used only where the Hub card carries no licence field; the reason is recorded in the lock.
+SPEC = {
+    "tiny-llama-260k": dict(repo="ggml-org/tiny-llamas", files=["stories260K.gguf"], role="tiny GGUF LM (llama2.c, 260K params), fastest end-to-end generation",
+                            licence_override=("mit", "llama2.c checkpoints (MIT code); Hub card has no licence field; trained on TinyStories")),
+    "tiny-llama-15m": dict(repo="ggml-org/tiny-llamas", files=["stories15M.gguf", "stories15M-q8_0.gguf", "stories15M-q4_0.gguf"], role="tiny GGUF LM 15M in F32/Q8_0/Q4_0",
+                           licence_override=("mit", "llama2.c checkpoints (MIT code); Hub card has no licence field; trained on TinyStories")),
+    "smollm2-135m-instruct": dict(repo="HuggingFaceTB/SmolLM2-135M-Instruct",
+                                  files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
+                                         "special_tokens_map.json", "merges.txt"],
+                                  role="small chat LM, safetensors"),
+    "smollm2-135m-instruct-gguf": dict(repo="bartowski/SmolLM2-135M-Instruct-GGUF",
+                                       files=["SmolLM2-135M-Instruct-Q8_0.gguf", "SmolLM2-135M-Instruct-Q4_K_M.gguf", "SmolLM2-135M-Instruct-f16.gguf"],
+                                       role="same weights as GGUF F16/Q8_0/Q4_K_M (community conversion of the model above)"),
+    "qwen2.5-0.5b-instruct": dict(repo="Qwen/Qwen2.5-0.5B-Instruct",
+                                  files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "merges.txt", "vocab.json"],
+                                  role="small chat/tool-call LM, safetensors"),
+    "qwen2.5-0.5b-instruct-gguf": dict(repo="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+                                       files=["qwen2.5-0.5b-instruct-q8_0.gguf", "qwen2.5-0.5b-instruct-q4_k_m.gguf"],
+                                       role="official GGUF of the model above (Q8_0, Q4_K_M)"),
+    "smollm2-135m-base": dict(repo="HuggingFaceTB/SmolLM2-135M",
+                              files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
+                                     "special_tokens_map.json", "merges.txt", "vocab.json"],
+                              role="SmolLM2 base (not instruct) LM; same family as the instruct model, merge/LoRA partner"),
+    "smollm2-135m-lora-gsm8k": dict(repo="CrystalRaindropsFall/smollm2-gsm8k-baseline", files=["adapter_config.json", "adapter_model.safetensors"],
+                                    role="public PEFT LoRA adapter for smollm2-135m-base (adapter lifecycle, LoRA merge)"),
+    "smollm2-135m-lora-kurtis": dict(repo="ethicalabs/Kurtis-SmolLM2-135M-Instruct-PEFT", files=["adapter_config.json", "adapter_model.safetensors"],
+                                     role="public PEFT LoRA adapter for smollm2-135m-instruct (mit)"),
+    "all-minilm-l6-v2": dict(repo="sentence-transformers/all-MiniLM-L6-v2",
+                             files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
+                                    "vocab.txt", "modules.json", "sentence_bert_config.json", "1_Pooling/config.json"],
+                             role="embedding model"),
+    "whisper-tiny": dict(repo="openai/whisper-tiny",
+                         files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
+                                "preprocessor_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json"],
+                         role="speech-to-text"),
+}
+SETS = {
+    "smoke": ["tiny-llama-260k", "tiny-llama-15m"],
+    "chat": ["smollm2-135m-instruct", "smollm2-135m-instruct-gguf"],
+    "merge": ["smollm2-135m-base", "smollm2-135m-instruct", "smollm2-135m-lora-gsm8k", "smollm2-135m-lora-kurtis"],
+    "all": list(SPEC),
+}
+
+
+def die(msg: str, code: int = 1) -> "NoReturn":  # type: ignore[name-defined]
+    print(f"fetch_models: {msg}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def http_json(url: str) -> dict:
+    """GET a Hub API JSON document. SECURITY: https only, default TLS verification, size-limited read (CWE-400)."""
+    if not url.startswith(HUB + "/"):
+        die(f"refusing non-Hub url {url!r}")
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 -- scheme checked above
+        return json.loads(r.read(16 * 1024 * 1024))
+
+
+def git_blob_sha1(path: Path) -> str:
+    """Git blob id of a file; the Hub reports it for non-LFS files (used because they carry no SHA-256)."""
+    size = path.stat().st_size
+    h = hashlib.sha1(b"blob %d\0" % size, usedforsecurity=False)  # SECURITY: SHA-1 only as the Hub's own id check, never alone for LFS files
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_lock() -> dict:
+    if not LOCK_PATH.is_file():
+        die(f"{LOCK_PATH} missing; run `pin` (dev) or restore it from Git")
+    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    for mid, m in lock["models"].items():
+        if not ID_RE.match(mid):
+            die(f"bad model id in lock: {mid!r}")
+        for f in m["files"]:
+            if not REL_RE.match(f["path"]) or ".." in f["path"].split("/"):
+                die(f"unsafe file path in lock: {f['path']!r}")  # SECURITY: CWE-22
+    return lock
+
+
+def in_git_worktree(path: Path) -> bool:
+    probe = path
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    r = subprocess.run(["git", "-C", str(probe), "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True, check=False)  # noqa: S603,S607
+    return r.returncode == 0 and r.stdout.strip() == "true"
+
+
+def dest_root(arg: str | None) -> Path:
+    root = Path(arg or os.environ.get("NEXUS_REAL_MODELS") or Path.home() / ".cache" / "nexus-real-models").expanduser().resolve()
+    if in_git_worktree(root):
+        die(f"destination {root} is inside a Git work tree; weights must never be committed. Use a folder outside the repository.")
+    return root
+
+
+def cmd_pin(a: argparse.Namespace) -> int:
+    """DEV: resolve SPEC repos (all, or only the given ids; others keep their pin) to the current commit and record
+    size + digest of every file. Review the diff."""
+    models: dict[str, dict] = json.loads(LOCK_PATH.read_text(encoding="utf-8"))["models"] if (a.ids and LOCK_PATH.is_file()) else {}
+    for mid, s in SPEC.items():
+        if a.ids and mid not in a.ids:
+            continue
+        info = http_json(f"{HUB}/api/models/{s['repo']}?blobs=true")
+        sha = info["sha"]
+        card = info.get("cardData") or {}
+        lic = card.get("license") if isinstance(card, dict) else None
+        lic_note = ""
+        if not lic and "licence_override" in s:
+            lic, lic_note = s["licence_override"]
+        by_name = {x["rfilename"]: x for x in info["siblings"]}
+        files = []
+        for p in s["files"]:
+            x = by_name.get(p) or die(f"{s['repo']} has no file {p}")
+            lfs = x.get("lfs") or {}
+            files.append({"path": p, "size": x["size"], **({"sha256": lfs["sha256"]} if lfs else {"git_blob": x["blobId"]})})
+        models[mid] = {"repo": s["repo"], "revision": sha, "licence": (lic or "unknown"), "licence_note": lic_note, "role": s["role"], "files": files}
+        print(f"pinned {mid} {sha[:12]} {lic}", file=sys.stderr)
+    LOCK_PATH.write_text(json.dumps({"schema": 1, "hub": HUB, "models": models}, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+def download(url: str, part: Path, size: int) -> None:
+    """Resumable download into `part` (HTTP Range). SECURITY: no redirect to non-https; digest is checked by the caller."""
+    have = part.stat().st_size if part.exists() else 0
+    if have > size:
+        part.unlink()
+        have = 0
+    headers = {"User-Agent": USER_AGENT}
+    if have:
+        headers["Range"] = f"bytes={have}-"
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=120) as r:  # noqa: S310
+        if not r.geturl().startswith("https://"):
+            die("redirected to a non-https url; refusing")  # SECURITY: CWE-319
+        mode = "ab" if (have and r.status == 206) else "wb"
+        with part.open(mode) as out:
+            got = have if mode == "ab" else 0
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                got += len(chunk)
+                if got > size or got > MAX_FILE_BYTES:
+                    die("download larger than pinned size; aborting")  # SECURITY: CWE-400
+                out.write(chunk)
+
+
+def check_file(path: Path, f: dict) -> bool:
+    if not path.is_file() or path.is_symlink() or path.stat().st_size != f["size"]:
+        return False
+    return sha256_file(path) == f["sha256"] if "sha256" in f else git_blob_sha1(path) == f["git_blob"]
+
+
+def fetch_one(mid: str, m: dict, root: Path, budget: list[int]) -> dict:
+    if m["licence"].lower() not in ALLOWED_LICENCES:
+        print(f"SKIP {mid}: licence {m['licence']!r} is not in the allowed list", file=sys.stderr)
+        return {"id": mid, "status": "skipped-licence", "licence": m["licence"]}
+    folder = root / mid
+    for f in m["files"]:
+        target = (folder / f["path"]).resolve()
+        if folder.resolve() not in target.parents:
+            die(f"path escapes model folder: {f['path']}")  # SECURITY: CWE-22
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if check_file(target, f):
+            continue
+        budget[0] += f["size"]
+        if budget[0] > MAX_RUN_BYTES:
+            die("run size budget exceeded")
+        url = f"{HUB}/{m['repo']}/resolve/{m['revision']}/{urllib.parse.quote(f['path'])}"
+        part = target.with_name(target.name + ".part")
+        print(f"downloading {mid}/{f['path']} ({f['size']/1e6:.1f} MB)", file=sys.stderr)
+        try:
+            download(url, part, f["size"])
+        except (urllib.error.URLError, OSError) as e:
+            die(f"download failed for {mid}/{f['path']}: {e}")  # keeps the .part for resume
+        part.replace(target)
+        if not check_file(target, f):
+            target.unlink(missing_ok=True)  # SECURITY: fail closed, never keep unverified bytes (CWE-494)
+            die(f"digest mismatch for {mid}/{f['path']}; file removed")
+    marker = {"id": mid, "repo": m["repo"], "revision": m["revision"], "licence": m["licence"], "files": [{k: v for k, v in f.items()} for f in m["files"]]}
+    (folder / ".verified.json").write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
+    return {"id": mid, "status": "ok", "path": str(folder), "revision": m["revision"], "licence": m["licence"]}
+
+
+def pick_ids(lock: dict, args: argparse.Namespace) -> list[str]:
+    ids = list(getattr(args, "ids", []) or [])
+    for name in getattr(args, "set", None) or []:
+        ids += SETS[name]
+    if not ids:
+        ids = list(lock["models"])
+    for i in ids:
+        if i not in lock["models"]:
+            die(f"unknown model id {i!r}; try `list`", 2)
+    return list(dict.fromkeys(ids))
+
+
+def cmd_list(_: argparse.Namespace) -> int:
+    for mid, m in load_lock()["models"].items():
+        total = sum(f["size"] for f in m["files"])
+        print(f"{mid:30} {total/1e6:9.1f} MB  {m['licence']:12} {m['repo']}@{m['revision'][:10]}  {m['role']}")
+    return 0
+
+
+def cmd_fetch(a: argparse.Namespace) -> int:
+    lock, root, budget, results = load_lock(), dest_root(a.dest), [0], []
+    root.mkdir(parents=True, exist_ok=True)
+    for mid in pick_ids(lock, a):
+        results.append(fetch_one(mid, lock["models"][mid], root, budget))
+    if a.json:
+        print(json.dumps({"root": str(root), "results": results}, indent=2))
+    else:
+        for r in results:
+            print(f"{r['status']:16} {r['id']} {r.get('path', '')}")
+    return 0 if all(r["status"] in ("ok", "skipped-licence") for r in results) else 1
+
+
+def cmd_verify(a: argparse.Namespace) -> int:
+    lock, root, bad = load_lock(), dest_root(a.dest), 0
+    for mid in pick_ids(lock, a):
+        for f in lock["models"][mid]["files"]:
+            ok = check_file(root / mid / f["path"], f)
+            bad += not ok
+            print(("ok      " if ok else "MISSING/BAD ") + f"{mid}/{f['path']}")
+    return 1 if bad else 0
+
+
+def cmd_path(a: argparse.Namespace) -> int:
+    lock = load_lock()
+    if a.id not in lock["models"]:
+        die(f"unknown model id {a.id!r}", 2)
+    print(dest_root(a.dest) / a.id)
+    return 0
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Pinned downloader for the real-run test models (see module docstring).")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list").set_defaults(fn=cmd_list)
+    sp = sub.add_parser("pin")
+    sp.add_argument("ids", nargs="*")
+    sp.set_defaults(fn=cmd_pin)
+    for name, fn in (("fetch", cmd_fetch), ("verify", cmd_verify)):
+        s = sub.add_parser(name)
+        s.add_argument("ids", nargs="*")
+        s.add_argument("--set", choices=sorted(SETS), action="append")
+        s.add_argument("--dest")
+        if name == "fetch":
+            s.add_argument("--json", action="store_true")
+        s.set_defaults(fn=fn)
+    s = sub.add_parser("path")
+    s.add_argument("id")
+    s.add_argument("--dest")
+    s.set_defaults(fn=cmd_path)
+    a = p.parse_args()
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

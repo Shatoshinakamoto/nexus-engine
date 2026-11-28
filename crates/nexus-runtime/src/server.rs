@@ -677,7 +677,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/unlearn",
     "/v1/nexus/quorums",
     "/v1/nexus/runtime/config",
-    "/v1/nexus/safeguards/toggle",
+    // SECURITY: the whole safeguard POST family (toggle, profile, evaluate) needs the management token (W5-F1).
+    "/v1/nexus/safeguards/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     "/v1/nexus/sweeps/step",
@@ -986,6 +987,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/rerank", post(handle_v1_rerank))
         // Ollama-compatible endpoints
         .route("/api/tags", get(handle_api_tags))
+        .route("/api/embed", post(handle_api_embed))
+        .route("/api/ps", get(handle_api_ps))
         .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(handle_api_chat))
         .route("/api/generate", post(handle_api_generate))
@@ -1896,6 +1899,76 @@ async fn handle_v1_embeddings(
         "nexus_embedding_space": space,
     }))
     .into_response())
+}
+
+/// Ollama `POST /api/embed` body: `input` is one string or a list (same mean-pool path as `/v1/embeddings`).
+#[derive(Debug, Deserialize)]
+struct ApiEmbedRequest {
+    model: String,
+    input: EmbeddingsInput,
+}
+
+/// `POST /api/embed` (Ollama shape): `{model, embeddings: [[f32]], total_duration, load_duration, prompt_eval_count}`.
+///
+/// Security: model name validated like every route (`CWE-22`); empty input refused; the body size cap of the
+/// router applies (`CWE-400`).
+async fn handle_api_embed(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ApiEmbedRequest>,
+) -> std::result::Result<Response, ApiError> {
+    let started = std::time::Instant::now();
+    let texts = match req.input {
+        EmbeddingsInput::One(s) => vec![s],
+        EmbeddingsInput::Many(v) => v,
+    };
+    if texts.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput("input must not be empty".into())));
+    }
+    let clean_model = validate_model_name(&req.model)?;
+    let load_started = std::time::Instant::now();
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let load_ns = load_started.elapsed().as_nanos() as u64;
+    let embedded = tokio::task::spawn_blocking(move || {
+        let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+        crate::embed_rerank::mean_pool_embed(&engine, &refs, "passage")
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("embedding task failed: {e}")))??;
+    let tokens: usize = embedded.iter().map(|e| e.tokens).sum();
+    let vectors: Vec<Vec<f32>> = embedded.into_iter().map(|e| e.vector).collect();
+    Ok(Json(serde_json::json!({
+        "model": clean_model,
+        "embeddings": vectors,
+        "total_duration": started.elapsed().as_nanos() as u64,
+        "load_duration": load_ns,
+        "prompt_eval_count": tokens,
+    }))
+    .into_response())
+}
+
+/// `GET /api/ps` (Ollama shape): the models currently loaded in this process. `expires_at` is empty because the
+/// runtime keeps engines until restart; `size_vram` is 0 (CPU path).
+async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
+    let guard = state.engines.read().await;
+    let mut names: Vec<&String> = guard.keys().collect();
+    names.sort();
+    let models: Vec<serde_json::Value> = names
+        .into_iter()
+        .map(|name| {
+            let eng = &guard[name];
+            let size = fs::metadata(&eng.file().path).map(|m| m.len()).unwrap_or(0);
+            serde_json::json!({
+                "name": name,
+                "model": name,
+                "size": size,
+                "digest": eng.manifest().payload_sha256.clone().unwrap_or_default(),
+                "details": { "format": "nexus", "family": eng.manifest().architecture.family },
+                "expires_at": "",
+                "size_vram": 0,
+            })
+        })
+        .collect();
+    Json(serde_json::json!({ "models": models }))
 }
 
 #[derive(Debug, Deserialize)]
@@ -3886,11 +3959,16 @@ async fn handle_jobs_voice_finetune_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = match crate::speech_production_backend::submit_voice_fine_tune_job(
+    // SECURITY: the consent id is checked against the recorded consents, not only for its shape (W5-F2).
+    let media = state.media_safety.read().await;
+    let result = crate::speech_production_backend::submit_voice_fine_tune_job_checked(
         &state.jobs,
         &state.models_dir,
         &submit,
-    ) {
+        &media,
+    );
+    drop(media);
+    let record = match result {
         Ok(r) => r,
         Err(reason) => {
             return (
@@ -11197,6 +11275,15 @@ mod tests {
         assert_eq!(rows[0]["trust_remote_code"], serde_json::json!(false));
         assert_eq!(rows[0]["telemetry_off"], serde_json::json!(true));
 
+        // The consent the later steps use must exist on this installation (W5-F2).
+        let r = post("/v1/nexus/media/consent", serde_json::json!({
+            "id": "consent-0000000000000000000000000a11ce01", "subject": "Test Person",
+            "purpose": "unit test of the voice fine-tune route", "scope": "voice-cloning",
+            "granted_date": "2026-11-28", "written": true,
+        })).await.unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
+
         // 2. A voice fine-tune job without consent is refused (`UNX-SEC-18`).
         let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
             "base_weights_digest": base_sha, "base_weights_kind": "safetensors",
@@ -11211,7 +11298,7 @@ mod tests {
         // 3. A pickle base is not offered (`UNX-D18`).
         let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
             "base_weights_digest": base_sha, "base_weights_kind": "ckpt",
-            "sample_set_digest": sample_sha, "consent_record_id": "consent-spk-20261124a",
+            "sample_set_digest": sample_sha, "consent_record_id": "consent-0000000000000000000000000a11ce01",
             "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
             "confirmed": true,
         })).await.unwrap();
@@ -11222,7 +11309,7 @@ mod tests {
         // 4. A confirmed voice fine-tune job with safetensors base starts.
         let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
             "base_weights_digest": base_sha, "base_weights_kind": "safetensors",
-            "sample_set_digest": sample_sha, "consent_record_id": "consent-spk-20261124a",
+            "sample_set_digest": sample_sha, "consent_record_id": "consent-0000000000000000000000000a11ce01",
             "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
             "device": "cpu", "confirmed": true,
         })).await.unwrap();
