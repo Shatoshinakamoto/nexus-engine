@@ -1,0 +1,11 @@
+id: 2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17
+verdict: partial
+verdict_reason: All checks pass; two documented routes do not work against the real runtime.
+passed: 52
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3534a176552db75ff696193fcfe923031f14b03f
+machine: cloud

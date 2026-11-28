@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b451fe9ba89e53f60c6e2f4968c910d5d4cd8014ec9933209e5c46a83fbc87b",
+   "size": 1626
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0a3192edff8942ab3c79daf9008e0632b2ec3e95fca4e07a7728688a8d00d17f",
+   "size": 319
+  },
+  "logs/cargo.log": {
+   "sha256": "6d04f4a7c7885dc1a2055d6f9d0b315731f316bac6eb3e968139a97b419ec7b7",
+   "size": 9746
+  },
+  "logs/npm.log": {
+   "sha256": "4cef7f6e21bc9df873662d0541743c87b83a082824077855f33cec200e19b679",
+   "size": 47552
+  },
+  "logs/py.log": {
+   "sha256": "f854dcbee5e14481a7336e3ee1ba7a66ab237dff6e8e1dba6da7d1cf08b345ac",
+   "size": 1253
+  },
+  "results/summary.txt": {
+   "sha256": "3f1b8098ef716783f8782b868ca46ddbcff1c72265290d8bc14ed8308238d96d",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9d960d047a7b21fd3ca9a13122a3e6c47a20cc9c4abbd8d7f4c97fe9e621ec0",
+  "run_id": "2026-11-28_134857Z_w4-e2e-4tier_3534a17"
+ },
+ "run": {
+  "area": "w4-unit",
+  "branch_or_pr": "claude/project-thread-lxmm9h",
+  "collected_utc": "2026-11-28T13:48:57Z",
+  "commit": "3534a176552db75ff696193fcfe923031f14b03f",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:48:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_134857Z_w4-unit_3534a17",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 291,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "real-run W4",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Unit tests of proxy, airlock, p2p-profile, npm workspaces, python tests",
+  "verdict": "partial",
+  "verdict_reason": "one pre-existing failure outside W4"
+ },
+ "schema": 1
+}
