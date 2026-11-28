@@ -1,0 +1,11 @@
+id: 2026-11-28_160836Z_w1-serving-portability_d30b15e
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 4
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 87.3
+commit: d30b15e
+machine: cloud

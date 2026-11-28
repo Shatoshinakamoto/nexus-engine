@@ -12,13 +12,14 @@ Run: python3 -I tests/real/runtime/test_serving_real.py
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-BIN = Path(os.environ.get("NEXUS_BIN_DIR", ROOT / "target/release"))
-MODELS = Path(os.environ.get("NEXUS_REAL_MODELS", Path.home() / ".cache/nexus-real-models"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rr_common import BIN, MODELS, ROOT, absent, exe, need_binaries  # noqa: E402
+
 REF = json.loads((Path(__file__).parent / "fixtures/greedy_reference.json").read_text())
 SCRATCH = tempfile.TemporaryDirectory(prefix="nexus-rr-serving-")
 REPEAT = "red green blue red green blue red green blue red green blue red green"
@@ -27,7 +28,7 @@ REPEAT = "red green blue red green blue red green blue red green blue red green"
 def compile_q8(mid):
     out = Path(SCRATCH.name) / f"{mid}.nexus"
     if not out.exists():
-        subprocess.run([str(BIN / "nexus-ollama"), "compile", str(MODELS / mid), "--output", str(out), "--policy", "q8_0"],
+        subprocess.run([str(exe("nexus-ollama")), "compile", str(MODELS / mid), "--output", str(out), "--policy", "q8_0"],
                        check=True, capture_output=True, timeout=600)
     return out
 
@@ -35,7 +36,7 @@ def compile_q8(mid):
 def run(nexus, prompt, n, **env):
     e = dict(os.environ)
     e.update({k: str(v) for k, v in env.items()})
-    cmd = [str(BIN / "nexus-runtime"), "run", str(nexus), "--prompt", prompt, "--max-tokens", str(n), "--temp", "0", "--json"]
+    cmd = [str(exe("nexus-runtime")), "run", str(nexus), "--prompt", prompt, "--max-tokens", str(n), "--temp", "0", "--json"]
     return json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=900, check=True, env=e).stdout)
 
 
@@ -46,10 +47,9 @@ def make_case(mid):
     class Case(unittest.TestCase):
         @classmethod
         def setUpClass(cls):
-            if not (BIN / "nexus-runtime").exists() or not (BIN / "nexus-ollama").exists():
-                raise unittest.SkipTest("release binaries missing")
+            need_binaries("nexus-runtime", "nexus-ollama")
             if not (MODELS / mid).is_dir():
-                raise unittest.SkipTest(f"model {mid} not fetched")
+                raise absent(f"model {mid} not fetched")
             cls.nexus = compile_q8(mid)
 
         def test_sharded_matvec_matches_serial(self):

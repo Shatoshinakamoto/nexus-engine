@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Real-run W1: serving test finds `.exe` on Windows
+
+### Fixed
+- `tests/real/runtime/test_serving_real.py` still looked for binaries without `.exe` and skipped on Windows even with `NEXUS_REAL_REQUIRE=1`; it now uses the shared lookup in `rr_common.py`. Evidence: [`w1-serving-portability`](../HistoryTest/runs/2026-11-28_161403Z_w1-serving-portability_d30b15e/RUN.md); an earlier run on a stale binary is kept and marked invalid.
+
+
 ## 2026-11-28 - Serving: continuous batching scheduler in the served path (RRW1-09, part 3)
 
 ### Added
