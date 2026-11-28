@@ -282,3 +282,17 @@ W8 MARKS AFTER W5 MERGE - 2026-11-28 (PR #253 merged; runs 2026-11-28_132210Z..1
 - UNX-SEC-19 NOT marked: the offer gate ran (RR-W5-530..541) but the row is "review of each production tool",
   and production jobs are still accepted for a tool with no recorded review (RRB-025, W5-F11).
 - Totals now: 3 of 17,718 independently verified (UNX-DOC-01, UNX-DET-10, UNX-SEC-07).
+
+W8 REVIEW OF DEFERRED W1 AND W4 ROWS - 2026-11-28 (PRs #255 and #256 merged, main 4ea55f5)
+- W4's proposed items (bind rule, gateway allow-list and write grant, airlock 250/251, P2P profile limits, offline
+  loopback rule, CLI flag honesty) belong to features F-04, F-05, F-11, F-16 and the P2P profile, not to UNX
+  task rows, so they change no UNX count. Their real runs are recorded in w4-middleware.md.
+- UNX-API-06 (keys, trusted hosts, origin rules) NOT marked: the token and cross-origin guards ran on real routes,
+  but W5 found a whole route family outside the guard (RRB-016, now fixed) and no run exercised the "trusted
+  hosts" part of the title.
+- UNX-SEC-13 (one offline switch in the runtime, the proxy and the backend supervisor) NOT marked: the proxy
+  refuses a remote upstream and keeps loopback working (real run), but no run showed the runtime or a helper
+  backend making no outbound connection, and the supervisor is not wired in (RRB-054).
+- W1 proposed no UNX rows. Rows about batching, paging, sharding and speculative decoding stay without real
+  evidence (RRB-054).
+- Totals unchanged: 3 of 17,718 independently verified.
