@@ -1,0 +1,11 @@
+id: 2026-11-28_125229Z_w3-routes_ad975ec
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 11
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.4
+commit: ad975ec377edba11685405e4162651034313d928
+machine: cloud

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "919e00cdcc0d6b2c1518e82c1397ac78f3667cc02798125ac542e62221b02100",
+   "size": 1651
+  },
+  "command.txt": {
+   "sha256": "16c972b4cdabfb1898e77472e7a8bcecde3e2eca248a099968522a7278690ba5",
+   "size": 190
+  },
+  "environment.md": {
+   "sha256": "ea0e2e689592a74b1b284542ea774afc4cca7d082295995ce5784049b7e4e52b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "70eb4c3b90f3041ea179aef2b9339f40ed1c7547ce1d713afaefea7403ffabfc",
+   "size": 162
+  },
+  "results/summary.txt": {
+   "sha256": "69beb7ce5cd53c58cf65b64172642f911efd147970d1cf2edb3f0c1693b92312",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7b28c277af84e8d2206714d10b978d6f9953eaf69198a2878cb05174db284c9",
+  "run_id": "2026-11-28_125229Z_w3-routes_ad975ec"
+ },
+ "run": {
+  "area": "w3-train",
+  "branch_or_pr": "claude/project-thread-evso16",
+  "collected_utc": "",
+  "commit": "ad975ec377edba11685405e4162651034313d928",
+  "count_unit": "",
+  "date_utc": "2026-11-28T12:52:36Z",
+  "dirty": false,
+  "duration_s": 83.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_125236Z_w3-train_ad975ec",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "w3-merge-quantize-train",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W3-300 tiny CPU training study (UNX-RSH-09) golden reproduction and unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
