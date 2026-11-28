@@ -1,0 +1,143 @@
+
+=== git-branch ===
+$ "C:\Program Files\Git\cmd\git.EXE" status --short --branch
+[PASSED] git-branch (exit 0; 0.120s)
+
+=== git-commit ===
+$ "C:\Program Files\Git\cmd\git.EXE" rev-parse HEAD
+[PASSED] git-commit (exit 0; 0.049s)
+
+=== node-version ===
+$ "C:\Program Files\nodejs\node.EXE" --version
+[PASSED] node-version (exit 0; 0.025s)
+
+=== npm-version ===
+$ C:\WINDOWS\system32\cmd.exe /d /c call "C:\Program Files\nodejs\npm.CMD" --version
+[PASSED] npm-version (exit 0; 0.422s)
+
+=== rustc-version ===
+$ C:\Users\[REDACTED:username]\.cargo\bin\rustc.EXE --version
+[PASSED] rustc-version (exit 0; 0.061s)
+
+=== cargo-version ===
+$ C:\Users\[REDACTED:username]\.cargo\bin\cargo.EXE --version
+[PASSED] cargo-version (exit 0; 0.065s)
+
+=== python-version ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe --version
+[PASSED] python-version (exit 0; 0.013s)
+
+=== npm-ci ===
+$ C:\WINDOWS\system32\cmd.exe /d /c call "C:\Program Files\nodejs\npm.CMD" ci --no-audit --no-fund
+[PASSED] npm-ci (exit 0; 9.275s)
+
+=== npm-build ===
+$ C:\WINDOWS\system32\cmd.exe /d /c call "C:\Program Files\nodejs\npm.CMD" run build
+[PASSED] npm-build (exit 0; 5.909s)
+
+=== npm-typecheck ===
+$ C:\WINDOWS\system32\cmd.exe /d /c call "C:\Program Files\nodejs\npm.CMD" run typecheck
+[PASSED] npm-typecheck (exit 0; 3.107s)
+
+=== npm-tests ===
+$ C:\WINDOWS\system32\cmd.exe /d /c call "C:\Program Files\nodejs\npm.CMD" test
+[PASSED] npm-tests (exit 0; 48.911s)
+
+=== electron-desktop-tests ===
+$ "C:\Program Files\nodejs\node.EXE" --test deprecated\desktop-electron\test\build-scripts.test.js deprecated\desktop-electron\test\catalog.test.js deprecated\desktop-electron\test\graph-session.test.js deprecated\desktop-electron\test\graph.test.js deprecated\desktop-electron\test\ipc-guard.test.js deprecated\desktop-electron\test\main-wiring.test.js deprecated\desktop-electron\test\model-registry.test.js deprecated\desktop-electron\test\proxy-client.test.js deprecated\desktop-electron\test\renderer.test.js deprecated\desktop-electron\test\supervisor.test.js deprecated\desktop-electron\test\toolkits.test.js
+[PASSED] electron-desktop-tests (exit 0; 1.811s)
+
+=== rustfmt-check ===
+$ C:\Users\[REDACTED:username]\.cargo\bin\cargo.EXE fmt --all -- --check
+[FAILED] rustfmt-check (exit 1; 2.767s)
+
+=== cargo-clippy ===
+$ C:\Users\[REDACTED:username]\.cargo\bin\cargo.EXE clippy --workspace --all-targets --locked -- -D warnings
+[FAILED] cargo-clippy (exit 101; 5.239s)
+
+=== cargo-release-build ===
+$ C:\Users\[REDACTED:username]\.cargo\bin\cargo.EXE build --release --workspace --locked
+[PASSED] cargo-release-build (exit 0; 205.799s)
+
+=== cargo-workspace-tests ===
+$ C:\Users\[REDACTED:username]\.cargo\bin\cargo.EXE test --workspace --locked -- --nocapture
+[PASSED] cargo-workspace-tests (exit 0; 173.152s)
+
+=== cargo-all-target-tests ===
+$ C:\Users\[REDACTED:username]\.cargo\bin\cargo.EXE test --workspace --all-targets --locked -- --nocapture
+[PASSED] cargo-all-target-tests (exit 0; 45.666s)
+
+=== tier5-rust-policy ===
+$ C:\Users\[REDACTED:username]\.cargo\bin\cargo.EXE test --locked -p nexus-proxy tier5_adversarial -- --nocapture
+[PASSED] tier5-rust-policy (exit 0; 2.779s)
+
+=== python-compileall ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe -m compileall -q tests/e2e tests/security research/weight-compiler research/shard-routing scripts
+[PASSED] python-compileall (exit 0; 2.048s)
+
+=== toy-learned-shard-router-tests ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe -m unittest tests.test_toy_learned_router -v
+[PASSED] toy-learned-shard-router-tests (exit 0; 0.491s)
+
+=== live-model-validation-unit-tests ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe tests/test_live_model_validation.py
+[PASSED] live-model-validation-unit-tests (exit 0; 0.907s)
+
+=== native-benchmark-unit-tests ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe tests/test_native_benchmark.py
+[PASSED] native-benchmark-unit-tests (exit 0; 0.583s)
+
+=== gpu-kernel-validation-unit-tests ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe tests/test_gpu_kernel_validation.py
+[PASSED] gpu-kernel-validation-unit-tests (exit 0; 0.169s)
+
+=== e2e-harness-regression-tests ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe -m unittest tests.test_e2e_regressions
+[PASSED] e2e-harness-regression-tests (exit 0; 0.369s)
+
+=== coverage-audit ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe scripts/coverage-audit.py --check
+[PASSED] coverage-audit (exit 0; 4.397s)
+
+=== e2e-suite-structure ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe tests/e2e/run_e2e.py --validate-suite
+[PASSED] e2e-suite-structure (exit 0; 0.427s)
+
+=== gguf-converter-tests ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe research/converter/test_gguf_reader.py
+[PASSED] gguf-converter-tests (exit 0; 0.153s)
+
+=== python-venv-create ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe -m venv .venv
+[PASSED] python-venv-create (exit 0; 5.661s)
+
+=== python-track2-dependencies ===
+$ D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\.venv\Scripts\pip.exe install -r research/weight-compiler/requirements.txt
+[PASSED] python-track2-dependencies (exit 0; 29.576s)
+
+=== weight-compiler-tests ===
+$ D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\.venv\Scripts\python.exe research/weight-compiler/test_compile_weights.py
+[PASSED] weight-compiler-tests (exit 0; 2.933s)
+
+=== unified-container-prototype-tests ===
+$ D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\.venv\Scripts\python.exe -m unittest tests.test_unified_container_prototype -v
+[PASSED] unified-container-prototype-tests (exit 0; 0.319s)
+
+=== tier5-adversarial ===
+$ D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\.venv\Scripts\python.exe tests/security/run_tier5.py --report D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\validation\20261128-143710\tier5-adversarial.json
+[PASSED] tier5-adversarial (exit 0; 12.613s)
+
+=== rust-gateway-live-integration ===
+$ "C:\Program Files\nodejs\node.EXE" tests/security/run_gateway_proxy_integration.mjs D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\validation\20261128-143710
+[PASSED] rust-gateway-live-integration (exit 0; 5.611s)
+
+=== e2e-four-tiers ===
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\python.exe tests/e2e/run_e2e.py --all --keep-scratch --json-report D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\validation\20261128-143710\e2e-all-tiers.json
+[PASSED] e2e-four-tiers (exit 0; 285.988s)
+[SKIPPED] live-ollama-model-validation (exit 0; 0.000s)
+
+Overall validation status: FAILED
+Evidence directory: D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\validation\20261128-143710
+Attach this archive: D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\validation\20261128-143710.zip
+
+NEXUS all-language validation exit code: 1

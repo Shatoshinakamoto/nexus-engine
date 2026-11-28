@@ -1,0 +1,79 @@
+
+=== environment-git ===
+> git status --short --branch
+[passed] environment-git (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\environment-git.log
+
+=== environment-commit ===
+> git rev-parse HEAD
+[passed] environment-commit (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\environment-commit.log
+
+=== environment-rustc ===
+> rustc --version
+[passed] environment-rustc (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\environment-rustc.log
+
+=== environment-cargo ===
+> cargo --version
+[passed] environment-cargo (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\environment-cargo.log
+
+=== environment-rustup ===
+> rustup show active-toolchain
+[passed] environment-rustup (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\environment-rustup.log
+
+=== environment-node ===
+> node --version
+[passed] environment-node (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\environment-node.log
+
+=== environment-npm ===
+> npm --version
+[passed] environment-npm (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\environment-npm.log
+
+=== environment-python ===
+> python --version
+[passed] environment-python (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\environment-python.log
+
+=== npm-clean-install ===
+> npm ci --no-audit --no-fund
+[passed] npm-clean-install (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\npm-clean-install.log
+
+=== npm-workspace-build ===
+> npm run build
+[passed] npm-workspace-build (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\npm-workspace-build.log
+
+=== npm-workspace-tests ===
+> npm test
+[passed] npm-workspace-tests (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\npm-workspace-tests.log
+
+=== rustfmt-check ===
+> cargo fmt --all -- --check
+[passed] rustfmt-check (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\rustfmt-check.log
+
+=== cargo-clippy ===
+> cargo clippy --workspace --all-targets --locked -- -D warnings
+[failed] cargo-clippy (exit 101) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\cargo-clippy.log
+
+=== cargo-release-build ===
+> cargo build --release --workspace --locked
+[passed] cargo-release-build (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\cargo-release-build.log
+
+=== cargo-workspace-tests ===
+> cargo test --workspace --locked
+[passed] cargo-workspace-tests (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\cargo-workspace-tests.log
+
+=== tier5-rust-policy ===
+> cargo test --locked -p nexus-proxy tier5_adversarial -- --nocapture
+[passed] tier5-rust-policy (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\tier5-rust-policy.log
+
+=== gateway-proxy-live-integration ===
+> node tests/security/run_gateway_proxy_integration.mjs D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398
+[passed] gateway-proxy-live-integration (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\gateway-proxy-live-integration.log
+
+=== tier5-full ===
+> python tests/security/run_tier5.py --report D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\tier5-adversarial.json
+[passed] tier5-full (exit 0) - D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\e2e-reports\windows-rust\20261128-145747-398\tier5-full.log
+D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\scripts\windows\run-rust-validation.ps1 : Argument 
+types do not match
+    + CategoryInfo          : OperationStopped: (:) [run-rust-validation.ps1], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException,run-rust-validation.ps1
+ 
+
+Rust validation runner exit code: 1

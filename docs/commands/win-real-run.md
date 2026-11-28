@@ -27,6 +27,41 @@ Exit 0 when every check passed, 1 otherwise. Refuses to run when NEXUS Desktop i
 Security: installs per user only; the app is started with `--nexus-data-dir`, so the person's own data is not opened.
 The silent upgrade closes a running copy of the app.
 
+## `msi-test.ps1` (needs elevation)
+
+Purpose: MSI install, same-version and higher-version upgrade, refused downgrade, uninstall. Run each phase from an
+elevated PowerShell; the app is not started by the script.
+
+```powershell
+pwsh -File scripts/win/msi-test.ps1 -Phase Install -Work C:\t\msi1 -Previous old.msi -Current new.msi -Newer newer.msi
+```
+
+```powershell
+pwsh -File scripts/win/msi-test.ps1 -Phase Uninstall -Work C:\t\msi1
+```
+
+| Option | Values | Meaning |
+|---|---|---|
+| `-Phase` | `Install`, `Uninstall` (required) | which part to run |
+| `-Work` | folder (required) | `msi-report.txt` and msiexec logs |
+| `-Previous`, `-Current`, `-Newer` | MSI files (Install) | older, tested and higher-version packages |
+| `-RemoveProductCode` | `{GUID}` | remove that product first; anything else is refused |
+
+**Dangerous:** runs elevated. Install refuses when NEXUS Desktop is already installed, and deletes the per-user key
+`HKCU:\Software\NEXUS Engine\NEXUS Desktop` first. Results are in the report, not the exit code (2 means refused).
+
+## `narrator-pass.ps1`
+
+Purpose: record what Narrator says while Tab moves through the app. Run only with the person's agreement: it speaks,
+sends keys and uses the clipboard (text is restored).
+
+```powershell
+pwsh -File scripts/win/narrator-pass.ps1 -ProcessId 1234 -Report narrator.txt -Steps 20 -Label Home
+```
+
+`-ProcessId` and `-Report` are required; `-Steps` 1 to 80 (default 25); `-Label` is a heading. Exit 2 when another
+window comes to the front, in which case no further key is sent.
+
 ## `desktop-lifecycle.ps1`
 
 Purpose: installs a build and checks the real window: services on loopback, page isolation, the view tour,

@@ -1,0 +1,11 @@
+id: 2026-11-28_201414Z_w7-desktop_53a11b1
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 53a11b10
+machine: pc

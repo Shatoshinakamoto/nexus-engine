@@ -11,12 +11,9 @@ Main moved during the day; each row names the commit it ran on. A fix "confirmed
 
 | Item | State |
 |---|---|
-| **Windows Defender quarantined the installed `nexus-desktop.exe`** of `d74bd203` as `Trojan:Win32/Bearfoos.A!ml` (a machine-learning heuristic; the build is unsigned). Earlier builds from the same pipeline ran without a detection. Not proven to be a false positive. Nothing was restored, excluded or submitted. | **open**, release blocker, owner decision |
-| MSI install, upgrade and uninstall | **not run** (needs the owner at the PC for the admin prompts). MSI files were built and their properties and administrative extract checked. |
-| Narrator screen-reader pass | **not run** (needs the owner's OK to take over speech and keyboard). Only the accessibility tree was checked. |
+| **Windows Defender quarantined an unsigned build** (`d74bd203`) as `Trojan:Win32/Bearfoos.A!ml`. With newer definitions (1.463.512.0) the same bytes are not detected by a scan, a reinstall or repeated launches. No exclusion was added. The owner has the text for the Microsoft false-positive report. | **open** until Microsoft answers; section 8 |
+| MSI re-test of the F17 fix with the old per-user setting present | **not run**: needs the owner at the PC. The fixed MSI builds (candle and light accept the fragment). |
 | The speech TTS (Piper) worker is unavailable on Windows: it is refused with `isolation-unavailable` because no Windows isolation profile exists | open, by design (fails closed) |
-| `test_fetch_models.test_licences_allowed` fails: `sd-turbo` has licence `other` | open (not Windows specific) |
-| No lifecycle or installer run after `eb44e40a` could be completed | the quarantine stopped further installs on this PC |
 
 ## 2. Results
 
@@ -56,13 +53,17 @@ installer is a test-only build of `ba55723` with the version changed.
 | F7 | Saving "demo replies off" did not restart the proxy; a demo model stayed selected and failed with HTTP 404 | medium | fixed (#272), confirmed |
 | F8 | An expired confirmation dialog stayed on screen | medium | fixed (#272, #276), confirmed |
 | F9 | `main` did not build on Windows (`CloseOnDrop` in the Linux module) | blocker | fixed (#276), confirmed |
-| F10 | Mode, tier and filter button groups did not expose the selected choice | medium | fixed (#272, #287); API view not re-run |
+| F10 | Mode, tier and filter button groups did not expose the selected choice | medium | fixed (#272, #287), confirmed |
 | F11 | Models > Backends & Stores blanked the whole window | high | fixed (#271), confirmed |
 | F12 | Killing the app left both services running, later shown as "external" and never stopped | medium | fixed (#273), confirmed |
 | F13 | `uninstall.exe /S` with services running reported success and left their programs behind | medium | fixed (#273), confirmed |
 | F14 | Defender quarantine (section 1) | high | open |
 | F15 | TTS worker test expected the Linux answer; batching `finished` counter race | low | fixed (`e7d57a45`, #290), confirmed |
 | F16 | Native Windows isolation is not implemented: the sandboxed converter refuses with `unsupported-platform` and every Windows layer is reported `enforced: false` (fails closed, as documented) | gap | open |
+| F17 | After the NSIS build had been installed once, the per-machine MSI installed into the user's `%LOCALAPPDATA%` (user-writable, CWE-732) because it read the shared per-user registry value | high | fixed (#301); re-test pending |
+| F18 | `run-rust-validation.ps1` did not parse in Windows PowerShell 5.1, and reported passing cargo and npm steps as failed | high | fixed here |
+| F19 | `build-all.py` could not find `npm` on Windows; the `.cmd` wrappers failed when `py -3` points to a missing Python | medium | fixed here |
+| F20 | `cargo clippy -D warnings` fails on `main` (known, `RRB-071`) | low | open |
 
 Small notes: the runtime view still quotes the 21 November test count; storage type is `UNKNOWN` on Windows; the
 silent upgrade closes a running app; a WebView2 environment variable can open a debugging port in a release build (a
@@ -106,9 +107,42 @@ No row is claimed as verified; that is W8's call.
   removed. One empty registry key, `HKCU\Software\NEXUS Engine\NEXUS Desktop`, remains.
 - Models and logs are in the session scratch folder outside the repository.
 
-## 7. Security notes
+## 7. Security notes (first pass)
 
 Test tooling only; no product code changed in this page's pull request. Controls in the scripts: refuse to touch an
 existing installation (CWE-73), arguments passed without a shell (CWE-78), dialogs read only for the test's own
 process, no chat model names or profile paths in records (CWE-359), debugging port on loopback and only for the test's
 duration. No new dependency.
+
+## 8. Second pass (2026-11-28, after the owner approved MSI, Narrator and the Defender report)
+
+| Area | Result | Run record |
+|---|---|---|
+| MSI on a clean start: install into Program Files, same-version upgrade, higher-version upgrade, refused downgrade (1603), uninstall while the app and services run | all checks pass | [`2026-11-28_201410Z_w7-msi_d74bd20`](../../../HistoryTest/runs/2026-11-28_201410Z_w7-msi_d74bd20/RUN.md) |
+| MSI first attempt, with the NSIS per-user setting present | installed into the user folder (F17) | [`2026-11-28_201413Z_w7-msi_d74bd20`](../../../HistoryTest/runs/2026-11-28_201413Z_w7-msi_d74bd20/RUN.md) |
+| Narrator on Home, Chat, Settings and a confirmation dialog | see below | [`2026-11-28_201414Z_w7-narrator_d74bd20`](../../../HistoryTest/runs/2026-11-28_201414Z_w7-narrator_d74bd20/RUN.md) |
+| `build-all.cmd` | PASS: five programs, installers, SBOM | [`2026-11-28_201414Z_w7-scripts_53a11b1`](../../../HistoryTest/runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md) |
+| `run-rust-validation.cmd` | every step passes except clippy (F20) | [`2026-11-28_201414Z_w7-scripts_53a11b1`](../../../HistoryTest/runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md) |
+| `run-all-validation.cmd --skip-live-model` (run before the F18 and F19 fixes) | every gate passes except rustfmt and clippy; E2E passes | [`2026-11-28_201414Z_w7-scripts_53a11b1`](../../../HistoryTest/runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md) |
+| `installer-test.ps1`, `desktop-lifecycle.ps1` (with `cdp.mjs`, `desktop-views.mjs`, `dialog.ps1`) on main `53a11b10` | all checks pass (lifecycle 20/20); no Defender detection | [`2026-11-28_201414Z_w7-desktop_53a11b1`](../../../HistoryTest/runs/2026-11-28_201414Z_w7-desktop_53a11b1/RUN.md) |
+| `crlf_paths.py`, `isolation-spike.ps1` on main after #297 | pass | [`2026-11-28_201414Z_w7-scripts_53a11b1`](../../../HistoryTest/runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md) |
+
+**Narrator.** Navigation buttons are announced with a name, role, description and "current page"; toggles with on or
+off; settings fields with their value and limits. In the confirmation dialog `Cancel` and `Apply` are announced; the
+only text captured before them was `MainInstructionIcon, image`, so whether the question itself is read aloud is
+**not confirmed**. Two Tab stops in Chat (the model list and the workspace button) produced no new phrase; the cause is
+not known, since both have accessible names in the window's accessibility tree. Phrases were taken with Narrator's
+copy-last-phrase command, not by listening.
+
+**Defender.** What triggered the detection is unknown and could not be reproduced. The likeliest explanation is the
+machine-learning model reacting to a new unsigned program that registers a global shortcut, uses Credential Manager and
+starts other programs. Proposed, none proven to prevent it: code signing (parked), Control Flow Guard
+(`-C control-flow-guard`) and a PE checksum (`/RELEASE`) in the release build, and reporting each release to Microsoft.
+If an exclusion is ever needed for development, limit it to the single file
+`%LOCALAPPDATA%\NEXUS Desktop\nexus-desktop.exe` and remove it afterwards.
+
+**Also observed, not tested.** The MSI carries Tauri's WebView2 bootstrapper action, which downloads and runs an
+installer from `%TEMP%` during a per-machine install when WebView2 is missing. The F17 fix sets `INSTALLDIR`
+unconditionally, so a folder given on the `msiexec` command line is ignored.
+
+**Cleanup.** All test installs and the per-user registry key were removed. The owner's NEXUS data is unchanged.

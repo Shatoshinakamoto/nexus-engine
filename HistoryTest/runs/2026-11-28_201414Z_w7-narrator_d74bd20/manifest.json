@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1483c526f71f0e28b7431056e2233a6860ab34440c37ab642bed750d1b28d0a4",
+   "size": 1352
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ab74125c4c18e84b3ec2ea0eab3ddfc3fc76fe7a3080a6bdced10bb0339ef5f7",
+   "size": 126
+  },
+  "logs/narrator.txt": {
+   "sha256": "f859f2be8775a078f87534131363cdf3178661493f51b648f687f6fb9f997b0e",
+   "size": 3919
+  },
+  "results/summary.txt": {
+   "sha256": "6c347c7bd9026e7e87a0715b039d0e66fb420fe024d0941776aa9a800a9c6760",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c5a9426187d40a0295195a7cc415c1b3cd18843fcea652aba148cecb514e4ab",
+  "run_id": "2026-11-28_201413Z_w7-msi_d74bd20"
+ },
+ "run": {
+  "area": "w7-narrator",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T20:14:14Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T20:14:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_201414Z_w7-narrator_d74bd20",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Narrator phrases on Home, Chat, Settings and a confirmation dialog",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

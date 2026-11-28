@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6d068f5d5a97baf0e753a2e58518648748e6e81e467d461dc231f6ac72244c34",
+   "size": 1425
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d2ce024e6891a46bee1a01a05527293429f6089a45f597366af2acd8598e19a7",
+   "size": 121
+  },
+  "logs/msi2-first-report-userfolder.txt": {
+   "sha256": "61b0331d55c3a17faba7afd60c84e68000736385fcb3adbd1d3d7b1a37d2f710",
+   "size": 656
+  },
+  "results/summary.txt": {
+   "sha256": "53552c53c07fa0b7e8c6e03818506208d492085d0a9b6f512d05777b6ccb41c2",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c6f7bc3667d03b449a704ac8546b219d226cf0711688e139e6a56372f652843c",
+  "run_id": "2026-11-28_201410Z_w7-msi_d74bd20"
+ },
+ "run": {
+  "area": "w7-msi",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T20:14:13Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T20:14:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_201413Z_w7-msi_d74bd20",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/msi2-first-report-userfolder.txt": {
+    "username": 1
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Per-machine MSI installed into the user folder after an NSIS install",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
