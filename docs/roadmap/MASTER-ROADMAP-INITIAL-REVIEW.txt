@@ -234,3 +234,15 @@ W8 REVIEW OF W6 RESULTS - 2026-11-28 (docs/qa/real-run/w6-desktop.md in PR #254)
 - Contradiction recorded, not resolved (needs the owner): SECURITY-LOG 2026-11-26 DR-28 vs the claude-rust
   behaviour of Offline Mode on models.pull (RRB-034).
 - W6 claimed no rows; none marked.
+
+W8 REVIEW OF W4 RESULTS - 2026-11-28 (docs/qa/real-run/w4-middleware.md in PR #255, commit 3534a17)
+- Real runs without mock upstreams: proxy in front of a real nexus-runtime with SmolLM2-135M, gateway with the
+  official reference MCP servers, CLI flags and CLI honesty, P2P-AI profile, bind rule, offline mode. 52 of 54
+  new tests pass; the 2 expected failures are real gaps (RRB-036). The 234/234 four-tier E2E suite uses mock tool
+  output in places and is not evidence of real behaviour.
+- Rows W4 proposes (bind rule, gateway allow-list and write grant, airlock 250/251, P2P profile limits, offline
+  loopback rule, CLI flag honesty) are deferred until PR #255 merges, so the archived runs are in the repository.
+- W6 chat: the desktop window streamed a real model reply, 31/31; tool calls from the app through the gateway,
+  model switching and Model Workshop operations were not run.
+- Checklist staleness (W4-09): the committed MASTER-ROADMAP-CHECKLIST.txt/TOTALS.txt are regenerated in the W8
+  pull request; tests/test_master_roadmap_inventory.py passes there.

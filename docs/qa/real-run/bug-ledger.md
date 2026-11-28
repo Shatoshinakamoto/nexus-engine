@@ -61,3 +61,18 @@ Source: W6 results page `docs/qa/real-run/w6-desktop.md` (PR #254; runs of 2026-
 | RRB-033 | accessibility | W6 F4 | low | fixed | #254 | Help arrow keys onto Guides jumped focus into the article |
 | RRB-034 | docs vs code | W6 open observation | medium | open | none | `SECURITY-LOG.md` (2026-11-26, DR-28) says shells refuse `models.pull`/`catalog.search` in Offline Mode; in `claude-rust` only the demo bridge does, the real pull is gated by the approval dialog and privacy switch. Owner decision: change the shell or the wording |
 | RRB-035 | desktop | W6 open observation | low | open | none | Ollama is looked up on `127.0.0.1` only; an instance bound to `[::1]` is not found |
+
+Source: W4 results page `docs/qa/real-run/w4-middleware.md` (PR #255; runs of commit `3534a17`). W4 ids in brackets. W6 chat results (`w6-desktop-chat.md`, PR #254): the desktop window chatted with a real model, 31/31, no new bug.
+
+| Id | Area | Found by | Severity | Status | Fixing PR | Note |
+|---|---|---|---|---|---|---|
+| RRB-036 | proxy | W4-01, W4-02 | medium | open | none | Proxy `/api/embed` and `/api/ps` forward to runtime routes that do not exist; embeddings through the proxy fail (502) |
+| RRB-037 | proxy | W4-03 | low | open | none | `POST /nexus/offline` accepts unknown fields; docs say exactly two |
+| RRB-038 | proxy | W4-04 | high | fixed | #255 | Fixed 30 s upstream timeout cut off CPU chats (502); now `NEXUS_UPSTREAM_TIMEOUT_SECS` |
+| RRB-039 | proxy | W4-05 | medium | open | none | Proxy packs about 560 tokens around a 2-token message: 14x slower on CPU, and a context-128 model cannot be used through it |
+| RRB-040 | tooling | W4-06 | medium | fixed | #255 | `conformance-suite.py` crashed and reported "blocked" for any model; `--model` runs real checks |
+| RRB-041 | docs honesty | W4-07 | info | open | none | `nexus-ir route` output is simulated, not evidence of routing |
+| RRB-042 | tests | W4-08 | low | fixed | #255 | T2-F20-02 weak-crypto scan matched a comment |
+| RRB-043 | docs | W4-09 | info | fixed | #250 | `test_master_roadmap_inventory` failed on main because the roadmap checklist was stale; regenerated in this PR, `pytest tests/test_master_roadmap_inventory.py` passes (8) |
+| RRB-044 | coverage | W4-10 | info | open | none | Not covered: live Ollama, `live-model-validation.py`, session roots, long chats, IPv6 |
+| RRB-045 | runtime | W4 benchmark | low | open | none | q4_0 decode (6.7 tok/s) is slower than q8_0 (14.2); a W1 matter |
