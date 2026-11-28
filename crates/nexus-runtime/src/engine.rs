@@ -237,6 +237,14 @@ pub struct NexusEngine {
     gpu_q8: Option<GpuQ8Offload>,
 }
 
+/// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
+fn verify_weights_enabled() -> bool {
+    !matches!(
+        std::env::var("NEXUS_VERIFY_WEIGHTS").ok().as_deref().map(str::to_ascii_lowercase).as_deref(),
+        Some("0" | "off" | "false")
+    )
+}
+
 impl NexusEngine {
     /// Opens a `.nexus` v1 model container zero-copy via `memmap2`, probes host
     /// hardware, plans layer tiering, and prepares norm/SSM parameter views.
@@ -275,6 +283,19 @@ impl NexusEngine {
                 )));
             }
         };
+        // SECURITY: weights are verified against the payload SHA-256 recorded by the compiler before first use, so a
+        // flipped byte fails closed instead of silently producing wrong output (CWE-345, NIST SI-7). Files from older
+        // compilers carry no digest: they still load, with a warning. Setting NEXUS_VERIFY_WEIGHTS=0 skips the check
+        // (INSECURE, trusted local files only); the cost is one sequential read of the model file.
+        if verify_weights_enabled() {
+            match file.verify_payload_digest()? {
+                nexus_ollama::nexus_format::PayloadVerification::Verified => {}
+                nexus_ollama::nexus_format::PayloadVerification::NotRecorded => eprintln!(
+                    "[nexus-runtime] warning: '{}' records no payload digest (older compiler); weights were not verified. Recompile to enable verification.",
+                    path_ref.display()
+                ),
+            }
+        }
         Self::from_nexus_file(file, ram_budget_mb)
     }
 
@@ -347,7 +368,9 @@ impl NexusEngine {
 
         let mut ssm_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
-            for role in ["attn_norm", "ffn_norm", "ssm_norm", "q_norm", "k_norm"] {
+            for role in [
+                "attn_norm", "ffn_norm", "ssm_norm", "q_norm", "k_norm", "q_bias", "k_bias", "v_bias",
+            ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
                         norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
@@ -663,6 +686,26 @@ impl NexusEngine {
         self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
         self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
         self.linear(require_role(layer, "v_proj")?, norm_buf, &mut v, state)?;
+
+        // Qwen2/Qwen2.5-style attention adds a learned bias to the Q/K/V projections. Without it the
+        // model produces fluent-looking garbage, so a bias present in the file is always applied and a
+        // bias of the wrong length is refused (fail closed, CWE-20).
+        for (role, buf) in [("q_bias", &mut q), ("k_bias", &mut k), ("v_bias", &mut v)] {
+            if let Some(name) = layer.tensors.get(role) {
+                let bias = self.get_norm(name)?;
+                if bias.len() != buf.len() {
+                    return Err(RuntimeError::Format(format!(
+                        "{role} length {} does not match projection width {} in layer {}",
+                        bias.len(),
+                        buf.len(),
+                        layer.index
+                    )));
+                }
+                for (o, b) in buf.iter_mut().zip(bias) {
+                    *o += *b;
+                }
+            }
+        }
 
         // Some architectures (including Qwen3-MoE) apply RMSNorm independently
         // to each query/key head before rotary position encoding.

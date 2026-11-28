@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 3 |
 
-**Features tracked:** 38 · **HTTP routes:** 228 (`34` proxy + `194` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 230 (`34` proxy + `196` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -103,6 +103,8 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/embeddings` | yes |
 | `POST /v1/rerank` | yes |
 | `GET /api/tags` | yes |
+| `POST /api/embed` | yes |
+| `GET /api/ps` | yes |
 | `POST /api/show` | yes |
 | `POST /api/chat` | yes |
 | `POST /api/generate` | yes |
@@ -308,4 +310,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 228 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 230 routes and 13 CLI commands documented.

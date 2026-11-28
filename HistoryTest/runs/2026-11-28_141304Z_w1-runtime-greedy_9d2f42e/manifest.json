@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8c6d40c33ed257eaa05e46f585316d4c3f33e2e12d560f603c58aa0ca0a83941",
+   "size": 1767
+  },
+  "command.txt": {
+   "sha256": "1a25e8650daace69f732b4ff7e95a427c928269c97d8e69249eedcabc2b8a9ad",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "fee361756aa6d0005ec10adac102125db7df75b9958a270158041393e4a3d739",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "ff9d7422dc6d70a10b3701fd57ae21148a8e29e3cd71571145e5030fbc253e26",
+   "size": 1240
+  },
+  "results/summary.txt": {
+   "sha256": "8e16b63170132c7d3bd51317a7d8ec7ba79acd034f9bb16fe93010b43d3d7b96",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "da93c1f09547612ef039390fe454813634427738f994703781405f56f6bf2801",
+  "run_id": "2026-11-28_133245Z_w2-roundtrip_f74ecca"
+ },
+ "run": {
+  "area": "w1-runtime-greedy",
+  "branch_or_pr": "claude/project-thread-vkwi0g",
+  "collected_utc": "",
+  "commit": "9d2f42e8e4e446b97933db04da384b194ce4b0c3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T14:13:04Z",
+  "dirty": false,
+  "duration_s": 313.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_141304Z_w1-runtime-greedy_9d2f42e",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1-runtime-real-run",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-28_132800Z_w2-followup-workspace_44f63f3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 982
+failed: 0
+skipped: 14
+count_unit: tests
+exit_code: 0
+duration_s: 278.8
+commit: 44f63f3022180d0651a64567119171ec951b3249
+machine: cloud

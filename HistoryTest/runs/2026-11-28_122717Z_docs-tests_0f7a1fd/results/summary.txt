@@ -1,0 +1,11 @@
+id: 2026-11-28_122717Z_docs-tests_0f7a1fd
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 3.1
+commit: 0f7a1fd0bab2b5510e71be8e544a2c9630b990b4
+machine: cloud

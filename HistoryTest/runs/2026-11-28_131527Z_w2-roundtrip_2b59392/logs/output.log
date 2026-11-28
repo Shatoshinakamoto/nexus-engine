@@ -1,0 +1,45 @@
+== R1 GGUF -> .nexus (f16, q8_0, q4_0) loads and runs; greedy agreement with the f16 build
+[PASS   ] R1-260k-f16 load+run, agreement vs f16 build: agreement=1.00 floor=1.0 size=611520
+[PASS   ] R1-260k-q8_0 load+run, agreement vs f16 build: agreement=0.90 floor=0.7 size=389440
+[PASS   ] R1-260k-q4_0 load+run, agreement vs f16 build: agreement=0.38 floor=0.3 size=365184
+[PASS   ] R1-15m-f16 load+run, agreement vs f16 build: agreement=1.00 floor=1.0 size=49427520
+[PASS   ] R1-15m-q8_0 load+run, agreement vs f16 build: agreement=0.74 floor=0.7 size=26548800
+[PASS   ] R1-15m-q4_0 load+run, agreement vs f16 build: agreement=0.32 floor=0.3 size=40842816
+== R2 safetensors folder -> .nexus (q8_0) runs; same weights as GGUF Q8_0 path
+[PASS   ] R2-from-safetensors load+run:  the city of Paris, a city of 2.5 million inhabitants. Paris is the political, cultural, and economi
+[PASS   ] R2-from-gguf-f16 load+run:  the city of Paris, a city of 2.5 million inhabitants. Paris is the political, cultural, and economi
+[PASS   ] R2-agree bf16 safetensors vs f16 GGUF of the same model after q8_0: agreement=1.00
+== R3 .nexus <-> embedded .nxm v2 (compile --format nxm-v2) identical tokens
+[PASS   ] R3 same tokens through both containers: nexus_ok=True nxm_ok=True equal=True
+== R4 compile-nxm (UNX-CON-13 eight-segment .nxm) must load and run
+[FAIL   ] R4 load+run of compile-nxm output: error: Invalid input: Model '/tmp/w2run-final/work/r4.nxm' uses .nxm v2 Micro-Cell metadata without compiled text-generation weights (inspect via /nexus/models/inspect or compile with `nexus-olla
+== R5 composite import-folder -> verify -> unpack: byte-exact; unpacked model compiles and runs
+[PASS   ] R5-verify composite-verify: rc=0
+[PASS   ] R5-unpack unpacked model.safetensors is byte-identical: rc=0
+[PASS   ] R5-noconfig compile of a bare safetensors refuses instead of guessing heads: _attention_heads is missing: it cannot be inferred from a bare safetensors file; provide config.json next to the weights
+[PASS   ] R5-run unpacked weights + config.json compile and run: al              
+[FAIL   ] R5-meta unpack returns config.json and other metadata files: missing=['config.json', 'generation_config.json', 'tokenizer_config.json', 'special_tokens_map.json']
+== R6 integrity attacks on real converted files are refused (no panic, typed error, no host path)
+[PASS   ] R6-flip-header load of tampered file: rc=1 leak=False msg='error: Model container error: invalid format: invalid payload_offset 603392 (manifest_end=603459, al'
+[PASS   ] R6-flip-digest load of tampered file: rc=1 leak=False msg='error: Model container error: digest mismatch for r6-flip-digest.nexus:manifest: expected 3a3443610e'
+[PASS   ] R6-flip-manifest load of tampered file: rc=1 leak=False msg='error: Model container error: digest mismatch for r6-flip-manifest.nexus:manifest: expected 3a344361'
+[FAIL   ] R6-flip-weights load of tampered file: rc=0 leak=False msg='[nexus-runtime] prompt_tokens=2 generated_tokens=4 ttft_ms=7.07 tok/s=276.56 active_ratio=1.000 kv_b'
+[PASS   ] R6-truncate-half load of tampered file: rc=1 leak=False msg='error: Model container error: invalid format: .nexus sections out of file bounds (file_len=13273792,'
+[PASS   ] R6-truncate-1 load of tampered file: rc=1 leak=False msg='error: Model container error: invalid format: .nexus sections out of file bounds (file_len=26547583,'
+[PASS   ] R6-truncate-header load of tampered file: rc=1 leak=False msg='error: Model container error: invalid format: container file too short to sniff magic (5 bytes, mini'
+[PASS   ] R6-empty load of tampered file: rc=1 leak=False msg='error: Model container error: invalid format: container file too short to sniff magic (0 bytes, mini'
+[FAIL   ] R6-append-garbage load of tampered file: rc=0 leak=False msg='[nexus-runtime] prompt_tokens=2 generated_tokens=4 ttft_ms=6.63 tok/s=277.80 active_ratio=1.000 kv_b'
+== R7 hostile and renamed inputs to the converter and inspector
+[PASS   ] R7-evil.pth-inspect hostile input: rc=1 'Error: invalid format: safetensors header length 93652096 out of bounds for file size 14'
+[PASS   ] R7-evil.pth-compile hostile input: rc=1 "Error: invalid format: unrecognized model file format: 'evil.pth'"
+[PASS   ] R7-bomb.gguf-inspect hostile input: rc=1 'Error: invalid format: GGUF counts exceed safety limits (tensors=4611686018427387904, kv=4'
+[PASS   ] R7-bomb.gguf-compile hostile input: rc=1 'Error: invalid format: GGUF counts exceed safety limits (tensors=4611686018427387904, kv=4'
+[PASS   ] R7-bomb.safetensors-inspect hostile input: rc=1 'Error: invalid format: safetensors header length 1152921504606846976 out of bounds for fil'
+[PASS   ] R7-bomb.safetensors-compile hostile input: rc=1 'Error: invalid format: safetensors header length 1152921504606846976 out of bounds for fil'
+[PASS   ] R7-overlap.safetensors-inspect hostile input: rc=1 "Error: invalid format: overlapping safetensors data_offsets between '../../etc/passwd' and"
+[PASS   ] R7-overlap.safetensors-compile hostile input: rc=1 "Error: invalid format: overlapping safetensors data_offsets between '../../etc/passwd' and"
+[PASS   ] R7-renamed.safetensors-inspect hostile input: rc=1 'Error: invalid format: safetensors header length 14064895815 out of bounds for file size 1'
+[PASS   ] R7-renamed.safetensors-compile hostile input: rc=1 'Error: invalid format: safetensors header length 14064895815 out of bounds for file size 1'
+[PASS   ] R7-pickle-run runtime refuses a pickle: rc=1 'error: Model container error: invalid format: refused unsafe ZIP/pickle archive in native '
+
+36 checks: 32 pass, 4 known failures, 0 new failures

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0a018bd7af149adf3a28a88d39f4abc3ac764d1c9e67b2b91b30ee4b1a71588",
+   "size": 1557
+  },
+  "command.txt": {
+   "sha256": "e714f835e69420bd35196017b90d082d6d74e3a5c2ce0fb71de3de47af08b31b",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "ea5be3f1d2d1f7ce005ee8d9009cf144bd55046469b39f493f06e78badcda91e",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "98953693482868d10eec63ca74c992194ce80f4123e49b7bd6bd3c3483981b60",
+   "size": 101948
+  },
+  "results/summary.txt": {
+   "sha256": "bde89bd78b8e45323de36dd4d9397a452cb6b1fc8f245c10077ad6d9cc0083f6",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f65e9b922b1b4c07de1b1febc00b3d83e840baaa84b4801abe20b159592ec04",
+  "run_id": "2026-11-28_131527Z_w2-roundtrip_2b59392"
+ },
+ "run": {
+  "area": "w2-followup-workspace",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "44f63f3022180d0651a64567119171ec951b3249",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T13:28:00Z",
+  "dirty": true,
+  "duration_s": 278.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132800Z_w2-followup-workspace_44f63f3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 982,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 23
+   }
+  },
+  "requested_by": "W2-formats-thread",
+  "shortened_logs": [],
+  "skipped": 14,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W2 follow-up: workspace tests after payload digest, trailing-byte refusal, loadable compile-nxm, metadata import",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

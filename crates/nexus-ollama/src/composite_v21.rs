@@ -2617,6 +2617,7 @@ pub fn unpack_composite(
             "gguf" => "gguf",
             "safetensors" => "safetensors",
             "nexus-v1" => "nexus",
+            "json" => "json",
             _ => "bin",
         };
         let out_path = output_dir.join(format!("{}.{}", component.id, ext));
@@ -3881,6 +3882,9 @@ fn unique_component_id(base: &str, used: &mut BTreeSet<String>) -> String {
 }
 
 /// Extension without the dot, lower-cased, or `bin`.
+/// Largest top-level JSON file imported as a `data` component (`RRB-W2-05b`, CWE-400).
+const MAX_IMPORTED_JSON_BYTES: u64 = 1024 * 1024;
+
 fn format_from_extension(name: &str) -> String {
     std::path::Path::new(name)
         .extension()
@@ -4029,6 +4033,37 @@ pub fn import_folder_as_composite(
                     source: ComponentSource::PackedFile(folder.join(&f.relative)),
                 });
                 roles_present.insert(role.to_string());
+            }
+            NameClass::ConfigJson | NameClass::Marker | NameClass::Other
+                if name.to_ascii_lowercase().ends_with(".json")
+                    && !name.starts_with('.')
+                    && !name.contains('/')
+                    && !name.contains('\\')
+                    && f.len <= MAX_IMPORTED_JSON_BYTES =>
+            {
+                // RRB-W2-05b: the folder's small top-level JSON files (config.json,
+                // generation_config.json, tokenizer_config.json, special_tokens_map.json)
+                // are kept as `data` components so unpack gives the folder back and the
+                // weights can be compiled again (the head count lives in config.json).
+                // SECURITY: size-capped (CWE-400), top-level only (CWE-22); custom code
+                // (`auto_map`) was refused above.
+                let stem = std::path::Path::new(&name)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("data");
+                let id = unique_component_id(&sanitize_component_id(stem), &mut used);
+                comps.push(ComponentAddInput {
+                    id,
+                    name: name.clone(),
+                    role: "data".to_string(),
+                    format: "json".to_string(),
+                    required: false,
+                    view: None,
+                    props: BTreeMap::new(),
+                    tag_record: None,
+                    license: None,
+                    source: ComponentSource::PackedFile(folder.join(&f.relative)),
+                });
             }
             NameClass::ConfigJson | NameClass::ModelCard => {
                 skipped.push(format!("{name} (declared metadata, not a component)"));

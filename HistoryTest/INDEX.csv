@@ -449,10 +449,24 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_121340Z_hub-lookup_fa52c63,2026-11-28T12:13:40Z,hub-lookup,fa52c63,,cloud container,pass,1,0,0,UNX-DET-10 live Hub lookup over the new HTTPS transport
 2026-11-28_121624Z_workspace_8a63875,2026-11-28T12:16:24Z,workspace,8a63875,,cloud container,pass,954,0,14,"Full Rust workspace run after the build, seccomp, supervisor and Hub transport fixes"
 2026-11-28_121844Z_docs-tests_8a63875,2026-11-28T12:18:44Z,docs-tests,8a63875,,cloud container,pass,,,,Coverage audit regression tests and the UNX doc checks
+2026-11-28_122717Z_docs-tests_0f7a1fd,2026-11-28T12:27:17Z,docs-tests,0f7a1fd,,cloud container,fail,,,,docs checks for the real-run test plan
+2026-11-28_122727Z_docs-tests_0f7a1fd,2026-11-28T12:27:27Z,docs-tests,0f7a1fd,,cloud container,pass,,,,docs checks for the real-run test plan (after inventory regenerated)
 2026-11-28_122844Z_workspace_2e230d0,2026-11-28T12:28:44Z,workspace,2e230d0,,cloud container,pass,955,0,14,Full Rust workspace run for the UNX-D10 locked-set change
 2026-11-28_123135Z_unx-cmp-06_0f7a1fd,2026-11-28T12:31:35Z,unx-cmp-06,0f7a1fd,,cloud container,pass,10,0,0,unx-cmp-06
+2026-11-28_123900Z_w2-fuzz_2b59392,2026-11-28T12:39:00Z,w2-fuzz,2b59392,,cloud container,pass,,,,"W2 fuzz budget: 9 nexus-detect targets, 90 s each"
 2026-11-28_124932Z_w3-quantize_ad975ec,2026-11-28T12:49:32Z,w3-quantize,ad975ec,claude/project-thread-evso16,cloud container,pass,7,0,0,"RR-W3-010..040 real quantize, LoRA equivalence, gate (SmolLM2-135M-Instruct)"
 2026-11-28_125057Z_w3-merge_ad975ec,2026-11-28T12:50:57Z,w3-merge,ad975ec,claude/project-thread-evso16,cloud container,pass,16,0,,"RR-W3-100..131 reference merges of SmolLM2 base+instruct, compile, generate"
 2026-11-28_125229Z_w3-fuse_ad975ec,2026-11-28T12:52:29Z,w3-fuse,ad975ec,claude/project-thread-evso16,cloud container,pass,8,0,,RR-W3-200..207 fuse real text+embedding models into a composite
 2026-11-28_125229Z_w3-routes_ad975ec,2026-11-28T12:52:29Z,w3-routes,ad975ec,claude/project-thread-evso16,cloud container,pass,11,0,,RR-W3-050..066 live merge/consent routes and the D10 switch
 2026-11-28_125236Z_w3-train_ad975ec,2026-11-28T12:52:36Z,w3-train,ad975ec,claude/project-thread-evso16,cloud container,pass,13,0,0,RR-W3-300 tiny CPU training study (UNX-RSH-09) golden reproduction and unit tests
+2026-11-28_131214Z_w2-detect-ollama_2b59392,2026-11-28T13:12:14Z,w2-detect-ollama,2b59392,,cloud container,pass,271,0,9,W2 detect + ollama tests with real models and real TQ blocks
+2026-11-28_131348Z_w2-sandbox-hub_2b59392,2026-11-28T13:13:48Z,w2-sandbox-hub,2b59392,,cloud container,pass,20,0,1,W2 sandbox escape attempts and live Hub lookup
+2026-11-28_131527Z_w2-roundtrip_2b59392,2026-11-28T13:15:27Z,w2-roundtrip,2b59392,,cloud container,pass,,,,"W2 real-model conversion round trips, load-and-run, tamper and hostile files"
+2026-11-28_132800Z_w2-followup-workspace_44f63f3,2026-11-28T13:28:00Z,w2-followup-workspace,44f63f3,,cloud container,pass,982,0,14,"W2 follow-up: workspace tests after payload digest, trailing-byte refusal, loadable compile-nxm, metadata import"
+2026-11-28_133245Z_w2-roundtrip_f74ecca,2026-11-28T13:32:45Z,w2-roundtrip,f74ecca,,cloud container,pass,,,,W2 round trips re-run after the follow-up fixes
+2026-11-28_141304Z_w1-runtime-greedy_9d2f42e,2026-11-28T14:13:04Z,w1-runtime-greedy,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,1,"RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)"
+2026-11-28_141819Z_w1-runtime-server_9d2f42e,2026-11-28T14:18:19Z,w1-runtime-server,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,11,0,0,RR-W1 real server L2 suite with SmolLM2-135M-Instruct Q8_0
+2026-11-28_141857Z_w1-runtime-integrity_9d2f42e,2026-11-28T14:18:57Z,w1-runtime-integrity,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 weight verification at load on a real compiled model
+2026-11-28_141901Z_w1-fetch-models_9d2f42e,2026-11-28T14:19:01Z,w1-fetch-models,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,0,RR-W1 offline checks of the model downloader
+2026-11-28_141902Z_w1-runtime-cargo_9d2f42e,2026-11-28T14:19:02Z,w1-runtime-cargo,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,675,0,5,cargo test nexus-runtime nexus-ollama nexus-ternary-kernels (release)
+2026-11-28_142624Z_w1-runtime-gguf_60f2cd9,2026-11-28T14:26:24Z,w1-runtime-gguf,60f2cd9,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 real GGUF (SmolLM2 F16/Q8_0/Q4_K_M) through compile and runtime

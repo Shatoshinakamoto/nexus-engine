@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c31b12fa4e003748ec5bd47936f2d737b1e960675476a4d00ad306790680207",
+   "size": 1540
+  },
+  "command.txt": {
+   "sha256": "16053b6c356f2ba3abf097008d4b355fb5e5909ca2f6c315cca9c09d7ee4bd9f",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "bd7ec68b349f407c6556496233c4141d9817c00028fc41f93cc50814d2de5923",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "566fa53639583be35d11c1e17396d61d8e6ef26b84b63efaa6954c844f51a07b",
+   "size": 1525
+  },
+  "results/summary.txt": {
+   "sha256": "fe20caa64eb5995162bc7be58160ee55e97209c6e14abcdada736794a1e70139",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b72967dd2ab96e61a226cc7bd8c1c8ca7cdc8df4f4f4942cd861e381ba1c4c1",
+  "run_id": "2026-11-28_141304Z_w1-runtime-greedy_9d2f42e"
+ },
+ "run": {
+  "area": "w1-runtime-server",
+  "branch_or_pr": "claude/project-thread-vkwi0g",
+  "collected_utc": "",
+  "commit": "9d2f42e8e4e446b97933db04da384b194ce4b0c3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T14:18:19Z",
+  "dirty": false,
+  "duration_s": 38.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_141819Z_w1-runtime-server_9d2f42e",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1-runtime-real-run",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W1 real server L2 suite with SmolLM2-135M-Instruct Q8_0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
