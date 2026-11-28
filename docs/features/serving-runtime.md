@@ -217,7 +217,7 @@ All routes are management routes (management token when set, foreign Origin refu
 kills the helpers; stop kills and reaps (CWE-404).
 
 ### Limitations
-Not wired: the `backend.ping` health probe is not run by the server (helpers need not speak the protocol), the orphan
+Not wired: the orphan
 sweep is not called at server start (a recycled pid could be killed; needs a process-identity check first), the
 isolation profile (`isolation.rs`) is not selectable through the route, and the helper list is not restored after a
 server restart. A helper is a plain process; sandboxing beyond the sanitized environment is the operator's choice.
@@ -276,3 +276,31 @@ requests still run separately. GPU and non-dense models do not use it.
 batched path) and `tests/real/runtime/test_batched_forward_real.py`.
 
 Runs: [`2026-11-28_163144Z_w1-batched-forward_7b864ac`](../../HistoryTest/runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md) (real models, identical output, gains x3.1/x1.7/x2.7 SmolLM2 and x3.3/x1.5/x2.9 Qwen), [`2026-11-28_163428Z_runtime-batched-forward_7b864ac`](../../HistoryTest/runs/2026-11-28_163428Z_runtime-batched-forward_7b864ac/RUN.md) (cargo 646 passed, 0 failed, 4 skipped), [`2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac`](../../HistoryTest/runs/2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac/RUN.md) (real serving, batching, supervisor and server suites, 25 passed).
+
+## 7. Supervisor health probe (`backend.ping`) - implemented, tested with a real server
+
+### Overview
+A helper can be alive but stuck. With `"health_probe": true` in `POST /v1/nexus/supervisor/start` the monitor sends the
+`backend.ping` frame (4-byte length + JSON-RPC) to the helper every `health_interval_secs` (1..=300, default 10) and waits
+`health_timeout_ms` (50..=30000, default 2000) for `{"result":{"pong":true}}`. After `health_failures` (1..=10, default
+3) failed probes in a row the helper is killed; the normal exit path then restarts it under the restart budget, so a
+helper that keeps hanging ends as `down` like one that keeps crashing. It is opt-in because plain helpers need not speak
+the protocol. `GET /v1/nexus/supervisor` shows `health: {probe, probes, consecutive_failures, last_ok, killed_unhealthy}`.
+
+### How it is secure
+The pipes are taken out of the supervisor lock and read on a blocking thread under a timeout, so a silent helper cannot
+block `stop` or other helpers (CWE-400, NIST SC-5); frames are bounded by the protocol ceiling and the answer body is
+never echoed (CWE-209); settings are range-checked and refused without the opt-in (CWE-20); the kill reuses the
+reaping and restart-budget path (CWE-404, SI-13). The orphan sweep stays **off** (a recycled pid could be killed).
+
+### Limitations
+Probe results are not used to hold back traffic (helpers are not yet routed to). A helper that answers pings from a
+separate thread while its work is stuck looks healthy. Stdout of a probed helper is reserved for protocol frames.
+
+### Test evidence
+`serving_supervisor::health_probe_keeps_a_healthy_helper_and_restarts_a_silent_one` and
+`tests/real/runtime/test_supervisor_real.py` (a real Python helper speaking the framing stays up; a silent one is
+killed and replaced; the server keeps answering).
+
+Runs: [`2026-11-28_164451Z_runtime-health-probe_d74bd20`](../../HistoryTest/runs/2026-11-28_164451Z_runtime-health-probe_d74bd20/RUN.md) and [`2026-11-28_164702Z_runtime-health-probe-real_d74bd20`](../../HistoryTest/runs/2026-11-28_164702Z_runtime-health-probe-real_d74bd20/RUN.md) (first pass, before the batched pass was merged into the branch); final: see the two `runtime-health-probe*-final` runs in `HistoryTest/runs/` (cargo 679 passed, 0 failed, 5 skipped; real supervisor, batching and serving suites 15 passed).
+

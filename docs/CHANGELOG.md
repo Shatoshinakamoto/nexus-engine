@@ -13,6 +13,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `POST /v1/audio/translations` translates speech to English with Whisper (`<|translate|>` task); an unset language is detected; `verbose_json` carries `segments` and the language; `response_format` `srt` and `vtt` return subtitle files built from Whisper timestamp tokens (pair, monotonic and first-timestamp rules).
 - `scripts/real/fetch_models.py`: `piper-thorsten-de-low` (CC0 German voice, used only to make non-English test audio).
 - `live_media_speech.py` is now 40 checks, including real German speech detected and translated.
+## 2026-11-28 - Serving: supervisor health probe (RRW1-09, part 6)
+
+### Added
+- Opt-in `health_probe` (+ `health_interval_secs`, `health_timeout_ms`, `health_failures`) on `POST /v1/nexus/supervisor/start`: the monitor pings helpers with `backend.ping` and kills one that fails repeatedly, so the restart path replaces it. Status shows a `health` block. Tests: `serving_supervisor` and `tests/real/runtime/test_supervisor_real.py`.
+### Fixed
+- Batching `finished` counter is now incremented before the result is delivered (a test reading it right after its answer could see 5 of 6 under load).
+### Security
+- Pipes used outside the lock under a timeout; settings validated and refused without opt-in; orphan sweep stays off.
+
 ## 2026-11-28 - Serving: batched multi-sequence weight pass (RRW1-09, part 5)
 
 ### Added

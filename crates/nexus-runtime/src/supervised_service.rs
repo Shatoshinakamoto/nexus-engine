@@ -39,7 +39,7 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::server::RuntimeAppState;
-use crate::supervisor::{RestartPolicy, SupervisedBackend, SupervisedSpec, SupervisedState};
+use crate::supervisor::{run_probe, RestartPolicy, SupervisedBackend, SupervisedSpec, SupervisedState};
 
 /// Most helpers supervised at once (`CWE-400`).
 pub const MAX_SUPERVISED: usize = 8;
@@ -47,7 +47,25 @@ const MAX_ARGS: usize = 16;
 const MAX_ARG_LEN: usize = 256;
 const POLL_MS: u64 = 100;
 
+/// Validated probe settings (`None` in `Entry` = probing off).
+#[derive(Debug, Clone, Copy)]
+struct HealthCfg {
+    interval: Duration,
+    timeout: Duration,
+    failures: u32,
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+struct HealthStats {
+    probes: u64,
+    failed_in_row: u32,
+    last_ok: Option<bool>,
+    killed: u64,
+}
+
 struct Entry {
+    health: Option<HealthCfg>,
+    health_stats: Mutex<HealthStats>,
     backend: Mutex<SupervisedBackend>,
     stop: AtomicBool,
     last_exit: Mutex<Option<i32>>,
@@ -108,6 +126,16 @@ pub struct StartRequest {
     pub backoff_max_ms: Option<u64>,
     #[serde(default)]
     pub memory_limit_mb: Option<u64>,
+    /// Opt in to `backend.ping` health probes (only for helpers that speak the backend protocol).
+    #[serde(default)]
+    pub health_probe: bool,
+    #[serde(default)]
+    pub health_interval_secs: Option<u64>,
+    #[serde(default)]
+    pub health_timeout_ms: Option<u64>,
+    /// Consecutive failed probes before the helper is killed and restarted by the normal restart path.
+    #[serde(default)]
+    pub health_failures: Option<u32>,
 }
 
 /// Stop request body.
@@ -152,6 +180,27 @@ fn resolve_program(dir: &Path, file: &str) -> Result<PathBuf, String> {
         }
     }
     Ok(canon)
+}
+
+fn build_health(req: &StartRequest) -> Result<Option<HealthCfg>, String> {
+    let any = req.health_interval_secs.is_some() || req.health_timeout_ms.is_some() || req.health_failures.is_some();
+    if !req.health_probe {
+        // SECURITY: refuse settings that would silently do nothing (CWE-20).
+        return if any { Err("health_* settings need health_probe=true".into()) } else { Ok(None) };
+    }
+    let interval = req.health_interval_secs.unwrap_or(10);
+    let timeout = req.health_timeout_ms.unwrap_or(2000);
+    let failures = req.health_failures.unwrap_or(3);
+    if !(1..=300).contains(&interval) {
+        return Err("health_interval_secs must be 1..=300".into());
+    }
+    if !(50..=30_000).contains(&timeout) {
+        return Err("health_timeout_ms must be 50..=30000".into());
+    }
+    if !(1..=10).contains(&failures) {
+        return Err("health_failures must be 1..=10".into());
+    }
+    Ok(Some(HealthCfg { interval: Duration::from_secs(interval), timeout: Duration::from_millis(timeout), failures }))
 }
 
 fn build_spec(dir: &Path, req: &StartRequest) -> Result<SupervisedSpec, String> {
@@ -215,6 +264,7 @@ fn state_label(s: &SupervisedState) -> &'static str {
 }
 
 fn describe(name: &str, e: &Entry) -> serde_json::Value {
+    let hs = *e.health_stats.lock().unwrap_or_else(|p| p.into_inner());
     let b = e.backend.lock().unwrap_or_else(|p| p.into_inner());
     let reason = match &b.state {
         SupervisedState::GivenUp { reason } | SupervisedState::Refused { reason } => Some(reason.clone()),
@@ -230,6 +280,13 @@ fn describe(name: &str, e: &Entry) -> serde_json::Value {
         "last_exit_code": *e.last_exit.lock().unwrap_or_else(|p| p.into_inner()),
         "uptime_ms": e.started.lock().map(|s| s.elapsed().as_millis() as u64).unwrap_or(0),
         "max_restarts": b.spec.policy.max_restarts,
+        "health": {
+            "probe": e.health.is_some(),
+            "probes": hs.probes,
+            "consecutive_failures": hs.failed_in_row,
+            "last_ok": hs.last_ok,
+            "killed_unhealthy": hs.killed,
+        },
     })
 }
 
@@ -238,6 +295,7 @@ impl ServiceSupervisor {
     pub fn start(&self, req: &StartRequest) -> Result<serde_json::Value, (StatusCode, String)> {
         let dir = self.dir.as_ref().ok_or((StatusCode::FORBIDDEN, "supervisor is disabled: set NEXUS_SUPERVISOR_DIR".to_string()))?;
         let spec = build_spec(dir, req).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
+        let health = build_health(req).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
         let mut map = self.entries.lock().unwrap_or_else(|p| p.into_inner());
         if map.contains_key(&req.name) {
             return Err((StatusCode::CONFLICT, "a helper with this name is already supervised".into()));
@@ -251,6 +309,8 @@ impl ServiceSupervisor {
             return Err((StatusCode::UNPROCESSABLE_ENTITY, reason.clone()));
         }
         let entry = Arc::new(Entry {
+            health,
+            health_stats: Mutex::new(HealthStats::default()),
             backend: Mutex::new(backend),
             stop: AtomicBool::new(false),
             last_exit: Mutex::new(None),
@@ -291,6 +351,8 @@ fn sanitized_env() -> BTreeMap<String, String> {
 /// Watches one helper: on exit, waits the policy backoff, then respawns through `handle_exit`; ends when the helper
 /// is stopped or given up. A helper that stays up for a full restart window gets its crash history cleared.
 async fn monitor(entry: Arc<Entry>, env: BTreeMap<String, String>) {
+    let mut last_probe = Instant::now();
+    let mut probe_id = 0u64;
     loop {
         tokio::time::sleep(Duration::from_millis(POLL_MS)).await;
         if entry.stop.load(Ordering::Relaxed) {
@@ -326,8 +388,58 @@ async fn monitor(entry: Arc<Entry>, env: BTreeMap<String, String>) {
                 if up >= Duration::from_secs(window) {
                     entry.backend.lock().unwrap_or_else(|p| p.into_inner()).mark_healthy();
                 }
+                if let Some(cfg) = entry.health {
+                    if last_probe.elapsed() >= cfg.interval {
+                        last_probe = Instant::now();
+                        probe_id += 1;
+                        probe_once(&entry, cfg, probe_id).await;
+                    }
+                }
             }
         }
+    }
+}
+
+/// One health probe. The pipes are taken out of the supervisor lock and used on a blocking thread under a timeout, so a
+/// silent helper can never block `stop` or the monitor. A helper that fails `cfg.failures` probes in a row is killed;
+/// the normal exit path then restarts it under the restart budget (NIST SI-13, SC-5; CWE-400, CWE-404).
+async fn probe_once(entry: &Arc<Entry>, cfg: HealthCfg, id: u64) {
+    let taken = {
+        let mut b = entry.backend.lock().unwrap_or_else(|p| p.into_inner());
+        let pid = b.pid();
+        b.take_probe_pipes().zip(pid)
+    };
+    let ok = match taken {
+        // No pipes: a previous probe never returned, which means the helper is not answering.
+        None => false,
+        Some((mut pipes, pid)) => {
+            let handle = tokio::task::spawn_blocking(move || {
+                let r = run_probe(&mut pipes, id);
+                (r, pipes)
+            });
+            match tokio::time::timeout(cfg.timeout, handle).await {
+                Ok(Ok((r, pipes))) => {
+                    entry.backend.lock().unwrap_or_else(|p| p.into_inner()).restore_probe_pipes(pid, pipes);
+                    r.is_ok()
+                }
+                // Timed out: the blocking thread keeps the pipes until the helper dies and its pipe closes.
+                _ => false,
+            }
+        }
+    };
+    let mut hs = entry.health_stats.lock().unwrap_or_else(|p| p.into_inner());
+    hs.probes += 1;
+    hs.last_ok = Some(ok);
+    if ok {
+        hs.failed_in_row = 0;
+        return;
+    }
+    hs.failed_in_row += 1;
+    if hs.failed_in_row >= cfg.failures {
+        hs.failed_in_row = 0;
+        hs.killed += 1;
+        drop(hs);
+        entry.backend.lock().unwrap_or_else(|p| p.into_inner()).kill_unhealthy();
     }
 }
 

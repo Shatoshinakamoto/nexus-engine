@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Restart policy for one supervised backend (`UNX-RUN-02`).
@@ -119,6 +119,21 @@ impl RestartBook {
     pub fn pending_backoff_ms(&self) -> u64 {
         self.backoff_ms
     }
+}
+
+/// The pipes of a supervised child while a health probe uses them (see [`SupervisedBackend::take_probe_pipes`]).
+pub struct ProbePipes {
+    stdin: ChildStdin,
+    stdout: ChildStdout,
+}
+
+/// Sends `backend.ping` (id `id`) and reads the answer; blocks until the helper answers or closes its pipe, so
+/// callers run it on a blocking thread with a timeout. The answer body is never echoed (`CWE-209`); frames are
+/// bounded by `backend_protocol` (`CWE-400`).
+pub fn run_probe(pipes: &mut ProbePipes, id: u64) -> std::result::Result<(), String> {
+    crate::backend_protocol::write_rpc_frame(&mut pipes.stdin, &SupervisedBackend::health_probe_request(id))?;
+    let answer = crate::backend_protocol::read_rpc_frame(&mut pipes.stdout)?;
+    SupervisedBackend::decode_health_answer(&serde_json::to_vec(&answer).map_err(|_| "health answer is not serializable".to_string())?)
 }
 
 /// What the supervisor spawns (`UNX-RUN-02`).
@@ -304,6 +319,33 @@ impl SupervisedBackend {
             .ok_or_else(|| "backend stdout is not captured".to_string())?;
         let answer = crate::backend_protocol::read_rpc_frame(stdout)?;
         Self::decode_health_answer(&serde_json::to_vec(&answer).map_err(|_| "health answer is not serializable".to_string())?)
+    }
+
+    /// Takes the child's stdin/stdout so a health probe can block on them WITHOUT holding the supervisor lock
+    /// (a silent helper must not freeze `stop`). Returns `None` when the pipes are not available (already taken by a
+    /// probe that never returned, or the child is gone). Pair with [`Self::restore_probe_pipes`].
+    pub fn take_probe_pipes(&mut self) -> Option<ProbePipes> {
+        let child = self.child.as_mut()?;
+        Some(ProbePipes { stdin: child.stdin.take()?, stdout: child.stdout.take()? })
+    }
+
+    /// Gives the pipes back after a probe, but only to the same process (`pid`): a child that was restarted in the
+    /// meantime has its own fresh pipes and the stale ones are dropped.
+    pub fn restore_probe_pipes(&mut self, pid: u32, pipes: ProbePipes) {
+        if let Some(child) = self.child.as_mut() {
+            if child.id() == pid {
+                child.stdin = Some(pipes.stdin);
+                child.stdout = Some(pipes.stdout);
+            }
+        }
+    }
+
+    /// Kills an unhealthy child but keeps it registered, so the normal exit path (`poll_exit`, `handle_exit`) reaps it
+    /// and applies the restart budget exactly as for a crash (`CWE-404`, NIST SI-13).
+    pub fn kill_unhealthy(&mut self) {
+        if let Some(child) = self.child.as_mut() {
+            let _ = child.kill();
+        }
     }
 
     /// Records stability after a successful health check so the crash ring
