@@ -224,6 +224,9 @@ pub async fn handle_v1_nexus_backend_catalog(
         // `UNX-RUN-31`: the merge tool's hardware row.
         "merge_production_hardware_rows": crate::merge_backend::merge_hardware_rows(),
         "merge_production_manifests": crate::merge_backend::merge_backend_manifests(),
+        // `UNX-RUN-32`: the quantise/convert tools' hardware rows.
+        "quant_convert_hardware_rows": crate::quant_convert_backend::quant_convert_hardware_rows(),
+        "quant_convert_manifests": crate::quant_convert_backend::quant_convert_backend_manifests(),
     }))
     .into_response()
 }

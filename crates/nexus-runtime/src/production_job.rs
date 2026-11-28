@@ -205,10 +205,11 @@ impl CapSample {
     }
 }
 
-/// The reviewed, pinned, user-installed-isolated production tools
-/// (`UNX-SEC-19`, `UNX-SR-15`): an id/version pair must match a pin and the
-/// tool must be user-installed-isolated. Anything else is unreviewed and
-/// is not run.
+/// The reviewed, pinned production tools (`UNX-SEC-19`, `UNX-SR-15`): an
+/// id/version pair must match a pin and the tool must be either
+/// `user-installed-isolated` or a `bundled-permissive-native` build this
+/// installation ships and pins itself. Anything else is unreviewed and is
+/// not run.
 pub const REVIEWED_PRODUCTION_TOOLS: &[(&str, &str)] = &[
     ("trl", "0.15.0"),
     ("peft", "0.15.0"),
@@ -217,13 +218,20 @@ pub const REVIEWED_PRODUCTION_TOOLS: &[(&str, &str)] = &[
     ("kohya-sd-scripts", "24.11.0"),
     ("diffusers", "0.32.2"),
     ("piper-train", "1.2.0"),
+    // `UNX-RUN-32`: the native `nexus-ollama` compiler is a bundled,
+    // permissive, native build this installation pins and ships.
+    ("nexus-ollama", "0.1.0"),
 ];
 
-/// True when the tool is a reviewed, pinned, user-installed-isolated build.
+/// True when the tool is a reviewed, pinned build: a `user-installed-isolated`
+/// tool or a `bundled-permissive-native` build this installation ships, both
+/// pinned in [`REVIEWED_PRODUCTION_TOOLS`].
 pub fn tool_is_reviewed(tool: &ProductionToolRef) -> bool {
     REVIEWED_PRODUCTION_TOOLS
         .iter()
         .any(|(id, version)| id == tool.id && version == tool.version)
+        && (tool.connection_mode == "user-installed-isolated"
+            || tool.connection_mode == "bundled-permissive-native")
         && tool.connection_mode == "user-installed-isolated"
 }
 

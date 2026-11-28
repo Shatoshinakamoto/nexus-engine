@@ -397,6 +397,9 @@ impl RuntimeAppState {
                     "diffusers-examples".into(),
                     // `UNX-RUN-31`: the merge production backend.
                     "mergekit".into(),
+                    // `UNX-RUN-32`: the quantise/convert production backends.
+                    "llama-cpp".into(),
+                    "nexus-ollama".into(),
                 ],
             },
             management_token: None,
@@ -1079,6 +1082,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/jobs/merge",
             post(handle_jobs_merge_post),
+        )
+        .route(
+            "/v1/nexus/jobs/quant-convert",
+            post(handle_jobs_quant_convert_post),
         )
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
@@ -3858,6 +3865,69 @@ async fn handle_jobs_merge_post(
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
         "job": record,
         "note": "a merge runs offline with absolute local paths and a digest-only production record; poll GET /v1/nexus/jobs/:job_id for progress",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/quant-convert` body (`UNX-RUN-32`).
+#[derive(Debug, Deserialize)]
+struct QuantConvertJobStartRequest {
+    pub backend: crate::quant_convert_backend::QuantConvertBackendId,
+    pub kind: crate::quant_convert_backend::QuantConvertKind,
+    pub source_digest: String,
+    pub calibration_digest: String,
+    #[serde(default)]
+    pub method: Option<crate::quant_convert_backend::QuantMethod>,
+    #[serde(default)]
+    pub use_imatrix: bool,
+    #[serde(default)]
+    pub projector_digests: Vec<String>,
+    #[serde(default)]
+    pub output_format: String,
+    pub recipe_blob_sha256: String,
+    pub output_name: String,
+    #[serde(default = "default_cpu_device")]
+    pub device: String,
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+/// `POST /v1/nexus/jobs/quant-convert` (`UNX-RUN-32`): start a quantise or
+/// convert production job. A calibrated GGUF quantisation runs the pinned
+/// llama.cpp step with calibration data from a recorded dataset; a native
+/// conversion runs the bundled `nexus-ollama` compiler. Both carry a
+/// fidelity report and a production record naming the calibration data.
+/// Applies the `UNX-SR-24` confirmation gate and the `UNX-SEC-19`
+/// reviewed-tool gate.
+async fn handle_jobs_quant_convert_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<QuantConvertJobStartRequest>,
+) -> std::result::Result<impl IntoResponse, ApiError> {
+    let submit = crate::quant_convert_backend::QuantConvertJobRequest {
+        backend: req.backend,
+        kind: req.kind,
+        source_digest: req.source_digest,
+        calibration_digest: req.calibration_digest,
+        method: req.method,
+        use_imatrix: req.use_imatrix,
+        projector_digests: req.projector_digests,
+        output_format: req.output_format,
+        recipe_blob_sha256: req.recipe_blob_sha256,
+        output_name: req.output_name,
+        device: req.device,
+        confirmed: req.confirmed,
+    };
+    let record =
+        crate::quant_convert_backend::submit_quant_convert_job(&state.jobs, &state.models_dir, &submit)
+            .map_err(|reason| {
+                ApiError(RuntimeError::InvalidInput(format!(
+                    "the quantise/convert job was refused: {reason}"
+                )))
+            })?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "a quantise/convert job runs offline with a fidelity report and a production record naming the calibration data; poll GET /v1/nexus/jobs/:job_id for progress",
     })))
     )
 }
@@ -6841,6 +6911,7 @@ mod tests {
             "/v1/nexus/jobs/media-adapter",
             "/v1/nexus/jobs/voice-finetune",
             "/v1/nexus/jobs/merge",
+            "/v1/nexus/jobs/quant-convert",
             "/v1/nexus/jobs/x/cancel",
             "/v1/nexus/production/datasets/import",
             "/v1/nexus/offline",
@@ -10991,6 +11062,108 @@ mod tests {
 
         // 5. The merge route is management-guarded.
         assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/merge"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run32_quant_convert_job_http() {
+        // `UNX-RUN-32`: a quantise/convert job is submitted with calibration
+        // data from a recorded dataset; a job without confirmation is
+        // refused, a bad calibration digest is refused, and the catalog
+        // serves the quantise/convert hardware rows.
+        use sha2::{Digest, Sha256};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run32_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let recipe_sha = format!("{:x}", Sha256::digest(b"recipe"));
+        let source_sha = format!("{:x}", Sha256::digest(b"source"));
+        let calib_sha = format!("{:x}", Sha256::digest(b"calib"));
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+        let get = |path: &str| {
+            let url = format!("{base_url}{path}");
+            client.get(url).send()
+        };
+
+        // 1. The catalog serves the quantise/convert hardware rows.
+        let r = get("/v1/nexus/backends/catalog").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        let rows = body["quant_convert_hardware_rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["backend_id"], "llama-cpp");
+        assert_eq!(rows[1]["backend_id"], "nexus-ollama");
+
+        // 2. A quantise without confirmation is refused (`UNX-SR-24`).
+        let r = post("/v1/nexus/jobs/quant-convert", serde_json::json!({
+            "backend": "llama-cpp", "kind": "quantise",
+            "source_digest": source_sha, "calibration_digest": calib_sha,
+            "method": "q4_k", "use_imatrix": true,
+            "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
+            "confirmed": false,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["error"], "the quantise/convert job was refused: confirmation-required");
+
+        // 3. A bad calibration digest is refused (`UNX-FMT-17`).
+        let r = post("/v1/nexus/jobs/quant-convert", serde_json::json!({
+            "backend": "llama-cpp", "kind": "quantise",
+            "source_digest": source_sha, "calibration_digest": "not-a-digest",
+            "method": "q4_k",
+            "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
+            "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["error"], "the quantise/convert job was refused: invalid-calibration-digest");
+
+        // 4. A confirmed quantise with calibration data starts.
+        let r = post("/v1/nexus/jobs/quant-convert", serde_json::json!({
+            "backend": "llama-cpp", "kind": "quantise",
+            "source_digest": source_sha, "calibration_digest": calib_sha,
+            "method": "q4_k", "use_imatrix": true,
+            "recipe_blob_sha256": recipe_sha, "output_name": "quantised-model",
+            "device": "cpu", "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["job"]["kind"], "quantise");
+        assert_eq!(body["job"]["state"], "queued");
+
+        // 5. A confirmed native conversion starts.
+        let r = post("/v1/nexus/jobs/quant-convert", serde_json::json!({
+            "backend": "nexus-ollama", "kind": "convert",
+            "source_digest": source_sha, "calibration_digest": calib_sha,
+            "output_format": "nxm",
+            "recipe_blob_sha256": recipe_sha, "output_name": "converted-model",
+            "device": "cpu", "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["job"]["kind"], "convert");
+
+        // 6. The quant-convert route is management-guarded.
+        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/quant-convert"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
