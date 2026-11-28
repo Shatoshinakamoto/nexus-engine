@@ -222,6 +222,9 @@ pub struct RuntimeAppState {
     pub content_gate: RwLock<crate::media_content_gate::ContentGate>,
     /// Loaded Whisper models by folder name (`speech_transcribe.rs`); loaded on first use.
     pub asr_engines: RwLock<HashMap<String, Arc<std::sync::Mutex<crate::speech_asr_candle::WhisperAsr>>>>,
+    /// The resident SD-Turbo pipeline (loaded on first use; the mutex also
+    /// allows one generation at a time, CWE-400).
+    pub image_engine: std::sync::Mutex<Option<crate::image_diffusion_candle::SdTurbo>>,
     /// The recorded review of each production tool (`UNX-SEC-19`); a tool
     /// is offered only after one review exists.
     pub tool_reviews: RwLock<crate::tool_review::ToolReviewRegistry>,
@@ -370,6 +373,7 @@ impl RuntimeAppState {
             production_consent: RwLock::new(crate::production_consent::QuarantineRegistry::default()),
             content_gate: RwLock::new(crate::media_safety_models::build_gate(&models_dir_pb)),
             asr_engines: RwLock::new(HashMap::new()),
+            image_engine: std::sync::Mutex::new(None),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             modification_records: RwLock::new(crate::modification_record::ModificationRecordStore::default()),
             qa_eval_gate: RwLock::new(crate::qa_eval_gate::QaEvalGate::default()),
@@ -1142,6 +1146,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // serves it, `UNX-D6`).
         .route("/v1/nexus/image/contract", get(handle_image_contract_get))
         .route("/v1/nexus/image/generate", post(handle_image_generate_post))
+        .route("/v1/images/generations", post(handle_openai_image_generations))
         // Video and audio generation contracts (`UNX-RUN-10`; the
         // render refuses honestly until a backend serves it, `UNX-D6`).
         .route("/v1/nexus/video/contract", get(handle_video_contract_get))
@@ -4730,6 +4735,9 @@ struct ImageGenerateRequest {
     /// Optional pipeline parts (PAR-G4) - adapters, control, upscaler.
     #[serde(default)]
     parts: Vec<crate::image_backend::PipelinePart>,
+    /// Optional consent record to link the output to (revoking it quarantines the file).
+    #[serde(default)]
+    consent_id: Option<String>,
 }
 
 /// `GET /v1/nexus/image/contract` (`UNX-RUN-09`): the image backend
@@ -4752,7 +4760,6 @@ async fn handle_image_generate_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ImageGenerateRequest>,
 ) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
-    let _ = state;
     let refusal = crate::image_backend::validate_image_gen_request(&crate::image_backend::ImageGenRequest {
         task: req.task.clone(),
         prompt: req.prompt.clone(),
@@ -4787,10 +4794,100 @@ async fn handle_image_generate_post(
             ))));
         }
     }
-    // The render refuses honestly until a backend serves it (`UNX-D6`).
+    // A real render when an SD-Turbo folder is installed (text-to-image only).
+    if req.task.as_deref() == Some("text-to-image") && crate::image_produce::backend_installed(&state) {
+        let ireq = crate::image_produce::ImageRequest {
+            prompt: req.prompt.clone().unwrap_or_default(),
+            width: req.width.unwrap_or(512),
+            height: req.height.unwrap_or(512),
+            steps: req.steps.unwrap_or(1),
+            seed: req.seed,
+            consent_id: req.consent_id.clone(),
+        };
+        if let Some(done) = crate::image_produce::produce_image(&state, ireq).await {
+            return match done {
+                Ok(o) => {
+                    Ok((
+                        StatusCode::OK,
+                        Json(serde_json::json!({
+                            "ok": true,
+                            "output": o.record,
+                            "seed": o.seed,
+                            "format": "png",
+                            "image_base64": crate::image_produce::base64_encode(&o.png),
+                            "gate": { "checked_by": o.checked_by, "stages": ["prompt", "output"] },
+                        })),
+                    ))
+                }
+                Err((status, reason)) => Ok((status, Json(serde_json::json!({ "ok": false, "refused": reason })))),
+            };
+        }
+    }
+    // Otherwise the render refuses honestly until a backend serves it (`UNX-D6`).
     Err(ApiError(RuntimeError::InvalidInput(
         crate::image_backend::preview_refusal().to_string(),
     )))
+}
+
+/// `POST /v1/images/generations` body (OpenAI shape; `n` is 1 only).
+#[derive(Debug, Deserialize)]
+struct OpenAiImageRequest {
+    prompt: String,
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    n: Option<u32>,
+    #[serde(default)]
+    size: Option<String>,
+    #[serde(default)]
+    response_format: Option<String>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    steps: Option<u32>,
+    #[serde(default)]
+    consent_id: Option<String>,
+}
+
+/// `POST /v1/images/generations`: the OpenAI-shaped route onto the SD-Turbo
+/// backend. Without an installed backend it keeps the honest 501-style answer.
+async fn handle_openai_image_generations(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<OpenAiImageRequest>,
+) -> Response {
+    let _ = &req.model;
+    let oe = |status: StatusCode, msg: &str, code: &str| (status, Json(crate::speech::openai_error(msg, code))).into_response();
+    if req.n.unwrap_or(1) != 1 {
+        return oe(StatusCode::BAD_REQUEST, "n-unsupported:this backend makes one image per request", "invalid-parameter");
+    }
+    let fmt = req.response_format.as_deref().unwrap_or("b64_json");
+    if fmt != "b64_json" && fmt != "url" {
+        return oe(StatusCode::BAD_REQUEST, "response-format-unsupported:use b64_json or url", "invalid-parameter");
+    }
+    let (w, h) = match req.size.as_deref().unwrap_or("512x512").split_once('x').and_then(|(a, b)| Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?))) {
+        Some(v) => v,
+        None => return oe(StatusCode::BAD_REQUEST, "size-invalid:use WIDTHxHEIGHT such as 512x512", "invalid-parameter"),
+    };
+    if !crate::image_produce::backend_installed(&state) {
+        return oe(StatusCode::NOT_IMPLEMENTED, "backend-unavailable:install the sd-turbo model folder to serve image generation", "backend-unavailable");
+    }
+    let ireq = crate::image_produce::ImageRequest { prompt: req.prompt.clone(), width: w, height: h, steps: req.steps.unwrap_or(1), seed: req.seed, consent_id: req.consent_id.clone() };
+    match crate::image_produce::produce_image(&state, ireq).await {
+        Some(Ok(o)) => {
+            let item = if fmt == "url" {
+                serde_json::json!({ "url": format!("/v1/nexus/production/outputs/{}", o.record.id), "output_id": o.record.id })
+            } else {
+                serde_json::json!({ "b64_json": crate::image_produce::base64_encode(&o.png), "output_id": o.record.id })
+            };
+            let created = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            ([("x-nexus-output-id", o.record.id.clone()), ("x-nexus-provenance", o.record.provenance.clone())], Json(serde_json::json!({ "created": created, "data": [item] }))).into_response()
+        }
+        Some(Err((status, reason))) => {
+            let code = if reason.starts_with("content-blocked") { "content-blocked" } else { "invalid-request" };
+            oe(status, &reason, code)
+        }
+        None => oe(StatusCode::NOT_IMPLEMENTED, "backend-unavailable", "backend-unavailable"),
+    }
 }
 
 /// `POST /v1/nexus/video/generate` | `POST /v1/nexus/audio/generate`
