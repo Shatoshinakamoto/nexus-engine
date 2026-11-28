@@ -1955,9 +1955,12 @@ pub async fn handle_v1_nexus_media_toggle(
 ) -> Response {
     let mut ms = state.media_safety.write().await;
     match ms.registry.set_rule_enabled(&req.rule_id, req.enabled) {
+        // SECURITY: switching off a rule with legal weight answers with
+        // its fixed warning, so the client must show it (UNX-D10).
         Ok(()) => Json(serde_json::json!({
             "ok": true,
             "locked_core_intact": ms.registry.locked_core_intact(),
+            "warning": if req.enabled { None } else { crate::media_safeguards::switch_off_warning(&req.rule_id) },
         })).into_response(),
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
