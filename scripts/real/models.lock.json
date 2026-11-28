@@ -288,6 +288,93 @@
           "git_blob": "bf69932dca4b3719b59fdd8f6cc1978109509f6c"
         }
       ]
+    },
+    "smollm2-135m-base": {
+      "repo": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "SmolLM2 base (not instruct) LM; same family as the instruct model, merge/LoRA partner",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 704,
+          "git_blob": "ccf3dac2f33905d152adbdf3886b5e38a4eb7579"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 111,
+          "git_blob": "0fce861c328ff24830f3037d91ce773254447bf7"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 269060552,
+          "sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 2104556,
+          "git_blob": "f922b1797f0c88e71addc8393787831f2477a4bd"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 3658,
+          "git_blob": "d45192775d58298087a1fedf5967fe5b63b091ab"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 831,
+          "git_blob": "f6652f246cb895ca1edfb16d10b57917b266e335"
+        },
+        {
+          "path": "merges.txt",
+          "size": 466391,
+          "git_blob": "69503b13f727ba3812b6803e97442a6de05ef5eb"
+        },
+        {
+          "path": "vocab.json",
+          "size": 800662,
+          "git_blob": "0ad5ecc2035b7031b88afb544ee95e2d49baa484"
+        }
+      ]
+    },
+    "smollm2-135m-lora-gsm8k": {
+      "repo": "CrystalRaindropsFall/smollm2-gsm8k-baseline",
+      "revision": "ab6ccf13d4d11377f23a943cbc24c6a8ce639f67",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "public PEFT LoRA adapter for smollm2-135m-base (adapter lifecycle, LoRA merge)",
+      "files": [
+        {
+          "path": "adapter_config.json",
+          "size": 888,
+          "git_blob": "ee8f2c93be3bc70212bac84c3e47595b45940aa8"
+        },
+        {
+          "path": "adapter_model.safetensors",
+          "size": 7404368,
+          "sha256": "17bfd555b02d56df7d9148d291cb3f9b5253a01bca0149ee8b82252c365f8cdb"
+        }
+      ]
+    },
+    "smollm2-135m-lora-kurtis": {
+      "repo": "ethicalabs/Kurtis-SmolLM2-135M-Instruct-PEFT",
+      "revision": "e46410a64b348b7e3a2625970be6b240148b6eec",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "public PEFT LoRA adapter for smollm2-135m-instruct (mit)",
+      "files": [
+        {
+          "path": "adapter_config.json",
+          "size": 736,
+          "git_blob": "76c1f17654cc9671d9387292ee85b506709e7c96"
+        },
+        {
+          "path": "adapter_model.safetensors",
+          "size": 10473744,
+          "sha256": "a805dd3f0eaf79e779ec8cfdee95a4e292bbc6dcae15be07886f2e55f9ab7f5e"
+        }
+      ]
     }
   }
 }

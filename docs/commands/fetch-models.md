@@ -12,7 +12,7 @@ Downloads the small public checkpoints the real-run tests need (tiny GGUF LMs, S
 |---|---|---|
 | `list` | Show pinned models, size, licence, repo@revision | — |
 | `fetch ids…` | Download and verify (resumable via `.part`); already-verified files are skipped | all models if no id/set |
-| `--set smoke\|chat\|all` | Add a named group (repeatable): `smoke` = tiny-llama-260k + 15m; `chat` = SmolLM2 safetensors + GGUF | — |
+| `--set smoke\|chat\|merge\|all` | Add a named group (repeatable): `smoke` = tiny-llama-260k + 15m; `chat` = SmolLM2 safetensors + GGUF; `merge` = SmolLM2 base + instruct + two public LoRA adapters | — |
 | `--dest D` | Destination root; refused if inside a Git work tree | `$NEXUS_REAL_MODELS`, else `~/.cache/nexus-real-models` |
 | `--json` | Machine-readable result list on stdout | off |
 | `verify` | Re-hash files on disk against the lock; exit 1 on any missing/bad file | — |
@@ -36,7 +36,7 @@ python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 Python standard library only (3.9+); no CVE surface. Pinned model licences were read from Hub cards on 2026-11-28. `ggml-org/tiny-llamas` has no licence field on its card; the lock records `mit` with a note (llama2.c checkpoints trained on TinyStories) — owner to confirm.
 
 ## Limitations
-Pins are a snapshot; a re-pin changes expected outputs. Whisper/MiniLM/vision need runtime support before they can be exercised. BitNet and a LoRA adapter are not yet in the lock.
+Pins are a snapshot; a re-pin changes expected outputs. Whisper/MiniLM/vision need runtime support before they can be exercised. BitNet is not yet in the lock; `pin [ids]` re-pins only the given ids.
 
 ## Troubleshooting
 403/proxy errors: read `/root/.ccr/README.md`, never disable TLS verification. "digest mismatch": delete the folder and retry; if it persists the upstream file moved — report, do not edit the lock by hand. Interrupted download: re-run, it resumes.
