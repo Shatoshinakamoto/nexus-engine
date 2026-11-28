@@ -69,6 +69,9 @@ http-body-util = "=0.1.5"
 keyring = "=4.2.0"
 # POSIX calls the standard library does not expose: umask, process groups, signals, statvfs.
 libc = "=0.2.191"
+# Windows console calls the standard library does not expose (AttachConsole, GenerateConsoleCtrlEvent). Same version
+# already in the lock file through other crates, so no new crate enters the build.
+windows-sys = { version = "=0.61.2", default-features = false, features = ["Win32_Foundation", "Win32_System_Console"] }
 # Tauri 2 and the two official plugins the app uses. Tauri's default features minus `dynamic-acl`: the app's
 # permissions are fixed at build time (capabilities/main.json) and can never be widened at run time
 # (NIST CM-7 least functionality). No `devtools` feature, so release builds have no web inspector.

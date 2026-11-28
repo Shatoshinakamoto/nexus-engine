@@ -504,3 +504,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_150441Z_w5-cap-trace-third_1d9c1c2,2026-11-28T15:04:41Z,w5-cap-trace-third,1d9c1c2,,cloud container,pass,,,,W5 cap trace third pass
 2026-11-28_150441Z_w5-live_real_models-third_1d9c1c2,2026-11-28T15:04:41Z,w5-live_real_models-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_real_models
 2026-11-28_150507Z_w5-workspace-third_1d9c1c2,2026-11-28T15:05:07Z,w5-workspace-third,1d9c1c2,,cloud container,pass,994,0,,W5 third pass full workspace
+2026-11-28_150745Z_claude-rust_ce083f1,2026-11-28T15:07:45Z,claude-rust,ce083f1,w6-kill,cloud container,pass,176,0,0,core unit tests after Windows CTRL_BREAK stop

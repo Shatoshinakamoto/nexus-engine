@@ -17,7 +17,8 @@
 //!    without case on Windows, where variable names are case-insensitive), then exactly the plan's variables,
 //!    with the loopback names in `NO_PROXY` (crate::netenv; CWE-15, CWE-454, CWE-668).
 //!  - Each child leads its own process group on POSIX, so stop signals reach the helpers it started; on Windows
-//!    `taskkill /T` ends the tree (CWE-404). Children get no stdin and no console window.
+//!    `CTRL_BREAK_EVENT` asks a Windows service to stop (it runs in its own process group); `taskkill /T /F` ends the
+//!    tree when that is not enough (CWE-404). Children get no stdin and no console window.
 //!  - Signals for a child go through the task that owns and reaps it, so a signal can never reach a reused PID
 //!    after the child was reaped. PIDs 0 and 1 are never signalled (kill(0) and kill(-1) would reach the app's
 //!    own group or every process).
@@ -107,6 +108,11 @@ const EVENT_QUEUE: usize = 1024;
 /// How long the last output lines may take to arrive after a process ended (a helper that inherited the pipes
 /// must not hold back the exit).
 const DRAIN_AFTER_EXIT: Duration = Duration::from_millis(500);
+/// `CREATE_NEW_PROCESS_GROUP`: the service leads its own process group on Windows, so `CTRL_BREAK_EVENT` reaches it
+/// (and its children) and nothing else, and a Ctrl+C in the app's console cannot hit it.
+#[cfg(windows)]
+const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+
 /// `CREATE_NO_WINDOW`: no console window for service processes on Windows.
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -222,8 +228,9 @@ fn exit_parts(status: std::io::Result<std::process::ExitStatus>) -> (Option<i32>
     (status.code(), None)
 }
 
-/// Sends `signal` to a process tree: the POSIX process group (or the single process when `group` is false), or
-/// `taskkill /T` on Windows.
+/// Sends `signal` to a process tree: the POSIX process group (or the single process when `group` is false); on
+/// Windows `Term` is `CTRL_BREAK_EVENT` to the service's process group (a console process refuses a plain
+/// `taskkill /T`), falling back to `taskkill /T` when the event cannot be sent, and `Kill` is `taskkill /T /F`.
 /// @returns false when the signal could not be sent (the caller may fall back to the single process).
 pub fn kill_tree(pid: u32, signal: Signal, group: bool) -> bool {
     #[cfg(unix)]
@@ -245,6 +252,11 @@ pub fn kill_tree(pid: u32, signal: Signal, group: bool) -> bool {
     }
     #[cfg(windows)]
     {
+        // SECURITY: a graceful stop lets the service close its sockets and files (CWE-404); only an own-group
+        // child (group == true, started by this app) is ever sent the event, never an unrelated process.
+        if signal == Signal::Term && group && windows_ctrl::send_break(pid) {
+            return true;
+        }
         let root = std::env::var_os("SystemRoot")
             .filter(|r| Path::new(r).is_absolute())
             .unwrap_or_else(|| OsString::from("C:\\Windows"));
@@ -255,7 +267,6 @@ pub fn kill_tree(pid: u32, signal: Signal, group: bool) -> bool {
         if signal == Signal::Kill {
             cmd.arg("/F");
         }
-        let _ = group;
         use std::os::windows::process::CommandExt;
         cmd.stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -267,6 +278,40 @@ pub fn kill_tree(pid: u32, signal: Signal, group: bool) -> bool {
     {
         let _ = (pid, signal, group);
         false
+    }
+}
+
+/// Windows console control events (the graceful stop of a service).
+#[cfg(windows)]
+mod windows_ctrl {
+    use std::sync::Mutex;
+    use windows_sys::Win32::System::Console::{
+        AttachConsole, FreeConsole, GenerateConsoleCtrlEvent, SetConsoleCtrlHandler, CTRL_BREAK_EVENT,
+    };
+
+    /// Attach/detach is per process, so two stops at once must not interleave.
+    static CONSOLE: Mutex<()> = Mutex::new(());
+
+    /// Sends CTRL_BREAK_EVENT to the process group led by `pid` (a service started with CREATE_NEW_PROCESS_GROUP).
+    /// A GUI app has no console, so it briefly attaches to the service's hidden one; the app ignores the event
+    /// itself while attached. Returns false when it could not (for example the app already has a console of its
+    /// own, as in a dev run from a terminal), and the caller falls back to `taskkill`.
+    /// SECURITY: `pid` is only ever a child this app started (the caller re-checks identity for adopted ones),
+    /// and the event goes to that child's group alone (CWE-283).
+    pub fn send_break(pid: u32) -> bool {
+        let _guard = CONSOLE.lock().unwrap_or_else(|e| e.into_inner());
+        // SAFETY: plain Win32 calls with integer arguments; no memory of this process is touched. The handler
+        // is set to "ignore" (NULL, TRUE) while attached so the event does not stop the app itself, then undone.
+        unsafe {
+            if AttachConsole(pid) == 0 {
+                return false;
+            }
+            SetConsoleCtrlHandler(None, 1);
+            let sent = GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid) != 0;
+            FreeConsole();
+            SetConsoleCtrlHandler(None, 0);
+            sent
+        }
     }
 }
 
@@ -309,10 +354,10 @@ impl Spawner for OsSpawner {
         #[cfg(unix)]
         cmd.process_group(0);
         #[cfg(windows)]
-        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
         let mut child = cmd.spawn()?;
         let pid = child.id();
-        let group = cfg!(unix);
+        let group = true;
         let (tx, events) = mpsc::channel(EVENT_QUEUE);
         let (signals, mut signal_rx) = mpsc::unbounded_channel::<Signal>();
         let out = child
