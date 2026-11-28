@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: claude-rust/src-tauri/windows/msi-install-dir.wxs
+  Purpose: WiX 3 fragment added to the MSI (Tauri `bundle.windows.wix.fragmentPaths`). It makes a fresh MSI install
+           always go to the machine's Program Files folder (friction F17).
+  Why: Tauri's MSI template looks up "HKCU\Software\<manufacturer>\<product>\InstallDir" to find a previous install.
+       The NSIS installer of this app is per-user and leaves exactly that value behind (the user's own
+       %LOCALAPPDATA%\NEXUS Desktop). The per-machine MSI then installed its programs into that user-writable folder
+       while registering for all users, so any local user could replace programs an administrator later runs
+       (CWE-732, CWE-427).
+  What it does: on a first install (NOT Installed) the INSTALLDIR directory is set to [ProgramFiles64Folder]NEXUS
+       Desktop right after the registry search, so the per-user value is ignored. An upgrade keeps the folder of the
+       installed product. A per-machine install never reads a per-user location.
+  Inputs/trust: none from the user; the value is a constant folder. Dependencies: WiX Toolset 3 (the one the Tauri
+       bundler downloads); SetDirectory is a core WiX 3 element.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <!-- SECURITY: always the protected Program Files folder for a new per-machine install (CWE-732). -->
+    <SetDirectory Id="INSTALLDIR" Value="[ProgramFiles64Folder]NEXUS Desktop" Sequence="both" Condition="NOT Installed" />
+    <!-- Referenced from tauri.conf (wix.componentRefs) so the linker keeps this fragment. -->
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="NexusMsiInstallDirMarker" Guid="7d1f3f0e-5a3b-4a39-9d41-6c1b0b7e2a11">
+        <RegistryValue Root="HKLM" Key="Software\NEXUS Engine\NEXUS Desktop" Name="MsiInstallDir" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

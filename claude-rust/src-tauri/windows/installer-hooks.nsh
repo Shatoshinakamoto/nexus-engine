@@ -31,3 +31,9 @@
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro NEXUS_STOP_SERVICES
 !macroend
+
+; F17: the per-user install-folder value must not outlive the per-user install. It is what a later per-machine MSI used
+; to read to choose its folder (CWE-732). Uninstalling removes it (the MSI also ignores it: see msi-install-dir.wxs).
+!macro NSIS_HOOK_POSTUNINSTALL
+  DeleteRegKey HKCU "Software\NEXUS Engine\NEXUS Desktop"
+!macroend

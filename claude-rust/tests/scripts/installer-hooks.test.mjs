@@ -39,3 +39,18 @@ test("the system PowerShell is used by absolute path, and a survivor stops the i
 test("package.mjs hands the hook to the NSIS bundle", () => {
   assert.match(pack, /installerHooks: join\(here, "src-tauri", "windows", "installer-hooks\.nsh"\)/);
 });
+
+const wxs = readFileSync(join(root, "src-tauri", "windows", "msi-install-dir.wxs"), "utf8");
+
+test("F17: a fresh per-machine MSI install goes to Program Files and never reads the per-user NSIS value", () => {
+  assert.match(wxs, /<SetDirectory Id="INSTALLDIR" Value="\[ProgramFiles64Folder\]NEXUS Desktop"[^>]*Condition="NOT Installed"/);
+  assert.doesNotMatch(wxs.replace(/<!--[\s\S]*?-->/g, ""), /HKCU|LocalAppData|LOCALAPPDATA/i);
+  assert.match(wxs, /<Component Id="NexusMsiInstallDirMarker"/);
+  // The fragment is only linked when something references it, so package.mjs must name both the file and the component.
+  assert.match(pack, /fragmentPaths: \[join\(here, "src-tauri", "windows", "msi-install-dir\.wxs"\)\]/);
+  assert.match(pack, /componentRefs: \["NexusMsiInstallDirMarker"\]/);
+});
+
+test("F17: the NSIS uninstaller removes the per-user install-folder value", () => {
+  assert.match(hook, /!macro NSIS_HOOK_POSTUNINSTALL[\s\S]*DeleteRegKey HKCU "Software\\NEXUS Engine\\NEXUS Desktop"/);
+});

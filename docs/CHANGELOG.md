@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Windows: MSI no longer installs into a user-writable folder (W6, F17)
+
+### Fixed
+- **F17 (high):** the per-machine MSI read `HKCU\Software\NEXUS Engine\NEXUS Desktop\InstallDir`, which the per-user NSIS installer leaves behind, so it installed into `%LOCALAPPDATA%\NEXUS Desktop` while registering for all users. A new WiX fragment (`claude-rust/src-tauri/windows/msi-install-dir.wxs`, wired by `scripts/package.mjs`) sets a fresh install to `Program Files\NEXUS Desktop`; the NSIS uninstaller now also deletes that per-user value. Static regression tests added. Not yet built here (no WiX in the cloud): W7 re-tests the MSI on the PC; a machine that still has the old per-user value is the case to try.
+
 ## 2026-11-28 - Verify scripts: mirror checks removed (RRB-070)
 
 ### Evidence

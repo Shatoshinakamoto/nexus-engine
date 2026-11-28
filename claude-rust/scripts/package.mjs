@@ -337,7 +337,9 @@ function main() {
       copyright: "NEXUS Engine contributors. Licensed under MIT or Apache-2.0.",
       license: "MIT OR Apache-2.0",
       linux: { deb: { section: "devel" }, rpm: { release: "1" } },
-      windows: { nsis: { installMode: "currentUser", installerHooks: join(here, "src-tauri", "windows", "installer-hooks.nsh") }, allowDowngrades: false, ...(signing?.overlay.windows ?? {}) },
+      windows: { nsis: { installMode: "currentUser", installerHooks: join(here, "src-tauri", "windows", "installer-hooks.nsh") }, allowDowngrades: false,
+        // F17: a per-machine MSI must never take its folder from the per-user NSIS value in HKCU (CWE-732).
+        wix: { fragmentPaths: [join(here, "src-tauri", "windows", "msi-install-dir.wxs")], componentRefs: ["NexusMsiInstallDirMarker"] }, ...(signing?.overlay.windows ?? {}) },
       ...(signing?.overlay.macOS ? { macOS: signing.overlay.macOS } : {}),
     },
     // The updater's public key and feed, embedded in the app; without them the app registers no updater.
