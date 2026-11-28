@@ -5703,3 +5703,180 @@ mod serving_session {
         assert!(kv2.key_row(0).is_none());
     }
 }
+
+mod serving_batching {
+    use super::*;
+    use nexus_runtime::serving::BatchingConfig;
+
+    fn compile(scratch: &ScratchDir) -> PathBuf {
+        let source = scratch.path().join("source.gguf");
+        build_synthetic_transformer_gguf(&source).unwrap();
+        let out = scratch.path().join("m.nexus");
+        compile_gguf(
+            &source,
+            &out,
+            &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false },
+        )
+        .unwrap();
+        out
+    }
+
+    fn prompts() -> Vec<String> {
+        (0..6).map(|i| format!("the quick brown fox {} jumps over the lazy dog number {}", i, i * 7)).collect()
+    }
+
+    fn serial(path: &Path, n: usize) -> Vec<(Vec<u32>, String)> {
+        let eng = NexusEngine::load(path, Some(256)).unwrap();
+        let p = GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() };
+        prompts()
+            .iter()
+            .map(|t| {
+                let r = eng.generate(t, &p, |_, _| true).unwrap();
+                (r.token_ids, r.finish_reason)
+            })
+            .collect()
+    }
+
+    fn concurrent(path: &Path, cfg: BatchingConfig, n: usize) -> (Vec<(Vec<u32>, String)>, Arc<NexusEngine>) {
+        let eng = Arc::new(NexusEngine::load(path, Some(256)).unwrap());
+        eng.enable_batching(cfg).unwrap();
+        let p = GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() };
+        let handles: Vec<_> = prompts()
+            .into_iter()
+            .map(|t| {
+                let e = Arc::clone(&eng);
+                let p = p.clone();
+                std::thread::spawn(move || {
+                    let mut streamed = Vec::new();
+                    let r = e.generate(&t, &p, |tok, _| { streamed.push(tok); true }).unwrap();
+                    assert_eq!(streamed, r.token_ids, "streamed tokens must equal the final tokens");
+                    (r.token_ids, r.finish_reason)
+                })
+            })
+            .collect();
+        (handles.into_iter().map(|h| h.join().unwrap()).collect(), eng)
+    }
+
+    #[test]
+    fn batched_requests_equal_serial_runs() {
+        let scratch = ScratchDir::new("batch_equal");
+        let path = compile(&scratch);
+        let want = serial(&path, 20);
+        let (got, eng) = concurrent(&path, BatchingConfig { enabled: true, ..BatchingConfig::default() }, 20);
+        assert_eq!(got, want);
+        let st = eng.batching_stats().unwrap();
+        assert_eq!(st.finished.load(std::sync::atomic::Ordering::Relaxed), 6);
+    }
+
+    #[test]
+    fn tight_kv_budget_preempts_and_still_matches_serial() {
+        let scratch = ScratchDir::new("batch_preempt");
+        let path = compile(&scratch);
+        let want = serial(&path, 90);
+        // 12 pages = 128 tokens for 6 concurrent requests of ~30-40 tokens each: pages must run out.
+        let cfg = BatchingConfig { enabled: true, kv_tokens: 192, max_running: 6, prefill_chunk: 4, ..BatchingConfig::default() };
+        let (got, eng) = concurrent(&path, cfg, 90);
+        assert_eq!(got, want, "preemption by recompute must not change any output");
+        let st = eng.batching_stats().unwrap();
+        assert!(st.preempted.load(std::sync::atomic::Ordering::Relaxed) > 0, "budget was not tight enough: vacuous test");
+    }
+
+    #[test]
+    fn oversized_prompt_is_refused_and_cancel_works() {
+        let scratch = ScratchDir::new("batch_refuse");
+        let path = compile(&scratch);
+        let eng = Arc::new(NexusEngine::load(&path, Some(256)).unwrap());
+        eng.enable_batching(BatchingConfig { enabled: true, kv_tokens: 64, ..BatchingConfig::default() }).unwrap();
+        let big = "word ".repeat(400);
+        let p = GenParams { max_tokens: 4, temperature: 0.0, ..GenParams::default() };
+        assert!(eng.generate(&big, &p, |_, _| true).is_err());
+        assert!(eng.batching_stats().unwrap().refused.load(std::sync::atomic::Ordering::Relaxed) >= 1);
+        // Cancelling from the callback ends the request with finish_reason "cancelled".
+        // Cancellation is asynchronous (the scheduler may run a few tokens ahead of the caller), so ask for many
+        // tokens and check the request stopped long before the limit.
+        let p = GenParams { max_tokens: 3000, temperature: 0.0, ..GenParams::default() };
+        let eng = Arc::new(NexusEngine::load(&path, Some(256)).unwrap());
+        eng.enable_batching(BatchingConfig { enabled: true, ..BatchingConfig::default() }).unwrap();
+        let mut n = 0;
+        let r = eng.generate("hello there", &p, |_, _| { n += 1; n < 2 }).unwrap();
+        assert_eq!(r.finish_reason, "cancelled");
+        assert!(r.generated_tokens < 3000);
+    }
+}
+
+mod serving_supervisor {
+    use super::*;
+    use nexus_runtime::supervised_service::{ServiceSupervisor, StartRequest};
+    use std::os::unix::fs::PermissionsExt;
+
+    fn script(dir: &Path, name: &str, body: &str, mode: u32) {
+        fs::write(dir.join(name), format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::set_permissions(dir.join(name), fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    fn req(name: &str, program: &str, max_restarts: u32) -> StartRequest {
+        serde_json::from_value(serde_json::json!({
+            "name": name, "program": program, "max_restarts": max_restarts,
+            "backoff_initial_ms": 20, "backoff_max_ms": 40
+        }))
+        .unwrap()
+    }
+
+    async fn wait_for<F: Fn(&serde_json::Value) -> bool>(sup: &ServiceSupervisor, f: F) -> serde_json::Value {
+        for _ in 0..200 {
+            let v = sup.list();
+            if f(&v) {
+                return v;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("condition not reached: {}", sup.list());
+    }
+
+    #[tokio::test]
+    async fn crashed_helper_is_restarted_with_a_new_pid_then_budget_stops_it() {
+        let scratch = ScratchDir::new("sup_restart");
+        let dir = fs::canonicalize(scratch.path()).unwrap();
+        // Crashes (exit 3) on the first two runs, then stays up.
+        script(&dir, "flaky.sh", &format!("n=$(cat {0}/count 2>/dev/null || echo 0); echo $((n+1)) > {0}/count; if [ $n -lt 2 ]; then exit 3; fi; exec sleep 600", dir.display()), 0o755);
+        script(&dir, "doomed.sh", "exit 1", 0o755);
+        let sup = ServiceSupervisor::with_dir(Some(dir.clone()));
+        let first = sup.start(&req("flaky", "flaky.sh", 5)).unwrap();
+        let first_pid = first["pid"].as_u64().unwrap();
+        let v = wait_for(&sup, |v| v["helpers"][0]["restarts"].as_u64().unwrap_or(0) >= 2 && v["helpers"][0]["state"] == "restarted").await;
+        let h = &v["helpers"][0];
+        assert_ne!(h["pid"].as_u64().unwrap(), first_pid, "respawned helper must be a new process");
+        assert_eq!(h["last_exit_code"], 3);
+        // Budget: an always-crashing helper is given up, not restarted forever.
+        sup.start(&req("doomed", "doomed.sh", 2)).unwrap();
+        let v = wait_for(&sup, |v| v["helpers"].as_array().unwrap().iter().any(|h| h["name"] == "doomed" && h["state"] == "down")).await;
+        let d = v["helpers"].as_array().unwrap().iter().find(|h| h["name"] == "doomed").unwrap().clone();
+        assert!(d["reason"].as_str().unwrap().contains("restart budget spent"), "{d}");
+        sup.stop("flaky").unwrap();
+        assert!(sup.stop("flaky").is_err());
+    }
+
+    #[tokio::test]
+    async fn unsafe_programs_and_disabled_supervisor_are_refused() {
+        let scratch = ScratchDir::new("sup_refuse");
+        let dir = fs::canonicalize(scratch.path()).unwrap();
+        script(&dir, "ok.sh", "exec sleep 600", 0o755);
+        script(&dir, "gw.sh", "exit 0", 0o775); // group-writable
+        script(&dir, "noexec.sh", "exit 0", 0o644);
+        let outside = ScratchDir::new("sup_outside");
+        script(outside.path(), "evil.sh", "exit 0", 0o755);
+        std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh")).unwrap();
+        let sup = ServiceSupervisor::with_dir(Some(dir));
+        for bad in ["../ok.sh", "/bin/sh", "sub/ok.sh", ".hidden", "gw.sh", "noexec.sh", "link.sh", "missing.sh", "a b.sh"] {
+            assert!(sup.start(&req("x", bad, 1)).is_err(), "{bad} must be refused");
+        }
+        assert!(sup.start(&req("Bad Name", "ok.sh", 1)).is_err());
+        let ok = sup.start(&req("good", "ok.sh", 1)).unwrap();
+        assert_eq!(ok["state"], "running");
+        assert!(sup.start(&req("good", "ok.sh", 1)).is_err(), "duplicate name");
+        sup.stop("good").unwrap();
+        let off = ServiceSupervisor::with_dir(None);
+        assert!(!off.enabled());
+        assert_eq!(off.start(&req("x", "ok.sh", 1)).unwrap_err().0, axum::http::StatusCode::FORBIDDEN);
+    }
+}

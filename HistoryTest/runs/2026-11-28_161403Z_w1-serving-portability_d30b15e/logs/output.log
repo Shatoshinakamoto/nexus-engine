@@ -1,0 +1,40 @@
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ok
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 80.459s
+
+OK
+setUpClass (__main__.make_case.<locals>.Case) ... ERROR
+setUpClass (__main__.make_case.<locals>.Case) ... ERROR
+
+======================================================================
+ERROR: setUpClass (__main__.make_case.<locals>.Case)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_serving_real.py", line 50, in setUpClass
+    need_binaries("nexus-runtime", "nexus-ollama")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/real/runtime/rr_common.py", line 35, in need_binaries
+    raise absent(f"binary {exe(n)} missing; run cargo build --release -p nexus-runtime -p nexus-proxy -p nexus-ollama")
+AssertionError: required prerequisite missing (NEXUS_REAL_REQUIRE=1): binary /nonexistent/nexus-runtime missing; run cargo build --release -p nexus-runtime -p nexus-proxy -p nexus-ollama
+
+======================================================================
+ERROR: setUpClass (__main__.make_case.<locals>.Case)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_serving_real.py", line 50, in setUpClass
+    need_binaries("nexus-runtime", "nexus-ollama")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/real/runtime/rr_common.py", line 35, in need_binaries
+    raise absent(f"binary {exe(n)} missing; run cargo build --release -p nexus-runtime -p nexus-proxy -p nexus-ollama")
+AssertionError: required prerequisite missing (NEXUS_REAL_REQUIRE=1): binary /nonexistent/nexus-runtime missing; run cargo build --release -p nexus-runtime -p nexus-proxy -p nexus-ollama
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.001s
+
+FAILED (errors=2)

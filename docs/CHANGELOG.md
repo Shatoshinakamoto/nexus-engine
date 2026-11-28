@@ -18,6 +18,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Verified
 - E2E suite 234 of 234 ([`2026-11-28_162011Z_e2e_f1cd8bb`](../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md)); `cargo audit` 0 vulnerabilities, 1 unmaintained warning ([`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md)).
+## 2026-11-28 - Real image generation and image safety (PR 3 of 3)
+
+### Added
+- **Real text-to-image:** `image_diffusion_candle.rs` runs SD-Turbo natively with `candle` (CLIP tokenizer built in-tree, Euler discrete trailing schedule, seeded noise, PNG encoder), with no `unsafe` and size and step caps. `image_produce.rs` wires it into `POST /v1/nexus/image/generate` and the new OpenAI-shaped `POST /v1/images/generations`: consent check, prompt gate (Image kind), generation, output gate, provenance mark, stored and consent-linked output.
+- **Image safety layer:** `media_safety_models.rs` loads the ViT `normal`/`nsfw` classifier from `<models>/safety/vit-nsfw-image/`; `ContentGate::check_image_for_prompt` raises the locked child-safety finding when an intimate finding on the pixels meets a minor in the prompt. Without the classifier image generation is refused (fail closed); a broken folder denies.
+- `fetch_models.py`: `--accept-licence ID` (explicit per-model opt-in for a licence outside the allow-list), `sd-turbo` pin; per-file cap 4 GiB and per-run cap 8 GiB.
+- `tests/real/production/live_media_image.py` (43 checks, real SD-Turbo and ViT).
+### Changed
+- The image routes keep the honest refusal when no SD-Turbo folder is installed or for image-to-image.
+- Still open: video and audio generation backends, gating of streamed and Ollama-style routes, translation, srt and vtt, a signed (C2PA) mark.
+## 2026-11-28 - Serving: process supervisor wired into the running server (RRW1-09, part 4)
+
+### Added
+- `supervised_service.rs`: `POST /v1/nexus/supervisor/start`, `POST /v1/nexus/supervisor/stop`, `GET /v1/nexus/supervisor` (management routes). A monitor task restarts a crashed helper after the policy backoff until the restart budget is spent. Helpers come only from the operator directory `NEXUS_SUPERVISOR_DIR`; off without it.
+- `SupervisedBackend::pid()`. Tests: `serving_supervisor` and `tests/real/runtime/test_supervisor_real.py` (real server, SIGKILL twice, real SmolLM2 chat still answers).
+### Changed
+- Status words added to `UNX-RUN-02`, the N3 progress note, bug `RRB-054` and the W1 results page; totals regenerated. Nothing is marked independently verified.
+- Evidence: [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md), [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md), [`2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md)
+## 2026-11-28 - Real-run W1: serving test finds `.exe` on Windows
+
+### Fixed
+- `tests/real/runtime/test_serving_real.py` still looked for binaries without `.exe` and skipped on Windows even with `NEXUS_REAL_REQUIRE=1`; it now uses the shared lookup in `rr_common.py`. Evidence: [`w1-serving-portability`](../HistoryTest/runs/2026-11-28_161403Z_w1-serving-portability_d30b15e/RUN.md); an earlier run on a stale binary is kept and marked invalid.
+
+
+## 2026-11-28 - Serving: continuous batching scheduler in the served path (RRW1-09, part 3)
+
+### Added
+- `serving.rs`: with `NEXUS_BATCHING=1` all `generate`/`generate_chat` calls go through one scheduler thread (`BatchScheduler` over a `PagedKvCache` page budget, chunked prefill, iteration-level decoding, recompute preemption). Options `NEXUS_BATCH_MAX_RUNNING`, `NEXUS_BATCH_MAX_QUEUED`, `NEXUS_BATCH_KV_TOKENS`, `NEXUS_BATCH_PREFILL_CHUNK`. `/api/ps` reports `nexus_serving` counters.
+- Per-request output equals serial output (tests with a tight budget that forces preemption). Throughput is not higher than serial: no batched multi-sequence weight pass yet (see feature page).
+### Fixed
+- Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
+- Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+## 2026-11-28 - Fix: Windows build of the dialog code (W6)
+
+### Fixed
+- The Windows dialog-close helper from F8 (`CloseOnDrop`) sat in the Linux-only module, so main did not build on Windows (E0425). It is now in the macOS/Windows module. Found by W7.
+
 
 ## 2026-11-28 - Real merge, LoRA merge, quantise and CPU train backends
 

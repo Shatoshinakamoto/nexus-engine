@@ -1,0 +1,11 @@
+id: 2026-11-28_161645Z_w5-live_media_image_28cad9f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 169.3
+commit: 28cad9f39631572c15fe7494ebfa44343b176af1
+machine: cloud

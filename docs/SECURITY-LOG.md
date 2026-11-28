@@ -12,6 +12,31 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** `cargo audit` reports `paste` 1.0.15 as unmaintained (RUSTSEC-2024-0436). It is a transitive dependency with no fixed version; no vulnerability is reported. Revisit when a dependent crate drops it.
 - **Verification:** [`2026-11-28_162114Z_native-backends_f1cd8bb`](../HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md) 19 passed; [`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md) `cargo audit` live, 0 vulnerabilities. No new dependency.
 
+## 2026-11-28 — Real image generation and image safety layer
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-119, CWE-400, CWE-502, CWE-532, CWE-636
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`image_diffusion_candle.rs`, `image_produce.rs`, `media_safety_models.rs`, `media_content_gate.rs`, `server.rs`), `scripts/real/fetch_models.py`
+- **What changed:** image generation is real. Weights are read with `VarBuilder::from_buffered_safetensors` (no `unsafe`, no memory map); every weight file is size-capped; size, steps and prompt are range-checked before any tensor is built; one generation runs at a time. The prompt passes the gate before the model runs and the pixels pass the ViT classifier afterwards; without the classifier generation is refused. An intimate finding on the pixels plus a minor in the prompt is the locked child-safety rule, so the rule holds even with the switchable rule off. Outputs are marked, stored and linked to the consent. `fetch_models.py` gained an explicit per-model licence opt-in; the default allow-list is unchanged.
+- **Why it is secure now:** fail closed (NIST SC-24), locked rule independent of the switch (UNX-D10), no code execution from weights (CWE-502), bounded resources (CWE-400), no prompt text in logs (CWE-532), mark on every output (EU AI Act Art. 50).
+- **Verification:** no new Rust dependency; OSV.dev re-queried 2026-11-28 for the candle pins: no advisory returned. `live_media_image.py` 43/43, workspace 1057 passed, 0 failed (HistoryTest `2026-11-28_161645Z_w5-live_media_image_28cad9f`, `2026-11-28_160638Z_media-production_28cad9f`). `cargo audit` was not installed here.
+## 2026-11-28 — Serving: supervised helper routes (directory allow-list, management guard)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-426, CWE-59, CWE-732, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`supervised_service.rs`, `server.rs` management prefixes)
+- **What changed:** starting helper processes is possible only from an operator directory, by bare file name, as a canonical non-group/other-writable executable, with bounded args and policy; routes need the management token when set and refuse foreign Origins; off without `NEXUS_SUPERVISOR_DIR`.
+- **Why it is secure now:** the HTTP caller cannot choose a path, shell or environment (CM-7, SI-10, AC-3); restart loops are bounded (SC-5). Accepted risk: the orphan sweep is not enabled because a recycled pid could be killed.
+- **Verification:** [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md) 674 passed; [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md) (refusals, restart, budget). No new dependency.
+
+## 2026-11-28 — Serving: KV-budgeted batching, bounded queue, single engine per model
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-404
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`serving.rs`, `engine.rs`, `server.rs`)
+- **What changed:** optional scheduler enforces a hard KV page budget, bounded running set and queue, refuses prompts that can never fit, fails requests preempted repeatedly; engine load race fixed so a model has one budget.
+- **Why it is secure now:** bounded resources (SC-5); no duplicate engines or leaked scheduler threads (the thread holds only a weak engine reference when idle).
+- **Verification:** [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md) 631 passed; [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md); [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md). No new dependency.
 ## 2026-11-28 — Real merge, quantise, LoRA and train backends with measured gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-22, CWE-59, CWE-20, CWE-400, CWE-200

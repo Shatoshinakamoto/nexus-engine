@@ -6,9 +6,9 @@ passed in the run above; it does not mean the whole done-when text ran.
 
 COUNTS
   VERIFIED (W8): 3
-  code cited, no passed test named: 95
-  documents or data only: 29
-  no file or test identified: 37
+  code cited, no passed test named: 96
+  documents or data only: 30
+  no file or test identified: 35
   tests pass, acceptance needs more than a unit test: 23
   tests pass, acceptance not run (candidate for review): 4
 
@@ -104,14 +104,14 @@ UNX-CMP-11 | code cited, no passed test named: needs: live service | named passe
 UNX-CMP-12 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=3/3
 UNX-CMP-13 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
 UNX-RUN-01 | documents or data only | named passed tests=0 | cited files found=1/1
-UNX-RUN-02 | tests pass, acceptance not run (candidate for review) | named passed tests=1 | cited files found=3/4
+UNX-RUN-02 | tests pass, acceptance not run (candidate for review) | named passed tests=1 | cited files found=4/6
 UNX-RUN-03 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-04 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-05 | code cited, no passed test named: needs: review | named passed tests=0 | cited files found=3/3
-UNX-RUN-06 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=2/2
+UNX-RUN-06 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=4/6
 UNX-RUN-07 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-08 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=2/2
-UNX-RUN-09 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
+UNX-RUN-09 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=4/6
 UNX-RUN-10 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-11 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-12 | no file or test identified | named passed tests=0 | cited files found=0/0
@@ -129,12 +129,12 @@ UNX-RUN-23 | code cited, no passed test named: needs: live service | named passe
 UNX-RUN-24 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=1/2
 UNX-RUN-25 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-26 | code cited, no passed test named: needs: review | named passed tests=0 | cited files found=1/1
-UNX-RUN-27 | tests pass, acceptance needs: hardware, owner action, live service | named passed tests=1 | cited files found=2/2
+UNX-RUN-27 | tests pass, acceptance needs: hardware, owner action, live service | named passed tests=1 | cited files found=2/7
 UNX-RUN-28 | tests pass, acceptance needs: hardware, owner action, live service | named passed tests=1 | cited files found=2/2
 UNX-RUN-29 | tests pass, acceptance needs: hardware, owner action, live service | named passed tests=1 | cited files found=2/2
 UNX-RUN-30 | tests pass, acceptance needs: hardware, owner action, live service | named passed tests=1 | cited files found=2/2
-UNX-RUN-31 | tests pass, acceptance needs: other platform, hardware, owner action, live service | named passed tests=1 | cited files found=2/2
-UNX-RUN-32 | tests pass, acceptance needs: hardware, owner action, live service | named passed tests=1 | cited files found=2/4
+UNX-RUN-31 | tests pass, acceptance needs: other platform, hardware, owner action, live service | named passed tests=1 | cited files found=3/5
+UNX-RUN-32 | tests pass, acceptance needs: hardware, owner action, live service | named passed tests=1 | cited files found=2/6
 UNX-RUN-33 | tests pass, acceptance needs: hardware, live service | named passed tests=1 | cited files found=2/2
 UNX-RUN-34 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
 UNX-API-01 | no file or test identified | named passed tests=0 | cited files found=0/0
@@ -143,7 +143,7 @@ UNX-API-03 | no file or test identified | named passed tests=0 | cited files fou
 UNX-API-04 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=1/1
 UNX-API-05 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-API-06 | no file or test identified | named passed tests=0 | cited files found=0/0
-UNX-API-07 | no file or test identified | named passed tests=0 | cited files found=0/0
+UNX-API-07 | code cited, no passed test named: needs: other platform, live service | named passed tests=0 | cited files found=2/4
 UNX-API-08 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-API-09 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-API-10 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=1/1
@@ -169,17 +169,17 @@ UNX-SEC-04 | documents or data only | named passed tests=0 | cited files found=1
 UNX-SEC-05 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-06 | documents or data only | named passed tests=0 | cited files found=1/1
 UNX-SEC-07 | VERIFIED (W8) | named passed tests=1 | cited files found=1/1
-UNX-SEC-08 | code cited, no passed test named: needs: owner action, live service | named passed tests=0 | cited files found=1/1
+UNX-SEC-08 | code cited, no passed test named: needs: owner action, live service | named passed tests=0 | cited files found=2/3
 UNX-SEC-09 | documents or data only | named passed tests=0 | cited files found=2/2
 UNX-SEC-10 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-11 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-SEC-12 | code cited, no passed test named: needs: review | named passed tests=0 | cited files found=1/2
 UNX-SEC-13 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-14 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
-UNX-SEC-15 | no file or test identified | named passed tests=0 | cited files found=0/0
+UNX-SEC-15 | documents or data only | named passed tests=0 | cited files found=1/4
 UNX-SEC-16 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-17 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=3/3
-UNX-SEC-18 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=3/3
+UNX-SEC-18 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=5/5
 UNX-SEC-19 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
 UNX-SEC-20 | tests pass, acceptance needs: real model, live service | named passed tests=2 | cited files found=2/2
 UNX-SEC-21 | tests pass, acceptance needs: live service | named passed tests=3 | cited files found=2/2

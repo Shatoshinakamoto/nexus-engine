@@ -296,3 +296,38 @@ W8 REVIEW OF DEFERRED W1 AND W4 ROWS - 2026-11-28 (PRs #255 and #256 merged, mai
 - W1 proposed no UNX rows. Rows about batching, paging, sharding and speculative decoding stay without real
   evidence (RRB-054).
 - Totals unchanged: 3 of 17,718 independently verified.
+
+W8 REVIEW OF THE NATIVE PRODUCTION BACKENDS - 2026-11-28 (PR #274, runs 2026-11-28_153909Z_runtime_3d44f22 and 155608Z_native-backends_3d44f22)
+- Real compute now exists for merge (linear, slerp, ties, dare; byte-identical to the NumPy oracle in F32 and BF16),
+  LoRA merge, quantisation through the bundled compiler with the fidelity gate, and a small classifier train and
+  fine-tune. A real SmolLM2 merge and quantise test passed (466 s). RRB-008 is closed for those ops.
+- UNX-RUN-27, UNX-RUN-31, UNX-RUN-32: NOT marked, set to Partial with dated notes in page 09. Reasons: the jobs run
+  on a runtime thread, not under the supervisor, and the supervisor is not called by the server; mergekit,
+  llama.cpp, projectors, calibration from a dataset and LLM-scale training are not run (RRB-066).
+- UNX-QA-11: NOT marked. The merge repeat is now byte-identical through the backend; quantisation and training
+  repeats were not run through the production job interface.
+- W7 Windows workspace at ec529be (1017 passed, real tests pass, RAM correct) is reported but not archived in
+  HistoryTest on main (RRB-067); UNX-RUN-03 and the Windows halves of UNX-SEC-03 and UNX-QA-08 stay unmarked
+  until the run folder is in the repository.
+- Totals unchanged: 3 of 17,718 independently verified.
+
+W8 REVIEW OF SERVING WIRING - 2026-11-28 (PRs #267, #268, #275, #280; runs 152655Z to 161719Z)
+- Sharded matvec, paged KV, continuous batching, greedy prompt-lookup speculative decoding and the supervisor
+  routes are now on the served path and ran against real SmolLM2 and Qwen2.5 models with token-identical output
+  and a 4-thread speedup (RRB-068 closes the main part of RRB-054).
+- UNX-RUN-02 stays Partial and unmarked: restart and budget give-up ran in a real server, but the health probe,
+  isolation profile and orphan sweep are not reachable there. No other UNX row names batching, paging, sharding
+  or speculative decoding, so no other row changes.
+- Not run: draft-model speculation, tensor shards, memory arbiter under ulimit, GPU.
+- Totals unchanged: 3 of 17,718 independently verified.
+
+W8 REVIEW OF REAL MEDIA PRODUCTION AND CONTENT SAFEGUARDS - 2026-11-28 (PRs #266, #269, #282; live runs 161645Z to 161958Z at 28cad9f)
+- W5-F6 (child-safety content hook), W5-F3 (revocation quarantine) and W5-F12 (no production backend) are fixed for
+  text, speech, transcription and image generation, shown by live scripts against real servers: child-safety
+  prompts refused 403 with every switchable rule off, the locked rule holds, blocked requests store nothing,
+  revocation quarantines outputs (410), a real SD-Turbo PNG carries the provenance mark, a Piper sentence
+  round-trips through Whisper at 11 percent WER. Full suite 1057 passed, 0 failed.
+- Rows: UNX-SEC-18, UNX-RUN-06 and UNX-API-07 stay Partial and unmarked (training-output quarantine, translation,
+  VAD and voice cloning are not built); dated notes added to page 09. UNX-SEC-07 stays verified.
+- Residual gaps are RRB-069. Video and audio generation are not built.
+- Totals unchanged: 3 of 17,718 independently verified.

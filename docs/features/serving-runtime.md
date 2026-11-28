@@ -128,3 +128,109 @@ model) and stochastic (sampled) speculation are not wired; the stochastic verifi
 and Qwen2.5-0.5B, Q8_0: speculative equals plain; on a repetitive prompt SmolLM2 accepted 30 of 30 proposed tokens).
 
 Runs: [`2026-11-28_153818Z_runtime-paged-spec_92cf28b`](../../HistoryTest/runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md) (cargo, 628 passed, 0 failed, 5 skipped), [`2026-11-28_154008Z_runtime-paged-greedy_92cf28b`](../../HistoryTest/runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md) (HF greedy parity, paged KV), [`2026-11-28_154206Z_runtime-spec-real_92cf28b`](../../HistoryTest/runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md) (speculative equals plain, real models).
+
+## 4. Continuous batching in the served path (`serving.rs`, `batch::BatchScheduler`) - implemented, tested with real models
+
+### Overview
+With `NEXUS_BATCHING=1` every `generate` / `generate_chat` call of a loaded engine (all OpenAI and Ollama chat and
+completion routes, streaming and not) is served by one scheduler thread instead of one free-running thread per request.
+The scheduler owns a `BatchScheduler` over a `PagedKvCache` page budget and one `GenSession` per running request.
+Each tick it (1) takes new requests, (2) preempts and admits under the KV budget, (3) advances every running request
+by one prefill chunk or one token. Callers keep the same blocking, streaming API: tokens come back over a channel and
+`on_token` returning `false` cancels the request.
+
+### How it works
+```mermaid
+flowchart LR
+  H1[HTTP handler thread] -->|submit| Q[scheduler thread]
+  H2[HTTP handler thread] -->|submit| Q
+  Q --> S[BatchScheduler + PagedKvCache budget]
+  S -->|admit| R[running GenSessions]
+  R -->|one chunk or token each per tick| R
+  S -->|pages exhausted: preempt latest arrival| W[waiting queue, recompute later]
+  R -->|tokens| H1
+  R -->|tokens| H2
+```
+Preemption is by recompute (vLLM style): the victim's session is dropped, its pages are freed, and it is re-run later
+from the start with the same seed; tokens already streamed are not sent twice, so the caller sees one uninterrupted,
+identical stream. A request preempted four times is failed instead of looping (its prompt plus output cannot fit the
+budget).
+
+### How to use it
+| Variable | Default | Meaning |
+|---|---|---|
+| `NEXUS_BATCHING` | off | `1` or `true` turns the scheduler on for every loaded model |
+| `NEXUS_BATCH_MAX_RUNNING` | 8 | requests advanced per tick (1..=128) |
+| `NEXUS_BATCH_MAX_QUEUED` | 128 | waiting requests before new ones are refused (1..=1024) |
+| `NEXUS_BATCH_KV_TOKENS` | 65536 | total KV budget in tokens, rounded to 16-token pages (64..=4194304) |
+| `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096) |
+
+Invalid values keep the defaults. `GET /api/ps` shows per model `nexus_serving`: `batching` counters (`admitted`,
+`preempted`, `finished`, `refused`, `peak_running`; `null` when off), `sharded_matvecs`, `matvec_threads`.
+
+### How it is secure
+Hard KV page budget, bounded running set and queue (CWE-400, NIST SC-5); a prompt that can never fit is refused at
+submit time with a clear error instead of waiting forever; request ids are generated, not taken from request text
+(CWE-20); all accounting happens on one thread (CWE-362); an error in one request is reported to that request only
+(CWE-754); the thread holds the engine only while busy, so unloading the engine stops it (CWE-404). While two requests
+race to load the same model, only one engine (one budget, one scheduler) is kept.
+
+### Limitations - read this
+This is **iteration-level** continuous batching. Every forward pass still handles one sequence, so total throughput is
+not higher than serial decoding; the gains are a hard memory budget, fair interleaving of long and short requests,
+back-pressure and preemption. A batched multi-sequence weight pass is not implemented. Speculation is off inside the
+scheduler. Prefix sharing between requests is not wired. Recompute preemption wastes the work done so far. The budget
+is counted in tokens, not bytes; set it from the model's KV bytes per token and the memory you can spare.
+
+### Troubleshooting
+`400` "does not fit the batching KV budget": raise `NEXUS_BATCH_KV_TOKENS` or shorten the prompt. Many `preempted`
+with low `peak_running`: the budget is too small for the load.
+
+### Test evidence
+`serving_batching` (synthetic model; 6 concurrent requests equal serial, a tight budget forces preemption and output is
+still identical, oversized prompt refused, cancel works). Real model: `tests/real/runtime/test_batching_real.py` (8
+concurrent chat requests against a 192-token budget, replies equal the plain server's replies, preemption observed).
+
+Runs: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md) (cargo 631 passed; real batching 4 passed; W1 real-server suite with batching on 11 passed; HF greedy and speculative 11 passed).
+
+## 5. Process supervisor in the running server (`supervised_service.rs`, `supervisor.rs`) - implemented, tested with a real server
+
+### Overview
+`supervisor.rs` (`UNX-RUN-02`) was a module nothing called. A `ServiceSupervisor` now lives in the server state. Three
+management routes start, list and stop helper processes, and one monitor task per helper notices a crash, waits the
+policy backoff (doubling up to a ceiling) and respawns it until the restart budget is spent; a helper that exhausts the
+budget stays down with a named reason. A helper that stays up for a full restart window gets its crash history cleared.
+
+### How to use it
+Set `NEXUS_SUPERVISOR_DIR` to an absolute directory that holds the allowed helper executables (and
+`NEXUS_MANAGEMENT_TOKEN` for the token). Without the directory the feature is off and the routes answer 403.
+
+| Route | Body | Answer |
+|---|---|---|
+| `POST /v1/nexus/supervisor/start` | `name` (a-z 0-9 - _, max 32), `program` (bare file name in the directory), optional `args` (max 16 x 256 chars), `max_restarts` (0..=10, default 3), `window_secs` (1..=3600, default 60), `backoff_initial_ms` (10..=60000, default 250), `backoff_max_ms` (default 8000), `memory_limit_mb` | 201 with pid and state |
+| `POST /v1/nexus/supervisor/stop` | `name` | kills and reaps the helper |
+| `GET /v1/nexus/supervisor` | none | `enabled` and per helper `pid`, `state` (`running`, `restarted`, `down`, `refused`), `reason`, `restarts`, `total_crashes`, `last_exit_code`, `uptime_ms` |
+
+### How it is secure
+The program is never a caller path: a bare file name resolved inside the operator's directory, canonicalised so a
+symlink or `..` cannot leave it, a regular executable file that group and others cannot write (CWE-78, CWE-426,
+CWE-59, CWE-732). Argv vector only, no shell; unknown request fields refused; at most 8 helpers; bounded policy values
+(CWE-20, CWE-400). Children get the sanitized environment (no inherited secrets, UNX-SEC-06..13) with captured stdio.
+All routes are management routes (management token when set, foreign Origin refused, UNX-API-06). Dropping the state
+kills the helpers; stop kills and reaps (CWE-404).
+
+### Limitations
+Not wired: the `backend.ping` health probe is not run by the server (helpers need not speak the protocol), the orphan
+sweep is not called at server start (a recycled pid could be killed; needs a process-identity check first), the
+isolation profile (`isolation.rs`) is not selectable through the route, and the helper list is not restored after a
+server restart. A helper is a plain process; sandboxing beyond the sanitized environment is the operator's choice.
+
+### Troubleshooting
+403 "supervisor is disabled": set `NEXUS_SUPERVISOR_DIR`. 400 "must not be writable by group or others": `chmod 755`.
+State `down` with "restart budget spent": the helper crashed more than `max_restarts` times in `window_secs`.
+
+### Test evidence
+`serving_supervisor` (restart with a new pid, budget gives up, every unsafe program refused) and
+`tests/real/runtime/test_supervisor_real.py` (real server, SIGKILL twice, real SmolLM2 chat still answers).
+
+Runs: [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md), [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md), [`2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9`](../../HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md) (cargo 674 passed, 0 failed, 5 skipped; real supervisor 4 passed; real server and fault suites 10 passed, 1 skipped).

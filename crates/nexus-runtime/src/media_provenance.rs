@@ -134,7 +134,7 @@ fn crc32(data: &[u8]) -> u32 {
     !crc
 }
 
-fn png_chunk(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+pub(crate) fn png_chunk(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
     let mut c = Vec::with_capacity(12 + body.len());
     c.extend_from_slice(&(body.len() as u32).to_be_bytes());
     let mut crc_in = Vec::with_capacity(4 + body.len());
