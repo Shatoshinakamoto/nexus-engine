@@ -246,3 +246,15 @@ W8 REVIEW OF W4 RESULTS - 2026-11-28 (docs/qa/real-run/w4-middleware.md in PR #2
   model switching and Model Workshop operations were not run.
 - Checklist staleness (W4-09): the committed MASTER-ROADMAP-CHECKLIST.txt/TOTALS.txt are regenerated in the W8
   pull request; tests/test_master_roadmap_inventory.py passes there.
+
+W8 REVIEW OF W1 RESULTS - 2026-11-28 (docs/qa/real-run/w1-runtime.md in PR #256, commits 9d2f42e, 60f2cd9, 7bf0152)
+- The first real-model runs found that the runtime could not run common small models correctly (Qwen2.5 biases,
+  tokenizer added tokens, extra BOS, no ChatML, unverified weights); all fixed with parity against HF transformers
+  5.24.1 on three real models. Passing unit tests had not shown any of this.
+- Not on the served path (RRB-054): decode_loop, paged attention and KV, batching, sharding, tensor shards,
+  shard buffer, supervisor; speculative decoding is an analytic preview. Rows that claim these as working
+  inference features have no real-model evidence.
+- Caveat on the verified row UNX-RUN-02: its mark stands for what the row states (a supervisor module that
+  spawns, probes and restarts real child processes, tested with a real failing binary), but the supervisor is
+  not called by the engine or server, so nothing supervises a backend in a served runtime yet.
+- Candidate rows from W1 wait for PR #256 to merge so the archived runs are in the repository.
