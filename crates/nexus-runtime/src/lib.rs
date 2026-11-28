@@ -129,7 +129,7 @@ pub mod memory_arbiter;
 pub mod voice_cascade;
 
 pub use engine::{
-    embed_lookup, matvec_tensor, matvec_tensor_batch, BatchToken, StepPlan, batched_forward_enabled, matvec_tensor_threads, sharded_matvec_count, GenSession, GenerationResult, InferenceState, KvLayerCache, NexusEngine, SpecOptions, SpecReport, KV_PAGE_TOKENS,
+    embed_lookup, matvec_tensor, matvec_tensor_batch, BatchToken, PrefixCacheStats, StepPlan, batched_forward_enabled, matvec_tensor_threads, sharded_matvec_count, GenSession, GenerationResult, InferenceState, KvLayerCache, NexusEngine, SpecOptions, SpecReport, KV_PAGE_TOKENS,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};

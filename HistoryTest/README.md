@@ -171,6 +171,8 @@ runs.
 | 2026-11-28 17:08:26 | w7-gpu | `d74bd20` | pass | [gpu-test and kernel tests including the GPU one pass on both cards](runs/2026-11-28_170826Z_w7-gpu_d74bd20/RUN.md) |
 | 2026-11-28 17:08:26 | w7-gpu | `ba55723` | fail | [gpu-test and GPU kernel test fail: WGSL reserved word, both cards](runs/2026-11-28_170826Z_w7-gpu_ba55723/RUN.md) |
 | 2026-11-28 17:08:23 | w7-workspace | `513208a` | pass | [Windows cargo test --workspace on main: 1096 passed, 0 failed, 15 ignored](runs/2026-11-28_170823Z_w7-workspace_513208a/RUN.md) |
+| 2026-11-28 17:02:53 | runtime-prefix-sharing-real | `f411114` | pass | [Real model: prefix sharing equal replies and faster warm requests, plus serving suites](runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) |
+| 2026-11-28 17:00:33 | runtime-prefix-sharing | `f411114` | pass | [cargo test nexus-runtime (prefix sharing)](runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) |
 | 2026-11-28 16:58:26 | w5-live_media_speech | `e7d57a4` | pass | [Signed marks: live_media_speech](runs/2026-11-28_165826Z_w5-live_media_speech_e7d57a4/RUN.md) |
 | 2026-11-28 16:58:25 | w5-live_media_consent | `e7d57a4` | pass | [Signed marks: live_media_consent](runs/2026-11-28_165825Z_w5-live_media_consent_e7d57a4/RUN.md) |
 | 2026-11-28 16:58:24 | w5-live_media_production | `e7d57a4` | pass | [Signed marks: live_media_production](runs/2026-11-28_165824Z_w5-live_media_production_e7d57a4/RUN.md) |

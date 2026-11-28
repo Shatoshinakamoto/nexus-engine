@@ -212,7 +212,7 @@ benefits must not be confused with model-generation speedups.
   - Row-sharded parallel matvec (`sharding::plan_row_shards`): **implemented, acceptance run** -
     bit-identical to serial for all five dtypes; Qwen2.5-0.5B Q8_0 on 4 cores 4.4 to 11.7 tok/s.
   - Paged KV cache (storage and attention gather): **implemented, acceptance run** - HF greedy
-    parity on SmolLM2-135M and Qwen2.5-0.5B. Prefix sharing (copy-on-write fork) is **not wired**.
+    parity on SmolLM2-135M and Qwen2.5-0.5B. Prefix sharing (`NEXUS_PREFIX_CACHE`, shared copy-on-write pages): **implemented, acceptance run** - identical replies, repeated system prompt about 5x faster on SmolLM2-135M; off by default (timing side channel).
   - Continuous batching (`NEXUS_BATCHING=1`): **implemented, acceptance run** for per-request
     output equal to serial under a tight KV budget with preemption (real SmolLM2 over HTTP). It is
     iteration-level scheduling; since the batched multi-sequence weight pass (**implemented, acceptance run**: output

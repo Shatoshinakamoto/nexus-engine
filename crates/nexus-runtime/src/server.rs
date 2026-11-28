@@ -2133,6 +2133,7 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                 // Serving counters (RRW1-09): batching scheduler and row-sharded matvec activity.
                 "nexus_serving": {
                     "batching": eng.batching_stats().map(|b| b.snapshot()),
+                    "prefix_cache": eng.prefix_cache_stats(),
                     "sharded_matvecs": crate::engine::sharded_matvec_count(),
                     "matvec_threads": crate::matvec_threads(),
                     "kv_page_tokens": crate::engine::KV_PAGE_TOKENS,

@@ -29,6 +29,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `POST /v1/audio/translations` translates speech to English with Whisper (`<|translate|>` task); an unset language is detected; `verbose_json` carries `segments` and the language; `response_format` `srt` and `vtt` return subtitle files built from Whisper timestamp tokens (pair, monotonic and first-timestamp rules).
 - `scripts/real/fetch_models.py`: `piper-thorsten-de-low` (CC0 German voice, used only to make non-English test audio).
 - `live_media_speech.py` is now 40 checks, including real German speech detected and translated.
+## 2026-11-28 - Serving: prefix sharing (RRW1-09, part 7)
+
+### Added
+- `NEXUS_PREFIX_CACHE=<entries>` (+ `NEXUS_PREFIX_CACHE_TOKENS`): sessions reuse the KV pages of an earlier prompt that starts the same way (shared, copy-on-write, whole 16-token pages); `KvLayerCache` pages are now `Arc`-shared; `/api/ps` shows `prefix_cache` counters. Off by default. Tests: `serving_session::prefix_sharing_*`, `tests/real/runtime/test_prefix_sharing_real.py` (reply identical, warm request about 5x faster).
+### Security
+- Bounded cache with LRU eviction; copy-on-write; accepted timing side channel documented (CWE-208).
+
 ## 2026-11-28 - Serving: supervisor health probe (RRW1-09, part 6)
 
 ### Added

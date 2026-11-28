@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** not resolved. Whether the detection is a false positive is unproven; do not ship Windows installers before it is cleared and code signing is decided.
 - **Verification:** [W7 page](qa/real-run/w7-windows.md), run [`2026-11-28_170829Z_w7-installer_d74bd20`](../HistoryTest/runs/2026-11-28_170829Z_w7-installer_d74bd20/RUN.md); `cargo audit` of both lock files reported no vulnerability.
 
+## 2026-11-28 — Serving: prefix cache (accepted timing side channel)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-208, CWE-400, CWE-362
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`engine.rs` `PrefixCache`, `KvLayerCache`)
+- **What changed:** opt-in cache of prompt-prefix KV pages shared copy-on-write between sessions; bounded by entries and tokens with LRU eviction.
+- **Why it is secure now:** off by default; bounded memory (SC-5); copy-on-write prevents one session writing into another's pages (SC-4). Accepted risk: a cache hit is faster, so a user of a shared server could infer that a prompt prefix was seen before; enable only for single-tenant use.
+- **Verification:** [`2026-11-28_170033Z_runtime-prefix-sharing_f411114`](../HistoryTest/runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) 680 passed; [`2026-11-28_170253Z_runtime-prefix-sharing-real_f411114`](../HistoryTest/runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) 18 passed.
+
 ## 2026-11-28 — Signed provenance marks (Ed25519)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-327, CWE-732, CWE-347, CWE-345
