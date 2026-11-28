@@ -1,0 +1,11 @@
+id: 2026-11-28_123135Z_unx-cmp-06_0f7a1fd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 166.7
+commit: 0f7a1fd0bab2b5510e71be8e544a2c9630b990b4
+machine: cloud

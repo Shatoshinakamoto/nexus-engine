@@ -26,7 +26,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 9 |
 | F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/nexus-cli.md` | `tests/e2e/tier1_f11_f20.py` | 20 |
 | F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/nexus-ir.md` | `tests/e2e/harness.py` | 8 |
-| F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 6 |
+| F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 8 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 6 |
 | F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md` | `tests/e2e/run_e2e.py` | 12 |
 | F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 7 |
@@ -40,8 +40,15 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-29 | Electron Desktop Command Center (`deprecated/desktop-electron`, formerly `desktop/electron`; deprecated 2026-11-24) | M8 (Electron & pure-Rust core complete; packaged installers & WebKitGTK launch pending) | `docs/features/desktop-app.md` | `deprecated/desktop-electron/test/ipc-guard.test.js` | 14 |
 | F-30 | Local Model Discovery & Source Catalog (`deprecated/desktop-electron/src/lib/model-registry.js`, `catalog.js`) | M8 | `docs/features/desktop-app.md` | `deprecated/desktop-electron/test/catalog.test.js` | 10 |
 | F-31 | Swarm Topology Editor (`deprecated/desktop-electron/src/lib/graph.js`, `graph-session.js`) | M8 | `docs/features/desktop-app.md` | `deprecated/desktop-electron/test/graph-session.test.js` | 13 |
+| F-32 | Unified `.nxm` Format Readers & Format Registry (`crates/nexus-ollama`, `crates/nexus-ir`, `registry/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 3 |
+| F-33 | Automatic Model Detection & Capability Tagging (`crates/nexus-detect`, `/v1/nexus/tags` routes) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
+| F-34 | Composite `.nxm` v2.1 Container & Unified Loader (`crates/nexus-runtime`, `crates/nexus-store`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
+| F-35 | Isolated Helper Backends, Sandboxed Conversion & Hub Lookup (`crates/nexus-runtime`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
+| F-36 | Model Production, Dataset Ledger & Consent Records (`crates/nexus-runtime`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
+| F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 1 |
+| F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 3 |
 
-**Features tracked:** 31 · **HTTP routes:** 228 (`34` proxy + `194` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 228 (`34` proxy + `194` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -301,4 +308,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 31 features; implemented scopes have test references, planned scopes are labeled, 228 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 228 routes and 13 CLI commands documented.
