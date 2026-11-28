@@ -27,7 +27,7 @@ def main() -> int:
     policies = {"fs:read_file": "readonly", "fs:list_directory": "readonly", "fs:write_file": "write",
                 "mem:read_graph": "readonly", "mem:create_entities": "write"}
     st = Stack([MODELS[a.model]], mcp_servers=reference_servers(root), tool_policies=policies,
-               allow_write=["fs:write_file", "mem:create_entities"])
+               allow_write=["fs:write_file", "mem:create_entities"], env={"NEXUS_UPSTREAM_TIMEOUT_SECS": "600"})
     print(f"runtime {st.runtime_url}\ngateway {st.gateway_url}\nproxy   {st.proxy_url}\nfs root {root}\nmodel   {MODELS[a.model][1]}", flush=True)
     if a.print_token:
         print(f"token   {st.gateway_token}", file=sys.stderr)
