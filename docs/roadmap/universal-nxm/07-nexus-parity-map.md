@@ -250,7 +250,7 @@ Consolidated from section 3, with the tasks on page 09 that deliver each require
 
 ## 5. Desktop requirements
 
-Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-09` on page 09 hand these over; `UNX-DSK-08` (`DR-48`..`DR-52`) adds the approval, storage, link-handler and first-run requirements with a contract test per group, checked by `scripts/verify-dsk08-requirements.py`.
+Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-09` on page 09 hand these over; `UNX-DSK-08` (`DR-48`..`DR-52`) adds the approval, storage, link-handler and first-run requirements with a contract test per group, checked by `scripts/verify-dsk08-requirements.py`; `UNX-DSK-09` (`DR-41`..`DR-47`) hands over the production surfaces - the fine-tune wizard, the dataset library, the voice-training consent step, the merge editor, the calibrated quantisation, the production record and comparison, and the production jobs in the activity view - each backed onto a mounted, management-guarded production route, checked by `scripts/verify-dsk09-requirements.py`.
 
 | Id | Requirement | Section | From rows | Phase |
 |---|---|---|---|---|
