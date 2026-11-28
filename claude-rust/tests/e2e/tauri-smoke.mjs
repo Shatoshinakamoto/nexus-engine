@@ -365,7 +365,12 @@ mkdirSync(data, { mode: 0o700 });
 // The Downloads folder WebKit and Tauri resolve through the XDG user directories.
 writeFileSync(join(home, ".config", "user-dirs.dirs"), 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\n', { mode: 0o600 });
 
-const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: await freePort() };
+// --real-model <name> --ollama-port <port> (W6 real chat): a real runtime already listens on <port> as the app's
+// "Ollama", the proxy talks to it instead of the mock upstream, and the chat check uses <name> with long timeouts.
+const realModel = option("--real-model", "");
+const realOllamaPort = Number(option("--ollama-port", "0"));
+if (realModel && !(realOllamaPort > 0)) cannotStart("--real-model needs --ollama-port, the port of the running runtime");
+const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: realOllamaPort || (await freePort()) };
 const echoServer = join(repo, "claude-ui", "tests", "support", "mcp-echo-server.mjs");
 if (!existsSync(join(resourcesDir, "gateway", "gateway.js"))) {
   console.error(`${join(resourcesDir, "gateway", "gateway.js")} is missing: node scripts/build-gateway-bundle.mjs ${join(resourcesDir, "gateway")}`);
@@ -387,7 +392,7 @@ function writeSettings(folder, p, setupDone) {
           gateway: { enabled: true, autoStart: true, binary: "node", port: p.gateway, args: [] },
           ollama: { port: p.ollama },
         },
-        mockUpstream: true,
+        mockUpstream: !realModel,
         setupDone,
         modelRoots: [],
         appearance: { theme: "system", density: "comfortable", reduceMotion: true },
@@ -465,8 +470,9 @@ const driverLog = [];
 let driver;
 let secondApp;
 let termApp;
-// --friction adds the 120 s approval expiry check and a burst of answered dialogs, so it gets 300 s more.
-const watchdogMs = process.argv.includes("--friction") ? 600_000 : 300_000;
+// --friction adds the 120 s approval expiry check and a burst of answered dialogs, so it gets 300 s more;
+// --real-model waits for slow CPU replies.
+const watchdogMs = realModel ? 1_800_000 : process.argv.includes("--friction") ? 600_000 : 300_000;
 const watchdog = setTimeout(() => {
   say(`# watchdog: the smoke test took longer than ${watchdogMs / 1000} s`);
   finish(2);
@@ -816,7 +822,7 @@ await check("a proxy call goes through the bridge to the running proxy", async (
 });
 
 await check("a chat reply streams from the real proxy (mock upstream) as meta, deltas and done", async () => {
-  const r = await wd.execAsync(`const done = arguments[0];
+  const r = await wd.execAsync(`const [model, waitMs, done] = arguments;
     (async () => {
       const I = window.__TAURI_INTERNALS__;
       const events = [];
@@ -827,11 +833,11 @@ await check("a chat reply streams from the real proxy (mock upstream) as meta, d
         if (ev && ev.type === "chat") { events.push(ev.event); if (ev.event.type === "done" || ev.event.type === "error") finish(); }
       });
       const eventId = await I.invoke("plugin:event|listen", { event: "nexus://event", target: { kind: "Any" }, handler });
-      const start = await I.invoke("bridge_call", { method: "chat.start", payload: { model: "llama3.2", messages: [{ role: "user", content: "Say hello in five words." }] } });
-      if (start && start.ok) await Promise.race([finished, new Promise((res) => setTimeout(res, 30000))]);
+      const start = await I.invoke("bridge_call", { method: "chat.start", payload: { model, messages: [{ role: "user", content: "Say hello in five words." }] } });
+      if (start && start.ok) await Promise.race([finished, new Promise((res) => setTimeout(res, waitMs))]);
       await I.invoke("plugin:event|unlisten", { event: "nexus://event", eventId });
       return { start, events: events.filter((e) => start && e.streamId === start.streamId) };
-    })().then(done, (e) => done({ error: String(e) }));`);
+    })().then(done, (e) => done({ error: String(e) }));`, [realModel || "llama3.2", realModel ? 600_000 : 30_000]);
   expect(r.start?.ok === true, JSON.stringify(r).slice(0, 500));
   const types = r.events.map((e) => e.type);
   expect(types[0] === "meta", `first event ${types[0]}`);
@@ -839,7 +845,46 @@ await check("a chat reply streams from the real proxy (mock upstream) as meta, d
   expect(types.at(-1) === "done", `last event ${types.at(-1)}: ${JSON.stringify(r.events.at(-1))}`);
   const text = r.events.filter((e) => e.type === "delta").map((e) => e.content).join("");
   return { types: [...new Set(types)], deltas: types.filter((t) => t === "delta").length, text: text.slice(0, 200) };
-});
+}, realModel ? 700_000 : 90_000);
+
+/* ------------------------------------------------------------------ checks: real model chat in the window (--real-model) */
+if (realModel) {
+  /** Types `text` into the Chat view's composer and presses Enter, as the page's own handlers see it. */
+  const sendFromComposer = (text) =>
+    wd.exec(
+      `const [t] = arguments;
+       const box = document.querySelector('textarea[aria-label="Message"]');
+       const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+       box.focus(); set.call(box, t); box.dispatchEvent(new Event("input", { bubbles: true }));
+       box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
+       return true;`,
+      [text],
+    );
+  const assistantTurns = () => wd.exec(`return [...document.querySelectorAll('article[aria-label="Assistant"]')].map((a) => ({ text: a.innerText, writing: !!a.querySelector('[aria-label="Writing"]') }));`);
+
+  await check(`real chat: the Chat view lists ${realModel}, a typed message streams a real reply, and a second message continues the conversation`, async () => {
+    await wd.click(`//nav[@aria-label='Main']//button[.//span[contains(@class,'nav-label') and normalize-space()='Chat']]`);
+    await waitFor(() => wd.exec(`return !!document.querySelector('textarea[aria-label="Message"]');`), 20_000, "the composer did not show");
+    const options = await waitFor(async () => {
+      const o = await wd.exec(`return [...document.querySelectorAll('select[aria-label="Model"] option')].map((o) => o.value);`);
+      return o.includes(realModel) ? o : null;
+    }, 60_000, () => `the Model list never showed ${realModel}`);
+    await wd.exec(`const sel = document.querySelector('select[aria-label="Model"]'); sel.value = arguments[0]; sel.dispatchEvent(new Event("change", { bubbles: true })); return true;`, [realModel]);
+    await sendFromComposer("Say hello in five words.");
+    const first = await waitFor(async () => {
+      const t = await assistantTurns();
+      return t.length >= 1 && !t[0].writing && t[0].text.trim().length > 0 ? t : null;
+    }, 600_000, "no finished reply to the first message");
+    await wd.screenshot("real-chat-1.png");
+    await sendFromComposer("Now say goodbye in five words.");
+    const second = await waitFor(async () => {
+      const t = await assistantTurns();
+      return t.length >= 2 && !t[1].writing && t[1].text.trim().length > 0 ? t : null;
+    }, 600_000, "no finished reply to the second message");
+    await wd.screenshot("real-chat-2.png");
+    return { models: options.length, first: first[0].text.slice(0, 200), second: second[1].text.slice(0, 200) };
+  }, 1_300_000);
+}
 
 /* ------------------------------------------------------------------ checks: every view, the settings export */
 
@@ -1421,7 +1466,7 @@ await check("skipping the setup saves only that it is done, then starts the prox
   expect(firstRunProxy.port === firstRunPorts.proxy && Number.isInteger(firstRunProxy.pid), JSON.stringify(firstRunProxy));
   const saved = JSON.parse(readFileSync(join(firstRunData, "claude-desktop.json"), "utf8"));
   expect(saved.setupDone === true, "the settings file does not say the setup is done");
-  expect(saved.mockUpstream === true && saved.services.proxy.port === firstRunPorts.proxy && saved.privacy.allowCatalogSearch === false, "skipping changed other settings");
+  expect(saved.mockUpstream === !realModel && saved.services.proxy.port === firstRunPorts.proxy && saved.privacy.allowCatalogSearch === false, "skipping changed other settings");
   await wd.screenshot("21-after-skip.png");
   return { proxyPid: firstRunProxy.pid, gatewayPid: firstRunGateway.pid };
 }, 90_000);
