@@ -2180,6 +2180,84 @@ pub async fn handle_v1_nexus_metadata_sanitize(
     .into_response()
 }
 
+/// `POST /v1/nexus/production/modification-record` body (`UNX-SEC-21`).
+#[derive(Debug, Deserialize)]
+pub struct ModificationRecordRequest {
+    /// The produced model's output digest.
+    pub output_component_digest: String,
+    /// What changed.
+    pub modification: String,
+    /// The base the model was modified from, by content digest.
+    pub base_component_digest: String,
+    /// The datasets the modification used, by content digest.
+    #[serde(default)]
+    pub dataset_digests: Vec<String>,
+    /// The tool that produced it.
+    pub tool_id: String,
+    pub tool_version: String,
+}
+
+/// `POST /v1/nexus/production/modification-record` (`UNX-SEC-21`):
+/// generate the modification record for one produced model - what changed,
+/// from which base, with which data, and the Commission's one-third
+/// compute criterion shown as quoted text with its source and date. The
+/// record makes no compliance claim, computes no ratio and shows no pass
+/// or fail.
+pub async fn handle_v1_nexus_modification_record_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ModificationRecordRequest>,
+) -> Response {
+    let modification = match req.modification.as_str() {
+        "fine-tune" => crate::modification_record::ModificationKind::FineTune,
+        "adapter" => crate::modification_record::ModificationKind::Adapter,
+        "quantized" => crate::modification_record::ModificationKind::Quantized,
+        "merge" => crate::modification_record::ModificationKind::Merge,
+        "distilled" => crate::modification_record::ModificationKind::Distilled,
+        "converted" => crate::modification_record::ModificationKind::Converted,
+        other => {
+            return Json(serde_json::json!({
+                "ok": false,
+                "refused": format!("modification-kind-unknown:{other}")
+            }))
+            .into_response()
+        }
+    };
+    let record = match crate::modification_record::build_modification_record(
+        &req.output_component_digest,
+        modification,
+        &req.base_component_digest,
+        &req.dataset_digests,
+        &req.tool_id,
+        &req.tool_version,
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()
+        }
+    };
+    let mut store = state.modification_records.write().await;
+    match store.record(record) {
+        Ok(()) => Json(serde_json::json!({ "ok": true })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `GET /v1/nexus/production/modification-record` (`UNX-SEC-21`): the
+/// modification records, each with the criterion shown as quoted text.
+pub async fn handle_v1_nexus_modification_record_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Response {
+    let store = state.modification_records.read().await;
+    Json(serde_json::json!({
+        "records": store.all(),
+        "count": store.all().len(),
+        "criterion_quote": crate::modification_record::COMPUTE_CRITERION_QUOTE,
+        "criterion_source": crate::modification_record::COMPUTE_CRITERION_SOURCE,
+        "criterion_source_date": crate::modification_record::COMPUTE_CRITERION_SOURCE_DATE,
+    }))
+    .into_response()
+}
+
 /// `POST /v1/nexus/media/generation-record/verify` body (`UNX-SEC-08`).
 #[derive(Debug, Deserialize)]
 pub struct VerifyGenerationRecordRequest {
