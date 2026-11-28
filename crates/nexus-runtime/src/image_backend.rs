@@ -200,7 +200,7 @@ pub fn validate_image_gen_request(req: &ImageGenRequest) -> Vec<String> {
     }
     for (side, field) in [(req.width, "width"), (req.height, "height")] {
         if let Some(v) = side {
-            if v < MIN_SIDE || v > MAX_SIDE {
+            if !(MIN_SIDE..=MAX_SIDE).contains(&v) {
                 refusals.push(format!(
                     "{field}-out-of-range:{v} ({MIN_SIDE}..={MAX_SIDE})"
                 ));
@@ -215,7 +215,7 @@ pub fn validate_image_gen_request(req: &ImageGenRequest) -> Vec<String> {
         }
     }
     if let Some(cfg) = req.cfg_scale {
-        if !cfg.is_finite() || cfg < 1.0 || cfg > MAX_CFG_SCALE {
+        if !cfg.is_finite() || !(1.0..=MAX_CFG_SCALE).contains(&cfg) {
             refusals.push(format!("cfg-scale-out-of-range:{cfg}"));
         }
     }

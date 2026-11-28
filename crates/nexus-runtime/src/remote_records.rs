@@ -360,7 +360,7 @@ mod tests {
         let input = RecordInput {
             kind: SubjectKind::Component,
             subject_id: ID,
-            display_name: Some("registry/meta-llama/Test".into()),
+            display_name: Some("registry/meta-llama/Test"),
             sniff: &sniff,
             gguf: None,
             safetensors: Some(&header),

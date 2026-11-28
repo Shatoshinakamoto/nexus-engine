@@ -18,7 +18,9 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use std::io::{Read, Write};
+#[allow(unused_imports)]
+// RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -56,7 +58,7 @@ fn epoch_secs() -> u64 {
 
 /// Crash bookkeeping for one supervised backend (`UNX-RUN-02`): decides
 /// whether a respawn is allowed and how long to wait.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct RestartBook {
     /// Epoch seconds of the recent crashes (bounded ring).
     crashes: VecDeque<u64>,
@@ -64,16 +66,6 @@ pub struct RestartBook {
     backoff_ms: u64,
     /// Total crashes since the supervisor started this backend.
     pub total_crashes: u64,
-}
-
-impl Default for RestartBook {
-    fn default() -> Self {
-        Self {
-            crashes: VecDeque::new(),
-            backoff_ms: 0,
-            total_crashes: 0,
-        }
-    }
 }
 
 impl RestartBook {

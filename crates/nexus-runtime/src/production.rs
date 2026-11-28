@@ -336,6 +336,7 @@ pub struct ProductionRecordV1 {
     pub created_at: String,
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Builds and validates a `ProductionRecordV1`, enforcing:
 /// - voice/likeness consent gates (`UNX-ETH-02`),
 /// - copyleft tool isolation (`UNX-LEG-02`),
@@ -361,14 +362,13 @@ pub fn build_validated_production_record(
         return Err("production record requires at least 1 parent model".to_string());
     }
     // Consent gate (`UNX-ETH-02`): voice fine-tuning / cloning or likeness LoRA MUST supply consent.
-    if (modality == "speech" && matches!(job_kind, "train" | "fine-tune" | "adapter"))
-        || requires_voice_or_likeness_consent
+    if ((modality == "speech" && matches!(job_kind, "train" | "fine-tune" | "adapter"))
+        || requires_voice_or_likeness_consent)
+        && consent_record_ids.is_empty()
     {
-        if consent_record_ids.is_empty() {
-            return Err(
+        return Err(
                 "UNX-ETH-02: voice/likeness production requires at least one explicit consent-<id> record".to_string(),
             );
-        }
     }
     for cid in &consent_record_ids {
         if !cid.starts_with("consent-") || cid.len() < 16 {

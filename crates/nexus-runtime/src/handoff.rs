@@ -388,6 +388,13 @@ pub fn prepare_handoff(
     }
 }
 
+impl HandoffArtifact {
+    /// The artifact's mode (mirrors the recorded decision).
+    pub fn mode(&self) -> HandoffMode {
+        self.decision.mode
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -559,12 +566,5 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         let err = verified_copy(&big, &folder, "component.bin").unwrap_err();
         assert!(err.contains("exceeds the clone cap"), "{err}");
-    }
-}
-
-impl HandoffArtifact {
-    /// The artifact's mode (mirrors the recorded decision).
-    pub fn mode(&self) -> HandoffMode {
-        self.decision.mode
     }
 }

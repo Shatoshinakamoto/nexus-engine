@@ -32,6 +32,9 @@ param(
   [Parameter(Mandatory)][string]$Work
 )
 $ErrorActionPreference = 'Stop'
+# Inputs are checked first so a typo fails with a clear message before anything is created (CWE-20).
+if (-not (Test-Path -LiteralPath $BinDir -PathType Container)) { throw "-BinDir is not a folder: $BinDir" }
+if (-not (Test-Path -LiteralPath $Model -PathType Leaf)) { throw "-Model is not a file: $Model" }
 # Fail closed rather than overwrite anything (CWE-73).
 if (Test-Path $Work) { throw "-Work already exists: $Work" }
 $Work = (New-Item -ItemType Directory $Work).FullName

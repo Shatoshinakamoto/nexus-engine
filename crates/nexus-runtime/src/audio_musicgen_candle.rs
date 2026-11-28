@@ -390,7 +390,7 @@ impl MusicGen {
             for k in 0..CODEBOOKS {
                 let next = pos + 1;
                 // The delay pattern: codebook k starts k steps late and ends k steps early.
-                if next <= k || next >= k + frames + 1 {
+                if next <= k || next > k + frames {
                     tokens[k][next] = PAD;
                 } else {
                     tokens[k][next] = sample(&logits[k], temperature, top_k, rng.unit());

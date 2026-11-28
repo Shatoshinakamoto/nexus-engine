@@ -473,7 +473,7 @@ mod run33_tests {
         assert_eq!(stopped.state, JobState::Failed);
         assert_eq!(stopped.error.as_deref(), Some("disk-cap-exceeded"));
         // The report the desktop reads names the stop and its cause.
-        let report = limits_report(&ProductionLimits::default(), &[stop.clone()]);
+        let report = limits_report(&ProductionLimits::default(), std::slice::from_ref(&stop));
         assert_eq!(report["stops"][0]["cause"], "disk-cap-exceeded");
         assert_eq!(report["stops"][0]["limit"], "disk");
         assert_eq!(

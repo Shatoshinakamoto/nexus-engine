@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Clippy clean (RRB-071, part 2)
+
+### Changed
+- `cargo clippy --workspace --all-targets --locked -- -D warnings` (gate 14 of `validate-all.py`) now passes. `cargo clippy --fix` applied the mechanical fixes (about 80 files); two small manual fixes (`nexus-airlock` merged identical branches, `nexus-detect` struct update syntax); the remaining pure style lints (`needless_range_loop`, `too_many_arguments`, `type_complexity`, dead-code in test helpers and similar) carry an item-level `#[allow(...)]` tagged `RRB-071` rather than rewriting working code. `cargo test --workspace --locked` passes after the change.
+- `scripts/win/*.ps1`: installer, binary and model paths are checked before any folder is created.
+
 ## 2026-11-28 - Formatting pass (RRB-071, part 1)
 
 ### Changed

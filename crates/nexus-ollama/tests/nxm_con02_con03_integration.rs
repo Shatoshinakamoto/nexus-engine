@@ -69,7 +69,7 @@ fn decode_slot(page0: &[u8; PAGE], off: usize, file_len: u64) -> ExtensionLocato
 fn build_two_generation_composite(tag: &str) -> (PathBuf, PathBuf) {
     let root = temp_test_dir(tag);
     let store_dir = root.join("store");
-    let mut store = ComponentStore::open(&store_dir).unwrap();
+    let store = ComponentStore::open(&store_dir).unwrap();
 
     let blob_a = root.join("component_a.bin");
     fs::write(&blob_a, vec![0x42u8; 8192]).unwrap();

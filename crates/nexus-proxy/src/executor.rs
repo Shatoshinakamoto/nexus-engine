@@ -942,7 +942,7 @@ mod tuning_honored_tests {
         let airlock = Arc::new(Airlock::with_threshold(250));
         let cache = Arc::new(ToolCache::default());
         let fm = Arc::new(FailureMemory::default());
-        let verifier = Arc::new(Verifier::default());
+        let verifier = Arc::new(Verifier);
 
         let mut tuning = ProxyRuntimeTuning::default();
 

@@ -60,8 +60,8 @@ use nexus_detect::onnx::{
 };
 use nexus_detect::record::{
     build_record, content_digest, facts_from_gguf, facts_from_safetensors, looks_local,
-    utc_timestamp, DroppedTag, Integrity, Provenance, RecordInput, RoleTag, SubjectKind, TagRecord,
-    Trust, Vocabulary, NX_TAXONOMY_VERSION,
+    utc_timestamp, DroppedTag, Integrity, RecordInput, RoleTag, SubjectKind, TagRecord, Trust,
+    Vocabulary, NX_TAXONOMY_VERSION,
 };
 use nexus_detect::registry::{FormatRegistry, SafetyClass};
 use nexus_detect::rules::{combine, Facts};

@@ -192,7 +192,7 @@ fn checked_superblocks(rows: usize, cols: usize) -> Result<usize> {
     if rows == 0 || cols == 0 {
         return fmt_err("ternary bridge requires non-zero matrix dimensions");
     }
-    if cols % 256 != 0 {
+    if !cols.is_multiple_of(256) {
         return fmt_err(format!(
             "GGML ternary superblocks require cols ({cols}) to be a multiple of 256"
         ));
@@ -213,6 +213,7 @@ fn trit_to_nexus_code(trit: i8) -> Result<u8> {
     }
 }
 
+#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Unpacks 256 trits `{-1, 0, +1}` and the `f32` scale from one 54-byte `TQ1_0` block.
 fn unpack_tq1_0_block(block: &[u8; 54]) -> Result<([i8; 256], f32)> {
     const POW3: [u8; 5] = [1, 3, 9, 27, 81];
@@ -382,7 +383,7 @@ fn pack_trits_tq1_0(trits: &[i8; 256], d_f16: u16, out: &mut Vec<u8>) {
             let xi = (trits[m + n * 32] + 1) as u8;
             q = q.wrapping_mul(3).wrapping_add(xi);
         }
-        out.push((((q as u16) * 256 + 242) / 243) as u8);
+        out.push(((q as u16) * 256).div_ceil(243) as u8);
     }
     for m in 0..16 {
         let mut q = 0u8;
@@ -390,7 +391,7 @@ fn pack_trits_tq1_0(trits: &[i8; 256], d_f16: u16, out: &mut Vec<u8>) {
             let xi = (trits[160 + m + n * 16] + 1) as u8;
             q = q.wrapping_mul(3).wrapping_add(xi);
         }
-        out.push((((q as u16) * 256 + 242) / 243) as u8);
+        out.push(((q as u16) * 256).div_ceil(243) as u8);
     }
     for j in 0..4 {
         let mut q = 0u8;
@@ -399,7 +400,7 @@ fn pack_trits_tq1_0(trits: &[i8; 256], d_f16: u16, out: &mut Vec<u8>) {
             q = q.wrapping_mul(3).wrapping_add(xi);
         }
         q = q.wrapping_mul(3);
-        out.push((((q as u16) * 256 + 242) / 243) as u8);
+        out.push(((q as u16) * 256).div_ceil(243) as u8);
     }
     out.extend_from_slice(&d_f16.to_le_bytes());
 }

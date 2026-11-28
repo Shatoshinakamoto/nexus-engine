@@ -69,6 +69,7 @@ fn le32(b: &[u8], p: usize) -> Option<u32> {
     ]))
 }
 
+#[allow(clippy::type_complexity)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Decodes a WAV file to mono 16 kHz `f32`.
 ///
 /// SECURITY: all offsets are checked; unsupported shapes are refused by name.

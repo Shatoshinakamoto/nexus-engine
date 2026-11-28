@@ -514,6 +514,7 @@ mod tests {
         }
     }
 
+    #[allow(clippy::field_reassign_with_default)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     #[test]
     fn config_is_refused_out_of_range() {
         let cache = default_cache().expect("cache");

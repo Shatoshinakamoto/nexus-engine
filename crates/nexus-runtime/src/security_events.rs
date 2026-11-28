@@ -208,6 +208,7 @@ impl SecurityLog {
         self.ring.iter().cloned().collect()
     }
 
+    #[allow(clippy::len_without_is_empty)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Events currently retained in the ring.
     pub fn len(&self) -> usize {
         self.ring.len()

@@ -343,6 +343,7 @@ pub fn rfc6962_root_from_leaf_hashes(leaves: &[[u8; 32]]) -> [u8; 32] {
     }
 }
 
+#[allow(clippy::type_complexity)] // RRB-071: style lint accepted
 /// Streams `reader` in `chunk_size_bytes` blocks, returning `(full_sha256, chunk_tree_root_sha256, leaf_hashes)`.
 pub fn hash_blob_and_rfc6962_tree<R: Read>(
     reader: &mut R,
@@ -661,6 +662,7 @@ impl JacobianPoint {
         }
     }
 
+    #[allow(clippy::wrong_self_convention)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     fn to_affine(&self) -> Option<(U256, U256)> {
         if self.infinity || u256_is_zero(&self.z) {
             return None;

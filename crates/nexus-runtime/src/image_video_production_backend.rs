@@ -448,6 +448,7 @@ pub fn submit_media_adapter_job(
     submit_production_job(registry, models_dir, &submit)
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Produces a media adapter (image LoRA or video LoRA) and its validated
 /// `ProductionRecordV1` with the evaluation summary the `UNX-QA-10` gate
 /// decides on. **The output is forced to `.safetensors`** (`UNX-D18`: no

@@ -747,7 +747,7 @@ fn connector_outcome(
     use crate::connector_native::{BASELINE_MARGIN, MIN_CONNECTOR_COSINE};
     let floor = MIN_CONNECTOR_COSINE.max(min_cosine.unwrap_or(0.0));
     let after = finite(rep.cosine_after);
-    let pass = after.map_or(false, |a| {
+    let pass = after.is_some_and(|a| {
         a >= floor && a > rep.cosine_before && a > rep.baseline_cosine + BASELINE_MARGIN
     });
     let reason = if pass {

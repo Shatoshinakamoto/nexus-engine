@@ -164,7 +164,7 @@ fn extract_raw_images_and_text(
             let has_images = msg_obj
                 .get("images")
                 .and_then(Value::as_array)
-                .map_or(false, |arr| !arr.is_empty());
+                .is_some_and(|arr| !arr.is_empty());
             let has_tool_calls = msg_obj.get("tool_calls").is_some();
             if !has_images && !has_tool_calls {
                 return Err(ProxyError::BadRequest(
@@ -198,7 +198,7 @@ async fn vision_contains_digest(state: &AppState, session_id: &str, digest: &str
     let guard = state.vision_cache.read().await;
     guard
         .get(session_id)
-        .map_or(false, |deque| deque.iter().any(|d| d == digest))
+        .is_some_and(|deque| deque.iter().any(|d| d == digest))
 }
 
 async fn vision_record_digest(state: &AppState, session_id: &str, digest: String) {
@@ -255,10 +255,7 @@ fn stream_with_deferred_vision_commit(
                 Some(Err(err)) => {
                     errored = true;
                     Some((
-                        Err(std::io::Error::new(
-                            std::io::ErrorKind::Other,
-                            err.to_string(),
-                        )),
+                        Err(std::io::Error::other(err.to_string())),
                         (s, deferred, errored),
                     ))
                 }

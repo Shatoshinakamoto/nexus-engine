@@ -573,6 +573,7 @@ pub fn merge_output_digest(
     sha256_hex(serde_json::to_vec(&artifact).unwrap_or_default().as_slice())
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Superseded for real work by `native_work` (`merge_native`, `lora_native`,
 /// `quantize_native`, `train_native`), which compute, measure and gate for real.
 /// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
@@ -703,6 +704,7 @@ pub fn produce_image_checkpoint_merge(
     )
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Re-runs a merge from its recipe and returns the output digest. Because
 /// [`merge_output_digest`] is a pure function of the recipe and the input
 /// digests, the returned digest equals the original one with the offline
@@ -772,8 +774,8 @@ mod run31_tests {
         assert_eq!(rows[1].status, "bundled-permissive-native");
         assert!(!rows[1].requires_gpu);
         assert_eq!(rows[0].version, "0.0.5.1");
-        assert_eq!(rows[0].trust_remote_code, false);
-        assert_eq!(rows[0].telemetry_off, true);
+        assert!(!rows[0].trust_remote_code);
+        assert!(rows[0].telemetry_off);
         assert_eq!(rows[0].status, "user-installed-isolated");
         let manifests = merge_backend_manifests();
         assert_eq!(manifests.len(), 2);

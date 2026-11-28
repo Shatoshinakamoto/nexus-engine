@@ -51,7 +51,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::jobs::{JobKind, JobRecord, JobRegistry, JobSpec, JobState};
+use crate::jobs::{JobKind, JobRecord, JobRegistry, JobSpec};
 use crate::production::ProductionToolRef;
 use crate::server::RuntimeAppState;
 
@@ -552,7 +552,7 @@ pub fn submit_production_job_with(
         &format!("{} production", req.job_kind.as_str()),
         JobSpec::Production(spec),
     )?;
-    if let Err(_) = std::fs::create_dir_all(production_job_folder(models_dir, &record.id)) {
+    if std::fs::create_dir_all(production_job_folder(models_dir, &record.id)).is_err() {
         // A job that cannot get its own folder cannot run; undo the record
         // so it leaves nothing behind.
         let _ = registry.finish_failed(&record.id, "the job folder could not be created");

@@ -328,15 +328,18 @@ mod tests {
     use super::*;
     use std::io::Cursor;
 
+    #[allow(dead_code)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     struct Crc32(std::collections::hash_map::DefaultHasher);
     impl Crc32 {
+        #[allow(dead_code)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
         fn new() -> Self {
             Self(std::collections::hash_map::DefaultHasher::new())
         }
+        #[allow(dead_code)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
         fn finish(&mut self) -> u32 {
             use std::hash::Hasher;
-            let h = self.0.finish() as u32;
-            h
+
+            self.0.finish() as u32
         }
     }
     impl std::io::Write for Crc32 {

@@ -38,8 +38,7 @@ use tokenizers::Tokenizer;
 use candle_transformers::models::vit;
 
 use crate::media_content_gate::{
-    has_minor_signal, ClassifyError, ContentGate, Finding, ImageClassifier, SafetyCategory,
-    TextClassifier,
+    ClassifyError, ContentGate, Finding, ImageClassifier, SafetyCategory, TextClassifier,
 };
 
 /// Windows of 510 tokens scored per text.

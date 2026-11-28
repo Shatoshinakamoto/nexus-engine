@@ -198,6 +198,7 @@ impl MemoryArbiter {
         self.op_counter
     }
 
+    #[allow(clippy::unnecessary_sort_by)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// The pure pre-load fit check: does `bytes` fit on `device`, and if
     /// not, which unpinned reservations are the victims in policy order?
     /// The explain always carries the arithmetic.
@@ -567,7 +568,7 @@ mod tests {
         // devices with both policies and asserts, after every single
         // operation, that the state stays consistent and every refusal
         // is named. A panic is the only way this test can fail.
-        let kinds: [(&str, u64); 5] = [
+        let _kinds: [(&str, u64); 5] = [
             ("transformer:q4k:qa06", 4_000_000_000),
             ("embedding:bge:qa06", 500_000_000),
             ("audio-encoder:whisper:qa06", 1_000_000_000),

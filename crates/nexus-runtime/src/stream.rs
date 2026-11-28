@@ -17,6 +17,7 @@ pub(crate) struct OutputBuffer<'a> {
 }
 
 impl<'a> OutputBuffer<'a> {
+    #[allow(dead_code)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     pub(crate) fn new(stops: &'a [String]) -> Self {
         Self {
             stops: std::borrow::Cow::Borrowed(stops),

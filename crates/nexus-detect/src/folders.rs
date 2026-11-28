@@ -441,16 +441,13 @@ pub fn read_tokenizer(file: &mut ConfinedFile, limits: &Limits) -> Result<Tokeni
             "vocabulary.txt" | "vocab.txt" => {
                 Some(bytes.iter().filter(|b| **b == b'\n').count().max(1))
             }
-            "vocab.json" => {
-                let ok = serde_json::from_slice::<Value>(&bytes)
-                    .ok()
-                    .and_then(|v| match v {
-                        Value::Object(m) => Some(m.len()),
-                        Value::Array(a) => Some(a.len()),
-                        _ => None,
-                    });
-                ok
-            }
+            "vocab.json" => serde_json::from_slice::<Value>(&bytes)
+                .ok()
+                .and_then(|v| match v {
+                    Value::Object(m) => Some(m.len()),
+                    Value::Array(a) => Some(a.len()),
+                    _ => None,
+                }),
             "merges.txt" => None, // a merges file has no countable vocabulary
             _ => None,
         }
@@ -497,7 +494,7 @@ pub fn read_front_matter(file: &mut ConfinedFile, limits: &Limits) -> Result<Fro
             if let Some(colon) = line.find(':') {
                 let key = line[..colon].trim().to_string();
                 let key = display_safe(&key).0;
-                if FRONT_MATTER_KEYS.iter().any(|k| *k == key.as_str()) {
+                if FRONT_MATTER_KEYS.contains(&key.as_str()) {
                     let raw_value = line[colon + 1..].trim();
                     // A scalar (or empty for a block list that follows).
                     let mut values: Vec<String> = Vec::new();
@@ -666,7 +663,7 @@ mod tests {
         ]);
         let report = build_report(
             &files,
-            &reg,
+            reg,
             Default::default(),
             None,
             FrontMatter::default(),
@@ -682,7 +679,7 @@ mod tests {
         let files = scan_names(&["config.json", "model.safetensors", "modeling_foo.py"]);
         let report = build_report(
             &files,
-            &reg,
+            reg,
             Default::default(),
             None,
             FrontMatter::default(),
@@ -705,7 +702,7 @@ mod tests {
                 ..Default::default()
             },
         );
-        let report = build_report(&files, &reg, facts, None, FrontMatter::default());
+        let report = build_report(&files, reg, facts, None, FrontMatter::default());
         assert_eq!(report.layout.as_deref(), Some("transformers-custom-code"));
         assert!(report.findings.iter().any(|f| f.code == "auto-map"));
     }
@@ -719,7 +716,7 @@ mod tests {
         ]);
         let report = build_report(
             &files,
-            &reg,
+            reg,
             Default::default(),
             None,
             FrontMatter::default(),
@@ -734,7 +731,7 @@ mod tests {
         let files = scan_names(&["adapter_config.json", "adapter_model.safetensors"]);
         let report = build_report(
             &files,
-            &reg,
+            reg,
             Default::default(),
             None,
             FrontMatter::default(),
@@ -763,7 +760,7 @@ mod tests {
         ]);
         let report = build_report(
             &files,
-            &reg,
+            reg,
             Default::default(),
             None,
             FrontMatter::default(),
@@ -894,7 +891,7 @@ mod tests {
     #[test]
     fn empty_folder_is_no_layout() {
         let reg = crate::registry::FormatRegistry::builtin();
-        let report = build_report(&[], &reg, Default::default(), None, FrontMatter::default());
+        let report = build_report(&[], reg, Default::default(), None, FrontMatter::default());
         assert_eq!(report.layout, None);
         assert_eq!(report.safety_class, None);
     }
@@ -905,7 +902,7 @@ mod tests {
         let files = scan_names(&["random.bin", "notes.txt"]);
         let report = build_report(
             &files,
-            &reg,
+            reg,
             Default::default(),
             None,
             FrontMatter::default(),

@@ -268,6 +268,7 @@ pub fn scores(pages: &PagedKvPages, table: &PageTable, q: &[f64]) -> Result<Vec<
     Ok(out)
 }
 
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// One attention step: scores over `0..seq_len`, numerically stabilized
 /// softmax (max subtraction), weighted sum of the V rows in table order.
 /// The output has `head_dim` elements.

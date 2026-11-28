@@ -349,6 +349,7 @@ impl SdTurbo {
         self.generate_from(prompt, width, height, steps, seed, None)
     }
 
+    #[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Image-to-image: starts from `init` (RGB8, exactly `width * height * 3`)
     /// noised to `strength` (0.05..=1.0; 1.0 ignores the picture).
     pub fn generate_img2img(
@@ -381,8 +382,8 @@ impl SdTurbo {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
         if !(MIN_SIDE..=MAX_SIDE).contains(&width)
             || !(MIN_SIDE..=MAX_SIDE).contains(&height)
-            || width % 64 != 0
-            || height % 64 != 0
+            || !width.is_multiple_of(64)
+            || !height.is_multiple_of(64)
         {
             return Err("size-out-of-range".into());
         }

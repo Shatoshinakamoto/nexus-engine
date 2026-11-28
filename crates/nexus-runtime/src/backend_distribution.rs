@@ -49,7 +49,6 @@
 //!   signature is installable only in `allow_unsigned` mode, which the
 //!   desktop never sets by default.
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 

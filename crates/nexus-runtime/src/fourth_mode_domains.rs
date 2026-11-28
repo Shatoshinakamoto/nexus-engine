@@ -243,6 +243,7 @@ impl TttFastWeightCell {
         }
     }
 
+    #[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     pub fn observe_and_project(&mut self, x: &[f32]) -> Vec<f32> {
         let d = self.dim.min(x.len());
         let mut out = vec![0.0f32; d];
@@ -276,6 +277,7 @@ impl GatedDeltaNet2State {
         }
     }
 
+    #[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     pub fn step(&mut self, key: &[f32], value: &[f32], erase_beta: f32, write_gamma: f32) {
         let d = self.dim.min(key.len()).min(value.len());
         let beta = erase_beta.clamp(0.0, 1.0);
@@ -762,6 +764,7 @@ impl DimensionalUnitVector {
         self.0 == other.0
     }
 
+    #[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     pub fn multiply(self, other: Self) -> Self {
         let mut out = [0i8; 8];
         for i in 0..8 {
@@ -1020,6 +1023,7 @@ pub fn detect_lock_order_deadlock(
     None
 }
 
+#[allow(clippy::mut_range_bound)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Automated Delta-Debugging Minimal Counterexample Shrinker (`creduce` style, `CAP-488`).
 pub fn delta_debug_shrink_input<F>(initial: &[u8], mut reproduces_bug: F) -> Vec<u8>
 where
@@ -1317,7 +1321,7 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
         }
         8 => BigRat64::new(1, 3)
             .and_then(|a| a.checked_add(BigRat64::new(2, 3)?))
-            .map_or(false, |r| r.num == 1 && r.den == 1),
+            .is_ok_and(|r| r.num == 1 && r.den == 1),
         9 => sanitize_trojan_unicode("safe\u{202E}code").1 == 1,
         10 => verify_speculative_self_draft(&[10, 20, 30], &[10, 20, 99]).1 == 2,
         11 => dissect_binary_executable_headers(b"\x7FELF\x02") == "ELF",

@@ -455,6 +455,7 @@ pub fn submit_connector_native_job(
     )
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
 /// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
 /// training: the "artifact" is a small JSON file and the evaluation/fidelity
@@ -640,6 +641,7 @@ fn is_valid_sha256_hex(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Binds a connector to both its parents (the encoder and the language
 /// model) by digest. The connector joins the two; the binding records that
 /// fact so the pair cannot be joined by an unverified connector.
@@ -722,7 +724,7 @@ pub fn is_bound_to_both(registry: &ConnectorLifecycleRegistry, binding_id: &str)
 #[cfg(test)]
 mod run34_tests {
     use super::*;
-    use crate::jobs::{JobKind, JobRegistry, JobSpec, JobState};
+    use crate::jobs::{JobKind, JobRegistry, JobState};
 
     fn encoder() -> String {
         "a".repeat(64)

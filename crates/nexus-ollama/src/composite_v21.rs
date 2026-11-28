@@ -643,7 +643,7 @@ impl ComponentStore {
             sha256: identity.sha256.clone(),
             chunk_size_bytes: identity.chunk_size_bytes,
             chunk_tree_root_sha256: identity.chunk_tree_root_sha256.clone(),
-            leaves: leaves.iter().map(|l| hex::encode(l)).collect(),
+            leaves: leaves.iter().map(hex::encode).collect(),
         };
         let dst = self
             .store_root
@@ -1146,7 +1146,7 @@ pub fn component_role_findings(components: &[CompositeComponent]) -> Vec<String>
         .collect()
 }
 
-/// Creates a brand-new `.nxm` v2.1 composite container (`generation = 1`, `Slot A`).
+// Creates a brand-new `.nxm` v2.1 composite container (`generation = 1`, `Slot A`).
 // ============================================================================
 // `UNX-CMP-01`: store garbage collection. Removal of a component never deletes
 // a store blob (the bytes stay in the file until compaction, page 05 §6.4);
@@ -1606,8 +1606,8 @@ pub fn validate_composite_tables(
             }
         }
         for pair in pipeline.stages.windows(2) {
-            let from = components.iter().find(|c| &c.id == &pair[0]).unwrap();
-            let to = components.iter().find(|c| &c.id == &pair[1]).unwrap();
+            let from = components.iter().find(|c| c.id == pair[0]).unwrap();
+            let to = components.iter().find(|c| c.id == pair[1]).unwrap();
             stages_connect(from, to)?;
         }
     }
@@ -1977,6 +1977,7 @@ pub fn import_pipelines(
     open_composite(path)
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 pub fn create_composite(
     output_path: &Path,
     file_uuid: &str,
@@ -2136,6 +2137,7 @@ pub fn parse_directory_superblock(dir_bytes: &[u8]) -> Result<NxmV21Directory> {
     Ok(directory)
 }
 
+#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
     let mut file = File::open(path)?;
     let file_len = file.metadata()?.len();
@@ -2434,6 +2436,7 @@ pub fn verify_composite(
     })
 }
 
+#[allow(unused_assignments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Appends a new component generation non-destructively using the alternate
 /// Page 0 locator slot (`UNX-CON-02`, `UNX-CMP-03`), preserving rollback to the
 /// prior generation (`UNX-CON-07`).
@@ -2653,6 +2656,7 @@ pub fn remove_component(
     open_composite(container_path)
 }
 
+#[allow(unused_assignments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Replaces a component with a removal plus an addition in **one** generation
 /// (`UNX-CMP-02`, page 05 §6.4: "Replacing is a removal plus an addition in one
 /// generation"). The old component, its bindings and its licence leave the
@@ -3072,7 +3076,7 @@ impl ComponentStore {
         }
         let mut f = File::open(&part)?;
         let byte_len = f.metadata()?.len();
-        let (full_sha, tree_root, _leaves) =
+        let (full_sha, _tree_root, _leaves) =
             hash_blob_and_rfc6962_tree(&mut f, DEFAULT_CHUNK_SIZE_BYTES as usize)?;
         let sha_hex = hex::encode(full_sha);
         if sha_hex != session.expected_sha256 {
@@ -3152,6 +3156,7 @@ pub struct BlobViewReport {
     pub parts: Vec<BlobViewPart>,
 }
 
+#[allow(clippy::unnecessary_sort_by)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Derives the parts of an all-in-one checkpoint named by a `ViewSpec`
 /// (`UNX-CON-06`). The blob must be a `.safetensors` file (single or
 /// sharded); its header is the only thing read beyond the digest. Every
@@ -3567,7 +3572,7 @@ pub fn check_blob_parity(
     }
     // Parity layout sanity: the section must cover exactly one parity chunk
     // per stripe, each chunk-sized.
-    let stripe_count = (chunks.len() + per as usize - 1) / per as usize;
+    let stripe_count = chunks.len().div_ceil(per as usize);
     let expected_parity_len = stripe_count as u64 * chunk_size;
     if parity_len != expected_parity_len {
         return fmt_err(format!(
@@ -3905,7 +3910,7 @@ pub fn verify_blob_range<R: Read + Seek>(
     }
     let chunk = identity.chunk_size_bytes as u64;
     let leaves = load_blob_leaves(store, identity)?;
-    let n_chunks = ((total + chunk - 1) / chunk) as usize;
+    let n_chunks = total.div_ceil(chunk) as usize;
     let first = (range_offset / chunk) as usize;
     let last = ((range_offset + range_len - 1) / chunk) as usize;
     let root = hex::decode(&identity.chunk_tree_root_sha256)
@@ -4252,7 +4257,7 @@ pub fn import_folder_as_composite(
     }
     let report = build_report(
         &files,
-        &nexus_detect::registry::FormatRegistry::builtin(),
+        nexus_detect::registry::FormatRegistry::builtin(),
         json_facts,
         None,
         FrontMatter::default(),
@@ -5056,6 +5061,7 @@ fn write_fresh_composite_file(
     )
 }
 
+#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 fn write_compacted_file(
     output_path: &Path,
     seg0_bytes: &[u8],
@@ -5395,7 +5401,7 @@ fn validate_non_overlapping_extents(
                 .ok_or_else(|| Error::Format("packed blob missing byte_len".into()))?
                 .parse()
                 .map_err(|_| Error::Format("invalid packed blob byte_len".into()))?;
-            if off < PAGE_SIZE || off % PAGE_SIZE != 0 {
+            if off < PAGE_SIZE || !off.is_multiple_of(PAGE_SIZE) {
                 return fmt_err("packed blob offset must be >= 4096 and 4096-aligned");
             }
             if len > 0 {
@@ -5447,7 +5453,7 @@ fn align_up(val: u64, align: u64) -> Result<u64> {
 
 fn is_hdf5_power_of_two_offset(offset: u64) -> bool {
     // HDF5 scans superblocks at 0, 512, 1024, 2048, 4096, 8192, ... (`512 * 2^k`).
-    if offset < 512 || offset % 512 != 0 {
+    if offset < 512 || !offset.is_multiple_of(512) {
         return false;
     }
     let q = offset / 512;

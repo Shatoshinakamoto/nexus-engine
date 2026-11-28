@@ -245,6 +245,7 @@ pub fn is_safetensors_nx_page_aligned(bytes: &[u8]) -> Result<bool> {
     Ok(data_start % SAFETENSORS_NX_PAGE_ALIGNMENT == 0)
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Compiles dense FFN matrices (`gate_proj` `[d_ff, d_model]`, `up_proj` `[d_ff, d_model]`,
 /// and `down_proj` `[d_model, d_ff]`) into Dual-Transposed `Cell-Major` 1.58-bit ternary
 /// `Micro-Cells` (`CAP-003`, `CAP-004`, `CAP-005`, `CAP-164`, `CAP-181`).
@@ -263,8 +264,8 @@ pub fn compile_ffn_to_cell_major(
     if d_model == 0
         || d_ff == 0
         || neurons_per_cell == 0
-        || d_ff % neurons_per_cell != 0
-        || d_model % 4 != 0
+        || !d_ff.is_multiple_of(neurons_per_cell)
+        || !d_model.is_multiple_of(4)
     {
         return Err(Error::Format(
             "Invalid FFN dimensions for Cell-Major compilation (d_model must be multiple of 4, d_ff divisible by neurons_per_cell)".into(),
@@ -437,7 +438,7 @@ pub fn compute_cells_merkle_root(cells: &[CellMajorMicroCell]) -> [u8; 32] {
     }
     let mut current_level: Vec<[u8; 32]> = cells.iter().map(|c| c.merkle_leaf_sha256).collect();
     while current_level.len() > 1 {
-        let mut next_level = Vec::with_capacity((current_level.len() + 1) / 2);
+        let mut next_level = Vec::with_capacity(current_level.len().div_ceil(2));
         for pair in current_level.chunks(2) {
             let mut hasher = Sha256::new();
             hasher.update(b"NEXUS_MERKLE_NODE_V2:");
@@ -511,6 +512,7 @@ pub fn route_cell_major_cells(
     }
 }
 
+#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Executes a sparse SwiGLU FFN forward pass strictly over the selected `Cell-Major` Micro-Cells (`CAP-003`).
 ///
 /// Touches **only** the selected `active_cell_indices` (`0` strided column reads on `down_proj`!),
@@ -617,8 +619,8 @@ pub fn execute_cell_major_swiglu(
         // Multiply transposed down_proj rows (each row r of length d_model is column r of W_down!)
         // Because down_transposed is stored [n_count, d_model], we decode each active neuron's row
         // and scale by hidden[r] — 100% contiguous row access! (CAP-003)
-        let groups_per_row = (d_model + CELL_MAJOR_GROUP_SIZE - 1) / CELL_MAJOR_GROUP_SIZE;
-        let packed_row_bytes = (d_model + 3) / 4;
+        let groups_per_row = d_model.div_ceil(CELL_MAJOR_GROUP_SIZE);
+        let packed_row_bytes = d_model.div_ceil(4);
         for r in 0..n_count {
             let h_val = hidden[r];
             if h_val.abs() <= 1e-9 {
@@ -1284,6 +1286,7 @@ impl ThreeTierWaterfallCache {
         }
     }
 
+    #[allow(clippy::unnecessary_sort_by)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Records an activation hit on `cell_id` and re-balances power-law hot cells into `VramL1`
     /// and warm cells into `DramL2` (`CAP-017`, `CAP-038`).
     pub fn record_activation_and_rebalance(&mut self, cell_id: u32) -> WaterfallTier {

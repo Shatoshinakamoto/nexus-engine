@@ -1313,6 +1313,7 @@ impl NxDatasetLedger {
     }
 }
 
+#[allow(clippy::while_let_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Outbound Airlock Secret Scrubber stripping Bearer tokens, API keys, and PEM blocks (`CAP-207`).
 pub fn scrub_secrets_for_mesh(input: &str) -> String {
     let mut out = input.to_string();
@@ -2215,6 +2216,7 @@ impl Default for QuorumRegistry {
     }
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 fn builtin_member(
     id: &str,
     role_name: &str,
@@ -2687,6 +2689,7 @@ pub const MAMBA_SPATIAL_CHUNK_TOKENS: u64 = 131_072;
 /// from which the runtime Autonomous Governor randomly/adaptively chooses before each prompt.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum SliceExecutionPolicy {
     /// Deterministic 100% full-model & full-context audit sweep across all slices.
     ExhaustiveSweep,
@@ -2701,13 +2704,8 @@ pub enum SliceExecutionPolicy {
     /// Paired antithetic mirror sampling `(s, N - 1 - s)` to pair far & near slices and reduce hallucinations.
     RandomPairedAntithetic,
     /// Load- and entropy-adaptive selector choosing across the user's allowed policy pool.
+    #[default]
     AdaptiveHybrid,
-}
-
-impl Default for SliceExecutionPolicy {
-    fn default() -> Self {
-        Self::AdaptiveHybrid
-    }
 }
 
 impl SliceExecutionPolicy {
@@ -3049,9 +3047,8 @@ impl AutonomousGovernorConfig {
         let active_slice_indices =
             self.select_slices_for_policy(selected_policy, n_slices, m_active, entropy_u64);
 
-        let context_window_partitions = ((effective_context_tokens + MAMBA_SPATIAL_CHUNK_TOKENS
-            - 1)
-            / MAMBA_SPATIAL_CHUNK_TOKENS)
+        let context_window_partitions = effective_context_tokens
+            .div_ceil(MAMBA_SPATIAL_CHUNK_TOKENS)
             .max(1) as usize;
         // O(1) recurrent SSM state + hierarchical sparse spatial graph index (~0.04 MiB per 1M tokens capped).
         let mamba_spatial_state_mb = if self.mamba_spatial_graph_enabled {
@@ -3438,8 +3435,7 @@ pub fn compute_p2p_audit_sweep_plan(
         / (schedule.global_parallel_waves_required.max(1) as f64);
 
     let safe_ctx = context_tokens.clamp(1, MAX_GOVERNOR_CONTEXT_TOKENS);
-    let context_chunks_total =
-        ((safe_ctx + MAMBA_SPATIAL_CHUNK_TOKENS - 1) / MAMBA_SPATIAL_CHUNK_TOKENS).max(1) as usize;
+    let context_chunks_total = safe_ctx.div_ceil(MAMBA_SPATIAL_CHUNK_TOKENS).max(1) as usize;
     let context_chunks_per_peer = context_chunks_total.div_ceil(active_peers.len());
 
     let mut hasher = Sha256::new();

@@ -20,6 +20,8 @@
 #>
 param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Work)
 $ErrorActionPreference = 'Stop'
+# Inputs are checked first so a typo fails with a clear message before anything is created (CWE-20).
+if (-not (Test-Path -LiteralPath $Installer -PathType Leaf)) { throw "-Installer is not a file: $Installer" }
 $app = Join-Path $env:LOCALAPPDATA 'NEXUS Desktop'
 # SECURITY: never touch an existing installation or a running copy (CWE-73).
 if ((Test-Path $app) -or (Get-Process nexus-desktop, nexus-proxy, nexus-runtime -ErrorAction SilentlyContinue)) { throw 'NEXUS is installed or running; not running the test' }

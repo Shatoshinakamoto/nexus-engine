@@ -41,7 +41,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -280,10 +280,7 @@ impl HelperLifetime {
             if let Ok(raw) = fs::read_to_string(state_file) {
                 if let Ok(previous) = serde_json::from_str::<Vec<PrevHelper>>(&raw) {
                     for prev in previous {
-                        let attempted = prev
-                            .pid
-                            .map(|pid| terminate_pid_best_effort(pid))
-                            .unwrap_or(false);
+                        let attempted = prev.pid.map(terminate_pid_best_effort).unwrap_or(false);
                         swept.push((prev.helper_id, prev.pid, attempted));
                     }
                 }

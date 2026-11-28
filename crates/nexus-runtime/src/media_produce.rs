@@ -103,6 +103,7 @@ pub async fn consent_gate(
     evaluate_job(&ms.registry, &ms.consents, &req).map(|_| ())
 }
 
+#[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Stores one finished output, links it to its consent and returns the record.
 ///
 /// SECURITY: the single place where an output becomes real. It applies the

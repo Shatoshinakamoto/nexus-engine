@@ -296,7 +296,7 @@ pub const NOT_USED_TOOLS: &[&str] = &["autoawq", "torchtune"];
 
 /// True when a tool id is one of the not-used tools.
 pub fn is_not_used(tool_id: &str) -> bool {
-    NOT_USED_TOOLS.iter().any(|t| *t == tool_id)
+    NOT_USED_TOOLS.contains(&tool_id)
 }
 
 /// The recorded reviews, one per tool (`UNX-SEC-19`).

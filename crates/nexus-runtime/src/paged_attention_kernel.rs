@@ -116,7 +116,7 @@ pub fn scores_lanes(
     if lane_width == 0 || lane_width > PAK_MAX_LANES {
         return Err(format!("lane_width must be 1..={PAK_MAX_LANES}"));
     }
-    let ps = pages.cfg().page_size;
+    let _ps = pages.cfg().page_size;
     let hd = pages.cfg().head_dim;
     let seq_len = table.seq_len as usize;
     let mut out = vec![0.0f64; seq_len];
@@ -138,6 +138,7 @@ pub fn scores_lanes(
     Ok(out)
 }
 
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// One attention step through the execution kernel: lane-blocked scores,
 /// numerically stabilized softmax (max subtraction, ascending position order),
 /// then the weighted V sum accumulated lane-blocked with one independent
@@ -160,7 +161,7 @@ pub fn attention_lanes(
     if lane_width == 0 || lane_width > PAK_MAX_LANES {
         return Err(format!("lane_width must be 1..={PAK_MAX_LANES}"));
     }
-    let ps = pages.cfg().page_size;
+    let _ps = pages.cfg().page_size;
     let hd = pages.cfg().head_dim;
     let seq_len = table.seq_len as usize;
 

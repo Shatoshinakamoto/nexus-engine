@@ -79,6 +79,7 @@ impl GateVerdict {
     }
 }
 
+#[allow(private_interfaces)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Parses the embedded registry; the file is trusted repo content, but a
 /// malformed row is refused loudly rather than silently skipping the gate.
 pub fn load_registry() -> std::result::Result<ThresholdRegistry, String> {

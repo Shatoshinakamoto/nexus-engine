@@ -342,6 +342,7 @@ fn meta_u64(header: &GgufHeader, key: &str) -> Option<u64> {
     }
 }
 
+#[allow(dead_code)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 fn meta_str(header: &GgufHeader, key: &str) -> Option<String> {
     match header.metadata.get(key) {
         Some(GgufMeta::Str { text, .. }) => Some(text.clone()),

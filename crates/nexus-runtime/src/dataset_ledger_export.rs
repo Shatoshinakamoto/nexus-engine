@@ -437,7 +437,7 @@ mod fmt19_tests {
         registry.exports.insert(e2.export_id.clone(), e2.clone());
         let (withdrawn, _) = withdraw_exports_containing(&mut registry, "r1");
         assert_eq!(withdrawn.len(), 1);
-        assert!(registry.exports.get(&e2.export_id).unwrap().withdrawn == false);
+        assert!(!registry.exports.get(&e2.export_id).unwrap().withdrawn);
     }
 
     #[test]

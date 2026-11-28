@@ -239,7 +239,7 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
 fn forged_and_altered_files_are_refused_unx_sec05() {
     let root = temp_test_dir("sec05");
     let store_dir = root.join("store");
-    let mut store = ComponentStore::open(&store_dir).unwrap();
+    let store = ComponentStore::open(&store_dir).unwrap();
 
     let blob = root.join("component.bin");
     fs::write(&blob, vec![0x42u8; 4096]).unwrap();

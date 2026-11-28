@@ -186,24 +186,22 @@ impl RealtimeSession {
                     detail: "the caller started speaking".to_string(),
                 }];
                 // Barge-in: the caller speaks over the response.
-                if self.state == SessionState::Speaking {
-                    if self.vad.interrupt_response {
-                        let flush_ms = 1; // the flush is synchronous in the model
-                        self.barge_ins.push(BargeIn {
-                            at_ms: now,
-                            flushed_bytes: self.buffered_playback,
-                            flush_ms,
-                        });
-                        self.delays.barge_ins += 1;
-                        self.delays.flush_ms.push(flush_ms);
-                        self.delays.roundtrip_ms = Some(1);
-                        self.buffered_playback = 0;
-                        self.response_started_ms = None;
-                        out.push(RealtimeEvent {
+                if self.state == SessionState::Speaking && self.vad.interrupt_response {
+                    let flush_ms = 1; // the flush is synchronous in the model
+                    self.barge_ins.push(BargeIn {
+                        at_ms: now,
+                        flushed_bytes: self.buffered_playback,
+                        flush_ms,
+                    });
+                    self.delays.barge_ins += 1;
+                    self.delays.flush_ms.push(flush_ms);
+                    self.delays.roundtrip_ms = Some(1);
+                    self.buffered_playback = 0;
+                    self.response_started_ms = None;
+                    out.push(RealtimeEvent {
                             event: "response.cancel".to_string(),
                             detail: "the caller spoke over the response; it was cancelled and the playback flushed within the budget".to_string(),
                         });
-                    }
                 }
                 // The caller is speaking: the session listens (from any
                 // non-closed state).

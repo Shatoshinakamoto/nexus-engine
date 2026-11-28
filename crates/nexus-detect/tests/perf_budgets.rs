@@ -39,7 +39,7 @@ use nexus_detect::record::{
     Provenance, RecordInput, SubjectKind, Vocabulary,
 };
 use nexus_detect::registry::FormatRegistry;
-use nexus_detect::rules::{apply, PackOrigin, RulePack};
+use nexus_detect::rules::{apply, RulePack};
 use nexus_detect::safetensors::read_safetensors_header;
 use nexus_detect::sniff::sniff_reader;
 
@@ -203,7 +203,7 @@ fn rule_pack_over_1k_tensors_is_within_budget() {
     let facts = facts_from_safetensors(&header, Some("safetensors"));
     let pack = RulePack::builtin();
     let start = Instant::now();
-    let outcome = apply(&pack, &facts);
+    let outcome = apply(pack, &facts);
     let elapsed = start.elapsed();
     check("rule_pack_10k_facts", elapsed);
     let _ = outcome;
@@ -229,7 +229,7 @@ fn build_record_1k_tensors_is_within_budget() {
         read_safetensors_header(&mut Cursor::new(&bytes), bytes.len() as u64, &limits).unwrap();
     let facts = facts_from_safetensors(&header, report.format.as_deref());
     let pack = RulePack::builtin();
-    let outcome = apply(&pack, &facts);
+    let outcome = apply(pack, &facts);
     let id = content_digest(&mut Cursor::new(&bytes)).unwrap();
     let input = RecordInput {
         kind: SubjectKind::Component,
@@ -246,12 +246,12 @@ fn build_record_1k_tensors_is_within_budget() {
         generated_at: when(),
     };
     let start = Instant::now();
-    let (record, _dropped) = build_record(&input, &vocab).expect("record");
+    let (record, _dropped) = build_record(&input, vocab).expect("record");
     let elapsed = start.elapsed();
     check("build_record_1k_tensors", elapsed);
     // validate_record is part of every write; budget it on its own too.
     let start = Instant::now();
-    nexus_detect::record::validate_record(&record, &vocab).expect("valid");
+    nexus_detect::record::validate_record(&record, vocab).expect("valid");
     check("validate_record", start.elapsed());
 }
 
@@ -304,10 +304,10 @@ fn overlay_roundtrip_1k_is_within_budget() {
 fn licence_aggregate_1k_is_within_budget() {
     let vocab = Vocabulary::builtin();
     let start = Instant::now();
-    for i in 0..1_000 {
-        let _ = aggregate_expression(&vocab, "MIT OR Apache-2.0");
+    for _i in 0..1_000 {
+        let _ = aggregate_expression(vocab, "MIT OR Apache-2.0");
         let _ = aggregate_components(
-            &vocab,
+            vocab,
             &[("mit", "a"), ("apache-2.0", "b"), ("gpl-3.0", "c")],
         );
     }

@@ -751,7 +751,7 @@ mod tests {
         let m0 = index
             .remember("Prefers concise answers about rust.")
             .expect("remember");
-        let m1 = index.remember("Birthday is in March.").expect("remember");
+        let _m1 = index.remember("Birthday is in March.").expect("remember");
         assert!(m0.doc_id.starts_with("mem:"));
         index
             .attach_memory_vector(0, vec![1.0, 0.0, 0.0])

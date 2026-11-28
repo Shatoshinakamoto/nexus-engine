@@ -26,6 +26,7 @@ fn temp_test_dir(tag: &str) -> PathBuf {
     dir
 }
 
+#[allow(clippy::ptr_arg)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 fn blob_file(root: &PathBuf, name: &str, fill: u8, len: usize) -> PathBuf {
     let p = root.join(name);
     fs::write(&p, vec![fill; len]).unwrap();
@@ -40,7 +41,7 @@ fn blob_file(root: &PathBuf, name: &str, fill: u8, len: usize) -> PathBuf {
 #[test]
 fn store_deduplicates_and_prune_keeps_shared_blobs() {
     let root = temp_test_dir("cmp01");
-    let mut store = ComponentStore::open(root.join("store")).unwrap();
+    let store = ComponentStore::open(root.join("store")).unwrap();
 
     let a = blob_file(&root, "a.bin", 0x42, 8192);
     let b = blob_file(&root, "b.bin", 0x42, 8192); // identical bytes, other file
@@ -1009,7 +1010,7 @@ fn ollama_import_keeps_projector_and_licence_and_verifies_digests() {
     // A blob whose bytes no longer match the manifest is refused (fail closed).
     fs::write(
         ostore.join(format!("blobs/sha256-{p_hex}")),
-        &vec![0x00u8; 4096],
+        vec![0x00u8; 4096],
     )
     .unwrap();
     let err = import_ollama_model_as_composite(
@@ -1157,7 +1158,7 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
 
     // A three-chunk blob (default chunk size 4 MiB).
     let chunk = DEFAULT_CHUNK_SIZE_BYTES as usize;
-    let mut blob_bytes = vec![0xaau8; chunk * 3 - 123];
+    let blob_bytes = vec![0xaau8; chunk * 3 - 123];
     let blob_path = ext.join("big.bin");
     fs::write(&blob_path, &blob_bytes).unwrap();
 
@@ -1347,7 +1348,7 @@ fn integrity_state_reports_covered_and_not_covered() {
     let broken = root.join("broken.nxm");
     let mut broken_bytes = Vec::new();
     broken_bytes.extend_from_slice(LOCATOR_MAGIC);
-    broken_bytes.extend_from_slice(&vec![0x00u8; 64]);
+    broken_bytes.extend_from_slice(&[0x00u8; 64]);
     fs::write(&broken, &broken_bytes).unwrap();
     let st = file_integrity_state(&broken, &store).unwrap();
     assert_eq!(st.state, "covered-failed");
@@ -1620,7 +1621,7 @@ fn file_set_components_work_in_both_storage_modes() {
     let onnx_status = st.iter().find(|s| s.component_id == "onnx").unwrap();
     assert_eq!(onnx_status.state, "verified");
 
-    fs::write(onnx_dir.join("model.onnx.data"), &vec![0xd5u8; 6144]).unwrap();
+    fs::write(onnx_dir.join("model.onnx.data"), vec![0xd5u8; 6144]).unwrap();
     let st = check_linked_components(&path, &store).unwrap();
     let onnx_status = st.iter().find(|s| s.component_id == "onnx").unwrap();
     assert_eq!(

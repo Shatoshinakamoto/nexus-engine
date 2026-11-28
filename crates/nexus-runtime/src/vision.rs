@@ -180,7 +180,7 @@ pub fn zero_shot_classify(
     }
     let mut scored: Vec<LabeledScore> = sims
         .into_iter()
-        .zip(exps.into_iter())
+        .zip(exps)
         .map(|((label, similarity), e)| LabeledScore {
             label,
             similarity,
@@ -279,9 +279,9 @@ mod tests {
             .unwrap_err()
             .contains("dimension-mismatch:2!=3"));
         // Zero and non-finite vectors are refused.
-        assert!(zero_shot_classify(&vec![0.0; 3], &labels, 1).unwrap_err() == "zero-vector");
+        assert!(zero_shot_classify(&[0.0; 3], &labels, 1).unwrap_err() == "zero-vector");
         assert!(
-            zero_shot_classify(&vec![f32::NAN, 1.0, 0.0], &labels, 1).unwrap_err()
+            zero_shot_classify(&[f32::NAN, 1.0, 0.0], &labels, 1).unwrap_err()
                 == "vector-not-finite"
         );
         // Empty labels refused; over the label cap refused.
@@ -294,17 +294,14 @@ mod tests {
             .starts_with("labels-cap-hit"));
         // Labels must be display-safe and bounded.
         assert!(
-            zero_shot_classify(&image, &vec![("".to_string(), vec![1.0, 0.0, 0.0])], 1)
-                .unwrap_err()
+            zero_shot_classify(&image, &[("".to_string(), vec![1.0, 0.0, 0.0])], 1).unwrap_err()
                 == "empty-label"
         );
-        assert!(zero_shot_classify(
-            &image,
-            &vec![("bad\u{7}".to_string(), vec![1.0, 0.0, 0.0])],
-            1
-        )
-        .unwrap_err()
-        .contains("label-not-display-safe"));
+        assert!(
+            zero_shot_classify(&image, &[("bad\u{7}".to_string(), vec![1.0, 0.0, 0.0])], 1)
+                .unwrap_err()
+                .contains("label-not-display-safe")
+        );
     }
 
     #[test]

@@ -43,11 +43,11 @@ fn valid_embeddings(value: &Value, expected: usize) -> bool {
     };
     let dims = first.len();
     vectors.iter().all(|vector| {
-        vector.as_array().map_or(false, |entries| {
+        vector.as_array().is_some_and(|entries| {
             entries.len() == dims
                 && entries
                     .iter()
-                    .all(|n| n.as_f64().map_or(false, f64::is_finite))
+                    .all(|n| n.as_f64().is_some_and(f64::is_finite))
         })
     })
 }

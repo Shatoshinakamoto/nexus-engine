@@ -182,7 +182,7 @@ pub fn validate_openai_extras(extras: &BTreeMap<String, serde_json::Value>) -> R
 
 /// The registry as JSON for `GET /nexus/generation/schema`.
 pub fn schema_json() -> serde_json::Value {
-    serde_json::to_value(builtin()).unwrap_or_else(|_| serde_json::Value::Null)
+    serde_json::to_value(builtin()).unwrap_or(serde_json::Value::Null)
 }
 
 #[cfg(test)]

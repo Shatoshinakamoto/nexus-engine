@@ -285,7 +285,7 @@ impl PagedKvCache {
         }
         let mut fresh = 0u32;
         // Copy-on-write the shared tail before counting its free space.
-        let cow = self.ensure_private_tail(seq_id)?;
+        let _cow = self.ensure_private_tail(seq_id)?;
         loop {
             let (len, cap) = {
                 let seq = self
@@ -310,7 +310,7 @@ impl PagedKvCache {
         Ok(KvAppendInfo {
             seq_len: seq.len,
             fresh_pages: fresh,
-            shared_tail: last.map_or(false, |p| self.shared_with_other(p, Some(seq_id))),
+            shared_tail: last.is_some_and(|p| self.shared_with_other(p, Some(seq_id))),
         })
     }
 
@@ -407,6 +407,7 @@ impl PagedKvCache {
         Ok((page, pos % self.cfg.page_size))
     }
 
+    #[allow(clippy::manual_checked_ops)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
     /// Whole-cache utilization snapshot.
     pub fn stats(&self) -> KvCacheStats {
         let mut seq_stats: Vec<KvSequenceStats> = Vec::new();
@@ -517,8 +518,7 @@ mod tests {
             stats
                 .seqs
                 .iter()
-                .filter(|s| s.seq_id == "c")
-                .next()
+                .find(|s| s.seq_id == "c")
                 .unwrap()
                 .shared_pages,
             1
