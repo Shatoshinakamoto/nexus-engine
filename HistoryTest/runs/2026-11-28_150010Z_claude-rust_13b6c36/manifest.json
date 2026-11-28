@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95666af195a8f1bb5bce7c5ca3c1d8804cd9707fe13381e17b86e82902410991",
+   "size": 1845
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3cfebb140495ab01dcce6c36cadcf2a464d697786d8ea0c08231bf43a0657ace",
+   "size": 130
+  },
+  "logs/mcp1.log": {
+   "sha256": "5fb219f8cdbc5982a2672d078f3fb0cf00989ca3b668af1e411fb42dd7570819",
+   "size": 3152
+  },
+  "logs/mcp4.log": {
+   "sha256": "a47e7f2372b25c7cffc5eb692febf09ded1b06b1f5d230c6d1df32542b08563d",
+   "size": 2915
+  },
+  "results/summary.txt": {
+   "sha256": "5adaef3a44b0b07b410f6df01fc55928dd1e4212ac4c8c13586fb307fe0f2e15",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f8108291e51bf140da042e6ec154ef6ccbe35b4cc28d8268db28a3a4fd23b95",
+  "run_id": "2026-11-28_145441Z_claude-rust_0057412"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "w6-mcp",
+  "collected_utc": "2026-11-28T15:00:10Z",
+  "commit": "13b6c362f32045bf5f2c532c96f2da7384f48758",
+  "count_unit": "",
+  "date_utc": "2026-11-28T15:00:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_150010Z_claude-rust_13b6c36",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri window: MCP tools through the app's gateway (reference servers) and settings import",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
