@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "201eab0256098be5a2c3a0c07f9f01d0d3bf2c4984491cbb8f4e373603e4d313",
+   "size": 1437
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "36c9dc207256c5ad2342fad099d4b08259e4383b14b142c86eac9284378023d0",
+   "size": 131
+  },
+  "logs/cl-cr2.log": {
+   "sha256": "4a4c0557cacaf646f825ec2ef884632632e1632d228e23583e088a657e3bc922",
+   "size": 73
+  },
+  "logs/cl-test.log": {
+   "sha256": "0af3336a2baae8bd1041e36c0685205dcd054f8e14ba80c815a9f30a95674226",
+   "size": 99869
+  },
+  "logs/cl-ws3.log": {
+   "sha256": "9f2cae80ce1a98e30d06d45fc700246a47776bde60349c120bf4305558844db8",
+   "size": 195
+  },
+  "results/summary.txt": {
+   "sha256": "542cd04e22ab74044df4e50b17c36d372c168b763c449714536881087fcd74fe",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "073c12e3988c31419f2d432478929c55a729027a57ba3fdbffa2b076c8c685c2",
+  "run_id": "2026-11-28_210322Z_claude-rust_1a3a285"
+ },
+ "run": {
+  "area": "w7-clippy",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-28T21:11:29Z",
+  "commit": "16813a59",
+  "count_unit": "",
+  "date_utc": "2026-11-28T21:11:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_211129Z_w7-clippy_16813a5",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 1107,
+  "record": "imported",
+  "redactions": {
+   "logs/cl-test.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": 16,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "clippy -D warnings clean on Windows, workspace tests 1107 passed",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -609,3 +609,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_202724Z_claude-rust_ec21abe,2026-11-28T20:27:24Z,claude-rust,ec21abe,w6-fixwxs,cloud container,pass,36,0,0,installer tests and conflict-marker check
 2026-11-28_203904Z_claude-rust_3618642,2026-11-28T20:39:04Z,claude-rust,3618642,w6-wxs3,cloud container,pass,36,0,0,installer tests after SetDirectory condition fix
 2026-11-28_210322Z_claude-rust_1a3a285,2026-11-28T21:03:22Z,claude-rust,1a3a285,w6-wxs4,cloud container,pass,36,0,0,installer tests after command-line INSTALLDIR restore
+2026-11-28_211129Z_w7-clippy_16813a5,2026-11-28T21:11:29Z,w7-clippy,16813a5,,user PC (Windows),pass,1107,0,16,"clippy -D warnings clean on Windows, workspace tests 1107 passed"
