@@ -455,3 +455,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_125229Z_w3-fuse_ad975ec,2026-11-28T12:52:29Z,w3-fuse,ad975ec,claude/project-thread-evso16,cloud container,pass,8,0,,RR-W3-200..207 fuse real text+embedding models into a composite
 2026-11-28_125229Z_w3-routes_ad975ec,2026-11-28T12:52:29Z,w3-routes,ad975ec,claude/project-thread-evso16,cloud container,pass,11,0,,RR-W3-050..066 live merge/consent routes and the D10 switch
 2026-11-28_125236Z_w3-train_ad975ec,2026-11-28T12:52:36Z,w3-train,ad975ec,claude/project-thread-evso16,cloud container,pass,13,0,0,RR-W3-300 tiny CPU training study (UNX-RSH-09) golden reproduction and unit tests
+2026-11-28_132540Z_claude-rust_4b6ffa4,2026-11-28T13:25:40Z,claude-rust,4b6ffa4,claude/project-thread-4k41l7,cloud container,fail,33,3,,Tauri window friction suite BEFORE the expiry fix
+2026-11-28_132540Z_claude-rust_f09da63,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,36,0,,Tauri window on Xvfb: smoke plus safeguard-friction suite (source build)
+2026-11-28_132540Z_claude-rust_f09da63-2,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,36,0,,Tauri window smoke plus friction suite against the installed .deb
+2026-11-28_132540Z_claude-rust_f09da63-3,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,216,0,,claude-rust cargo tests and packaging script tests
+2026-11-28_132540Z_claude-ui_f09da63,2026-11-28T13:25:40Z,claude-ui,f09da63,claude/project-thread-4k41l7,cloud container,pass,177,0,,"claude-ui unit tests, i18n and contrast after the W6 fixes"
+2026-11-28_132540Z_claude-ui_f09da63-2,2026-11-28T13:25:40Z,claude-ui,f09da63,claude/project-thread-4k41l7,cloud container,pass,304,0,,claude-ui ui-smoke and tab tour in a real Chromium

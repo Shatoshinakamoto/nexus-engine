@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fddbff1b1955d8f9899199cbae35e0957fd991adb6043ab9af2875dbfdf02ac7",
+   "size": 1679
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "09594b4322d9b8623526c9d9d373633c0900c4dc94a9df71fe477b950778bea9",
+   "size": 128
+  },
+  "logs/claude-ui-test.log": {
+   "sha256": "0bcf5b0d810691b20a33a0b06a26ae81eb9471f4c762be984fc4c242825182b5",
+   "size": 35989
+  },
+  "logs/contrast.log": {
+   "sha256": "8e10dced7e115049bd2aeafe61da8f2c557032bc0b3a70a6aca549ff8bd02ee0",
+   "size": 4120
+  },
+  "logs/i18n.log": {
+   "sha256": "3fbdb57c9bcd7687e21fa6a9700f7498271bc8e63136a9a351b2268358aedc88",
+   "size": 135
+  },
+  "results/summary.txt": {
+   "sha256": "10c72279abfba995db9c55a87ed70b4fde3b2573760474299e80bab9c10ce985",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ae353d32d263519560d8832d5d7f0b18ffe452d390dbede5809d63f1db48295",
+  "run_id": "2026-11-28_122844Z_workspace_2e230d0"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4k41l7",
+  "collected_utc": "2026-11-28T13:25:40Z",
+  "commit": "f09da63f196dab6b1ec96bf9b240d0d88e78e801",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:25:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132540Z_claude-ui_f09da63",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 177,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests, i18n and contrast after the W6 fixes",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

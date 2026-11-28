@@ -1,0 +1,5 @@
+
+> @nexus-engine/claude-ui@1.0.0 check:i18n
+> node scripts/check-i18n.mjs
+
+OK: 74 catalog keys, 74 rendered, no missing or unused keys
