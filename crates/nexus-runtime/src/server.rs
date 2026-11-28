@@ -239,6 +239,8 @@ pub struct RuntimeAppState {
     pub memory_arbiter: RwLock<crate::memory_arbiter::MemoryArbiter>,
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
+    /// Supervised helper processes with crash restart (`UNX-RUN-02`, RRW1-09); disabled without `NEXUS_SUPERVISOR_DIR`.
+    pub supervised: crate::supervised_service::ServiceSupervisor,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
     pub backend_memory_arbiter: RwLock<crate::backend_protocol::MemoryArbiter>,
     /// Capability router and load policy across component kinds
@@ -391,6 +393,7 @@ impl RuntimeAppState {
             remote_records: crate::remote_records::RemoteRecordStore::new(),
             jobs: crate::jobs::JobRegistry::new(Some(jobs_snapshot)),
             offline_policy: RwLock::new(crate::backend_protocol::OfflinePolicyState::default()),
+            supervised: crate::supervised_service::ServiceSupervisor::from_env(),
             backend_memory_arbiter: RwLock::new(crate::backend_protocol::MemoryArbiter::new(
                 arbiter_ceiling_bytes,
             )),
@@ -685,10 +688,12 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/datasets/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
-const MANAGEMENT_READ_EXACT: &[&str] = &["/v1/nexus/jobs"];
+const MANAGEMENT_READ_EXACT: &[&str] = &["/v1/nexus/jobs", "/v1/nexus/supervisor"];
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
+    "/v1/nexus/supervisor/",
     "/v1/nexus/composites/",
     "/v1/nexus/jobs/",
     "/v1/nexus/production/",
@@ -1196,6 +1201,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/:job_id/cancel", post(handle_jobs_cancel))
         .route("/v1/nexus/jobs/:job_id/resume", post(handle_jobs_resume))
         .route("/v1/nexus/backends", get(crate::unx_routes::handle_v1_nexus_backends_get))
+        .route("/v1/nexus/supervisor", get(crate::supervised_service::handle_list))
+        .route("/v1/nexus/supervisor/start", post(crate::supervised_service::handle_start))
+        .route("/v1/nexus/supervisor/stop", post(crate::supervised_service::handle_stop))
         // `.nxm` v2.1 Composite Lifecycle (`UNX-P2`)
         .route(
             "/v1/nexus/composites/prompt-help/plan",

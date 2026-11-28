@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Serving: process supervisor wired into the running server (RRW1-09, part 4)
+
+### Added
+- `supervised_service.rs`: `POST /v1/nexus/supervisor/start`, `POST /v1/nexus/supervisor/stop`, `GET /v1/nexus/supervisor` (management routes). A monitor task restarts a crashed helper after the policy backoff until the restart budget is spent. Helpers come only from the operator directory `NEXUS_SUPERVISOR_DIR`; off without it.
+- `SupervisedBackend::pid()`. Tests: `serving_supervisor` and `tests/real/runtime/test_supervisor_real.py` (real server, SIGKILL twice, real SmolLM2 chat still answers).
+### Changed
+- Status words added to `UNX-RUN-02`, the N3 progress note, bug `RRB-054` and the W1 results page; totals regenerated. Nothing is marked independently verified.
+- Evidence: [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md), [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md), [`2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md)
+
 ## 2026-11-28 - Serving: continuous batching scheduler in the served path (RRW1-09, part 3)
 
 ### Added

@@ -1,0 +1,9 @@
+test_always_crashing_helper_is_given_up (__main__.SupervisorReal.test_always_crashing_helper_is_given_up) ... ok
+test_disabled_without_directory (__main__.SupervisorReal.test_disabled_without_directory) ... ok
+test_refusals (__main__.SupervisorReal.test_refusals) ... ok
+test_sigkilled_helper_is_restarted_while_the_server_keeps_serving (__main__.SupervisorReal.test_sigkilled_helper_is_restarted_while_the_server_keeps_serving) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.948s
+
+OK

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b5e6433ff5c3a7eca86c51de00d7eeb85e7ca9546dfa9181b8d2618c135b3dc8",
+   "size": 1639
+  },
+  "command.txt": {
+   "sha256": "820656010cedfedafa1632626475aa591d5381da387b7e6d20e9564bfb4fc6a0",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "2076ccfc40e72e573c837dbd0b135e0bf0aeeefc27650639423518181b62f5dd",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "5ca376883611920a48a2a29e846bc9f8be6f43da1e54faa6e562e714743710c5",
+   "size": 68200
+  },
+  "results/summary.txt": {
+   "sha256": "42c30dca7bf12f4065048d3c919e7c4d49ec79baec02a7fee31fe09dadc819d5",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c95afcb8f1458d3638efffdf88b862414db5d714e7a9692925b4d8df4e151cfb",
+  "run_id": "2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9"
+ },
+ "run": {
+  "area": "runtime-supervisor",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "0d47df99391b6e8d10271cedc2c55425197e5c24",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:15:04Z",
+  "dirty": true,
+  "duration_s": 129.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_161504Z_runtime-supervisor_0d47df9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 674,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime cargo suite with the supervisor wired into the server",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

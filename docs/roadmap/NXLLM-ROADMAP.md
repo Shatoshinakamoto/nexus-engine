@@ -205,6 +205,24 @@ benefits must not be confused with model-generation speedups.
   AVX2/NEON implementations behind the `PA-02` lane contract, and the measured
   tokens/second exit gate on real hardware.
 
+  *Progress note (2026-11-28, serving wiring, RRW1-09):* these pieces now run in the served
+  path, with real-model tests (details and limits in
+  [`docs/features/serving-runtime.md`](../features/serving-runtime.md)). Status words follow
+  the real-run check-off rule; nothing here is marked independently verified (only W8 does that).
+  - Row-sharded parallel matvec (`sharding::plan_row_shards`): **implemented, acceptance run** -
+    bit-identical to serial for all five dtypes; Qwen2.5-0.5B Q8_0 on 4 cores 4.4 to 11.7 tok/s.
+  - Paged KV cache (storage and attention gather): **implemented, acceptance run** - HF greedy
+    parity on SmolLM2-135M and Qwen2.5-0.5B. Prefix sharing (copy-on-write fork) is **not wired**.
+  - Continuous batching (`NEXUS_BATCHING=1`): **implemented, acceptance run** for per-request
+    output equal to serial under a tight KV budget with preemption (real SmolLM2 over HTTP). It is
+    iteration-level scheduling; a batched multi-sequence weight pass is **not built**, so there is no
+    throughput gain over serial.
+  - Speculative decoding (`NEXUS_SPECULATIVE=prompt-lookup`): **implemented, acceptance run** for
+    identical greedy output on two real models and exact KV rollback; **no speed-up yet** (needs the
+    batched verification pass); model-based drafting and stochastic speculation are **not wired**.
+  - The `decode_loop` rehearsal stays a rehearsal; the served path uses `GenSession` instead.
+  - The tokens/second exit gate against llama.cpp is still open.
+
 ### N4 — Swarm / cluster execution
 
 - Cluster node → tensor/pipeline/data partition planner with VRAM budget checks.

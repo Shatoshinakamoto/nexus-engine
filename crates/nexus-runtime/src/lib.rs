@@ -28,6 +28,7 @@ pub mod backend_health;
 pub mod embed_rerank;
 pub mod batch;
 pub mod serving;
+pub mod supervised_service;
 pub mod cogentic;
 pub mod decode_loop;
 pub mod dialects;

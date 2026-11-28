@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Serving: supervised helper routes (directory allow-list, management guard)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-426, CWE-59, CWE-732, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`supervised_service.rs`, `server.rs` management prefixes)
+- **What changed:** starting helper processes is possible only from an operator directory, by bare file name, as a canonical non-group/other-writable executable, with bounded args and policy; routes need the management token when set and refuse foreign Origins; off without `NEXUS_SUPERVISOR_DIR`.
+- **Why it is secure now:** the HTTP caller cannot choose a path, shell or environment (CM-7, SI-10, AC-3); restart loops are bounded (SC-5). Accepted risk: the orphan sweep is not enabled because a recycled pid could be killed.
+- **Verification:** [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md) 674 passed; [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md) (refusals, restart, budget). No new dependency.
+
 ## 2026-11-28 — Serving: KV-budgeted batching, bounded queue, single engine per model
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-404

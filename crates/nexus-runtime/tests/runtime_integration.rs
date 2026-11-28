@@ -5803,3 +5803,80 @@ mod serving_batching {
         assert!(r.generated_tokens < 3000);
     }
 }
+
+mod serving_supervisor {
+    use super::*;
+    use nexus_runtime::supervised_service::{ServiceSupervisor, StartRequest};
+    use std::os::unix::fs::PermissionsExt;
+
+    fn script(dir: &Path, name: &str, body: &str, mode: u32) {
+        fs::write(dir.join(name), format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::set_permissions(dir.join(name), fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    fn req(name: &str, program: &str, max_restarts: u32) -> StartRequest {
+        serde_json::from_value(serde_json::json!({
+            "name": name, "program": program, "max_restarts": max_restarts,
+            "backoff_initial_ms": 20, "backoff_max_ms": 40
+        }))
+        .unwrap()
+    }
+
+    async fn wait_for<F: Fn(&serde_json::Value) -> bool>(sup: &ServiceSupervisor, f: F) -> serde_json::Value {
+        for _ in 0..200 {
+            let v = sup.list();
+            if f(&v) {
+                return v;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("condition not reached: {}", sup.list());
+    }
+
+    #[tokio::test]
+    async fn crashed_helper_is_restarted_with_a_new_pid_then_budget_stops_it() {
+        let scratch = ScratchDir::new("sup_restart");
+        let dir = fs::canonicalize(scratch.path()).unwrap();
+        // Crashes (exit 3) on the first two runs, then stays up.
+        script(&dir, "flaky.sh", &format!("n=$(cat {0}/count 2>/dev/null || echo 0); echo $((n+1)) > {0}/count; if [ $n -lt 2 ]; then exit 3; fi; exec sleep 600", dir.display()), 0o755);
+        script(&dir, "doomed.sh", "exit 1", 0o755);
+        let sup = ServiceSupervisor::with_dir(Some(dir.clone()));
+        let first = sup.start(&req("flaky", "flaky.sh", 5)).unwrap();
+        let first_pid = first["pid"].as_u64().unwrap();
+        let v = wait_for(&sup, |v| v["helpers"][0]["restarts"].as_u64().unwrap_or(0) >= 2 && v["helpers"][0]["state"] == "restarted").await;
+        let h = &v["helpers"][0];
+        assert_ne!(h["pid"].as_u64().unwrap(), first_pid, "respawned helper must be a new process");
+        assert_eq!(h["last_exit_code"], 3);
+        // Budget: an always-crashing helper is given up, not restarted forever.
+        sup.start(&req("doomed", "doomed.sh", 2)).unwrap();
+        let v = wait_for(&sup, |v| v["helpers"].as_array().unwrap().iter().any(|h| h["name"] == "doomed" && h["state"] == "down")).await;
+        let d = v["helpers"].as_array().unwrap().iter().find(|h| h["name"] == "doomed").unwrap().clone();
+        assert!(d["reason"].as_str().unwrap().contains("restart budget spent"), "{d}");
+        sup.stop("flaky").unwrap();
+        assert!(sup.stop("flaky").is_err());
+    }
+
+    #[tokio::test]
+    async fn unsafe_programs_and_disabled_supervisor_are_refused() {
+        let scratch = ScratchDir::new("sup_refuse");
+        let dir = fs::canonicalize(scratch.path()).unwrap();
+        script(&dir, "ok.sh", "exec sleep 600", 0o755);
+        script(&dir, "gw.sh", "exit 0", 0o775); // group-writable
+        script(&dir, "noexec.sh", "exit 0", 0o644);
+        let outside = ScratchDir::new("sup_outside");
+        script(outside.path(), "evil.sh", "exit 0", 0o755);
+        std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh")).unwrap();
+        let sup = ServiceSupervisor::with_dir(Some(dir));
+        for bad in ["../ok.sh", "/bin/sh", "sub/ok.sh", ".hidden", "gw.sh", "noexec.sh", "link.sh", "missing.sh", "a b.sh"] {
+            assert!(sup.start(&req("x", bad, 1)).is_err(), "{bad} must be refused");
+        }
+        assert!(sup.start(&req("Bad Name", "ok.sh", 1)).is_err());
+        let ok = sup.start(&req("good", "ok.sh", 1)).unwrap();
+        assert_eq!(ok["state"], "running");
+        assert!(sup.start(&req("good", "ok.sh", 1)).is_err(), "duplicate name");
+        sup.stop("good").unwrap();
+        let off = ServiceSupervisor::with_dir(None);
+        assert!(!off.enabled());
+        assert_eq!(off.start(&req("x", "ok.sh", 1)).unwrap_err().0, axum::http::StatusCode::FORBIDDEN);
+    }
+}
