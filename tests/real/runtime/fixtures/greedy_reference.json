@@ -347,7 +347,8 @@
      2
     ],
     "text": "The capital of France is Paris.<|im_end|>"
-   }
+   },
+   "eos_token_id": 2
   },
   "smollm2-135m-base": {
    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
@@ -629,7 +630,8 @@
       "text": " 2\n\nThe number 1 is called a prime number.\n\nThe number 2 is called a composite"
      }
     }
-   ]
+   ],
+   "eos_token_id": 0
   },
   "qwen2.5-0.5b-instruct": {
    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
@@ -966,7 +968,8 @@
      151645
     ],
     "text": "Paris<|im_end|>"
-   }
+   },
+   "eos_token_id": 151645
   }
  }
 }

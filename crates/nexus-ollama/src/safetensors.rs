@@ -463,7 +463,14 @@ impl SafetensorsModel {
             unk_token_id,
             stop_sequences: Vec::new(),
             chat_renderer: None,
-            chat_template: None,
+            // Jinja chat template from tokenizer_config.json (string form only; bounded, stored as data).
+            chat_template: self
+                .tokenizer_config_json
+                .as_ref()
+                .and_then(|c| c.get("chat_template"))
+                .and_then(|v| v.as_str())
+                .filter(|t| t.len() <= 64 * 1024)
+                .map(str::to_owned),
             system_prompt: None,
         })
     }

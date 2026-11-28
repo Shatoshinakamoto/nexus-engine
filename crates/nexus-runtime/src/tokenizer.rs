@@ -121,6 +121,10 @@ pub struct RuntimeTokenizer {
     add_space_prefix: bool,
     /// Whether plain-text encoding prepends BOS (`None` in the manifest means the legacy default: yes).
     add_bos: bool,
+    /// Generic ChatML models (`<|im_start|>`/`<|im_end|>` in both the template and the vocabulary), e.g. SmolLM2, Qwen2.5.
+    uses_chatml: bool,
+    /// Default system turn taken from the chat template's literal text (used when the caller sends no system message).
+    chatml_default_system: Option<String>,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -328,6 +332,12 @@ impl RuntimeTokenizer {
             && bos_token_id.is_some()
             && eos_token_id.is_some();
 
+        let uses_chatml = spec.chat_renderer.is_none()
+            && uses_gpt2_byte_encoding
+            && spec.chat_template.as_deref().is_some_and(|t| t.contains("<|im_start|>"))
+            && token_to_id.contains_key("<|im_start|>")
+            && token_to_id.contains_key("<|im_end|>");
+
         Self {
             kind: spec.kind.clone(),
             vocab,
@@ -349,6 +359,8 @@ impl RuntimeTokenizer {
                 && spec.scores.len() == spec.vocab.len()
                 && spec.merges.is_empty(),
             add_bos: spec.add_bos.unwrap_or(true),
+            uses_chatml,
+            chatml_default_system: spec.chat_template.as_deref().and_then(chatml_default_system_from_template),
             add_space_prefix: spec.kind.eq_ignore_ascii_case("llama")
                 && spec.add_space_prefix == Some(true),
             bos_token_id,
@@ -779,6 +791,13 @@ impl RuntimeTokenizer {
         if self.chat_renderer.as_deref() == Some("qwen3-coder") && self.chat_renderer_ready() {
             return self.encode_qwen3_coder_chat(messages);
         }
+        if self.uses_chatml
+            && messages
+                .iter()
+                .all(|m| matches!(m.role.to_ascii_lowercase().as_str(), "system" | "user" | "assistant"))
+        {
+            return self.encode_chatml_chat(messages);
+        }
         if self.uses_llama32_template
             && messages.iter().all(|message| {
                 matches!(
@@ -978,6 +997,34 @@ impl RuntimeTokenizer {
         ids
     }
 
+    /// Generic ChatML renderer (`<|im_start|>role\ncontent<|im_end|>\n` turns, then an open assistant turn). Control
+    /// IDs are inserted by this code only; message text is always encoded as ordinary text, so user content can not
+    /// forge `<|im_end|>` (CWE-74). A system turn is added from the template's own default when the caller sent none.
+    fn encode_chatml_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let start = self.token_to_id["<|im_start|>"];
+        let end = self.token_to_id["<|im_end|>"];
+        let mut ids = Vec::new();
+        let has_system = messages.iter().any(|m| m.role.eq_ignore_ascii_case("system"));
+        if !has_system {
+            let sys = self.system_prompt.as_deref().or(self.chatml_default_system.as_deref());
+            if let Some(sys) = sys.filter(|t| !t.is_empty()) {
+                ids.push(start);
+                ids.extend(self.encode(&format!("system\n{sys}"), false));
+                ids.push(end);
+                ids.extend(self.encode("\n", false));
+            }
+        }
+        for m in messages {
+            ids.push(start);
+            ids.extend(self.encode(&format!("{}\n{}", m.role.to_ascii_lowercase(), m.content), false));
+            ids.push(end);
+            ids.extend(self.encode("\n", false));
+        }
+        ids.push(start);
+        ids.extend(self.encode("assistant\n", false));
+        ids
+    }
+
     /// Text-only subset of Ollama's Qwen3 Coder renderer. Tool *responses*
     /// are rendered, but tool definitions/calls are not represented by the
     /// current ChatMessageInput API. Do not inject a BOS token.
@@ -1051,7 +1098,7 @@ impl RuntimeTokenizer {
     /// Recognize the configured EOS and supported chat end-of-turn tokens.
     pub fn is_stop_token(&self, token_id: u32) -> bool {
         Some(token_id) == self.eos_token_id
-            || (self.chat_renderer.as_deref() == Some("qwen3-coder")
+            || ((self.chat_renderer.as_deref() == Some("qwen3-coder") || self.uses_chatml)
                 && self.token_to_id.get("<|im_end|>") == Some(&token_id))
             || (self.uses_llama3_pretokenizer
                 && (self.token_to_id.get("<|eot_id|>") == Some(&token_id)
@@ -1162,6 +1209,31 @@ impl RuntimeTokenizer {
         })
         .to_string()
     }
+}
+
+/// Finds the literal default system turn in a ChatML Jinja template: the first `<|im_start|>system\n...<|im_end|>`
+/// run that contains no template syntax. Returns `None` when the template has no such literal.
+fn chatml_default_system_from_template(template: &str) -> Option<String> {
+    const OPEN: &str = "<|im_start|>system\n";
+    let mut from = 0;
+    while let Some(pos) = template[from..].find(OPEN) {
+        let body_start = from + pos + OPEN.len();
+        let rest = &template[body_start..];
+        if let Some(end) = rest.find("<|im_end|>") {
+            let body = &rest[..end];
+            if !body.is_empty() && !body.contains(['{', '}', '\'', '"', '+']) {
+                return Some(body.to_string());
+            }
+        }
+        from = body_start;
+    }
+    // Qwen2.5 style: `{%- if messages[0]['role'] == 'system' %} ... {%- else %} {{- 'You are Qwen, ...' }} {%- endif %}`.
+    static ELSE_LITERAL: OnceLock<regex::Regex> = OnceLock::new();
+    let re = ELSE_LITERAL.get_or_init(|| {
+        regex::Regex::new(r"\{%-?\s*else\s*-?%\}\s*\{\{-?\s*'([^'{}]+)'\s*-?\}\}").expect("valid regex")
+    });
+    let anchor = template.find("<|im_start|>system")?;
+    re.captures(&template[anchor..]).map(|c| c[1].to_string())
 }
 
 /// Parses a SentencePiece / Llama byte-fallback token of the form `<0xNN>`.
@@ -2157,5 +2229,21 @@ mod tests {
         );
         let unknown_val: serde_json::Value = serde_json::from_str(&unknown).unwrap();
         assert_eq!(unknown_val["name"], "custom.vendor.tool");
+    }
+
+    /// RRB-W1: default system turns are read from real ChatML templates (SmolLM2 and Qwen2.5 styles).
+    #[test]
+    fn chatml_default_system_is_taken_from_template_literals() {
+        let smol = "{% if messages[0]['role'] != 'system' %}{{ '<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n' }}{% endif %}{{'<|im_start|>' + message['role']}}";
+        assert_eq!(
+            chatml_default_system_from_template(smol).as_deref(),
+            Some("You are a helpful AI assistant named SmolLM, trained by Hugging Face")
+        );
+        let qwen = "{%- if messages[0]['role'] == 'system' %}\n{{- '<|im_start|>system\n' + messages[0]['content'] }}\n{%- else %}\n{{- 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.' }}\n{%- endif %}";
+        assert_eq!(
+            chatml_default_system_from_template(qwen).as_deref(),
+            Some("You are Qwen, created by Alibaba Cloud. You are a helpful assistant.")
+        );
+        assert_eq!(chatml_default_system_from_template("{{ messages }}"), None);
     }
 }

@@ -58,6 +58,16 @@ def make_case(mid: str):
                 got = run(self.nexus, rec["prompt"], REF["new_tokens"])["token_ids"]
                 self.assertEqual(got, rec["plain"]["token_ids"], f"greedy mismatch for {rec['prompt']!r}")
 
+        def test_chat_template_prompt_and_reply_match_hf(self):
+            chat = self.ref.get("chat")
+            if not chat:
+                self.skipTest("no chat reference for a base model")
+            res = run(self.nexus, chat["messages"][0]["content"], REF["new_tokens"], chat=True)
+            self.assertEqual(res["prompt_token_ids"], chat["prompt_ids"], "chat template rendering differs from HF apply_chat_template")
+            ref_tokens = [t for t in chat["token_ids"] if t != self.ref["eos_token_id"]]
+            # The runtime stops on <|im_end|> and does not return it.
+            self.assertEqual(res["token_ids"], ref_tokens[: len(res["token_ids"])])
+
     Case.__name__ = "Greedy_" + mid.replace("-", "_").replace(".", "_")
     return Case
 

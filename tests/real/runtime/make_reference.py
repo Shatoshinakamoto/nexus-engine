@@ -39,7 +39,7 @@ def main() -> int:
         tok = AutoTokenizer.from_pretrained(folder)
         model = AutoModelForCausalLM.from_pretrained(folder, dtype=torch.float32).eval()
         cfg = model.config
-        entry = {"revision": LOCK[mid]["revision"], "bos_token_id": cfg.bos_token_id, "prompts": []}
+        entry = {"revision": LOCK[mid]["revision"], "bos_token_id": cfg.bos_token_id, "eos_token_id": cfg.eos_token_id, "prompts": []}
         for p in PROMPTS:
             ids = tok(p, add_special_tokens=False).input_ids
             rec = {"prompt": p, "hf_prompt_ids": ids}
