@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd research/weight-compiler && python3 qat_ternary_study.py --self-check && python3 -m unittest test_qat_ternary_study

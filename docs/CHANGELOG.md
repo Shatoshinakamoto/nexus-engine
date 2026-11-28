@@ -21,6 +21,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **Training consent gate follows the `UNX-D10` switch (real-run W3, 2026-11-28).** `POST /v1/nexus/production/consent-check` still demanded consent for voice and face data after the owner's rule was switched off. It now asks `check_production_consent_switched` (`production_consent.rs`), which reads the media-safeguard registry. The gate stays on by default. Evidence: [`2026-11-28_125229Z_w3-routes_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-routes_ad975ec/RUN.md).
+- **`nexus-ollama composite-verify` exits 1 when the container is invalid** (it printed `"valid": false` and exited 0), and takes an optional `--store` so the anti-rollback ledger written by `composite-create/add/remove` is the one consulted. Evidence: [`2026-11-28_125229Z_w3-fuse_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-fuse_ad975ec/RUN.md).
+- `research/weight-compiler/requirements.txt` lists scikit-learn, which `qat_ternary_study.py` imports.
+
+### Added
+- **Real-run tests for merge, fuse, quantize and training (workstream W3).** `crates/nexus-runtime/tests/real_merge_quant.rs`, `tests/real/merge/{merge_pipeline,live_routes,fuse_composite}.py`, the NumPy reference merger `research/merge-reference/merge_reference.py` (linear, slerp, TIES, DARE) and the results page [`docs/qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md). Five archived runs, all passing; ten findings listed on the results page, three of them open (no real merge/quantize-job backend, composite components not loadable for inference, silent architecture guess without `config.json`).
+- The merge, quantise and connector `produce_*` scaffold functions carry a `SECURITY-WARNING`: their scores are constants and they must not be wired to a route.
+
+### Changed
+- **`UNX-D10` locked set (owner decision, 2026-11-28).** In `crates/nexus-runtime/src/media_safeguards.rs`, only `ms-child-safety-block` is locked now. The six other rules that had been locked stay on by default, and the user can switch them off. Each one has a `switch_off_warning` with its legal or security cost. `POST /v1/nexus/media/safeguards/toggle` returns that text as `warning`. `GET /v1/nexus/media/safeguards` lists one locked id. The media job gate asks for consent only while the matching consent rule is on. Page 09 (`UNX-D10`, `UNX-SEC-07`), page 08 and the security log record the decision and the exposure. Evidence: [`2026-11-28_122844Z_workspace_2e230d0`](../HistoryTest/runs/2026-11-28_122844Z_workspace_2e230d0/RUN.md) (955 passed, 0 failed).
+
 ### Visible behaviour changes (page 09, section 6) - crosswalk (`UNX-DOC-07`, 2026-11-26)
 
 Every deliberate compatibility exception announced in advance on page 09, section 6, gets its changelog entry the moment it lands. This crosswalk tracks the seven announced changes so no release can ship one silently. Each entry lands **before** the change ships.

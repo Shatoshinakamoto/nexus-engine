@@ -1,0 +1,8 @@
+{"id": "RR-W3-200:compile-text", "pass": true, "detail": {}}
+{"id": "RR-W3-201:create-two-components", "pass": true, "detail": {}}
+{"id": "RR-W3-202:verify-good-exit0", "pass": true, "detail": {"verified_blobs": 2}}
+{"id": "RR-W3-203:unpack-bit-exact", "pass": true, "detail": {}}
+{"id": "RR-W3-204:remove-one-component", "pass": true, "detail": {"generation": 2, "blobs": 1}}
+{"id": "RR-W3-205:rollback-restores-both", "pass": true, "detail": {"generation": 3}}
+{"id": "RR-W3-206:flipped-byte-detected-and-nonzero-exit", "pass": true, "detail": {"valid": false, "returncode": 1}}
+{"id": "RR-W3-207:older-generation-refused", "pass": true, "detail": {"stderr": "Error: invalid format: anti-rollback violation for 000000a1-89ab-4cde-8f01-23456789abcd: generation 3 < recorded high-wa"}}

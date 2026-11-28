@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9e21b05fa9fffb0a7ecb39b86b2885aebc07bf63a42775ed782c5fa71a59c053",
+   "size": 1576
+  },
+  "command.txt": {
+   "sha256": "332f3f013d55f1ade4cfb1ca39d243ee9a4bb6b61457f02593b53533b9ff8deb",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "cbe4779a042b4a150bebd88ef039a5ea24d18be2032f92b68a58e1a8de897b10",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "ea4145dc625ff585a51d1ec60994ae1b645b0331dd6604eef388e14966d081b3",
+   "size": 2036
+  },
+  "results/summary.txt": {
+   "sha256": "17bd9e22a6cc8af1715332f1e192d4a7ccf90a5459c050a4df2eadce033a50af",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ec273b42fc23ea6605791d24d96eecac3a7d00152802e2da374123701614b6f",
+  "run_id": "2026-11-28_125057Z_w3-merge_ad975ec"
+ },
+ "run": {
+  "area": "w3-routes",
+  "branch_or_pr": "claude/project-thread-evso16",
+  "collected_utc": "",
+  "commit": "ad975ec377edba11685405e4162651034313d928",
+  "count_unit": "",
+  "date_utc": "2026-11-28T12:52:29Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_125229Z_w3-routes_ad975ec",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "w3-merge-quantize-train",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W3-050..066 live merge/consent routes and the D10 switch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

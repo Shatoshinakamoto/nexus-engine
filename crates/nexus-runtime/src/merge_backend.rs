@@ -470,6 +470,14 @@ pub fn merge_output_digest(
     sha256_hex(serde_json::to_vec(&artifact).unwrap_or_default().as_slice())
 }
 
+/// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
+/// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
+/// training: the "artifact" is a small JSON file and the evaluation/fidelity
+/// numbers below are constants, not measurements. It is NOT reachable from any
+/// route (the production job runner refuses honestly, see
+/// `production_job::production_backend_refusal`). Do NOT wire it to a route or
+/// to the QA availability gate: its `passed_threshold: true` would let an
+/// unmeasured output become `available` (CWE-345, UNX-QA-10).
 /// Produces a merged model and its validated `ProductionRecordV1` with the
 /// evaluation summary the `UNX-QA-10` gate decides on. **The output is a
 /// deterministic function of the recipe and the input digests**, so a merge

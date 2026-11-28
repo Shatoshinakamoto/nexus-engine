@@ -48,7 +48,7 @@ that names the id has run for real and its run is linked here.
 ## 4. Files in this folder
 
 - [`bug-ledger.md`](bug-ledger.md): one entry per defect found by real runs (`RRB-nnn`).
-- Per-workstream results pages (`w1-runtime.md` to `w7-windows.md`) are added by their threads.
+- [`w3-merge.md`](w3-merge.md): merge, fuse, quantize and training results (W3). Other per-workstream pages (`w1-runtime.md` to `w7-windows.md`) are added by their threads.
 - The row-by-row evidence review for the 191 `UNX-*` rows is kept in
   [`docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt`](../../roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt) (section
   "EXECUTED REVIEW") and the per-row notes of page 09.

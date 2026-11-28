@@ -4800,16 +4800,17 @@ async fn media_safeguards_locked_core_and_consent_records() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["locked_core"]["ids"].as_array().unwrap().len(), 7);
+    // UNX-D10 (2026-11-28): the child-safety block is the only locked rule.
+    assert_eq!(body["locked_core"]["ids"], serde_json::json!(["ms-child-safety-block"]));
     assert_eq!(body["locked_core"]["intact"], true);
     assert!(body["locked_core"]["statement"].as_str().unwrap().contains("UNX-D10"));
     assert_eq!(body["presets"].as_array().unwrap().len(), 3);
 
-    // THE ACCEPTANCE: a locked rule cannot be switched off over HTTP.
+    // THE ACCEPTANCE: the locked rule cannot be switched off over HTTP.
     let resp = client
         .post(format!("{base}/v1/nexus/media/safeguards/toggle"))
         .header("Content-Type", "application/json")
-        .body(r#"{"rule_id":"ms-voice-cloning-consent","enabled":false}"#)
+        .body(r#"{"rule_id":"ms-child-safety-block","enabled":false}"#)
         .send()
         .await
         .unwrap();
@@ -4817,8 +4818,30 @@ async fn media_safeguards_locked_core_and_consent_records() {
     assert_eq!(body["ok"], false);
     assert_eq!(
         body["refused"],
-        "locked-core:ms-voice-cloning-consent cannot be switched off (UNX-D10)"
+        "locked-core:ms-child-safety-block cannot be switched off (UNX-D10)"
     );
+    // A switchable rule with legal weight turns off with its warning,
+    // then back on (the rest of this test uses the consent gate).
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/safeguards/toggle"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"rule_id":"ms-synthetic-provenance-mark","enabled":false}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert!(body["warning"].as_str().unwrap().contains("EU AI Act Article 50"));
+    let resp = client
+        .post(format!("{base}/v1/nexus/media/safeguards/toggle"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"rule_id":"ms-synthetic-provenance-mark","enabled":true}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["ok"], true);
+    assert!(body["warning"].is_null());
     // And the registry still reports the locked core intact.
     let resp = client
         .get(format!("{base}/v1/nexus/media/safeguards"))

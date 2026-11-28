@@ -50,6 +50,9 @@ nexus-ollama composite-verify <BUNDLE.nxm> [--verify-linked]
 |---|---|---|
 | `<BUNDLE.nxm>` | required | Path to a `.nxm` v2.1 composite container carrying an `NXM21LOC` Page 0 locator. |
 | `--verify-linked` | `true` | Re-hashes external linked payloads under the container directory and verifies SHA-256 digests (`CWE-345`). |
+| `--store <DIR>` | the container's folder | Component store holding the blobs and `high_water_marks.json`. Pass the `--store` used by `composite-create/add/remove`, otherwise an older copy of the composite is not refused as a rollback (`CWE-345`). |
+
+Exit codes: `0` valid, `1` invalid container, rollback refused or other error (the JSON report is printed first).
 
 ---
 

@@ -182,3 +182,30 @@ W8 REVIEW - 2026-11-28 (real-run plan, docs/qa/real-run-test-plan.md)
   quotes Windows-host figures (939 passed) that are not archived in HistoryTest and
   that differ from the first full Linux run (954 passed after PR #246).
 - Totals unchanged by this pass: 3 of 17,718 independently verified.
+
+OWNER DECISION - 2026-11-28
+- UNX-D10 locked set chosen: only the child-safety block is locked; the
+  other media rules are switchable safe defaults with legal warnings
+  (page 09 UNX-D10 and UNX-SEC-07 rows, docs/SECURITY-LOG.md accepted
+  risk). This clears the D10 prerequisite for UNX-P4 work.
+  Evidence: HistoryTest/runs/2026-11-28_122844Z_workspace_2e230d0.
+
+W8 REVIEW OF W3 RESULTS - 2026-11-28 (docs/qa/real-run/w3-merge.md, runs 2026-11-28_124932Z to 125236Z, commit ad975ec)
+- The engine has no real merge, quantize-job or training backend (finding F1). The produce_* scaffolds
+  write constant scores and are called only by unit tests; the qa11 "re-runs to the same digest" lines
+  hash a JSON description. Neither counts as evidence.
+- Real evidence that does count: nexus-ollama compile quantisation (f16, q8_0, q4_0, ternary-hybrid held
+  by the gate), LoRA delta arithmetic on a real tensor, byte-identical repeats of two compiles, four merge
+  methods through a NumPy reference merger (research/merge-reference), composite create/verify/unpack/
+  rollback, and the 2,410-parameter training study.
+- UNX-QA-11: NOT marked. Its text claims the production job interface re-runs to the same digest and says
+  the re-run measurement awaits a conformant backend; the real repeats ran outside that interface (CLI
+  compile, a reference merger). The row's "Met" label rests on the scaffold and should read Partial.
+- UNX-QA-12: NOT marked. The gate held a 0.879-cosine ternary output, a corrupted output and a missing
+  measurement (real runs), but the row also claims both conversion paths, lineage records and
+  corpus-derived defaults; the defaults are still provisional (UNX-D15).
+- UNX-CMP-02: NOT marked. Create, remove, rollback, unpack and verify ran through the CLI; replace,
+  compact, pipeline export/import, check-links and the POST /v1/nexus/composites/operate route did not.
+- UNX-SEC-18: NOT marked. The consent gate with the D10 switch on and off ran (RR-W3-060..066); the
+  revocation-quarantine half was not named in W3's runs.
+- Open findings carried to the bug ledger: F1 (high), F6 (medium), F7 (low), F9 (gap).

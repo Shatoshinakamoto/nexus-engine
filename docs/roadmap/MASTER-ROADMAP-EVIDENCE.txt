@@ -6,10 +6,10 @@ passed in the run above; it does not mean the whole done-when text ran.
 
 COUNTS
   VERIFIED (W8): 3
-  code cited, no passed test named: 96
+  code cited, no passed test named: 95
   documents or data only: 29
   no file or test identified: 37
-  tests pass, acceptance needs more than a unit test: 23
+  tests pass, acceptance needs more than a unit test: 24
   tests pass, acceptance not run (candidate for review): 3
 
 ROWS
@@ -168,7 +168,7 @@ UNX-SEC-03 | code cited, no passed test named: needs: live service | named passe
 UNX-SEC-04 | documents or data only | named passed tests=0 | cited files found=1/1
 UNX-SEC-05 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-06 | documents or data only | named passed tests=0 | cited files found=1/1
-UNX-SEC-07 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=1/1
+UNX-SEC-07 | tests pass, acceptance needs: owner action, live service | named passed tests=1 | cited files found=1/1
 UNX-SEC-08 | code cited, no passed test named: needs: owner action, live service | named passed tests=0 | cited files found=1/1
 UNX-SEC-09 | documents or data only | named passed tests=0 | cited files found=2/2
 UNX-SEC-10 | no file or test identified | named passed tests=0 | cited files found=0/0
@@ -193,7 +193,7 @@ UNX-QA-07 | code cited, no passed test named: needs: other platform | named pass
 UNX-QA-08 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-QA-09 | code cited, no passed test named: needs: real model, live service | named passed tests=0 | cited files found=2/2
 UNX-QA-10 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
-UNX-QA-11 | code cited, no passed test named: needs: hardware | named passed tests=0 | cited files found=4/4
+UNX-QA-11 | code cited, no passed test named: needs: hardware | named passed tests=0 | cited files found=4/5
 UNX-QA-12 | code cited, no passed test named: needs: real model, live service | named passed tests=0 | cited files found=2/2
 UNX-RSH-01 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=1/2
 UNX-RSH-02 | code cited, no passed test named: needs: real model | named passed tests=0 | cited files found=1/2

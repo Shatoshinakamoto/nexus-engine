@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0035913f5e415a8c079234f06370931f9c144bb442ac44ae64a34ecc16c5900",
+   "size": 1613
+  },
+  "command.txt": {
+   "sha256": "b601f981f9d85c4bcc8e9f55f5a6c4cfedb58a5dcb72cc67a6f4f11471d5ee8a",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "ab1e0e98592477fced373391f3146ea38fef4a37d5fcd318a7949a5cc5541430",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "d1b6e31655f772041f45c011df610b2a73854df91c46001c3d01687d9a9e0ce9",
+   "size": 98657
+  },
+  "results/summary.txt": {
+   "sha256": "cdb1fbe2ae5ae68f41770e97292d60c013c54a7e934c824d5f24c7a54a08a236",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "66d7668a0ab511c350fef708829f0145ce4afe0d7f4ae9654bc5a0db1f590a27",
+  "run_id": "2026-11-28_121844Z_docs-tests_8a63875"
+ },
+ "run": {
+  "area": "workspace",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2e230d0bd02187f18e0ac31b33039fc3d4ffff31",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T12:28:44Z",
+  "dirty": true,
+  "duration_s": 49.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_122844Z_workspace_2e230d0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 955,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 23
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 14,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full Rust workspace run for the UNX-D10 locked-set change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

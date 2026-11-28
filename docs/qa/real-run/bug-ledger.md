@@ -19,4 +19,15 @@ Columns: id, area, found by, run folder, severity, status, fixing PR, regression
 RRB-007: `ROADMAP_STATUS.md` and page 09 quoted route counts and "verified" claims that contradicted the executed
 runs (see the reconciliation list in the changelog entry of this change).
 
-Entries from W1 to W7 are added below as they report.
+Entries from W1 to W7 are added below as they report. Source: [`w3-merge.md`](w3-merge.md), runs of commit `ad975ec`.
+
+| Id | Area | Found by | Severity | Status | Fixing PR | Note |
+|---|---|---|---|---|---|---|
+| RRB-008 | merge/quantize/training | W3 F1 | high | open | none | No real backend; `produce_*` scaffolds fabricate scores (CWE-345) |
+| RRB-009 | safeguard-friction | W3 F2 (RR-W3-062/064) | medium | fixed | #251 | Training consent check ignored the D10 switch |
+| RRB-010 | cli | W3 F3 (RR-W3-206) | medium | fixed | #251 | `composite-verify` exited 0 on a tampered container |
+| RRB-011 | cli | W3 F4 (RR-W3-207) | low | fixed | #251 | `composite-verify` ignored `--store`; older copy passed |
+| RRB-012 | research | W3 F5 | low | fixed | #251 | `scikit-learn` missing from requirements |
+| RRB-013 | runtime | W3 F6 | medium | open | none | Runtime cannot load a v2.1 composite component for inference |
+| RRB-014 | convert | W3 F7 | low | open | none | `compile` guesses architecture without `config.json` |
+| RRB-015 | qa | W3 F9 | gap | open | none | No public LoRA pinned; no perplexity or task eval of merged models |
