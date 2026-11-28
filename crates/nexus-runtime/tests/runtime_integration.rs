@@ -2182,7 +2182,10 @@ mod run03 {
 
 #[test]
 // Where the Linux probes are compiled out, the early return is the last statement.
-#[cfg_attr(not(all(target_os = "linux", target_arch = "x86_64")), allow(clippy::needless_return))]
+#[cfg_attr(
+    not(all(target_os = "linux", target_arch = "x86_64")),
+    allow(clippy::needless_return)
+)]
 fn isolation_self_probe() {
     // Child mode is selected by the environment (the libtest harness
     // refuses unknown CLI flags); the parent mode drives both probes.
