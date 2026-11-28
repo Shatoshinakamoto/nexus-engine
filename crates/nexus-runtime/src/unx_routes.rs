@@ -2059,7 +2059,7 @@ pub async fn handle_v1_nexus_production_consent_check(
     Json(req): Json<ProductionConsentCheckRequest>,
 ) -> Response {
     let ms = state.media_safety.read().await;
-    match crate::production_consent::check_production_consent(&ms.consents, &req.request) {
+    match crate::production_consent::check_production_consent_switched(&ms.registry, &ms.consents, &req.request) {
         Ok(record) => Json(serde_json::json!({
             "ok": true,
             "consent_on_file": record.map(|r| r.id.clone()),

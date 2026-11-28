@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "606f6a735a00d5eb5ddb842fb27dc6c6b4ebc8ba3d6fc683a4ce55445254ab42",
+   "size": 1759
+  },
+  "command.txt": {
+   "sha256": "dfe9d14f211eafde55182aa2dc3a639019a3de7060b9dc50f593e01258fa85f3",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "f413c48a681ed8c0f93a569e89580ab1e6611ee32ecd36c8405104dcc350a0be",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c4d140465b5e4783e42f12829eb9a36db0ecf5590e176dbcdf5138e0c7a86e54",
+   "size": 1896
+  },
+  "results/summary.txt": {
+   "sha256": "fe054f53f693369a69a59a0016fd6a9138f0f902066a13f135fe73f708b8f5c2",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "90c1fdc6136dd4ba611d1995e4e1deb9cad2b7206cf7833b5130be317f215a2f",
+  "run_id": "2026-11-28_124932Z_w3-quantize_ad975ec"
+ },
+ "run": {
+  "area": "w3-merge",
+  "branch_or_pr": "claude/project-thread-evso16",
+  "collected_utc": "",
+  "commit": "ad975ec377edba11685405e4162651034313d928",
+  "count_unit": "",
+  "date_utc": "2026-11-28T12:50:57Z",
+  "dirty": false,
+  "duration_s": 84.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_125057Z_w3-merge_ad975ec",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "w3-merge-quantize-train",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W3-100..131 reference merges of SmolLM2 base+instruct, compile, generate",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
