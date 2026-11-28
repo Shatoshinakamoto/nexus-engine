@@ -27,8 +27,8 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         var block_sum: f32 = 0.0;
         for (var j = 0u; j < 32u; j += 1u) {
             let raw = byte_at(base + 2u + j);
-            let signed = select(i32(raw), i32(raw) - 256, raw >= 128u);
-            block_sum += f32(signed) * x[block * 32u + j];
+            let sval = select(i32(raw), i32(raw) - 256, raw >= 128u);
+            block_sum += f32(sval) * x[block * 32u + j];
         }
         sum += block_sum * scale;
     }

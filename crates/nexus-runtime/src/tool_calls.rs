@@ -157,6 +157,50 @@ pub fn format_tools_prompt_block(
     s
 }
 
+/// Hermes/Qwen-style tool block for ChatML models whose own template asks for `<tools>` and `<tool_call>` tags
+/// (Qwen2.5 and similar). Appended to the system turn exactly as that template phrases it, so a small model sees the
+/// format it was trained on instead of the generic NEXUS block (RRW1-08 real-model finding).
+pub fn format_tools_prompt_block_hermes(tools: &[ToolDefinition], choice: &NormalizedToolChoice) -> String {
+    if tools.is_empty() || *choice == NormalizedToolChoice::None {
+        return String::new();
+    }
+    let mut s = String::from(
+        "\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>",
+    );
+    for t in tools {
+        s.push('\n');
+        s.push_str(&python_style_json(&serde_json::to_value(t).unwrap_or_default()));
+    }
+    s.push_str("\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>");
+    match choice {
+        NormalizedToolChoice::Required => s.push_str("\nYou MUST emit at least one <tool_call> in this turn."),
+        NormalizedToolChoice::Named(name) => s.push_str(&format!("\nYou MUST call the function \"{name}\" using <tool_call>.")),
+        _ => {}
+    }
+    s
+}
+
+/// JSON text with Python `json.dumps` spacing (`", "` and `": "`), the form ChatML tool templates render with
+/// `tojson`; small models are sensitive to it. Key order is the order of the value's map.
+fn python_style_json(v: &serde_json::Value) -> String {
+    use serde_json::Value;
+    match v {
+        Value::Array(a) => format!("[{}]", a.iter().map(python_style_json).collect::<Vec<_>>().join(", ")),
+        Value::Object(m) => {
+            // serde_json keeps keys sorted, so restore the conventional JSON-Schema / tool order first.
+            const FIRST: [&str; 9] = ["type", "function", "name", "description", "parameters", "properties", "required", "items", "enum"];
+            let rank = |k: &str| FIRST.iter().position(|f| *f == k).unwrap_or(FIRST.len());
+            let mut keys: Vec<&String> = m.keys().collect();
+            keys.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
+            format!(
+                "{{{}}}",
+                keys.iter().map(|k| format!("{}: {}", serde_json::to_string(k).unwrap_or_default(), python_style_json(&m[*k]))).collect::<Vec<_>>().join(", ")
+            )
+        }
+        other => other.to_string(),
+    }
+}
+
 /// Deterministically parses `<tool_call>{...}</tool_call>` tags or standalone
 /// JSON tool-call objects from `raw_text`, validating each call against `tools`
 /// and returning `(remaining_assistant_content, extracted_tool_calls)` (`NX-P8`).
@@ -538,5 +582,14 @@ mod tests {
         assert!(!arguments_match_schema(&serde_json::json!({"city":"Paris","type":"object"}), &schema), "invented key");
         assert!(!arguments_match_schema(&serde_json::json!({"city":"Paris","unit":"k"}), &schema), "enum");
         assert!(arguments_match_schema(&serde_json::json!({"city":"Paris","x":1}), &serde_json::json!({"type":"object","properties":{"city":{"type":"string"}},"additionalProperties":true})));
+    }
+
+    /// RRW1-08: the Hermes block must equal the text Qwen2.5's own template renders (checked against transformers).
+    #[test]
+    fn hermes_block_matches_qwen_template_text() {
+        let tools: Vec<ToolDefinition> = serde_json::from_value(serde_json::json!([{"type":"function","function":{"name":"get_weather","description":"Get weather for a city","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}}])).unwrap();
+        let got = format_tools_prompt_block_hermes(&tools, &NormalizedToolChoice::Auto);
+        let want = "\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get weather for a city\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>";
+        assert_eq!(got, want);
     }
 }
