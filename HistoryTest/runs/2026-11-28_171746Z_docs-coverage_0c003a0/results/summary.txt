@@ -1,0 +1,11 @@
+id: 2026-11-28_171746Z_docs-coverage_0c003a0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.0
+commit: 0c003a0d3bb2897f27217c9a5fe223a0f566435e
+machine: cloud

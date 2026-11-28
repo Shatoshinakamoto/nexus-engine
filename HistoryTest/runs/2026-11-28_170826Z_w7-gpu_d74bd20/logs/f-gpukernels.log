@@ -1,0 +1,56 @@
+   Compiling nexus-ternary-kernels v0.1.0 (D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\crates\nexus-ternary-kernels)
+    Finished `release` profile [optimized] target(s) in 10.20s
+     Running unittests src\lib.rs (target\release\deps\nexus_ternary_kernels-06b44f0a16ce9ace.exe)
+
+running 28 tests
+test grouped::tests::test_packed_scale_bytes_unaligned_and_invalid_lengths ... ok
+test grouped::tests::test_grouped_all_zero_row_safe ... ok
+test grouped::tests::test_grouped_quantize_and_zero_copy_matmul_matches_dequantized_f32 ... ok
+test ops::tests::test_softmax_and_swiglu_and_softplus ... ok
+test ops::tests::paged_gqa_is_bit_identical_to_contiguous ... ok
+test tests::test_matmul_exact ... ok
+test simd::tests::test_grouped_ternary_simd_vs_scalar_parity_many_shapes ... ok
+test ops::tests::test_gqa_attention_step_exact ... ok
+test ops::tests::test_matvec_q4_0_matches_scalar_reference_on_pseudo_random_blocks ... ok
+test ops::tests::test_moe_topk_select_renormalizes ... ok
+test ops::tests::test_rmsnorm_exact ... ok
+test ops::tests::test_rope_frequency_divisors_match_reference_angles_and_validate_inputs ... ok
+test ops::tests::test_rope_preserves_vector_norm ... ok
+test gpu_q8::tests::weights_are_borrowed_or_zero_padded_without_extra_source_bytes ... ok
+test simd::tests::test_grouped_ternary_reserved_0b11_parity ... ok
+test simd::tests::test_q8_0_and_f16_simd_vs_scalar_parity ... ok
+test ssm::tests::test_ssm_causal_conv_shifts_state_correctly ... ok
+test ssm::tests::test_ssm_step_analytical_zoh_recurrence_and_state_decay ... ok
+test tests::auto_matches_simd_for_oneshot_matrix ... ok
+test tests::test_all_zero_matrix ... ok
+test ops::tests::test_matvec_q4_0_and_q8_0_and_f16 ... ok
+test tests::test_prime_dimensions ... ok
+test tests::test_quantize_analytical_2x4 ... ok
+test tests::test_scalar_and_simd_match_decoded_reference_for_aligned_and_odd_rows ... ok
+test tests::test_ternary_two_bit_roundtrip ... ok
+test gpu_q8::tests::q8_layout_checks_dimensions_lengths_and_overflow ... ok
+test ops::tests::rope_reuses_angles_without_changing_head_major_reference ... ok
+test gpu_q8::tests::prepared_q8_reuses_resources_for_distinct_inputs ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running unittests src\main.rs (target\release\deps\nexus_ternary-120b2b37dd3adca2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\wgsl_validate.rs (target\release\deps\wgsl_validate-af563e5cefab74f1.exe)
+
+running 2 tests
+test reserved_word_regression_is_caught ... ok
+test every_wgsl_kernel_parses_and_validates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_ternary_kernels
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

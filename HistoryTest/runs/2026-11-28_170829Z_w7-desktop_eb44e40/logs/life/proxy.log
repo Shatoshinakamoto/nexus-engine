@@ -1,0 +1,15 @@
+2026-11-28T16:36:04.240Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-proxy.exe --host 127.0.0.1 --port 11435 --db-path C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\services\nexus_state.db --ollama-url http://127.0.0.1:11434 --mock-ollama
+2026-11-28T16:36:04.269Z stdout Starting nexus-proxy on 127.0.0.1:11435 -> upstream http://127.0.0.1:11434 (mock_ollama: true)
+2026-11-28T16:36:04.791Z system Running on 127.0.0.1:11435
+2026-11-28T16:37:18.049Z system Stopped (exited with code 0).
+2026-11-28T16:37:20.584Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-proxy.exe --host 127.0.0.1 --port 11435 --db-path C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\services\nexus_state.db --ollama-url http://127.0.0.1:11434
+2026-11-28T16:37:20.605Z stdout Starting nexus-proxy on 127.0.0.1:11435 -> upstream http://127.0.0.1:11434 (mock_ollama: false)
+2026-11-28T16:37:21.100Z system Running on 127.0.0.1:11435
+2026-11-28T16:39:49.184Z system Stopped (exited with code 0).
+2026-11-28T16:40:00.207Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-proxy.exe --host 127.0.0.1 --port 11435 --db-path C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\services\nexus_state.db --ollama-url http://127.0.0.1:11434
+2026-11-28T16:40:00.229Z stdout Starting nexus-proxy on 127.0.0.1:11435 -> upstream http://127.0.0.1:11434 (mock_ollama: false)
+2026-11-28T16:40:00.751Z system Running on 127.0.0.1:11435
+2026-11-28T16:40:20.316Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-proxy.exe --host 127.0.0.1 --port 11435 --db-path C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\services\nexus_state.db --ollama-url http://127.0.0.1:11434
+2026-11-28T16:40:20.340Z stdout Starting nexus-proxy on 127.0.0.1:11435 -> upstream http://127.0.0.1:11434 (mock_ollama: false)
+2026-11-28T16:40:20.863Z system Running on 127.0.0.1:11435
+2026-11-28T16:40:29.053Z system Stopped (exited with code 0).

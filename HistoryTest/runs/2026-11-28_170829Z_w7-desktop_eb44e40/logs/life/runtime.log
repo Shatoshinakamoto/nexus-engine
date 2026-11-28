@@ -1,0 +1,11 @@
+2026-11-28T16:36:07.588Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-runtime.exe serve --models-dir C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\models --host 127.0.0.1 --port 11436
+2026-11-28T16:36:07.612Z stderr [nexus-runtime] listening on http://127.0.0.1:11436 (models_dir=C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\models)
+2026-11-28T16:36:08.177Z system Running on 127.0.0.1:11436
+2026-11-28T16:39:49.256Z system Stopped (exited with code 0).
+2026-11-28T16:40:03.286Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-runtime.exe serve --models-dir C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\models --host 127.0.0.1 --port 11436
+2026-11-28T16:40:03.316Z stderr [nexus-runtime] listening on http://127.0.0.1:11436 (models_dir=C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\models)
+2026-11-28T16:40:05.645Z system Running on 127.0.0.1:11436
+2026-11-28T16:40:23.396Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-runtime.exe serve --models-dir C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\models --host 127.0.0.1 --port 11436
+2026-11-28T16:40:23.418Z stderr [nexus-runtime] listening on http://127.0.0.1:11436 (models_dir=C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\life1\data\models)
+2026-11-28T16:40:25.748Z system Running on 127.0.0.1:11436
+2026-11-28T16:40:29.129Z system Stopped (exited with code 0).

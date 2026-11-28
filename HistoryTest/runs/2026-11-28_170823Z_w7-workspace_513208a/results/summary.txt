@@ -1,0 +1,11 @@
+id: 2026-11-28_170823Z_w7-workspace_513208a
+verdict: pass
+verdict_reason: not recorded
+passed: 1096
+failed: 0
+skipped: 15
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 513208ab
+machine: pc

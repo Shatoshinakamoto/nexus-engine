@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a8f9f323aa5a0d93c3d368f7055285f7fa88c891d616abb3b35809edf3ea8f82",
+   "size": 1403
+  },
+  "command.txt": {
+   "sha256": "ee41f85eacab3dff40ad2e3f3a59d40c4278601d4e4bfaf742a5c2ea6c385904",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "86faae3a156c14de5295e3b98661a8efbce617e1d756a097aa3b0f9452240722",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "9d9a31f5c493210f5be7cebc520a4da1643e2b3e102b6603961cfdce15b63b5b",
+   "size": 80
+  },
+  "results/summary.txt": {
+   "sha256": "801aa33530bd919fd985d46e51c191857e4c61d02fd95afc45b0fd31a7d1683f",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6772fc464f717980c9fd8f3abbcc53acc9b46c9c4af42afe405a43ef91e6ae6f",
+  "run_id": "2026-11-28_170831Z_w7-security_d74bd20"
+ },
+ "run": {
+  "area": "docs-coverage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0c003a0d3bb2897f27217c9a5fe223a0f566435e",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:17:46Z",
+  "dirty": true,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_171746Z_docs-coverage_0c003a0",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "coverage-audit --check after documenting 11 routes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

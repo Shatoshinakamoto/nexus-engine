@@ -10,6 +10,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** image-to-image starts from one of our own outputs, or from an outside PNG that needs a face-identity consent. The in-tree PNG and base64 decoder caps size (8 MiB input, 4096 per side, 16M pixels, bounded inflate output), checks CRCs and refuses other formats. The starting picture passes the same pixel gate with the prompt as the result does. The sd-turbo licence is now recorded as `stabilityai-community` with its terms; opt-in licences are never fetched without `--accept-licence`.
 - **Why it is secure now:** fail closed on every undecodable or oversized picture (SI-10); a real person's photo cannot be reworked without a recorded consent (the face-identity rule); the child-safety rule applies to input pixels; outputs stay marked, signed and linked to consent.
 - **Verification:** [live image run](HistoryTest/runs/2026-11-28_171631Z_w5-live_c7c1573/RUN.md) 62 checks; [workspace and fetch tests](HistoryTest/runs/2026-11-28_172055Z_media-production_c7c1573/RUN.md).
+## 2026-11-28 — Windows real run: Defender quarantine of an unsigned build and test tooling
+- **Type:** accepted risk (open, owner decision) and test tooling
+- **CVE / CWE / advisory:** none. Microsoft Defender detection `Trojan:Win32/Bearfoos.A!ml` (machine-learning heuristic)
+- **Severity:** not scored; KEV no
+- **Affected:** unsigned `nexus-desktop.exe` built from `d74bd203`; `scripts/win/`
+- **What changed:** nothing in product code. The quarantine was left in place: no restore, exclusion or sample upload. New test scripts refuse to touch an existing installation, pass arguments without a shell and open a loopback debugging port only while a test runs.
+- **Why it is secure now:** not resolved. Whether the detection is a false positive is unproven; do not ship Windows installers before it is cleared and code signing is decided.
+- **Verification:** [W7 page](qa/real-run/w7-windows.md), run [`2026-11-28_170829Z_w7-installer_d74bd20`](../HistoryTest/runs/2026-11-28_170829Z_w7-installer_d74bd20/RUN.md); `cargo audit` of both lock files reported no vulnerability.
 
 ## 2026-11-28 — Serving: prefix cache (accepted timing side channel)
 - **Type:** accepted risk

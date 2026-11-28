@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7b73f52a5ee83dabe6ae049c1708e5bb69e042fe91cbfc6e14e1c2ea165cbb1",
+   "size": 1436
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "461a6814f0e9cbf482f77a32294931c2c64e31fc25a4f7d1138c39cedd2b2631",
+   "size": 160
+  },
+  "logs/defender-events.txt": {
+   "sha256": "e949cfd1c115cf7703123d8e7f3ba13fac039c701f5ac8ee6516489d5180a247",
+   "size": 1658
+  },
+  "logs/nsis-d74bd203-report-quarantined.txt": {
+   "sha256": "31ac882425a44938a080c2018d3a2448bd91ad94dc2122813da7c268d7e301f1",
+   "size": 2537
+  },
+  "results/summary.txt": {
+   "sha256": "33e6a1f9ab7270d119090d46fbd2a90f23f579d35b2fa01f5c05ed636924c3e9",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2030353559e538d49d2f5a9c75bbf94a48da3d539f3185f66bb061edbb71288b",
+  "run_id": "2026-11-28_170829Z_w7-installer_d8fb22f"
+ },
+ "run": {
+  "area": "w7-installer",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:29Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170829Z_w7-installer_d74bd20",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows Defender quarantined the installed nexus-desktop.exe during the upgrade test",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

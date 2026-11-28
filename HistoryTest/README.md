@@ -158,7 +158,22 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-28 17:20:55 | media-production | `c7c1573` | pass | [Workspace tests with image-to-image and licence rule](runs/2026-11-28_172055Z_media-production_c7c1573/RUN.md) |
+| 2026-11-28 17:17:46 | docs-coverage | `0c003a0` | pass | [coverage-audit --check after documenting 11 routes](runs/2026-11-28_171746Z_docs-coverage_0c003a0/RUN.md) |
 | 2026-11-28 17:16:31 | w5-live | `c7c1573` | pass | [Image-to-image live run](runs/2026-11-28_171631Z_w5-live_c7c1573/RUN.md) |
+| 2026-11-28 17:08:31 | w7-security | `d74bd20` | pass | [cargo audit of both lock files (unmaintained warnings only)](runs/2026-11-28_170831Z_w7-security_d74bd20/RUN.md) |
+| 2026-11-28 17:08:31 | w7-e2e | `d74bd20` | pass | [Opaque-box E2E on Windows: 234 of 234](runs/2026-11-28_170831Z_w7-e2e_d74bd20/RUN.md) |
+| 2026-11-28 17:08:31 | w7-claude | `d74bd20` | pass | [claude-rust and claude-ui suites on Windows](runs/2026-11-28_170831Z_w7-claude_d74bd20/RUN.md) |
+| 2026-11-28 17:08:30 | w7-real-runtime | `d74bd20` | partial | [Real-model runtime tests on Windows: all pass except the sd-turbo licence lock check](runs/2026-11-28_170830Z_w7-real-runtime_d74bd20/RUN.md) |
+| 2026-11-28 17:08:30 | w7-paths | `d74bd20` | pass | [CRLF checkpoint files and Windows path spellings with SmolLM2; hostile model names refused](runs/2026-11-28_170830Z_w7-paths_d74bd20/RUN.md) |
+| 2026-11-28 17:08:30 | w7-isolation | `d74bd20` | pass | [UNX-RUN-21 Windows measurement: probe, parser and GPU under four modes](runs/2026-11-28_170830Z_w7-isolation_d74bd20/RUN.md) |
+| 2026-11-28 17:08:29 | w7-installer | `d8fb22f` | pass | [NSIS install, upgrade, downgrade refusal, uninstall: all checks pass](runs/2026-11-28_170829Z_w7-installer_d8fb22f/RUN.md) |
+| 2026-11-28 17:08:29 | w7-installer | `d74bd20` | fail | [Windows Defender quarantined the installed nexus-desktop.exe during the upgrade test](runs/2026-11-28_170829Z_w7-installer_d74bd20/RUN.md) |
+| 2026-11-28 17:08:29 | w7-desktop | `eb44e40` | partial | [Installed app window and lifecycle: 19 of 20 checks (API filter lacked aria-pressed, fixed in #287, not re-run)](runs/2026-11-28_170829Z_w7-desktop_eb44e40/RUN.md) |
+| 2026-11-28 17:08:28 | w7-installer | `ba55723` | pass | [NSIS install, upgrade, downgrade refusal, uninstall; services force-killed on stop (bug)](runs/2026-11-28_170828Z_w7-installer_ba55723/RUN.md) |
+| 2026-11-28 17:08:26 | w7-workspace | `d74bd20` | fail | [Windows workspace tests: 2 failures (TTS isolation expectation, batching counter race)](runs/2026-11-28_170826Z_w7-workspace_d74bd20/RUN.md) |
+| 2026-11-28 17:08:26 | w7-gpu | `d74bd20` | pass | [gpu-test and kernel tests including the GPU one pass on both cards](runs/2026-11-28_170826Z_w7-gpu_d74bd20/RUN.md) |
+| 2026-11-28 17:08:26 | w7-gpu | `ba55723` | fail | [gpu-test and GPU kernel test fail: WGSL reserved word, both cards](runs/2026-11-28_170826Z_w7-gpu_ba55723/RUN.md) |
+| 2026-11-28 17:08:23 | w7-workspace | `513208a` | pass | [Windows cargo test --workspace on main: 1096 passed, 0 failed, 15 ignored](runs/2026-11-28_170823Z_w7-workspace_513208a/RUN.md) |
 | 2026-11-28 17:02:53 | runtime-prefix-sharing-real | `f411114` | pass | [Real model: prefix sharing equal replies and faster warm requests, plus serving suites](runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) |
 | 2026-11-28 17:00:33 | runtime-prefix-sharing | `f411114` | pass | [cargo test nexus-runtime (prefix sharing)](runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) |
 | 2026-11-28 16:58:26 | w5-live_media_speech | `e7d57a4` | pass | [Signed marks: live_media_speech](runs/2026-11-28_165826Z_w5-live_media_speech_e7d57a4/RUN.md) |

@@ -1,0 +1,84 @@
+{
+  "app": "NEXUS Desktop",
+  "identifier": "dev.nexusengine.nexus-desktop",
+  "version": "0.1.0",
+  "commit": "d8fb22f66d0c03af9c8dba008027d8bf6489e2da",
+  "clean": true,
+  "platform": "win32-x64",
+  "tools": {
+    "node": "v24.21.0",
+    "tauriCli": "tauri-cli 2.12.4",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+  },
+  "signed": false,
+  "selfSigned": false,
+  "updater": null,
+  "signatures": [],
+  "installers": [
+    {
+      "file": "nexus-desktop_0.1.0_x64-setup.exe",
+      "built": "NEXUS Desktop_0.1.0_x64-setup.exe",
+      "type": "nsis",
+      "bytes": 40767134,
+      "sha256": "e0094f739d35e7f1985aeed8558f7b7bf8cf0fd6eb57b216c88f7d01fba69de8"
+    },
+    {
+      "file": "nexus-desktop_0.1.0_x64_en-US.msi",
+      "built": "NEXUS Desktop_0.1.0_x64_en-US.msi",
+      "type": "msi",
+      "bytes": 59252736,
+      "sha256": "2e869a0531ff55f513e110745c5e14d6e52ae7360071eb2db349e59f5857b620"
+    }
+  ],
+  "resources": [
+    {
+      "path": "bin/nexus-proxy.exe",
+      "sha256": "30b434dd6213b39cfde28c6bceb4c7978829077f7b1051b070f7ebd5276b2bc4"
+    },
+    {
+      "path": "bin/nexus-runtime.exe",
+      "sha256": "d4a55499a96dff3e1f7496b297cf12a185bd3345a15b7050bed0a9e3116d8c14"
+    },
+    {
+      "path": "gateway/THIRD-PARTY-NOTICES.txt",
+      "sha256": "23ff05950a4b430ceb525a9001cea1c79f6d0fa7640bba99afe45c6f72d3fb3c"
+    },
+    {
+      "path": "gateway/gateway-packages.json",
+      "sha256": "a1d3b93d764c46a4f53fa17442d4626196949237a44e116e63c13f74e2676cc1"
+    },
+    {
+      "path": "gateway/gateway.js",
+      "sha256": "54446df264f351924a04c39220930820fe0ff680d8663951f5def488385866f7"
+    },
+    {
+      "path": "gateway/nexus-gateway.exe",
+      "sha256": "415e3a9f809d099bbc544b7218085a4b09258d92b46edd2ea06cda131862cb0c"
+    },
+    {
+      "path": "gateway/re2.wasm",
+      "sha256": "79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72"
+    }
+  ],
+  "services": [
+    {
+      "file": "bin/nexus-proxy.exe",
+      "version": "0.1.0",
+      "sha256": "30b434dd6213b39cfde28c6bceb4c7978829077f7b1051b070f7ebd5276b2bc4"
+    },
+    {
+      "file": "bin/nexus-runtime.exe",
+      "version": "0.1.0",
+      "sha256": "d4a55499a96dff3e1f7496b297cf12a185bd3345a15b7050bed0a9e3116d8c14"
+    }
+  ],
+  "gatewayProgram": {
+    "file": "nexus-gateway.exe",
+    "sha256": "415e3a9f809d099bbc544b7218085a4b09258d92b46edd2ea06cda131862cb0c",
+    "node": "24.21.0"
+  },
+  "sbom": {
+    "file": "nexus-desktop-0.1.0.cdx.json",
+    "sha256": "3830a906b53f5cbd635598cc2ecfee9a3a58ad86129f7754b51c7635c7286a2c"
+  }
+}

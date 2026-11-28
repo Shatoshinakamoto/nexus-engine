@@ -1,0 +1,125 @@
+=== test_fetch_models
+test_every_file_has_digest_and_size (__main__.LockTests.test_every_file_has_digest_and_size) ... ok
+test_licences_allowed (__main__.LockTests.test_licences_allowed) ... FAIL
+test_no_pickle_in_lock (__main__.LockTests.test_no_pickle_in_lock) ... ok
+test_sets_reference_known_models (__main__.LockTests.test_sets_reference_known_models) ... ok
+test_accepts_destination_outside_repo (__main__.SafetyTests.test_accepts_destination_outside_repo) ... ok
+test_lock_with_traversal_rejected (__main__.SafetyTests.test_lock_with_traversal_rejected) ... fetch_models: unsafe file path in lock: '../evil'
+ok
+test_refuses_destination_inside_git_worktree (__main__.SafetyTests.test_refuses_destination_inside_git_worktree) ... fetch_models: destination D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\scratch-models is inside a Git work tree; weights must never be committed. Use a folder outside the repository.
+ok
+test_tampered_file_fails_check (__main__.SafetyTests.test_tampered_file_fails_check) ... ok
+
+======================================================================
+FAIL: test_licences_allowed (__main__.LockTests.test_licences_allowed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\tests\real\runtime\test_fetch_models.py", line 35, in test_licences_allowed
+    self.assertIn(m["licence"].lower(), fm.ALLOWED_LICENCES, mid)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'other' not found in {'mit', 'apache-2.0', 'bsd-3-clause', 'cc-by-4.0', 'openrail++'} : sd-turbo
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.114s
+
+FAILED (failures=1)
+=== test_gguf_real
+test_f16_is_exact (__main__.GgufReal.test_f16_is_exact) ... ok
+test_q4_k_m_runs_and_tokenizes_like_reference (__main__.GgufReal.test_q4_k_m_runs_and_tokenizes_like_reference) ... ok
+test_q8_0_is_close (__main__.GgufReal.test_q8_0_is_close) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 49.602s
+
+OK
+=== test_integrity_real
+test_clean_file_loads (__main__.Integrity.test_clean_file_loads) ... ok
+test_flipped_byte_fails_closed (__main__.Integrity.test_flipped_byte_fails_closed) ... ok
+test_trailing_bytes_refused (__main__.Integrity.test_trailing_bytes_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.128s
+
+OK
+=== test_greedy_real
+test_chat_template_prompt_and_reply_match_hf (__main__.make_case.<locals>.Case.test_chat_template_prompt_and_reply_match_hf) ... ok
+test_greedy_tokens_match_reference (__main__.make_case.<locals>.Case.test_greedy_tokens_match_reference) ... ok
+test_prompt_tokens_match_hf_tokenizer (__main__.make_case.<locals>.Case.test_prompt_tokens_match_hf_tokenizer) ... ok
+test_chat_template_prompt_and_reply_match_hf (__main__.make_case.<locals>.Case.test_chat_template_prompt_and_reply_match_hf) ... skipped 'no chat reference for a base model'
+test_greedy_tokens_match_reference (__main__.make_case.<locals>.Case.test_greedy_tokens_match_reference) ... ok
+test_prompt_tokens_match_hf_tokenizer (__main__.make_case.<locals>.Case.test_prompt_tokens_match_hf_tokenizer) ... ok
+test_chat_template_prompt_and_reply_match_hf (__main__.make_case.<locals>.Case.test_chat_template_prompt_and_reply_match_hf) ... ok
+test_greedy_tokens_match_reference (__main__.make_case.<locals>.Case.test_greedy_tokens_match_reference) ... ok
+test_prompt_tokens_match_hf_tokenizer (__main__.make_case.<locals>.Case.test_prompt_tokens_match_hf_tokenizer) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 92.824s
+
+OK (skipped=1)
+=== test_server_real
+test_chat_stops_at_end_of_turn_not_length (__main__.ServerReal.test_chat_stops_at_end_of_turn_not_length) ... ok
+test_client_disconnect_does_not_wedge_server (__main__.ServerReal.test_client_disconnect_does_not_wedge_server) ... ok
+test_concurrent_requests_all_correct (__main__.ServerReal.test_concurrent_requests_all_correct) ... ok
+test_greedy_is_deterministic_and_answers (__main__.ServerReal.test_greedy_is_deterministic_and_answers) ... ok
+test_hostile_input_fails_closed (__main__.ServerReal.test_hostile_input_fails_closed) ... ok
+test_max_tokens_is_honoured (__main__.ServerReal.test_max_tokens_is_honoured) ... ok
+test_ollama_ndjson_stream (__main__.ServerReal.test_ollama_ndjson_stream) ... ok
+test_ollama_routes_embed_and_ps (__main__.ServerReal.test_ollama_routes_embed_and_ps) ... ok
+test_seeded_sampling_is_reproducible_and_differs_from_greedy_possible (__main__.ServerReal.test_seeded_sampling_is_reproducible_and_differs_from_greedy_possible) ... ok
+test_sse_stream_framing_and_equals_nonstream (__main__.ServerReal.test_sse_stream_framing_and_equals_nonstream) ... ok
+test_stop_sequence_truncates (__main__.ServerReal.test_stop_sequence_truncates) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 48.495s
+
+OK
+=== test_serving_real
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ok
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 71.111s
+
+OK
+=== test_faults_real
+test_corrupt_models_fail_closed_and_good_model_keeps_working (__main__.FaultsReal.test_corrupt_models_fail_closed_and_good_model_keeps_working) ... ok
+test_every_declared_route_survives_empty_and_garbage_bodies (__main__.FaultsReal.test_every_declared_route_survives_empty_and_garbage_bodies) ... ok
+test_out_of_range_sampler_values_are_refused (__main__.FaultsReal.test_out_of_range_sampler_values_are_refused) ... ok
+test_repetition_penalty_reduces_repeats (__main__.FaultsReal.test_repetition_penalty_reduces_repeats) ... ok
+test_second_server_on_same_port_exits_nonzero (__main__.FaultsReal.test_second_server_on_same_port_exits_nonzero) ... C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\unittest\case.py:615: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+  result = method()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_seed_changes_hot_sampling (__main__.FaultsReal.test_seed_changes_hot_sampling) ... ok
+test_shutdown_route_proxy_needs_token_and_local_origin (__main__.FaultsReal.test_shutdown_route_proxy_needs_token_and_local_origin) ... ok
+test_shutdown_route_runtime_needs_token_and_local_origin (__main__.FaultsReal.test_shutdown_route_runtime_needs_token_and_local_origin) ... ok
+test_shutdown_route_stops_proxy_gracefully (__main__.FaultsReal.test_shutdown_route_stops_proxy_gracefully) ... ok
+test_shutdown_route_stops_runtime_gracefully (__main__.FaultsReal.test_shutdown_route_stops_runtime_gracefully) ... ok
+test_sigkill_mid_generation_then_restart (__main__.FaultsReal.test_sigkill_mid_generation_then_restart) ... ok
+test_top_k_1_equals_greedy_and_temperature_zero_ignores_seed (__main__.FaultsReal.test_top_k_1_equals_greedy_and_temperature_zero_ignores_seed) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 57.236s
+
+OK
+=== test_tools_real
+D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\tests\real\runtime\test_tools_real.py:39: ResourceWarning: unclosed <socket.socket fd=476, family=2, type=1, proto=0, laddr=('127.0.0.1', 52452), raddr=('127.0.0.1', 52451)>
+  http.client.HTTPConnection("127.0.0.1", cls.port, timeout=2).request("GET", "/health")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_declared_tool_is_called (__main__.ToolsReal.test_declared_tool_is_called) ... D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\tests\real\runtime\test_tools_real.py:57: ResourceWarning: unclosed <socket.socket fd=476, family=2, type=1, proto=0, laddr=('127.0.0.1', 49912), raddr=('127.0.0.1', 52451)>
+  st, d = self.post({"model": "qwen", "messages": [{"role": "user", "content": "What is the weather in Paris? Use the tool."}],
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_tool_choice_none_returns_text (__main__.ToolsReal.test_tool_choice_none_returns_text) ... D:\Github\nexus-engine\.claude\worktrees\strange-burnell-2a8b51\tests\real\runtime\test_tools_real.py:68: ResourceWarning: unclosed <socket.socket fd=476, family=2, type=1, proto=0, laddr=('127.0.0.1', 54974), raddr=('127.0.0.1', 52451)>
+  st, d = self.post({"model": "qwen", "messages": [{"role": "user", "content": "Say hi."}], "max_tokens": 16, "temperature": 0,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 23.663s
+
+OK

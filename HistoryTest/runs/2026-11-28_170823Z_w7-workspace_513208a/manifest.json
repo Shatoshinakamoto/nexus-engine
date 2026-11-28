@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e8f7f85c16433d1366dd81ba9c10e1083df3ff17020e3b06665682f38251616a",
+   "size": 1460
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5885377266c56e0840c9b0e26cfb365851d40b5086b2207b5770ea061ec1a6d4",
+   "size": 160
+  },
+  "logs/g-check-cr.log": {
+   "sha256": "b1ede9ee113234587419cd894644d5330c7f5bc165afb661c9e224799093d36e",
+   "size": 195
+  },
+  "logs/g-check-root.log": {
+   "sha256": "acb424222f1956649e3b99c332d2fa54fdd6186bf19738cef4f63ec665b48e25",
+   "size": 15971
+  },
+  "logs/g-workspace.log": {
+   "sha256": "ea1b6f56b95e452193f6346d01edd6162b2b3acfe8d7182b5d6fc0f2b7464a0e",
+   "size": 114156
+  },
+  "results/summary.txt": {
+   "sha256": "31a29e6b1cff155e167e501e4b1d580f9675a00aef95b65b33279384d7b13a82",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0585f8e057670ef1e2bf20f128312618194b14f13f8c5a116e9653b3dea9246b",
+  "run_id": "2026-11-28_165826Z_w5-live_media_speech_e7d57a4"
+ },
+ "run": {
+  "area": "w7-workspace",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:23Z",
+  "commit": "513208ab",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170823Z_w7-workspace_513208a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1096,
+  "record": "imported",
+  "redactions": {
+   "logs/g-workspace.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows cargo test --workspace on main: 1096 passed, 0 failed, 15 ignored",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

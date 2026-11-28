@@ -1,0 +1,42 @@
+installer nexus-desktop_0.1.0_x64-setup.exe sha256=C60941B688B0B0D64208D1B5C5B140148B0825760BC537CFA3B62A2695DD6D9C
+installer nexus-desktop_0.1.0_x64-setup.exe sha256=443E1448636BC8A8F6A6D5C34FC0B315ABAEEEA6DFFB051C570E087DB287B27D
+installer nexus-desktop_0.1.1_x64-setup.exe sha256=0075B95C2904288F27EF36BAD8084475502137434E007FD88FAEF6C80393D0C0
+PASS install previous exit 0 exit 0
+--- state after install previous
+  entry: NEXUS Desktop 0.1.0 publisher=NEXUS Engine location="%USERPROFILE%\AppData\Local\NEXUS Desktop"
+  file: \nexus-desktop.exe 17584640 3355D1B2AB0D 0.1.0
+  file: \uninstall.exe 82802 46BECC664C48 0.1.0
+  file: \bin\nexus-proxy.exe 10701824 30B434DD6213 0.1.0
+  file: \bin\nexus-runtime.exe 38085120 E31252B33501 0.1.0
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C 
+  file: \gateway\gateway.js 1561263 54446DF264F3 
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D 24.21.0
+  file: \gateway\re2.wasm 858542 79E025A30D20 
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B 
+  shortcut: %USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop.lnk
+  shortcut: %USERPROFILE%\OneDrive\Desktop\NEXUS Desktop.lnk
+PASS previous app is running 
+PASS previous window has a title 'NEXUS Desktop'
+  child processes: msedgewebview2.exe
+PASS previous closes by window close within 20 s 
+PASS previous leaves no NEXUS process behind 
+PASS upgrade previous -> current exit 0 exit 0
+--- state after upgrade to current
+  entry: NEXUS Desktop 0.1.0 publisher=NEXUS Engine location="%USERPROFILE%\AppData\Local\NEXUS Desktop"
+  file: \nexus-desktop.exe 17584640 06F5CAD807EA 0.1.0
+  file: \uninstall.exe 82802 46BECC664C48 0.1.0
+  file: \bin\nexus-proxy.exe 10701824 30B434DD6213 0.1.0
+  file: \bin\nexus-runtime.exe 38063104 86B6749DA48D 0.1.0
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C 
+  file: \gateway\gateway.js 1561263 54446DF264F3 
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D 24.21.0
+  file: \gateway\re2.wasm 858542 79E025A30D20 
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B 
+  shortcut: %USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop.lnk
+  shortcut: %USERPROFILE%\OneDrive\Desktop\NEXUS Desktop.lnk
+PASS current app is running 
+PASS current window has a title 'NEXUS Desktop'
+  child processes: msedgewebview2.exe, nexus-proxy.exe
+PASS current closes by window close within 20 s 
+PASS current leaves no NEXUS process behind 
+PASS upgrade keeps settings 

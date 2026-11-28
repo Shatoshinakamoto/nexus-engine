@@ -53,6 +53,7 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/nexus/failures/clear` | `POST` | Clears Failure Memory loop blocks (all or scoped by `session_id`) |
 | `/nexus/state/summary` | `GET` | SQLite table counts summary |
 | `/nexus/state/details` | `GET` | SQLite table counts, page/WAL statistics, active sessions, and recent artifacts |
+| `/nexus/shutdown` | `POST` | Graceful stop for a supervisor: in-flight requests finish, then the process exits (202). Management token and local Origin required; loopback bind |
 | `/nexus/state/prune` | `POST` | Atomically prunes expired Airlock artifacts (bounded `now_ms <= now + 60s`, clearing dependent foreign keys safely) and runs a passive WAL checkpoint |
 | `/nexus/graph` | `GET` | Returns the Task State Graph nodes and edges for a session (`?session_id=...`) |
 | `/nexus/packer/preview` | `POST` | Read-only Context Packer X-Ray dry-run returning all 6 prompt sections, SHA-256 `prefix_hash`, and token savings |

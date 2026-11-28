@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `test_fetch_models.test_licences_allowed` accepts a licence only if it is allowed or a recorded opt-in; a new test checks that opt-in models are skipped without `--accept-licence`.
+## 2026-11-28 - Real-run W7: Windows and hardware validation
+
+### Added
+- Windows test tooling in `scripts/win/` ([commands](commands/win-real-run.md)): NSIS install and upgrade test, installed-window lifecycle test, CRLF and path test, isolation spike (`UNX-RUN-21`).
+- [W7 results page](qa/real-run/w7-windows.md) with run records. Open: a Windows Defender quarantine of an unsigned build, MSI install and Narrator not run.
 
 ## 2026-11-28 - Signed provenance marks
 
@@ -32,6 +37,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `POST /v1/audio/translations` translates speech to English with Whisper (`<|translate|>` task); an unset language is detected; `verbose_json` carries `segments` and the language; `response_format` `srt` and `vtt` return subtitle files built from Whisper timestamp tokens (pair, monotonic and first-timestamp rules).
 - `scripts/real/fetch_models.py`: `piper-thorsten-de-low` (CC0 German voice, used only to make non-English test audio).
 - `live_media_speech.py` is now 40 checks, including real German speech detected and translated.
+## 2026-11-28 - Docs: 11 routes added to the coverage audit pages
+
+### Changed
+- Documented `POST /nexus/shutdown` (proxy), `POST /v1/nexus/shutdown`, `GET /v1/nexus/production/signing-key`, `POST /v1/nexus/production/verify-output`, `POST /v1/nexus/production/verify-file`, `POST /v1/nexus/jobs/native`, `GET /v1/nexus/jobs/:job_id/result` and the three `/v1/nexus/supervisor` routes in `docs/features/nexus-proxy.md`, `docs/features/nexus-runtime.md` and the endpoint grid of `site/index.html`. `scripts/coverage-audit.py --check` now reports 246 routes covered, no gaps.
+
 ## 2026-11-28 - Serving: prefix sharing (RRW1-09, part 7)
 
 ### Added

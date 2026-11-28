@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "39d6ec3a2f14aaebba86f77b6fd1a26a3c66d1614843bdb2c42000176f5a27bb",
+   "size": 1355
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ad378d39711f3efc0af532fa0a21f3b4cfca194292bfa7cb58d8bf91b1889a56",
+   "size": 154
+  },
+  "logs/f-gpukernels.log": {
+   "sha256": "ba02de12b41b5232a2bb9950e52627c1f0adc3b871fad37c914abc28f51cf796",
+   "size": 2988
+  },
+  "logs/f-gputest.json": {
+   "sha256": "17e4680793065c047ca33cc998e91a66c637357720b28770c5fd7a1cf133b9c4",
+   "size": 1144
+  },
+  "results/summary.txt": {
+   "sha256": "798740f1bd0c67caa4b94f72ba5d9dcab1e4f434db111fbf5d7ea7c997a5f561",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a91d69ae9b416580828ee7e20c2e66934360c74844724f00f9416ac82412f31",
+  "run_id": "2026-11-28_170826Z_w7-workspace_d74bd20"
+ },
+ "run": {
+  "area": "w7-gpu",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:26Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170826Z_w7-gpu_d74bd20",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gpu-test and kernel tests including the GPU one pass on both cards",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

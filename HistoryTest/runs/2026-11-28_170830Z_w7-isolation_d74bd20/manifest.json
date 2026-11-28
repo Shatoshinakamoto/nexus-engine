@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a79ab49619d3566929a39847d778538fd1a09e192d81185351e2b8082307b09a",
+   "size": 1330
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fc11b2bd18da19d39d4d722d2ac31c66eb45f8b74fc156fac68281425e03962f",
+   "size": 160
+  },
+  "logs/spike.txt": {
+   "sha256": "09aff6c85865f0c7d985247475dfec29c87e49cd123824cb5997bd2f084ecd23",
+   "size": 12253
+  },
+  "results/summary.txt": {
+   "sha256": "f4fa74683eeff26c035d747ff4daccae8d2087938bfc11c96a0dfcf388f726a0",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2030353559e538d49d2f5a9c75bbf94a48da3d539f3185f66bb061edbb71288b",
+  "run_id": "2026-11-28_170829Z_w7-installer_d8fb22f"
+ },
+ "run": {
+  "area": "w7-isolation",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:30Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170830Z_w7-isolation_d74bd20",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-21 Windows measurement: probe, parser and GPU under four modes",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

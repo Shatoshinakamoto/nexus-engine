@@ -1,0 +1,36 @@
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running unittests src\lib.rs (target\release\deps\nexus_ternary_kernels-03cdf51e73cceb85.exe)
+
+running 1 test
+test gpu_q8::tests::prepared_q8_reuses_resources_for_distinct_inputs ... FAILED
+
+failures:
+
+---- gpu_q8::tests::prepared_q8_reuses_resources_for_distinct_inputs stdout ----
+
+thread 'gpu_q8::tests::prepared_q8_reuses_resources_for_distinct_inputs' (10000) panicked at C:\Users\[REDACTED:username]\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\wgpu-0.20.1\src\backend\wgpu_core.rs:2996:5:
+wgpu error: Validation Error
+
+Caused by:
+    In Device::create_shader_module
+      note: label = `q8-matvec`
+    
+Shader 'q8-matvec' parsing error: name `signed` is a reserved keyword
+   ┌─ wgsl:30:17
+   │
+30 │             let signed = select(i32(raw), i32(raw) - 256, raw >= 128u);
+   │                 ^^^^^^ definition of `signed`
+
+
+    name `signed` is a reserved keyword
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gpu_q8::tests::prepared_q8_reuses_resources_for_distinct_inputs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.25s
+
+error: test failed, to rerun pass `-p nexus-ternary-kernels --lib`
