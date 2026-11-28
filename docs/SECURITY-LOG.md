@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Serving: bounded row-sharded matvec threads
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-125
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`engine.rs`, `lib.rs`)
+- **What changed:** matvec shards run on scoped threads over disjoint output slices; thread count bounded to 16 (`NEXUS_MATVEC_THREADS`).
+- **Why it is secure now:** shard plan validated against real tensor length before slicing; no shared mutable state; bounded threads (SC-5, SI-10).
+- **Verification:** [`2026-11-28_152655Z_runtime-sharded-matvec_7787623`](../HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md) 570 passed; [`2026-11-28_152853Z_runtime-sharded-greedy_7787623`](../HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md). No new dependency.
 ## 2026-11-28 — Content gate, fail-closed child-safety rule, provenance mark, consent quarantine
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-636, CWE-693, CWE-176, CWE-1333, CWE-532, CWE-22, CWE-59

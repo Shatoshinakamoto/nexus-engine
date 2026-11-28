@@ -1166,6 +1166,26 @@ fn normalize_attention_heads(
 /// Validates 2D tensor shape parity (`out.len() == rows`, `x.len() == cols`) prior
 /// to dispatching to Track 2 SIMD/scalar kernels (`CWE-125`).
 pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f32]) -> Result<()> {
+    // Small matrices stay serial (thread start-up would cost more than it saves); big ones are row-sharded.
+    let big = nf
+        .tensor_entry(tensor_name)
+        .map(|e| e.shape.iter().product::<usize>() >= crate::MATVEC_PARALLEL_MIN_ELEMS)
+        .unwrap_or(false);
+    matvec_tensor_threads(nf, tensor_name, x, out, if big { crate::matvec_threads() } else { 1 })
+}
+
+/// [`matvec_tensor`] with an explicit row-shard thread count (`1` = the serial reference path).
+///
+/// # Security
+/// `threads` is clamped by the caller (`matvec_threads()` caps at [`crate::MATVEC_MAX_THREADS`], `CWE-400`).
+pub fn matvec_tensor_threads(
+    nf: &NexusFile,
+    tensor_name: &str,
+    x: &[f32],
+    out: &mut [f32],
+    threads: usize,
+) -> Result<()> {
+    let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS);
     let entry = nf.tensor_entry(tensor_name).ok_or_else(|| {
         RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file"))
     })?;
@@ -1185,6 +1205,34 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
         )));
     }
 
+    // SECURITY: shard plan validated by `plan_row_shards` (checked lengths, bounded count, CWE-190/400);
+    // each shard writes a disjoint `out` row range, so threads never alias (CWE-362).
+    if threads > 1 && rows >= 2 * threads {
+        if let Some(()) = matvec_sharded(nf, entry, rows, cols, x, out, threads)? {
+            return Ok(());
+        }
+    }
+    matvec_serial_rows(nf, entry, tensor_name, rows, cols, x, out)
+}
+
+/// Count of matvecs that really ran row-sharded on threads (observability for tests and `/v1/nexus` stats).
+static SHARDED_MATVECS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Number of matvecs executed row-sharded so far in this process.
+pub fn sharded_matvec_count() -> u64 {
+    SHARDED_MATVECS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Serial row-matvec for `entry` over all of its rows: the reference path every sharded run must equal.
+fn matvec_serial_rows(
+    nf: &NexusFile,
+    entry: &nexus_ollama::NexusTensorEntry,
+    tensor_name: &str,
+    rows: usize,
+    cols: usize,
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<()> {
     match entry.dtype {
         NexusTensorDtype::Ternary2BitGrouped => {
             let (scales_bytes, packed, group_size) = nf.tensor_ternary_slices(entry)?;
@@ -1216,20 +1264,108 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
             matvec_f32(rows, cols, &weights_f32, x, out)?;
         }
         NexusTensorDtype::F16 => {
-            let raw = nf.tensor_bytes(entry)?;
-            matvec_f16(rows, cols, raw, x, out)?;
+            matvec_f16(rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
         NexusTensorDtype::Q8_0 => {
-            let raw = nf.tensor_bytes(entry)?;
-            matvec_q8_0(rows, cols, raw, x, out)?;
+            matvec_q8_0(rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
         NexusTensorDtype::Q4_0 => {
-            let raw = nf.tensor_bytes(entry)?;
-            matvec_q4_0(rows, cols, raw, x, out)?;
+            matvec_q4_0(rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
     }
-
     Ok(())
+}
+
+/// Row-sharded parallel matvec (wires `sharding::plan_row_shards` into serving).
+///
+/// Splits the matrix into `threads` contiguous row shards, runs each on a scoped thread over its own byte range
+/// and its own disjoint `out` range. Every output row is computed by the same per-row kernel as the serial
+/// path, so the result is bit-identical (asserted by `sharded_matvec_equals_serial`). Returns `Ok(None)` when
+/// the layout cannot be sharded safely (unaligned F32 or a refused plan): the caller then runs serially.
+///
+/// # Security
+/// Plan lengths are verified against the real tensor bytes before any slicing (`CWE-125`, `CWE-190`); shard
+/// count is bounded by `matvec_threads()` (`CWE-400`); threads write disjoint slices (`CWE-362`).
+fn matvec_sharded(
+    nf: &NexusFile,
+    entry: &nexus_ollama::NexusTensorEntry,
+    rows: usize,
+    cols: usize,
+    x: &[f32],
+    out: &mut [f32],
+    threads: usize,
+) -> Result<Option<()>> {
+    use crate::sharding::{plan_row_shards, RowEncoding};
+    let shards = threads.min(rows);
+    let (encoding, data, scales, group_size): (RowEncoding, &[u8], &[u8], usize) = match entry.dtype {
+        NexusTensorDtype::Ternary2BitGrouped => {
+            let (s, p, g) = nf.tensor_ternary_slices(entry)?;
+            (RowEncoding::Ternary { group_size: g, scales_bytes: s.len() }, p, s, g)
+        }
+        NexusTensorDtype::F32 => (RowEncoding::F32, nf.tensor_bytes(entry)?, &[][..], 0),
+        NexusTensorDtype::F16 => (RowEncoding::F16, nf.tensor_bytes(entry)?, &[][..], 0),
+        NexusTensorDtype::Q8_0 => (RowEncoding::Q8, nf.tensor_bytes(entry)?, &[][..], 0),
+        NexusTensorDtype::Q4_0 => (RowEncoding::Q4, nf.tensor_bytes(entry)?, &[][..], 0),
+    };
+    // plan_row_shards counts ternary tensor bytes as scales followed by codes.
+    let tensor_bytes = data.len() + scales.len();
+    let Ok(plan) = plan_row_shards(rows, cols, encoding, tensor_bytes, shards, shards) else {
+        return Ok(None);
+    };
+    // F32 shards are cast in place; refuse (serial fallback) when a shard start is misaligned.
+    if entry.dtype == NexusTensorDtype::F32
+        && bytemuck::try_cast_slice::<u8, f32>(data).is_err()
+    {
+        return Ok(None);
+    }
+    let dtype = entry.dtype;
+    let mut results: Vec<Result<()>> = Vec::new();
+    std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        let mut rest: &mut [f32] = out;
+        for shard in &plan {
+            let n = shard.row_end - shard.row_start;
+            let (chunk, tail) = rest.split_at_mut(n);
+            rest = tail;
+            let sub_rows = n;
+            // For ternary, `data` holds only codes (offsets in the plan are tensor-relative incl. scales).
+            let (d_range, s_range) = match dtype {
+                NexusTensorDtype::Ternary2BitGrouped => {
+                    let stride = cols.div_ceil(4);
+                    (shard.row_start * stride..shard.row_end * stride, shard.scales.map(|r| r.start..r.end))
+                }
+                _ => (shard.data.start..shard.data.end, None),
+            };
+            let d = &data[d_range];
+            let sc = s_range.map(|r| &scales[r]).unwrap_or(&[][..]);
+            handles.push(scope.spawn(move || -> Result<()> {
+                match dtype {
+                    NexusTensorDtype::Ternary2BitGrouped => {
+                        matmul_packed_bytes(sub_rows, cols, group_size, sc, d, x, chunk)?
+                    }
+                    NexusTensorDtype::F32 => {
+                        let w = bytemuck::try_cast_slice::<u8, f32>(d)
+                            .map_err(|_| RuntimeError::Format("misaligned F32 shard".into()))?;
+                        matvec_f32(sub_rows, cols, w, x, chunk)?
+                    }
+                    NexusTensorDtype::F16 => matvec_f16(sub_rows, cols, d, x, chunk)?,
+                    NexusTensorDtype::Q8_0 => matvec_q8_0(sub_rows, cols, d, x, chunk)?,
+                    NexusTensorDtype::Q4_0 => matvec_q4_0(sub_rows, cols, d, x, chunk)?,
+                }
+                Ok(())
+            }));
+        }
+        for h in handles {
+            results.push(h.join().unwrap_or_else(|_| {
+                Err(RuntimeError::Format("matvec shard thread panicked".into()))
+            }));
+        }
+    });
+    for r in results {
+        r?;
+    }
+    SHARDED_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    Ok(Some(()))
 }
 
 /// Zero-copy single-row embedding lookup from `token_embd.weight`, supporting

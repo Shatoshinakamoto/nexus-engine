@@ -867,6 +867,54 @@ fn test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion() {
     }
 }
 
+/// Served-path row sharding (`matvec_tensor_threads`) must be bit-identical to the serial kernel for every dtype.
+#[test]
+fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
+    let before = nexus_runtime::sharded_matvec_count();
+    let scratch = ScratchDir::new("threaded_matvec");
+    let source = scratch.path().join("source.gguf");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    for (policy, dtype) in [
+        (QuantPolicy::TernaryHybrid, NexusTensorDtype::Ternary2BitGrouped),
+        (QuantPolicy::Q8_0, NexusTensorDtype::Q8_0),
+        (QuantPolicy::Q4_0, NexusTensorDtype::Q4_0),
+        (QuantPolicy::F16, NexusTensorDtype::F16),
+    ] {
+        let path = scratch.path().join(format!("threads_{policy}.nexus"));
+        compile_gguf(
+            &source,
+            &path,
+            &CompileOptions { policy, group_size: 32, verify_digest: false },
+        )
+        .unwrap();
+        let file = NexusFile::open(&path).unwrap();
+        let entry = file
+            .manifest()
+            .tensors
+            .iter()
+            .find(|e| e.dtype == dtype && e.shape.len() == 2 && e.shape[0] >= 8)
+            .expect("fixture must contain the requested matrix dtype");
+        let (rows, cols) = (entry.shape[0], entry.shape[1]);
+        let x: Vec<f32> = (0..cols).map(|i| ((i * 7 % 13) as f32 - 6.0) / 9.0).collect();
+        let mut serial = vec![0.0; rows];
+        nexus_runtime::matvec_tensor_threads(&file, &entry.name, &x, &mut serial, 1).unwrap();
+        for threads in [2usize, 3, 4] {
+            if rows < 2 * threads {
+                continue;
+            }
+            let mut got = vec![f32::NAN; rows];
+            nexus_runtime::matvec_tensor_threads(&file, &entry.name, &x, &mut got, threads).unwrap();
+            assert_eq!(
+                got.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                serial.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                "{policy}: {threads} threads differ from serial"
+            );
+        }
+    }
+    // 4 dtypes x up to 3 thread counts really took the sharded path (not a silent serial fallback).
+    assert!(nexus_runtime::sharded_matvec_count() >= before + 4, "sharded path never ran");
+}
+
 #[test]
 fn experimental_sharded_matvec_matches_existing_kernels_and_plan_cli() {
     let scratch = ScratchDir::new("sharded_matvec");
