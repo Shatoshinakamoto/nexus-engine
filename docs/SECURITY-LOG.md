@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Desktop: services stop gracefully on Windows (W6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-404, CWE-283
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/spawn.rs`, `claude-rust/Cargo.toml` (`windows-sys =0.61.2`, already in the lock file)
+- **What changed:** services start with `CREATE_NEW_PROCESS_GROUP`; `Signal::Term` attaches briefly to the service's hidden console and sends `CTRL_BREAK_EVENT` to its group (serialised by a mutex, the app ignores the event itself meanwhile). Failure falls back to `taskkill /T`; `Kill` is unchanged (`taskkill /T /F`).
+- **Why it is secure now:** a service can close sockets and files instead of being force-ended; the event reaches only the child's own group, never another process (the pid is always a child this app started). The system `taskkill` is still run by absolute path with a list of arguments.
+- **Verification:** Linux unit tests pass; the Windows module compiles for `x86_64-pc-windows-gnu`. Real behaviour: W7 on the Windows PC. CVE check for `windows-sys 0.61.2`: not run live (no new crate in the build; already locked).
+
 ## 2026-11-28 — Desktop: proxy write grants come from the person's allowed write tools (W6)
 - **Type:** hardening (removes a blocked legitimate path without widening grants)
 - **CVE / CWE / advisory:** none; CWE-269, CWE-74
