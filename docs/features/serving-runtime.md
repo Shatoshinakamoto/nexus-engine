@@ -192,3 +192,45 @@ still identical, oversized prompt refused, cancel works). Real model: `tests/rea
 concurrent chat requests against a 192-token budget, replies equal the plain server's replies, preemption observed).
 
 Runs: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md) (cargo 631 passed; real batching 4 passed; W1 real-server suite with batching on 11 passed; HF greedy and speculative 11 passed).
+
+## 5. Process supervisor in the running server (`supervised_service.rs`, `supervisor.rs`) - implemented, tested with a real server
+
+### Overview
+`supervisor.rs` (`UNX-RUN-02`) was a module nothing called. A `ServiceSupervisor` now lives in the server state. Three
+management routes start, list and stop helper processes, and one monitor task per helper notices a crash, waits the
+policy backoff (doubling up to a ceiling) and respawns it until the restart budget is spent; a helper that exhausts the
+budget stays down with a named reason. A helper that stays up for a full restart window gets its crash history cleared.
+
+### How to use it
+Set `NEXUS_SUPERVISOR_DIR` to an absolute directory that holds the allowed helper executables (and
+`NEXUS_MANAGEMENT_TOKEN` for the token). Without the directory the feature is off and the routes answer 403.
+
+| Route | Body | Answer |
+|---|---|---|
+| `POST /v1/nexus/supervisor/start` | `name` (a-z 0-9 - _, max 32), `program` (bare file name in the directory), optional `args` (max 16 x 256 chars), `max_restarts` (0..=10, default 3), `window_secs` (1..=3600, default 60), `backoff_initial_ms` (10..=60000, default 250), `backoff_max_ms` (default 8000), `memory_limit_mb` | 201 with pid and state |
+| `POST /v1/nexus/supervisor/stop` | `name` | kills and reaps the helper |
+| `GET /v1/nexus/supervisor` | none | `enabled` and per helper `pid`, `state` (`running`, `restarted`, `down`, `refused`), `reason`, `restarts`, `total_crashes`, `last_exit_code`, `uptime_ms` |
+
+### How it is secure
+The program is never a caller path: a bare file name resolved inside the operator's directory, canonicalised so a
+symlink or `..` cannot leave it, a regular executable file that group and others cannot write (CWE-78, CWE-426,
+CWE-59, CWE-732). Argv vector only, no shell; unknown request fields refused; at most 8 helpers; bounded policy values
+(CWE-20, CWE-400). Children get the sanitized environment (no inherited secrets, UNX-SEC-06..13) with captured stdio.
+All routes are management routes (management token when set, foreign Origin refused, UNX-API-06). Dropping the state
+kills the helpers; stop kills and reaps (CWE-404).
+
+### Limitations
+Not wired: the `backend.ping` health probe is not run by the server (helpers need not speak the protocol), the orphan
+sweep is not called at server start (a recycled pid could be killed; needs a process-identity check first), the
+isolation profile (`isolation.rs`) is not selectable through the route, and the helper list is not restored after a
+server restart. A helper is a plain process; sandboxing beyond the sanitized environment is the operator's choice.
+
+### Troubleshooting
+403 "supervisor is disabled": set `NEXUS_SUPERVISOR_DIR`. 400 "must not be writable by group or others": `chmod 755`.
+State `down` with "restart budget spent": the helper crashed more than `max_restarts` times in `window_secs`.
+
+### Test evidence
+`serving_supervisor` (restart with a new pid, budget gives up, every unsafe program refused) and
+`tests/real/runtime/test_supervisor_real.py` (real server, SIGKILL twice, real SmolLM2 chat still answers).
+
+Runs: [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md), [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md), [`2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9`](../../HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md) (cargo 674 passed, 0 failed, 5 skipped; real supervisor 4 passed; real server and fault suites 10 passed, 1 skipped).

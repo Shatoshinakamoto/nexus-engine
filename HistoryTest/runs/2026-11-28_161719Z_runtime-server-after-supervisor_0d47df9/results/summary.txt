@@ -1,0 +1,11 @@
+id: 2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 35.8
+commit: 0d47df99391b6e8d10271cedc2c55425197e5c24
+machine: cloud

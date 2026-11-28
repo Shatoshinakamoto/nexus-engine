@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "811c3b4837e3d6ab18657720b1f3dcb10a69142f00c3bff2f3a4bf2c9615ae57",
+   "size": 1544
+  },
+  "command.txt": {
+   "sha256": "c4131d8390fd037e4627b1ee09e2f5b220224f0068a5c03ec0e8ac476e31c1da",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "8ea690f1674ae983edce5d423185910f03b853d29203f7548ded9f088b687dba",
+   "size": 220
+  },
+  "logs/output.log": {
+   "sha256": "df9a3085b959d6eea9158055836d4e96c8809a07703e58c0ecae8985a86cc324",
+   "size": 1823
+  },
+  "results/summary.txt": {
+   "sha256": "5f40fa0b26c63b1f9df6a9f5ce5199300e56ddcdc0483efe9f583e4b64b6a51f",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b1e13b83cb1e2468c14a5dfc8002d7b0055fe7e832b0d01728ef455fd471c64f",
+  "run_id": "2026-11-28_161713Z_runtime-supervisor-real_0d47df9"
+ },
+ "run": {
+  "area": "runtime-server-after-supervisor",
+  "branch_or_pr": "claude/project-thread-n5y0r4",
+  "collected_utc": "",
+  "commit": "0d47df99391b6e8d10271cedc2c55425197e5c24",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:17:19Z",
+  "dirty": true,
+  "duration_s": 35.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Wire batching, paging and supervisor into serving",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Existing real-server suite after supervisor wiring",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
