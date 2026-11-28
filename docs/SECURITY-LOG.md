@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real-run W1: weights verified at load, wrong-model output fixed
+- **Type:** patch / hardening
+- **CVE / CWE / advisory:** none; CWE-345 (unverified weights), CWE-754 (dropped tensors, wrong BOS policy), CWE-74 (chat control tokens)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `engine.rs`, `tokenizer.rs`, `server.rs`, `nexus-ollama/src/{arch,safetensors,gguf,nexus_format}.rs`, `nexus-ternary-kernels/src/{simd,ops}.rs`
+- **What changed:** the engine verifies the `.nexus` payload SHA-256 before first use (fail closed; `NEXUS_VERIFY_WEIGHTS=0` is the INSECURE opt-out); Qwen2 attention biases are no longer silently dropped; BOS follows the source tokenizer; the ChatML renderer inserts control ids only from code, so user text can not forge `<|im_end|>`; the Q4_0 AVX2 kernel is bounds-validated before the unsafe call.
+- **Why it is secure now:** a flipped weight byte stops the load (NIST SI-7); a compile that would change a model's meaning is no longer silent for the biases found (SI-10); chat turns can not be spoofed by message text (ASVS V5).
+- **Verification:** `HistoryTest/runs/*_w1-runtime-*` (integrity, greedy, server, gguf, tools, cargo); results in `docs/qa/real-run/w1-runtime.md`. **Still open:** unknown tensors are still dropped without a warning by `compile` (W2 area); tool-call arguments are not schema-validated.
+
 ## 2026-11-28 — Real-run W2: converter hang, BitNet garbage output, parser panic, path leaks
 - **Type:** patch (and two open risks)
 - **CVE / CWE / advisory:** none; CWE-400 (idle converter hung the runtime), CWE-248/CWE-129 (config.json slice panic), CWE-754 (BitNet and head-count guesses), CWE-200 (absolute paths in errors)

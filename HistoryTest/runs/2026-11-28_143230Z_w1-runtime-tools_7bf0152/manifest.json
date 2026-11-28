@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae41c052e89404c0218e1d71f44bf1d7bea80322acb72c9024bc7395bf01ad03",
+   "size": 1435
+  },
+  "command.txt": {
+   "sha256": "eceaf8398c409a5d1f7fcd04fd18729da8fd4596091378de274e688a3e7d6e01",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "e4bd32c0635180d94aee07c2442d1b452c3a7b4355c94641b0fa01afb901e50b",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "2870321c6621c6fb4143e9b2c2e5221bff816419ab7c74b2aff6cf445c9ad086",
+   "size": 1441
+  },
+  "results/summary.txt": {
+   "sha256": "579ce59473d908e04f6fe115d9a3376b0855bea4927f7814675a95b9a06658df",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b2b60a7301543b0b3f48046f313627f0e8507c35d34cd86f56b47a2088817ce",
+  "run_id": "2026-11-28_142624Z_w1-runtime-gguf_60f2cd9"
+ },
+ "run": {
+  "area": "w1-runtime-tools",
+  "branch_or_pr": "claude/project-thread-vkwi0g",
+  "collected_utc": "",
+  "commit": "7bf0152d1a358249e8c4e90c4936de36103f401f",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T14:32:30Z",
+  "dirty": false,
+  "duration_s": 43.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_143230Z_w1-runtime-tools_7bf0152",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1-runtime-real-run",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W1 tool calls with real Qwen2.5-0.5B over HTTP",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
