@@ -218,6 +218,9 @@ pub async fn handle_v1_nexus_backend_catalog(
         // `UNX-RUN-29`: a hardware row per image/video production tool.
         "media_production_hardware_rows": crate::image_video_production_backend::media_hardware_rows(),
         "media_production_manifests": crate::image_video_production_backend::media_backend_manifests(),
+        // `UNX-RUN-30`: the speech production tool's hardware row.
+        "speech_production_hardware_rows": crate::speech_production_backend::speech_hardware_rows(),
+        "speech_production_manifests": crate::speech_production_backend::speech_backend_manifests(),
     }))
     .into_response()
 }

@@ -1070,6 +1070,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/jobs/media-adapter",
             post(handle_jobs_media_adapter_post),
         )
+        .route(
+            "/v1/nexus/jobs/voice-finetune",
+            post(handle_jobs_voice_finetune_post),
+        )
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
         .route("/v1/nexus/jobs/preview", post(handle_jobs_preview_post))
@@ -3747,6 +3751,59 @@ async fn handle_jobs_media_adapter_post(
     Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
         "job": record,
         "note": "a media adapter job runs under the supervisor with trust_remote_code off, telemetry off and output forced to safetensors; poll GET /v1/nexus/jobs/:job_id for progress",
+    })))
+    )
+}
+
+/// `POST /v1/nexus/jobs/voice-finetune` body (`UNX-RUN-30`).
+#[derive(Debug, Deserialize)]
+struct VoiceFineTuneJobStartRequest {
+    pub base_weights_digest: String,
+    pub base_weights_kind: String,
+    pub sample_set_digest: String,
+    pub consent_record_id: String,
+    pub recipe_blob_sha256: String,
+    pub output_name: String,
+    #[serde(default = "default_cpu_device")]
+    pub device: String,
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+/// `POST /v1/nexus/jobs/voice-finetune` (`UNX-RUN-30`): start a Piper
+/// voice fine-tuning job with ONNX export. Applies the `UNX-SEC-18`
+/// consent gate (a job without consent is refused), the `UNX-D18`
+/// Piper-offered gate (fine-tuning not offered if the base weights would
+/// need pickle), and the `UNX-D14` voice-conversion refusal. No pickle
+/// reaches the backend.
+async fn handle_jobs_voice_finetune_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VoiceFineTuneJobStartRequest>,
+) -> std::result::Result<impl IntoResponse, ApiError> {
+    let submit = crate::speech_production_backend::VoiceFineTuneJobRequest {
+        base_weights_digest: req.base_weights_digest,
+        base_weights_kind: req.base_weights_kind,
+        sample_set_digest: req.sample_set_digest,
+        consent_record_id: req.consent_record_id,
+        recipe_blob_sha256: req.recipe_blob_sha256,
+        output_name: req.output_name,
+        device: req.device,
+        confirmed: req.confirmed,
+    };
+    let record = crate::speech_production_backend::submit_voice_fine_tune_job(
+        &state.jobs,
+        &state.models_dir,
+        &submit,
+    )
+    .map_err(|reason| {
+        ApiError(RuntimeError::InvalidInput(format!(
+            "the voice fine-tune job was refused: {reason}"
+        )))
+    })?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "a Piper voice fine-tune job runs under the supervisor with ONNX export, safetensors base weights and no pickle; poll GET /v1/nexus/jobs/:job_id for progress",
     })))
     )
 }
@@ -6728,6 +6785,7 @@ mod tests {
             "/v1/nexus/jobs/production",
             "/v1/nexus/jobs/text-adapter",
             "/v1/nexus/jobs/media-adapter",
+            "/v1/nexus/jobs/voice-finetune",
             "/v1/nexus/jobs/x/cancel",
             "/v1/nexus/production/datasets/import",
             "/v1/nexus/offline",
@@ -10700,6 +10758,94 @@ mod tests {
 
         // 4. The media-adapter route is management-guarded.
         assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/media-adapter"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run30_voice_finetune_job_http() {
+        // `UNX-RUN-30`: a Piper voice fine-tune job is submitted with
+        // consent and safetensors base weights; a job without consent is
+        // refused, a pickle base is not offered, and the catalog serves
+        // the speech hardware row with ONNX export and no pickle.
+        use sha2::{Digest, Sha256};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run30_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let recipe_sha = format!("{:x}", Sha256::digest(b"recipe"));
+        let base_sha = format!("{:x}", Sha256::digest(b"base"));
+        let sample_sha = format!("{:x}", Sha256::digest(b"sample"));
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+        let get = |path: &str| {
+            let url = format!("{base_url}{path}");
+            client.get(url).send()
+        };
+
+        // 1. The catalog serves the speech hardware row.
+        let r = get("/v1/nexus/backends/catalog").await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let body: serde_json::Value = r.json().await.unwrap();
+        let rows = body["speech_production_hardware_rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["backend_id"], "whisper-piper-isolated");
+        assert_eq!(rows[0]["trust_remote_code"], serde_json::json!(false));
+        assert_eq!(rows[0]["telemetry_off"], serde_json::json!(true));
+
+        // 2. A voice fine-tune job without consent is refused (`UNX-SEC-18`).
+        let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
+            "base_weights_digest": base_sha, "base_weights_kind": "safetensors",
+            "sample_set_digest": sample_sha, "consent_record_id": "",
+            "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
+            "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["error"], "the voice fine-tune job was refused: consent-required");
+
+        // 3. A pickle base is not offered (`UNX-D18`).
+        let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
+            "base_weights_digest": base_sha, "base_weights_kind": "ckpt",
+            "sample_set_digest": sample_sha, "consent_record_id": "consent-spk-20261124a",
+            "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
+            "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert!(body["error"].as_str().unwrap().contains("piper-fine-tuning-not-offered"));
+
+        // 4. A confirmed voice fine-tune job with safetensors base starts.
+        let r = post("/v1/nexus/jobs/voice-finetune", serde_json::json!({
+            "base_weights_digest": base_sha, "base_weights_kind": "safetensors",
+            "sample_set_digest": sample_sha, "consent_record_id": "consent-spk-20261124a",
+            "recipe_blob_sha256": recipe_sha, "output_name": "my-voice",
+            "device": "cpu", "confirmed": true,
+        })).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["job"]["kind"], "fine-tune");
+        assert_eq!(body["job"]["state"], "queued");
+
+        // 5. The voice-finetune route is management-guarded.
+        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/voice-finetune"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
