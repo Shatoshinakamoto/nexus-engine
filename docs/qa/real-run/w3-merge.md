@@ -1,6 +1,6 @@
 # W3 real-run results: merge, fuse, quantize, train
 
-Workstream W3 of [`docs/qa/real-run-test-plan.md`](../real-run-test-plan.md). Run on 2026-11-28 in the cloud container
+Workstream W3 of `docs/qa/real-run-test-plan.md` (PR #247). Run on 2026-11-28 in the cloud container
 (Linux, CPU only), commit `ad975ec`. Every number below comes from an archived run; the folders are linked in section 3.
 
 ## 1. Headline
