@@ -30,8 +30,8 @@ check it with `python3 -I scripts/master-roadmap-inventory.py [--check]`.
 | 5 | Desktop Phase 11: `.p2pjoin` join-file helper, `DR-03` Help classify, `DR-28` Offline Mode surfacing & refusals, `P36` string catalog | Shipped in `claude-ui/` & `claude-rust/core` with parity fixtures |
 
 **Executed review, 2026-11-28.** The first `cargo test --workspace` on main found that `nexus-runtime`
-did not compile. After the fixes the suite passes (954 passed, 0 failed). `UNX-DET-10` and `UNX-RUN-02` are now
-independently verified. The bugs, the evidence and the rows left open are in the
+did not compile. After the fixes the suite passes (954 passed, 0 failed). `UNX-DET-10` is now independently
+verified (`UNX-RUN-02` was marked and then set to Partial the same day, because no server code calls the supervisor). The bugs, the evidence and the rows left open are in the
 [initial source review](MASTER-ROADMAP-INITIAL-REVIEW.txt), section "EXECUTED REVIEW".
 
 The ledger sentences in [docs/ROADMAP_STATUS.md](../ROADMAP_STATUS.md) and
