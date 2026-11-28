@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "898ee90e624e5439e3579dcf82d5ab0ef1348869018454f3f72f337546ef8897",
+   "size": 1637
+  },
+  "command.txt": {
+   "sha256": "80d424b0c9d1c5726f78217d3d76a0cbf38b3cc0e4dfe7e938fb7b840f275021",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "a79a98b0d66b5f07e8cdae4a9aee94fac11b24cd96affa81b4676b4e4fece55b",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "f80582d64ea4094db0b6fe6326ef195a5d92a5cc6c218c25aeb2e8c0913ea6eb",
+   "size": 37282
+  },
+  "results/summary.txt": {
+   "sha256": "8f464ca2b4d82c259303c50ea9b8c7c863948f7a214086e8dc2bec14a058b260",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3f22a9a1022215ef35c6f27e34e38ce570da8717a0a2b1a6c2588a4d6c956c9",
+  "run_id": "2026-11-28_161629Z_e2e_f1cd8bb"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "claude/project-thread-od4h92",
+  "collected_utc": "",
+  "commit": "f1cd8bbb3dd9359181d4794d067d3405c1c6f92c",
+  "count_unit": "",
+  "date_utc": "2026-11-28T16:18:47Z",
+  "dirty": true,
+  "duration_s": 37.9,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_161847Z_e2e_f1cd8bb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native backends thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E suite all tiers, release binaries and scipy present",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

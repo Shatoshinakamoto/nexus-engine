@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real connector training with a measured gate; cargo audit
+- **Type:** hardening, accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2024-0436 (accepted); CWE-345, CWE-20, CWE-400, CWE-369, CWE-755
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`connector_native.rs`, `native_work.rs`, `connector_training.rs`, `server.rs`)
+- **What changed:** connector training is a real backend; the connector route can take a native work order. The unreachable `produce_connector` scaffold stays labelled.
+- **Why it is secure now:** dataset rows, dimensions, size and values are bounded and zero-length targets are refused (SI-10, CWE-369); the compute budget is capped before the first step (SC-5); the verdict is measured held-out cosine against a constant baseline and a floor a caller can only raise (CWE-345); both parents are digest-checked and parsed as safetensors; non-finite weights fail the job (CWE-755).
+- **Accepted risk:** `cargo audit` reports `paste` 1.0.15 as unmaintained (RUSTSEC-2024-0436). It is a transitive dependency with no fixed version; no vulnerability is reported. Revisit when a dependent crate drops it.
+- **Verification:** [`2026-11-28_162114Z_native-backends_f1cd8bb`](../HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md) 19 passed; [`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md) `cargo audit` live, 0 vulnerabilities. No new dependency.
+
 ## 2026-11-28 — Real merge, quantise, LoRA and train backends with measured gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-22, CWE-59, CWE-20, CWE-400, CWE-200

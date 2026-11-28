@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8c78b608534d8aa2035784855e32114a6eb3a0a180241afb17f7b64397df18b1",
+   "size": 1594
+  },
+  "command.txt": {
+   "sha256": "80d424b0c9d1c5726f78217d3d76a0cbf38b3cc0e4dfe7e938fb7b840f275021",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "c7de4aa0225d560daee65dbb920eddda65e0396ec602764956a9041168ec8b42",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "728f12c8027e886cb56f653168d2fbb8dfeaab01566247e3df5567dee78d1f9d",
+   "size": 27884
+  },
+  "results/summary.txt": {
+   "sha256": "900975ceb9556f058ccfedd1340c2bd36383e4dec12297fec8a9a59a64d48cbd",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7af5a278686ce4209e038d44bfdff106ffa3aaa2ece901f452b66ab6e565bae",
+  "run_id": "2026-11-28_161847Z_e2e_f1cd8bb"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "claude/project-thread-od4h92",
+  "collected_utc": "",
+  "commit": "f1cd8bbb3dd9359181d4794d067d3405c1c6f92c",
+  "count_unit": "",
+  "date_utc": "2026-11-28T16:20:11Z",
+  "dirty": true,
+  "duration_s": 38.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_162011Z_e2e_f1cd8bb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native backends thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E suite all tiers after fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

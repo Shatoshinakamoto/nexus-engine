@@ -393,6 +393,62 @@ pub fn submit_connector_job(
     submit_production_job(registry, models_dir, &submit)
 }
 
+/// Submits a connector-training job that the bundled native backend
+/// (`connector_native.rs`) runs in process: a real CPU-trained projector or
+/// adapter on precomputed feature/target pairs, measured on a held-out split
+/// and gated. The encoder and the language model are bound by digest and
+/// verified (real digest equals declared digest, valid safetensors) when the
+/// job runs.
+///
+/// Security: the same gates as [`submit_connector_job`] (confirmation, digests,
+/// device, caps) plus: the work order must be the connector op, its kind must
+/// equal the request's kind, and the files must exist and be acceptable inputs
+/// (`CWE-20`, `CWE-22`, `UNX-SR-24`).
+pub fn submit_connector_native_job(
+    registry: &JobRegistry,
+    models_dir: &Path,
+    req: &ConnectorTrainingRequest,
+    work: crate::native_work::NativeWork,
+) -> Result<JobRecord, &'static str> {
+    if !matches!(&work, crate::native_work::NativeWork::Connector { connector_kind, .. } if connector_kind == req.connector_kind.as_str())
+    {
+        return Err("native-work-is-not-this-connector");
+    }
+    if !is_sha256_hex(&req.encoder_digest) {
+        return Err("invalid-encoder-digest");
+    }
+    if !is_sha256_hex(&req.language_model_digest) {
+        return Err("invalid-language-model-digest");
+    }
+    if req.encoder_digest == req.language_model_digest {
+        return Err("encoder-equals-language-model");
+    }
+    if !is_sha256_hex(&req.dataset_digest) {
+        return Err("invalid-dataset-digest");
+    }
+    let submit = ProductionJobSubmitRequest {
+        job_kind: ProductionJobKind::FineTune,
+        tool: crate::native_work::native_tool(),
+        recipe_blob_sha256: req.recipe_blob_sha256.clone(),
+        input_digests: vec![
+            req.encoder_digest.clone(),
+            req.language_model_digest.clone(),
+            req.dataset_digest.clone(),
+        ],
+        output_name: req.output_name.clone(),
+        resume_from: None,
+        caps: None,
+        device: req.device.clone(),
+        confirmed: req.confirmed,
+    };
+    crate::production_job::submit_production_job_with(
+        registry,
+        models_dir,
+        &submit,
+        Some(crate::native_work::NativeJob { work, parent_licenses: Vec::new() }),
+    )
+}
+
 /// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
 /// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
 /// training: the "artifact" is a small JSON file and the evaluation/fidelity

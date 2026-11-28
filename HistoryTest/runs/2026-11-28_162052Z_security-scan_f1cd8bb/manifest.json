@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fead79cc19866c247be46311305f5e78cd3e283f490319bfabdbb22e6ece5839",
+   "size": 1352
+  },
+  "command.txt": {
+   "sha256": "73cd48a8a3a5360c7c8984a8f21209a772850730a86bd9f9d4290d41f0a08207",
+   "size": 75
+  },
+  "environment.md": {
+   "sha256": "0734ef18fa212237b5bb81cb686305e92e64c50ca50dc270b438daf7d9d6e511",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "1098dc069fb48feaf1f9393d7fc36561896b1a994cc5b652802c267655133c34",
+   "size": 535
+  },
+  "results/summary.txt": {
+   "sha256": "53610e15b5dc14f2565e3d2eb5ccaece9bbaf5c535909b1fbf62bda8abe5be35",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "984e927733e7714195e1aca5a4e55ca4bd0ea86e69ed1188bff06bc789f63cee",
+  "run_id": "2026-11-28_162011Z_e2e_f1cd8bb"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-od4h92",
+  "collected_utc": "",
+  "commit": "f1cd8bbb3dd9359181d4794d067d3405c1c6f92c",
+  "count_unit": "",
+  "date_utc": "2026-11-28T16:20:52Z",
+  "dirty": true,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_162052Z_security-scan_f1cd8bb",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native backends thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo audit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -4397,6 +4397,10 @@ struct ConnectorJobStartRequest {
     pub device: String,
     #[serde(default)]
     pub confirmed: bool,
+    /// Optional native work order (`op: "connector"`): the bundled backend
+    /// trains the connector in process instead of a user-installed tool.
+    #[serde(default)]
+    pub native: Option<crate::native_work::NativeWork>,
 }
 
 /// `POST /v1/nexus/jobs/connector` (`UNX-RUN-34`): start a connector
@@ -4420,11 +4424,16 @@ async fn handle_jobs_connector_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = match crate::connector_training::submit_connector_job(
-        &state.jobs,
-        &state.models_dir,
-        &submit,
-    ) {
+    let submitted = match req.native {
+        Some(work) => crate::connector_training::submit_connector_native_job(
+            &state.jobs,
+            &state.models_dir,
+            &submit,
+            work,
+        ),
+        None => crate::connector_training::submit_connector_job(&state.jobs, &state.models_dir, &submit),
+    };
+    let record = match submitted {
         Ok(r) => r,
         Err(reason) => {
             return (
