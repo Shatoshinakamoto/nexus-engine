@@ -123,6 +123,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Real-run verification: status vocabulary, evidence rules and feature registration (W8)](../qa/real-run/README.md)
 - [Real-run bug ledger (`RRB-nnn`)](../qa/real-run/bug-ledger.md)
 - [Real media production, content gate, provenance mark and output quarantine](../features/real-media-production.md)
+- [Native production backends: merge, LoRA merge, quantise, CPU train](../features/native-production-backends.md)
 - [Real-run test and validation plan for engine and desktop (2026-11-28, planned)](../qa/real-run-test-plan.md)
 - [fetch-models command (real-run test model downloader)](../commands/fetch-models.md)
 - [Command Reference: build all binaries and the desktop installers (`build-all`)](../commands/build-all.md)

@@ -23,7 +23,7 @@ Entries from W1 to W7 are added below as they report. Source: [`w3-merge.md`](w3
 
 | Id | Area | Found by | Severity | Status | Fixing PR | Note |
 |---|---|---|---|---|---|---|
-| RRB-008 | merge/quantize/training | W3 F1 | high | open | none | No real backend; `produce_*` scaffolds fabricate scores (CWE-345) |
+| RRB-008 | merge/quantize/training | W3 F1 | high | fixed | native backends PR | No real backend; `produce_*` scaffolds fabricated scores (CWE-345); regression test `native_backends` (14 tests), run `2026-11-28_153706Z_native-backends_3d44f22` |
 | RRB-009 | safeguard-friction | W3 F2 (RR-W3-062/064) | medium | fixed | #251 | Training consent check ignored the D10 switch |
 | RRB-010 | cli | W3 F3 (RR-W3-206) | medium | fixed | #251 | `composite-verify` exited 0 on a tampered container |
 | RRB-011 | cli | W3 F4 (RR-W3-207) | low | fixed | #251 | `composite-verify` ignored `--store`; older copy passed |

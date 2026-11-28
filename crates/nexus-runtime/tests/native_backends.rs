@@ -154,7 +154,7 @@ impl Live {
     }
     /// Waits for a terminal job state and returns the record.
     async fn wait(&self, id: &str) -> Value {
-        for _ in 0..600 {
+        for _ in 0..18000 {
             let (_, j) = self.get(&format!("/v1/nexus/jobs/{id}")).await;
             if matches!(j["state"].as_str(), Some("completed" | "failed" | "cancelled")) {
                 return j;

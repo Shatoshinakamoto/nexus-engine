@@ -512,3 +512,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_152656Z_media-production_7787623,2026-11-28T15:26:56Z,media-production,7787623,claude/project-thread-imx9qx,cloud container,pass,1025,0,14,"PR1 content gate, provenance, output registry, text production: cargo test --workspace"
 2026-11-28_152853Z_runtime-sharded-greedy_7787623,2026-11-28T15:28:53Z,runtime-sharded-greedy,7787623,claude/project-thread-n5y0r4,cloud container,pass,5,0,1,Real-model greedy parity with sharded matvec
 2026-11-28_153011Z_w5-media-production_7787623,2026-11-28T15:30:11Z,w5-media-production,7787623,claude/project-thread-imx9qx,cloud container,pass,,,,"Live: real text production, content gate, provenance, consent quarantine"
+2026-11-28_153706Z_native-backends_3d44f22,2026-11-28T15:37:06Z,native-backends,3d44f22,claude/project-thread-od4h92,cloud container,pass,14,0,0,"Native merge, LoRA merge, quantise, train backends (real SmolLM2, NumPy parity)"
+2026-11-28_153909Z_runtime_3d44f22,2026-11-28T15:39:09Z,runtime,3d44f22,claude/project-thread-od4h92,cloud container,fail,946,1,10,Full workspace suite with native backends
+2026-11-28_155608Z_native-backends_3d44f22,2026-11-28T15:56:08Z,native-backends,3d44f22,claude/project-thread-od4h92,cloud container,pass,1,0,0,"Real SmolLM2 merge and quantise, debug build re-run"

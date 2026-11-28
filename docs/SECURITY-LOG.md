@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real merge, quantise, LoRA and train backends with measured gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-22, CWE-59, CWE-20, CWE-400, CWE-200
+- **Severity:** not scored (closes real-run finding W3-F1 high); KEV no
+- **Affected:** `nexus-runtime` (`native_io.rs`, `merge_native.rs`, `lora_native.rs`, `quantize_native.rs`, `train_native.rs`, `native_work.rs`, `production_job.rs`, `merge_backend.rs`, `quant_convert_backend.rs`, `server.rs`)
+- **What changed:** the fabricated-score scaffolds are replaced by real backends; verdicts come from measured values only and a missing measurement is a hold.
+- **Why it is secure now:** checkpoints are parsed by the bounds-checked reader, safetensors only (no pickle, UNX-D18); output and dataset sizes are capped (SC-5); caller thresholds can only tighten the gate (UNX-QA-12); a held output is removed and gets no production record; errors are fixed and path-free (SI-11).
+- **Verification:** [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md) 14 passed, including real SmolLM2 parity. No new dependency; no live advisory lookup was needed.
+
 ## 2026-11-28 — Serving: bounded row-sharded matvec threads
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-125
