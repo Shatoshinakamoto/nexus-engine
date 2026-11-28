@@ -521,3 +521,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_154755Z_w5-live_media_production_c315915,2026-11-28T15:47:55Z,w5-live_media_production,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_media_production (real models)
 2026-11-28_154756Z_w5-live_real_models_c315915,2026-11-28T15:47:56Z,w5-live_real_models,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_real_models (real models)
 2026-11-28_154758Z_w5-live_production_c315915,2026-11-28T15:47:58Z,w5-live_production,c315915,claude/project-thread-imx9qx,cloud container,pass,,,,Live: live_production (real models)
+2026-11-28_154932Z_media-production_c5cd6ee,2026-11-28T15:49:32Z,media-production,c5cd6ee,claude/project-thread-imx9qx,cloud container,pass,1044,0,14,"PR2 after merging main (paged KV, speculative decoding): cargo test --workspace"
