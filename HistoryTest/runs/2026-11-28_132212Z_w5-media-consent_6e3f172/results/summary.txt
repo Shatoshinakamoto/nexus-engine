@@ -1,0 +1,11 @@
+id: 2026-11-28_132212Z_w5-media-consent_6e3f172
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: 6e3f172f279b1c1c5c98b897c39577eb84ec5093
+machine: cloud

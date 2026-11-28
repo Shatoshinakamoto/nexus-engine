@@ -462,6 +462,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_131214Z_w2-detect-ollama_2b59392,2026-11-28T13:12:14Z,w2-detect-ollama,2b59392,,cloud container,pass,271,0,9,W2 detect + ollama tests with real models and real TQ blocks
 2026-11-28_131348Z_w2-sandbox-hub_2b59392,2026-11-28T13:13:48Z,w2-sandbox-hub,2b59392,,cloud container,pass,20,0,1,W2 sandbox escape attempts and live Hub lookup
 2026-11-28_131527Z_w2-roundtrip_2b59392,2026-11-28T13:15:27Z,w2-roundtrip,2b59392,,cloud container,pass,,,,"W2 real-model conversion round trips, load-and-run, tamper and hostile files"
+2026-11-28_132210Z_w5-production_6e3f172,2026-11-28T13:22:10Z,w5-production,6e3f172,claude/project-thread-f10rc0,cloud container,pass,,,,W5 production job and media routes (live server)
+2026-11-28_132212Z_w5-fourth-mode_6e3f172,2026-11-28T13:22:12Z,w5-fourth-mode,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 Fourth Mode safeguard profiles and locked core
+2026-11-28_132212Z_w5-media-consent_6e3f172,2026-11-28T13:22:12Z,w5-media-consent,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 media safeguards and consent (D10)
+2026-11-28_132213Z_w5-real-models_6e3f172,2026-11-28T13:22:13Z,w5-real-models,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 real small-model runs and production records
+2026-11-28_132214Z_w5-cap-trace_6e3f172,2026-11-28T13:22:14Z,w5-cap-trace,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 risk-sampled capability trace
+2026-11-28_132309Z_w5-workspace_6e3f172,2026-11-28T13:23:09Z,w5-workspace,6e3f172,,cloud container,pass,969,0,5,Full workspace cargo test after the W5 fixes
 2026-11-28_132800Z_w2-followup-workspace_44f63f3,2026-11-28T13:28:00Z,w2-followup-workspace,44f63f3,,cloud container,pass,982,0,14,"W2 follow-up: workspace tests after payload digest, trailing-byte refusal, loadable compile-nxm, metadata import"
 2026-11-28_133245Z_w2-roundtrip_f74ecca,2026-11-28T13:32:45Z,w2-roundtrip,f74ecca,,cloud container,pass,,,,W2 round trips re-run after the follow-up fixes
 2026-11-28_141304Z_w1-runtime-greedy_9d2f42e,2026-11-28T14:13:04Z,w1-runtime-greedy,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,1,"RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)"

@@ -1,0 +1,1 @@
+cargo test --release --workspace --no-fail-fast
