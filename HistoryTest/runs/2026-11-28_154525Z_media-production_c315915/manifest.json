@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "32c92072eedbec2818c8e934ae7722e2459f3294151672d7d957785b9115d9ff",
+   "size": 1523
+  },
+  "command.txt": {
+   "sha256": "b601f981f9d85c4bcc8e9f55f5a6c4cfedb58a5dcb72cc67a6f4f11471d5ee8a",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "02de0a61783f7b202a922931b3ae3ecb0e7f8a883a299382ef728b111880ef61",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "3f94bce0c48c4eefa749ef99f064f241fce15ca75b790d1fc712752463b88631",
+   "size": 107722
+  },
+  "results/summary.txt": {
+   "sha256": "eccbfb672962169ba3213435b655ca74ceceb0ff178aa15bb3ba3a5b3434fb63",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d3162c8218b68c0be15b87c73f0160f5558814906f5f2d7320ec0d52f6ca4682",
+  "run_id": "2026-11-28_153011Z_w5-media-production_7787623"
+ },
+ "run": {
+  "area": "media-production",
+  "branch_or_pr": "claude/project-thread-imx9qx",
+  "collected_utc": "",
+  "commit": "c3159151904d208fb5fefb44cf509347fec34131",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:45:25Z",
+  "dirty": true,
+  "duration_s": 133.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_154525Z_media-production_c315915",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1038,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 14,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR2 Whisper transcription, Piper worker, DistilBERT safety layer: cargo test --workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

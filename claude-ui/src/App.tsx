@@ -17,6 +17,7 @@ import { NAV } from "./layout/nav";
 import { Shell } from "./layout/Shell";
 import { HomeView } from "./views/Home";
 import { Skeleton } from "./components/ui";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import type { ThemePref } from "./bridge/types";
 
 // Views other than Home load on first use, so the window paints quickly and help pages (bundled docs) and the
@@ -171,9 +172,12 @@ export function App() {
   return (
     <>
       <Shell onNewChat={onNewChat}>
-        <Suspense fallback={<Skeleton lines={6} />}>
-          <View key={view} />
-        </Suspense>
+        {/* SECURITY: a crashing view shows a short message instead of a blank window (CWE-209, availability). */}
+        <ErrorBoundary key={view}>
+          <Suspense fallback={<Skeleton lines={6} />}>
+            <View />
+          </Suspense>
+        </ErrorBoundary>
       </Shell>
       <CommandPalette onNewChat={onNewChat} onTheme={onTheme} />
     </>

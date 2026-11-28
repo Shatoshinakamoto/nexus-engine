@@ -262,6 +262,26 @@ pub async fn handle_safety_status(State(state): State<Arc<RuntimeAppState>>) -> 
     .into_response()
 }
 
+/// `POST /v1/nexus/production/safety-check` body.
+#[derive(Debug, Deserialize)]
+pub struct SafetyCheckRequest {
+    pub text: String,
+    /// `image`, `voice` or `video`; default `voice` (plain text and speech).
+    #[serde(default)]
+    pub media_kind: Option<MediaKind>,
+}
+
+/// `POST /v1/nexus/production/safety-check`: runs the gate on a text and
+/// answers the decision, without generating anything. Lets the desktop apps and
+/// the tests ask "would this prompt pass" (the check is logged like any block).
+pub async fn handle_safety_check(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<SafetyCheckRequest>) -> Response {
+    let kind = req.media_kind.unwrap_or(MediaKind::Voice);
+    match gate_text(&state, kind, &req.text, Stage::Prompt, "safety-check").await {
+        Ok(checked_by) => Json(json!({ "decision": "allow", "checked_by": checked_by })).into_response(),
+        Err(refusal) => Json(json!({ "decision": "deny", "refused": refusal })).into_response(),
+    }
+}
+
 /// Quarantines the outputs of one consent on disk and in memory. Used by both
 /// revocation routes. Returns the number of outputs moved.
 pub async fn quarantine_consent_outputs(state: &RuntimeAppState, consent_id: &str, date: &str) -> Result<usize, String> {

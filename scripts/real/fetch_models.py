@@ -92,6 +92,22 @@ SPEC = {
                              files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
                                     "vocab.txt", "modules.json", "sentence_bert_config.json", "1_Pooling/config.json"],
                              role="embedding model"),
+    "piper-ljspeech-medium": dict(repo="rhasspy/piper-voices",
+                                  files=["en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx", "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json"],
+                                  role="text-to-speech voice for Piper (LJSpeech, public-domain recordings)",
+                                  licence_note="Hub card says mit for the repository; the model card of this voice names the LJSpeech dataset licence: public domain"),
+    "distilbert-nsfw-text": dict(repo="eliasalbouzidi/distilbert-nsfw-text-classifier",
+                                 files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "special_tokens_map.json"],
+                                 role="small public text safety classifier (labels safe, nsfw) used as the model layer of the content gate"),
+    "sd-turbo": dict(repo="stabilityai/sd-turbo",
+                     files=["model_index.json", "scheduler/scheduler_config.json", "text_encoder/config.json", "text_encoder/model.safetensors",
+                            "tokenizer/merges.txt", "tokenizer/special_tokens_map.json", "tokenizer/tokenizer_config.json", "tokenizer/vocab.json",
+                            "unet/config.json", "unet/diffusion_pytorch_model.safetensors", "vae/config.json", "vae/diffusion_pytorch_model.safetensors"],
+                     role="small one-step text-to-image model (SD-Turbo, 512x512) for the image backend; user-installed, never bundled",
+                     licence_override=("other", "Stability AI Community License (LICENSE.md in the repository): research and non-commercial use free, limited commercial use needs registration; user-installed, never bundled (UNX-LEG)")),
+    "vit-nsfw-image": dict(repo="Falconsai/nsfw_image_detection",
+                           files=["config.json", "model.safetensors", "preprocessor_config.json", "labels.json"],
+                           role="small public image safety classifier (labels normal, nsfw) used as the image layer of the content gate"),
     "whisper-tiny": dict(repo="openai/whisper-tiny",
                          files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
                                 "preprocessor_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json"],
@@ -176,7 +192,7 @@ def cmd_pin(a: argparse.Namespace) -> int:
         sha = info["sha"]
         card = info.get("cardData") or {}
         lic = card.get("license") if isinstance(card, dict) else None
-        lic_note = ""
+        lic_note = s.get("licence_note", "")
         if not lic and "licence_override" in s:
             lic, lic_note = s["licence_override"]
         by_name = {x["rfilename"]: x for x in info["siblings"]}
@@ -223,8 +239,10 @@ def check_file(path: Path, f: dict) -> bool:
     return sha256_file(path) == f["sha256"] if "sha256" in f else git_blob_sha1(path) == f["git_blob"]
 
 
-def fetch_one(mid: str, m: dict, root: Path, budget: list[int]) -> dict:
-    if m["licence"].lower() not in ALLOWED_LICENCES:
+def fetch_one(mid: str, m: dict, root: Path, budget: list[int], accepted: frozenset = frozenset()) -> dict:
+    # SECURITY: the licence gate stays closed by default; only a model id the user names with
+    # --accept-licence ID (an explicit, per-model, per-run opt-in) may bypass it (principle 6).
+    if m["licence"].lower() not in ALLOWED_LICENCES and mid not in accepted:
         print(f"SKIP {mid}: licence {m['licence']!r} is not in the allowed list", file=sys.stderr)
         return {"id": mid, "status": "skipped-licence", "licence": m["licence"]}
     folder = root / mid
@@ -277,7 +295,7 @@ def cmd_fetch(a: argparse.Namespace) -> int:
     lock, root, budget, results = load_lock(), dest_root(a.dest), [0], []
     root.mkdir(parents=True, exist_ok=True)
     for mid in pick_ids(lock, a):
-        results.append(fetch_one(mid, lock["models"][mid], root, budget))
+        results.append(fetch_one(mid, lock["models"][mid], root, budget, frozenset(getattr(a, "accept_licence", None) or [])))
     if a.json:
         print(json.dumps({"root": str(root), "results": results}, indent=2))
     else:
@@ -316,6 +334,7 @@ def main() -> int:
         s.add_argument("ids", nargs="*")
         s.add_argument("--set", choices=sorted(SETS), action="append")
         s.add_argument("--dest")
+        s.add_argument("--accept-licence", action="append", metavar="ID", help="fetch ID although its licence is not on the allow-list (explicit opt-in; read the licence first)")
         if name == "fetch":
             s.add_argument("--json", action="store_true")
         s.set_defaults(fn=fn)

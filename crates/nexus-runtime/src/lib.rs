@@ -112,11 +112,16 @@ pub mod media_content_gate;
 pub mod media_provenance;
 pub mod media_output_registry;
 pub mod media_produce;
+pub mod media_safety_models;
+pub mod speech_asr_candle;
+pub mod speech_transcribe;
+pub mod speech_tts_worker;
+pub mod speech_synthesize;
 pub mod memory_arbiter;
 pub mod voice_cascade;
 
 pub use engine::{
-    embed_lookup, matvec_tensor, matvec_tensor_threads, sharded_matvec_count, GenerationResult, InferenceState, KvLayerCache, NexusEngine,
+    embed_lookup, matvec_tensor, matvec_tensor_threads, sharded_matvec_count, GenSession, GenerationResult, InferenceState, KvLayerCache, NexusEngine, SpecOptions, SpecReport, KV_PAGE_TOKENS,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};

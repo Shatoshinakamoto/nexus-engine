@@ -1,0 +1,11 @@
+id: 2026-11-28_154525Z_media-production_c315915
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1038
+failed: 0
+skipped: 14
+count_unit: tests
+exit_code: 0
+duration_s: 133.6
+commit: c3159151904d208fb5fefb44cf509347fec34131
+machine: cloud

@@ -20,6 +20,7 @@ import { actionLabel, mergeLogs } from "../src/views/Activity.tsx";
 import { clientSnippets, searchTopics } from "../src/views/Help.tsx";
 import { SECRET_NAME, linesToArgs } from "../src/views/Settings.tsx";
 import { VIRTUAL_TOOLS, buildSteps, runMarkdown, toolLevel, type RunRecord } from "../src/views/Workflows.tsx";
+import { taxonomyLabels } from "../src/views/Models.tsx";
 import { structureSummary } from "../src/views/Memory.tsx";
 import { downloadsAtRuntime, toolkitToServer } from "../src/views/Tools.tsx";
 import { HELP_TOPICS, topicByPath } from "../src/views/help-topics.ts";
@@ -428,4 +429,18 @@ test("the demo bridge answers config.reset with an envelope", async () => {
   const r = await bridge.config.reset();
   assert.equal(r.ok, true);
   assert.deepEqual(r.ok ? validateConfig(r.config).ok : false, true);
+});
+
+test("the Backends taxonomy card gets plain text from the real runtime shape (F11, React #31)", async () => {
+  const bridge = createMockBridge();
+  await bridge.services.start("runtime");
+  const res = (await bridge.runtime.call("taxonomyGet")) as { data: Parameters<typeof taxonomyLabels>[0] };
+  const body = res.data;
+  assert.ok(body && typeof body.formats?.[0] === "object", "the demo bridge sends formats as objects, like the runtime");
+  const labels = taxonomyLabels(body);
+  assert.ok(labels.formats.includes("nxm") && labels.capabilities.includes("chat"));
+  assert.ok([...labels.formats, ...labels.capabilities].every((x) => typeof x === "string"));
+  // Old string lists and hostile shapes never reach React as objects.
+  assert.deepEqual(taxonomyLabels({ formats: ["a", { id: "b" }, { x: 1 } as never, 7 as never], capabilities: ["c"] }), { formats: ["a", "b"], capabilities: ["c"] });
+  assert.deepEqual(taxonomyLabels(null), { formats: [], capabilities: [] });
 });
