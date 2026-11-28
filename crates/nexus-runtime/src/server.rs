@@ -1091,6 +1091,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/jobs/:job_id/limits/check",
             post(handle_jobs_limits_check_post),
         )
+        .route(
+            "/v1/nexus/jobs/connector",
+            post(handle_jobs_connector_post),
+        )
         .route("/v1/nexus/composites/operate", post(handle_composites_operate))
         .route("/v1/nexus/jobs/download", post(handle_jobs_download_post))
         .route("/v1/nexus/jobs/preview", post(handle_jobs_preview_post))
@@ -3999,6 +4003,68 @@ async fn handle_jobs_limits_check_post(
             })))
         }
     }
+}
+
+/// `POST /v1/nexus/jobs/connector` body (`UNX-RUN-34`).
+#[derive(Debug, Deserialize)]
+struct ConnectorJobStartRequest {
+    pub backend: crate::connector_training::ConnectorBackendId,
+    /// The content digest of the existing encoder the connector joins.
+    pub encoder_digest: String,
+    /// The content digest of the existing language model the connector joins.
+    pub language_model_digest: String,
+    /// The content digest of the training dataset.
+    pub dataset_digest: String,
+    pub connector_kind: crate::connector_training::ConnectorKind,
+    /// The content digest of the sanitised recipe blob.
+    pub recipe_blob_sha256: String,
+    pub output_name: String,
+    #[serde(default = "default_cpu_device")]
+    pub device: String,
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+fn default_cpu_device() -> String {
+    "cpu".to_string()
+}
+
+/// `POST /v1/nexus/jobs/connector` (`UNX-RUN-34`): start a connector
+/// training job - a projector or adapter that joins an existing encoder to
+/// an existing language model, produced by a connector-training backend
+/// under the `UNX-SR-24` rules with `trust_remote_code` off and telemetry
+/// off. The produced connector is a new component bound to both parents by
+/// digest.
+async fn handle_jobs_connector_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ConnectorJobStartRequest>,
+) -> std::result::Result<impl IntoResponse, ApiError> {
+    let submit = crate::connector_training::ConnectorTrainingRequest {
+        backend: req.backend,
+        encoder_digest: req.encoder_digest,
+        language_model_digest: req.language_model_digest,
+        dataset_digest: req.dataset_digest,
+        connector_kind: req.connector_kind,
+        recipe_blob_sha256: req.recipe_blob_sha256,
+        output_name: req.output_name,
+        device: req.device,
+        confirmed: req.confirmed,
+    };
+    let record = crate::connector_training::submit_connector_job(
+        &state.jobs,
+        &state.models_dir,
+        &submit,
+    )
+    .map_err(|reason| {
+        ApiError(RuntimeError::InvalidInput(format!(
+            "the connector training job was refused: {reason}"
+        )))
+    })?;
+    spawn_job_runner(&state, &record.id);
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
+        "job": record,
+        "note": "a connector training job runs under the supervisor with trust_remote_code off and telemetry off; the connector is bound to the encoder and the language model by digest; poll GET /v1/nexus/jobs/:job_id for progress",
+    })))
 }
 
 /// `POST /v1/nexus/jobs/download` body (`UNX-RUN-20`).
@@ -6981,6 +7047,7 @@ mod tests {
             "/v1/nexus/jobs/voice-finetune",
             "/v1/nexus/jobs/merge",
             "/v1/nexus/jobs/quant-convert",
+            "/v1/nexus/jobs/connector",
             "/v1/nexus/jobs/job_1/limits/check",
             "/v1/nexus/jobs/x/cancel",
             "/v1/nexus/production/datasets/import",
@@ -11336,6 +11403,89 @@ mod tests {
 
         // 6. The limits route is management-guarded.
         assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/job_1/limits/check"));
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_run34_connector_training_http() {
+        // `UNX-RUN-34`: a connector (projector or adapter) joining an
+        // existing encoder to an existing language model is trained, and
+        // the produced connector is bound to both by digest.
+        use sha2::{Digest, Sha256};
+
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_run34_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let encoder_sha = format!("{:x}", Sha256::digest(b"encoder"));
+        let lm_sha = format!("{:x}", Sha256::digest(b"language-model"));
+        let dataset_sha = format!("{:x}", Sha256::digest(b"dataset"));
+        let recipe_sha = format!("{:x}", Sha256::digest(b"recipe"));
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: serde_json::Value| {
+            let url = format!("{base_url}{path}");
+            client.post(url).json(&body).send()
+        };
+
+        let connector_body = |confirmed: bool, output: &str| serde_json::json!({
+            "backend": "connector-peft",
+            "encoder_digest": encoder_sha,
+            "language_model_digest": lm_sha,
+            "dataset_digest": dataset_sha,
+            "connector_kind": "adapter",
+            "recipe_blob_sha256": recipe_sha,
+            "output_name": output,
+            "device": "cpu",
+            "confirmed": confirmed,
+        });
+
+        // 1. A connector job without confirmation is refused.
+        let r = post("/v1/nexus/jobs/connector", connector_body(false, "connector-1"))
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+
+        // 2. A connector job whose encoder equals its language model is
+        //    refused.
+        let bad = serde_json::json!({
+            "backend": "connector-peft",
+            "encoder_digest": lm_sha,
+            "language_model_digest": lm_sha,
+            "dataset_digest": dataset_sha,
+            "connector_kind": "projector",
+            "recipe_blob_sha256": recipe_sha,
+            "output_name": "connector-bad",
+            "device": "cpu",
+            "confirmed": true,
+        });
+        let r = post("/v1/nexus/jobs/connector", bad).await.unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+
+        // 3. A confirmed connector job is accepted as a production job.
+        let r = post("/v1/nexus/jobs/connector", connector_body(true, "connector-2"))
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED, "{}", r.text().await.unwrap());
+        let body: serde_json::Value = r.json().await.unwrap();
+        let job_id = body["job"]["id"].as_str().unwrap().to_string();
+        assert_eq!(body["job"]["kind"], "fine-tune");
+
+        // 4. The connector route is management-guarded.
+        assert!(is_management_request(&Method::POST, "/v1/nexus/jobs/connector"));
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
