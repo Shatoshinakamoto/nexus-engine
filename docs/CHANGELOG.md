@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Real-run W1 second pass: tools, faults, Windows stop, WGSL
+
+### Added
+- `POST /v1/nexus/shutdown` (runtime) and `POST /nexus/shutdown` (proxy): loopback graceful stop, management-token and origin guarded. Windows console events CTRL_BREAK, CTRL_CLOSE and CTRL_SHUTDOWN now stop both services gracefully (exit 0).
+- `tests/real/runtime/test_faults_real.py`, `nexus-ternary-kernels/tests/wgsl_validate.rs` (GPU-free naga check).
+### Fixed
+- Q8_0 GPU kernel used the reserved WGSL word `signed` (every adapter panicked); renamed.
+- A supervised spawn with an isolation profile now fails closed on platforms that cannot enforce it.
+- `compile` refuses layer tensors it cannot map (was silent); tool-call arguments are validated against the tool schema; Qwen-style Hermes tool prompt.
+- Results: [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md).
+
 ## 2026-11-28 - Desktop: graceful stop of services on Windows (W6)
 
 ### Fixed

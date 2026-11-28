@@ -62,7 +62,7 @@ class ToolsReal(unittest.TestCase):
         call = ch["message"]["tool_calls"][0]
         self.assertEqual(call["function"]["name"], "get_weather")
         args = json.loads(call["function"]["arguments"])
-        self.assertEqual(args.get("city"), "Paris")
+        self.assertEqual(args, {"city": "Paris"})  # schema-valid, no invented keys
 
     def test_tool_choice_none_returns_text(self):
         st, d = self.post({"model": "qwen", "messages": [{"role": "user", "content": "Say hi."}], "max_tokens": 16, "temperature": 0,

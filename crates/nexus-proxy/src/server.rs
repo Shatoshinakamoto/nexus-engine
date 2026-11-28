@@ -397,6 +397,8 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         // Core diagnostic & state endpoints
         .route("/health", get(health_handler))
+        // Loopback graceful stop for platforms without SIGTERM (Windows); origin + token guarded.
+        .route("/nexus/shutdown", post(shutdown_handler))
         .route("/nexus/state/summary", get(state_summary_handler))
         .route("/nexus/state/details", get(state_details_handler))
         .route("/nexus/state/prune", post(state_prune_handler))
@@ -470,7 +472,61 @@ pub async fn run_server(
     Ok(())
 }
 
-/// Resolves when the process is asked to stop: Ctrl-C (SIGINT) everywhere, and SIGTERM on Unix (backend idea 59).
+/// Process-wide "stop now" latch fired by `POST /nexus/shutdown`; `shutdown_signal` waits on it next to the OS signals.
+/// Windows has no SIGTERM, so a desktop supervisor holding only a child handle could otherwise only force-kill.
+static SHUTDOWN_REQUESTED: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// Asks the proxy to stop gracefully, exactly as SIGTERM would. Safe to call more than once.
+pub fn request_shutdown() {
+    // `notify_one` stores a permit, so a request made before `shutdown_signal` starts waiting is not lost.
+    SHUTDOWN_REQUESTED.notify_one();
+}
+
+/// Constant-time byte comparison for the management token (CWE-208).
+fn token_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    a.iter().zip(b).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
+}
+
+/// `POST /nexus/shutdown`: cross-platform graceful stop for the supervisor.
+/// SECURITY: refuses a foreign `Origin` (403, CWE-352) and, when `NEXUS_MANAGEMENT_TOKEN` is set, requires it as
+/// `Authorization: Bearer <token>` or `X-Nexus-Management-Token` (401, CWE-306; NIST AC-3). The server is loopback-bound.
+async fn shutdown_handler(headers: HeaderMap) -> Response {
+    if let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
+        if !is_allowed_localhost_origin(origin) {
+            return (
+                StatusCode::FORBIDDEN,
+                Json(json!({"error": "cross-origin management call refused", "code": "cross_origin_refused"})),
+            )
+                .into_response();
+        }
+    }
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN")
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty());
+    if let Some(expected) = expected {
+        let provided = headers
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .or_else(|| headers.get("x-nexus-management-token").and_then(|v| v.to_str().ok()));
+        if !provided.map(|t| token_eq(t.as_bytes(), expected.as_bytes())).unwrap_or(false) {
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({"error": "management token missing or invalid", "code": "unauthorized"})),
+            )
+                .into_response();
+        }
+    }
+    request_shutdown();
+    (StatusCode::ACCEPTED, Json(json!({"status": "shutting_down"}))).into_response()
+}
+
+/// Resolves when the process is asked to stop: Ctrl-C (SIGINT) everywhere, SIGTERM on Unix, console close / break /
+/// shutdown events on Windows, or `POST /nexus/shutdown` on every platform (backend idea 59).
 /// `axum::serve(..).with_graceful_shutdown(..)` then stops accepting connections and lets in-flight requests finish
 /// before the process exits, so a supervisor's stop never cuts a streamed answer or a database write in half.
 /// SECURITY: an orderly stop avoids half-written state (CWE-404 improper shutdown; NIST SC-24 fail in known state).
@@ -490,11 +546,23 @@ pub async fn shutdown_signal() {
             Err(_) => std::future::pending::<()>().await,
         }
     };
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    let terminate = async {
+        use tokio::signal::windows;
+        let (b, c, d) = (windows::ctrl_break(), windows::ctrl_close(), windows::ctrl_shutdown());
+        match (b, c, d) {
+            (Ok(mut b), Ok(mut c), Ok(mut d)) => {
+                tokio::select! { _ = b.recv() => {} _ = c.recv() => {} _ = d.recv() => {} }
+            }
+            _ => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(any(unix, windows)))]
     let terminate = std::future::pending::<()>();
     tokio::select! {
         _ = ctrl_c => {}
         _ = terminate => {}
+        _ = SHUTDOWN_REQUESTED.notified() => {}
     }
     // Event-stream viewers never close by themselves; end them so the graceful shutdown can finish (idea 9).
     crate::events::end_streams();

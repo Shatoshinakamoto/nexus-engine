@@ -333,6 +333,8 @@ fn spawn_child(
     spec: &SupervisedSpec,
     sanitized_env: &std::collections::BTreeMap<String, String>,
 ) -> std::result::Result<Child, String> {
+    // SECURITY: fail closed when an isolation profile is requested but cannot be enforced here (CWE-636).
+    crate::isolation::require_spawn_hardening(spec.isolation)?;
     let mut cmd = Command::new(&spec.program);
     cmd.args(&spec.args)
         .env_clear()

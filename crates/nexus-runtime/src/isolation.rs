@@ -96,6 +96,18 @@ pub fn linux_enforced() -> bool {
     cfg!(all(target_os = "linux", target_arch = "x86_64"))
 }
 
+/// Fail-closed gate for spawning a child with an isolation profile: `Err` when this build cannot enforce one.
+/// SECURITY: a `SupervisedSpec` with `isolation = Some(..)` used to spawn unhardened and silently on Windows and
+/// other non-Linux-x86_64 builds (CWE-636 failing open; NIST SC-39). Callers must refuse the spawn on `Err`.
+pub fn require_spawn_hardening(target: Option<IsolationTarget>) -> Result<(), String> {
+    match target {
+        Some(t) if !linux_enforced() => Err(format!(
+            "isolation profile {t:?} requested but this platform cannot enforce it; refusing to spawn unhardened"
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// One declared isolation layer with its honest enforcement status.
 #[derive(Clone, Debug, Serialize)]
 pub struct IsolationLayer {
@@ -618,11 +630,13 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
     }
     #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
     {
-        // Non-x86_64 Linux and the other platforms enforce through their
-        // own spawn path (Job Object / sandbox-exec); this build applies
-        // nothing here and says so in the profile report.
+        // SECURITY: fail closed (CWE-636, NIST SC-39): this build cannot apply the hardening, so a spawn that asked
+        // for it must not proceed unhardened. (Job Object / sandbox-exec enforcement is not wired into the spawn path.)
         let _ = plan.target;
-        Ok(())
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "process hardening is not enforced on this platform",
+        ))
     }
 }
 
@@ -714,6 +728,14 @@ mod tests {
             // carry the contract on other platforms.
             assert!(!denied_syscalls(IsolationTarget::CpuParser).is_empty());
         }
+    }
+
+    #[test]
+    fn spawn_hardening_gate_fails_closed_where_it_cannot_enforce() {
+        // No profile asked: always fine. Profile asked: fine only where the Linux layers are enforced.
+        assert!(require_spawn_hardening(None).is_ok());
+        assert_eq!(require_spawn_hardening(Some(IsolationTarget::CpuParser)).is_ok(), linux_enforced());
+        assert_eq!(require_spawn_hardening(Some(IsolationTarget::GpuHelper)).is_ok(), linux_enforced());
     }
 
     #[test]

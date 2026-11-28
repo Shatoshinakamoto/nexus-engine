@@ -26,3 +26,8 @@ pollster = "0.3"
 [[bin]]
 name = "nexus-ternary"
 path = "src/main.rs"
+
+[dev-dependencies]
+# SECURITY/QA: parses and validates every WGSL kernel without a GPU, so a reserved-word or type error is caught in CI
+# (RR-W7: `signed` was a reserved keyword and panicked every Q8_0 GPU kernel). Already in Cargo.lock via wgpu 0.20.
+naga = { version = "0.20", features = ["wgsl-in"] }

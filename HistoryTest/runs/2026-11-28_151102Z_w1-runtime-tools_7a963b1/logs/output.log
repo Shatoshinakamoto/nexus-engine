@@ -1,0 +1,16 @@
+/home/user/nexus-engine/tests/real/runtime/test_tools_real.py:39: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 40476), raddr=('127.0.0.1', 50571)>
+  http.client.HTTPConnection("127.0.0.1", cls.port, timeout=2).request("GET", "/health")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_declared_tool_is_called (__main__.ToolsReal.test_declared_tool_is_called) ... /home/user/nexus-engine/tests/real/runtime/test_tools_real.py:57: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 40492), raddr=('127.0.0.1', 50571)>
+  st, d = self.post({"model": "qwen", "messages": [{"role": "user", "content": "What is the weather in Paris? Use the tool."}],
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_tool_choice_none_returns_text (__main__.ToolsReal.test_tool_choice_none_returns_text) ... /home/user/nexus-engine/tests/real/runtime/test_tools_real.py:68: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 33356), raddr=('127.0.0.1', 50571)>
+  st, d = self.post({"model": "qwen", "messages": [{"role": "user", "content": "Say hi."}], "max_tokens": 16, "temperature": 0,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 54.229s
+
+OK

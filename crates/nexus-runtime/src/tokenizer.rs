@@ -997,6 +997,16 @@ impl RuntimeTokenizer {
         ids
     }
 
+    /// `true` for ChatML models whose own template defines `<tools>`/`<tool_call>` tool tags (Qwen2.5-style Hermes format).
+    pub fn supports_hermes_tools(&self) -> bool {
+        self.uses_chatml && self.chat_template.as_deref().is_some_and(|t| t.contains("<tool_call>") && t.contains("<tools>"))
+    }
+
+    /// Default system text of a ChatML template (used to keep the model's own system turn when only tools are added).
+    pub fn chatml_default_system(&self) -> Option<&str> {
+        self.chatml_default_system.as_deref()
+    }
+
     /// Generic ChatML renderer (`<|im_start|>role\ncontent<|im_end|>\n` turns, then an open assistant turn). Control
     /// IDs are inserted by this code only; message text is always encoded as ordinary text, so user content can not
     /// forge `<|im_end|>` (CWE-74). A system turn is added from the template's own default when the caller sent none.
@@ -1016,13 +1026,46 @@ impl RuntimeTokenizer {
         }
         for m in messages {
             ids.push(start);
-            ids.extend(self.encode(&format!("{}\n{}", m.role.to_ascii_lowercase(), m.content), false));
+            if m.role.eq_ignore_ascii_case("system") {
+                // Only the caller-controlled system turn may carry the tool tags as their single added tokens.
+                ids.extend(self.encode_with_tool_tag_tokens(&format!("system\n{}", m.content)));
+            } else {
+                ids.extend(self.encode(&format!("{}\n{}", m.role.to_ascii_lowercase(), m.content), false));
+            }
             ids.push(end);
             ids.extend(self.encode("\n", false));
         }
         ids.push(start);
         ids.extend(self.encode("assistant\n", false));
         ids
+    }
+
+    /// Encodes `text` and maps the ChatML tool tags (`<tools>`, `<tool_call>`, `<tool_response>` and their closers) to
+    /// their single added-token ids when the vocabulary has them, as the model's own template does. Everything else is
+    /// ordinary text (CWE-74): this is only called for the system turn, never for user or assistant text.
+    fn encode_with_tool_tag_tokens(&self, text: &str) -> Vec<u32> {
+        const TAGS: [&str; 6] = ["<tools>", "</tools>", "<tool_call>", "</tool_call>", "<tool_response>", "</tool_response>"];
+        let mut out = Vec::new();
+        let mut rest = text;
+        while !rest.is_empty() {
+            let next = TAGS
+                .iter()
+                .filter_map(|t| rest.find(t).map(|i| (i, *t)))
+                .filter(|(_, t)| self.token_to_id.contains_key(*t))
+                .min_by_key(|(i, _)| *i);
+            match next {
+                Some((i, tag)) => {
+                    out.extend(self.encode(&rest[..i], false));
+                    out.push(self.token_to_id[tag]);
+                    rest = &rest[i + tag.len()..];
+                }
+                None => {
+                    out.extend(self.encode(rest, false));
+                    break;
+                }
+            }
+        }
+        out
     }
 
     /// Text-only subset of Ollama's Qwen3 Coder renderer. Tool *responses*

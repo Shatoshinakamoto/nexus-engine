@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real-run W1: graceful stop route, fail-closed isolation, schema-checked tool calls
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-636, CWE-20, CWE-404
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`server.rs`, `isolation.rs`, `supervisor.rs`, `tool_calls.rs`), `nexus-proxy/src/server.rs`, `nexus-ollama/src/arch.rs`
+- **What changed:** shutdown route needs the management token when set and refuses foreign origins; a spawn that requests isolation errors where no hardening exists instead of running unhardened; model tool-call arguments are checked against the declared schema; unmapped weight tensors are refused at compile.
+- **Why it is secure now:** no page can stop the service (AC-3, CWE-352); failing closed (SC-39); untrusted model output validated (SI-10).
+- **Verification:** `HistoryTest` runs `w1-runtime-faults`, `w1-runtime-tools`, `w1-wgsl-and-isolation` (see the results page). No new dependency except `naga 0.20.0` (dev only, already locked); live CVE check not run.
+
 ## 2026-11-28 — Desktop: services stop gracefully on Windows (W6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404, CWE-283

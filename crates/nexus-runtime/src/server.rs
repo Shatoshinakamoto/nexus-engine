@@ -687,6 +687,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/unlearn",
     "/v1/nexus/quorums",
     "/v1/nexus/runtime/config",
+    // SECURITY: the loopback shutdown route needs the management token and a local Origin (W1 / Windows graceful stop, CWE-306).
+    "/v1/nexus/shutdown",
     // SECURITY: the whole safeguard POST family (toggle, profile, evaluate) needs the management token (W5-F1).
     "/v1/nexus/safeguards/",
     "/v1/nexus/speculative/preview",
@@ -999,6 +1001,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/api/tags", get(handle_api_tags))
         .route("/api/embed", post(handle_api_embed))
         .route("/api/ps", get(handle_api_ps))
+        // Loopback graceful stop for platforms without SIGTERM (Windows); management-guarded.
+        .route("/v1/nexus/shutdown", post(shutdown_handler))
         .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(handle_api_chat))
         .route("/api/generate", post(handle_api_generate))
@@ -1478,7 +1482,31 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     Ok(())
 }
 
-/// Resolves when the process is asked to stop: Ctrl-C (SIGINT) everywhere, and SIGTERM on Unix (backend idea 59).
+/// Process-wide "stop now" latch. `POST /v1/nexus/shutdown` fires it; `shutdown_signal` waits on it next to the OS
+/// signals. Windows has no SIGTERM, so a desktop supervisor that only has a child handle could otherwise only
+/// force-kill (observed by the real-run test W7: forced kill after 5 s).
+static SHUTDOWN_REQUESTED: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// Asks the server to stop gracefully, exactly as SIGTERM would. Safe to call more than once.
+pub fn request_shutdown() {
+    // `notify_one` stores a permit, so a request made before `shutdown_signal` starts waiting is not lost.
+    SHUTDOWN_REQUESTED.notify_one();
+}
+
+/// `POST /v1/nexus/shutdown`: the cross-platform graceful stop. Guarded by `management_guard_middleware`
+/// (management token when configured, foreign `Origin` refused) and the loopback-only bind.
+/// SECURITY: without this guard any local web page could stop the runtime (CWE-306, CWE-352; NIST AC-3, SC-7).
+async fn shutdown_handler() -> Response {
+    request_shutdown();
+    (
+        StatusCode::ACCEPTED,
+        axum::Json(serde_json::json!({ "status": "shutting_down" })),
+    )
+        .into_response()
+}
+
+/// Resolves when the process is asked to stop: Ctrl-C (SIGINT) everywhere, SIGTERM on Unix, console close / break /
+/// shutdown events on Windows, or `POST /v1/nexus/shutdown` on every platform (backend idea 59).
 /// `axum::serve(..).with_graceful_shutdown(..)` then stops accepting connections and lets in-flight requests finish
 /// before the process exits, so a supervisor's stop never cuts a streamed answer or a database write in half.
 /// SECURITY: an orderly stop avoids half-written state (CWE-404 improper shutdown; NIST SC-24 fail in known state).
@@ -1498,11 +1526,23 @@ pub async fn shutdown_signal() {
             Err(_) => std::future::pending::<()>().await,
         }
     };
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    let terminate = async {
+        use tokio::signal::windows;
+        let (b, c, d) = (windows::ctrl_break(), windows::ctrl_close(), windows::ctrl_shutdown());
+        match (b, c, d) {
+            (Ok(mut b), Ok(mut c), Ok(mut d)) => {
+                tokio::select! { _ = b.recv() => {} _ = c.recv() => {} _ = d.recv() => {} }
+            }
+            _ => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(any(unix, windows)))]
     let terminate = std::future::pending::<()>();
     tokio::select! {
         _ = ctrl_c => {}
         _ = terminate => {}
+        _ = SHUTDOWN_REQUESTED.notified() => {}
     }
 }
 
@@ -1651,16 +1691,23 @@ pub(crate) async fn handle_v1_chat_completions(
         crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
             .map_err(RuntimeError::InvalidInput)?;
     if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
-        let block = crate::tool_calls::format_tools_prompt_block(&tools, &tool_choice);
+        let hermes = engine.tokenizer().supports_hermes_tools();
+        let block = if hermes {
+            crate::tool_calls::format_tools_prompt_block_hermes(&tools, &tool_choice)
+        } else {
+            crate::tool_calls::format_tools_prompt_block(&tools, &tool_choice)
+        };
         if let Some(first) = messages.first_mut() {
             if first.role == "system" {
                 first.content.push_str(&block);
             } else {
+                // Keep the model's own default system turn when the template defines one (Qwen: "You are Qwen ...").
+                let lead = if hermes { engine.tokenizer().chatml_default_system().unwrap_or("").to_string() } else { String::new() };
                 messages.insert(
                     0,
                     ChatMessageInput {
                         role: "system".to_string(),
-                        content: block,
+                        content: if hermes { format!("{lead}{block}") } else { block },
                     },
                 );
             }
