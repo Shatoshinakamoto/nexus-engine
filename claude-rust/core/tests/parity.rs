@@ -609,7 +609,16 @@ fn launch_plans() {
             }
         };
         let got = match build_launch_plan(&cfg, service, &paths, &secrets, preview) {
-            Ok(plan) => json!({"ok": true, "plan": plan.to_value()}),
+            Ok(plan) => {
+                let mut v = plan.to_value();
+                // NEXUS_ALLOW_WRITE_TOOLS was added after the Electron freeze (the app grants allowed write-level
+                // tools to the proxy); the frozen plans do not have it, so it is left out of this comparison and is
+                // unit-tested in launch.rs.
+                if let Some(env) = v.get_mut("env").and_then(Value::as_array_mut) {
+                    env.retain(|e| e["name"] != "NEXUS_ALLOW_WRITE_TOOLS");
+                }
+                json!({"ok": true, "plan": v})
+            }
             Err(e) => json!({"ok": false, "error": e}),
         };
         r.eq(

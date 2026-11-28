@@ -1,0 +1,40 @@
+ok 1 - the window shows the shared UI from tauri://localhost
+ok 2 - the page has no Tauri API, no Node.js and frozen prototypes
+ok 3 - tauri:// responses carry the strict CSP and the security headers
+ok 4 - the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges)
+ok 5 - the app starts nexus-proxy on its own port and reports it running
+ok 6 - the bundled MCP gateway runs with the system Node.js and answers on loopback
+ok 7 - a proxy call goes through the bridge to the running proxy
+ok 8 - a chat reply streams from the real proxy (mock upstream) as meta, deltas and done
+ok 9 - MCP: the app's gateway lists the reference filesystem and memory tools
+ok 10 - MCP: a read-only tool asks once; declining runs nothing, allowing returns the file's text
+ok 11 - MCP: a write tool asks, and an approved write changes the file; a declined one does not
+ok 12 - MCP: the memory server stores an entity and reads it back through the gateway
+ok 13 - MCP: a tool outside the allowed list is refused
+ok 14 - settings import: NEXUS Studio's and the earlier app's settings are previewed from their real files, security switches are not carried over, and nothing is saved by previewing
+ok 15 - every view opens from the sidebar
+ok 16 - the settings export is saved in Downloads under its name, owner-only, without replacing a file
+ok 17 - a sensitive action asks over the window; Return and Escape both decline it
+ok 18 - moving to the allow button and pressing Return runs the action once; all decisions are audited
+ok 19 - no errors, rejections or CSP violations during normal use
+ok 20 - unknown and prototype method names are refused
+ok 21 - payloads are capped per method and malformed calls are refused
+ok 22 - commands outside the app's capability are refused
+ok 23 - catalog search is refused while the privacy switch is off
+ok 24 - eval and injected inline scripts are blocked
+ok 25 - the page cannot reach the internet, the local services, Tauri's Windows IPC origin or files outside the app
+ok 26 - navigation, new windows and frames to other sites are blocked
+ok 27 - web permissions are denied (notifications, location, clipboard read, camera)
+ok 28 - a second launch hands over to the running app and exits
+ok 29 - the data folder and everything in it is owner-only
+ok 30 - closing the window quits the app and stops the services it started
+ok 31 - started without automation, the page also runs without network access (own network namespace)
+ok 32 - SIGTERM quits through the same stop sequence
+ok 33 - a fresh install opens the setup wizard and starts nothing by itself
+ok 34 - skipping the setup saves only that it is done, then starts the proxy and the gateway
+ok 35 - closing the window after the setup stops what it started, with no page errors
+ok 36 - nothing was sent to an outside host or the environment's proxy, and nothing listened outside loopback
+1..36
+# tests 36
+# pass 36
+# fail 0

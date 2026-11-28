@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** only the key holder can mint a receipt and a deleted or reordered record breaks the chain (NIST AU-9, AU-10, SC-12). Accepted risk: the key is a 0600 file, not an OS keystore, so anyone with the user's file access can read it; the log is tamper-evident to others, not to the same user.
 - **Verification:** unit test `receipts_are_keyed_chained_and_a_deleted_record_is_detected`; live_fourth_mode_safeguards 63 checks, 0 failed. Dependency CVE lookup NOT performed live: run `cargo audit`.
 
+## 2026-11-28 — Desktop: proxy write grants come from the person's allowed write tools (W6)
+- **Type:** hardening (removes a blocked legitimate path without widening grants)
+- **CVE / CWE / advisory:** none; CWE-269, CWE-74
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/launch.rs` (proxy launch plan), `core/tests/parity.rs`
+- **What changed:** the proxy gets `NEXUS_ALLOW_WRITE_TOOLS` listing the exact tool names that are in `mcp.allowedTools` and saved as `write`. Destructive tools get no grant; names with commas or spaces are skipped.
+- **Why it is secure now:** allowing a tool is already a native-confirmed settings change, each execution asks again, and the proxy still matches exact names only.
+- **Verification:** unit test `write_grant_tests`; Tauri window run with the reference filesystem and memory servers (`HistoryTest` run named in `docs/qa/real-run/w6-desktop.md`).
+
 ## 2026-11-28 — Real-run W5 follow-up: review gate, metadata hygiene, evaluation gate
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-1357 (unreviewed tool), CWE-200 (metadata leak), CWE-345 (caller-supplied verdict)

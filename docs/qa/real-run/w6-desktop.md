@@ -26,6 +26,8 @@ The tab tour (`tests/real/desktop/tab-tour.mjs`) clicks every tab of every view.
 | F3 | Approval dialog left unanswered 2 minutes → request expires but the dialog stays on screen (Linux). | Dialog future held in a detached task, never dropped, so GTK never closed it. | Core aborts the task on expiry/decline where dropping closes the dialog (`closes_when_dropped`, GTK only). | approvals unit test + friction expiry check |
 | F4 | Help › arrow keys onto "Guides" → focus jumps into the article (keyboard/screen-reader; area `accessibility`). | Guides focused its article on mount. | Skip the focus on mount. | tab tour arrow checks |
 
+| F5 | Run a write-level tool (for example `fs:write_file`) from the app: allow it in Settings, approve the native question → the proxy answers 403 "explicitly unapproved". | The app never gave the proxy `NEXUS_ALLOW_WRITE_TOOLS`, so write tools could not run at all. | The proxy plan lists exactly the tools that are allowed and saved as "write" (never destructive, no wildcards, names with commas skipped); every run still asks in a native dialog. | `write_grant_tests` in `launch.rs`; `--reference-mcp` window run (failed before, passes after) |
+
 ## Checked and not a bug
 
 - Approvals: exactly one dialog, default Cancel, Allow completes, Decline leaves state unchanged; a burst of 7
@@ -45,9 +47,29 @@ The tab tour (`tests/real/desktop/tab-tour.mjs`) clicks every tab of every view.
   (runtime stopped, a stand-in Ollama): decline downloads nothing, allow starts the download (37/37 run).
 - Ollama is reached on `127.0.0.1` only; an Ollama bound only to `[::1]` is not found.
 
+## Follow-ups (same PR)
+
+- `--offline-off` test setup: starts the runtime and turns Offline Mode off through the app's own confirmed switch
+  (native question answered with key presses), so download and network tests can start from that state. The shipped
+  default stays on. Friction run with it: 38/38; without it: 37/37.
+- Linux upgrade: the first `.deb` was installed, then a `.deb` built from the branch head was installed over it with
+  `dpkg -i` ("Unpacking ... over ..."; binary changed, package state clean), and the installed-package friction run
+  passed 38/38; removal left no files. The two packages share version 0.1.0, so this checks the replace path, not a
+  version bump. Windows installers, upgrade and Narrator are with W7 on the owner's PC.
+
+## MCP tools and settings import in the real window (follow-up 2)
+
+- `--reference-mcp <folder>`: the official filesystem and memory MCP servers run behind the app's own gateway.
+  Checks: the gateway lists `fs:*` and `mem:*` tools; a read tool asks, Decline runs nothing, Allow returns the file
+  text; a write tool asks, Decline leaves the file, Allow writes it (F5 fixed this); the memory server stores an entity
+  and reads it back; a tool outside the allowed list is refused. 35/35 (before F5: 3 failures).
+- Settings import: Studio's and the earlier app's settings files are previewed from their real locations, the
+  security switches (`allowWriteTools`, `fsRoot`, `mockTools`) are marked not imported, an unknown source is refused,
+  and previewing saves nothing. 36/36 together with the MCP checks; 31/31 in the default fixture mode.
+
 ## Not run
 
 - Chat with a real model and MCP tools through W4's gateway (waiting for the W4 stack script on its branch).
-- Windows/NSIS/MSI, upgrade over a previous build, settings import from preview ids (W7 / no previous build).
+- Windows/NSIS/MSI, Windows upgrade and Narrator (W7 on the owner's PC); settings import from preview ids.
 - Screen-reader testing with a real reader; model workshop convert/merge from the window (needs W2/W3 models).
 - Rows for W8 to review: none claimed.
