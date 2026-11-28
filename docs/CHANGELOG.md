@@ -29,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `POST /v1/audio/translations` translates speech to English with Whisper (`<|translate|>` task); an unset language is detected; `verbose_json` carries `segments` and the language; `response_format` `srt` and `vtt` return subtitle files built from Whisper timestamp tokens (pair, monotonic and first-timestamp rules).
 - `scripts/real/fetch_models.py`: `piper-thorsten-de-low` (CC0 German voice, used only to make non-English test audio).
 - `live_media_speech.py` is now 40 checks, including real German speech detected and translated.
+## 2026-11-28 - Docs: 11 routes added to the coverage audit pages
+
+### Changed
+- Documented `POST /nexus/shutdown` (proxy), `POST /v1/nexus/shutdown`, `GET /v1/nexus/production/signing-key`, `POST /v1/nexus/production/verify-output`, `POST /v1/nexus/production/verify-file`, `POST /v1/nexus/jobs/native`, `GET /v1/nexus/jobs/:job_id/result` and the three `/v1/nexus/supervisor` routes in `docs/features/nexus-proxy.md`, `docs/features/nexus-runtime.md` and the endpoint grid of `site/index.html`. `scripts/coverage-audit.py --check` now reports 246 routes covered, no gaps.
+
 ## 2026-11-28 - Serving: prefix sharing (RRW1-09, part 7)
 
 ### Added

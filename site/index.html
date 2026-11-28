@@ -203,6 +203,7 @@ python research/weight-compiler/compile_weights.py \
             <code>GET /nexus/state/summary</code>
             <code>GET /nexus/state/details</code>
             <code>POST /nexus/state/prune</code>
+            <code>POST /nexus/shutdown</code>
             <code>GET /nexus/graph</code>
             <code>GET /nexus/memories</code>
             <code>POST /nexus/memories</code>
@@ -230,6 +231,15 @@ python research/weight-compiler/compile_weights.py \
             <code>POST /v1/nexus/jobs/scan</code>
             <code>POST /v1/nexus/jobs/convert</code>
             <code>GET /v1/nexus/jobs/:id</code>
+            <code>GET /v1/nexus/jobs/:id/result</code>
+            <code>POST /v1/nexus/jobs/native</code>
+            <code>GET /v1/nexus/production/signing-key</code>
+            <code>POST /v1/nexus/production/verify-output</code>
+            <code>POST /v1/nexus/production/verify-file</code>
+            <code>POST /v1/nexus/shutdown</code>
+            <code>GET /v1/nexus/supervisor</code>
+            <code>POST /v1/nexus/supervisor/start</code>
+            <code>POST /v1/nexus/supervisor/stop</code>
             <code>POST /v1/nexus/jobs/:id/cancel</code>
             <code>POST /v1/nexus/jobs/:id/resume</code>
           </div>
