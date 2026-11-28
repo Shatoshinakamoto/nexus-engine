@@ -516,3 +516,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_154008Z_runtime-paged-greedy_92cf28b,2026-11-28T15:40:08Z,runtime-paged-greedy,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,5,0,1,Real-model HF greedy parity with paged KV
 2026-11-28_154155Z_w1-real-portability_92cf28b,2026-11-28T15:41:55Z,w1-real-portability,92cf28b,,cloud container,pass,31,0,0,w1-real-portability
 2026-11-28_154206Z_runtime-spec-real_92cf28b,2026-11-28T15:42:06Z,runtime-spec-real,92cf28b,claude/project-thread-n5y0r4,cloud container,pass,6,0,0,Real-model speculative decoding equals plain greedy
+2026-11-28_154754Z_w1-ram-probe_48a8747,2026-11-28T15:47:54Z,w1-ram-probe,48a8747,,cloud container,pass,2,0,0,w1-ram-probe
