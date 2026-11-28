@@ -354,10 +354,27 @@ export function SettingRow({ title, description, help, children }: { title: stri
 }
 
 export function Tabs<T extends string>({ value, tabs, onChange, label }: { value: T; tabs: { value: T; label: string; count?: number }[]; onChange: (v: T) => void; label: string }) {
+  const idx = Math.max(0, tabs.findIndex((t) => t.value === value));
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    // WCAG 2.1.1: arrow keys move between tabs, Home/End jump to the ends, and the
+    // roving tabindex keeps one tab in the tab order (ARIA tabs pattern).
+    const last = tabs.length - 1;
+    let next = idx;
+    if (e.key === "ArrowRight") next = idx >= last ? 0 : idx + 1;
+    else if (e.key === "ArrowLeft") next = idx <= 0 ? last : idx - 1;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = last;
+    else return;
+    e.preventDefault();
+    onChange(tabs[next].value);
+    // Move focus to the newly selected tab so keyboard and screen-reader users follow.
+    const el = e.currentTarget.querySelector<HTMLElement>(`[role="tab"]:nth-child(${next + 1})`);
+    el?.focus();
+  };
   return (
-    <div className="tabs" role="tablist" aria-label={label}>
-      {tabs.map((t) => (
-        <button key={t.value} type="button" role="tab" aria-selected={t.value === value} className="tab" onClick={() => onChange(t.value)}>
+    <div className="tabs" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+      {tabs.map((t, i) => (
+        <button key={t.value} type="button" role="tab" aria-selected={t.value === value} tabIndex={i === idx ? 0 : -1} className="tab" onClick={() => onChange(t.value)}>
           {t.label}
           {t.count !== undefined ? (
             <span className="muted small num" style={{ marginLeft: 6 }}>
