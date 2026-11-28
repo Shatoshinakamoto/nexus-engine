@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/claude-0/-home-user/47e94b03-e6cf-54da-bb64-233bac07db09/scratchpad/venv/bin/python scripts/script-sweep.py

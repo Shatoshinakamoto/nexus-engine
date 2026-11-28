@@ -1,0 +1,11 @@
+id: 2026-11-28_192911Z_scripts-sweep_7a2ee2c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 23.3
+commit: 7a2ee2c6fcb0d631bc075cc8992e2a05dd3ea4aa
+machine: cloud
