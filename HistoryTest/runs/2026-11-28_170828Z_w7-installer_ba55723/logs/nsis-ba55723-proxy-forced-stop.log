@@ -1,0 +1,16 @@
+2026-11-28T14:56:29.109Z system Not started automatically: the first-run setup is not finished yet.
+2026-11-28T14:56:50.222Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-proxy.exe --host 127.0.0.1 --port 11435 --db-path C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\nsis-run1\data\services\nexus_state.db --ollama-url http://127.0.0.1:11434 --mock-ollama
+2026-11-28T14:56:50.242Z stdout Starting nexus-proxy on 127.0.0.1:11435 -> upstream http://127.0.0.1:11434 (mock_ollama: true)
+2026-11-28T14:56:50.760Z system Running on 127.0.0.1:11435
+2026-11-28T14:56:58.320Z system Did not stop within 5 seconds; forcing it.
+2026-11-28T14:56:58.485Z system Stopped (exited with code 1).
+2026-11-28T14:57:10.415Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-proxy.exe --host 127.0.0.1 --port 11435 --db-path C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\nsis-run1\data\services\nexus_state.db --ollama-url http://127.0.0.1:11434 --mock-ollama
+2026-11-28T14:57:10.436Z stdout Starting nexus-proxy on 127.0.0.1:11435 -> upstream http://127.0.0.1:11434 (mock_ollama: true)
+2026-11-28T14:57:10.960Z system Running on 127.0.0.1:11435
+2026-11-28T14:57:19.012Z system Did not stop within 5 seconds; forcing it.
+2026-11-28T14:57:19.171Z system Stopped (exited with code 1).
+2026-11-28T14:57:36.701Z system Starting \\?\C:\Users\[REDACTED:username]\AppData\Local\NEXUS Desktop\bin\nexus-proxy.exe --host 127.0.0.1 --port 11435 --db-path C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\437d0138d7a7e5af\70e3589b-5809-4775-88ba-96d72f879818\scratchpad\nsis-run1\data\services\nexus_state.db --ollama-url http://127.0.0.1:11434 --mock-ollama
+2026-11-28T14:57:36.718Z stdout Starting nexus-proxy on 127.0.0.1:11435 -> upstream http://127.0.0.1:11434 (mock_ollama: true)
+2026-11-28T14:57:37.255Z system Running on 127.0.0.1:11435
+2026-11-28T14:57:44.828Z system Did not stop within 5 seconds; forcing it.
+2026-11-28T14:57:44.980Z system Stopped (exited with code 1).

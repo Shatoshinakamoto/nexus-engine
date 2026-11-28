@@ -1,0 +1,20 @@
+PASS CRLF tokenizer and config files give reference tokens 
+PASS spaces and non-ASCII path 
+PASS forward slashes 
+PASS relative path with trailing backslash 
+PASS \\?\ extended-length prefix 
+PASS path longer than 260 characters (283) 
+PASS server lists a model in a spaced non-ASCII folder {"data":[{"created":1795885432,"id":"tiny","object":"model","owned_by":"nexus-runtime"}],"object":"list","offline":true,"provider_declared_hidden_offline":0}
+PASS server generates from that folder {"choices":[{"finish_reason":"length","index":0,"message":{"content":"Hello! How can I help you today","role":"assistant"}}],"created":1795885433,"id":"chatcmpl-nexus-1795885433","model":"tiny","nexus_telemetry":{"active_param_ratio":1.0,"experts_evaluated":0,"experts_skipped":0,"kv_cache_bytes":175
+PASS hostile or odd model name '..\\..\\tiny' is refused status 400 {"error":{"message":"Security violation: rejected unsafe model name '..\\..\\tiny' (path traversal / separator forbidden)","type":"security_error"}}
+PASS hostile or odd model name '../tiny' is refused status 400 {"error":{"message":"Security violation: rejected unsafe model name '../tiny' (path traversal / separator forbidden)","type":"security_error"}}
+PASS hostile or odd model name 'C:\\Windows\\win.ini' is refused status 400 {"error":{"message":"Security violation: rejected unsafe model name 'C:\\Windows\\win.ini' (path traversal / separator forbidden)","type":"security_error"}}
+PASS hostile or odd model name '\\\\localhost\\c$\\x' is refused status 400 {"error":{"message":"Security violation: rejected unsafe model name '\\\\localhost\\c$\\x' (path traversal / separator forbidden)","type":"security_error"}}
+PASS hostile or odd model name 'CON' is refused status 404 {"error":{"message":"Model not found: model 'CON' not found in models directory","type":"model_not_found"}}
+PASS hostile or odd model name 'NUL' is refused status 404 {"error":{"message":"Model not found: model 'NUL' not found in models directory","type":"model_not_found"}}
+PASS hostile or odd model name 'COM1' is refused status 404 {"error":{"message":"Model not found: model 'COM1' not found in models directory","type":"model_not_found"}}
+PASS hostile or odd model name 'tiny::$DATA' is refused status 400 {"error":{"message":"Security violation: rejected unsafe model name 'tiny::$DATA' (path traversal / separator forbidden)","type":"security_error"}}
+PASS hostile or odd model name 'tiny.' is refused status 404 {"error":{"message":"Model not found: model 'tiny.' not found in models directory","type":"model_not_found"}}
+PASS trailing space resolves to the same model or is refused status 200
+PASS server still healthy afterwards 
+failed: 0 []

@@ -1,0 +1,11 @@
+id: 2026-11-28_170831Z_w7-e2e_d74bd20
+verdict: pass
+verdict_reason: not recorded
+passed: 234
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d74bd203
+machine: pc

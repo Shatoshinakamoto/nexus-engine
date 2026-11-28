@@ -138,6 +138,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`qa/real-run/w2-formats.md`](qa/real-run/w2-formats.md) - W2 real-run results: format detection, conversion round trips, TQ bridge, hostile files, sandbox, fuzz, live Hub lookup.
 - [`qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md) - W3 real-run results: merge, fuse, quantize and training tests, findings and how to reproduce.
 - [`qa/real-run/w5-production.md`](qa/real-run/w5-production.md) - W5 real-run results: production jobs, media safeguards and consent, Fourth Mode profiles, capability trace, findings.
+- [`qa/real-run/w7-windows.md`](qa/real-run/w7-windows.md) - W7 real-run results on Windows: installers, GPU, isolation measurement, desktop window, findings and what was not run.
+- [`commands/win-real-run.md`](commands/win-real-run.md) - the Windows test commands in `scripts/win/`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
 - [`features/native-production-backends.md`](features/native-production-backends.md) - real in-process merge (linear, slerp, TIES, DARE), LoRA merge, quantise and CPU train backends on the production job interface; NumPy byte parity, measured gates. Evidence: [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md).
 - [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.

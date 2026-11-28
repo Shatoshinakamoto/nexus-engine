@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe78e892d77e9a71e655f7e25d18c2749ddf2b063a01a9b45cf2a7974b2e7c25",
+   "size": 1448
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "eba49bb2907001769a641c03cf19accabf7062bc37278924bcb2a0cb9760d5a9",
+   "size": 157
+  },
+  "logs/f-check-cr.log": {
+   "sha256": "4a23d752bf86d84296f67b0677047ad47c715ab8e7d11eb72ab823d45bac5cc0",
+   "size": 194
+  },
+  "logs/f-claude-rust.log": {
+   "sha256": "585ef6e0b8fe5ee371f6c7c37683ee67eb7b0dc37fd000f0de533bfa90219a64",
+   "size": 12617
+  },
+  "logs/f-claude-ui.log": {
+   "sha256": "57dea0ce2ff7ed5a411851c5257e6770ca6af29171ebef9d77a9a0103b7489ce",
+   "size": 14666
+  },
+  "results/summary.txt": {
+   "sha256": "871d8d5e0a5ee67550280769840259df2c9c015e698e8a8e53a1c3c8530f55c1",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c94dda52c401c12b40698f8cefd94b2eff03f6b61248c12629bd4bc1989a0b3a",
+  "run_id": "2026-11-28_170831Z_w7-e2e_d74bd20"
+ },
+ "run": {
+  "area": "w7-claude",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:31Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170831Z_w7-claude_d74bd20",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/f-claude-rust.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust and claude-ui suites on Windows",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

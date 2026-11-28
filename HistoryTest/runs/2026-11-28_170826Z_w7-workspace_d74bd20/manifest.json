@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cbb1fc217cc3c6a3eb7bb0fd552e4afc54075a57e279e813a25bea8b503462ac",
+   "size": 1419
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bd971543a613836314164dbf1bbbdd3ed9ba79b0bbd765e8ea0cdb12403dcd0d",
+   "size": 160
+  },
+  "logs/f-workspace.log": {
+   "sha256": "074ac0c8f57ee185d68a22f62e4a39d44888d3049ad15ba96d2b0c3cb83b8c5e",
+   "size": 120047
+  },
+  "results/summary.txt": {
+   "sha256": "cbc0e3b3a01342866691308c4fa6da08f7fc5a4b60cb9db0ba74c78dc05dbc67",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b93906c92b57a95b03b6e19f9c64f967b85b6d07b9c17a1217438220d91a0a91",
+  "run_id": "2026-11-28_170823Z_w7-workspace_513208a"
+ },
+ "run": {
+  "area": "w7-workspace",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:26Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170826Z_w7-workspace_d74bd20",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1088,
+  "record": "imported",
+  "redactions": {
+   "logs/f-workspace.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows workspace tests: 2 failures (TTS isolation expectation, batching counter race)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

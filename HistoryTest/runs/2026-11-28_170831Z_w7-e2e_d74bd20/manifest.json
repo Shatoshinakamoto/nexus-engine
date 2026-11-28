@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9de7cc38a2435ee6eae3fda07721dc05ba3969d5c925c880fd16dc914959912b",
+   "size": 1253
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "84e09dad9050cb334a5706d178c4f4387b76dc71c3980dd9e65df5383b1eb9c5",
+   "size": 154
+  },
+  "logs/f-e2e.log": {
+   "sha256": "76c7025d03800a04257bde12f663a0e1c15349ef76c24908d810ed787ba676cd",
+   "size": 28397
+  },
+  "results/summary.txt": {
+   "sha256": "9c427cc202e7a19e2408a876ada4b2f1b448a441510c9be0720eadf2c12d4750",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c6eb4366757c40fc7766abb0cd245645a8d554096ce588ed933139fa84b615eb",
+  "run_id": "2026-11-28_170830Z_w7-real-runtime_d74bd20"
+ },
+ "run": {
+  "area": "w7-e2e",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:31Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170831Z_w7-e2e_d74bd20",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 234,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Opaque-box E2E on Windows: 234 of 234",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

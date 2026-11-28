@@ -1,0 +1,11 @@
+id: 2026-11-28_170829Z_w7-desktop_eb44e40
+verdict: partial
+verdict_reason: not recorded
+passed: 19
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: eb44e40a
+machine: pc

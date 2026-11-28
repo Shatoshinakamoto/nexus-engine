@@ -1,0 +1,74 @@
+installer nexus-desktop_0.1.0_x64-setup.exe sha256=078B042853545D6D84BBCB8E76DADE226865C57FC3C89E7670FDD82BA581FB86
+installer nexus-desktop_0.1.0_x64-setup.exe sha256=E0094F739D35E7F1985AEED8558F7B7BF8CF0FD6EB57B216C88F7D01FBA69DE8
+installer nexus-desktop_0.1.1_x64-setup.exe sha256=0075B95C2904288F27EF36BAD8084475502137434E007FD88FAEF6C80393D0C0
+PASS install previous exit 0 exit 0
+--- state after install previous
+  entry: NEXUS Desktop 0.1.0 publisher=NEXUS Engine location="%USERPROFILE%\AppData\Local\NEXUS Desktop"
+  file: \nexus-desktop.exe 17580032 15CCB54C1161 0.1.0
+  file: \uninstall.exe 79529 FB61277F55D3 0.1.0
+  file: \bin\nexus-proxy.exe 10537472 B566BE4C2114 0.1.0
+  file: \bin\nexus-runtime.exe 29018112 D66963BF4DAC 0.1.0
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C 
+  file: \gateway\gateway.js 1561263 54446DF264F3 
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D 24.21.0
+  file: \gateway\re2.wasm 858542 79E025A30D20 
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B 
+  shortcut: %USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop.lnk
+  shortcut: %USERPROFILE%\OneDrive\Desktop\NEXUS Desktop.lnk
+PASS previous app is running 
+PASS previous window has a title 'NEXUS Desktop'
+  child processes: msedgewebview2.exe
+PASS previous closes by window close within 20 s 
+PASS previous leaves no NEXUS process behind 
+PASS upgrade previous -> current exit 0 exit 0
+--- state after upgrade to current
+  entry: NEXUS Desktop 0.1.0 publisher=NEXUS Engine location="%USERPROFILE%\AppData\Local\NEXUS Desktop"
+  file: \nexus-desktop.exe 17584640 88BA001393BC 0.1.0
+  file: \uninstall.exe 82802 46BECC664C48 0.1.0
+  file: \bin\nexus-proxy.exe 10701824 30B434DD6213 0.1.0
+  file: \bin\nexus-runtime.exe 35440640 D4A55499A96D 0.1.0
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C 
+  file: \gateway\gateway.js 1561263 54446DF264F3 
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D 24.21.0
+  file: \gateway\re2.wasm 858542 79E025A30D20 
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B 
+  shortcut: %USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop.lnk
+  shortcut: %USERPROFILE%\OneDrive\Desktop\NEXUS Desktop.lnk
+PASS current app is running 
+PASS current window has a title 'NEXUS Desktop'
+  child processes: msedgewebview2.exe, nexus-proxy.exe
+PASS current closes by window close within 20 s 
+PASS current leaves no NEXUS process behind 
+PASS upgrade keeps settings 
+upgrade to newer while app running: exit 0, old app still running: False
+--- state after upgrade to newer
+  entry: NEXUS Desktop 0.1.1 publisher=NEXUS Engine location="%USERPROFILE%\AppData\Local\NEXUS Desktop"
+  file: \nexus-desktop.exe 17565696 B673B2234CDA 0.1.1
+  file: \uninstall.exe 79529 8B70EE949F0F 0.1.1
+  file: \bin\nexus-proxy.exe 10485760 05F3AA5FE993 0.1.0
+  file: \bin\nexus-runtime.exe 28999680 E7FD5998F236 0.1.0
+  file: \gateway\gateway-packages.json 5432 A1D3B93D764C 
+  file: \gateway\gateway.js 1561263 54446DF264F3 
+  file: \gateway\nexus-gateway.exe 95267840 415E3A9F809D 24.21.0
+  file: \gateway\re2.wasm 858542 79E025A30D20 
+  file: \gateway\THIRD-PARTY-NOTICES.txt 33024 23FF05950A4B 
+  shortcut: %USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\NEXUS Desktop.lnk
+  shortcut: %USERPROFILE%\OneDrive\Desktop\NEXUS Desktop.lnk
+PASS entry shows the newer version 
+PASS settings unchanged by installer 
+PASS newer app is running 
+PASS newer window has a title 'NEXUS Desktop'
+  child processes: msedgewebview2.exe, nexus-proxy.exe
+PASS newer closes by window close within 20 s 
+PASS newer leaves no NEXUS process behind 
+downgrade attempt exit 2
+PASS downgrade leaves the newer program in place entry=0.1.1
+PASS uninstall exit 0 exit 0
+--- state after uninstall
+  entry: none
+  install folder: none
+PASS uninstall removes the entry 
+PASS uninstall removes the program folder 
+PASS uninstall keeps user data 
+  leftover registry key: HKCU:\Software\NEXUS Engine\NEXUS Desktop
+failed checks: 0

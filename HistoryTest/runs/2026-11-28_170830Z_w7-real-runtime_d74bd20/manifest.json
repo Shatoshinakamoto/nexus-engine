@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a443a04f64acc83ef7b40b1ccb8a73fc4f47ebd45359eb4b8cb5601daa79986",
+   "size": 1457
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2551d60ce6eaca1220071661b66dc24e96a11cce6adfbee2dbf09b665e98a6b0",
+   "size": 163
+  },
+  "logs/f-real-runtime.log": {
+   "sha256": "21c103375d83e7cdb85dee7ac9a999bc5e3caf82de17b8dec72d6d3a51149750",
+   "size": 9597
+  },
+  "results/summary.txt": {
+   "sha256": "8eeb831f165a5ebf33b821ae68fb645937c2d4e706d2ef081a62bd2f0bd63226",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c2510021ea21a5aa562db3cbc1ab7e0f4e8cd9e0dc12b2e84ffb534eeb378c25",
+  "run_id": "2026-11-28_170830Z_w7-paths_d74bd20"
+ },
+ "run": {
+  "area": "w7-real-runtime",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-28T17:08:30Z",
+  "commit": "d74bd203",
+  "count_unit": "",
+  "date_utc": "2026-11-28T17:08:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_170830Z_w7-real-runtime_d74bd20",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/f-real-runtime.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real-model runtime tests on Windows: all pass except the sd-turbo licence lock check",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
