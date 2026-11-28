@@ -136,6 +136,12 @@ enum Commands {
         /// Also verify external linked payload SHA-256 digests under their parent directory
         #[arg(long, default_value_t = true)]
         verify_linked: bool,
+
+        /// Component store root holding the blobs and the anti-rollback ledger
+        /// (default: the container's own directory). Pass the same `--store` the
+        /// mutating commands used, or an older copy of a composite is not refused.
+        #[arg(long)]
+        store: Option<PathBuf>,
     },
 
     // ==== `.nxm` v2.1 compose operations (`UNX-CMP-02`, page 05 §6) ====
@@ -662,11 +668,16 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
         Commands::CompositeVerify {
             path,
             verify_linked,
+            store,
         } => {
-            let store_root = path
-                .parent()
-                .map(Path::to_path_buf)
-                .unwrap_or_else(|| PathBuf::from("."));
+            // SECURITY: the anti-rollback ledger lives in the store; verifying against a
+            // different store than the one the mutations wrote to skips the check
+            // (CWE-345; found by real-run RR-W3-207).
+            let store_root = store.unwrap_or_else(|| {
+                path.parent()
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| PathBuf::from("."))
+            });
             let store = nexus_ollama::composite_v21::ComponentStore::open(&store_root)?;
             let opts = nexus_ollama::composite_v21::VerifyOptions {
                 verify_all_blobs: verify_linked,
@@ -674,6 +685,14 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             };
             let report = nexus_ollama::composite_v21::verify_composite(&path, &store, &opts)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
+            // SECURITY: a verifier that reports `valid: false` must exit non-zero, or a
+            // script/CI step that trusts the exit code accepts a tampered container
+            // (CWE-754, CWE-345; found by real-run RR-W3-070).
+            if !report.valid {
+                return Err(nexus_ollama::Error::Format(
+                    "composite verification failed: see `valid` in the report".to_string(),
+                ));
+            }
             Ok(())
         }
 

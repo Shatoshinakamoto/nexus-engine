@@ -393,6 +393,14 @@ pub fn submit_connector_job(
     submit_production_job(registry, models_dir, &submit)
 }
 
+/// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
+/// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
+/// training: the "artifact" is a small JSON file and the evaluation/fidelity
+/// numbers below are constants, not measurements. It is NOT reachable from any
+/// route (the production job runner refuses honestly, see
+/// `production_job::production_backend_refusal`). Do NOT wire it to a route or
+/// to the QA availability gate: its `passed_threshold: true` would let an
+/// unmeasured output become `available` (CWE-345, UNX-QA-10).
 /// Produces a connector (a projector or an adapter) joining an existing
 /// encoder to an existing language model and its validated
 /// `ProductionRecordV1`. The connector artifact is digest-keyed; the

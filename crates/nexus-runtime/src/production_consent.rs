@@ -147,6 +147,32 @@ pub fn check_production_consent<'a>(
     Ok(Some(record))
 }
 
+/// Like [`check_production_consent`], but follows the owner's `UNX-D10`
+/// switch (2026-11-28): the consent rules are switchable safe defaults, so
+/// when the rule for the dataset's scope is switched off in the media
+/// safeguard registry the job is not gated on consent. The `sensitive:`
+/// tags are still derived by the caller (they are labels, not a gate).
+///
+/// Security: the gate stays ON by default (registry default is enabled) and a
+/// registry that does not declare the rule leaves the gate ON (fail closed,
+/// `CWE-636`); switching a rule off is a deliberate, warned user action
+/// (`media_safeguards::switch_off_warning`).
+pub fn check_production_consent_switched<'a>(
+    registry: &crate::media_safeguards::MediaSafeguardRegistry,
+    consents: &'a ConsentRegistry,
+    req: &ProductionConsentRequest,
+) -> Result<Option<&'a ConsentRecord>, String> {
+    let rule = match required_scope_for_dataset(&req.dataset_kind) {
+        Some(ConsentScope::VoiceCloning) => "ms-voice-cloning-consent",
+        Some(ConsentScope::FaceIdentity) => "ms-face-identity-consent",
+        None => return Ok(None),
+    };
+    if !registry.is_enabled(rule) {
+        return Ok(None);
+    }
+    check_production_consent(consents, req)
+}
+
 /// The `sensitive:` tags a produced model carries, derived from the
 /// dataset it trained on and the private-data mark (`UNX-SEC-18`).
 pub fn sensitive_tags_for_job(req: &ProductionConsentRequest) -> Vec<SensitiveTag> {
@@ -313,6 +339,24 @@ mod tests {
             private_data: false,
             consent_id: consent.map(|s| s.to_string()),
         }
+    }
+
+    #[test]
+    fn the_training_consent_gate_follows_the_d10_switch() {
+        // UNX-D10 (2026-11-28): consent rules are switchable; training on a
+        // voice/face dataset follows the same switch as the media gate.
+        let consents = ConsentRegistry::default();
+        let mut reg = crate::media_safeguards::MediaSafeguardRegistry::new();
+        assert!(check_production_consent_switched(&reg, &consents, &voice_request(None)).is_err());
+        reg.set_rule_enabled("ms-voice-cloning-consent", false).unwrap();
+        assert!(check_production_consent_switched(&reg, &consents, &voice_request(None)).unwrap().is_none());
+        // The face switch is independent of the voice switch.
+        let face = ProductionConsentRequest {
+            dataset_kind: ProductionDatasetKind::Face, private_data: false, consent_id: None,
+        };
+        assert!(check_production_consent_switched(&reg, &consents, &face).is_err());
+        reg.set_rule_enabled("ms-face-identity-consent", false).unwrap();
+        assert!(check_production_consent_switched(&reg, &consents, &face).unwrap().is_none());
     }
 
     #[test]
