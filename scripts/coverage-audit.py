@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import pathlib
 import re
+import subprocess
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -56,7 +57,39 @@ def read(path: pathlib.Path) -> str:
         return ""
 
 
+def tracked_files() -> set[pathlib.Path] | None:
+    """Return the files git tracks, or None when git is not usable.
+
+    The matrix must be the same on every checkout. Walking the folders also
+    picked up build output (``packages/*/dist``, ``__pycache__``), which
+    changed the reference counts, and the walk order of the file system chose
+    which test file was shown. Both made the committed matrix differ from a
+    fresh run (found by the master roadmap review, ``UNX-DOC-04``).
+
+    Security: runs ``git ls-files -z`` with a fixed argument list, no shell
+    (CWE-78), and reads only path names.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(REPO), "ls-files", "-z"],
+            check=True,
+            capture_output=True,
+            timeout=60,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {REPO / name for name in out.decode("utf-8", "replace").split("\0") if name}
+
+
+TRACKED = tracked_files()
+
+
 def iter_files(roots: list[str], suffixes: tuple[str, ...]) -> list[pathlib.Path]:
+    """List the files under ``roots`` with one of ``suffixes``, sorted.
+
+    Only git-tracked files count when git is available, so build output and
+    caches never change the result.
+    """
     files: list[pathlib.Path] = []
     for root in roots:
         base = REPO / root
@@ -74,25 +107,88 @@ def iter_files(roots: list[str], suffixes: tuple[str, ...]) -> list[pathlib.Path
                 if path.name in {"COVERAGE.md", "PROJECT.md"}:
                     continue
                 files.append(path)
-    return files
+    if TRACKED is not None:
+        # SECURITY/INTEGRITY: untracked build output must not change the audit.
+        files = [p for p in files if p in TRACKED]
+    # A stable order makes "first test file" the same on every machine: the
+    # roots keep their listed priority, and files inside one root are sorted.
+    seen: set[pathlib.Path] = set()
+    ordered: list[pathlib.Path] = []
+    for root in roots:
+        base = REPO / root
+        for path in sorted(p for p in files if p == base or base in p.parents):
+            if path not in seen:
+                seen.add(path)
+                ordered.append(path)
+    return ordered
 
 
 DEF_SLUGS: dict[str, list[str]] = {}
+
+
+def split_table_cells(line: str) -> list[str]:
+    """Split one Markdown table row into its cells.
+
+    A plain ``split("|")`` breaks a cell that holds a pipe inside inline math
+    (``$\\sum |W_{ij}|$``), inline code (`` `a|b` ``) or an escaped ``\\|``.
+    That bug made the F-18 milestone read as ``W_{ij}`` instead of ``M3``
+    (found by the master roadmap review, ``UNX-DOC-04``). This splitter walks
+    the row once and only treats a pipe as a cell border outside those spans.
+
+    Args:
+        line: one source line that starts with ``|``.
+
+    Returns:
+        The stripped cell texts, without the empty outer cells.
+
+    Security: pure string work over a trusted repository file. One linear pass,
+    no regular expression backtracking (CWE-1333).
+    """
+    cells: list[str] = []
+    buf: list[str] = []
+    in_code = False
+    in_math = False
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if ch == "\\" and i + 1 < len(line) and line[i + 1] == "|":
+            buf.append("|")  # an escaped pipe belongs to the cell
+            i += 2
+            continue
+        if ch == "`" and not in_math:
+            in_code = not in_code
+        elif ch == "$" and not in_code:
+            in_math = not in_math
+        if ch == "|" and not in_code and not in_math:
+            cells.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+        i += 1
+    cells.append("".join(buf).strip())
+    # The leading border gives an empty first cell; a trailing border an empty last one.
+    if cells and cells[0] == "":
+        cells = cells[1:]
+    if cells and cells[-1] == "":
+        cells = cells[:-1]
+    return cells
 
 
 def feature_table() -> list[dict[str, str]]:
     text = read(REPO / "PROJECT.md")
     rows = []
     for line in text.splitlines():
-        m = re.match(r"^\|\s*(F-\d{2})\s*\|([^|]*)\|([^|]*)\|([^|]*)\|", line)
-        if not m:
+        if not re.match(r"^\|\s*F-\d{2}\s*\|", line):
+            continue
+        cells = split_table_cells(line)
+        if len(cells) < 4:
             continue
         rows.append(
             {
-                "id": m.group(1),
-                "title": m.group(2).strip(),
-                "description": m.group(3).strip(),
-                "milestone": m.group(4).strip(),
+                "id": cells[0],
+                "title": cells[1],
+                "description": cells[2],
+                "milestone": cells[3],
             }
         )
     return rows

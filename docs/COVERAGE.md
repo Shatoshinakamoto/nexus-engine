@@ -26,11 +26,11 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 9 |
 | F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/nexus-cli.md` | `tests/e2e/tier1_f11_f20.py` | 20 |
 | F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/nexus-ir.md` | `tests/e2e/harness.py` | 8 |
-| F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | W_{ij} | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 6 |
+| F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 6 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 6 |
 | F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md` | `tests/e2e/run_e2e.py` | 12 |
 | F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 7 |
-| F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | M6 | `docs/README.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 5 |
+| F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 6 |
 | F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | M6 | `docs/features/nexus-runtime.md` | `crates/nexus-runtime/tests/runtime_integration.rs` | 8 |
 | F-24 | Live Ollama Middleware Parity & Vision/Multimodal Efficiency (`crates/nexus-proxy`, `crates/nexus-airlock`, `crates/nexus-packer`) | M7 (DONE — Fixture/E2E Verified) | `docs/features/nexus-proxy.md` | `tests/e2e/tier4_scenarios.py` | 4 |
 | F-25 | SQLite Read/Write Efficiency & MCP Gateway Bridge (`crates/nexus-store`, `crates/nexus-airlock`, `crates/nexus-proxy`, `packages/mcp-gateway`) | M7 (DONE) | `docs/features/mcp-gateway.md` | `packages/mcp-gateway/tests/mcp-gateway.test.ts` | 5 |

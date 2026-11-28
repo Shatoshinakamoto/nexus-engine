@@ -236,13 +236,19 @@ impl SupervisedBackend {
     pub fn handle_exit(&mut self, exit_code: Option<i32>, sanitized_env: &std::collections::BTreeMap<String, String>) -> &SupervisedState {
         let _ = self.child.take();
         match self.book.record_crash(&self.spec.policy) {
-            Ok(backoff_ms) => {
-                if let Err(e) = spawn_child(&self.spec, sanitized_env) {
-                    self.state = SupervisedState::GivenUp { reason: format!("respawn failed: {e}") };
-                } else {
+            Ok(backoff_ms) => match spawn_child(&self.spec, sanitized_env) {
+                Ok(child) => {
+                    // Keep the respawned child: an earlier build dropped it
+                    // here, so the supervisor lost track of the new process
+                    // (it was never polled, killed or reaped, CWE-404) and
+                    // the restart budget could never run out.
+                    self.child = Some(child);
                     self.state = SupervisedState::CrashedBackoff { backoff_ms, exit_code };
                 }
-            }
+                Err(e) => {
+                    self.state = SupervisedState::GivenUp { reason: format!("respawn failed: {e}") };
+                }
+            },
             Err(reason) => {
                 self.state = SupervisedState::GivenUp { reason };
             }
@@ -340,10 +346,14 @@ fn spawn_child(
     #[cfg(unix)]
     if let Some(target) = spec.isolation {
         use std::os::unix::process::CommandExt;
-        cmd.pre_exec(move || {
-            crate::isolation::pre_exec_hardening(target);
-            Ok(())
-        });
+        // SECURITY: the plan (seccomp program included) is built before the
+        // fork; the child only makes syscalls (see isolation::PreExecPlan).
+        let plan = crate::isolation::pre_exec_plan(target);
+        // SAFETY: the closure only calls async-signal-safe syscalls on data
+        // it owns, and a hardening failure fails the spawn (fail closed).
+        unsafe {
+            cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
+        }
     }
     cmd.spawn().map_err(|e| e.to_string())
 }
@@ -531,7 +541,10 @@ mod tests {
             1,
         );
         let mut gave_up = false;
-        for _ in 0..12 {
+        // poll_exit does not block, so wait a little between polls; 10 s is
+        // far more than three exits of /bin/false need.
+        for _ in 0..200 {
+            std::thread::sleep(std::time::Duration::from_millis(50));
             if let Some(_code) = backend.poll_exit() {
                 let state = backend.handle_exit(None, &env).clone();
                 if matches!(state, SupervisedState::GivenUp { .. }) {

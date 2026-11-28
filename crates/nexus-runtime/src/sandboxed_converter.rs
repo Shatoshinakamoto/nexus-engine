@@ -89,11 +89,20 @@ pub const CONVERTER_PROTOCOL_FLAG: &str = "--sandboxed-converter-v1";
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod linux {
+    // The limit values live in the parent module so that tests and docs can
+    // name them on every platform; only the syscall plumbing is Linux-only.
+    use super::{RLIMIT_AS_BYTES, RLIMIT_CPU_SECONDS, RLIMIT_FSIZE_BYTES, RLIMIT_NOFILE_COUNT};
+
     /// `AUDIT_ARCH_X86_64` — the architecture word seccomp checks first.
     pub const AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
     /// BPF instruction classes (cBPF, as consumed by seccomp).
     pub const BPF_LD_W_ABS: u16 = 0x20;
     pub const BPF_JMP_JEQ_K: u16 = 0x15;
+    /// `BPF_JMP | BPF_JGE | BPF_K`.
+    pub const BPF_JMP_JGE_K: u16 = 0x35;
+    /// `__X32_SYSCALL_BIT`: x32-ABI calls carry the x86_64 architecture word
+    /// but a number with this bit set, so a plain number match misses them.
+    pub const X32_SYSCALL_BIT: u32 = 0x4000_0000;
     pub const BPF_RET_K: u16 = 0x06;
     /// `SECCOMP_RET_ERRNO | EPERM`.
     pub const SECCOMP_RET_ERRNO_EPERM: u32 = 0x0005_0001;
@@ -145,20 +154,33 @@ mod linux {
     }
 
     /// Applies the pre-exec hardening: no new privs, pdeathsig, rlimits,
-    /// best-effort namespaces and the seccomp filter. Any hardening failure
-    /// aborts the child (`std::process::Command` runs these before exec).
-    pub fn apply_pre_exec_hardening() {
+    /// best-effort namespaces and the seccomp filter.
+    ///
+    /// `program` must be built by [`build_seccomp_program`] in the parent,
+    /// before the fork: this function runs in the forked child, where only
+    /// async-signal-safe work is allowed, so it must not allocate (a malloc
+    /// lock held by another runtime thread at fork time would deadlock the
+    /// child, CWE-364/CWE-667).
+    ///
+    /// # Errors
+    /// The OS error of the first hardening step that failed. Returning it
+    /// makes `Command::spawn` fail, so the converter never runs without the
+    /// full profile (fail closed, NIST SC-39, CWE-250).
+    pub fn apply_pre_exec_hardening(program: &[SockFilter]) -> std::io::Result<()> {
+        // SAFETY: the calls below are plain syscalls on this (forked,
+        // single-threaded) child with valid pointers to stack or
+        // parent-built data that outlives the call.
         unsafe {
             // Namespace isolation first (best effort; the seccomp network
             // block below is the guarantee that holds everywhere).
             let _ = syscall(SYS_UNSHARE, CLONE_NEWUSER_NET);
             // No privilege transitions for the child or its exec chain.
             if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
-                std::process::abort();
+                return Err(std::io::Error::last_os_error());
             }
             // Die with the parent: the sandbox never outlives the runtime.
             if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
-                std::process::abort();
+                return Err(std::io::Error::last_os_error());
             }
             let limits = [
                 (RLIMIT_CPU, RLIMIT_CPU_SECONDS, RLIMIT_CPU_SECONDS),
@@ -169,21 +191,22 @@ mod linux {
             for (res, cur, max) in limits {
                 let rl = RLimit { cur, max };
                 if setrlimit(res, &rl) != 0 {
-                    std::process::abort();
+                    return Err(std::io::Error::last_os_error());
                 }
             }
             // The filter: deny the network family, ptrace, execveat, clone3
             // and unshare; allow the rest (the dynamic loader must be able
             // to start the target). A wrong architecture never runs.
-            let program = build_seccomp_program();
+            // SECURITY: the program was built before the fork; no allocation here.
             let prog = SockFProg {
                 len: program.len() as u16,
                 filter: program.as_ptr(),
             };
             if syscall(SYS_SECCOMP, SECCOMP_SET_MODE_FILTER, 0u64, &prog as *const SockFProg) != 0 {
-                std::process::abort();
+                return Err(std::io::Error::last_os_error());
             }
         }
+        Ok(())
     }
 
     /// Builds the seccomp cBPF program (`Vec<SockFilter>`, packed 8 bytes
@@ -211,13 +234,19 @@ mod linux {
         p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
         // load nr
         p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
-        // for each denied nr: if (nr == k) return EPERM;
-        let last = DENIED.len() - 1;
-        for (i, nr) in DENIED.iter().enumerate() {
+        // SECURITY: if (nr >= __X32_SYSCALL_BIT) return EPERM; otherwise an
+        // x32 `socket` (nr | 0x40000000) would slip past the number list.
+        p.push(SockFilter { code: BPF_JMP_JGE_K, jt: 0, jf: 1, k: X32_SYSCALL_BIT });
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        // for each denied nr: if (nr == k) return EPERM; else skip that return.
+        // Every compare skips exactly one instruction on a miss, the last one
+        // included, so a miss on the last entry lands on the default allow
+        // (an earlier build used jf = 0 there, which denied every syscall).
+        for nr in DENIED {
             p.push(SockFilter {
                 code: BPF_JMP_JEQ_K,
                 jt: 0,
-                jf: if i == last { 0 } else { 1 },
+                jf: 1,
                 k: *nr,
             });
             p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
@@ -485,8 +514,13 @@ impl SandboxedConverter {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         {
             use std::os::unix::process::CommandExt;
+            // SECURITY: build the filter before the fork, so the child only
+            // makes syscalls and never allocates (see apply_pre_exec_hardening).
+            let program = linux::build_seccomp_program();
+            // SAFETY: the closure only calls async-signal-safe syscalls on
+            // data owned by the closure.
             unsafe {
-                cmd.pre_exec(linux::apply_pre_exec_hardening);
+                cmd.pre_exec(move || linux::apply_pre_exec_hardening(&program));
             }
         }
 
@@ -711,6 +745,49 @@ mod tests {
         assert_eq!(env["NEXUS_SANDBOXED_CONVERTER"], "1");
     }
 
+    /// Walks the converter's cBPF program for one `(arch, nr)` pair. Only the
+    /// opcodes the builder emits are supported.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    fn evaluate(program: &[linux::SockFilter], arch: u32, nr: u32) -> u32 {
+        let (mut acc, mut pc) = (0u32, 0usize);
+        loop {
+            let ins = &program[pc];
+            match ins.code {
+                linux::BPF_LD_W_ABS => {
+                    acc = if ins.k == 4 { arch } else { nr };
+                    pc += 1;
+                }
+                linux::BPF_JMP_JEQ_K => pc += 1 + if acc == ins.k { ins.jt } else { ins.jf } as usize,
+                linux::BPF_JMP_JGE_K => pc += 1 + if acc >= ins.k { ins.jt } else { ins.jf } as usize,
+                linux::BPF_RET_K => return ins.k,
+                other => panic!("unexpected opcode {other:#x}"),
+            }
+        }
+    }
+
+    #[test]
+    fn seccomp_program_denies_exactly_the_listed_family() {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        {
+            let program = linux::build_seccomp_program();
+            let denied = [41u32, 53, 42, 43, 288, 49, 50, 101, 322, 435, 272];
+            for nr in 0u32..=460 {
+                let want = if denied.contains(&nr) {
+                    linux::SECCOMP_RET_ERRNO_EPERM
+                } else {
+                    linux::SECCOMP_RET_ALLOW
+                };
+                assert_eq!(evaluate(&program, linux::AUDIT_ARCH_X86_64, nr), want, "nr {nr}");
+            }
+            // x32 numbers and foreign architectures are refused.
+            assert_eq!(
+                evaluate(&program, linux::AUDIT_ARCH_X86_64, linux::X32_SYSCALL_BIT | 41),
+                linux::SECCOMP_RET_ERRNO_EPERM
+            );
+            assert_eq!(evaluate(&program, 0x4000_0003, 0), linux::SECCOMP_RET_ERRNO_EPERM);
+        }
+    }
+
     #[test]
     fn seccomp_program_pins_the_denied_family_and_the_architecture() {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -824,10 +901,10 @@ mod tests {
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     #[test]
     fn the_real_spawn_holds_the_fds_and_the_profile_and_refuses_the_stub_output() {
-        // Only runs where /bin/cat exists: it is the perfect stub converter
-        // for the fd protocol (reads stdin, writes stdout) and survives the
-        // seccomp filter (read/write/exit only).
-        if !Path::new("/bin/cat").exists() {
+        // Only runs where /bin/sh and /bin/cat exist: a script around cat is
+        // the stub converter for the fd protocol (reads stdin, writes stdout)
+        // and survives the seccomp filter.
+        if !Path::new("/bin/cat").exists() || !Path::new("/bin/sh").exists() {
             return;
         }
         let models = scratch("e2e_models");
@@ -837,7 +914,17 @@ mod tests {
         let payload: Vec<u8> = (0..64 * 1024).map(|i| (i % 251) as u8).collect();
         std::fs::write(&src, &payload).unwrap();
         let out = models.join("voice.safetensors");
-        let runner = SandboxedConverter::new(vec![PathBuf::from("/bin/cat")]).unwrap();
+        // GNU cat refuses the fixed protocol flag, so the stub is a one-line
+        // script that ignores its argv and copies stdin to stdout. It runs
+        // under the full profile: sh and its execve of cat are allowed, the
+        // network family is not.
+        let stub = models.join("stub-converter.sh");
+        std::fs::write(&stub, "#!/bin/sh\nexec /bin/cat\n").unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let runner = SandboxedConverter::new(vec![stub.clone()]).unwrap();
 
         // The child runs under the full profile: cat exits 0 (a
         // converter-failed refusal would have fired first otherwise), the
@@ -847,7 +934,7 @@ mod tests {
         let err = runner
             .run(&src, &out, "pickle", &models, &scratch_dir)
             .unwrap_err();
-        assert_eq!(err.outcome, "output-not-a-safe-format");
+        assert_eq!(err.outcome, "output-not-a-safe-format", "{err:?}");
         assert!(err.reason.contains("not a safe format"));
         assert!(!out.exists(), "the refused output is cleaned up");
         // A converter that rejects our fixed argv proves the child actually

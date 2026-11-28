@@ -815,16 +815,29 @@ pub async fn handle_v1_nexus_hub_lookup(
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
     };
     let offline_mode = state.offline_policy.read().await.offline_mode;
-    match crate::hub_lookup::run_lookup(
-        &cfg,
-        offline_mode,
-        &crate::hub_lookup::NoTransport,
-        &req.repo_id,
-        req.revision.as_deref(),
-        &req.consent,
-    ) {
-        Ok(report) => Json(report).into_response(),
-        Err(e) => err_resp(StatusCode::BAD_REQUEST, e),
+    // The transport on the state: fail-closed `NoTransport` unless the
+    // operator opted in (`NEXUS_HUB_TRANSPORT=https`) or a connector swapped
+    // it. An earlier build passed `NoTransport` here directly, so a swapped
+    // transport was never used (`UNX-DET-10`).
+    let fetcher = state.hub_fetcher.read().await.clone();
+    // The lookup reads the cache from disk and may make one blocking HTTPS
+    // call, so it runs off the async workers.
+    let joined = tokio::task::spawn_blocking(move || {
+        crate::hub_lookup::run_lookup(
+            &cfg,
+            offline_mode,
+            fetcher.as_ref(),
+            &req.repo_id,
+            req.revision.as_deref(),
+            &req.consent,
+        )
+    })
+    .await;
+    match joined {
+        Ok(Ok(report)) => Json(report).into_response(),
+        Ok(Err(e)) => err_resp(StatusCode::BAD_REQUEST, e),
+        // SECURITY: a panicked lookup gives a fixed message (CWE-209).
+        Err(_) => err_resp(StatusCode::INTERNAL_SERVER_ERROR, "the hub lookup failed"),
     }
 }
 

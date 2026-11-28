@@ -2131,10 +2131,11 @@ fn run03_parent() {
             } else {
                 nexus_runtime::isolation::IsolationTarget::GpuHelper
             };
-            cmd.pre_exec(move || {
-                nexus_runtime::isolation::pre_exec_hardening(t);
-                Ok(())
-            });
+            let plan = nexus_runtime::isolation::pre_exec_plan(t);
+            // SAFETY: only syscalls on the parent-built plan run in the child.
+            unsafe {
+                cmd.pre_exec(move || nexus_runtime::isolation::pre_exec_hardening(&plan));
+            }
         }
         let out = cmd.output().expect("probe spawn");
         let text = String::from_utf8_lossy(&out.stdout);
@@ -2995,8 +2996,18 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
     assert!(body["error"].as_str().unwrap().contains("NEXUS_SANDBOXED_CONVERTER_BIN"));
 
     // A safe format is refused: the sandbox is for S2 formats only.
-    if Path::new("/bin/cat").exists() {
-        std::env::set_var("NEXUS_SANDBOXED_CONVERTER_BIN", "/bin/cat");
+    if Path::new("/bin/cat").exists() && Path::new("/bin/sh").exists() {
+        // GNU cat refuses the fixed protocol flag; a one-line script that
+        // ignores argv and copies stdin to stdout is the stub converter.
+        let stub_dir = std::env::temp_dir().join(format!("nexus-conv-stub-{}", std::process::id()));
+        std::fs::create_dir_all(&stub_dir).unwrap();
+        let stub = stub_dir.join("stub-converter.sh");
+        std::fs::write(&stub, "#!/bin/sh\nexec /bin/cat\n").unwrap();
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        std::env::set_var("NEXUS_SANDBOXED_CONVERTER_BIN", &stub);
         let resp = client
             .post(format!("{base}/v1/nexus/converter/sandboxed"))
             .header("Content-Type", "application/json")
@@ -3021,6 +3032,7 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
         assert!(body["reason"].as_str().unwrap().contains("not a safe format"));
         assert!(!models_dir.join("voice-converted.safetensors").is_file());
         std::env::remove_var("NEXUS_SANDBOXED_CONVERTER_BIN");
+        let _ = std::fs::remove_dir_all(&stub_dir);
     }
 
     server_handle.abort();
@@ -3157,12 +3169,16 @@ async fn capability_router_routes_plans_and_applies_bookkeeping() {
     server_handle.abort();
 }
 
+// This test had no `#[tokio::test]` attribute until 2026-11-28, so it never
+// ran; the master roadmap review found it through the dead-code warning.
+#[tokio::test]
 async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     let scratch = ScratchDir::new("det10");
     let models_dir = scratch.path().join("models");
     fs::create_dir_all(&models_dir).unwrap();
 
-    let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
+    let state = Arc::new(RuntimeAppState::new(&models_dir, Some(512)));
+    let app = build_router(state.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let base = format!("http://{addr}");
@@ -3170,6 +3186,19 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
         axum::serve(listener, app).await.unwrap();
     });
     let client = reqwest::Client::new();
+
+    // Offline Mode is on by default (`DR-28`) and refuses every lookup first.
+    let resp = client
+        .post(format!("{base}/v1/nexus/hub/lookup"))
+        .header("Content-Type", "application/json")
+        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+        .send()
+        .await
+        .unwrap();
+    let body: serde_json::Value = resp.json().await.unwrap();
+    assert_eq!(body["outcome"], "offline-refused");
+    // The rest of the walk runs with Offline Mode off.
+    *state.offline_policy.write().await = nexus_runtime::backend_protocol::OfflinePolicyState::new(false, false);
 
     // No consent: named refusal, and the transport is never reached.
     let resp = client
@@ -3232,6 +3261,34 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["outcome"], "transport-refused");
+
+    // A transport swapped onto the state is the one the route uses (an
+    // earlier build passed `NoTransport` directly). The counting fetcher
+    // answers once; the second call is a cache hit with no new fetch.
+    struct Counting(std::sync::atomic::AtomicUsize);
+    impl nexus_runtime::hub_lookup::HubFetcher for Counting {
+        fn fetch(&self, url: &str) -> Result<Vec<u8>, String> {
+            assert!(url.starts_with("https://huggingface.co/api/models/owner-a/model-x"), "{url}");
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","siblings":[{},{}]}"#.to_vec())
+        }
+    }
+    let counting = Arc::new(Counting(std::sync::atomic::AtomicUsize::new(0)));
+    *state.hub_fetcher.write().await = counting.clone();
+    for expected in ["miss", "hit"] {
+        let resp = client
+            .post(format!("{base}/v1/nexus/hub/lookup"))
+            .header("Content-Type", "application/json")
+            .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+            .send()
+            .await
+            .unwrap();
+        let body: serde_json::Value = resp.json().await.unwrap();
+        assert_eq!(body["outcome"], expected, "{body}");
+        assert_eq!(body["summary"]["pipeline_tag"], "text-generation");
+        assert_eq!(body["summary"]["files"], 2);
+    }
+    assert_eq!(counting.0.load(std::sync::atomic::Ordering::SeqCst), 1, "one fetch, then the cache");
 
     // The route is a management route: a foreign origin is refused first.
     let resp = client

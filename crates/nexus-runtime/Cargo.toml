@@ -44,6 +44,9 @@ clap.workspace = true
 sha2.workspace = true
 hex.workspace = true
 futures-util = "0.3"
+# Opt-in live Hub transport (UNX-DET-10, NEXUS_HUB_TRANSPORT=https): already a
+# workspace dependency of nexus-proxy and of these tests; rustls, no native TLS.
+reqwest.workspace = true
 wgpu = { version = "0.20", default-features = false, features = ["wgsl"] }
 pollster = "0.3"
 
