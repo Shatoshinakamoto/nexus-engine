@@ -462,3 +462,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_132540Z_claude-ui_f09da63,2026-11-28T13:25:40Z,claude-ui,f09da63,claude/project-thread-4k41l7,cloud container,pass,177,0,,"claude-ui unit tests, i18n and contrast after the W6 fixes"
 2026-11-28_132540Z_claude-ui_f09da63-2,2026-11-28T13:25:40Z,claude-ui,f09da63,claude/project-thread-4k41l7,cloud container,pass,304,0,,claude-ui ui-smoke and tab tour in a real Chromium
 2026-11-28_133316Z_claude-rust_1a42391,2026-11-28T13:33:16Z,claude-rust,1a42391,claude/project-thread-4k41l7,cloud container,pass,37,0,,Tauri window friction suite with first-run Offline Mode download check
+2026-11-28_134041Z_claude-rust_b1242c2,2026-11-28T13:40:41Z,claude-rust,b1242c2,w6-chat,cloud container,pass,31,0,,Tauri window chat with a real model (smollm2-135m via real runtime and proxy)
