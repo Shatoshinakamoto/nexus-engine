@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "efe55d21f354861e20de31a3e3b16f02f9f73bfdd6edf4636b443b94513f0b0b",
+   "size": 1539
+  },
+  "command.txt": {
+   "sha256": "80d424b0c9d1c5726f78217d3d76a0cbf38b3cc0e4dfe7e938fb7b840f275021",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "fb6d582e7282d1537e862e8e7846210d9deb906dded338f1d345a006da7c69e8",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "8eaad740fbed3a88a884191b6871f0a35993e9258da84a446ea8a6fc891498cf",
+   "size": 52576
+  },
+  "results/summary.txt": {
+   "sha256": "89a937365fb33fd0bbdcd2148364d892dc67ab43d7e0dcd0389e52c00cd06993",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "db5d7f8fd3f57430eb188c82dbee89ea7a1a12e9b95729033b522f1cc3eaf671",
+  "run_id": "2026-11-28_161513Z_e2e_f1cd8bb"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "claude/project-thread-od4h92",
+  "collected_utc": "",
+  "commit": "f1cd8bbb3dd9359181d4794d067d3405c1c6f92c",
+  "count_unit": "",
+  "date_utc": "2026-11-28T16:16:29Z",
+  "dirty": true,
+  "duration_s": 49.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_161629Z_e2e_f1cd8bb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native backends thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E suite all tiers after native connector backend (built packages)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

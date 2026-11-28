@@ -1,0 +1,503 @@
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+warning: value assigned to `append_cursor` is never read
+    --> crates/nexus-ollama/src/composite_v21.rs:2275:13
+     |
+2275 |             append_cursor = align_up(append_cursor.checked_add(blen).unwrap(), PAGE_SIZE)?;
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `append_cursor` is never read
+    --> crates/nexus-ollama/src/composite_v21.rs:2496:13
+     |
+2496 |             append_cursor = align_up(append_cursor.checked_add(blen).unwrap(), PAGE_SIZE)?;
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: unused variable: `tree_root`
+    --> crates/nexus-ollama/src/composite_v21.rs:2828:24
+     |
+2828 |         let (full_sha, tree_root, _leaves) =
+     |                        ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tree_root`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nexus-ollama` (lib) generated 3 warnings (run `cargo fix --lib -p nexus-ollama` to apply 1 suggestion)
+warning: unused import: `JobState`
+  --> crates/nexus-runtime/src/production_job.rs:54:61
+   |
+54 | use crate::jobs::{JobKind, JobRegistry, JobRecord, JobSpec, JobState};
+   |                                                             ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `JobSpec`
+   --> crates/nexus-runtime/src/connector_training.rs:710:45
+    |
+710 |     use crate::jobs::{JobKind, JobRegistry, JobSpec, JobState};
+    |                                             ^^^^^^^
+
+warning: unused import: `std::collections::BTreeMap`
+  --> crates/nexus-runtime/src/backend_distribution.rs:52:5
+   |
+52 | use std::collections::BTreeMap;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Path`
+  --> crates/nexus-runtime/src/helper_lifetime.rs:44:17
+   |
+44 | use std::path::{Path, PathBuf};
+   |                 ^^^^
+
+warning: unused import: `Write`
+  --> crates/nexus-runtime/src/supervisor.rs:21:21
+   |
+21 | use std::io::{Read, Write};
+   |                     ^^^^^
+
+warning: unused import: `Provenance`
+  --> crates/nexus-runtime/src/tags.rs:63:43
+   |
+63 |     utc_timestamp, DroppedTag, Integrity, Provenance, RecordInput, RoleTag, SubjectKind,
+   |                                           ^^^^^^^^^^
+
+warning: unused imports: `import_alpaca_json`, `import_csv_table`, `import_diffusers_metadata`, `import_parquet`, `import_piper_csv`, `import_preference_jsonl`, and `import_sharegpt_json`
+  --> crates/nexus-runtime/src/unx_routes.rs:57:32
+   |
+57 |     format_import_report_json, import_alpaca_json, import_csv_table, import_diffusers_metadata,
+   |                                ^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^
+58 |     import_parquet, import_piper_csv, import_preference_jsonl, import_sharegpt_json,
+   |     ^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Digest`
+  --> crates/nexus-runtime/src/fourth_mode_safeguards.rs:13:12
+   |
+13 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+warning: unused import: `Read`
+  --> crates/nexus-runtime/src/supervisor.rs:21:15
+   |
+21 | use std::io::{Read, Write};
+   |               ^^^^
+
+warning: unused variable: `prompt_variant`
+   --> crates/nexus-runtime/src/embed_rerank.rs:265:5
+    |
+265 |     prompt_variant: &str,
+    |     ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_prompt_variant`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `tools`
+   --> crates/nexus-runtime/src/dialects.rs:215:17
+    |
+215 |     if let Some(tools) = body.get("tools").and_then(Value::as_array) {
+    |                 ^^^^^ help: if this is intentional, prefix it with an underscore: `_tools`
+
+warning: unused variable: `m1`
+   --> crates/nexus-runtime/src/documents.rs:694:13
+    |
+694 |         let m1 = index.remember("Birthday is in March.").expect("remember");
+    |             ^^ help: if this is intentional, prefix it with an underscore: `_m1`
+
+warning: unused variable: `ps`
+   --> crates/nexus-runtime/src/paged_attention_kernel.rs:119:9
+    |
+119 |     let ps = pages.cfg().page_size;
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_ps`
+
+warning: unused variable: `ps`
+   --> crates/nexus-runtime/src/paged_attention_kernel.rs:163:9
+    |
+163 |     let ps = pages.cfg().page_size;
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_ps`
+
+warning: unused variable: `cow`
+   --> crates/nexus-runtime/src/paged_kv.rs:275:13
+    |
+275 |         let cow = self.ensure_private_tail(seq_id)?;
+    |             ^^^ help: if this is intentional, prefix it with an underscore: `_cow`
+
+warning: unused variable: `spec`
+    --> crates/nexus-runtime/src/jobs.rs:1384:5
+     |
+1384 |     spec: PreviewJobSpec,
+     |     ^^^^ help: if this is intentional, prefix it with an underscore: `_spec`
+
+warning: value assigned to `summary` is never read
+   --> crates/nexus-runtime/src/dataset_formats.rs:486:5
+    |
+486 |     summary.scanned_records = rows.len();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `summary` is never read
+   --> crates/nexus-runtime/src/dataset_formats.rs:969:5
+    |
+969 |     summary.scanned_records = decode.rows.len();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `i`
+   --> crates/nexus-runtime/src/capability_router.rs:852:50
+    |
+852 |             .capability_surface_of(&(0..65).map(|i| "ear").collect::<Vec<_>>())
+    |                                                  ^ help: if this is intentional, prefix it with an underscore: `_i`
+
+warning: unused variable: `kinds`
+    --> crates/nexus-runtime/src/server.rs:8946:13
+     |
+8946 |         let kinds = [
+     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_kinds`
+
+warning: unused variable: `job_id`
+     --> crates/nexus-runtime/src/server.rs:11948:13
+      |
+11948 |         let job_id = body["job"]["id"].as_str().unwrap().to_string();
+      |             ^^^^^^ help: if this is intentional, prefix it with an underscore: `_job_id`
+
+warning: value assigned to `advanced` is never read
+   --> crates/nexus-runtime/src/speculative.rs:440:28
+    |
+440 |         let mut advanced = 0usize;
+    |                            ^^^^^^ this value is reassigned later and never used
+...
+466 |                 advanced = matched + 1;
+    |                 ---------------------- `advanced` is overwritten here before the previous value is read
+
+warning: unused variable: `ext`
+   --> crates/nexus-runtime/src/unx_routes.rs:331:9
+    |
+331 |     let ext = match crate::api_surface::ext_for_mime(&mime) {
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_ext`
+
+warning: value assigned to `audio_bytes` is never read
+    --> crates/nexus-runtime/src/unx_routes.rs:1654:36
+     |
+1654 |     let mut audio_bytes: Vec<u8> = Vec::new();
+     |                                    ^^^^^^^^^^ this value is reassigned later and never used
+...
+1694 |                     audio_bytes = body.clone();
+     |                     ----------- `audio_bytes` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> crates/nexus-runtime/src/media_provenance.rs:209:9
+    |
+209 |     let mut push_chunk = |out: &mut Vec<u8>, id: &[u8; 4], body: &[u8]| {
+    |         ----^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `kinds`
+   --> crates/nexus-runtime/src/memory_arbiter.rs:519:13
+    |
+519 |         let kinds: [(&str, u64); 5] = [
+    |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_kinds`
+
+warning: type `ThresholdRegistry` is more private than the item `fidelity_gate::load_registry`
+  --> crates/nexus-runtime/src/fidelity_gate.rs:84:1
+   |
+84 | pub fn load_registry() -> std::result::Result<ThresholdRegistry, String> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `fidelity_gate::load_registry` is reachable at visibility `pub`
+   |
+note: but type `ThresholdRegistry` is only usable at visibility `pub(self)`
+  --> crates/nexus-runtime/src/fidelity_gate.rs:43:1
+   |
+43 | struct ThresholdRegistry {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: `#[warn(private_interfaces)]` on by default
+
+warning: function `meta_str` is never used
+   --> crates/nexus-runtime/src/backend_first.rs:345:4
+    |
+345 | fn meta_str(header: &GgufHeader, key: &str) -> Option<String> {
+    |    ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `order` is never read
+   --> crates/nexus-runtime/src/jobs.rs:400:5
+    |
+396 | struct RegistryEntry {
+    |        ------------- field in this struct
+...
+400 |     order: u64,
+    |     ^^^^^
+
+warning: `nexus-runtime` (lib test) generated 29 warnings (run `cargo fix --lib -p nexus-runtime --tests` to apply 20 suggestions)
+    Finished `release` profile [optimized] target(s) in 1m 40s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-10fee54c7507a356)
+
+running 4 tests
+test connector_native::tests::hostile_datasets_and_params_are_refused ... ok
+test connector_native::tests::same_inputs_give_the_same_bytes ... ok
+test connector_native::tests::unrelated_targets_do_not_beat_the_baseline ... ok
+test connector_native::tests::learns_a_real_mapping ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 565 filtered out; finished in 0.02s
+
+warning: value assigned to `append_cursor` is never read
+    --> crates/nexus-ollama/src/composite_v21.rs:2275:13
+     |
+2275 |             append_cursor = align_up(append_cursor.checked_add(blen).unwrap(), PAGE_SIZE)?;
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `append_cursor` is never read
+    --> crates/nexus-ollama/src/composite_v21.rs:2496:13
+     |
+2496 |             append_cursor = align_up(append_cursor.checked_add(blen).unwrap(), PAGE_SIZE)?;
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: unused variable: `tree_root`
+    --> crates/nexus-ollama/src/composite_v21.rs:2828:24
+     |
+2828 |         let (full_sha, tree_root, _leaves) =
+     |                        ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tree_root`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nexus-ollama` (lib) generated 3 warnings (run `cargo fix --lib -p nexus-ollama` to apply 1 suggestion)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+warning: unused import: `JobState`
+  --> crates/nexus-runtime/src/production_job.rs:54:61
+   |
+54 | use crate::jobs::{JobKind, JobRegistry, JobRecord, JobSpec, JobState};
+   |                                                             ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::collections::BTreeMap`
+  --> crates/nexus-runtime/src/backend_distribution.rs:52:5
+   |
+52 | use std::collections::BTreeMap;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Path`
+  --> crates/nexus-runtime/src/helper_lifetime.rs:44:17
+   |
+44 | use std::path::{Path, PathBuf};
+   |                 ^^^^
+
+warning: unused import: `Write`
+  --> crates/nexus-runtime/src/supervisor.rs:21:21
+   |
+21 | use std::io::{Read, Write};
+   |                     ^^^^^
+
+warning: unused import: `Provenance`
+  --> crates/nexus-runtime/src/tags.rs:63:43
+   |
+63 |     utc_timestamp, DroppedTag, Integrity, Provenance, RecordInput, RoleTag, SubjectKind,
+   |                                           ^^^^^^^^^^
+
+warning: unused imports: `import_alpaca_json`, `import_csv_table`, `import_diffusers_metadata`, `import_parquet`, `import_piper_csv`, `import_preference_jsonl`, and `import_sharegpt_json`
+  --> crates/nexus-runtime/src/unx_routes.rs:57:32
+   |
+57 |     format_import_report_json, import_alpaca_json, import_csv_table, import_diffusers_metadata,
+   |                                ^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^
+58 |     import_parquet, import_piper_csv, import_preference_jsonl, import_sharegpt_json,
+   |     ^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Digest`
+  --> crates/nexus-runtime/src/fourth_mode_safeguards.rs:13:12
+   |
+13 | use sha2::{Digest, Sha256};
+   |            ^^^^^^
+
+warning: unused import: `Read`
+  --> crates/nexus-runtime/src/supervisor.rs:21:15
+   |
+21 | use std::io::{Read, Write};
+   |               ^^^^
+
+warning: unused variable: `prompt_variant`
+   --> crates/nexus-runtime/src/embed_rerank.rs:265:5
+    |
+265 |     prompt_variant: &str,
+    |     ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_prompt_variant`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `tools`
+   --> crates/nexus-runtime/src/dialects.rs:215:17
+    |
+215 |     if let Some(tools) = body.get("tools").and_then(Value::as_array) {
+    |                 ^^^^^ help: if this is intentional, prefix it with an underscore: `_tools`
+
+warning: unused variable: `ps`
+   --> crates/nexus-runtime/src/paged_attention_kernel.rs:119:9
+    |
+119 |     let ps = pages.cfg().page_size;
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_ps`
+
+warning: unused variable: `ps`
+   --> crates/nexus-runtime/src/paged_attention_kernel.rs:163:9
+    |
+163 |     let ps = pages.cfg().page_size;
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_ps`
+
+warning: unused variable: `cow`
+   --> crates/nexus-runtime/src/paged_kv.rs:275:13
+    |
+275 |         let cow = self.ensure_private_tail(seq_id)?;
+    |             ^^^ help: if this is intentional, prefix it with an underscore: `_cow`
+
+warning: unused variable: `spec`
+    --> crates/nexus-runtime/src/jobs.rs:1384:5
+     |
+1384 |     spec: PreviewJobSpec,
+     |     ^^^^ help: if this is intentional, prefix it with an underscore: `_spec`
+
+warning: value assigned to `summary` is never read
+   --> crates/nexus-runtime/src/dataset_formats.rs:486:5
+    |
+486 |     summary.scanned_records = rows.len();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `summary` is never read
+   --> crates/nexus-runtime/src/dataset_formats.rs:969:5
+    |
+969 |     summary.scanned_records = decode.rows.len();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `advanced` is never read
+   --> crates/nexus-runtime/src/speculative.rs:440:28
+    |
+440 |         let mut advanced = 0usize;
+    |                            ^^^^^^ this value is reassigned later and never used
+...
+466 |                 advanced = matched + 1;
+    |                 ---------------------- `advanced` is overwritten here before the previous value is read
+
+warning: unused variable: `ext`
+   --> crates/nexus-runtime/src/unx_routes.rs:331:9
+    |
+331 |     let ext = match crate::api_surface::ext_for_mime(&mime) {
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_ext`
+
+warning: value assigned to `audio_bytes` is never read
+    --> crates/nexus-runtime/src/unx_routes.rs:1654:36
+     |
+1654 |     let mut audio_bytes: Vec<u8> = Vec::new();
+     |                                    ^^^^^^^^^^ this value is reassigned later and never used
+...
+1694 |                     audio_bytes = body.clone();
+     |                     ----------- `audio_bytes` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> crates/nexus-runtime/src/media_provenance.rs:209:9
+    |
+209 |     let mut push_chunk = |out: &mut Vec<u8>, id: &[u8; 4], body: &[u8]| {
+    |         ----^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: type `ThresholdRegistry` is more private than the item `load_registry`
+  --> crates/nexus-runtime/src/fidelity_gate.rs:84:1
+   |
+84 | pub fn load_registry() -> std::result::Result<ThresholdRegistry, String> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `load_registry` is reachable at visibility `pub`
+   |
+note: but type `ThresholdRegistry` is only usable at visibility `pub(self)`
+  --> crates/nexus-runtime/src/fidelity_gate.rs:43:1
+   |
+43 | struct ThresholdRegistry {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: `#[warn(private_interfaces)]` on by default
+
+warning: function `meta_str` is never used
+   --> crates/nexus-runtime/src/backend_first.rs:345:4
+    |
+345 | fn meta_str(header: &GgufHeader, key: &str) -> Option<String> {
+    |    ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `order` is never read
+   --> crates/nexus-runtime/src/jobs.rs:400:5
+    |
+396 | struct RegistryEntry {
+    |        ------------- field in this struct
+...
+400 |     order: u64,
+    |     ^^^^^
+
+warning: associated function `new` is never used
+  --> crates/nexus-runtime/src/stream.rs:20:19
+   |
+19 | impl<'a> OutputBuffer<'a> {
+   | ------------------------- associated function in this implementation
+20 |     pub(crate) fn new(stops: &'a [String]) -> Self {
+   |                   ^^^
+
+warning: `nexus-runtime` (lib) generated 24 warnings (run `cargo fix --lib -p nexus-runtime` to apply 14 suggestions)
+    Finished `release` profile [optimized] target(s) in 1m 12s
+     Running tests/native_backends.rs (target/release/deps/native_backends-8da8e3bd45e1d5d8)
+
+running 15 tests
+test connector_inputs_are_checked ... ok
+test caller_can_only_tighten_the_gate ... ok
+test cancel_removes_the_job_folder ... ok
+NATIVE {"kind":"projector","report":{"baseline_cosine":0.019852629460560427,"connector_kind":"projector","cosine_after":0.9950629824544136,"cosine_before":-0.1284284244773815,"dim_in":8,"dim_out":6,"epochs":60,"gate_floor":0.5,"op":"connector","parameters_trained":486,"rows_train":320,"rows_val":80},"test":"connector"}
+test good_merge_passes_with_measured_scores_and_a_record ... ok
+NATIVE {"kind":"adapter","report":{"baseline_cosine":0.019852629460560427,"connector_kind":"adapter","cosine_after":0.9999760819026364,"cosine_before":-0.012022923867796124,"dim_in":8,"dim_out":6,"epochs":60,"gate_floor":0.5,"op":"connector","parameters_trained":112,"rows_train":320,"rows_val":80},"test":"connector"}
+NATIVE {"dtype":"F32","max_abs_error":5.8712347206224536e-8,"mean_cosine_to_exact":1.000000000000001,"test":"lora-merge"}
+test hostile_and_mismatched_inputs_are_refused ... ok
+test bad_datasets_and_bounds_are_refused ... ok
+NATIVE {"dtype":"BF16","max_abs_error":0.003895832002883015,"mean_cosine_to_exact":0.9999984252374926,"test":"lora-merge"}
+NATIVE {"dtype":"F16","max_abs_error":0.00047739522654843825,"mean_cosine_to_exact":0.9999999768503258,"test":"lora-merge"}
+test merge_endpoints_equal_the_parents ... ok
+test connector_training_is_real_measured_and_gated ... ok
+NATIVE {"case":0,"dtype":"F32","equal":true,"method":"linear","numpy":"c9d63d49e0e2bd0dd745369a33ae378cd6aad291be3918c936efa3c37f5d6e3e","rust":"c9d63d49e0e2bd0dd745369a33ae378cd6aad291be3918c936efa3c37f5d6e3e","test":"numpy-parity"}
+test merge_route_with_the_native_backend_and_mergekit_still_refuses ... ok
+NATIVE {"mean_cosine":0.99999998353797,"policy":"f16","ratio":1.992947813822285,"test":"quantise","verdict":"not-applicable"}
+test lora_merge_equals_the_exact_result_and_rejects_bad_adapters ... ok
+NATIVE {"mean_cosine":0.999990157465878,"policy":"q8_0","ratio":3.728232189973615,"test":"quantise","verdict":"pass"}
+NATIVE {"case":1,"dtype":"F32","equal":true,"method":"slerp","numpy":"6a1de6ce7101160e47e4146ae7a749b310d81309b43de9e43816824b92d0eb1d","rust":"6a1de6ce7101160e47e4146ae7a749b310d81309b43de9e43816824b92d0eb1d","test":"numpy-parity"}
+NATIVE {"mean_cosine":0.9977700821481128,"policy":"q4_0","ratio":5.674698795180723,"test":"quantise","verdict":"pass"}
+NATIVE {"report":{"baseline_accuracy":0.325,"epochs":25,"op":"train","parameters_trained":195,"rows_train":320,"rows_val":80,"val_accuracy_after":1.0,"val_accuracy_before":0.2625,"val_loss_after":0.00011390764397666128,"val_loss_before":1.9112551452003053},"test":"train"}
+test repeat_merge_is_byte_identical ... ok
+NATIVE {"mean_cosine":0.7182843466079781,"test":"bad-merge-gate","verdict":"hold"}
+test unrelated_models_fail_the_merge_gate ... ok
+NATIVE {"case":2,"dtype":"F32","equal":true,"method":"ties","numpy":"a71b1713ffa5ccffaa262bfcb7f863b8c16d8cae14f15b399dad45553a73c0b0","rust":"a71b1713ffa5ccffaa262bfcb7f863b8c16d8cae14f15b399dad45553a73c0b0","test":"numpy-parity"}
+NATIVE {"report":{"baseline_accuracy":0.3333333333333333,"epochs":25,"op":"fine-tune","parameters_trained":172,"rows_train":240,"rows_val":60,"val_accuracy_after":1.0,"val_accuracy_before":0.0,"val_loss_after":0.0,"val_loss_before":13.773864058961646},"test":"fine-tune"}
+NATIVE {"adapter_acc":1.0,"adapter_loss":0.0,"merged_acc":1.0,"merged_loss":0.0,"test":"merged-equals-adapter"}
+test train_finetune_and_lora_merge_work_end_to_end ... ok
+NATIVE {"case":3,"dtype":"F32","equal":true,"method":"ties","numpy":"fb7bc1b6ef9139f267c1fd02dc619d6ae3d35b51662001f3e93584c71274d278","rust":"fb7bc1b6ef9139f267c1fd02dc619d6ae3d35b51662001f3e93584c71274d278","test":"numpy-parity"}
+NATIVE {"case":4,"dtype":"F32","equal":true,"method":"dare","numpy":"2654a221db71cad8ddf0ef6e0ca4808b7f83f78edb2ad88416daaff559adb7a2","rust":"2654a221db71cad8ddf0ef6e0ca4808b7f83f78edb2ad88416daaff559adb7a2","test":"numpy-parity"}
+test quantise_policies_are_measured_gated_and_recorded ... ok
+NATIVE {"case":5,"dtype":"F32","equal":true,"method":"dare","numpy":"55e1f4b8f329e37d18a667944d9525cbca3fa97c390e7d3aaaf8fcdd5065c3b1","rust":"55e1f4b8f329e37d18a667944d9525cbca3fa97c390e7d3aaaf8fcdd5065c3b1","test":"numpy-parity"}
+NATIVE {"case":0,"dtype":"BF16","equal":true,"method":"linear","numpy":"4ef05b0a9b6c80e03c9bec3c263e2f8f0ba891b54d774bff6739a649734f6f6e","rust":"4ef05b0a9b6c80e03c9bec3c263e2f8f0ba891b54d774bff6739a649734f6f6e","test":"numpy-parity"}
+NATIVE {"case":1,"dtype":"BF16","equal":true,"method":"slerp","numpy":"da32a65e507d19e472b2745366ad69d53d6491aa5f6cf419c865c0fd7fbc9821","rust":"da32a65e507d19e472b2745366ad69d53d6491aa5f6cf419c865c0fd7fbc9821","test":"numpy-parity"}
+NATIVE {"case":2,"dtype":"BF16","equal":true,"method":"ties","numpy":"f0f5a178efc818274acb1618c8b866110c58975a62913e4eef0bbb8caf9247e1","rust":"f0f5a178efc818274acb1618c8b866110c58975a62913e4eef0bbb8caf9247e1","test":"numpy-parity"}
+NATIVE {"case":3,"dtype":"BF16","equal":true,"method":"ties","numpy":"6083834a22b2c3e558a251cbd9d70d5fa25dec609d19061a24302f4934452536","rust":"6083834a22b2c3e558a251cbd9d70d5fa25dec609d19061a24302f4934452536","test":"numpy-parity"}
+NATIVE {"case":4,"dtype":"BF16","equal":true,"method":"dare","numpy":"4dad277f468c148f39e99b6f9a32dbf3eed03fcb9f02b38ff67eace84ec3e166","rust":"4dad277f468c148f39e99b6f9a32dbf3eed03fcb9f02b38ff67eace84ec3e166","test":"numpy-parity"}
+NATIVE {"case":5,"dtype":"BF16","equal":true,"method":"dare","numpy":"35cbd6cc6a05c359e637e2be541820b14b4e3ce693e40fd75a7a5323d69ad881","rust":"35cbd6cc6a05c359e637e2be541820b14b4e3ce693e40fd75a7a5323d69ad881","test":"numpy-parity"}
+test merge_is_byte_identical_to_the_numpy_reference ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.30s
+

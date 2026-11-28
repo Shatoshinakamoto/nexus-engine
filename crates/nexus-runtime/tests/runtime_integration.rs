@@ -5804,6 +5804,7 @@ mod serving_batching {
     }
 }
 
+#[cfg(unix)]
 mod serving_supervisor {
     use super::*;
     use nexus_runtime::supervised_service::{ServiceSupervisor, StartRequest};

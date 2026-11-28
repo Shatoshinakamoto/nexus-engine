@@ -10,6 +10,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** streamed text is checked in windows before it is sent and the whole text is checked before the tail is released; `/api/chat` and `/api/generate` were completely ungated and now pass the prompt and output gates; the locked child-safety rule gained a dedicated detector that raises the finding for any minor signal plus any sexual signal anywhere in the text, with folding for spacing, leet, zero-width characters and diacritics and vocabularies in six languages.
 - **Why it is secure now:** no route returns model text that skipped the gate (NIST SI-10, SC-24); fail closed on classifier errors; linear-time regex only (CWE-1333). Residual risk: window granularity for streams and the vocabulary nature of the detector (see the feature page).
 - **Verification:** unit tests (`media_stream_gate` 5, `media_minor_detector` 7, route tests); `live_media_production.py` 43/43 with the real stories260K model, including streamed chat, streamed and non-streamed Ollama routes and the multilingual detector.
+## 2026-11-28 — Real connector training with a measured gate; cargo audit
+- **Type:** hardening, accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2024-0436 (accepted); CWE-345, CWE-20, CWE-400, CWE-369, CWE-755
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`connector_native.rs`, `native_work.rs`, `connector_training.rs`, `server.rs`)
+- **What changed:** connector training is a real backend; the connector route can take a native work order. The unreachable `produce_connector` scaffold stays labelled.
+- **Why it is secure now:** dataset rows, dimensions, size and values are bounded and zero-length targets are refused (SI-10, CWE-369); the compute budget is capped before the first step (SC-5); the verdict is measured held-out cosine against a constant baseline and a floor a caller can only raise (CWE-345); both parents are digest-checked and parsed as safetensors; non-finite weights fail the job (CWE-755).
+- **Accepted risk:** `cargo audit` reports `paste` 1.0.15 as unmaintained (RUSTSEC-2024-0436). It is a transitive dependency with no fixed version; no vulnerability is reported. Revisit when a dependent crate drops it.
+- **Verification:** [`2026-11-28_162114Z_native-backends_f1cd8bb`](../HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md) 19 passed; [`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md) `cargo audit` live, 0 vulnerabilities. No new dependency.
 
 ## 2026-11-28 — Real image generation and image safety layer
 - **Type:** hardening

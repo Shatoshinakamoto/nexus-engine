@@ -111,7 +111,7 @@ UNX-RUN-05 | code cited, no passed test named: needs: review | named passed test
 UNX-RUN-06 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=4/6
 UNX-RUN-07 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-08 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=2/2
-UNX-RUN-09 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
+UNX-RUN-09 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=4/6
 UNX-RUN-10 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-11 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-12 | no file or test identified | named passed tests=0 | cited files found=0/0
@@ -176,7 +176,7 @@ UNX-SEC-11 | code cited, no passed test named: needs: live service | named passe
 UNX-SEC-12 | code cited, no passed test named: needs: review | named passed tests=0 | cited files found=1/2
 UNX-SEC-13 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-14 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
-UNX-SEC-15 | documents or data only | named passed tests=0 | cited files found=1/3
+UNX-SEC-15 | documents or data only | named passed tests=0 | cited files found=1/4
 UNX-SEC-16 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-17 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=3/3
 UNX-SEC-18 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=5/5

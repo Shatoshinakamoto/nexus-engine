@@ -161,6 +161,9 @@ runs.
 | 2026-11-28 16:32:23 | w5-live_media_consent | `c2aec3d` | pass | [live_media_consent after detector](runs/2026-11-28_163223Z_w5-live_media_consent_c2aec3d/RUN.md) |
 | 2026-11-28 16:32:22 | w5-live_media_production | `c2aec3d` | pass | [Streams, Ollama routes, minor detector: live_media_production](runs/2026-11-28_163222Z_w5-live_media_production_c2aec3d/RUN.md) |
 | 2026-11-28 16:29:55 | media-production | `c2aec3d` | pass | [Gated streams, Ollama routes, minor detector: cargo test --workspace](runs/2026-11-28_162955Z_media-production_c2aec3d/RUN.md) |
+| 2026-11-28 16:21:14 | native-backends | `f1cd8bb` | pass | [Connector training backend tests](runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md) |
+| 2026-11-28 16:20:52 | security-scan | `f1cd8bb` | pass | [cargo audit](runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md) |
+| 2026-11-28 16:20:11 | e2e | `f1cd8bb` | pass | [E2E suite all tiers after fixes](runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md) |
 | 2026-11-28 16:19:58 | w5-live_media_speech | `28cad9f` | pass | [PR3 live_media_speech (with Piper)](runs/2026-11-28_161958Z_w5-live_media_speech_28cad9f/RUN.md) |
 | 2026-11-28 16:19:40 | w5-live_fourth_mode_safeguards | `28cad9f` | pass | [PR3 live_fourth_mode_safeguards](runs/2026-11-28_161940Z_w5-live_fourth_mode_safeguards_28cad9f/RUN.md) |
 | 2026-11-28 16:19:38 | w5-live_production | `28cad9f` | pass | [PR3 live_production](runs/2026-11-28_161938Z_w5-live_production_28cad9f/RUN.md) |
@@ -168,9 +171,12 @@ runs.
 | 2026-11-28 16:19:35 | w5-live_media_speech | `28cad9f` | invalid | [INVALID (The script printed 'skipped' because NEXUS_PIPER_BIN was empty in this invocation; no check ran. Re-run with the worker installed.): PR3 live_media_speech](runs/2026-11-28_161935Z_w5-live_media_speech_28cad9f/RUN.md) |
 | 2026-11-28 16:19:35 | w5-live_media_production | `28cad9f` | pass | [PR3 live_media_production](runs/2026-11-28_161935Z_w5-live_media_production_28cad9f/RUN.md) |
 | 2026-11-28 16:19:35 | w5-live_media_consent | `28cad9f` | pass | [PR3 live_media_consent](runs/2026-11-28_161935Z_w5-live_media_consent_28cad9f/RUN.md) |
+| 2026-11-28 16:18:47 | e2e | `f1cd8bb` | fail | [E2E suite all tiers, release binaries and scipy present](runs/2026-11-28_161847Z_e2e_f1cd8bb/RUN.md) |
 | 2026-11-28 16:17:19 | runtime-server-after-supervisor | `0d47df9` | pass | [Existing real-server suite after supervisor wiring](runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md) |
 | 2026-11-28 16:17:13 | runtime-supervisor-real | `0d47df9` | pass | [Real server: SIGKILLed helper is restarted, server keeps serving](runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md) |
 | 2026-11-28 16:16:45 | w5-live_media_image | `28cad9f` | pass | [PR3 live_media_image](runs/2026-11-28_161645Z_w5-live_media_image_28cad9f/RUN.md) |
+| 2026-11-28 16:16:29 | e2e | `f1cd8bb` | fail | [E2E suite all tiers after native connector backend (built packages)](runs/2026-11-28_161629Z_e2e_f1cd8bb/RUN.md) |
+| 2026-11-28 16:15:13 | e2e | `f1cd8bb` | fail | [E2E suite all tiers after native connector backend](runs/2026-11-28_161513Z_e2e_f1cd8bb/RUN.md) |
 | 2026-11-28 16:15:04 | runtime-supervisor | `0d47df9` | pass | [nexus-runtime cargo suite with the supervisor wired into the server](runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md) |
 | 2026-11-28 16:14:03 | w1-serving-portability | `d30b15e` | pass | [w1-serving-portability](runs/2026-11-28_161403Z_w1-serving-portability_d30b15e/RUN.md) |
 | 2026-11-28 16:08:36 | w1-serving-portability | `d30b15e` | invalid | [INVALID (Run used a release binary built before the serving code (paged KV and speculative) was merged; the failing assertions came from the stale binary, not the test change. Re-run on a rebuilt bina](runs/2026-11-28_160836Z_w1-serving-portability_d30b15e/RUN.md) |

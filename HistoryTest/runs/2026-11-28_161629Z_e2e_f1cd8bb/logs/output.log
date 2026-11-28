@@ -1,0 +1,626 @@
+Starting NEXUS Engine E2E Test Run (234 test(s), run_id=run_1795882589561_7149)...
+[PASS] T1-F01-01 (33.9ms) - Verify .gitignore exists and excludes .agents/, target/, node_modules/, .venv/, *.db*, and .env*
+[PASS] T1-F01-02 (47.7ms) - Verify Cargo workspace manifest and all 6 member crates via cargo metadata
+[PASS] T1-F01-03 (0.1ms) - Verify Node/TypeScript workspace manifest, tsconfig.json, and compiled dist entrypoints
+[PASS] T1-F01-04 (52.0ms) - Verify Dual-Track architectural decoupling between Track 1 middleware and Track 2 runtime crates
+[FAIL] T1-F01-05 (0.1ms) - Verify compiled Rust binaries (nexus-proxy, nexus-ir, nexus-ternary) and docs/ directory structure: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 257, in test_t1_f01_05_binaries_and_docs_tree
+    bin_path = ctx.find_rust_binary(bin_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[PASS] T1-F02-01 (218.4ms) - Verify baseline-runner --mode mock executes end-to-end and writes valid JSON report
+[PASS] T1-F02-02 (191.9ms) - Verify 20 MCP tool schemas evaluated and >= 90% tool schema token reduction in benchmark report
+[PASS] T1-F02-03 (183.8ms) - Verify Data Airlock large tool output token reduction (>= 85%) in comparative benchmark
+[PASS] T1-F02-04 (176.7ms) - Verify TTFT, tokens/sec, RAM footprint, and readonly cache hit rate metrics in benchmark report
+[PASS] T1-F02-05 (185.4ms) - Verify redundant tool calls and failure loop prevention in comparative benchmark
+[PASS] T1-F03-01 (59.8ms) - Verify SQLite WAL mode, 5 core tables, and 2 FTS5 virtual tables on nexus-proxy startup
+[PASS] T1-F03-02 (61.7ms) - Verify artifacts table lossless BLOB persistence, byte_size, SHA-256 args_hash, and structure_map
+[PASS] T1-F03-03 (77.4ms) - Verify episodic_memories and episodic_memories_fts persistence across all 5 entry_type values
+[PASS] T1-F03-04 (227.4ms) - Verify task_nodes and task_edges transactional persistence and graph inspection
+[PASS] T1-F03-05 (422.8ms) - Verify tool_cards and tool_cards_fts persistence and hybrid routing via nexus-cli
+[PASS] T1-F04-01 (57.6ms) - Verify GET /health and GET /nexus/state/summary HTTP endpoints on nexus-proxy
+[PASS] T1-F04-02 (55.6ms) - Verify POST /api/chat non-streaming (stream: false) returns valid Ollama chat completion
+[PASS] T1-F04-03 (57.9ms) - Verify POST /api/chat streaming (stream: true) delivers multi-chunk NDJSON/SSE stream
+[PASS] T1-F04-04 (60.0ms) - Verify POST /v1/chat/completions OpenAI JSON (stream: false) and SSE (stream: true)
+[PASS] T1-F04-05 (57.8ms) - Verify POST /api/embed returns L2-normalized float32 embeddings and GET /api/tags lists models
+[PASS] T1-F05-01 (54.5ms) - Verify small tool output (<= 250 tokens) passes through Airlock without creating an artifact
+[PASS] T1-F05-02 (55.8ms) - Verify large JSON payload (> 250 tokens) is intercepted, archived losslessly, and mapped
+[PASS] T1-F05-03 (72.1ms) - Verify large Markdown payload (> 250 tokens) interception extracts line count and section headers
+[PASS] T1-F05-04 (75.7ms) - Verify deterministic 64-hex SHA-256 args_hash and artifact_id generation in Airlock
+[PASS] T1-F05-05 (78.0ms) - Verify automatic Airlock interception during POST /nexus/tools/execute on bulky tool output
+[PASS] T1-F06-01 (98.6ms) - Verify ordered context sections and role-preserving upstream forwarding
+[PASS] T1-F06-02 (73.6ms) - Verify KV-cache prefix_hash stability across multi-turn conversations when Task Graph is unchanged
+[PASS] T1-F06-03 (253.1ms) - Verify active Working Memory token/word budget enforcement on multi-turn history
+[PASS] T1-F06-04 (63.1ms) - Verify Context Packer preserves exact file paths, numbers, identifiers, and latest errors
+[PASS] T1-F06-05 (116.9ms) - Verify AVAILABLE_TOOL_ENGRAMS mounts 4 virtual tools + top-k summaries and 0 raw MCP schemas
+[PASS] T1-F07-01 (81.7ms) - Verify capability.find discovers matching tool by natural language and mounts full_schema_json
+[PASS] T1-F07-02 (120.1ms) - Verify capability.find lookup by exact capability_tags mounts target tool schema
+[PASS] T1-F07-03 (64.1ms) - Verify automatic lazy schema expansion when NEED_CAPABILITY: <tag> is emitted
+[PASS] T1-F07-04 (65.5ms) - Verify capability.find ranks filesystem:read_file #1 for reading text file from disk
+[PASS] T1-F07-05 (106.7ms) - Verify capability.find includes side_effect_level, compact_signature, and full_schema_json
+[PASS] T1-F08-01 (71.7ms) - Verify 1-indexed inclusive line range extraction (lines:15-25) via artifact.query
+[PASS] T1-F08-02 (58.5ms) - Verify JSONPath extraction ($.clusters[1].endpoint and jsonpath:$.meta.version) via artifact.query
+[PASS] T1-F08-03 (67.6ms) - Verify Markdown section header extraction (section:Security Controls) via artifact.query
+[PASS] T1-F08-04 (77.4ms) - Verify bounded regex extraction (regex:CRITICAL_ERR_[0-9]{3}) via artifact.query
+[PASS] T1-F08-05 (247.9ms) - Verify nexus-cli airlock query extracts artifact slices with provenance citation
+[PASS] T1-F09-01 (135.5ms) - Verify FTS5 BM25 keyword recall accuracy via memory.recall
+[PASS] T1-F09-02 (122.7ms) - Verify hybrid FTS5 BM25 + float32 cosine similarity rank fusion in memory.recall
+[PASS] T1-F09-03 (80.2ms) - Verify strict budget_tokens truncation in memory.recall
+[PASS] T1-F09-04 (79.8ms) - Verify memory.recall preserves source_artifact_id provenance and confidence score
+[PASS] T1-F09-05 (151.0ms) - Verify memory.recall retrieves across all 5 entry_type categories
+[PASS] T1-F10-01 (61.8ms) - Verify task.update(status='completed') marks subgoal completed and creates verified Fact node
+[PASS] T1-F10-02 (60.0ms) - Verify derived_from edge is linked in task_edges between verified Fact and completed Subgoal
+[PASS] T1-F10-03 (156.8ms) - Verify Working Memory Scrubber prunes intermediate ToolCall/Observation nodes on subgoal completion
+[PASS] T1-F10-04 (99.6ms) - Verify task.update non-completion status transitions (active, pruned, failed)
+[PASS] T1-F10-05 (116.2ms) - Verify sequential multi-subgoal scrubbing accumulates verified Facts in Task Graph
+[PASS] T1-F11-01 (280.6ms) - Verify compilation of a single readonly MCP tool into ToolCard with L2-normalized float32 embedding
+[PASS] T1-F11-02 (304.7ms) - Verify batch compilation of 6 MCP tools across 3 servers and all 3 side_effect_level values with FTS5 sync
+[PASS] T1-F11-03 (269.6ms) - Verify verbose 120-word description compression to <= 15 words and signature minification
+[PASS] T1-F11-04 (291.2ms) - Verify secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) during tool registration
+[PASS] T1-F11-05 (403.9ms) - Verify idempotent ToolCard upsert and FTS5 refresh on re-registration
+[PASS] T1-F12-01 (415.2ms) - Verify top-k hybrid routing over 20 registered MCP tools via nexus-cli tools route
+[PASS] T1-F12-02 (884.0ms) - Verify multi-domain hybrid tool routing accuracy across sql, git, web, and slack queries
+[PASS] T1-F12-03 (68.7ms) - Verify >= 90% tool schema token reduction in nexus-proxy POST /api/chat with 20 tools registered
+[PASS] T1-F12-04 (150.2ms) - Verify lazy full_schema_json expansion via capability.find on routed tool
+[PASS] T1-F12-05 (442.9ms) - Verify deterministic offline embedding fallback reproducibility across /api/embed and tools route
+[PASS] T1-F13-01 (70.3ms) - Verify exact cache miss (cache_hit: false) followed by cache hit (cache_hit: true) on readonly tool
+[PASS] T1-F13-02 (65.5ms) - Verify canonical JSON argument key normalization produces cache_hit: true on reordered keys
+[PASS] T1-F13-03 (100.0ms) - Verify server_version / ETag change invalidates readonly tool cache entry
+[PASS] T1-F13-04 (122.2ms) - Verify write calls bypass cache and unsupported idempotency keys fail closed
+[PASS] T1-F13-05 (70.6ms) - Verify Failure Memory blocks repeated broken tool calls and records an Error node in task_nodes
+[PASS] T1-F14-01 (68.9ms) - Verify Verifier JSON Schema validation passes on valid tool call arguments
+[PASS] T1-F14-02 (73.5ms) - Verify Verifier provenance check and Scrubber on task.update(status='completed') with valid artifact_id
+[PASS] T1-F14-03 (286.6ms) - Verify persistence and CLI inspection of all 9 TaskNode types and all 6 TaskEdge relations
+[PASS] T1-F14-04 (6.9ms) - Verify Fact supersession and contradiction edge linking preserves audit history
+[PASS] T1-F14-05 (75.5ms) - Verify Verifier tracks produced_by provenance chains across airlocked tool execution
+[PASS] T1-F15-01 (79.5ms) - Verify 3-step readonly declarative workflow executes in a single turn via POST /nexus/workflows/execute
+[PASS] T1-F15-02 (119.6ms) - Verify workflow Airlock integration when an intermediate step produces > 250 tokens
+[PASS] T1-F15-03 (68.3ms) - Verify declarative workflow records step execution nodes in task_nodes
+[PASS] T1-F15-04 (169.7ms) - Verify workflow writes require an operator grant and then execute to completion
+[PASS] T1-F15-05 (118.0ms) - Verify declarative workflow step reuses readonly tool cache (cache_hit: true)
+[PASS] T1-F16-01 (308.9ms) - Verify nexus-cli status --db reports exact row counts across all 5 core tables
+[PASS] T1-F16-02 (496.6ms) - Verify nexus-cli tools register and nexus-cli tools route end-to-end workflow
+[PASS] T1-F16-03 (161.8ms) - Verify nexus-cli graph inspect --session outputs session nodes and edges
+[PASS] T1-F16-04 (172.2ms) - Verify nexus-cli airlock query --artifact-id --query extracts lines with provenance
+[PASS] T1-F16-05 (344.9ms) - Verify nexus-cli benchmark --mode mock --output generates comparative JSON report
+[FAIL] T1-F17-01 (0.3ms) - Verify nexus-ir inspect on valid .safetensors fixture produces complete .nexus-ir manifest: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 957, in test_t1_f17_01_nexus_ir_inspect_safetensors
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-02 (0.2ms) - Verify nexus-ir inspect on valid GGUF v3 model fixture extracts topology and tensor offsets: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 991, in test_t1_f17_02_nexus_ir_inspect_gguf_v3
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(gguf_path), "--output", str(out_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-03 (0.1ms) - Verify nexus-ir inspect on valid GGUF v2 model fixture with F16 and F32 tensors: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1024, in test_t1_f17_03_nexus_ir_inspect_gguf_v2
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(gguf_v2), "--output", str(out_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-04 (0.2ms) - Verify nexus-ir route CPU Lookahead Router (L0-L3) maintains 2%-15% active parameter ratio: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1041, in test_t1_f17_04_nexus_ir_lookahead_router_ratio
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-05 (0.2ms) - Verify domain-specific paged block selection across coding, math, tool_routing, and summarization: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1067, in test_t1_f17_05_nexus_ir_multi_domain_routing
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F18-01 (78.0ms) - Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1099, in test_t1_f18_01_compile_safetensors_to_ternary
+    assert res.returncode == 0, f"compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-02 (101.2ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1120, in test_t1_f18_02_analytical_absmean_alpha_verification
+    assert res.returncode == 0, f"compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-03 (72.2ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity: compile_weights.py --calibrate failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1138, in test_t1_f18_03_calibrate_svd_and_cosine_similarity
+    assert res.returncode == 0, f"compile_weights.py --calibrate failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py --calibrate failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-04 (102.0ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains: compile_weights.py --profile-sparsity failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1155, in test_t1_f18_04_profile_sparsity_domain_clustering
+    assert res.returncode == 0, f"compile_weights.py --profile-sparsity failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py --profile-sparsity failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-05 (78.3ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture: Combined compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1174, in test_t1_f18_05_combined_calibrate_and_sparsity_export
+    assert res.returncode == 0, f"Combined compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: Combined compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[PASS] T1-F19-01 (3.1ms) - Verify nexus-ternary quantize computes Absmean alpha and 2-bit physical packing (4 weights/byte)
+[PASS] T1-F19-02 (2.7ms) - Verify nexus-ternary matmul --backend cpu performs exact zero-skipping addition/subtraction
+[PASS] T1-F19-03 (10.7ms) - Verify nexus-ternary matmul --backend simd matches scalar --backend cpu on 64x128 matrix
+[PASS] T1-F19-04 (10.9ms) - Verify nexus-ternary matmul --backend wgpu and --backend auto portable execution / CPU fallback
+[PASS] T1-F19-05 (6.0ms) - Verify high-sparsity (90% zeros) quantized weight execution via nexus-ternary matmul
+[PASS] T1-F20-01 (0.9ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (9.3ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (0.2ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[FAIL] T1-F20-04 (3.9ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks: Source file crates/nexus-runtime/src/connector_native.rs missing security standard citation in header
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1424, in test_t1_f20_04_source_security_headers_and_annotations
+    assert any(tag in header_slice for tag in ("CWE-", "NIST", "OWASP", "ASVS", "STIG", "@security")), (
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Source file crates/nexus-runtime/src/connector_native.rs missing security standard citation in header
+
+[PASS] T1-F20-05 (62.5ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing
+[PASS] T2-F01-01 (4.8ms) - Verify zero .agents/, target/, node_modules/, .venv/, or .db/.env files are tracked in git ls-files
+[PASS] T2-F01-02 (41.5ms) - Verify acyclic dependency graph (DAG) and valid Rust edition across all workspace crates
+[FAIL] T2-F01-03 (8.0ms) - Verify cross-OS path portability with zero hardcoded D:\NexusEngine or C:\Users\ paths in source: Hardcoded Windows drive path found in /home/user/nexus-engine/crates/nexus-runtime/src/metadata_hygiene.rs
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 145, in test_t2_f01_03_no_hardcoded_windows_drive_paths
+    assert "D:\\NexusEngine" not in text and "C:\\Users\\" not in text, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Hardcoded Windows drive path found in /home/user/nexus-engine/crates/nexus-runtime/src/metadata_hygiene.rs
+
+[PASS] T2-F01-04 (0.5ms) - Verify Cargo.lock and package-lock.json structure and lockfileVersion >= 2
+[FAIL] T2-F01-05 (4.0ms) - Verify unknown CLI flag rejection across nexus-proxy, nexus-ir, and nexus-ternary without panic: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 174, in test_t2_f01_05_unknown_cli_flag_rejection
+    res = ctx.run_rust_cli(bin_name, ["--unknown-flag-xyz"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[PASS] T2-F02-01 (134.8ms) - Verify baseline-runner rejects invalid --mode flag with non-zero exit code
+[PASS] T2-F02-02 (166.4ms) - Verify baseline-runner --mode live handles unreachable Ollama server gracefully without hang
+[PASS] T2-F02-03 (167.6ms) - Verify baseline-runner rejects a directory path passed to --output
+[PASS] T2-F02-04 (300.4ms) - Verify deterministic token and reduction metrics across repeated mock benchmark runs
+[PASS] T2-F02-05 (143.7ms) - Verify baseline-runner rejects unknown CLI flag or zero task count boundary
+[PASS] T2-F03-01 (512.1ms) - Verify SQL injection immunity across memory.recall, capability.find, task.update, and tools route (CWE-89)
+[PASS] T2-F03-02 (56.1ms) - Verify episodic_memories CHECK constraints on entry_type and confidence [0.0, 1.0] boundaries
+[PASS] T2-F03-03 (55.0ms) - Verify task_nodes, task_edges, and tool_cards SQLite CHECK constraints reject invalid enums
+[PASS] T2-F03-04 (53.9ms) - Verify SQLite PRAGMA foreign_keys = ON rejects dangling references in task_edges and episodic_memories
+[PASS] T2-F03-05 (61.9ms) - Verify artifact TTL expiration boundary (expired vs valid future TTL vs NULL persistent)
+[PASS] T2-F04-01 (54.6ms) - Verify malformed JSON request bodies fail closed with HTTP 400/422 and zero stack traces
+[PASS] T2-F04-02 (61.5ms) - Verify unreachable upstream Ollama returns HTTP 502/503 fail-closed while proxy remains healthy
+[PASS] T2-F04-03 (54.0ms) - Verify empty messages array or missing required fields returns HTTP 400/422
+[PASS] T2-F04-04 (53.6ms) - Verify unknown route returns HTTP 404 and unsupported HTTP method returns 405
+[PASS] T2-F04-05 (152.7ms) - Verify custom localhost upstream forwarding (--ollama-url) receives packed prompt sections
+[PASS] T2-F05-01 (118.9ms) - Verify exact token threshold boundary (<= threshold pass-through vs > threshold intercepted)
+[PASS] T2-F05-02 (59.0ms) - Verify 0-byte empty string tool output passes through with 0 artifacts created
+[PASS] T2-F05-03 (66.9ms) - Verify > 250-token truncated/malformed JSON payload is archived losslessly with text outline fallback
+[PASS] T2-F05-04 (66.0ms) - Verify > 250-token payload with control characters and replacement sequences archives safely
+[PASS] T2-F05-05 (108.6ms) - Verify massive 5,000-line log payload achieves > 98% token reduction and records line_count = 5000
+[PASS] T2-F06-01 (59.8ms) - Verify ultra-tight token budget (--token-budget 128) truncates working memory safely without panic
+[PASS] T2-F06-02 (132.8ms) - Verify prefix_hash updates deterministically when Stable Task Graph Slice changes and then stabilizes
+[PASS] T2-F06-03 (59.7ms) - Verify single unbroken 10,000-character token string is truncated safely without budget overflow
+[PASS] T2-F06-04 (58.3ms) - Verify multibyte UTF-8 and emoji codepoint boundary safety during Context Packer slicing
+[PASS] T2-F06-05 (60.3ms) - Verify strict session isolation of [STABLE_TASK_GRAPH_SLICE] across concurrent sessions
+[PASS] T2-F07-01 (96.7ms) - Verify zero-overlap query in capability.find does not dump all 20 full JSON schemas
+[PASS] T2-F07-02 (54.8ms) - Verify capability.find rejects empty or whitespace-only description argument
+[PASS] T2-F07-03 (53.5ms) - Verify capability.find handles empty tool_cards table (0 tools registered) cleanly
+[PASS] T2-F07-04 (66.0ms) - Verify capability.find sanitizes FTS5 syntax metacharacters without SQLite error
+[PASS] T2-F07-05 (455.6ms) - Verify capability.find over 100 registered tools completes in < 500ms and bounds top-k
+[PASS] T2-F08-01 (56.1ms) - Verify artifact.query returns NotFound error on non-existent artifact_id
+[PASS] T2-F08-02 (1822.0ms) - Verify artifact.query rejects expired artifact (ttl < now_ms) with Expired error
+[PASS] T2-F08-03 (180.7ms) - Verify artifact.query rejects invalid regex syntax and resists ReDoS on (a+)+b
+[PASS] T2-F08-04 (89.7ms) - Verify artifact.query rejects inverted (lines:20-5), zero (lines:0-5), and non-numeric line ranges
+[PASS] T2-F08-05 (110.1ms) - Verify JSONPath query against a plain-text (non-JSON) artifact fails gracefully without crash
+[PASS] T2-F09-01 (142.6ms) - Verify memory.recall returns empty result cleanly when no memories match query
+[PASS] T2-F09-02 (122.2ms) - Verify memory.recall with budget_tokens: 0 returns 0 memories without leaking content
+[PASS] T2-F09-03 (109.2ms) - Verify memory.recall sanitizes FTS5 injection and malformed boolean operators
+[PASS] T2-F09-04 (124.3ms) - Verify memory.recall handles episodic_memories row with embedding = NULL via BM25 fallback
+[PASS] T2-F09-05 (61.6ms) - Verify memory.recall rejects missing query field or negative budget_tokens
+[PASS] T2-F10-01 (119.7ms) - Verify task.update(status='completed') rejects missing or empty provenance_id
+[PASS] T2-F10-02 (121.9ms) - Verify Verifier rejects forged/non-existent provenance_id on task.update completion
+[PASS] T2-F10-03 (112.0ms) - Verify task.update rejects invalid status enum value ('cancelled_invalid')
+[PASS] T2-F10-04 (118.8ms) - Verify task.update rejects empty subgoal_id or whitespace-only distilled_summary
+[PASS] T2-F10-05 (159.4ms) - Verify idempotent re-completion of an already completed subgoal succeeds without SQLite PK error
+[PASS] T2-F11-01 (298.4ms) - Verify one_line_purpose exact word-count boundary (15 words preserved vs 16 words truncated to <= 15)
+[PASS] T2-F11-02 (333.4ms) - Verify invalid side_effect_level enum ('root_admin') or missing tool_name is rejected
+[PASS] T2-F11-03 (288.7ms) - Verify unauthorized MCP server is blocked when server allow-list is enforced
+[PASS] T2-F11-04 (214.0ms) - Verify MCP Gateway rate-limit boundary enforcement when max_requests is exceeded
+[PASS] T2-F11-05 (307.9ms) - Verify SQL injection in MCP tool name, capability_tags, and description is safely parameterized (CWE-89)
+[PASS] T2-F12-01 (513.3ms) - Verify top_k boundary values (top_k = 1 and top_k = 10 > total_tools = 3)
+[PASS] T2-F12-02 (355.4ms) - Verify routing against empty tool_cards table (0 registered tools) succeeds cleanly
+[PASS] T2-F12-03 (324.2ms) - Verify zero-keyword-overlap query ('zxqv plugh klaatu barada') does not dump all 20 schemas
+[PASS] T2-F12-04 (348.4ms) - Verify FTS5 match syntax injection and unbalanced quotes are sanitized in tools route and /api/chat
+[PASS] T2-F12-05 (1731.3ms) - Verify high-cardinality tool registry (200 tools) routes top-5 cleanly within latency bounds
+[PASS] T2-F13-01 (684.8ms) - Verify readonly tool cache TTL expiration boundary (hit before TTL, miss after TTL)
+[PASS] T2-F13-02 (123.8ms) - Verify destructive tool is never served from readonly cache (cache_hit: false on repeated calls)
+[PASS] T2-F13-03 (116.1ms) - Verify Failure Memory recovery when arguments change (distinct args_hash bypasses block)
+[PASS] T2-F13-04 (120.0ms) - Verify exact readonly caching within an active subgoal respects session, args and TTL
+[PASS] T2-F13-05 (53.7ms) - Verify malformed or empty JSON body to POST /nexus/tools/execute fails closed
+[PASS] T2-F14-01 (73.5ms) - Verify Verifier rejects tool calls missing required arguments or violating JSON Schema types
+[PASS] T2-F14-02 (110.6ms) - Verify Verifier rejects summarized Fact lacking valid provenance_id (EC-05)
+[PASS] T2-F14-03 (122.0ms) - Verify Verifier blocks unapproved destructive tool execution
+[PASS] T2-F14-04 (60.4ms) - Verify SQLite Foreign Key and CHECK constraints on task_edges and task_nodes
+[PASS] T2-F14-05 (96.1ms) - Verify contradictory Fact node links via contradicts edge without deleting prior Fact (EC-05)
+[PASS] T2-F15-01 (104.8ms) - Verify declarative workflow pauses immediately at unapproved destructive/write step boundary
+[PASS] T2-F15-02 (123.8ms) - Verify workflow halts immediately when mid-workflow step fails JSON Schema validation
+[PASS] T2-F15-03 (204.2ms) - Verify workflow pauses immediately when a step is marked ambiguous or contains <AMBIGUOUS>
+[PASS] T2-F15-04 (146.4ms) - Verify empty workflow (steps: []) and oversized 100-step workflow boundary handling
+[PASS] T2-F15-05 (85.2ms) - Verify workflow halts immediately when a step hits Failure Memory
+[PASS] T2-F16-01 (231.5ms) - Verify nexus-cli rejects unknown subcommand and invalid flag with non-zero exit code
+[PASS] T2-F16-02 (418.7ms) - Verify nexus-cli tools register rejects missing input file and path traversal attempts
+[PASS] T2-F16-03 (486.9ms) - Verify nexus-cli airlock query rejects non-existent artifact_id and inverted line range
+[PASS] T2-F16-04 (565.2ms) - Verify nexus-cli tools route rejects invalid --top-k values (0, -3, 'abc')
+[PASS] T2-F16-05 (256.4ms) - Verify nexus-cli redacts embedded secrets in terminal output
+[FAIL] T2-F17-01 (0.1ms) - Verify nexus-ir inspect rejects 0-byte empty and 4-byte truncated files without panicking (EC-09): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 815, in test_t2_f17_01_empty_and_truncated_model_files_rejected
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(empty_st)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-02 (0.3ms) - Verify nexus-ir inspect rejects invalid GGUF magic bytes and unsupported GGUF version 99: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 831, in test_t2_f17_02_invalid_magic_and_unsupported_gguf_version
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(bad_magic)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-03 (0.2ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds header length (N > file_size): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 845, in test_t2_f17_03_safetensors_oob_header_length_rejected
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(oob_st)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-04 (0.2ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds or inverted tensor data_offsets: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 865, in test_t2_f17_04_safetensors_oob_and_inverted_tensor_offsets
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(oob_tensor)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-05 (0.1ms) - Verify nexus-ir route rejects invalid --domain enum ('astrophysics') and corrupt manifest JSON: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 880, in test_t2_f17_05_nexus_ir_route_invalid_domain_and_corrupt_manifest
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F18-01 (129.6ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN: compile_weights.py failed on zero matrix: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 906, in test_t2_f18_01_all_zero_weight_matrix_boundary
+    assert res.returncode == 0, f"compile_weights.py failed on zero matrix: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed on zero matrix: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T2-F18-02 (153.3ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 923, in test_t2_f18_02_extreme_outlier_clipping_and_flagging
+    assert res.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T2-F18-03 (152.3ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 941, in test_t2_f18_03_odd_shape_bit_packing_boundary
+    assert res.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[PASS] T2-F18-04 (154.4ms) - Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code
+[PASS] T2-F18-05 (279.5ms) - Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly
+[PASS] T2-F19-01 (14.6ms) - Verify all-zero matrix boundary (alpha = 0) in nexus-ternary quantize and matmul produces 0.0 without NaN
+[PASS] T2-F19-02 (9.5ms) - Verify nexus-ternary matmul rejects dimension mismatch between --rows/--cols, weights, and input vector
+[PASS] T2-F19-03 (15.4ms) - Verify non-SIMD-aligned prime dimensions (rows=7, cols=13) match across cpu, simd, and wgpu
+[PASS] T2-F19-04 (6.7ms) - Verify reserved 2-bit code 0b11 (byte 0xFF) in packed weight input is handled safely without crash
+[PASS] T2-F19-05 (10.1ms) - Verify nexus-ternary rejects zero dimensions (--rows 0) and unknown --backend flag
+[PASS] T2-F20-01 (329.5ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (88.7ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (286.0ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (67.1ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[FAIL] T2-F20-05 (61.1ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1213, in test_t2_f20_05_fail_closed_zero_stack_trace_leakage
+    r_ir = ctx.run_rust_cli("nexus-ir", ["inspect", "/nonexistent/model.gguf"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[PASS] T3-01 (427.0ms) - mcp-gateway tool compilation -> nexus-store (tool_cards + tool_cards_fts) -> nexus-cli tools route ranking
+[PASS] T3-02 (387.8ms) - nexus-cli tools register -> nexus-proxy /api/chat top-k engram injection -> capability.find lazy expansion
+[PASS] T3-03 (125.8ms) - nexus-proxy /nexus/tools/execute (>250 tokens) -> Airlock -> artifacts table -> artifact.query jsonpath & lines
+[PASS] T3-04 (446.7ms) - nexus-proxy /nexus/airlock/ingest (<=250 vs >250 tokens) -> nexus-cli airlock query (section: & regex:)
+[PASS] T3-05 (94.2ms) - Airlock artifact creation -> task.update(status='completed') -> Scrubber -> Fact node & derived_from edge
+[PASS] T3-06 (166.8ms) - Multi-turn /api/chat -> task.update Working Memory scrubbing -> KV-cache prefix_hash stability
+[PASS] T3-07 (149.6ms) - Airlock artifact -> episodic_memories (source_artifact_id) -> memory.recall hybrid rank fusion within budget_tokens
+[PASS] T3-08 (263.3ms) - nexus-proxy /api/embed deterministic vector generation -> nexus-store tool_cards & episodic_memories retrieval
+[PASS] T3-09 (721.4ms) - nexus-proxy /nexus/tools/execute on readonly tool -> normalized args_hash cache hit -> TTL expiry miss
+[PASS] T3-10 (435.9ms) - nexus-proxy write cache bypass, unsupported idempotency rejection, and permission gate
+[PASS] T3-11 (119.7ms) - Repeated broken tool call on /nexus/tools/execute -> Failure Memory loop prevention + Error node in task_nodes
+[PASS] T3-12 (148.9ms) - Verifier schema validation + provenance enforcement + contradicts/supersedes edges in task_edges
+[PASS] T3-13 (126.1ms) - Declarative workflow (/nexus/workflows/execute) -> chained readonly + Airlock -> pause on write/destructive
+[PASS] T3-14 (170.8ms) - nexus-proxy OpenAI /v1/chat/completions (stream: false & true SSE) + Context Packer + Hybrid Tool Router
+[PASS] T3-15 (941.8ms) - Full state lifecycle across all 5 tables -> GET /nexus/state/summary <-> nexus-cli status & graph inspect parity
+[PASS] T3-16 (255.4ms) - mcp-gateway secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) -> nexus-proxy Airlock & SQLite audit
+[FAIL] T3-17 (125.3ms) - Synthetic .safetensors -> compile_weights.py (--calibrate --profile-sparsity) -> nexus-ir inspect & route (2%-15%): 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 641, in test_t3_17_safetensors_to_weight_compiler_and_nexus_ir
+    assert r_comp.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T3-18 (0.2ms) - Synthetic .gguf (v3) -> nexus-ir inspect manifest -> nexus-ternary quantize & matmul (cpu, simd, wgpu equivalence): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 670, in test_t3_18_gguf_inspect_and_ternary_multi_backend_equivalence
+    r_ir = ctx.run_rust_cli("nexus-ir", ["inspect", str(gguf_path), "--output", str(manifest_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T3-19 (122.3ms) - compile_weights.py Absmean 1.58-bit ternary quantization -> nexus-ternary matmul numerical verification: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier3_combinations.py", line 715, in test_t3_19_compile_weights_to_nexus_ternary_matmul_numerical_match
+    assert r_comp.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[PASS] T3-20 (387.8ms) - nexus-cli benchmark --mode mock <-> benchmarks/baseline-runner -> Track 1 & Track 2 metrics verification
+[PASS] T3-21 (64.8ms) - Monorepo workspace build & cross-track decoupling + CLAUDE.md security headers & docs/ cross-check
+[PASS] T3-22 (629.1ms) - Cross-component SQL injection & ReDoS resilience across mcp-gateway -> nexus-store -> nexus-airlock -> nexus-cli
+[PASS] T4-01 (531.3ms) - Multi-turn Software Engineering agent session with 20 MCP tools, Airlock slicing, and subgoal scrubbing
+[PASS] T4-02 (78.8ms) - Production incident log investigation: 3,000-token log Airlock -> regex & section slicing -> episodic recall
+[PASS] T4-03 (328.8ms) - Agent loop recovery & contradiction resolution: Failure Memory blocks retry -> fallback tool -> supersedes edge
+[PASS] T4-04 (121.5ms) - Declarative multi-step data pipeline with Airlock intermediate step and destructive gate pause
+[PASS] T4-05 (374.1ms) - Streaming OpenAI (/v1/chat/completions SSE) and Ollama (/api/chat NDJSON) client session with secret redaction (F-24)
+[FAIL] T4-06 (125.3ms) - Full Track 2 model compilation and ternary runtime pipeline (.safetensors & .gguf -> compile_weights.py -> nexus-ir -> nexus-ternary): 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 343, in test_t4_06_full_track2_compilation_and_runtime_pipeline
+    assert r_comp.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T4-07 (133.3ms) - Track 1 + Track 2 unified helper workflow: ternary helper inference powering tool routing and Airlock: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 380, in test_t4_07_unified_track1_and_track2_helper_workflow
+    assert ctx.run_weight_compiler(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        ["--input", str(st_path), "--output", str(compiled_dir), "--calibrate", "--profile-sparsity"]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ).returncode == 0
+    ^^^^^^^^^^^^^^^^^
+AssertionError
+
+[PASS] T4-08 (1800.4ms) - DevOps operator full lifecycle via nexus-cli (status -> tools register -> tools route -> airlock query -> graph inspect -> benchmark)
+[PASS] T4-09 (236.7ms) - Full comparative benchmark evaluation (benchmarks/baseline-runner): Vanilla Ollama vs NEXUS-CT vs Track 2 Ternary
+[FAIL] T4-10 (78.2ms) - End-to-end security, compliance, and audit scenario (CLAUDE.md NIST/STIG/OWASP/CWE verification): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier4_scenarios.py", line 519, in test_t4_10_end_to_end_security_and_compliance_audit
+    r_ir = ctx.run_rust_cli("nexus-ir", ["inspect", str(corrupt_gguf)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[PASS] T4-11 (692.3ms) - Session-scoped episodic recall and artifact TTL lifecycle across two sequential sessions
+[PASS] T4-12 (577.8ms) - High-concurrency multi-agent proxy stress and transactional SQLite WAL integrity scenario (8 workers)
+------------------------------------------------------------------------------
+E2E Run Complete: total=234, passed=205, failed=29, duration=49127.9ms
