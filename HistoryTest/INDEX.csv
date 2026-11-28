@@ -498,3 +498,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_145216Z_w5-workspace-followup_355d009,2026-11-28T14:52:16Z,w5-workspace-followup,355d009,,cloud container,pass,993,0,,W5 follow-up full workspace
 2026-11-28_145441Z_claude-rust_0057412,2026-11-28T14:54:41Z,claude-rust,0057412,claude/project-thread-4k41l7,cloud container,pass,76,0,,"Tauri window friction suite with Offline Mode off, source build and after a dpkg upgrade"
 2026-11-28_150010Z_claude-rust_13b6c36,2026-11-28T15:00:10Z,claude-rust,13b6c36,w6-mcp,cloud container,pass,36,0,,Tauri window: MCP tools through the app's gateway (reference servers) and settings import
+2026-11-28_150438Z_w5-live_production-third_1d9c1c2,2026-11-28T15:04:38Z,w5-live_production-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_production
+2026-11-28_150439Z_w5-live_media_consent-third_1d9c1c2,2026-11-28T15:04:39Z,w5-live_media_consent-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_media_consent
+2026-11-28_150440Z_w5-live_fourth_mode_safeguards-third_1d9c1c2,2026-11-28T15:04:40Z,w5-live_fourth_mode_safeguards-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_fourth_mode_safeguards
+2026-11-28_150441Z_w5-cap-trace-third_1d9c1c2,2026-11-28T15:04:41Z,w5-cap-trace-third,1d9c1c2,,cloud container,pass,,,,W5 cap trace third pass
+2026-11-28_150441Z_w5-live_real_models-third_1d9c1c2,2026-11-28T15:04:41Z,w5-live_real_models-third,1d9c1c2,,cloud container,pass,,,,W5 third pass live_real_models
+2026-11-28_150507Z_w5-workspace-third_1d9c1c2,2026-11-28T15:05:07Z,w5-workspace-third,1d9c1c2,,cloud container,pass,994,0,,W5 third pass full workspace

@@ -1068,6 +1068,8 @@ pub struct CapabilityExecutionReceipt {
     pub dimension_or_endpoint: String,
     pub verified: bool,
     pub status: &'static str,
+    /// What `verified` covers. W5-F14: it is the domain's one shared self-test, NOT a check of this capability.
+    pub scope: &'static str,
     pub receipt_hash: String,
 }
 
@@ -1312,7 +1314,10 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
         subsystem,
         dimension_or_endpoint: dim_or_ep,
         verified: domain_ok,
-        status: if domain_ok { "IMPLEMENTED_AND_VERIFIED" } else { "FAILED" },
+        // SECURITY/HONESTY (W5-F14, CWE-1059): the old label "IMPLEMENTED_AND_VERIFIED" claimed per-capability evidence
+        // the check does not give. The label now says what ran.
+        status: if domain_ok { "DOMAIN_SELF_TEST_PASSED" } else { "FAILED" },
+        scope: "domain-wide self-test shared by every capability of this domain; not specific to this capability",
         receipt_hash,
     })
 }

@@ -1,0 +1,11 @@
+id: 2026-11-28_150441Z_w5-live_real_models-third_1d9c1c2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.6
+commit: 1d9c1c282bdb38f06b7594f45a0c95eab9954b16
+machine: cloud
