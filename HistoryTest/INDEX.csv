@@ -490,3 +490,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_142624Z_w1-runtime-gguf_60f2cd9,2026-11-28T14:26:24Z,w1-runtime-gguf,60f2cd9,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 real GGUF (SmolLM2 F16/Q8_0/Q4_K_M) through compile and runtime
 2026-11-28_143230Z_w1-runtime-tools_7bf0152,2026-11-28T14:32:30Z,w1-runtime-tools,7bf0152,claude/project-thread-vkwi0g,cloud container,pass,2,0,0,RR-W1 tool calls with real Qwen2.5-0.5B over HTTP
 2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3,2026-11-28T14:44:40Z,w4-proxy-gateway-cli,d033fc3,claude/w4-followup,cloud container,pass,54,0,0,W4 suite re-run on main with W1 runtime routes (54 of 54)
+2026-11-28_145109Z_w5-live_production-followup_355d009,2026-11-28T14:51:09Z,w5-live_production-followup,355d009,,cloud container,pass,,,,W5 follow-up live_production
+2026-11-28_145111Z_w5-live_fourth_mode_safeguards-followup_355d009,2026-11-28T14:51:11Z,w5-live_fourth_mode_safeguards-followup,355d009,,cloud container,pass,,,,W5 follow-up live_fourth_mode_safeguards
+2026-11-28_145111Z_w5-live_media_consent-followup_355d009,2026-11-28T14:51:11Z,w5-live_media_consent-followup,355d009,,cloud container,pass,,,,W5 follow-up live_media_consent
+2026-11-28_145112Z_w5-live_real_models-followup_355d009,2026-11-28T14:51:12Z,w5-live_real_models-followup,355d009,,cloud container,pass,,,,W5 follow-up live_real_models
+2026-11-28_145142Z_w5-cap-trace-followup_355d009,2026-11-28T14:51:42Z,w5-cap-trace-followup,355d009,,cloud container,pass,,,,W5 cap trace follow-up
+2026-11-28_145216Z_w5-workspace-followup_355d009,2026-11-28T14:52:16Z,w5-workspace-followup,355d009,,cloud container,pass,993,0,,W5 follow-up full workspace

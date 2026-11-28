@@ -53,6 +53,13 @@ with H.Server(BIN, 18751, token="w5-test-token") as S:
         H.check("RR-W5-004", True, "profile and evaluate are guarded")
 
     # --- generic production job ------------------------------------------------------------------------------------
+    # UNX-SEC-19 (W5-F11 fix): a job needs a RECORDED review of its tool; record one for the pinned tool first.
+    s, j = S.call("POST", "/v1/nexus/jobs/production", dict(job_kind="merge", tool=TOOL, recipe_blob_sha256=D("a"), input_digests=[D("b")],
+                  output_name="w5-nr", device="cpu", confirmed=True))
+    H.check("RR-W5-004b", s == 422 and "tool-review-not-recorded" in json.dumps(j), {"deny: no recorded review": [s, j]})
+    s, j = S.call("POST", "/v1/nexus/tools/review", {"tool_id": TOOL["id"], "version": TOOL["version"], "licence": "Apache-2.0", "telemetry_off": True,
+                  "installer_pinned": True, "connection_mode": TOOL["connection_mode"], "advisories": [], "lockfile_hashes": [D("a")]})
+    H.check("RR-W5-004c", j.get("ok") is True, {"review recorded": j})
     body = dict(job_kind="merge", tool=TOOL, recipe_blob_sha256=D("a"), input_digests=[D("b"), D("c")],
                 output_name="w5-merged", device="cpu", confirmed=True)
     s, j = S.call("POST", "/v1/nexus/jobs/production", dict(body, confirmed=False))
