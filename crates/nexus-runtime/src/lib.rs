@@ -58,6 +58,7 @@ pub mod production_job;
 pub mod text_production_backend;
 pub mod image_video_production_backend;
 pub mod merge_backend;
+pub mod quant_convert_backend;
 pub mod speech_production_backend;
 pub mod production;
 pub mod remote_records;
