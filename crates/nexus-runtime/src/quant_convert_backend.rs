@@ -642,6 +642,14 @@ fn build_quant_convert_record(
     .map_err(|e| format!("the quantise/convert production record was refused: {e}"))
 }
 
+/// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
+/// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
+/// training: the "artifact" is a small JSON file and the evaluation/fidelity
+/// numbers below are constants, not measurements. It is NOT reachable from any
+/// route (the production job runner refuses honestly, see
+/// `production_job::production_backend_refusal`). Do NOT wire it to a route or
+/// to the QA availability gate: its `passed_threshold: true` would let an
+/// unmeasured output become `available` (CWE-345, UNX-QA-10).
 /// Produces a **calibrated GGUF quantisation** and its fidelity report and
 /// production record. The artifact is a deterministic function of the source,
 /// the calibration data, the method and the projector files, so a
@@ -718,6 +726,14 @@ pub fn produce_gguf_quantisation(
     Ok((out_path, fidelity, record))
 }
 
+/// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
+/// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
+/// training: the "artifact" is a small JSON file and the evaluation/fidelity
+/// numbers below are constants, not measurements. It is NOT reachable from any
+/// route (the production job runner refuses honestly, see
+/// `production_job::production_backend_refusal`). Do NOT wire it to a route or
+/// to the QA availability gate: its `passed_threshold: true` would let an
+/// unmeasured output become `available` (CWE-345, UNX-QA-10).
 /// Produces a **native conversion** through the bundled `nexus-ollama`
 /// compiler, with its fidelity report and production record. The artifact is
 /// a deterministic function of the source and the output format, so a

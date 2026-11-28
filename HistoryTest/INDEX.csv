@@ -451,3 +451,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_121844Z_docs-tests_8a63875,2026-11-28T12:18:44Z,docs-tests,8a63875,,cloud container,pass,,,,Coverage audit regression tests and the UNX doc checks
 2026-11-28_122717Z_docs-tests_0f7a1fd,2026-11-28T12:27:17Z,docs-tests,0f7a1fd,,cloud container,fail,,,,docs checks for the real-run test plan
 2026-11-28_122727Z_docs-tests_0f7a1fd,2026-11-28T12:27:27Z,docs-tests,0f7a1fd,,cloud container,pass,,,,docs checks for the real-run test plan (after inventory regenerated)
+2026-11-28_122844Z_workspace_2e230d0,2026-11-28T12:28:44Z,workspace,2e230d0,,cloud container,pass,955,0,14,Full Rust workspace run for the UNX-D10 locked-set change
+2026-11-28_124932Z_w3-quantize_ad975ec,2026-11-28T12:49:32Z,w3-quantize,ad975ec,claude/project-thread-evso16,cloud container,pass,7,0,0,"RR-W3-010..040 real quantize, LoRA equivalence, gate (SmolLM2-135M-Instruct)"
+2026-11-28_125057Z_w3-merge_ad975ec,2026-11-28T12:50:57Z,w3-merge,ad975ec,claude/project-thread-evso16,cloud container,pass,16,0,,"RR-W3-100..131 reference merges of SmolLM2 base+instruct, compile, generate"
+2026-11-28_125229Z_w3-fuse_ad975ec,2026-11-28T12:52:29Z,w3-fuse,ad975ec,claude/project-thread-evso16,cloud container,pass,8,0,,RR-W3-200..207 fuse real text+embedding models into a composite
+2026-11-28_125229Z_w3-routes_ad975ec,2026-11-28T12:52:29Z,w3-routes,ad975ec,claude/project-thread-evso16,cloud container,pass,11,0,,RR-W3-050..066 live merge/consent routes and the D10 switch
+2026-11-28_125236Z_w3-train_ad975ec,2026-11-28T12:52:36Z,w3-train,ad975ec,claude/project-thread-evso16,cloud container,pass,13,0,0,RR-W3-300 tiny CPU training study (UNX-RSH-09) golden reproduction and unit tests

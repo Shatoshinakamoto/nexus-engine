@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3abaed5986588154e0a85d1d3efd1c22bd3eeb7ebaf50b171eddbb58d4d5409c",
+   "size": 1562
+  },
+  "command.txt": {
+   "sha256": "1df7cc0dbfbcb66d411249c693d26a09d7e11cd2c633a80a7dfd6e873fffb9d0",
+   "size": 137
+  },
+  "environment.md": {
+   "sha256": "e72aca7de393d9f7d8d35593c5ed8033134e8eb8fcbc30a985a2df638d914bbd",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "1eb60e92a30b939db0fc5864effcde1e5a1170c0e90fcc0e2e898eacaf2fd19a",
+   "size": 786
+  },
+  "results/summary.txt": {
+   "sha256": "abeae6ca3d8cec0a340030ca58689a31371e6dcd15c6d52e329833bb2c2aff49",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7b28c277af84e8d2206714d10b978d6f9953eaf69198a2878cb05174db284c9",
+  "run_id": "2026-11-28_125229Z_w3-routes_ad975ec"
+ },
+ "run": {
+  "area": "w3-fuse",
+  "branch_or_pr": "claude/project-thread-evso16",
+  "collected_utc": "",
+  "commit": "ad975ec377edba11685405e4162651034313d928",
+  "count_unit": "",
+  "date_utc": "2026-11-28T12:52:29Z",
+  "dirty": false,
+  "duration_s": 6.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_125229Z_w3-fuse_ad975ec",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "w3-merge-quantize-train",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W3-200..207 fuse real text+embedding models into a composite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

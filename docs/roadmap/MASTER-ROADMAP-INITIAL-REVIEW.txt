@@ -147,3 +147,10 @@ cargo test --workspace ran on the reviewed main (fa52c63).
 - Still needs the owner or other hardware: UNX-RUN-21 Windows spike,
   UNX-SEC-03 and UNX-QA-08 per-platform escape runs, UNX-D10 before UNX-P4,
   SignPath steps, gitleaks (not installed in the cloud container).
+
+OWNER DECISION - 2026-11-28
+- UNX-D10 locked set chosen: only the child-safety block is locked; the
+  other media rules are switchable safe defaults with legal warnings
+  (page 09 UNX-D10 and UNX-SEC-07 rows, docs/SECURITY-LOG.md accepted
+  risk). This clears the D10 prerequisite for UNX-P4 work.
+  Evidence: HistoryTest/runs/2026-11-28_122844Z_workspace_2e230d0.

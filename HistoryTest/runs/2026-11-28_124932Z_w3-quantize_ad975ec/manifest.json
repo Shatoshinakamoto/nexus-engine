@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "32df04a91f7a97b4d6c080f6131ebc54b648e34342d75801607bf1eea7284dc2",
+   "size": 1918
+  },
+  "command.txt": {
+   "sha256": "ca6cbd6f1d2954c571f7e23f5b941c9b9a9cb1b86694d18b5e3cbdde252c6c69",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "e4aeb8e49fd4618f066dc9df8568e7265535bde354b3eb68a9e0de37888e4d4f",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "39fbdce1cfb157916fba79615068920442e592016feeab4c3628c92e4140b42c",
+   "size": 9147
+  },
+  "results/summary.txt": {
+   "sha256": "e03dc15c26688f30311f3b404b80e16de5f36f86460132f7f9211b2c8d158389",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ae353d32d263519560d8832d5d7f0b18ffe452d390dbede5809d63f1db48295",
+  "run_id": "2026-11-28_122844Z_workspace_2e230d0"
+ },
+ "run": {
+  "area": "w3-quantize",
+  "branch_or_pr": "claude/project-thread-evso16",
+  "collected_utc": "",
+  "commit": "ad975ec377edba11685405e4162651034313d928",
+  "count_unit": "",
+  "date_utc": "2026-11-28T12:49:32Z",
+  "dirty": false,
+  "duration_s": 84.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_124932Z_w3-quantize_ad975ec",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "w3-merge-quantize-train",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-W3-010..040 real quantize, LoRA equivalence, gate (SmolLM2-135M-Instruct)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

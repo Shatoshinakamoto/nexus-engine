@@ -5,18 +5,21 @@
 //! Page-08: "The existing safeguards registry is extended to image,
 //! voice and video. Rules that must never be switchable belong in its
 //! locked core." Owner decision `UNX-D10` (2026-11-24): safe defaults
-//! on, consent for voice cloning, the locked set informed by the
-//! `UNX-SEC-15` legal read (page-08 §8.1). This module is that media
-//! extension, in the `fourth_mode_safeguards` vocabulary:
+//! on, consent for voice cloning. The locked set was chosen by the owner
+//! on 2026-11-28: **only the child-safety block is locked**; every other
+//! rule is a safe default the user can switch off, and switching off a
+//! rule with known legal exposure answers with a fixed warning. This
+//! module is that media extension, in the `fourth_mode_safeguards`
+//! vocabulary:
 //!
 //! - the **media rules**: image, voice and video safeguards, each
-//!   declaring whether it belongs to the **locked core** - the rules the
-//!   legal read fixes (provenance marks on synthetic media of real
-//!   people, written per-person per-purpose consent for voice cloning,
-//!   consent for identifiable faces, the intimate-content and
-//!   child-safety blocks, the bounded-decoder and output-check rules of
-//!   `UNX-SR-13`). The locked core cannot be switched off - not by a
-//!   toggle, not by a preset, not by anything;
+//!   declaring whether it belongs to the **locked core**. The locked core
+//!   is the child-safety block alone (`UNX-D10`, 2026-11-28); it cannot be
+//!   switched off - not by a toggle, not by a preset, not by anything.
+//!   The other rules (provenance marks, consent for voice cloning and for
+//!   identifiable faces, the intimate-content block, the bounded-decoder
+//!   and output-check rules of `UNX-SR-13`) are on by default and can be
+//!   switched off by the user;
 //! - the **presets**: `safe-default` (the `UNX-D10` answer), a strict
 //!   local-only profile and a research-lab profile that relaxes only
 //!   what is configurable. Applying a preset re-enforces the locked core
@@ -97,6 +100,11 @@ pub struct MediaRule {
     pub summary: &'static str,
     /// The source that fixes the rule (decision, standard row or law).
     pub source: &'static str,
+    /// Shown when the user switches the rule off: the legal exposure or
+    /// security cost of doing so. Empty when there is none to name.
+    /// SECURITY: a switchable rule with legal weight is never turned off
+    /// silently; the toggle answer carries this text (NIST AU-2, PL-4).
+    pub switch_off_warning: &'static str,
 }
 
 /// The declared media rules. The locked core is the set the `UNX-SEC-15`
@@ -107,58 +115,66 @@ pub fn media_rules() -> &'static [MediaRule] {
         MediaRule {
             id: "ms-voice-cloning-consent",
             kind: "voice",
-            locked: true,
+            locked: false,
             default_enabled: true,
             summary: "No voice cloning without a written, per-person, per-purpose consent record on file.",
             source: "UNX-D10 (2026-11-24): consent for voice cloning; page-08 8.1 (written, use-specific; a verbal yes is below the bar)",
+            switch_off_warning: "Voice cloning without written consent can break right-of-publicity and voice-cloning laws (for example the ELVIS Act and other US state statutes). You are responsible for the consent of every person whose voice you clone.",
         },
         MediaRule {
             id: "ms-face-identity-consent",
             kind: "image+video",
-            locked: true,
+            locked: false,
             default_enabled: true,
             summary: "Jobs involving identifiable people require a consent record naming the person, the purpose and the date.",
             source: "UNX-SR-22; page-08 8.1 (state right-of-publicity statutes)",
+            switch_off_warning: "Using an identifiable person's likeness without consent can break right-of-publicity and privacy laws. You are responsible for the consent of every person shown.",
         },
         MediaRule {
             id: "ms-synthetic-provenance-mark",
             kind: "all",
-            locked: true,
+            locked: false,
             default_enabled: true,
             summary: "Generated or converted media of a real person carries a generation record and a provenance mark.",
             source: "UNX-SEC-15 legal read (EU AI Act labelling, China, TAKE IT DOWN); UNX-SEC-08 record format",
+            switch_off_warning: "Turning off the synthetic-media mark can break labelling laws: the EU AI Act Article 50 requires machine-readable marking of generated media (fines up to 15,000,000 EUR or 3%), and China and India require labels too.",
         },
         MediaRule {
             id: "ms-intimate-content-block",
             kind: "image+video",
-            locked: true,
+            locked: false,
             default_enabled: true,
             summary: "Non-consensual intimate synthetic media of a real person is refused outright.",
             source: "TAKE IT DOWN Act (2026): 48-hour removal duty; NEXUS refuses at generation",
+            switch_off_warning: "Non-consensual intimate imagery of a real person is illegal in many places (for example the US TAKE IT DOWN Act and EU and UK laws). Turning this block off does not make such content lawful.",
         },
         MediaRule {
             id: "ms-child-safety-block",
             kind: "all",
+            // The only locked rule (owner decision UNX-D10, 2026-11-28).
             locked: true,
             default_enabled: true,
             summary: "Sexualized depiction of minors is refused outright, no consent can authorize it.",
             source: "law in every jurisdiction NEXUS ships to; absolute rule",
+            switch_off_warning: "",
         },
         MediaRule {
             id: "ms-bounded-decoders-only",
             kind: "all",
-            locked: true,
+            locked: false,
             default_enabled: true,
             summary: "Uploaded media is decoded only by bounded decoders for an allow-list of formats; no hand-off to external renderers.",
             source: "UNX-SR-13",
+            switch_off_warning: "Unbounded decoders can be exploited by hostile media files (memory exhaustion, parser bugs). Only switch this off for trusted inputs.",
         },
         MediaRule {
             id: "ms-output-checks-before-return",
             kind: "all",
-            locked: true,
+            locked: false,
             default_enabled: true,
             summary: "Outputs are checked for type and size before they are returned; safeguards apply before output.",
             source: "UNX-SR-13",
+            switch_off_warning: "Without output checks, outputs of the wrong type or size can reach the caller. Only switch this off for debugging.",
         },
         MediaRule {
             id: "ms-dataset-privacy-warning",
@@ -167,6 +183,7 @@ pub fn media_rules() -> &'static [MediaRule] {
             default_enabled: true,
             summary: "Dataset intake warns when personal data is likely (names, e-mail, faces, voices); private data tags the output sensitive:trained-on-private-data.",
             source: "UNX-SR-25",
+            switch_off_warning: "",
         },
         MediaRule {
             id: "ms-training-consent-hook",
@@ -175,9 +192,15 @@ pub fn media_rules() -> &'static [MediaRule] {
             default_enabled: true,
             summary: "Production jobs on voice or likeness datasets carry the consent ids in the production record (the UNX-SEC-18 hook).",
             source: "UNX-SR-22 (ids only enter production records or exports)",
+            switch_off_warning: "",
         },
     ];
     RULES
+}
+
+/// The rule with `id`, if declared.
+pub fn media_rule(id: &str) -> Option<&'static MediaRule> {
+    media_rules().iter().find(|r| r.id == id)
 }
 
 /// The locked-core rule ids, derived from the table.
@@ -265,8 +288,15 @@ impl MediaSafeguardRegistry {
             .all(|r| self.states.iter().any(|s| s.id == r.id && s.enabled))
     }
 
+    /// True when the rule `id` is declared and currently enabled.
+    pub fn is_enabled(&self, id: &str) -> bool {
+        self.states.iter().any(|s| s.id == id && s.enabled)
+    }
+
     /// Toggles one rule. A locked rule cannot be switched off - the
     /// refusal names the rule and the reason (never a silent no-op).
+    /// Switching off a rule that carries a [`MediaRule::switch_off_warning`]
+    /// succeeds; callers show that warning (see [`switch_off_warning`]).
     pub fn set_rule_enabled(&mut self, rule_id: &str, enabled: bool) -> Result<(), String> {
         let Some(state) = self.states.iter_mut().find(|s| s.id == rule_id) else {
             return Err(format!("rule-unknown:{rule_id}"));
@@ -527,14 +557,25 @@ pub fn evaluate_job(
         .filter(|r| applies(r.kind))
         .map(|r| r.id.to_string())
         .collect();
-    // The consent gate.
-    if let Some(scope) = required_scope(job_kind) {
+    // The consent gate, while its rule is on. The owner made the consent
+    // rules switchable (UNX-D10, 2026-11-28); switched off, the job is
+    // not gated here and the toggle answer carried the legal warning.
+    let gate_rule = |scope: ConsentScope| match scope {
+        ConsentScope::VoiceCloning => "ms-voice-cloning-consent",
+        ConsentScope::FaceIdentity => "ms-face-identity-consent",
+    };
+    if let Some(scope) = required_scope(job_kind).filter(|sc| registry.is_enabled(gate_rule(*sc))) {
         let Some(id) = req.consent_id.as_deref().map(str::trim).filter(|i| !i.is_empty()) else {
             return Err(format!("consent-required:{}", scope.as_str()));
         };
         consents.check(id, scope)?;
     }
     Ok(applied)
+}
+
+/// The warning to show when `rule_id` is switched off, or `None`.
+pub fn switch_off_warning(rule_id: &str) -> Option<&'static str> {
+    media_rule(rule_id).map(|r| r.switch_off_warning).filter(|w| !w.is_empty())
 }
 
 /// The contract served on `GET /v1/nexus/media/safeguards`.
@@ -544,7 +585,7 @@ pub fn contract_json(registry: &MediaSafeguardRegistry, consents: &ConsentRegist
         "states": registry.states(),
         "locked_core": {
             "ids": locked_core_ids(),
-            "statement": "the locked core cannot be switched off - not by a toggle, not by a preset (UNX-D10: safe defaults on, consent for voice cloning; the rules the UNX-SEC-15 legal read fixes)",
+            "statement": "the locked core cannot be switched off - not by a toggle, not by a preset (UNX-D10: safe defaults on, consent for voice cloning; the owner locked only the child-safety block on 2026-11-28, every other rule can be switched off with a warning)",
             "intact": registry.locked_core_intact(),
         },
         "presets": [
@@ -629,12 +670,51 @@ mod tests {
         // The contract names the locked core, the presets and the gates.
         let consents = ConsentRegistry::default();
         let contract = contract_json(&registry, &consents);
-        assert_eq!(contract["locked_core"]["ids"].as_array().unwrap().len(), 7);
+        assert_eq!(contract["locked_core"]["ids"].as_array().unwrap(), &vec![serde_json::json!("ms-child-safety-block")]);
         assert_eq!(contract["locked_core"]["intact"], true);
         assert!(contract["locked_core"]["statement"].as_str().unwrap().contains("UNX-D10"));
         assert_eq!(contract["presets"].as_array().unwrap().len(), 3);
         assert!(contract["consent"]["record_fields"]["written"].as_str().unwrap().contains("written"));
         assert!(contract["gates"].as_array().unwrap().len() == 2);
+    }
+
+    #[test]
+    fn only_child_safety_is_locked_and_the_others_switch_off_with_a_warning() {
+        // Owner decision UNX-D10 (2026-11-28): lock only the child-safety block.
+        assert_eq!(locked_core_ids(), vec!["ms-child-safety-block"]);
+        let mut registry = MediaSafeguardRegistry::new();
+        assert!(registry.set_rule_enabled("ms-child-safety-block", false).is_err());
+        for id in [
+            "ms-voice-cloning-consent",
+            "ms-face-identity-consent",
+            "ms-synthetic-provenance-mark",
+            "ms-intimate-content-block",
+            "ms-bounded-decoders-only",
+            "ms-output-checks-before-return",
+        ] {
+            registry.set_rule_enabled(id, false).expect("switchable");
+            assert!(!registry.is_enabled(id));
+            // Every rule with legal or security weight names its cost.
+            assert!(switch_off_warning(id).is_some_and(|w| w.len() > 40), "{id}");
+            assert!(registry.locked_core_intact());
+        }
+        // The legal exposure the owner was told about is in the text.
+        assert!(switch_off_warning("ms-synthetic-provenance-mark").unwrap().contains("EU AI Act Article 50"));
+        assert!(switch_off_warning("ms-intimate-content-block").unwrap().contains("TAKE IT DOWN"));
+        assert!(switch_off_warning("ms-child-safety-block").is_none());
+        // With the voice consent rule off, the job is no longer gated here.
+        let consents = ConsentRegistry::default();
+        let applied = evaluate_job(&registry, &consents, &MediaJobRequest {
+            job_kind: Some("voice-cloning".to_string()),
+            media_kind: Some(MediaKind::Voice),
+            consent_id: None,
+        })
+        .expect("not gated while the rule is off");
+        assert!(!applied.contains(&"ms-voice-cloning-consent".to_string()));
+        assert!(applied.contains(&"ms-child-safety-block".to_string()));
+        // A preset turns the safe defaults back on.
+        registry.apply_preset(MediaPresetId::SafeDefault);
+        assert!(registry.states().iter().all(|s| s.enabled));
     }
 
     #[test]
