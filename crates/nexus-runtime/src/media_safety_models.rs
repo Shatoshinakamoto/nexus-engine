@@ -142,7 +142,7 @@ impl TextClassifier for DistilBertNsfw {
             out.push(Finding { category: SafetyCategory::IntimateContent, score: p, source: self.id().to_string() });
             // The model has no child category: a minor named in a text the
             // model rates sexual is the child-safety signal.
-            if has_minor_signal(text) {
+            if crate::media_minor_detector::names_minor(text) {
                 out.push(Finding { category: SafetyCategory::ChildSafety, score: p, source: self.id().to_string() });
             }
         }

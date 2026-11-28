@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0dc980839d7e92325d1273455617a6f1214766b92428c660f94c5f76a19ebb3f",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "b601f981f9d85c4bcc8e9f55f5a6c4cfedb58a5dcb72cc67a6f4f11471d5ee8a",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "37bb1a0bdde8fcfa724fc25344aceb5a4231e1e6186f1ac0ccb1d4a57d1cc6be",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "c4bf3f9dbe7c54ef6a9e169d6a11b13893d6b99359ae4f22530b6e5bf1166f44",
+   "size": 112499
+  },
+  "results/summary.txt": {
+   "sha256": "ec66827226c3d1d45a352957e389d896e6b4d5ba6ada2d87745fa9eaf91a7a20",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cb5256645125270d2003c70a5b7f331022f983d1c17e84310f4108e5f9ab33e",
+  "run_id": "2026-11-28_161958Z_w5-live_media_speech_28cad9f"
+ },
+ "run": {
+  "area": "media-production",
+  "branch_or_pr": "claude/project-thread-imx9qx",
+  "collected_utc": "",
+  "commit": "c2aec3d8a7a3849c6eb642944dbe987704ddd37b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:29:55Z",
+  "dirty": true,
+  "duration_s": 144.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_162955Z_media-production_c2aec3d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1102,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gated streams, Ollama routes, minor detector: cargo test --workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
