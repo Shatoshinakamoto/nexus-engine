@@ -450,3 +450,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_121624Z_workspace_8a63875,2026-11-28T12:16:24Z,workspace,8a63875,,cloud container,pass,954,0,14,"Full Rust workspace run after the build, seccomp, supervisor and Hub transport fixes"
 2026-11-28_121844Z_docs-tests_8a63875,2026-11-28T12:18:44Z,docs-tests,8a63875,,cloud container,pass,,,,Coverage audit regression tests and the UNX doc checks
 2026-11-28_122844Z_workspace_2e230d0,2026-11-28T12:28:44Z,workspace,2e230d0,,cloud container,pass,955,0,14,Full Rust workspace run for the UNX-D10 locked-set change
+2026-11-28_132540Z_claude-rust_4b6ffa4,2026-11-28T13:25:40Z,claude-rust,4b6ffa4,claude/project-thread-4k41l7,cloud container,fail,33,3,,Tauri window friction suite BEFORE the expiry fix
+2026-11-28_132540Z_claude-rust_f09da63,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,36,0,,Tauri window on Xvfb: smoke plus safeguard-friction suite (source build)
+2026-11-28_132540Z_claude-rust_f09da63-2,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,36,0,,Tauri window smoke plus friction suite against the installed .deb
+2026-11-28_132540Z_claude-rust_f09da63-3,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,216,0,,claude-rust cargo tests and packaging script tests
+2026-11-28_132540Z_claude-ui_f09da63,2026-11-28T13:25:40Z,claude-ui,f09da63,claude/project-thread-4k41l7,cloud container,pass,177,0,,"claude-ui unit tests, i18n and contrast after the W6 fixes"
+2026-11-28_132540Z_claude-ui_f09da63-2,2026-11-28T13:25:40Z,claude-ui,f09da63,claude/project-thread-4k41l7,cloud container,pass,304,0,,claude-ui ui-smoke and tab tour in a real Chromium

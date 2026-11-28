@@ -1,0 +1,57 @@
+dbus-daemon[20228]: Cannot setup inotify for '/root/.nix-profile/share/dbus-1/services'; error 'Permission denied'
+ok 1 - the window shows the shared UI from tauri://localhost
+ok 2 - the page has no Tauri API, no Node.js and frozen prototypes
+ok 3 - tauri:// responses carry the strict CSP and the security headers
+ok 4 - the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges)
+ok 5 - the app starts nexus-proxy on its own port and reports it running
+ok 6 - the bundled MCP gateway runs with the system Node.js and answers on loopback
+ok 7 - a proxy call goes through the bridge to the running proxy
+ok 8 - a chat reply streams from the real proxy (mock upstream) as meta, deltas and done
+ok 9 - every view opens from the sidebar
+ok 10 - the settings export is saved in Downloads under its name, owner-only, without replacing a file
+ok 11 - a sensitive action asks over the window; Return and Escape both decline it
+ok 12 - moving to the allow button and pressing Return runs the action once; all decisions are audited
+ok 13 - friction: a burst of 7 requests shows one dialog at a time, refuses only the overflow, and the queue is not wedged afterwards
+not ok 14 - friction: a connection can be added and removed with one dialog each; declining changes nothing
+  # allow: {"error":"Secure key storage is not available: no keyring is available on this system. Unlock or install a keyring (for example GNOME Keyring or KWallet), then try again.","code":"E_KEYCHAIN","ok":false}
+ok 15 - friction: a file in an attached folder can be reviewed and saved with one dialog; declining leaves the file alone
+not ok 16 - friction: a settings change asks once, declining keeps the old settings, approving applies them
+  # no dialog window appeared; the call answered {"value":{"config":{"appearance":{"density":"comfortable","theme":"system","reduceMotion":true},"chat":{"keepHistory":true,"showReceipts":true,"temperature":0.7,"defaultModel":""},"engineStatePath":null,"modelRoots":[],"tuning":{},"mockUpstream":true,"setupDone":true,"shortcuts":{"quickAsk":null},"mcp":{"servers":[{"name":"fixture","args":["/home/user/nexus-engine/claude-ui/tests/support/mcp-echo-
+not ok 17 - friction: a question nobody answers expires after 120 s, closes itself, and the next question works
+  # the expired question was still on screen 30 s after it expired: [{"id":"2097166","name":"NEXUS Desktop"},{"id":"2100714","name":"NEXUS Desktop"}]
+not ok 18 - friction: loopback hosts 127.0.0.1, localhost and [::1] are all accepted for a connection address; other plain-http hosts are refused
+  # no dialog window appeared; the call answered {"value":{"error":"Only https addresses are allowed, so the key is never sent in the clear.","code":"E_BAD_REQUEST","ok":false}}
+ok 19 - no errors, rejections or CSP violations during normal use
+ok 20 - unknown and prototype method names are refused
+ok 21 - payloads are capped per method and malformed calls are refused
+ok 22 - commands outside the app's capability are refused
+not ok 23 - catalog search is refused while the privacy switch is off
+  # {"value":{"error":"The catalog could not be reached. Check your internet connection.","ok":false,"items":[]}}
+ok 24 - eval and injected inline scripts are blocked
+ok 25 - the page cannot reach the internet, the local services, Tauri's Windows IPC origin or files outside the app
+not ok 26 - navigation, new windows and frames to other sites are blocked
+  # another X window appeared
+ok 27 - web permissions are denied (notifications, location, clipboard read, camera)
+not ok 28 - a second launch hands over to the running app and exits
+  # a second app window appeared
+ok 29 - the data folder and everything in it is owner-only
+not ok 30 - closing the window quits the app and stops the services it started
+  # the app did not exit after its window closed
+not ok 31 - started without automation, the page also runs without network access (own network namespace)
+  # no WebKitWebProcess found under the second run
+not ok 32 - SIGTERM quits through the same stop sequence
+  # the second run is not running
+not ok 33 - a fresh install opens the setup wizard and starts nothing by itself
+  # timed out after 120 s
+not ok 34 - skipping the setup saves only that it is done, then starts the proxy and the gateway
+  # the fresh-install session did not start
+not ok 35 - closing the window after the setup stops what it started, with no page errors
+  # the fresh-install window is not visible on the X screen
+not ok 36 - nothing was sent to an outside host or the environment's proxy, and nothing listened outside loopback
+  # the canary proxy received: CONNECT huggingface.co:443
+1..36
+# tests 36
+# pass 22
+# fail 14
+# temporary folder kept for inspection: /tmp/nexus-tauri-e2e-Mmta52
+exit 1
