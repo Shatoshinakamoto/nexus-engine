@@ -20,6 +20,5 @@ conversation; the bridge-level chat check streams 32 deltas. The reply text of t
 (it repeats context text); that is the model, not the window.
 
 ## Not run
-- Tool calls from the app through the MCP gateway with the reference servers: the app manages its own gateway and
-  token, so W4's external gateway cannot be adopted; W4 covers the gateway with the proxy directly.
+- Chat that calls MCP tools by itself (a 135M model does not call tools); the tool path is tested through the bridge, see `w6-desktop.md`.
 - Model switching between two real models, convert/merge from the Model Workshop in the window (need W2/W3 models).

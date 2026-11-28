@@ -242,6 +242,19 @@ pub fn build_launch_plan(
                     value: to_js_json(&config.mcp.policies_value()),
                     secret: false,
                 });
+                // SECURITY: the proxy runs a write-level tool only for names the operator lists in
+                // NEXUS_ALLOW_WRITE_TOOLS (exact names, no wildcards). Without this, a tool the person allowed in
+                // Settings and approved in the native question still failed with "explicitly unapproved" (friction
+                // found by the W6 desktop run). Only tools that are allowed AND saved as "write" are listed;
+                // "destructive" tools are never granted here, and every run still asks in a native dialog (CWE-269).
+                let writable = write_grants(&config.mcp);
+                if !writable.is_empty() {
+                    env.push(LaunchEnv {
+                        name: "NEXUS_ALLOW_WRITE_TOOLS".into(),
+                        value: writable.join(","),
+                        secret: false,
+                    });
+                }
             }
             Ok(LaunchPlan {
                 service,
@@ -422,5 +435,39 @@ mod tests {
             build_launch_plan(&c, ServiceKind::Proxy, &paths, &short, false).unwrap_err(),
             "The gateway token must be at least 32 bytes."
         );
+    }
+}
+
+
+/// Tool names the proxy may run at write level: allowed in Settings and saved with the "write" risk level.
+/// Names with a comma or whitespace are skipped, so one name can never become two grants (CWE-74).
+pub fn write_grants(mcp: &crate::config::McpConfig) -> Vec<String> {
+    mcp.allowed_tools
+        .iter()
+        .filter(|t| mcp.policy(t) == Some(crate::config::ToolRisk::Write))
+        .filter(|t| !t.is_empty() && !t.contains(',') && !t.chars().any(char::is_whitespace))
+        .cloned()
+        .collect()
+}
+
+#[cfg(test)]
+mod write_grant_tests {
+    use super::*;
+    use crate::config::{McpConfig, ToolRisk};
+
+    #[test]
+    fn only_allowed_write_tools_are_granted() {
+        let mcp = McpConfig {
+            servers: vec![],
+            allowed_tools: vec!["fs:write_file".into(), "fs:read_file".into(), "fs:rm".into(), "bad,name".into()],
+            tool_policies: vec![
+                ("fs:write_file".into(), ToolRisk::Write),
+                ("fs:read_file".into(), ToolRisk::Readonly),
+                ("fs:rm".into(), ToolRisk::Destructive),
+                ("bad,name".into(), ToolRisk::Write),
+                ("not:allowed".into(), ToolRisk::Write),
+            ],
+        };
+        assert_eq!(write_grants(&mcp), vec!["fs:write_file".to_string()]);
     }
 }
