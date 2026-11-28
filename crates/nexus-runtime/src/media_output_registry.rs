@@ -63,6 +63,9 @@ pub struct OutputRecord {
     pub mark_embedded: bool,
     /// Empty while live; the revocation date once quarantined.
     pub quarantined_date: String,
+    /// True when the mark carries this installation's Ed25519 signature.
+    #[serde(default)]
+    pub signed: bool,
 }
 
 /// What a caller hands over to be stored.
@@ -112,11 +115,15 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         return Err("output-extension-not-allowed".into());
     }
     let created = now_utc();
-    let (bytes, sidecar, embedded) = if a.provenance_on {
-        let m = mark_output(&a.payload, a.media, a.model, a.model_sha256, a.backend, &created).map_err(|e| e.to_string())?;
-        (m.bytes, Some(m.sidecar), m.embedded)
+    let (bytes, sidecar, embedded, signed) = if a.provenance_on {
+        // SECURITY: the mark is signed when the installation key can be used; a key that cannot be
+        // loaded leaves the mark unsigned (reported as `unsigned`), it never blocks the output.
+        let signer = crate::media_signing::SigningKey::load_or_create(models_dir).ok();
+        let m = crate::media_provenance::mark_output_signed(&a.payload, a.media, a.model, a.model_sha256, a.backend, &created, signer.as_ref()).map_err(|e| e.to_string())?;
+        let signed = m.mark.signature.is_some();
+        (m.bytes, Some(m.sidecar), m.embedded, signed)
     } else {
-        (a.payload, None, false)
+        (a.payload, None, false, false)
     };
     let id = new_output_id()?;
     let parent = root(models_dir);
@@ -148,6 +155,7 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         provenance: if a.provenance_on { "marked".into() } else { "disabled-by-user-rule".into() },
         mark_embedded: embedded,
         quarantined_date: String::new(),
+        signed,
     };
     let json = serde_json::to_vec_pretty(&record).map_err(|_| "record-serialise-failed".to_string())?;
     if fs::write(dir.join("record.json"), json).is_err() {
@@ -213,6 +221,16 @@ pub fn read_output(models_dir: &Path, id: &str) -> Result<(OutputRecord, Vec<u8>
         return Err("output-digest-mismatch".into());
     }
     Ok((record, bytes))
+}
+
+/// The sidecar text of one live output (`output.<ext>.provenance.json`), when it has one.
+pub fn read_sidecar(models_dir: &Path, id: &str) -> Option<String> {
+    if !is_valid_output_id(id) {
+        return None;
+    }
+    let dir = root(models_dir).join(id);
+    let record = read_record(&dir)?;
+    fs::read_to_string(dir.join(format!("{}.provenance.json", record.file_name))).ok()
 }
 
 /// Moves every live output of one consent to the quarantine folder and stamps

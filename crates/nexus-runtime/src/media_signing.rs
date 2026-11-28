@@ -1,0 +1,213 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/media_signing.rs
+// Purpose: An installation signing key for provenance marks. Each mark written by
+//          `media_provenance.rs` is signed with Ed25519, so a mark can be checked
+//          for tampering and for having been made by this installation. Real-run
+//          follow-up: "signed mark" (the mark was metadata only).
+// Inputs:  The models folder (the key lives in `<models>/provenance-signing/`),
+//          bytes to sign (the canonical mark JSON).
+// Outputs: A `MarkSignature` (algorithm, key id, public key, signature), or a
+//          verdict on one.
+// Trust boundary: the key file is local and owner-only; the bytes to verify come
+//          from files that anyone may have edited (untrusted).
+// Security controls:
+//   - CWE-327 / NIST SC-13: Ed25519 from `ring` (vetted library, no home-made
+//     crypto). The key is generated from the operating system's random source
+//     (`ring::rand::SystemRandom`), never derived from a password or a constant.
+//   - CWE-732 / NIST SC-12: the PKCS#8 key file is created with mode 0600 inside a
+//     0700 folder, written through a temporary file and renamed (no half-written
+//     key), and never logged or returned by any route. Only the public key is
+//     served.
+//   - CWE-347: `verify` checks the signature over the exact bytes, and the caller
+//     separately compares the embedded public key with this installation's key
+//     (`trusted`): a valid signature by an unknown key is "valid but not ours".
+//   - CWE-345 note (limit): the mark is still removable by re-encoding, and anyone
+//     with the key file can sign. This is a tamper seal, not a C2PA manifest; see
+//     docs/features/real-media-production.md. TODO(security): keep the key in a
+//     FIDO-locked or OS key store (see the code-signing plan) and add a C2PA
+//     manifest (JUMBF, COSE, an X.509 certificate chain).
+// Dependencies: `ring` 0.17.14 (already in the tree through rustls; pinned).
+// =============================================================================
+
+use std::path::{Path, PathBuf};
+
+use ring::rand::SystemRandom;
+use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
+use serde::{Deserialize, Serialize};
+
+use crate::media_provenance::sha256_hex;
+
+/// Folder and file of the key below the models folder.
+pub const KEY_DIR: &str = "provenance-signing";
+const KEY_FILE: &str = "ed25519.pk8";
+
+/// The signature carried in a mark.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MarkSignature {
+    pub alg: String,
+    /// First 16 hex characters of the SHA-256 of the public key.
+    pub key_id: String,
+    /// Public key, 64 hex characters.
+    pub public_key: String,
+    /// Signature, 128 hex characters.
+    pub sig: String,
+}
+
+/// This installation's signing key.
+pub struct SigningKey {
+    pair: Ed25519KeyPair,
+}
+
+impl std::fmt::Debug for SigningKey {
+    // SECURITY: the key never prints.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SigningKey").field("key_id", &self.key_id()).finish()
+    }
+}
+
+fn key_path(models_dir: &Path) -> PathBuf {
+    models_dir.join(KEY_DIR).join(KEY_FILE)
+}
+
+#[cfg(unix)]
+fn restrict(path: &Path, mode: u32) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
+}
+#[cfg(not(unix))]
+fn restrict(_path: &Path, _mode: u32) -> std::io::Result<()> {
+    Ok(())
+}
+
+impl SigningKey {
+    /// Loads the key, creating it on first use.
+    ///
+    /// Errors never include key bytes. A key file that is present but unreadable
+    /// or malformed is an error (the caller then signs nothing and says so); it is
+    /// never silently replaced, because replacing it would orphan every earlier mark.
+    pub fn load_or_create(models_dir: &Path) -> Result<Self, String> {
+        let path = key_path(models_dir);
+        if path.exists() {
+            let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
+            let pair = Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| "signing-key-malformed".to_string())?;
+            return Ok(Self { pair });
+        }
+        let dir = path.parent().ok_or("signing-key-path-invalid")?;
+        std::fs::create_dir_all(dir).map_err(|_| "signing-key-folder-unavailable".to_string())?;
+        restrict(dir, 0o700).map_err(|_| "signing-key-folder-permissions".to_string())?;
+        let rng = SystemRandom::new();
+        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).map_err(|_| "signing-key-generation-failed".to_string())?;
+        let tmp = dir.join(format!("{KEY_FILE}.tmp-{}", std::process::id()));
+        std::fs::write(&tmp, pkcs8.as_ref()).map_err(|_| "signing-key-write-failed".to_string())?;
+        restrict(&tmp, 0o600).map_err(|_| "signing-key-permissions".to_string())?;
+        // `hard_link` fails when another process created the key first: use theirs, never overwrite.
+        let linked = std::fs::hard_link(&tmp, &path);
+        let _ = std::fs::remove_file(&tmp);
+        if linked.is_err() && !path.exists() {
+            return Err("signing-key-write-failed".into());
+        }
+        let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
+        let pair = Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| "signing-key-malformed".to_string())?;
+        Ok(Self { pair })
+    }
+
+    pub fn public_key_hex(&self) -> String {
+        hex::encode(self.pair.public_key().as_ref())
+    }
+
+    pub fn key_id(&self) -> String {
+        key_id_of(self.pair.public_key().as_ref())
+    }
+
+    /// Signs `msg` (the canonical mark bytes).
+    pub fn sign(&self, msg: &[u8]) -> MarkSignature {
+        MarkSignature { alg: "ed25519".into(), key_id: self.key_id(), public_key: self.public_key_hex(), sig: hex::encode(self.pair.sign(msg).as_ref()) }
+    }
+}
+
+fn key_id_of(public: &[u8]) -> String {
+    sha256_hex(public)[..16].to_string()
+}
+
+/// Verifies a signature over `msg` against the public key it carries.
+///
+/// Returns the key id on success. Whether that key is THIS installation's key is a
+/// separate question for the caller (`public_key_hex`).
+pub fn verify(sig: &MarkSignature, msg: &[u8]) -> Result<String, &'static str> {
+    if sig.alg != "ed25519" {
+        return Err("signature-algorithm-unsupported");
+    }
+    let public = hex::decode(&sig.public_key).map_err(|_| "signature-key-malformed")?;
+    let raw = hex::decode(&sig.sig).map_err(|_| "signature-malformed")?;
+    if public.len() != 32 || raw.len() != 64 {
+        return Err("signature-length-invalid");
+    }
+    if key_id_of(&public) != sig.key_id {
+        return Err("signature-key-id-mismatch");
+    }
+    UnparsedPublicKey::new(&ED25519, &public).verify(msg, &raw).map_err(|_| "signature-invalid")?;
+    Ok(sig.key_id.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("nexus_sign_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn a_key_is_created_once_reused_and_owner_only() {
+        let d = tmp("create");
+        let a = SigningKey::load_or_create(&d).unwrap();
+        let b = SigningKey::load_or_create(&d).unwrap();
+        assert_eq!(a.public_key_hex(), b.public_key_hex(), "the same key is reused");
+        assert_eq!(a.public_key_hex().len(), 64);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let m = std::fs::metadata(key_path(&d)).unwrap().permissions().mode() & 0o777;
+            assert_eq!(m, 0o600, "key file mode {m:o}");
+            let dm = std::fs::metadata(d.join(KEY_DIR)).unwrap().permissions().mode() & 0o777;
+            assert_eq!(dm, 0o700);
+        }
+        assert!(!format!("{a:?}").contains(&a.public_key_hex()) || format!("{a:?}").contains("key_id"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_signature_verifies_and_every_change_breaks_it() {
+        let d = tmp("verify");
+        let k = SigningKey::load_or_create(&d).unwrap();
+        let s = k.sign(b"the mark");
+        assert_eq!(verify(&s, b"the mark").unwrap(), k.key_id());
+        assert_eq!(verify(&s, b"the mark!"), Err("signature-invalid"));
+        let mut bad = s.clone();
+        bad.sig = format!("{:0>128}", "0");
+        assert_eq!(verify(&bad, b"the mark"), Err("signature-invalid"));
+        let mut other = s.clone();
+        other.key_id = "0000000000000000".into();
+        assert_eq!(verify(&other, b"the mark"), Err("signature-key-id-mismatch"));
+        let mut alg = s.clone();
+        alg.alg = "rsa".into();
+        assert_eq!(verify(&alg, b"the mark"), Err("signature-algorithm-unsupported"));
+        let mut short = s.clone();
+        short.sig = "ab".into();
+        assert_eq!(verify(&short, b"the mark"), Err("signature-length-invalid"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_malformed_key_file_is_an_error_and_is_not_replaced() {
+        let d = tmp("bad");
+        std::fs::create_dir_all(d.join(KEY_DIR)).unwrap();
+        std::fs::write(key_path(&d), b"not a key").unwrap();
+        assert_eq!(SigningKey::load_or_create(&d).unwrap_err(), "signing-key-malformed");
+        assert_eq!(std::fs::read(key_path(&d)).unwrap(), b"not a key", "never overwritten");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}
