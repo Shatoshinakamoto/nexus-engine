@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6c200d3306cc5f3c341c35d2b05ee0354546e2e1a4d9d532edfd4c65005518a1",
+   "size": 1364
+  },
+  "command.txt": {
+   "sha256": "bab406f6113a96433600a93f6e45b02333ea17deab38efb114cefbaba84ece60",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "c951e03b70b644646430cafbd898015a43c22a733a3d27701534b82c6787fe35",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "292234dba4f03e4967714f5863d9e4b23ff9ea61660583f7ae6d8553496893b2",
+   "size": 19
+  },
+  "results/summary.txt": {
+   "sha256": "6e2e08c09e9e42654bd62dd1e79b0705eefae80d32ea51dd37ecf2126e9118a9",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7bd5b404c42c7a0f76bd352546798a0ae40ea94640b2baf7340d8028a319e7a",
+  "run_id": "2026-11-28_202210Z_claude-rust_f0dd9cf"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "w6-fixwxs",
+  "collected_utc": "",
+  "commit": "ec21abe032cfd5c674f0d7ae71ede3ec3591dd95",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T20:27:24Z",
+  "dirty": true,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_202724Z_claude-rust_ec21abe",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "installer tests and conflict-marker check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-28 - Fix: merge-conflict markers in the MSI fragment (W6)
+
+### Fixed
+- #305 had committed unresolved merge-conflict markers in `claude-rust/src-tauri/windows/msi-install-dir.wxs`, so `candle` failed and no Windows installer could be built. The conditional SetDirectory (the intended side) is restored.
+
+### Added
+- `claude-rust/tests/scripts/no-conflict-markers.test.mjs`: fails when any git-tracked file contains conflict markers; also checks the fragment has one `Wix` root and one `SetDirectory`. Runs with `npm --prefix claude-rust test`.
+
 ## 2026-11-28 - Windows installers: keep a command-line INSTALLDIR, embed WebView2 (W6, F17 follow-up)
 
 ### Changed
