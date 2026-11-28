@@ -455,3 +455,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_125229Z_w3-fuse_ad975ec,2026-11-28T12:52:29Z,w3-fuse,ad975ec,claude/project-thread-evso16,cloud container,pass,8,0,,RR-W3-200..207 fuse real text+embedding models into a composite
 2026-11-28_125229Z_w3-routes_ad975ec,2026-11-28T12:52:29Z,w3-routes,ad975ec,claude/project-thread-evso16,cloud container,pass,11,0,,RR-W3-050..066 live merge/consent routes and the D10 switch
 2026-11-28_125236Z_w3-train_ad975ec,2026-11-28T12:52:36Z,w3-train,ad975ec,claude/project-thread-evso16,cloud container,pass,13,0,0,RR-W3-300 tiny CPU training study (UNX-RSH-09) golden reproduction and unit tests
+2026-11-28_132210Z_w5-production_6e3f172,2026-11-28T13:22:10Z,w5-production,6e3f172,claude/project-thread-f10rc0,cloud container,pass,,,,W5 production job and media routes (live server)
+2026-11-28_132212Z_w5-fourth-mode_6e3f172,2026-11-28T13:22:12Z,w5-fourth-mode,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 Fourth Mode safeguard profiles and locked core
+2026-11-28_132212Z_w5-media-consent_6e3f172,2026-11-28T13:22:12Z,w5-media-consent,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 media safeguards and consent (D10)
+2026-11-28_132213Z_w5-real-models_6e3f172,2026-11-28T13:22:13Z,w5-real-models,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 real small-model runs and production records
+2026-11-28_132214Z_w5-cap-trace_6e3f172,2026-11-28T13:22:14Z,w5-cap-trace,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 risk-sampled capability trace
+2026-11-28_132309Z_w5-workspace_6e3f172,2026-11-28T13:23:09Z,w5-workspace,6e3f172,,cloud container,pass,969,0,5,Full workspace cargo test after the W5 fixes

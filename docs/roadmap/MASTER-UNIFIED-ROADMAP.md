@@ -202,6 +202,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 
 - [Tagger accuracy on the pinned corpus: static cross-check report of `UNX-QA-02` (2026-11-26)](../qa/unx-tagger-accuracy.md)
 - [Real-run results W3: merge, fuse, quantize and training tests with findings (2026-11-28)](../qa/real-run/w3-merge.md)
+- [Real-run results W5: production, media safeguards and Fourth Mode profiles with findings (2026-11-28)](../qa/real-run/w5-production.md)
 - [Comprehensive remediation plan and further source review](../reports/20261120-comprehensive-remediation-plan.md)
 - [Deep source follow-up: additional reliability, privacy and compatibility findings](../reports/20261120-deep-source-followup.md)
 - [Full validation, failure, GPU and model-format review](../reports/20261120-full-log-gpu-format-review.md)

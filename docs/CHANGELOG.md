@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Fixed
+- **Real-run W5 (2026-11-28): safeguards and consent.** The safeguard scope matcher compares parsed addresses and path segments (`127.attacker.example` no longer matches `127.0.0.1/8`); a state file cannot switch off or remove the non-disableable core (re-imposed on load, repair audited); `/v1/nexus/safeguards/profile` and `/evaluate` need the management token; the voice fine-tune route checks the consent id against the recorded consents (and the `UNX-D10` switch); consent dates must be real calendar days; media job kinds are matched without regard to spelling; a tool review with telemetry on or an unpinned installer is refused. Each has a regression test. Evidence: [`w5-production`](../HistoryTest/runs/2026-11-28_132210Z_w5-production_6e3f172/RUN.md), [`w5-fourth-mode`](../HistoryTest/runs/2026-11-28_132212Z_w5-fourth-mode_6e3f172/RUN.md), [`w5-workspace`](../HistoryTest/runs/2026-11-28_132309Z_w5-workspace_6e3f172/RUN.md) (969 passed, 0 failed).
+
+### Added
+- **Real-run tests for production, media safeguards and Fourth Mode profiles (workstream W5).** `tests/real/production/*.py`, command page [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md), results page [`qa/real-run/w5-production.md`](qa/real-run/w5-production.md) and the capability trace table. Six archived runs; fifteen findings, eight open (no production backend, content rules block nothing, quarantine never has outputs, shared capability receipts are not evidence).
+
+### Fixed
 - **Training consent gate follows the `UNX-D10` switch (real-run W3, 2026-11-28).** `POST /v1/nexus/production/consent-check` still demanded consent for voice and face data after the owner's rule was switched off. It now asks `check_production_consent_switched` (`production_consent.rs`), which reads the media-safeguard registry. The gate stays on by default. Evidence: [`2026-11-28_125229Z_w3-routes_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-routes_ad975ec/RUN.md).
 - **`nexus-ollama composite-verify` exits 1 when the container is invalid** (it printed `"valid": false` and exited 0), and takes an optional `--store` so the anti-rollback ledger written by `composite-create/add/remove` is the one consulted. Evidence: [`2026-11-28_125229Z_w3-fuse_ad975ec`](../HistoryTest/runs/2026-11-28_125229Z_w3-fuse_ad975ec/RUN.md).
 - `research/weight-compiler/requirements.txt` lists scikit-learn, which `qat_ternary_study.py` imports.

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real-run W5: safeguard scope, locked core on load, consent id, tool review
+- **Type:** patch (and open risks listed on the results page)
+- **CVE / CWE / advisory:** none; CWE-183 and CWE-20 (scope matching), CWE-345 and CWE-284 (state file vs locked core), CWE-639 (consent id), CWE-178 (job kind), CWE-306 (unguarded safeguard routes), CWE-1357 (tool review)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `fourth_mode_safeguards.rs`, `media_safeguards.rs`, `speech_production_backend.rs`, `tool_review.rs`, `server.rs`
+- **What changed:** see the changelog entry of the same date. Open: no content hook for the child-safety and intimate-content rules (W5-F6), consent revocation quarantines nothing (W5-F3), receipts are unkeyed (W5-F8), production jobs ignore the tool-review registry (W5-F11), the evaluation gate trusts the caller's verdict (W5-F15).
+- **Why it is secure now:** the locked core and the scope allow-list are decided by code, not by text or file contents (NIST AC-3, CM-5, SI-7); a consent must exist and be unrevoked before a voice job starts (AC-3, PL-4).
+- **Verification:** `cargo test --release --workspace` (969 passed), `tests/real/production/*.py`; runs under `HistoryTest/runs/2026-11-28_13*_w5-*_6e3f172`.
+
 ## 2026-11-28 — Real-run W3: consent gate vs D10 switch, composite-verify exit code and rollback store
 - **Type:** patch (and one accepted-until-fixed risk)
 - **CVE / CWE / advisory:** none; CWE-754 and CWE-345 (verifier exit code, anti-rollback ledger), CWE-359 (consent), CWE-345 (constant scores in scaffold)
