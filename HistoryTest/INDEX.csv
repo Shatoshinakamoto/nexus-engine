@@ -558,3 +558,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_163222Z_w5-live_media_production_c2aec3d,2026-11-28T16:32:22Z,w5-live_media_production,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,"Streams, Ollama routes, minor detector: live_media_production"
 2026-11-28_163223Z_w5-live_media_consent_c2aec3d,2026-11-28T16:32:23Z,w5-live_media_consent,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,live_media_consent after detector
 2026-11-28_163223Z_w5-live_media_speech_c2aec3d,2026-11-28T16:32:23Z,w5-live_media_speech,c2aec3d,claude/project-thread-imx9qx,cloud container,pass,,,,live_media_speech after detector
+2026-11-28_164207Z_media-production_464b453,2026-11-28T16:42:07Z,media-production,464b453,claude/project-thread-imx9qx,cloud container,fail,1108,1,15,Translation and subtitles: cargo test --workspace
+2026-11-28_164538Z_media-production_464b453,2026-11-28T16:45:38Z,media-production,464b453,claude/project-thread-imx9qx,cloud container,pass,1,0,0,Re-run of the one failed test (serving_batching::batched_requests_equal_serial_runs)
+2026-11-28_164544Z_w5-live_media_speech_464b453,2026-11-28T16:45:44Z,w5-live_media_speech,464b453,claude/project-thread-imx9qx,cloud container,pass,,,,Translation and subtitles: live_media_speech
