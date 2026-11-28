@@ -43,6 +43,9 @@ REVIEWED_ROWS = {
     # Executed review 2026-11-28 (see MASTER-ROADMAP-INITIAL-REVIEW.txt, "EXECUTED REVIEW"):
     # unit, route and live Hub tests run; HistoryTest 2026-11-28_121340Z and 121624Z.
     'UNX-DET-10': '78efb9c4d47aac7edbe0e6094fff005ae8ebe13be7b1be97077e7ab944db7b27',
+    # Executed review 2026-11-28 (W8, from W5 run 2026-11-28_132212Z_w5-media-consent_6e3f172):
+    # real route, nine rules, locked rule refused, presets, consent records, job gate.
+    'UNX-SEC-07': '963923c4ea71613ba3d7550ba3fd7f2abc36625706fce4c60318e96994311930',
     # UNX-RUN-02 was marked here on 2026-11-28 (crash loop, budget, backoff, health probe
     # and sweep tests; HistoryTest 2026-11-28_121624Z) and un-marked the same day: W1 found
     # that no engine or server code calls the supervisor, so it is Partial (RRB-054).

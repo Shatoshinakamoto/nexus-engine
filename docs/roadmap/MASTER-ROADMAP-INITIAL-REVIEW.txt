@@ -271,3 +271,14 @@ W8 REVIEW OF W2 RESULTS - 2026-11-28 (docs/qa/real-run/w2-formats.md, merged in 
 - UNX-DET-10 (verified): W2 re-ran the live Hub lookup, cache hit, consent, offline, allow-list and hostile URL
   cases against the real service; this strengthens, not changes, the mark.
 - W2 claimed no rows; none newly marked.
+
+W8 MARKS AFTER W5 MERGE - 2026-11-28 (PR #253 merged; runs 2026-11-28_132210Z..132309Z)
+- UNX-SEC-07 MARKED independently verified. Read the row, the code path and the run log
+  (HistoryTest/runs/2026-11-28_132212Z_w5-media-consent_6e3f172): nine rules, eight switched off and on with
+  their warning, locked child-safety rule refused over HTTP, three presets, unknown preset 422, consent records,
+  revocation, job gate allow and deny with the rule on and off. The row text was reconciled first (its old
+  "seven locked" sentence is superseded by D10) and the mark is keyed to the reconciled text. Limit: no route
+  gives content to the child-safety rule (RRB-020), which this row does not claim.
+- UNX-SEC-19 NOT marked: the offer gate ran (RR-W5-530..541) but the row is "review of each production tool",
+  and production jobs are still accepted for a tool with no recorded review (RRB-025, W5-F11).
+- Totals now: 3 of 17,718 independently verified (UNX-DOC-01, UNX-DET-10, UNX-SEC-07).

@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Review record in `docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt`: `UNX-CMP-06` reviewed and not marked (run `2026-11-28_123135Z_unx-cmp-06_0f7a1fd`).
 
 - `UNX-RUN-02` un-marked and set to Partial (the supervisor is not called by the served runtime); independently verified is now 2 of 17,718. Bug ledger extended to `RRB-065` from the W1 to W6 results.
+- `UNX-SEC-07` marked independently verified after W5's real-route run `2026-11-28_132212Z_w5-media-consent_6e3f172` (row text reconciled with `UNX-D10` first); verified is 3 of 17,718.
 
 ## [Unreleased]
 
