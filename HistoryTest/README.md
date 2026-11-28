@@ -162,6 +162,7 @@ runs.
 | 2026-11-28 15:58:01 | runtime-batching-real | `7c2f9b9` | pass | [Real model: concurrent chat equals serial under a tight KV budget](runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md) |
 | 2026-11-28 15:57:25 | claude-rust | `a1347c8` | pass | [core and installer-hook tests after F12/F13](runs/2026-11-28_155725Z_claude-rust_a1347c8/RUN.md) |
 | 2026-11-28 15:56:10 | runtime-batching | `7c2f9b9` | pass | [nexus-runtime cargo suite with the batching scheduler wired in](runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md) |
+| 2026-11-28 15:56:08 | native-backends | `3d44f22` | pass | [Real SmolLM2 merge and quantise, debug build re-run](runs/2026-11-28_155608Z_native-backends_3d44f22/RUN.md) |
 | 2026-11-28 15:54:25 | claude-ui | `2059ee3` | pass | [UI unit tests and smoke after F7/F8/F10](runs/2026-11-28_155425Z_claude-ui_2059ee3/RUN.md) |
 | 2026-11-28 15:49:32 | media-production | `c5cd6ee` | pass | [PR2 after merging main (paged KV, speculative decoding): cargo test --workspace](runs/2026-11-28_154932Z_media-production_c5cd6ee/RUN.md) |
 | 2026-11-28 15:49:19 | claude-ui | `9a37959` | pass | [UI unit tests and browser smoke after F11 fix](runs/2026-11-28_154919Z_claude-ui_9a37959/RUN.md) |
@@ -175,7 +176,9 @@ runs.
 | 2026-11-28 15:42:06 | runtime-spec-real | `92cf28b` | pass | [Real-model speculative decoding equals plain greedy](runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md) |
 | 2026-11-28 15:41:55 | w1-real-portability | `92cf28b` | pass | [w1-real-portability](runs/2026-11-28_154155Z_w1-real-portability_92cf28b/RUN.md) |
 | 2026-11-28 15:40:08 | runtime-paged-greedy | `92cf28b` | pass | [Real-model HF greedy parity with paged KV](runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md) |
+| 2026-11-28 15:39:09 | runtime | `3d44f22` | fail | [Full workspace suite with native backends](runs/2026-11-28_153909Z_runtime_3d44f22/RUN.md) |
 | 2026-11-28 15:38:18 | runtime-paged-spec | `92cf28b` | pass | [nexus-runtime + ternary-kernels cargo suites with paged KV and speculative sessions](runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md) |
+| 2026-11-28 15:37:06 | native-backends | `3d44f22` | pass | [Native merge, LoRA merge, quantise, train backends (real SmolLM2, NumPy parity)](runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md) |
 | 2026-11-28 15:30:11 | w5-media-production | `7787623` | pass | [Live: real text production, content gate, provenance, consent quarantine](runs/2026-11-28_153011Z_w5-media-production_7787623/RUN.md) |
 | 2026-11-28 15:28:53 | runtime-sharded-greedy | `7787623` | pass | [Real-model greedy parity with sharded matvec](runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md) |
 | 2026-11-28 15:26:56 | media-production | `7787623` | pass | [PR1 content gate, provenance, output registry, text production: cargo test --workspace](runs/2026-11-28_152656Z_media-production_7787623/RUN.md) |

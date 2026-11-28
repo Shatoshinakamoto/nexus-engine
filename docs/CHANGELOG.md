@@ -15,6 +15,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
 - Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+## 2026-11-28 - Real merge, LoRA merge, quantise and CPU train backends
+
+### Added
+- `native_io.rs`, `merge_native.rs`, `lora_native.rs`, `quantize_native.rs`, `train_native.rs`, `native_work.rs`: real backends behind the production job interface (`POST /v1/nexus/jobs/native`, merge and quant-convert routes). Merges (linear, slerp, TIES, DARE) are byte-identical to the NumPy reference; quantise uses the bundled compiler and the `UNX-QA-12` gate on measured numbers; train and LoRA fine-tune run on CPU from a recorded dataset.
+- Page: [`features/native-production-backends.md`](features/native-production-backends.md). Tests: `crates/nexus-runtime/tests/native_backends.rs` (14).
+- Evidence: [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md).
+
+### Changed
+- `merge_backend.rs`, `quant_convert_backend.rs`, `production_job.rs`: the native backend is selectable; a bad merge or a hold removes the output and records nothing.
+
+### Fixed
+- Real-run finding W3-F1 (RRB-008): scaffolds that fabricated scores (CWE-345).
 ## 2026-11-28 - Windows: no orphaned services, installer stops them (W6, F12, F13)
 
 ### Fixed

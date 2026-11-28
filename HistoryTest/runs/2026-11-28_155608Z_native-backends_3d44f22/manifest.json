@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5bb4230716663d2e31b69ce4dffcf5b9eeab73c493acabf1950e279cf4270cea",
+   "size": 1513
+  },
+  "command.txt": {
+   "sha256": "1bf7271aab521995b58a04c3d6b77aa2e1e8057bc5d58196bfc34e5e1445cf96",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "95f71244a027aa00ad562bf0464788c9162b8ee23533537b91c9f208cf9d07ae",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "12e7a9f335660ca660973899a70ce5cff04ec1798555b8c825b5d0a9277476b9",
+   "size": 8101
+  },
+  "results/summary.txt": {
+   "sha256": "fd250b91ba490989a573eaeb3fdf142114196df218bd395d89232fd7296aead6",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11843bb2a0f833d0aa29895f9a01ed2fe80c4b57c455e415643465b3fdbcb6d0",
+  "run_id": "2026-11-28_153909Z_runtime_3d44f22"
+ },
+ "run": {
+  "area": "native-backends",
+  "branch_or_pr": "claude/project-thread-od4h92",
+  "collected_utc": "",
+  "commit": "3d44f2228d183fec65ea30c7b23e1f3f067b1aa9",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T15:56:08Z",
+  "dirty": true,
+  "duration_s": 467.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_155608Z_native-backends_3d44f22",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native backends thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real SmolLM2 merge and quantise, debug build re-run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

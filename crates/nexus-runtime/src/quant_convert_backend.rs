@@ -452,7 +452,8 @@ pub struct QuantConvertJobRequest {
     pub kind: QuantConvertKind,
     pub source_digest: String,
     /// The digest of the recorded dataset the calibration data is taken
-    /// from (`UNX-FMT-17`).
+    /// from (`UNX-FMT-17`). Not needed by the native (data-free) path.
+    #[serde(default)]
     pub calibration_digest: String,
     #[serde(default)]
     pub method: Option<QuantMethod>,
@@ -469,6 +470,34 @@ pub struct QuantConvertJobRequest {
     pub device: String,
     #[serde(default)]
     pub confirmed: bool,
+    /// Run the quantisation in-process on the bundled native backend
+    /// (f16, q8_0, q4_0, ternary-hybrid, ternary-all) instead of the
+    /// pinned llama.cpp step.
+    #[serde(default)]
+    pub native: Option<NativeQuantOptions>,
+}
+
+fn native_group_size() -> usize {
+    128
+}
+
+/// Options of the native quantiser (`quantize_native`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct NativeQuantOptions {
+    /// Absolute path of the source `.safetensors` (with `config.json` beside it).
+    pub local_source_path: String,
+    /// `f16` | `q8_0` | `q4_0` | `ternary-hybrid` | `ternary-all`.
+    pub policy: String,
+    #[serde(default = "native_group_size")]
+    pub group_size: usize,
+    /// A stricter-than-registry cosine gate (can only tighten).
+    #[serde(default)]
+    pub min_mean_cosine: Option<f64>,
+    /// Explicitly accept a below-threshold result (recorded as `hold-accepted`).
+    #[serde(default)]
+    pub accept_low_fidelity: bool,
+    #[serde(default)]
+    pub parent_licenses: Vec<String>,
 }
 
 /// Submits a quantise or convert production job onto the `UNX-RUN-27`
@@ -489,6 +518,33 @@ pub fn submit_quant_convert_job(
     }
     if !is_sha256_hex(&req.source_digest) {
         return Err("invalid-source-digest");
+    }
+    // The native path: the bundled in-process quantiser. It takes no
+    // calibration data (the policies are data-free), so the calibration
+    // digest is not required for it.
+    if let Some(n) = &req.native {
+        let job = crate::native_work::NativeJob {
+            work: crate::native_work::NativeWork::Quantize {
+                source_path: n.local_source_path.clone(),
+                policy: n.policy.clone(),
+                group_size: n.group_size,
+                min_mean_cosine: n.min_mean_cosine,
+                accept_low_fidelity: n.accept_low_fidelity,
+            },
+            parent_licenses: n.parent_licenses.clone(),
+        };
+        let submit = ProductionJobSubmitRequest {
+            job_kind: crate::production_job::ProductionJobKind::Quantize,
+            tool: crate::native_work::native_tool(),
+            recipe_blob_sha256: req.recipe_blob_sha256.clone(),
+            input_digests: vec![req.source_digest.clone()],
+            output_name: req.output_name.clone(),
+            resume_from: None,
+            caps: None,
+            device: req.device.clone(),
+            confirmed: req.confirmed,
+        };
+        return crate::production_job::submit_production_job_with(registry, models_dir, &submit, Some(job));
     }
     // The calibration data is taken from a recorded dataset (`UNX-FMT-17`).
     if !is_sha256_hex(&req.calibration_digest) {
@@ -642,6 +698,8 @@ fn build_quant_convert_record(
     .map_err(|e| format!("the quantise/convert production record was refused: {e}"))
 }
 
+/// Superseded for real work by `native_work` (`merge_native`, `lora_native`,
+/// `quantize_native`, `train_native`), which compute, measure and gate for real.
 /// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
 /// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
 /// training: the "artifact" is a small JSON file and the evaluation/fidelity
@@ -726,6 +784,8 @@ pub fn produce_gguf_quantisation(
     Ok((out_path, fidelity, record))
 }
 
+/// Superseded for real work by `native_work` (`merge_native`, `lora_native`,
+/// `quantize_native`, `train_native`), which compute, measure and gate for real.
 /// SECURITY-WARNING (RRB-W3-01, real-run finding 2026-11-28): this function is a
 /// RECORD-SHAPE SCAFFOLD used by tests. It performs no merge/quantisation/
 /// training: the "artifact" is a small JSON file and the evaluation/fidelity
@@ -822,6 +882,7 @@ mod run32_tests {
             output_name: "quantised-model".into(),
             device: "cpu".into(),
             confirmed,
+            native: None,
         }
     }
 
