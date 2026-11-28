@@ -92,6 +92,16 @@ class SupervisorReal(unittest.TestCase):
                             str(cls.models / "smollm2.nexus"), "--policy", "q8_0"], check=True, capture_output=True, timeout=600)
         write_script(cls.helpers, "steady.sh", "exec sleep 600")
         write_script(cls.helpers, "doomed.sh", "exit 7")
+        # A helper that really speaks the backend protocol: 4-byte big-endian length + JSON, answers backend.ping.
+        (cls.helpers / "pinger.py").write_text(
+            "#!/usr/bin/env python3\nimport json, struct, sys\n"
+            "while True:\n"
+            "    h = sys.stdin.buffer.read(4)\n"
+            "    if len(h) < 4: break\n"
+            "    req = json.loads(sys.stdin.buffer.read(struct.unpack('>I', h)[0]))\n"
+            "    out = json.dumps({'jsonrpc': '2.0', 'id': req['id'], 'result': {'pong': True}}).encode()\n"
+            "    sys.stdout.buffer.write(struct.pack('>I', len(out)) + out); sys.stdout.buffer.flush()\n")
+        (cls.helpers / "pinger.py").chmod(0o755)
         write_script(cls.helpers, "writable.sh", "exec sleep 600", 0o777)
         cls.proc, cls.port = start_server(str(cls.models), {"NEXUS_SUPERVISOR_DIR": str(cls.helpers), "NEXUS_MANAGEMENT_TOKEN": TOKEN})
 
@@ -142,6 +152,26 @@ class SupervisorReal(unittest.TestCase):
         while alive(h2["pid"]) and time.time() < end:
             time.sleep(0.1)
         self.assertFalse(alive(h2["pid"]), "stop must kill the helper")
+
+    def test_health_probe_keeps_a_protocol_helper_and_replaces_a_silent_one(self):
+        probe = {"health_probe": True, "health_interval_secs": 1, "health_timeout_ms": 300, "health_failures": 2,
+                 "max_restarts": 5, "backoff_initial_ms": 50, "backoff_max_ms": 200}
+        st, good = call(self.port, "POST", "/v1/nexus/supervisor/start", {"name": "pinger", "program": "pinger.py", **probe})
+        self.assertEqual(st, 201, good)
+        st, mute = call(self.port, "POST", "/v1/nexus/supervisor/start", {"name": "silent", "program": "steady.sh", **probe})
+        self.assertEqual(st, 201, mute)
+        h = self.wait("silent", lambda h: h["health"]["killed_unhealthy"] >= 1 and h["restarts"] >= 1 and h["pid"] != mute["pid"], 40)
+        self.assertFalse(alive(mute["pid"]), "the unhealthy helper must have been killed")
+        self.assertTrue(alive(h["pid"]))
+        g = self.wait("pinger", lambda g: g["health"]["probes"] >= 3)
+        self.assertEqual((g["health"]["last_ok"], g["health"]["killed_unhealthy"], g["pid"]), (True, 0, good["pid"]))
+        self.assertEqual(g["restarts"], 0)
+        # The server keeps serving; a probe setting without the opt-in is refused.
+        self.assertEqual(call(self.port, "GET", "/health", token=None)[0], 200)
+        self.assertEqual(call(self.port, "POST", "/v1/nexus/supervisor/start",
+                              {"name": "x", "program": "steady.sh", "health_interval_secs": 3})[0], 400)
+        for n in ("pinger", "silent"):
+            self.assertEqual(call(self.port, "POST", "/v1/nexus/supervisor/stop", {"name": n})[0], 200)
 
     def test_always_crashing_helper_is_given_up(self):
         st, body = call(self.port, "POST", "/v1/nexus/supervisor/start",

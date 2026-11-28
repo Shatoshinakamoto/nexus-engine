@@ -463,9 +463,10 @@ fn scheduler_thread(
                         Event::Done(Ok(act.session.finish(&mut cb)))
                     }
                 };
-                let _ = p.tx.send(msg);
-                let _ = sched.retire(&id);
+                // Count before the caller can see the result, so a reader that has its answer also sees the counter.
                 stats.finished.fetch_add(1, Ordering::Relaxed);
+                let _ = sched.retire(&id);
+                let _ = p.tx.send(msg);
             }
             if active.is_empty() && sched.queued_ids().is_empty() && backlog.is_empty() {
                 // Idle again: drop the engine reference and block for the next request.

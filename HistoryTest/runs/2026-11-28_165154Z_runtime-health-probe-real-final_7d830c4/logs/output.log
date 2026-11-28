@@ -1,0 +1,30 @@
+test_always_crashing_helper_is_given_up (__main__.SupervisorReal.test_always_crashing_helper_is_given_up) ... ok
+test_disabled_without_directory (__main__.SupervisorReal.test_disabled_without_directory) ... ok
+test_health_probe_keeps_a_protocol_helper_and_replaces_a_silent_one (__main__.SupervisorReal.test_health_probe_keeps_a_protocol_helper_and_replaces_a_silent_one) ... ok
+test_refusals (__main__.SupervisorReal.test_refusals) ... ok
+test_sigkilled_helper_is_restarted_while_the_server_keeps_serving (__main__.SupervisorReal.test_sigkilled_helper_is_restarted_while_the_server_keeps_serving) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 7.045s
+
+OK
+test_concurrent_replies_equal_serial_replies (__main__.BatchingReal.test_concurrent_replies_equal_serial_replies) ... ok
+test_plain_server_reports_no_batching (__main__.BatchingReal.test_plain_server_reports_no_batching) ... ok
+test_prompt_larger_than_budget_is_refused_not_hung (__main__.BatchingReal.test_prompt_larger_than_budget_is_refused_not_hung) ... ok
+test_streamed_replies_equal_serial_replies (__main__.BatchingReal.test_streamed_replies_equal_serial_replies) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 62.708s
+
+OK
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ok
+test_sharded_matvec_matches_serial (__main__.make_case.<locals>.Case.test_sharded_matvec_matches_serial) ... ok
+test_speculative_equals_plain_on_reference_prompts (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_reference_prompts) ... ok
+test_speculative_equals_plain_on_repetitive_prompt (__main__.make_case.<locals>.Case.test_speculative_equals_plain_on_repetitive_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 66.462s
+
+OK

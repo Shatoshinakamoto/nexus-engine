@@ -1,0 +1,11 @@
+id: 2026-11-28_164451Z_runtime-health-probe_d74bd20
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 677
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 131.1
+commit: d74bd2037d47f2991a4724d7d74c26ea8953d499
+machine: cloud
