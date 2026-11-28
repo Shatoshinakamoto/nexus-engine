@@ -57,6 +57,7 @@ pub mod adapter_lifecycle;
 pub mod production_job;
 pub mod production_limits;
 pub mod connector_training;
+pub mod production_routes;
 pub mod text_production_backend;
 pub mod image_video_production_backend;
 pub mod merge_backend;
