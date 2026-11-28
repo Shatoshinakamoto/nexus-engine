@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3181b6785cfaf54c0a05232b5c1a5384a6807005629b64241088a63bfaa77c11",
+   "size": 1491
+  },
+  "command.txt": {
+   "sha256": "6f4be93c0f5287501000070e9f77c29ecb203f1a73c7ebc24829434501f8c51e",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "db8fe450e0d22b024f86da75394c817b07595c9966ad077309d98a201ba0e49c",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "49fe519117eb3a1a0dbce40d1dab9c45780991249ad6d7555781869efa04df51",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "ff9b37475608373932227e3ead64fca0575237d44941094959a33b90abd8b27d",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b449d8687c8666d0f566364799359bb542cebda4cb88f68a040dad440c75baaa",
+  "run_id": "2026-11-28_121624Z_workspace_8a63875"
+ },
+ "run": {
+  "area": "docs-tests",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8a638752bdf750487842970288738f3e4ea286ba",
+  "count_unit": "",
+  "date_utc": "2026-11-28T12:18:44Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_121844Z_docs-tests_8a63875",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Coverage audit regression tests and the UNX doc checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

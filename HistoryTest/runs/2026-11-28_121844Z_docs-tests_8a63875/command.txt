@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I -m pytest -q -p no:cacheprovider tests/test_unx_p0_registries.py tests/test_unx_p0_specifications.py tests/test_coverage_audit.py

@@ -1,0 +1,11 @@
+id: 2026-11-28_121844Z_docs-tests_8a63875
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.4
+commit: 8a638752bdf750487842970288738f3e4ea286ba
+machine: cloud

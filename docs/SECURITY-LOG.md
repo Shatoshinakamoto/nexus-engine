@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Seccomp filter layout, pre-exec safety, supervisor child tracking and the live Hub transport
+- **Type:** patch | hardening
+- **CVE / CWE / advisory:** none (no third-party advisory); CWE-693, CWE-184, CWE-364, CWE-667, CWE-404, CWE-918, CWE-400, CWE-250
+- **Severity:** not scored; found in code that had never compiled on main, so no released build carried it. Local only, KEV listed: no
+- **Affected:** `crates/nexus-runtime/src/isolation.rs`, `sandboxed_converter.rs`, `supervisor.rs`, `hub_lookup.rs`, `unx_routes.rs`, `server.rs`; main up to `fa52c63`
+- **What changed:**
+  - The isolation filter's compare jumps were inverted and the converter filter's last compare fell onto EPERM, so both programs refused every syscall. Neither had an x32 check, so x32 syscall numbers (`nr | 0x40000000`) would have skipped a correct deny list. Both now use a layout with one refusal target, refuse the x32 range, and are checked by an evaluator test over every number 0 to 460, the x32 socket and a foreign architecture.
+  - The seccomp programs were built inside `pre_exec`, after the fork. Allocating there can deadlock on a malloc lock held by another runtime thread. They are now built in the parent (`PreExecPlan`). A failed hardening step returns an error, so the spawn fails instead of the child aborting silently.
+  - The supervisor dropped the respawned child, leaving an untracked process and a restart budget that never ran out. It now keeps the child.
+  - The Hub lookup route ignored the transport on the state. It now uses it. New opt-in `HttpsTransport`: `https` only, fixed host `huggingface.co`, exact host match (no port, no user info), model-information paths only, no redirects, 15 s timeout, streamed body cap, fixed error messages. It is off unless `NEXUS_HUB_TRANSPORT=https`, and every request still needs explicit per-repository consent, Offline Mode off and an allow-listed owner (`UNX-D7`).
+- **Why it is secure now:** least functionality and process isolation hold as specified (NIST SC-39, AC-6, CM-7); egress is restricted to one named host over verified TLS (NIST SC-7, SC-8; OWASP API7 SSRF); resources are bounded (NIST SC-5).
+- **Verification:** `cargo test --workspace --no-fail-fast` ([`2026-11-28_120830Z_workspace_fa52c63`](../HistoryTest/runs/2026-11-28_120830Z_workspace_fa52c63/RUN.md), before the test fixes: 948 passed, 3 failed); the live Hub lookup ([`2026-11-28_121340Z_hub-lookup_fa52c63`](../HistoryTest/runs/2026-11-28_121340Z_hub-lookup_fa52c63/RUN.md), 1 passed); the isolation probe in `runtime_integration.rs` checks socket EPERM under the real kernel filter. After the fixes: [`2026-11-28_121624Z_workspace_8a63875`](../HistoryTest/runs/2026-11-28_121624Z_workspace_8a63875/RUN.md), 954 passed, 0 failed, 14 skipped.
+
 ## 2026-11-28 — Wave 5 P9 Production Hardening, Management Guard Extension & Bridge Parity (`CWE-749`, `CWE-284`, `UNX-API-06`)
 - **Type:** hardening + bugfix
 - **CVE / CWE / advisory:** CWE-749 (strict allow-listed Tauri IPC extension `34→45` runtime actions / `10→15` confirmed sensitive actions in `claude-ui/` & `claude-rust/core/`), CWE-284 / UNX-API-06 (added `/v1/nexus/adapters/`, `/v1/nexus/tools/`, and `/v1/nexus/metadata/` to `MANAGEMENT_PREFIXES` in `crates/nexus-runtime/src/server.rs`), CWE-94 / CWE-502 / CWE-359 / CWE-494 (fixed `tool_is_reviewed` logic blocking `"bundled-permissive-native"` and restored `T1-F20-04` security standard citations within the first 1,500 chars across 8 PR #160–#177 P9 modules), NIST SP 800-53 AC-3 / SI-7 / AU-10

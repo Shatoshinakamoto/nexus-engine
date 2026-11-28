@@ -1,0 +1,11 @@
+id: 2026-11-28_120830Z_workspace_fa52c63
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 948
+failed: 3
+skipped: 13
+count_unit: tests
+exit_code: 101
+duration_s: 24.7
+commit: fa52c6384e6c366c23f0cf599e9ae6f3655f9982
+machine: cloud

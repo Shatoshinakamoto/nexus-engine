@@ -25,7 +25,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 1 item(s) are marked independently verified, not 17228.
+      field: only 3 item(s) are marked independently verified, not 17228.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -180,7 +180,7 @@ docs/roadmap/universal-nxm/05-composite-nxm-container.md | checkbox-only | total
 docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=0 | needs review=181 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=161 | needs review=30 | independently verified=1 | not independently verified=190
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=161 | needs review=30 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -223,7 +223,7 @@ scripts/windows/README.md | checkbox-only | total=0 | source-claimed complete=0 
 site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=161 | needs review=30 | independently verified=1 | not independently verified=190 =====
+===== UNX task backlog | total=191 | source-claimed complete=161 | needs review=30 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -329,7 +329,7 @@ tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | need
 [ ] UNX-DET-09 | Explanation output for a tag
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:155 | source-partial | independently-verified=no | phase=P1; dependencies=none; label=Source partly done on 2026-11-26:
 [x] UNX-DET-10 | Optional Hub lookup with consent, allow-list and cache
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:156 | source-claims-done | independently-verified=no | phase=P2; dependencies=`UNX-D7`; label=Met on 2026-11-28:
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:156 | source-claims-done | independently-verified=yes | phase=P2; dependencies=`UNX-D7`; label=Met on 2026-11-28:
 [x] UNX-DET-11 | Conformance probe framework
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:157 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-RUN-01`; label=Met on 2026-11-28:
 [x] UNX-DET-12 | Background digesting with progress and resume
@@ -407,7 +407,7 @@ tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | need
 [x] UNX-RUN-01 | Backend protocol specification
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:209 | source-claims-done | independently-verified=no | phase=P0, final in P3; dependencies=`UNX-D3`; label=P0 draft done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):
 [x] UNX-RUN-02 | Supervisor: start, verify, isolate, limit, restart
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:210 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-RUN-01`; label=Met on 2026-11-28:
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:210 | source-claims-done | independently-verified=yes | phase=P3; dependencies=`UNX-RUN-01`; label=Met on 2026-11-28:
 [x] UNX-RUN-03 | Isolation profiles for Windows, Linux and macOS
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:211 | source-claims-done | independently-verified=no | phase=P3; dependencies=none; label=Met on 2026-11-28:
 [x] UNX-RUN-04 | Capability router and load policy across component kinds

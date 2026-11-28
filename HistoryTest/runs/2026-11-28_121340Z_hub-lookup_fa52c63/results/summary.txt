@@ -1,0 +1,11 @@
+id: 2026-11-28_121340Z_hub-lookup_fa52c63
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.6
+commit: fa52c6384e6c366c23f0cf599e9ae6f3655f9982
+machine: cloud
