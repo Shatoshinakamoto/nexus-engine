@@ -1,0 +1,284 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "381f87b1e8de4b0bd2bb7c3a7608637e83ffc6bf43705e64aca67506946ea032",
+   "size": 6465
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c7a8ecb941aeb8881f0c6cbde41e24d0030b6ac41dc0fced188e9cea2ca048d4",
+   "size": 224
+  },
+  "logs/run.log": {
+   "sha256": "876429633d1cdfcf5800ad4dfbd3ce75c3637c368a4c1bfe273c23c3d8b79a41",
+   "size": 63168
+  },
+  "results/slim/answer-comparison.json": {
+   "sha256": "1ed21c39a8f9afafa2f97fdfaa868bde95cd0385c6511527964a7b0db6e43ce7",
+   "size": 18016
+  },
+  "results/slim/chat-request-plan.json": {
+   "sha256": "6ce0aee1411f7d31e40cd8f8b5c4bc6cd2863e974510176d28acdeb07af38b6e",
+   "size": 2611
+  },
+  "results/slim/converted-runtime-chat-code_string_result.json": {
+   "sha256": "03d5853d9580abeb5722601ed9721441e3787c13b6a7addce65378ca36ae4f2f",
+   "size": 1682
+  },
+  "results/slim/converted-runtime-chat-context_retrieval.json": {
+   "sha256": "301ca32fd59bc59a1bd3131f5d4eac299d1d1c8bdaefa93aa0d7ebe874411745",
+   "size": 1624
+  },
+  "results/slim/converted-runtime-chat-exact_marker.json": {
+   "sha256": "b4709b7455102704ab66e243fac9168f157e1a32074c185f2c1768cf20805879",
+   "size": 1525
+  },
+  "results/slim/converted-runtime-chat-logical_reasoning.json": {
+   "sha256": "8f7b59fbb7dc63a1bd9a275e8eda6b13e95e2fb81d9ab5f10a48b5c639429ff4",
+   "size": 1527
+  },
+  "results/slim/converted-runtime-chat-python_code_reasoning.json": {
+   "sha256": "fd2d17e4e0b882188870352c9b750035c08595cf38675f8018be55217ac26ba3",
+   "size": 1758
+  },
+  "results/slim/converted-runtime-chat-simple_arithmetic.json": {
+   "sha256": "970bad63190c32741c771a5192d11b945bf67d125f173de6fc918d17b9e668fb",
+   "size": 1411
+  },
+  "results/slim/converted-runtime-code_string_result.json": {
+   "sha256": "609388368a287701813eaf9813e7500eeea941a1f6cc702f1070963430c88444",
+   "size": 1138
+  },
+  "results/slim/converted-runtime-context_retrieval.json": {
+   "sha256": "e906f30c1ea82b6667bc8f39a7042b7472ca4863785f39a7eec57fa12c77e252",
+   "size": 1226
+  },
+  "results/slim/converted-runtime-exact_marker.json": {
+   "sha256": "0c449885a069092bb7227cb2f76d5ee5e65a270c02e8ae972f281d5345e3b521",
+   "size": 1212
+  },
+  "results/slim/converted-runtime-http-code_string_result.json": {
+   "sha256": "7f8d480d17b1e640b791e9d20e0bb5c9a237a6ed202977357665df8ae0a85601",
+   "size": 913
+  },
+  "results/slim/converted-runtime-http-context_retrieval.json": {
+   "sha256": "7ca47e0a5e70b9d52c172d7ddf8c7014ab7345a7ab5b15322be23692105a8dfa",
+   "size": 878
+  },
+  "results/slim/converted-runtime-http-exact_marker.json": {
+   "sha256": "0db7c93d5347c01bb876dc5173cc59ea17d4a0c026a5dcf698b1285dd416472f",
+   "size": 828
+  },
+  "results/slim/converted-runtime-http-logical_reasoning.json": {
+   "sha256": "577cecb11d606823a02cae0e71633077478275196620c9d4c8edcbfc81b98c1e",
+   "size": 835
+  },
+  "results/slim/converted-runtime-http-python_code_reasoning.json": {
+   "sha256": "e90af6634d850bc6fa23e85650120403acec515e307075d815fcc88d9ccaa73c",
+   "size": 883
+  },
+  "results/slim/converted-runtime-http-simple_arithmetic.json": {
+   "sha256": "9e65c2e76130e4364ad6e4ce3894a5f62f6c99b4937dafd171aea6a8ec4538bf",
+   "size": 786
+  },
+  "results/slim/converted-runtime-http-stream.json": {
+   "sha256": "d13224093ff0586ae75c6e9b6861c9b8e7c2e49ca3cb7d96e4f33ff57eed95d5",
+   "size": 2529
+  },
+  "results/slim/converted-runtime-logical_reasoning.json": {
+   "sha256": "f7dfa1f0aeb05988a9ebd3ec86ac4be10884be562b6e5cefdb133fe980443ecf",
+   "size": 1389
+  },
+  "results/slim/converted-runtime-python_code_reasoning.json": {
+   "sha256": "ca797837ff0a4c60f49bedd56297124578b6ac9ed4730f8bba7278b067223a9a",
+   "size": 1251
+  },
+  "results/slim/converted-runtime-server.log": {
+   "sha256": "5fdd4e064ce244f99ad3a1b37cfed115023ebfed3ad947a33c8f921d5e01bf59",
+   "size": 103
+  },
+  "results/slim/converted-runtime-simple_arithmetic.json": {
+   "sha256": "7c1f8908f7415c0cca53a1f4d1196932073ce78ba4e688cb4dde35cf56d3f6dd",
+   "size": 995
+  },
+  "results/slim/converted-runtime-tags.json": {
+   "sha256": "f2c674cbfdf2ac4dba309cf62ea06d33c835cd27db3a3c32a7c2e640a70d9d26",
+   "size": 559
+  },
+  "results/slim/live-model-validation.json": {
+   "sha256": "1c10843464d540f62ba30e3ecc6602d6e541e1a30859605d04c7d1c8a55c61e3",
+   "size": 36839
+  },
+  "results/slim/middleware-code_string_result.json": {
+   "sha256": "802c44406fbfee0ca1381f022183d92adfd0bf0206b8bd624d1860dfd4990371",
+   "size": 801
+  },
+  "results/slim/middleware-context_retrieval.json": {
+   "sha256": "63cc6413b793a6ffc159c9c018bf5dcae4959e7bd92595cfa80e28c8f92fd68c",
+   "size": 774
+  },
+  "results/slim/middleware-exact_marker.json": {
+   "sha256": "3085e0fe927f72af1a53ba37a461be8942f1f59538575f43ec736e532ede6a75",
+   "size": 722
+  },
+  "results/slim/middleware-logical_reasoning.json": {
+   "sha256": "c8a68e3c2e94466ca4e10f9302a139c311caea33a5c1cd3716b5c2c2235f9c12",
+   "size": 781
+  },
+  "results/slim/middleware-proxy.log": {
+   "sha256": "2fb47361596555ef853d6ee1818b3042877a427aec267317cc1958f83917cb55",
+   "size": 96
+  },
+  "results/slim/middleware-python_code_reasoning.json": {
+   "sha256": "360d5d7001777c909b6c75b602375c66ace750666c4e08503bec5ebfc567ce7c",
+   "size": 773
+  },
+  "results/slim/middleware-simple_arithmetic.json": {
+   "sha256": "9f9e39739c86591fadc48f9cb3bcbc34af181f2a72c43c7b017927f6c9d38d66",
+   "size": 684
+  },
+  "results/slim/middleware-streaming-exact-marker.json": {
+   "sha256": "da0fe7e3b98cf71c2e4be5ff349885bd77ca1471e497b9e3d4977fb36e0b9602",
+   "size": 3960
+  },
+  "results/slim/nexus-model-compile.log": {
+   "sha256": "334dded89bb246ae37e456cf4ac283e497e16d165f0c88b34a151d62e7e9e460",
+   "size": 1450
+  },
+  "results/slim/nexus-model-inspect.log": {
+   "sha256": "222bb23d4ab5b9eddbf11e6072594ab4d25409d542a65413ad15f4b6c340e70a",
+   "size": 120331
+  },
+  "results/slim/nexus-runtime-chat-code_string_result.log": {
+   "sha256": "78080dba532a23d8757c47a7759812f84d8691c6c27840e3f03d851b3ea648d0",
+   "size": 1804
+  },
+  "results/slim/nexus-runtime-chat-context_retrieval.log": {
+   "sha256": "f060aaea47f273188be411b2a1b90f009f48a73864d1ae5af69a135e425d5b9f",
+   "size": 1780
+  },
+  "results/slim/nexus-runtime-chat-exact_marker.log": {
+   "sha256": "18ef536a68ddd6f85714d0144a58184db76006e391e31b806eb57c623df6b7f5",
+   "size": 1642
+  },
+  "results/slim/nexus-runtime-chat-logical_reasoning.log": {
+   "sha256": "3b2fe383ce435f5298dac8ac0abf9d81ca579afe52f7246bb6ab58b81989334b",
+   "size": 1696
+  },
+  "results/slim/nexus-runtime-chat-python_code_reasoning.log": {
+   "sha256": "e01c0c323ced4b2c524a444a53b41e67e8898eca9f731aba28447a25ef3f8ab7",
+   "size": 1889
+  },
+  "results/slim/nexus-runtime-chat-simple_arithmetic.log": {
+   "sha256": "c8f120407a9c6145a5cc669f885145873812f78400074fc80a30478107ae3a85",
+   "size": 1525
+  },
+  "results/slim/nexus-runtime-code_string_result.log": {
+   "sha256": "73a97d7e50111bc317adf71ae85af5ec9c44ed164bbdf349c8cb21357f1a074e",
+   "size": 1167
+  },
+  "results/slim/nexus-runtime-context_retrieval.log": {
+   "sha256": "a8e25af9b4d1df73aab2286612b19721141137d2e2e30fed98dc4e087e3d4ef9",
+   "size": 1271
+  },
+  "results/slim/nexus-runtime-exact_marker.log": {
+   "sha256": "a34be7434da3344d281c71f66a218ba715d04b425960600ede1ecfb3251d1e94",
+   "size": 1254
+  },
+  "results/slim/nexus-runtime-logical_reasoning.log": {
+   "sha256": "fbba49bbc8873ba2c767c5b3b67ac95974f34f7dd4e6d7c9c35a0854ae854dfb",
+   "size": 1461
+  },
+  "results/slim/nexus-runtime-python_code_reasoning.log": {
+   "sha256": "074dc8a5f12c0d57b7ce56277d52c026f6b348af3c20f5aa6f2b4fa7778e60fd",
+   "size": 1289
+  },
+  "results/slim/nexus-runtime-simple_arithmetic.log": {
+   "sha256": "6d94015f59357bb633478434b32143c0cc8405e4033af70aa11cf578d7e8d136",
+   "size": 1003
+  },
+  "results/slim/ollama-api-show.json": {
+   "sha256": "2114fc5ee6e1395d703920a94910c30af8e774f3e022188b957bf6a1321936cd",
+   "size": 27189
+  },
+  "results/slim/ollama-direct-code_string_result.json": {
+   "sha256": "d646be23cbb76857c6e65e4d363eadb5eed6a23da80b2d67b7e14a8a3c9b0b04",
+   "size": 794
+  },
+  "results/slim/ollama-direct-context_retrieval.json": {
+   "sha256": "e725aa793b3e2ba7ee238ad449bc1a574f2a0dabafe5e615102cab95a751ebd0",
+   "size": 770
+  },
+  "results/slim/ollama-direct-exact_marker.json": {
+   "sha256": "3cce27b2acb33512724aea87a42d2b084dc8fd8e06722c7e07660288c51881ec",
+   "size": 718
+  },
+  "results/slim/ollama-direct-logical_reasoning.json": {
+   "sha256": "3c9ddc55811600fa9e36f1ccbc96bec147e7ed3163533eacb91e71c2938e9137",
+   "size": 720
+  },
+  "results/slim/ollama-direct-python_code_reasoning.json": {
+   "sha256": "dd910567decf2327b1c6142715cb5ebca38a2fe4628ec3617591e85fb59fa0c0",
+   "size": 776
+  },
+  "results/slim/ollama-direct-simple_arithmetic.json": {
+   "sha256": "f52afcb6449a1797ca4770c07ac99379b6a90a427716bfc2adf02ef9bc41f69e",
+   "size": 679
+  },
+  "results/slim/ollama-model-inspection.json": {
+   "sha256": "810adad800f5a642089bdb414fddec6ee437cd3a57a191a266bb5791ec1452cd",
+   "size": 120090
+  },
+  "results/summary.txt": {
+   "sha256": "ccb6060dd0ff9b59ae43804db0e40234f4550356ef2bd852d6005258f0419afa",
+   "size": 357
+  }
+ },
+ "previous": {
+  "manifest_sha256": "670947f29ea2f754dd6a5a9f95c3190453bd25cdbebe4fcbdaa40e7f32f4e452",
+  "run_id": "2026-11-28_195408Z_claude-rust_2e1261f"
+ },
+ "run": {
+  "area": "w4-live-model",
+  "branch_or_pr": "claude/w4-ollama",
+  "collected_utc": "2026-11-28T20:01:28Z",
+  "commit": "b44c0dcd31ee0b91ee79e686827eef15a2c9e3be",
+  "count_unit": "",
+  "date_utc": "2026-11-28T20:01:28Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 28,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_200128Z_w4-live-model_b44c0dc",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {
+   "logs/run.log": {
+    "username": 1
+   },
+   "results/slim/live-model-validation.json": {
+    "username": 1
+   },
+   "results/slim/ollama-api-show.json": {
+    "username": 1
+   }
+  },
+  "requested_by": "real-run W4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "live-model-validation with real Ollama and SmolLM2 135M",
+  "verdict": "partial",
+  "verdict_reason": "Run completed with real Ollama; verdict partial because failures mix model weakness and two product faults."
+ },
+ "schema": 1
+}

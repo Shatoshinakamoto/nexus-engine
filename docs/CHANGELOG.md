@@ -327,6 +327,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Changed
+- W4 real-run: live-model validation against real Ollama (`smollm2:135m`) archived as `w4-live-model_b44c0dc`; two new open findings (RRB-W4-11, -12) on [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md).
+
+### Changed
 - W4 real-run suite no longer expects failures for `/api/embed` and `/api/ps` (W1 added both to the runtime); 54 of 54 pass. Evidence: the `w4-proxy-gateway-cli` run of 2026-11-28 on `claude/w4-followup`.
 
 ### Added (2026-11-28)

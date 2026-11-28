@@ -1,0 +1,27 @@
+{
+  "request": {
+    "name": "python_code_reasoning",
+    "prompt": "What does this Python expression evaluate to? Reply with the integer only: sum(x * x for x in [1, 2, 3])",
+    "expected": "14"
+  },
+  "response": {
+    "model": "smollm2:135m",
+    "created_at": "2026-11-28T20:00:01.747661877Z",
+    "message": {
+      "role": "assistant",
+      "content": "The expression `sum(x * x for x in [1, 2"
+    },
+    "done": true,
+    "done_reason": "length",
+    "total_duration": 195782577,
+    "load_duration": 842998,
+    "prompt_eval_count": 62,
+    "prompt_eval_cached_count": 25,
+    "prompt_eval_duration": 58302000,
+    "eval_count": 16,
+    "eval_duration": 132467999
+  },
+  "elapsed_seconds": 0.197,
+  "expected_marker_found": false,
+  "exact_response_match": false
+}

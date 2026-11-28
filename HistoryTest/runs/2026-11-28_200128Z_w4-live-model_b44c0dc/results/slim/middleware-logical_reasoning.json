@@ -1,0 +1,27 @@
+{
+  "request": {
+    "name": "logical_reasoning",
+    "prompt": "All daxes are fens. All fens are lums. Is every dax a lum? Reply yes or no only, in lowercase.",
+    "expected": "yes"
+  },
+  "response": {
+    "model": "smollm2:135m",
+    "created_at": "2026-11-28T20:00:03.979409664Z",
+    "message": {
+      "role": "assistant",
+      "content": "[SYSTEM_INSTRUCTIONS]\nYou are operating inside the NEX"
+    },
+    "done": true,
+    "done_reason": "length",
+    "total_duration": 219085213,
+    "load_duration": 1149174,
+    "prompt_eval_count": 389,
+    "prompt_eval_cached_count": 352,
+    "prompt_eval_duration": 75537000,
+    "eval_count": 16,
+    "eval_duration": 136631000
+  },
+  "elapsed_seconds": 0.221,
+  "expected_marker_found": false,
+  "exact_response_match": false
+}

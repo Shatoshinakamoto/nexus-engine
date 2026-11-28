@@ -16,8 +16,7 @@ commit `3534a17`. Nothing here uses `--mock-ollama`, `mock_output` or a canned u
   (default 30, range 1 to 3600, a bad value stops the start).
 - **The existing 4-tier E2E suite passes 234 of 234** on a release build, after a one-line fix: a W3 comment ("no eval (") matched the
   weak-crypto scan T2-F20-02. Note that this suite uses mock tool output in places, so it is not evidence of real behaviour.
-- **Not done:** the live-model-validation script and the Ollama run. The script needs a cached Ollama model; installing a downloaded
-  Ollama binary was denied by the session's safety classifier, so no Ollama was used (section 5).
+- **Ollama run done later the same day** (owner approved the install into a scratch folder): `live-model-validation.py` with Ollama 0.40.19 and `smollm2:135m`: 39 checks, 11 passed, 28 failed (section 2b). Most failures are strict-answer checks the 135M model fails even straight through Ollama.
 
 ## 2. Results
 
@@ -48,10 +47,19 @@ Conformance suite with `--model`: text-generation, chat, tool-use, embeddings an
 `response_format` is refused with a named reason. Tool-use only checks a 200 and content, not that a tool call is extracted.
 Reasoning, code and fill-in-middle stay blocked (no check written).
 
+### 2b. Live model validation (real Ollama)
+
+Run `2026-11-28_200128Z_w4-live-model_b44c0dc`. Passed: Ollama daemon, proxy start and `/api/tags`, compile of the Ollama model to
+`.nexus`, converted-model exact marker through chat, HTTP and streaming. The converted runtime's chat and HTTP answers matched
+Ollama's direct answer in 5 of 6 questions (not `logical_reasoning`); the raw-prompt CLI matched 0 of 6 (five of those checks report
+"did not report a positive integer generated_tokens"; cause not traced); the proxy matched 1 of 6. Ollama direct itself fails 5 of 6
+strict-answer checks, so those failures are the model, not the engine. One real fault: through the proxy the logical-reasoning reply
+echoed `[SYSTEM_INSTRUCTIONS] You are operating inside the NEX...` (RRB-W4-11, open). Raw-prompt CLI check failures are RRB-W4-12 (open).
+
 ## 3. Archived runs
 
 `HistoryTest/runs/2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17`, `..._134857Z_w4-e2e-4tier_3534a17`,
-`..._134857Z_w4-benchmarks_3534a17`, `..._134857Z_w4-unit_3534a17` (the last has a dated correction note).
+`..._134857Z_w4-benchmarks_3534a17`, `..._134857Z_w4-unit_3534a17` (the last has a dated correction note), `2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3` (54 of 54 after W1's routes) and `2026-11-28_200128Z_w4-live-model_b44c0dc`.
 
 ## 4. Findings
 
@@ -66,7 +74,9 @@ Reasoning, code and fill-in-middle stay blocked (no check written).
 | RRB-W4-07 | info | open | `nexus-ir route` is labelled `simulated`, `runtime_verified: false` and gives fixed ratios. It is not evidence of routing. |
 | RRB-W4-08 | low | fixed | T2-F20-02 failed on main because of a W3 comment. |
 | RRB-W4-09 | info | open | `test_master_roadmap_inventory` fails on main: `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` is stale (W8). |
-| RRB-W4-10 | info | open | Not covered: live Ollama, `live-model-validation.py`, session roots with an allow-list, long chats, desktop. IPv6 `--host ::1` could not be tested (the container has no IPv6). |
+| RRB-W4-11 | medium | open | Proxy prompt text echoed in a small model's answer (see 2b). |
+| RRB-W4-12 | low | open | `live-model-validation.py` raw-prompt native CLI checks fail on every question; cause not traced (script parsing or runtime output). |
+| RRB-W4-10 | info | open | Not covered: session roots with an allow-list, long chats, desktop. IPv6 `--host ::1` could not be tested (the container has no IPv6). |
 
 ## 5. Rows W4 believes W8 can review
 

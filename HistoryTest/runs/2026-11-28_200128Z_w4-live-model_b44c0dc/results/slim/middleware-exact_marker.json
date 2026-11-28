@@ -1,0 +1,27 @@
+{
+  "request": {
+    "name": "exact_marker",
+    "prompt": "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319",
+    "expected": "NEXUS_LIVE_OK_7319"
+  },
+  "response": {
+    "model": "smollm2:135m",
+    "created_at": "2026-11-28T20:00:03.241368998Z",
+    "message": {
+      "role": "assistant",
+      "content": "NEXUS_LIVE_OK_7319\n\nN"
+    },
+    "done": true,
+    "done_reason": "length",
+    "total_duration": 633811797,
+    "load_duration": 982225,
+    "prompt_eval_count": 379,
+    "prompt_eval_cached_count": 3,
+    "prompt_eval_duration": 451533000,
+    "eval_count": 16,
+    "eval_duration": 175485000
+  },
+  "elapsed_seconds": 0.64,
+  "expected_marker_found": true,
+  "exact_response_match": false
+}
