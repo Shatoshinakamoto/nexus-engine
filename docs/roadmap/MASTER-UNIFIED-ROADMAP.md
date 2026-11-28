@@ -209,6 +209,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Tagger accuracy on the pinned corpus: static cross-check report of `UNX-QA-02` (2026-11-26)](../qa/unx-tagger-accuracy.md)
 - [Real-run results W2: format detection, conversion round trips, TQ bridge, sandbox, fuzz (2026-11-28)](../qa/real-run/w2-formats.md)
 - [Real-run results W1: runtime with real models, parity with transformers, findings and not-run list (2026-11-28)](../qa/real-run/w1-runtime.md)
+- [Serving runtime: paged KV cache, stepwise sessions, speculative decoding, row-sharded matvec](../features/serving-runtime.md)
 - [Real-run results W3: merge, fuse, quantize and training tests with findings (2026-11-28)](../qa/real-run/w3-merge.md)
 - [Real-run results W4: proxy, MCP gateway, CLI, P2P and benchmarks (2026-11-28)](../qa/real-run/w4-middleware.md)
 - [Real-run results W5: production, media safeguards and Fourth Mode profiles with findings (2026-11-28)](../qa/real-run/w5-production.md)

@@ -20,6 +20,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `live_real_models.py` check RR-W5-510 now expects a real transcription; `live_media_consent.py` replaces the two open findings (W5-F3, W5-F6) with checks that point to the new live tests.
 - Still open: image and video backends, an image safety classifier, translation, srt and vtt output.
 
+## 2026-11-28 - Desktop: Backends & Stores no longer blanks the window (W6, F11)
+
+### Fixed
+- **Models > Backends & Stores crashed the window (React error #31)** when the runtime was running: the taxonomy route sends formats as objects and the rules as `capability_rules`, and the page rendered the objects. A helper (`taxonomyLabels`) now turns either shape into plain text, the demo bridge uses the real shape, a UI test and a browser smoke step cover it.
+- A view that fails to render now shows a short "hit a problem" message with "Try again" (new `ErrorBoundary`) instead of a blank window; the sidebar keeps working.
 
 ## 2026-11-28 - Serving: paged KV cache, stepwise sessions, greedy speculative decoding (RRW1-09, part 2)
 
@@ -49,6 +54,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `/v1/chat/completions` and `/v1/completions` pass the prompt through the gate before an engine loads and the non-streamed output before it is returned.
 - Both revocation routes (`/v1/nexus/media/consent/revoke`, `/v1/nexus/production/consent/quarantine`) quarantine the outputs of the consent.
 - Still open: speech, transcription, image and video backends (PR 2 and 3), model-backed classifiers, streamed-output gating.
+
+## 2026-11-28 - Real-run W1: real RAM on Windows and macOS
+
+### Fixed
+- `probe_system_ram` read only `/proc/meminfo`, so Windows and macOS always reported the 4 GiB / 2 GiB fallback and every tier showed "Fits: No" (W7: PC has 96 GiB). Windows now uses `GlobalMemoryStatusEx` (kernel32, no new crate); macOS uses `sysctl -n hw.memsize` and `vm_stat`. Parsers are unit-tested on Linux; the Windows and macOS calls themselves are compile-unverified in the cloud, W7 re-checks on the PC.
+
+## 2026-11-28 - Real-run W1: tests build and run on Windows
+
+### Fixed
+- `cargo test --workspace` compiled only on Unix: `runtime_integration.rs` used `std::os::unix` without `#[cfg(unix)]` (found by W7).
+- The real-model Python tests looked for `nexus-runtime` without `.exe`, so on Windows every one skipped silently. They now resolve `.exe` (`tests/real/runtime/rr_common.py`). With `NEXUS_REAL_REQUIRE=1` a missing binary or model fails the run instead of skipping. The oversize-body test also accepts `ConnectionAbortedError`, and the kill test no longer needs `signal.SIGKILL`.
 
 ## 2026-11-28 - Real-run W1 second pass: tools, faults, Windows stop, WGSL
 

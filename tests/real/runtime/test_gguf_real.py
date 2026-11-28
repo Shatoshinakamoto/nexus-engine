@@ -8,13 +8,13 @@ Run: python3 -I tests/real/runtime/test_gguf_real.py
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rr_common import BIN, MODELS, ROOT, absent, exe, need_binaries  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[3]
-BIN = Path(os.environ.get("NEXUS_BIN_DIR", ROOT / "target/release"))
-MODELS = Path(os.environ.get("NEXUS_REAL_MODELS", Path.home() / ".cache/nexus-real-models"))
 REF = json.loads((Path(__file__).parent / "fixtures/greedy_reference.json").read_text())["models"]["smollm2-135m-instruct"]
 FILES = {"f16": "SmolLM2-135M-Instruct-f16.gguf", "Q8_0": "SmolLM2-135M-Instruct-Q8_0.gguf", "Q4_K_M": "SmolLM2-135M-Instruct-Q4_K_M.gguf"}
 
@@ -22,20 +22,20 @@ FILES = {"f16": "SmolLM2-135M-Instruct-f16.gguf", "Q8_0": "SmolLM2-135M-Instruct
 class GgufReal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not (BIN / "nexus-runtime").exists() or not (BIN / "nexus-ollama").exists():
-            raise unittest.SkipTest("release binaries missing")
+        if not (exe("nexus-runtime")).exists() or not (exe("nexus-ollama")).exists():
+            raise absent("release binaries missing")
         cls.dir = MODELS / "smollm2-135m-instruct-gguf"
         if not cls.dir.is_dir():
-            raise unittest.SkipTest("smollm2-135m-instruct-gguf not fetched")
+            raise absent("smollm2-135m-instruct-gguf not fetched")
         cls.tmp = tempfile.TemporaryDirectory(prefix="nexus-rr-gguf-")
 
     def results(self, key):
         out = Path(self.tmp.name) / f"{key}.nexus"
-        subprocess.run([str(BIN / "nexus-ollama"), "compile", str(self.dir / FILES[key]), "--output", str(out), "--policy", "f16"],
+        subprocess.run([str(exe("nexus-ollama")), "compile", str(self.dir / FILES[key]), "--output", str(out), "--policy", "f16"],
                        check=True, capture_output=True, timeout=600)
         rows = []
         for rec in REF["prompts"]:
-            r = subprocess.run([str(BIN / "nexus-runtime"), "run", str(out), "--prompt", rec["prompt"], "--max-tokens", "24", "--temp", "0",
+            r = subprocess.run([str(exe("nexus-runtime")), "run", str(out), "--prompt", rec["prompt"], "--max-tokens", "24", "--temp", "0",
                                 "--json", "--include-prompt-token-ids"], capture_output=True, text=True, timeout=900, check=True)
             rows.append((rec, json.loads(r.stdout)))
         return rows
