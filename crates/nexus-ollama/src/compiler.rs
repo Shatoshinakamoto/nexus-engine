@@ -237,6 +237,7 @@ pub fn compile_safetensors(
     let mut ternary_count = 0usize;
     let mut preserved_count = 0usize;
 
+    crate::arch::check_unmapped_layer_tensors(st.tensors.iter().map(|t| t.name.as_str()))?;
     for info in &st.tensors {
         let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
         let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
@@ -431,6 +432,7 @@ fn compile_gguf_loaded(
     let mut ternary_count = 0usize;
     let mut preserved_count = 0usize;
 
+    crate::arch::check_unmapped_layer_tensors(gguf.tensors.iter().map(|t| t.name.as_str()))?;
     for info in &gguf.tensors {
         if let Some(packed) = packed_experts(&info.name, &info.row_major_shape)? {
             let elements = packed.rows.checked_mul(packed.cols).ok_or_else(|| {

@@ -167,6 +167,45 @@ pub fn is_sensitive_tensor(canonical_name: &str, role: Option<&str>) -> bool {
     false
 }
 
+/// `true` when a tensor that sits inside a transformer layer (`blk.N.` or `layers.N.`) was not mapped to any layer role
+/// by [`canonicalize_tensor_name`]. The compiler stores such a tensor but the engine never reads it, so the compiled
+/// model silently computes something different from the source (found with Qwen2.5 attention biases, RRW1-01).
+/// Rotary frequency buffers are recomputed from the config and are never weights, and packed expert tensors (`_exps`)
+/// are handled by the compiler separately, so both are exempt.
+pub fn is_unmapped_layer_tensor(raw: &str, layer_role: &Option<(usize, String)>) -> bool {
+    if layer_role.is_some() || raw.ends_with(".inv_freq") || raw.contains("_exps.") {
+        return false;
+    }
+    let after = |marker: &str| -> bool {
+        raw.find(marker)
+            .map(|i| raw[i + marker.len()..].chars().next().is_some_and(|c| c.is_ascii_digit()))
+            .unwrap_or(false)
+    };
+    after("blk.") || after("layers.")
+}
+
+/// Checks the tensors of a source file for unmapped layer tensors. Refuses (fail closed) unless
+/// `NEXUS_ALLOW_UNMAPPED_TENSORS=1`, in which case it warns on stderr and continues (the output is then NOT
+/// equivalent to the source). `names` are raw source tensor names.
+pub fn check_unmapped_layer_tensors<'a>(names: impl Iterator<Item = &'a str>) -> Result<()> {
+    let bad: Vec<String> = names
+        .filter(|n| is_unmapped_layer_tensor(n, &canonicalize_tensor_name(n).1))
+        .take(8)
+        .map(str::to_owned)
+        .collect();
+    if bad.is_empty() {
+        return Ok(());
+    }
+    if std::env::var("NEXUS_ALLOW_UNMAPPED_TENSORS").ok().as_deref() == Some("1") {
+        eprintln!("warning: {} layer tensor(s) are not supported by the native graph and will be ignored (e.g. {:?}); the compiled model is NOT equivalent to the source", bad.len(), bad);
+        return Ok(());
+    }
+    fmt_err(format!(
+        "source has layer tensors the native graph does not implement (e.g. {:?}); compiling would silently change the model. Set NEXUS_ALLOW_UNMAPPED_TENSORS=1 to compile anyway (INSECURE: output not equivalent)",
+        bad
+    ))
+}
+
 /// Normalizes a raw GGUF or HuggingFace tensor name into `(canonical_name, Option<(layer_idx, role)>)`.
 ///
 /// Supports Llama, Qwen2, Mistral, Gemma, Phi3, Mixtral, DeepSeek, Qwen2-MoE, Mamba, Mamba2, and Jamba naming conventions.
@@ -966,7 +1005,8 @@ pub fn classify_safetensors(
 #[cfg(test)]
 mod packed_expert_tests {
     use super::{
-        canonicalize_tensor_name, gguf_rope_interleaved, packed_experts, unsupported_tensor_reason,
+        canonicalize_tensor_name, check_unmapped_layer_tensors, gguf_rope_interleaved, is_unmapped_layer_tensor, packed_experts,
+        unsupported_tensor_reason,
     };
 
     /// RRB-W2-06: a real BitNet GGUF must be refused, not compiled into garbage.
@@ -1020,5 +1060,21 @@ mod packed_expert_tests {
         assert!(packed_experts("blk.7.ffn_gate.weight", &[64, 128])
             .unwrap()
             .is_none());
+    }
+
+    /// RRW1-01: layer tensors that no role maps (silently ignored by the engine) must be detected.
+    #[test]
+    fn unmapped_layer_tensors_are_detected_but_known_ones_are_not() {
+        let check = |n: &str| is_unmapped_layer_tensor(n, &canonicalize_tensor_name(n).1);
+        assert!(check("model.layers.3.self_attn.mystery_proj.weight"));
+        assert!(check("blk.2.attn_mystery.weight"));
+        assert!(!check("model.layers.3.self_attn.q_proj.weight"));
+        assert!(!check("model.layers.3.self_attn.q_proj.bias"));
+        assert!(!check("blk.0.attn_q.bias"));
+        assert!(!check("model.layers.0.self_attn.rotary_emb.inv_freq"));
+        assert!(!check("blk.0.ffn_gate_exps.weight"));
+        assert!(!check("lm_head.weight"));
+        assert!(check_unmapped_layer_tensors(["model.layers.0.self_attn.q_proj.weight"].into_iter()).is_ok());
+        assert!(check_unmapped_layer_tensors(["model.layers.0.weird.weight"].into_iter()).is_err());
     }
 }

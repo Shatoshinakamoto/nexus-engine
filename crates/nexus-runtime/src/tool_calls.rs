@@ -262,6 +262,53 @@ fn parse_single_tool_json(
     parse_tool_value(&val, tools, choice, index)
 }
 
+/// Checks tool-call arguments against the JSON-Schema subset tools use: an object schema with `properties`,
+/// `required`, `enum` and the basic `type`s. Unknown argument names are refused unless the schema sets
+/// `additionalProperties: true` (a model that echoes schema keywords such as `type` is hallucinating arguments).
+pub fn arguments_match_schema(args: &serde_json::Value, schema: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    let Some(args) = args.as_object() else { return false };
+    let Some(schema) = schema.as_object() else { return true };
+    let props = schema.get("properties").and_then(Value::as_object);
+    if let Some(Value::Array(required)) = schema.get("required") {
+        if required.iter().filter_map(Value::as_str).any(|k| !args.contains_key(k)) {
+            return false;
+        }
+    }
+    let extra_ok = schema.get("additionalProperties").and_then(Value::as_bool).unwrap_or(props.is_none());
+    for (key, value) in args {
+        let Some(prop) = props.and_then(|p| p.get(key)) else {
+            if extra_ok {
+                continue;
+            }
+            return false;
+        };
+        if !value_matches_type(value, prop) {
+            return false;
+        }
+    }
+    true
+}
+
+fn value_matches_type(value: &serde_json::Value, schema: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    if let Some(Value::Array(allowed)) = schema.get("enum") {
+        if !allowed.contains(value) {
+            return false;
+        }
+    }
+    match schema.get("type").and_then(Value::as_str) {
+        Some("string") => value.is_string(),
+        Some("number") => value.is_number(),
+        Some("integer") => value.is_i64() || value.is_u64(),
+        Some("boolean") => value.is_boolean(),
+        Some("array") => value.is_array(),
+        Some("object") => value.is_object(),
+        Some("null") => value.is_null(),
+        _ => true,
+    }
+}
+
 fn parse_tool_value(
     val: &serde_json::Value,
     tools: &[ToolDefinition],
@@ -300,6 +347,15 @@ fn parse_tool_value(
         }
         _ => return None,
     };
+
+    // SECURITY (OWASP LLM07, CWE-20): arguments must satisfy the declared parameter schema; a call with invented,
+    // missing or wrongly typed arguments is not returned as a tool call (RRW1-08).
+    if let Some(schema) = tools.iter().find(|t| t.function.name == name).and_then(|t| t.function.parameters.as_ref()) {
+        let args: serde_json::Value = serde_json::from_str(&args_json_str).ok()?;
+        if !arguments_match_schema(&args, schema) {
+            return None;
+        }
+    }
 
     let mut id_hasher = Sha256::new();
     id_hasher.update(name.as_bytes());
@@ -469,5 +525,18 @@ mod tests {
         let (content, calls) = extract_tool_calls(hostile, &[], &NormalizedToolChoice::Auto);
         assert!(calls.is_empty());
         assert_eq!(content.as_deref(), Some(hostile));
+    }
+
+    /// RRW1-08: arguments must satisfy the declared schema.
+    #[test]
+    fn arguments_are_checked_against_the_tool_schema() {
+        let schema = serde_json::json!({"type":"object","properties":{"city":{"type":"string"},"days":{"type":"integer"},"unit":{"type":"string","enum":["c","f"]}},"required":["city"]});
+        assert!(arguments_match_schema(&serde_json::json!({"city":"Paris"}), &schema));
+        assert!(arguments_match_schema(&serde_json::json!({"city":"Paris","days":3,"unit":"c"}), &schema));
+        assert!(!arguments_match_schema(&serde_json::json!({}), &schema), "missing required");
+        assert!(!arguments_match_schema(&serde_json::json!({"city":1}), &schema), "wrong type");
+        assert!(!arguments_match_schema(&serde_json::json!({"city":"Paris","type":"object"}), &schema), "invented key");
+        assert!(!arguments_match_schema(&serde_json::json!({"city":"Paris","unit":"k"}), &schema), "enum");
+        assert!(arguments_match_schema(&serde_json::json!({"city":"Paris","x":1}), &serde_json::json!({"type":"object","properties":{"city":{"type":"string"}},"additionalProperties":true})));
     }
 }
