@@ -53,8 +53,8 @@ HERE = Path(__file__).resolve().parent
 LOCK_PATH = HERE / "models.lock.json"
 HUB = "https://huggingface.co"
 USER_AGENT = "nexus-real-run-fetch/1"  # SECURITY: generic client name, no user/project details sent to the Hub
-MAX_FILE_BYTES = 2 * 1024**3          # SECURITY: CWE-400 per-file cap (the largest pinned file is ~1.3 GB)
-MAX_RUN_BYTES = 6 * 1024**3           # SECURITY: CWE-400 per-invocation cap
+MAX_FILE_BYTES = 4 * 1024**3          # SECURITY: CWE-400 per-file cap (the largest pinned file is the 3.5 GB SD-Turbo unet)
+MAX_RUN_BYTES = 8 * 1024**3           # SECURITY: CWE-400 per-invocation cap (SD-Turbo alone is ~5.2 GB)
 # SECURITY: licences that permit test use of the weights; anything else is skipped and reported.
 ALLOWED_LICENCES = {"apache-2.0", "mit", "bsd-3-clause", "cc-by-4.0", "openrail++"}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
