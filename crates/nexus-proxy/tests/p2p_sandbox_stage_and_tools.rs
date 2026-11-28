@@ -29,12 +29,30 @@ fn build_copy_tools(copies: &[&str]) -> Vec<Value> {
     let mut out = Vec::new();
     for copy in copies {
         for (tool, extra_desc) in [
-            ("filesystem.read_file", "Read UTF-8 text from workspace path"),
-            ("filesystem.write_file", "Write UTF-8 text atomically to workspace path"),
-            ("filesystem.list_dir", "List directory entries inside workspace copy"),
-            ("build.run", "Execute deterministic build target inside sandbox"),
-            ("lint.check", "Run static linter checks without network access"),
-            ("git.diff", "Inspect uncommitted local git diff without remotes"),
+            (
+                "filesystem.read_file",
+                "Read UTF-8 text from workspace path",
+            ),
+            (
+                "filesystem.write_file",
+                "Write UTF-8 text atomically to workspace path",
+            ),
+            (
+                "filesystem.list_dir",
+                "List directory entries inside workspace copy",
+            ),
+            (
+                "build.run",
+                "Execute deterministic build target inside sandbox",
+            ),
+            (
+                "lint.check",
+                "Run static linter checks without network access",
+            ),
+            (
+                "git.diff",
+                "Inspect uncommitted local git diff without remotes",
+            ),
         ] {
             let prefix_header = format!(
                 "{copy}: Workspace copy ({copy}) — {extra_desc} — {}",

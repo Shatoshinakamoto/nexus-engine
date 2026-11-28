@@ -405,7 +405,10 @@ mod tests {
         .to_page_aligned_bytes()
         .unwrap();
         let parsed = NxmV2Container::from_page_aligned_bytes(&bytes).unwrap();
-        assert_eq!(parsed.encrypted_segments_mask, 0x21, "v2 round-trip preserves the mask");
+        assert_eq!(
+            parsed.encrypted_segments_mask, 0x21,
+            "v2 round-trip preserves the mask"
+        );
         let warnings = nxm_v2_mask_warnings(&parsed);
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].contains("0x21"), "{}", warnings[0]);

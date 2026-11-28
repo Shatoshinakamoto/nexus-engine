@@ -56,7 +56,12 @@ const PREFILL_SUBCHUNK: usize = 64;
 /// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
 pub fn batched_forward_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("0") | Ok("off") | Ok("false")))
+    *ON.get_or_init(|| {
+        !matches!(
+            std::env::var("NEXUS_BATCHED_FORWARD").as_deref(),
+            Ok("0") | Ok("off") | Ok("false")
+        )
+    })
 }
 
 /// One cached prompt prefix: whole pages of KV for `tokens`, shared (not copied) with sessions that reuse it.
@@ -92,10 +97,20 @@ pub(crate) struct PrefixCache {
 
 impl PrefixCache {
     fn from_env() -> Self {
-        let num = |k: &str| std::env::var(k).ok().and_then(|v| v.trim().parse::<usize>().ok());
+        let num = |k: &str| {
+            std::env::var(k)
+                .ok()
+                .and_then(|v| v.trim().parse::<usize>().ok())
+        };
         let entries = num("NEXUS_PREFIX_CACHE").unwrap_or(0).min(64);
-        let tokens = num("NEXUS_PREFIX_CACHE_TOKENS").unwrap_or(16_384).clamp(KV_PAGE_TOKENS, 1_048_576);
-        Self { max_entries: entries, max_tokens: tokens, ..Self::default() }
+        let tokens = num("NEXUS_PREFIX_CACHE_TOKENS")
+            .unwrap_or(16_384)
+            .clamp(KV_PAGE_TOKENS, 1_048_576);
+        Self {
+            max_entries: entries,
+            max_tokens: tokens,
+            ..Self::default()
+        }
     }
 
     fn lookup(&mut self, prompt: &[u32]) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
@@ -105,7 +120,13 @@ impl PrefixCache {
         let usable = prompt.len().saturating_sub(1);
         let mut best: Option<(usize, usize)> = None; // (entry, whole-page tokens)
         for (i, e) in self.entries.iter().enumerate() {
-            let common = e.tokens.iter().zip(prompt).take(usable).take_while(|(a, b)| a == b).count();
+            let common = e
+                .tokens
+                .iter()
+                .zip(prompt)
+                .take(usable)
+                .take_while(|(a, b)| a == b)
+                .count();
             let k = common / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
             if k > 0 && best.map_or(true, |(_, bk)| k > bk) {
                 best = Some((i, k));
@@ -140,7 +161,11 @@ impl PrefixCache {
         }
         let tokens = &prompt[..n];
         self.tick += 1;
-        if let Some(e) = self.entries.iter_mut().find(|e| e.tokens.starts_with(tokens)) {
+        if let Some(e) = self
+            .entries
+            .iter_mut()
+            .find(|e| e.tokens.starts_with(tokens))
+        {
             e.used = self.tick; // already covered by a longer or equal entry
             return;
         }
@@ -150,10 +175,24 @@ impl PrefixCache {
         for c in kv.iter_mut().flatten() {
             c.truncate(n);
         }
-        self.entries.push(PrefixEntry { tokens: tokens.to_vec(), kv, used: self.tick });
+        self.entries.push(PrefixEntry {
+            tokens: tokens.to_vec(),
+            kv,
+            used: self.tick,
+        });
         // Bounded by entry count and total cached tokens (CWE-400): evict least recently used.
-        while self.entries.len() > self.max_entries || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens {
-            let Some(old) = self.entries.iter().enumerate().min_by_key(|(_, e)| e.used).map(|(i, _)| i) else { break };
+        while self.entries.len() > self.max_entries
+            || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens
+        {
+            let Some(old) = self
+                .entries
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, e)| e.used)
+                .map(|(i, _)| i)
+            else {
+                break;
+            };
             self.entries.remove(old);
         }
     }
@@ -190,7 +229,12 @@ pub struct KvLayerCache {
 impl KvLayerCache {
     /// Creates an empty KV cache for a layer with `kv_stride = num_kv_heads * head_dim`.
     pub fn new(kv_stride: usize) -> Self {
-        Self { k_pages: Vec::new(), v_pages: Vec::new(), seq_len: 0, kv_stride }
+        Self {
+            k_pages: Vec::new(),
+            v_pages: Vec::new(),
+            seq_len: 0,
+            kv_stride,
+        }
     }
 
     /// Appends one token's `(k_vec, v_vec)` slices, claiming a new page when the last one is full.
@@ -213,8 +257,10 @@ impl KvLayerCache {
         let off = slot * self.kv_stride;
         // Copy-on-write: a page shared with the prefix cache or another session is copied before it is changed, so
         // sharing can never leak one sequence's tokens into another's cache.
-        std::sync::Arc::make_mut(&mut self.k_pages[page])[off..off + self.kv_stride].copy_from_slice(k_vec);
-        std::sync::Arc::make_mut(&mut self.v_pages[page])[off..off + self.kv_stride].copy_from_slice(v_vec);
+        std::sync::Arc::make_mut(&mut self.k_pages[page])[off..off + self.kv_stride]
+            .copy_from_slice(k_vec);
+        std::sync::Arc::make_mut(&mut self.v_pages[page])[off..off + self.kv_stride]
+            .copy_from_slice(v_vec);
         self.seq_len += 1;
         Ok(())
     }
@@ -241,7 +287,10 @@ impl KvLayerCache {
 
     /// Number of pages this cache shares with another holder (prefix cache or another session).
     pub fn shared_page_count(&self) -> usize {
-        self.k_pages.iter().filter(|p| std::sync::Arc::strong_count(p) > 1).count()
+        self.k_pages
+            .iter()
+            .filter(|p| std::sync::Arc::strong_count(p) > 1)
+            .count()
     }
 
     /// Number of pages currently held.
@@ -272,7 +321,9 @@ impl KvLayerCache {
             return None;
         }
         let off = (t % KV_PAGE_TOKENS) * self.kv_stride;
-        self.k_pages.get(t / KV_PAGE_TOKENS).map(|p| &p[off..off + self.kv_stride])
+        self.k_pages
+            .get(t / KV_PAGE_TOKENS)
+            .map(|p| &p[off..off + self.kv_stride])
     }
 }
 
@@ -430,7 +481,11 @@ pub struct NexusEngine {
 /// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
 fn verify_weights_enabled() -> bool {
     !matches!(
-        std::env::var("NEXUS_VERIFY_WEIGHTS").ok().as_deref().map(str::to_ascii_lowercase).as_deref(),
+        std::env::var("NEXUS_VERIFY_WEIGHTS")
+            .ok()
+            .as_deref()
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
         Some("0" | "off" | "false")
     )
 }
@@ -559,7 +614,14 @@ impl NexusEngine {
         let mut ssm_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
             for role in [
-                "attn_norm", "ffn_norm", "ssm_norm", "q_norm", "k_norm", "q_bias", "k_bias", "v_bias",
+                "attn_norm",
+                "ffn_norm",
+                "ssm_norm",
+                "q_norm",
+                "k_norm",
+                "q_bias",
+                "k_bias",
+                "v_bias",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
@@ -865,14 +927,27 @@ impl NexusEngine {
         let batched = batched_forward_enabled() && self.batched_forward_supported();
         let mut done = 0usize;
         while done < tokens.len() {
-            let end = if batched { (done + crate::MAX_BATCH_ITEMS).min(tokens.len()) } else { done + 1 };
+            let end = if batched {
+                (done + crate::MAX_BATCH_ITEMS).min(tokens.len())
+            } else {
+                done + 1
+            };
             let items: Vec<BatchToken> = (done..end)
-                .map(|i| BatchToken { state: 0, token: tokens[i], pos: start_pos + i, want_logits: all_logits || i + 1 == tokens.len() })
+                .map(|i| BatchToken {
+                    state: 0,
+                    token: tokens[i],
+                    pos: start_pos + i,
+                    want_logits: all_logits || i + 1 == tokens.len(),
+                })
                 .collect();
             let res = if batched {
                 self.forward_batch(&mut [&mut *state], &items)?
             } else {
-                vec![Some(self.forward_token(items[0].token, items[0].pos, state)?)]
+                vec![Some(self.forward_token(
+                    items[0].token,
+                    items[0].pos,
+                    state,
+                )?)]
             };
             out.extend(res.into_iter().flatten());
             done = end;
@@ -884,7 +959,12 @@ impl NexusEngine {
     /// tensor is selected. Other models (MoE, SSM, GPU offload) fall back to one `forward_token` per item.
     pub fn batched_forward_supported(&self) -> bool {
         self.gpu_q8.is_none()
-            && self.file.manifest().layers.iter().all(|l| l.kind == LayerKind::AttentionMlp)
+            && self
+                .file
+                .manifest()
+                .layers
+                .iter()
+                .all(|l| l.kind == LayerKind::AttentionMlp)
     }
 
     /// `outs[i] = W * xs[i]` for a named projection through the weight-sharing batched kernel; counts one CPU
@@ -892,8 +972,16 @@ impl NexusEngine {
     fn linear_batch(&self, name: &str, xs: &[&[f32]]) -> Result<Vec<Vec<f32>>> {
         let rows = self.tensor_out_rows(name)?;
         let mut outs: Vec<Vec<f32>> = (0..xs.len()).map(|_| vec![0.0f32; rows]).collect();
-        let big = xs.first().map_or(false, |x| x.len().saturating_mul(rows) >= crate::MATVEC_PARALLEL_MIN_ELEMS);
-        matvec_tensor_batch(&self.file, name, xs, &mut outs, if big { crate::matvec_threads() } else { 1 })?;
+        let big = xs.first().map_or(false, |x| {
+            x.len().saturating_mul(rows) >= crate::MATVEC_PARALLEL_MIN_ELEMS
+        });
+        matvec_tensor_batch(
+            &self.file,
+            name,
+            xs,
+            &mut outs,
+            if big { crate::matvec_threads() } else { 1 },
+        )?;
         Ok(outs)
     }
 
@@ -916,22 +1004,37 @@ impl NexusEngine {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
         if items.is_empty() || items.len() > crate::MAX_BATCH_ITEMS {
-            return Err(RuntimeError::InvalidInput(format!("batch must hold 1..={} items", crate::MAX_BATCH_ITEMS)));
+            return Err(RuntimeError::InvalidInput(format!(
+                "batch must hold 1..={} items",
+                crate::MAX_BATCH_ITEMS
+            )));
         }
         for it in items {
             if it.state >= states.len() {
-                return Err(RuntimeError::InvalidInput("batch item names an unknown state".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "batch item names an unknown state".into(),
+                ));
             }
             if (it.token as usize) >= arch.vocab_size {
-                return Err(RuntimeError::InvalidInput(format!("token_id {} out of range for vocab_size {}", it.token, arch.vocab_size)));
+                return Err(RuntimeError::InvalidInput(format!(
+                    "token_id {} out of range for vocab_size {}",
+                    it.token, arch.vocab_size
+                )));
             }
             if it.pos >= arch.max_seq_len {
-                return Err(RuntimeError::InvalidInput(format!("sequence position {} exceeds max_seq_len {}", it.pos, arch.max_seq_len)));
+                return Err(RuntimeError::InvalidInput(format!(
+                    "sequence position {} exceeds max_seq_len {}",
+                    it.pos, arch.max_seq_len
+                )));
             }
         }
         for st in states.iter() {
-            if st.kv_caches.len() != manifest.layers.len() || st.ssm_states.len() != manifest.layers.len() {
-                return Err(RuntimeError::InvalidInput("InferenceState layer count does not match model manifest".into()));
+            if st.kv_caches.len() != manifest.layers.len()
+                || st.ssm_states.len() != manifest.layers.len()
+            {
+                return Err(RuntimeError::InvalidInput(
+                    "InferenceState layer count does not match model manifest".into(),
+                ));
             }
         }
         if !self.batched_forward_supported() || items.len() == 1 {
@@ -972,7 +1075,15 @@ impl NexusEngine {
             let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
             for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
                 // Items of one sequence run here in order: append, then attend over the prefix.
-                attn_outs.push(self.attn_post_qkv(layer, layer_pos, it.pos, q, k, v, states[it.state])?);
+                attn_outs.push(self.attn_post_qkv(
+                    layer,
+                    layer_pos,
+                    it.pos,
+                    q,
+                    k,
+                    v,
+                    states[it.state],
+                )?);
             }
             let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
             let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs)?;
@@ -1030,7 +1141,8 @@ impl NexusEngine {
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
             let logits = self.linear_batch(lm_head_name, &nrefs)?;
             for (&i, l) in want.iter().zip(logits) {
-                states[items[i].state].cpu_matvecs = states[items[i].state].cpu_matvecs.saturating_add(1);
+                states[items[i].state].cpu_matvecs =
+                    states[items[i].state].cpu_matvecs.saturating_add(1);
                 result[i] = Some(l);
             }
         }
@@ -1417,7 +1529,10 @@ impl NexusEngine {
 
     /// Prefix cache counters.
     pub fn prefix_cache_stats(&self) -> PrefixCacheStats {
-        self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).stats()
+        self.prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .stats()
     }
 
     pub fn begin_session<'e>(
@@ -1444,7 +1559,11 @@ impl NexusEngine {
         // an SSM state cannot be shared page-wise).
         let mut prefill_start = 0usize;
         if state.ssm_states.iter().all(Option::is_none) {
-            let hit = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).lookup(&prompt_ids);
+            let hit = self
+                .prefix_cache
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .lookup(&prompt_ids);
             if let Some((kv, k)) = hit {
                 if kv.len() == state.kv_caches.len() {
                     state.kv_caches = kv;
@@ -1539,15 +1658,24 @@ pub struct SpecOptions {
 impl SpecOptions {
     /// Speculation off.
     pub fn off() -> Self {
-        Self { enabled: false, lookup: PromptLookupConfig::default() }
+        Self {
+            enabled: false,
+            lookup: PromptLookupConfig::default(),
+        }
     }
 
     /// Reads `NEXUS_SPECULATIVE` (`prompt-lookup` enables; anything else is off) and the optional
     /// `NEXUS_SPEC_NGRAM` / `NEXUS_SPEC_DRAFT` bounds (invalid values keep the defaults, `CWE-20`).
     pub fn from_env() -> Self {
-        let enabled = std::env::var("NEXUS_SPECULATIVE").map(|v| v == "prompt-lookup").unwrap_or(false);
+        let enabled = std::env::var("NEXUS_SPECULATIVE")
+            .map(|v| v == "prompt-lookup")
+            .unwrap_or(false);
         let mut lookup = PromptLookupConfig::default();
-        let get = |k: &str| std::env::var(k).ok().and_then(|v| v.trim().parse::<usize>().ok());
+        let get = |k: &str| {
+            std::env::var(k)
+                .ok()
+                .and_then(|v| v.trim().parse::<usize>().ok())
+        };
         if let Some(n) = get("NEXUS_SPEC_NGRAM") {
             lookup.ngram_n = n;
         }
@@ -1622,7 +1750,13 @@ impl<'e> GenSession<'e> {
 
     /// KV pages of this session shared with the prefix cache (first attention layer).
     pub fn shared_kv_pages(&self) -> usize {
-        self.state.kv_caches.iter().flatten().map(KvLayerCache::shared_page_count).next().unwrap_or(0)
+        self.state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(KvLayerCache::shared_page_count)
+            .next()
+            .unwrap_or(0)
     }
 
     /// Prompt length in tokens.
@@ -1647,26 +1781,43 @@ impl<'e> GenSession<'e> {
 
     /// KV pages currently held across attention layers (per layer, the first attention layer's count).
     pub fn kv_pages(&self) -> usize {
-        self.state.kv_caches.iter().flatten().map(KvLayerCache::page_count).next().unwrap_or(0)
+        self.state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(KvLayerCache::page_count)
+            .next()
+            .unwrap_or(0)
     }
 
     /// Feeds up to `max_tokens` prompt tokens through the model (chunked prefill: a scheduler passes a small
     /// chunk so running decodes are not stalled behind a long prompt). Returns `true` when prefill is complete.
     pub fn prefill(&mut self, max_tokens: usize) -> Result<bool> {
-        let end = self.prefill_pos.saturating_add(max_tokens).min(self.prompt_ids.len());
+        let end = self
+            .prefill_pos
+            .saturating_add(max_tokens)
+            .min(self.prompt_ids.len());
         while self.prefill_pos < end {
             // Batched prefill: a sub-chunk of prompt tokens is one weight pass; only the last token's logits are
             // needed (the rest only fill the KV cache).
             let stop = end.min(self.prefill_pos + PREFILL_SUBCHUNK);
             let toks = self.prompt_ids[self.prefill_pos..stop].to_vec();
-            let mut logits = self.engine.forward_chain(&toks, self.prefill_pos, &mut self.state, false)?;
-            self.last_logits = logits.pop().ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
+            let mut logits =
+                self.engine
+                    .forward_chain(&toks, self.prefill_pos, &mut self.state, false)?;
+            self.last_logits = logits
+                .pop()
+                .ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
             self.prefill_pos = stop;
         }
         if !self.needs_prefill() && !self.prefix_offered {
             self.prefix_offered = true;
             if self.state.ssm_states.iter().all(Option::is_none) {
-                self.engine.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).insert(&self.prompt_ids, &self.state);
+                self.engine
+                    .prefix_cache
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .insert(&self.prompt_ids, &self.state);
             }
         }
         if self.max_gen == 0 && !self.needs_prefill() {
@@ -1686,7 +1837,8 @@ impl<'e> GenSession<'e> {
         let piece = self.decoder.push(tok);
         self.history.push(tok);
         let (matched, cancelled) =
-            self.output.push(tok, &piece, self.decoder.has_pending(), on_token);
+            self.output
+                .push(tok, &piece, self.decoder.has_pending(), on_token);
         if cancelled {
             self.finish_reason = "cancelled".to_string();
             self.done = true;
@@ -1709,8 +1861,12 @@ impl<'e> GenSession<'e> {
     /// Generates one token (plus, with speculation on, any draft tokens the model confirms in the same round).
     /// Prefill must be complete.
     pub fn step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<()> {
-        let Some(plan) = self.begin_step(on_token)? else { return Ok(()) };
-        let chain = self.engine.forward_chain(&plan.tokens, plan.pos, &mut self.state, true)?;
+        let Some(plan) = self.begin_step(on_token)? else {
+            return Ok(());
+        };
+        let chain = self
+            .engine
+            .forward_chain(&plan.tokens, plan.pos, &mut self.state, true)?;
         self.complete_step(plan, chain, on_token)
     }
 
@@ -1719,14 +1875,21 @@ impl<'e> GenSession<'e> {
     /// session ended or nothing needs a forward pass. A scheduler gathers the plans of many sessions, runs them in
     /// one [`NexusEngine::forward_batch`] over [`Self::state_mut`], and hands each its logits to
     /// [`Self::complete_step`]. The pair is exactly `step`, so batched and serial runs cannot diverge.
-    pub fn begin_step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<Option<StepPlan>> {
+    pub fn begin_step<F: FnMut(u32, &str) -> bool>(
+        &mut self,
+        on_token: &mut F,
+    ) -> Result<Option<StepPlan>> {
         if self.done {
             return Ok(None);
         }
         if self.needs_prefill() {
-            return Err(RuntimeError::InvalidInput("step called before prefill finished".into()));
+            return Err(RuntimeError::InvalidInput(
+                "step called before prefill finished".into(),
+            ));
         }
-        let tok = self.sampler.sample(&self.last_logits, &self.history, &self.params)?;
+        let tok = self
+            .sampler
+            .sample(&self.last_logits, &self.history, &self.params)?;
         if self.step == 0 {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
         }
@@ -1758,7 +1921,9 @@ impl<'e> GenSession<'e> {
         on_token: &mut F,
     ) -> Result<()> {
         if chain.len() != plan.tokens.len() {
-            return Err(RuntimeError::InvalidInput("step logits do not match the planned tokens".into()));
+            return Err(RuntimeError::InvalidInput(
+                "step logits do not match the planned tokens".into(),
+            ));
         }
         let drafts = &plan.tokens[1..];
         if drafts.is_empty() {
@@ -1779,7 +1944,10 @@ impl<'e> GenSession<'e> {
         for kv in self.state.kv_caches.iter_mut().flatten() {
             kv.truncate(keep);
         }
-        self.state.tokens_processed = self.state.tokens_processed.saturating_sub(drafts.len() - accepted);
+        self.state.tokens_processed = self
+            .state
+            .tokens_processed
+            .saturating_sub(drafts.len() - accepted);
         for &d in drafts.iter().take(accepted) {
             if !self.emit(d, on_token) {
                 return Ok(());
@@ -1805,7 +1973,11 @@ impl<'e> GenSession<'e> {
             self.ttft_ms = total_ms;
         }
         let generated = self.output.tokens.len();
-        let tokens_per_sec = if total_ms > 0.0 { generated as f64 / (total_ms / 1000.0) } else { 0.0 };
+        let tokens_per_sec = if total_ms > 0.0 {
+            generated as f64 / (total_ms / 1000.0)
+        } else {
+            0.0
+        };
         let eng = self.engine;
         GenerationResult {
             text: self.output.text,
@@ -1876,7 +2048,13 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
         .tensor_entry(tensor_name)
         .map(|e| e.shape.iter().product::<usize>() >= crate::MATVEC_PARALLEL_MIN_ELEMS)
         .unwrap_or(false);
-    matvec_tensor_threads(nf, tensor_name, x, out, if big { crate::matvec_threads() } else { 1 })
+    matvec_tensor_threads(
+        nf,
+        tensor_name,
+        x,
+        out,
+        if big { crate::matvec_threads() } else { 1 },
+    )
 }
 
 /// [`matvec_tensor`] with an explicit row-shard thread count (`1` = the serial reference path).
@@ -1953,7 +2131,9 @@ fn matvec_serial_rows(
             let expected_bytes = rows
                 .checked_mul(cols)
                 .and_then(|n| n.checked_mul(4))
-                .ok_or_else(|| RuntimeError::Format(format!("F32 tensor '{tensor_name}' byte length overflow")))?;
+                .ok_or_else(|| {
+                    RuntimeError::Format(format!("F32 tensor '{tensor_name}' byte length overflow"))
+                })?;
             if raw.len() != expected_bytes {
                 return Err(RuntimeError::Format(format!(
                     "F32 tensor '{tensor_name}' byte length mismatch: expected {}, got {}",
@@ -2002,10 +2182,19 @@ fn matvec_sharded(
 ) -> Result<Option<()>> {
     use crate::sharding::{plan_row_shards, RowEncoding};
     let shards = threads.min(rows);
-    let (encoding, data, scales, group_size): (RowEncoding, &[u8], &[u8], usize) = match entry.dtype {
+    let (encoding, data, scales, group_size): (RowEncoding, &[u8], &[u8], usize) = match entry.dtype
+    {
         NexusTensorDtype::Ternary2BitGrouped => {
             let (s, p, g) = nf.tensor_ternary_slices(entry)?;
-            (RowEncoding::Ternary { group_size: g, scales_bytes: s.len() }, p, s, g)
+            (
+                RowEncoding::Ternary {
+                    group_size: g,
+                    scales_bytes: s.len(),
+                },
+                p,
+                s,
+                g,
+            )
         }
         NexusTensorDtype::F32 => (RowEncoding::F32, nf.tensor_bytes(entry)?, &[][..], 0),
         NexusTensorDtype::F16 => (RowEncoding::F16, nf.tensor_bytes(entry)?, &[][..], 0),
@@ -2018,9 +2207,7 @@ fn matvec_sharded(
         return Ok(None);
     };
     // F32 shards are cast in place; refuse (serial fallback) when a shard start is misaligned.
-    if entry.dtype == NexusTensorDtype::F32
-        && bytemuck::try_cast_slice::<u8, f32>(data).is_err()
-    {
+    if entry.dtype == NexusTensorDtype::F32 && bytemuck::try_cast_slice::<u8, f32>(data).is_err() {
         return Ok(None);
     }
     let dtype = entry.dtype;
@@ -2037,7 +2224,10 @@ fn matvec_sharded(
             let (d_range, s_range) = match dtype {
                 NexusTensorDtype::Ternary2BitGrouped => {
                     let stride = cols.div_ceil(4);
-                    (shard.row_start * stride..shard.row_end * stride, shard.scales.map(|r| r.start..r.end))
+                    (
+                        shard.row_start * stride..shard.row_end * stride,
+                        shard.scales.map(|r| r.start..r.end),
+                    )
                 }
                 _ => (shard.data.start..shard.data.end, None),
             };
@@ -2094,11 +2284,15 @@ pub fn matvec_tensor_batch(
         RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file"))
     })?;
     if entry.shape.len() != 2 {
-        return Err(RuntimeError::Format(format!("batched matvec tensor '{tensor_name}' must be 2D")));
+        return Err(RuntimeError::Format(format!(
+            "batched matvec tensor '{tensor_name}' must be 2D"
+        )));
     }
     let (rows, cols) = (entry.shape[0], entry.shape[1]);
     if xs.len() != outs.len() || xs.is_empty() || xs.len() > crate::MAX_BATCH_ITEMS {
-        return Err(RuntimeError::InvalidInput("batched matvec: bad batch size".into()));
+        return Err(RuntimeError::InvalidInput(
+            "batched matvec: bad batch size".into(),
+        ));
     }
     for (x, o) in xs.iter().zip(outs.iter()) {
         if x.len() != cols || o.len() != rows {
@@ -2135,8 +2329,14 @@ pub fn matvec_tensor_batch(
             cols / 32 * 18
         }
     };
-    let scale_stride = if dtype == NexusTensorDtype::Ternary2BitGrouped { cols.div_ceil(group_size.max(1)) * 4 } else { 0 };
-    if data.len() != rows * data_stride || (scale_stride != 0 && scales.len() != rows * scale_stride) {
+    let scale_stride = if dtype == NexusTensorDtype::Ternary2BitGrouped {
+        cols.div_ceil(group_size.max(1)) * 4
+    } else {
+        0
+    };
+    if data.len() != rows * data_stride
+        || (scale_stride != 0 && scales.len() != rows * scale_stride)
+    {
         return matvec_batch_serial_fallback(nf, tensor_name, xs, outs);
     }
     if dtype == NexusTensorDtype::F32 && bytemuck::try_cast_slice::<u8, f32>(data).is_err() {
@@ -2144,7 +2344,9 @@ pub fn matvec_tensor_batch(
     }
     // Rows per cache chunk: about 256 KiB of weights, at least 4 rows.
     let chunk_rows = (256 * 1024 / data_stride.max(1)).clamp(4, 1024);
-    let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS).min(rows.div_ceil(chunk_rows).max(1));
+    let threads = threads
+        .clamp(1, crate::MATVEC_MAX_THREADS)
+        .min(rows.div_ceil(chunk_rows).max(1));
     let rows_per_thread = rows.div_ceil(threads);
 
     // Split every output into one slice per thread.
@@ -2172,14 +2374,21 @@ pub fn matvec_tensor_batch(
                 while r < row1 {
                     let n = chunk_rows.min(row1 - r);
                     let d = &data[r * data_stride..(r + n) * data_stride];
-                    let sc = if scale_stride != 0 { &scales[r * scale_stride..(r + n) * scale_stride] } else { &[][..] };
+                    let sc = if scale_stride != 0 {
+                        &scales[r * scale_stride..(r + n) * scale_stride]
+                    } else {
+                        &[][..]
+                    };
                     for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
                         let dst = &mut o[r - row0..r - row0 + n];
                         match dtype {
-                            NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(n, cols, group_size, sc, d, x, dst)?,
+                            NexusTensorDtype::Ternary2BitGrouped => {
+                                matmul_packed_bytes(n, cols, group_size, sc, d, x, dst)?
+                            }
                             NexusTensorDtype::F32 => {
-                                let w = bytemuck::try_cast_slice::<u8, f32>(d)
-                                    .map_err(|_| RuntimeError::Format("misaligned F32 chunk".into()))?;
+                                let w = bytemuck::try_cast_slice::<u8, f32>(d).map_err(|_| {
+                                    RuntimeError::Format("misaligned F32 chunk".into())
+                                })?;
                                 matvec_f32(n, cols, w, x, dst)?
                             }
                             NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
@@ -2193,7 +2402,11 @@ pub fn matvec_tensor_batch(
             }));
         }
         for h in handles {
-            results.push(h.join().unwrap_or_else(|_| Err(RuntimeError::Format("batched matvec thread panicked".into()))));
+            results.push(h.join().unwrap_or_else(|_| {
+                Err(RuntimeError::Format(
+                    "batched matvec thread panicked".into(),
+                ))
+            }));
         }
     });
     for r in results {
@@ -2202,7 +2415,12 @@ pub fn matvec_tensor_batch(
     Ok(())
 }
 
-fn matvec_batch_serial_fallback(nf: &NexusFile, name: &str, xs: &[&[f32]], outs: &mut [Vec<f32>]) -> Result<()> {
+fn matvec_batch_serial_fallback(
+    nf: &NexusFile,
+    name: &str,
+    xs: &[&[f32]],
+    outs: &mut [Vec<f32>],
+) -> Result<()> {
     for (x, o) in xs.iter().zip(outs.iter_mut()) {
         matvec_tensor_threads(nf, name, x, o, 1)?;
     }

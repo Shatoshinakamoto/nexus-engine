@@ -150,11 +150,17 @@ mod tests {
         f.format = Some("safetensors".to_string());
         f.tensors.insert(
             "medusa_1.0.weight".to_string(),
-            crate::rules::TensorFact { shape: vec![4096, 4096], dtype: "F32".to_string() },
+            crate::rules::TensorFact {
+                shape: vec![4096, 4096],
+                dtype: "F32".to_string(),
+            },
         );
         f.tensors.insert(
             "medusa_heads.2.weight".to_string(),
-            crate::rules::TensorFact { shape: vec![4096, 4096], dtype: "F32".to_string() },
+            crate::rules::TensorFact {
+                shape: vec![4096, 4096],
+                dtype: "F32".to_string(),
+            },
         );
         let out = tag(&f);
         let feature = out
@@ -163,14 +169,21 @@ mod tests {
             .iter()
             .find(|t| t.layer == "feature" && t.value == "draft-head")
             .expect("medusa tensors must emit the draft-head feature");
-        assert_eq!(feature.trust, crate::sniff::Trust::Derived, "structural hits are derived, not declared");
+        assert_eq!(
+            feature.trust,
+            crate::sniff::Trust::Derived,
+            "structural hits are derived, not declared"
+        );
 
         // A plain base model has no medusa tensors: no feature.
         let mut plain = Facts::default();
         plain.format = Some("safetensors".to_string());
         plain.tensors.insert(
             "model.layers.0.weight".to_string(),
-            crate::rules::TensorFact { shape: vec![4096, 4096], dtype: "F32".to_string() },
+            crate::rules::TensorFact {
+                shape: vec![4096, 4096],
+                dtype: "F32".to_string(),
+            },
         );
         let out2 = tag(&plain);
         assert!(!out2

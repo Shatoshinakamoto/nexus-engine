@@ -64,7 +64,8 @@ pub fn is_spdx_identifier(s: &str) -> bool {
     !s.is_empty()
         && !s.contains(' ')
         && !s.contains('/')
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+' | '_'))
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+' | '_'))
         && !s.to_ascii_lowercase().ends_with("family")
         && s.len() <= 64
 }
@@ -159,7 +160,10 @@ pub fn export_ledger_rows(
     if !is_spdx_identifier(spdx_license) {
         return Err(FormatRefusal::new("unknown-licence", spdx_license));
     }
-    if !matches!(role, "training-set" | "calibration-set" | "importance-matrix") {
+    if !matches!(
+        role,
+        "training-set" | "calibration-set" | "importance-matrix"
+    ) {
         return Err(FormatRefusal::new("unsupported-role", role));
     }
     let mut qualified: Vec<&NxDatasetRow> = Vec::with_capacity(row_ids.len());
@@ -235,8 +239,14 @@ pub fn register_output_trained_on(
     let Some(export) = registry.exports.get_mut(export_id) else {
         return Err(FormatRefusal::new("export-not-found", export_id));
     };
-    if !export.outputs_trained_on.iter().any(|o| o == output_component_sha256) {
-        export.outputs_trained_on.push(output_component_sha256.to_string());
+    if !export
+        .outputs_trained_on
+        .iter()
+        .any(|o| o == output_component_sha256)
+    {
+        export
+            .outputs_trained_on
+            .push(output_component_sha256.to_string());
     }
     Ok(())
 }
@@ -304,10 +314,15 @@ mod fmt19_tests {
 
     #[test]
     fn fmt19_export_qualifies_known_licence_and_trust() {
-        let row = make_row("r1", "Apache-2.0", OriginTrustClass::ExternalSource, "solution one");
+        let row = make_row(
+            "r1",
+            "Apache-2.0",
+            OriginTrustClass::ExternalSource,
+            "solution one",
+        );
         let ledger = ledger_with(vec![row]);
-        let export = export_ledger_rows(&ledger, &["r1".to_string()], "Apache-2.0", "training-set")
-            .unwrap();
+        let export =
+            export_ledger_rows(&ledger, &["r1".to_string()], "Apache-2.0", "training-set").unwrap();
         assert_eq!(export.record_count, 1);
         assert_eq!(export.schema, LEDGER_EXPORT_SCHEMA);
         assert_eq!(export.dataset_sha256.len(), 64);
@@ -316,7 +331,12 @@ mod fmt19_tests {
 
     #[test]
     fn fmt19_refuses_row_without_known_licence() {
-        let row = make_row("r1", "not a licence", OriginTrustClass::ExternalSource, "sol");
+        let row = make_row(
+            "r1",
+            "not a licence",
+            OriginTrustClass::ExternalSource,
+            "sol",
+        );
         let ledger = ledger_with(vec![row]);
         let err = export_ledger_rows(&ledger, &["r1".to_string()], "Apache-2.0", "training-set")
             .unwrap_err();
@@ -365,8 +385,13 @@ mod fmt19_tests {
     #[test]
     fn fmt19_refuses_missing_row() {
         let ledger = ledger_with(vec![]);
-        let err = export_ledger_rows(&ledger, &["ghost".to_string()], "Apache-2.0", "training-set")
-            .unwrap_err();
+        let err = export_ledger_rows(
+            &ledger,
+            &["ghost".to_string()],
+            "Apache-2.0",
+            "training-set",
+        )
+        .unwrap_err();
         assert_eq!(err.reason, "no-qualifying-rows");
     }
 
@@ -374,14 +399,14 @@ mod fmt19_tests {
     fn fmt19_withdraw_blocks_new_jobs_and_quarantines_outputs() {
         let row = make_row("r1", "Apache-2.0", OriginTrustClass::ExternalSource, "sol");
         let ledger = ledger_with(vec![row]);
-        let export = export_ledger_rows(&ledger, &["r1".to_string()], "Apache-2.0", "training-set")
-            .unwrap();
+        let export =
+            export_ledger_rows(&ledger, &["r1".to_string()], "Apache-2.0", "training-set").unwrap();
         let mut registry = LedgerExportRegistry::new();
-        registry.exports.insert(export.export_id.clone(), export.clone());
-        register_output_trained_on(&mut registry, &export.export_id, "out-aaa")
-            .unwrap();
-        register_output_trained_on(&mut registry, &export.export_id, "out-bbb")
-            .unwrap();
+        registry
+            .exports
+            .insert(export.export_id.clone(), export.clone());
+        register_output_trained_on(&mut registry, &export.export_id, "out-aaa").unwrap();
+        register_output_trained_on(&mut registry, &export.export_id, "out-bbb").unwrap();
 
         // Before removal the export accepts new jobs.
         let stored = registry.exports.get(&export.export_id).unwrap();
@@ -404,10 +429,9 @@ mod fmt19_tests {
         let r1 = make_row("r1", "Apache-2.0", OriginTrustClass::ExternalSource, "a");
         let r2 = make_row("r2", "MIT", OriginTrustClass::DeterministicTool, "b");
         let ledger = ledger_with(vec![r1, r2]);
-        let e1 = export_ledger_rows(&ledger, &["r1".to_string()], "Apache-2.0", "training-set")
-            .unwrap();
-        let e2 = export_ledger_rows(&ledger, &["r2".to_string()], "MIT", "training-set")
-            .unwrap();
+        let e1 =
+            export_ledger_rows(&ledger, &["r1".to_string()], "Apache-2.0", "training-set").unwrap();
+        let e2 = export_ledger_rows(&ledger, &["r2".to_string()], "MIT", "training-set").unwrap();
         let mut registry = LedgerExportRegistry::new();
         registry.exports.insert(e1.export_id.clone(), e1);
         registry.exports.insert(e2.export_id.clone(), e2.clone());

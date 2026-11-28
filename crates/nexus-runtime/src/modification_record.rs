@@ -37,7 +37,8 @@ use std::collections::BTreeMap;
 
 /// The Commission's indicative one-third compute criterion, shown as
 /// **quoted text** (page 08, section 8).
-pub const COMPUTE_CRITERION_QUOTE: &str = "modification compute greater than one third of the original model's training compute";
+pub const COMPUTE_CRITERION_QUOTE: &str =
+    "modification compute greater than one third of the original model's training compute";
 
 /// The source of the criterion.
 pub const COMPUTE_CRITERION_SOURCE: &str =
@@ -405,7 +406,10 @@ mod tests {
             "6d8a8886",
         )
         .unwrap_err();
-        assert!(err.starts_with("modification-record-output-digest-invalid:"), "{err}");
+        assert!(
+            err.starts_with("modification-record-output-digest-invalid:"),
+            "{err}"
+        );
     }
 
     #[test]

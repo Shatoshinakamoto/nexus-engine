@@ -49,14 +49,14 @@ fn verifies_upstream_p2p_ai_ed25519_adverts_and_probe() {
     assert_eq!(ad_reach.seq, 2);
 
     let ad_client = verify_p2p_advert(SIGNED_ADVERT_CLIENT, NOW, false).unwrap();
-    assert_eq!(
-        ad_client.client.as_ref().unwrap().mode,
-        "signup"
-    );
+    assert_eq!(ad_client.client.as_ref().unwrap().mode, "signup");
 
     // Tampering with seq invalidates Ed25519 signature (`bad_signature`).
     let tampered = SIGNED_ADVERT.replace("\"seq\":1", "\"seq\":9");
-    assert_eq!(verify_p2p_advert(&tampered, NOW, false), Err("bad_signature"));
+    assert_eq!(
+        verify_p2p_advert(&tampered, NOW, false),
+        Err("bad_signature")
+    );
 }
 
 #[test]

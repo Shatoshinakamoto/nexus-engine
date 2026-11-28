@@ -324,7 +324,8 @@ mod tests {
             os_target: "windows".to_string(),
             error_signature: "MSVC error C2065: AF_UNIX socket header missing win32 include"
                 .to_string(),
-            remediation_note: "Include <afunix.h> after <winsock2.h> on Windows copies.".to_string(),
+            remediation_note: "Include <afunix.h> after <winsock2.h> on Windows copies."
+                .to_string(),
             owner_local_only: true,
             created_at: 1_700_000_000_000,
             updated_at: 1_700_000_000_500,

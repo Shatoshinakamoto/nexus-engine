@@ -45,7 +45,9 @@ fn valid_embeddings(value: &Value, expected: usize) -> bool {
     vectors.iter().all(|vector| {
         vector.as_array().map_or(false, |entries| {
             entries.len() == dims
-                && entries.iter().all(|n| n.as_f64().map_or(false, f64::is_finite))
+                && entries
+                    .iter()
+                    .all(|n| n.as_f64().map_or(false, f64::is_finite))
         })
     })
 }
@@ -95,7 +97,9 @@ pub async fn embed_handler(
             .json(&forward_body)
             .send()
             .await
-            .map_err(|_| ProxyError::Upstream("Ollama embedding service unavailable".to_string()))?;
+            .map_err(|_| {
+                ProxyError::Upstream("Ollama embedding service unavailable".to_string())
+            })?;
         if !resp.status().is_success() {
             return Err(ProxyError::Upstream(format!(
                 "Ollama embedding service returned HTTP {}",
@@ -170,11 +174,16 @@ mod tests {
             Err(error) => error.into_response(),
         };
         let status = response.status();
-        let body = axum::body::to_bytes(response.into_body(), 32768).await.unwrap();
+        let body = axum::body::to_bytes(response.into_body(), 32768)
+            .await
+            .unwrap();
         (status, serde_json::from_slice(&body).unwrap())
     }
 
-    async fn fake_upstream(status: StatusCode, body: &'static str) -> (String, tokio::task::JoinHandle<()>) {
+    async fn fake_upstream(
+        status: StatusCode,
+        body: &'static str,
+    ) -> (String, tokio::task::JoinHandle<()>) {
         let app = Router::new().route("/api/embed", post(move || async move { (status, body) }));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -185,14 +194,30 @@ mod tests {
     #[tokio::test]
     async fn live_embedding_passthrough_and_failures_are_never_mock_vectors() {
         let cases = [
-            (StatusCode::OK, r#"{"model":"example","embeddings":[[1.0,2.0],[3.0,4.0]]}"#, true),
-            (StatusCode::SERVICE_UNAVAILABLE, r#"{"error":"sensitive upstream detail"}"#, false),
+            (
+                StatusCode::OK,
+                r#"{"model":"example","embeddings":[[1.0,2.0],[3.0,4.0]]}"#,
+                true,
+            ),
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                r#"{"error":"sensitive upstream detail"}"#,
+                false,
+            ),
             (StatusCode::OK, "not json", false),
             (StatusCode::OK, r#"{"error":"upstream failure"}"#, false),
             (StatusCode::OK, r#"{"embeddings":[[1.0,2.0]]}"#, false),
             (StatusCode::OK, r#"{"embeddings":[[1.0,2.0],[3.0]]}"#, false),
-            (StatusCode::OK, r#"{"embeddings":[[1.0,2.0],[3.0,"bad"]]}"#, false),
-            (StatusCode::OK, r#"{"embeddings":[[1,2],[3,4]],"Embeddings":[[9]]}"#, false),
+            (
+                StatusCode::OK,
+                r#"{"embeddings":[[1.0,2.0],[3.0,"bad"]]}"#,
+                false,
+            ),
+            (
+                StatusCode::OK,
+                r#"{"embeddings":[[1,2],[3,4]],"Embeddings":[[9]]}"#,
+                false,
+            ),
         ];
         for (status, body, succeeds) in cases {
             let (url, task) = fake_upstream(status, body).await;
@@ -237,7 +262,10 @@ mod tests {
         let (status, result) = invoke(test_state(true, "http://127.0.0.1:1".to_string())).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(result["nexus_execution_mode"], "mock");
-        assert_eq!(result["nexus_embedding_kind"], "deterministic-feature-hash-64");
+        assert_eq!(
+            result["nexus_embedding_kind"],
+            "deterministic-feature-hash-64"
+        );
         assert_eq!(result["embeddings"].as_array().unwrap().len(), 2);
         assert_eq!(result["embeddings"][0].as_array().unwrap().len(), 64);
     }

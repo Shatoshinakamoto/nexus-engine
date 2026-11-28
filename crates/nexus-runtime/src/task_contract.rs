@@ -359,8 +359,8 @@ mod tests {
     fn nx_p7_model_claim_without_passing_gateway_result_is_reported_unproven() {
         let claim = TaskCompletionClaim {
             model_claims_done: true,
-            claimed_summary:
-                "All Windows and Linux tests passed cleanly! Ready to merge.".to_string(),
+            claimed_summary: "All Windows and Linux tests passed cleanly! Ready to merge."
+                .to_string(),
             targets: FlowTargetsContract {
                 required: vec![
                     "universal".to_string(),

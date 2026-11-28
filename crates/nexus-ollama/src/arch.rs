@@ -178,7 +178,12 @@ pub fn is_unmapped_layer_tensor(raw: &str, layer_role: &Option<(usize, String)>)
     }
     let after = |marker: &str| -> bool {
         raw.find(marker)
-            .map(|i| raw[i + marker.len()..].chars().next().is_some_and(|c| c.is_ascii_digit()))
+            .map(|i| {
+                raw[i + marker.len()..]
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_digit())
+            })
             .unwrap_or(false)
     };
     after("blk.") || after("layers.")
@@ -196,7 +201,11 @@ pub fn check_unmapped_layer_tensors<'a>(names: impl Iterator<Item = &'a str>) ->
     if bad.is_empty() {
         return Ok(());
     }
-    if std::env::var("NEXUS_ALLOW_UNMAPPED_TENSORS").ok().as_deref() == Some("1") {
+    if std::env::var("NEXUS_ALLOW_UNMAPPED_TENSORS")
+        .ok()
+        .as_deref()
+        == Some("1")
+    {
         eprintln!("warning: {} layer tensor(s) are not supported by the native graph and will be ignored (e.g. {:?}); the compiled model is NOT equivalent to the source", bad.len(), bad);
         return Ok(());
     }
@@ -1005,8 +1014,8 @@ pub fn classify_safetensors(
 #[cfg(test)]
 mod packed_expert_tests {
     use super::{
-        canonicalize_tensor_name, check_unmapped_layer_tensors, gguf_rope_interleaved, is_unmapped_layer_tensor, packed_experts,
-        unsupported_tensor_reason,
+        canonicalize_tensor_name, check_unmapped_layer_tensors, gguf_rope_interleaved,
+        is_unmapped_layer_tensor, packed_experts, unsupported_tensor_reason,
     };
 
     /// RRB-W2-06: a real BitNet GGUF must be refused, not compiled into garbage.
@@ -1074,7 +1083,10 @@ mod packed_expert_tests {
         assert!(!check("model.layers.0.self_attn.rotary_emb.inv_freq"));
         assert!(!check("blk.0.ffn_gate_exps.weight"));
         assert!(!check("lm_head.weight"));
-        assert!(check_unmapped_layer_tensors(["model.layers.0.self_attn.q_proj.weight"].into_iter()).is_ok());
+        assert!(check_unmapped_layer_tensors(
+            ["model.layers.0.self_attn.q_proj.weight"].into_iter()
+        )
+        .is_ok());
         assert!(check_unmapped_layer_tensors(["model.layers.0.weird.weight"].into_iter()).is_err());
     }
 }

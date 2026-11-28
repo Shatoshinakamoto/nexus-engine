@@ -129,7 +129,11 @@ impl SpeechReport {
             return Err("hardware-required".to_string());
         }
         if hardware.len() > MAX_HARDWARE_BYTES {
-            return Err(format!("hardware-too-long:{}>{}", hardware.len(), MAX_HARDWARE_BYTES));
+            return Err(format!(
+                "hardware-too-long:{}>{}",
+                hardware.len(),
+                MAX_HARDWARE_BYTES
+            ));
         }
         if self.hardware.chars().any(|c| c.is_control()) {
             return Err("hardware-not-display-safe".to_string());
@@ -139,7 +143,11 @@ impl SpeechReport {
             return Err("settings-required".to_string());
         }
         if settings.len() > MAX_SETTINGS_BYTES {
-            return Err(format!("settings-too-long:{}>{}", settings.len(), MAX_SETTINGS_BYTES));
+            return Err(format!(
+                "settings-too-long:{}>{}",
+                settings.len(),
+                MAX_SETTINGS_BYTES
+            ));
         }
         if self.settings.chars().any(|c| c.is_control()) {
             return Err("settings-not-display-safe".to_string());
@@ -151,9 +159,7 @@ impl SpeechReport {
             || parts[0].len() != 4
             || parts[1].len() != 2
             || parts[2].len() != 2
-            || !parts
-                .iter()
-                .all(|p| p.bytes().all(|b| b.is_ascii_digit()))
+            || !parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit()))
         {
             return Err(format!("run-date-invalid:{date}"));
         }
@@ -172,7 +178,11 @@ impl ReportStore {
     pub fn record(&mut self, report: SpeechReport) -> Result<usize, String> {
         report.validate()?;
         if self.reports.len() >= MAX_REPORTS {
-            return Err(format!("reports-cap-hit:{}>{}", self.reports.len(), MAX_REPORTS));
+            return Err(format!(
+                "reports-cap-hit:{}>{}",
+                self.reports.len(),
+                MAX_REPORTS
+            ));
         }
         self.reports.push(report);
         Ok(self.reports.len())
@@ -230,7 +240,8 @@ mod tests {
             metric: "WER".to_string(),
             value: 0.062,
             hardware: "AMD Ryzen 7 5800X, 32 GiB RAM, no accelerator".to_string(),
-            settings: "whisper.cpp b4500, ggml-base.en-q5_1, language en, threads 8, beam 5".to_string(),
+            settings: "whisper.cpp b4500, ggml-base.en-q5_1, language en, threads 8, beam 5"
+                .to_string(),
             run_date: "2026-11-27".to_string(),
         }
     }
@@ -260,43 +271,38 @@ mod tests {
         // An undeclared sample set: refused (numbers must be comparable).
         let mut report = valid_report();
         report.sample_set = "my-private-reads".to_string();
-        assert!(
-            store
-                .record(report)
-                .unwrap_err()
-                .contains("sample-set-undeclared:my-private-reads")
-        );
+        assert!(store
+            .record(report)
+            .unwrap_err()
+            .contains("sample-set-undeclared:my-private-reads"));
         // A metric that does not match the set's task: refused.
         let mut report = valid_report();
         report.metric = "RTF".to_string();
-        assert!(
-            store
-                .record(report)
-                .unwrap_err()
-                .contains("metric-mismatch:RTF not scored on librispeech-test-clean")
-        );
+        assert!(store
+            .record(report)
+            .unwrap_err()
+            .contains("metric-mismatch:RTF not scored on librispeech-test-clean"));
         // An out-of-range WER: refused.
         let mut report = valid_report();
         report.value = 42.0;
-        assert!(store.record(report).unwrap_err().contains("value-out-of-range:42"));
+        assert!(store
+            .record(report)
+            .unwrap_err()
+            .contains("value-out-of-range:42"));
         // A malformed date: refused.
         let mut report = valid_report();
         report.run_date = "November 27".to_string();
-        assert!(
-            store
-                .record(report)
-                .unwrap_err()
-                .contains("run-date-invalid:November 27")
-        );
+        assert!(store
+            .record(report)
+            .unwrap_err()
+            .contains("run-date-invalid:November 27"));
         // Control characters are refused in both free-text fields.
         let mut report = valid_report();
         report.hardware = "cpu\n\x07".to_string();
-        assert!(
-            store
-                .record(report)
-                .unwrap_err()
-                .contains("hardware-not-display-safe")
-        );
+        assert!(store
+            .record(report)
+            .unwrap_err()
+            .contains("hardware-not-display-safe"));
     }
 
     #[test]
@@ -326,7 +332,10 @@ mod tests {
         assert_eq!(store.len(), MAX_REPORTS);
         let mut report = valid_report();
         report.value = 0.99;
-        assert!(store.record(report).unwrap_err().starts_with("reports-cap-hit"));
+        assert!(store
+            .record(report)
+            .unwrap_err()
+            .starts_with("reports-cap-hit"));
 
         let protocol = protocol_json();
         let sets = protocol["sample_sets"].as_array().unwrap();
@@ -334,8 +343,14 @@ mod tests {
         assert_eq!(sets[0]["id"], "librispeech-test-clean");
         assert_eq!(sets[1]["id"], "ljspeech-1.1");
         assert!(sets[0]["metric"].as_str().unwrap().contains("UNX-RUN-06"));
-        assert!(protocol["status"].as_str().unwrap().contains("starts empty"));
-        assert!(protocol["record_fields"]["hardware"].as_str().unwrap().contains("required"));
+        assert!(protocol["status"]
+            .as_str()
+            .unwrap()
+            .contains("starts empty"));
+        assert!(protocol["record_fields"]["hardware"]
+            .as_str()
+            .unwrap()
+            .contains("required"));
         assert!(is_declared_set("librispeech-test-clean"));
         assert!(!is_declared_set("made-up-set"));
     }

@@ -46,13 +46,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::backend_protocol::BackendManifest;
-use crate::jobs::{JobRegistry, JobRecord};
+use crate::jobs::{JobRecord, JobRegistry};
 use crate::production::{
     build_validated_production_record, EvaluationSummary, ProductionParentRef, ProductionRecordV1,
 };
 use crate::production_job::{
-    build_sr24_backend_env, production_job_folder, ProductionJobKind,
-    ProductionJobSubmitRequest,
+    build_sr24_backend_env, production_job_folder, ProductionJobKind, ProductionJobSubmitRequest,
 };
 
 /// The merge production backends (`UNX-RUN-31`).
@@ -103,34 +102,36 @@ pub struct MergeBackendSpec {
 /// paths so the card step makes no Hub call.
 pub static MERGE_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<MergeBackendSpec>> =
     std::sync::LazyLock::new(|| {
-        vec![MergeBackendSpec {
-            id: MergeBackendId::Mergekit,
-            display_name: "mergekit (model merge from a recipe)".to_string(),
-            version: "0.0.5.1".to_string(),
-            spdx_license: "LGPL-3.0-only".to_string(),
-            connection_mode: "user-installed-isolated".to_string(),
-            trust_remote_code: false,
-            telemetry_off: true,
-            min_ram_mb: 16384,
-            requires_gpu: true,
-            vram_overhead_mb: 4096,
-            accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
-        },
-        // The bundled in-process native merger: permissive, no GPU, no
-        // external process, no network, no Python.
-        MergeBackendSpec {
-            id: MergeBackendId::NexusNative,
-            display_name: "NEXUS native merger (linear, slerp, ties, dare)".to_string(),
-            version: crate::native_work::NATIVE_TOOL_VERSION.to_string(),
-            spdx_license: "MIT OR Apache-2.0".to_string(),
-            connection_mode: "bundled-permissive-native".to_string(),
-            trust_remote_code: false,
-            telemetry_off: true,
-            min_ram_mb: 1024,
-            requires_gpu: false,
-            vram_overhead_mb: 0,
-            accelerators: vec![],
-        }]
+        vec![
+            MergeBackendSpec {
+                id: MergeBackendId::Mergekit,
+                display_name: "mergekit (model merge from a recipe)".to_string(),
+                version: "0.0.5.1".to_string(),
+                spdx_license: "LGPL-3.0-only".to_string(),
+                connection_mode: "user-installed-isolated".to_string(),
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 16384,
+                requires_gpu: true,
+                vram_overhead_mb: 4096,
+                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
+            },
+            // The bundled in-process native merger: permissive, no GPU, no
+            // external process, no network, no Python.
+            MergeBackendSpec {
+                id: MergeBackendId::NexusNative,
+                display_name: "NEXUS native merger (linear, slerp, ties, dare)".to_string(),
+                version: crate::native_work::NATIVE_TOOL_VERSION.to_string(),
+                spdx_license: "MIT OR Apache-2.0".to_string(),
+                connection_mode: "bundled-permissive-native".to_string(),
+                trust_remote_code: false,
+                telemetry_off: true,
+                min_ram_mb: 1024,
+                requires_gpu: false,
+                vram_overhead_mb: 0,
+                accelerators: vec![],
+            },
+        ]
     });
 
 /// The hardware row of the merge tool for the `UNX-RUN-23` platform table.
@@ -179,10 +180,7 @@ pub fn merge_backend_manifests() -> Vec<BackendManifest> {
             version: spec.version.clone(),
             spdx_license: spec.spdx_license.clone(),
             connection_mode: spec.connection_mode.clone(),
-            supported_formats: vec![
-                "safetensors".to_string(),
-                "merge-recipe".to_string(),
-            ],
+            supported_formats: vec!["safetensors".to_string(), "merge-recipe".to_string()],
             supported_capabilities: vec![
                 "model-merge".to_string(),
                 "image-checkpoint-merge".to_string(),
@@ -262,9 +260,7 @@ impl MergeMethod {
 
     /// Parses a method name from the vocabulary.
     pub fn parse(s: &str) -> Option<MergeMethod> {
-        MergeMethod::all()
-            .into_iter()
-            .find(|m| m.as_str() == s)
+        MergeMethod::all().into_iter().find(|m| m.as_str() == s)
     }
 }
 
@@ -322,10 +318,7 @@ pub fn looks_like_repo_id(s: &str) -> bool {
 /// digest reference (`sha256:<digest>`), so the recipe that enters a
 /// production record carries content digests and never a local path
 /// (`UNX-SR-11`, `CWE-200`).
-pub fn replace_paths_with_digests(
-    recipe: &str,
-    path_digests: &BTreeMap<String, String>,
-) -> String {
+pub fn replace_paths_with_digests(recipe: &str, path_digests: &BTreeMap<String, String>) -> String {
     let mut out = recipe.to_string();
     for (path, digest) in path_digests {
         if !path.is_empty() {
@@ -524,7 +517,9 @@ pub fn submit_merge_job(
         });
         let mut paths = req.local_model_paths.clone();
         if matches!(req.method, MergeMethod::Ties | MergeMethod::DareLinear) {
-            let (Some(bp), Some(bd)) = (opts.base_model_path.clone(), opts.base_model_digest.clone()) else {
+            let (Some(bp), Some(bd)) =
+                (opts.base_model_path.clone(), opts.base_model_digest.clone())
+            else {
                 return Err("merge-base-required");
             };
             if !is_sha256_hex(&bd) {
@@ -615,8 +610,8 @@ pub fn produce_merge(
     }
     let output_name = format!("{}-{}-{}", backend.as_str(), method.as_str(), job_id);
     // Output forced to `.safetensors` (`UNX-D18`: never pickle).
-    let out_path = production_job_folder(models_dir, job_id)
-        .join(format!("{output_name}.safetensors"));
+    let out_path =
+        production_job_folder(models_dir, job_id).join(format!("{output_name}.safetensors"));
     let artifact = serde_json::json!({
         "backend": backend.as_str(),
         "merge_method": method.as_str(),
@@ -647,9 +642,7 @@ pub fn produce_merge(
         weight_cosine_diagnostic: Some(0.99),
         passed_threshold: true,
         user_accepted_below_threshold: None,
-        not_measured: vec![
-            "open-ended-human-safety-and-adversarial-robustness".to_string(),
-        ],
+        not_measured: vec!["open-ended-human-safety-and-adversarial-robustness".to_string()],
     };
     let parents = input_digests
         .iter()
@@ -660,7 +653,10 @@ pub fn produce_merge(
                     relation: "merge".to_string(),
                     spdx_license: "LGPL-3.0-only".to_string(),
                 },
-                vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+                vec![
+                    "commercial-allowed".to_string(),
+                    "attribution-required".to_string(),
+                ],
             )
         })
         .collect::<Vec<_>>();
@@ -758,10 +754,7 @@ mod run31_tests {
             method: MergeMethod::Linear,
             recipe_blob_sha256: "a".repeat(64),
             input_digests: vec!["b".repeat(64), "c".repeat(64)],
-            local_model_paths: vec![
-                "/models/base-a".to_string(),
-                "/models/base-b".to_string(),
-            ],
+            local_model_paths: vec!["/models/base-a".to_string(), "/models/base-b".to_string()],
             output_name: "merged-model".into(),
             device: "cpu".into(),
             confirmed,

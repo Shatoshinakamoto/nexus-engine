@@ -45,7 +45,7 @@
 
 //! Lane-blocked paged-attention execution kernel (`PA-02`).
 
-use crate::paged_attention::{PagedKvPages, PageTable};
+use crate::paged_attention::{PageTable, PagedKvPages};
 
 /// Largest lane width the kernel accepts (`CWE-400`). Real vector paths use
 /// 4 (AVX2 double lanes) or 2 (NEON); 64 leaves headroom without allowing
@@ -243,9 +243,15 @@ mod tests {
             let ref_out = crate::paged_attention::attention(&pages, &tbl, &q).expect("ref out");
             for lw in [1usize, 2, 3, 4, 8, 16, PAK_MAX_LANES] {
                 let s = scores_lanes(&pages, &tbl, &q, lw).expect("scores");
-                assert_eq!(s, ref_scores, "scores must be bit-exact (ps={ps},hd={hd},seq={seq_len},lw={lw})");
+                assert_eq!(
+                    s, ref_scores,
+                    "scores must be bit-exact (ps={ps},hd={hd},seq={seq_len},lw={lw})"
+                );
                 let o = attention_lanes(&pages, &tbl, &q, lw).expect("attention");
-                assert_eq!(o, ref_out, "attention must be bit-exact (ps={ps},hd={hd},seq={seq_len},lw={lw})");
+                assert_eq!(
+                    o, ref_out,
+                    "attention must be bit-exact (ps={ps},hd={hd},seq={seq_len},lw={lw})"
+                );
             }
         }
     }
@@ -276,9 +282,18 @@ mod tests {
             .unwrap()
             .contains("V page 5 is not allocated"));
         // Bounds: start and count are refused outside 0..seq_len.
-        assert!(gather_rows(&pages, &tbl, true, 10, 1).is_err(), "start past seq_len");
-        assert!(gather_rows(&pages, &tbl, true, 8, 3).is_err(), "count past seq_len");
-        assert!(gather_rows(&pages, &tbl, true, 0, 0).is_err(), "empty gather");
+        assert!(
+            gather_rows(&pages, &tbl, true, 10, 1).is_err(),
+            "start past seq_len"
+        );
+        assert!(
+            gather_rows(&pages, &tbl, true, 8, 3).is_err(),
+            "count past seq_len"
+        );
+        assert!(
+            gather_rows(&pages, &tbl, true, 0, 0).is_err(),
+            "empty gather"
+        );
     }
 
     #[test]
@@ -287,13 +302,28 @@ mod tests {
         fill(&mut pages, 0, 4, 2, 0.0);
         let tbl = table(vec![0], 4);
         for bad in [0usize, PAK_MAX_LANES + 1, 4096] {
-            assert!(scores_lanes(&pages, &tbl, &[0.0, 0.0], bad).is_err(), "scores lw={bad}");
-            assert!(attention_lanes(&pages, &tbl, &[0.0, 0.0], bad).is_err(), "attn lw={bad}");
+            assert!(
+                scores_lanes(&pages, &tbl, &[0.0, 0.0], bad).is_err(),
+                "scores lw={bad}"
+            );
+            assert!(
+                attention_lanes(&pages, &tbl, &[0.0, 0.0], bad).is_err(),
+                "attn lw={bad}"
+            );
         }
-        assert!(attention_lanes(&pages, &tbl, &[0.0], 4).is_err(), "q too short");
-        assert!(attention_lanes(&pages, &tbl, &[0.0, 1.0, 2.0], 4).is_err(), "q too long");
+        assert!(
+            attention_lanes(&pages, &tbl, &[0.0], 4).is_err(),
+            "q too short"
+        );
+        assert!(
+            attention_lanes(&pages, &tbl, &[0.0, 1.0, 2.0], 4).is_err(),
+            "q too long"
+        );
         let bad_table = table(Vec::new(), 1);
-        assert!(attention_lanes(&pages, &bad_table, &[0.0, 0.0], 4).is_err(), "empty table");
+        assert!(
+            attention_lanes(&pages, &bad_table, &[0.0, 0.0], 4).is_err(),
+            "empty table"
+        );
     }
 
     #[test]
@@ -313,7 +343,10 @@ mod tests {
             .write_row(false, 0, 3, &[1000.0, -1000.0])
             .expect("tail v");
         let second = attention_lanes(&pages, &tbl, &q, 4).expect("second");
-        assert_eq!(first, second, "positions beyond seq_len must never be gathered");
+        assert_eq!(
+            first, second,
+            "positions beyond seq_len must never be gathered"
+        );
         assert_eq!(
             first,
             crate::paged_attention::attention(&pages, &tbl, &q).expect("ref"),

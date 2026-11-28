@@ -98,7 +98,13 @@ pub struct BackendPackageCatalog {
 
 impl BackendPackageCatalog {
     /// Finds the exact package for (id, version, platform, accelerator).
-    pub fn find(&self, backend_id: &str, version: &str, platform: &str, accelerator: &str) -> Option<&BackendPackage> {
+    pub fn find(
+        &self,
+        backend_id: &str,
+        version: &str,
+        platform: &str,
+        accelerator: &str,
+    ) -> Option<&BackendPackage> {
         self.packages.iter().find(|p| {
             p.backend_id == backend_id
                 && p.version == version
@@ -136,7 +142,11 @@ impl BackendPackageCatalog {
             });
         }
         rows.sort_by(|a, b| {
-            (&a.backend_id, &a.platform, &a.accelerator).cmp(&(&b.backend_id, &b.platform, &b.accelerator))
+            (&a.backend_id, &a.platform, &a.accelerator).cmp(&(
+                &b.backend_id,
+                &b.platform,
+                &b.accelerator,
+            ))
         });
         rows
     }
@@ -248,15 +258,18 @@ impl InstalledRegistry {
     }
 
     /// The active record of one (backend, platform, accelerator) slot.
-    pub fn active_of(&self, backend_id: &str, platform: &str, accelerator: &str) -> Option<&InstalledRecord> {
-        self.entries
-            .iter()
-            .find(|r| {
-                r.backend_id == backend_id
-                    && r.platform == platform
-                    && r.accelerator == accelerator
-                    && r.state == InstallState::Active
-            })
+    pub fn active_of(
+        &self,
+        backend_id: &str,
+        platform: &str,
+        accelerator: &str,
+    ) -> Option<&InstalledRecord> {
+        self.entries.iter().find(|r| {
+            r.backend_id == backend_id
+                && r.platform == platform
+                && r.accelerator == accelerator
+                && r.state == InstallState::Active
+        })
     }
 
     fn persist(&self) {
@@ -281,7 +294,11 @@ impl InstalledRegistry {
     /// pin (if any) is kept on the new record as the rollback target.
     pub fn commit(&mut self, plan: &InstallPlan) -> InstalledRecord {
         let previous = self
-            .active_of(&plan.package.backend_id, &plan.package.platform, &plan.package.accelerator)
+            .active_of(
+                &plan.package.backend_id,
+                &plan.package.platform,
+                &plan.package.accelerator,
+            )
             .map(|r| r.sha256.clone());
         // Demote the previous active record (it stays as evidence).
         for r in self.entries.iter_mut() {
@@ -381,7 +398,9 @@ impl InstalledRegistry {
         });
         let idx = idx.ok_or_else(|| InstallRefusal {
             field: "state",
-            reason: format!("no active install of {backend_id} on {platform}/{accelerator} to roll back"),
+            reason: format!(
+                "no active install of {backend_id} on {platform}/{accelerator} to roll back"
+            ),
         })?;
         let previous = self.entries[idx]
             .previous_sha256
@@ -458,13 +477,17 @@ pub fn plan_install(
     if package.sha256.is_empty() {
         return Err(InstallRefusal {
             field: "catalog",
-            reason: "the catalogue entry carries no digest; refusing to plan an unverifiable install".into(),
+            reason:
+                "the catalogue entry carries no digest; refusing to plan an unverifiable install"
+                    .into(),
         });
     }
     if package.signature_sha256.is_none() && !request.allow_unsigned {
         return Err(InstallRefusal {
             field: "signature",
-            reason: "the package has no recorded signature and unsigned installs are refused by default".into(),
+            reason:
+                "the package has no recorded signature and unsigned installs are refused by default"
+                    .into(),
         });
     }
     if let Some(min) = &package.min_runtime_version {
@@ -669,7 +692,12 @@ mod tests {
         let plan2 = plan_install(&cat2, &r, "0.5.0").unwrap();
         let record2 = reg.commit(&plan2);
         assert_eq!(record2.previous_sha256, Some("aa".repeat(32)));
-        assert_eq!(reg.active_of("llama-cpp-isolated", "linux-x86_64", "cpu").unwrap().sha256, "dd".repeat(32));
+        assert_eq!(
+            reg.active_of("llama-cpp-isolated", "linux-x86_64", "cpu")
+                .unwrap()
+                .sha256,
+            "dd".repeat(32)
+        );
         // The registry persisted and reloads with both records.
         let reloaded = InstalledRegistry::load(&tmp.0);
         assert_eq!(reloaded.records().len(), 2);
@@ -686,11 +714,27 @@ mod tests {
         let mut reg = InstalledRegistry::load(&tmp.0);
         reg.commit(&plan);
         // Matching digest: stays active.
-        let ok = reg.verify_installed("llama-cpp-isolated", "linux-x86_64", "cpu", &"aa".repeat(32), 1_000_000, Some(1_000_000)).unwrap();
+        let ok = reg
+            .verify_installed(
+                "llama-cpp-isolated",
+                "linux-x86_64",
+                "cpu",
+                &"aa".repeat(32),
+                1_000_000,
+                Some(1_000_000),
+            )
+            .unwrap();
         assert_eq!(ok.state, InstallState::Active);
         // Wrong digest: quarantined, fail closed.
         let err = reg
-            .verify_installed("llama-cpp-isolated", "linux-x86_64", "cpu", &"ee".repeat(32), 1_000_000, Some(1_000_000))
+            .verify_installed(
+                "llama-cpp-isolated",
+                "linux-x86_64",
+                "cpu",
+                &"ee".repeat(32),
+                1_000_000,
+                Some(1_000_000),
+            )
             .unwrap_err();
         assert_eq!(err.field, "digest");
         assert!(err.reason.contains("quarantined"));
@@ -702,7 +746,14 @@ mod tests {
         let plan = plan_install(&cat, &req(), "0.5.0").unwrap();
         reg.commit(&plan);
         let err = reg
-            .verify_installed("llama-cpp-isolated", "linux-x86_64", "cpu", &"aa".repeat(32), 42, Some(1_000_000))
+            .verify_installed(
+                "llama-cpp-isolated",
+                "linux-x86_64",
+                "cpu",
+                &"aa".repeat(32),
+                42,
+                Some(1_000_000),
+            )
             .unwrap_err();
         assert_eq!(err.field, "size");
     }
@@ -714,7 +765,12 @@ mod tests {
         let mut reg = InstalledRegistry::load(&tmp.0);
         // Rollback with no active install refuses.
         let err = reg
-            .rollback("llama-cpp-isolated", "linux-x86_64", "cpu", &"aa".repeat(32))
+            .rollback(
+                "llama-cpp-isolated",
+                "linux-x86_64",
+                "cpu",
+                &"aa".repeat(32),
+            )
             .unwrap_err();
         assert_eq!(err.field, "state");
         // Install 1.0.0 then 1.1.0, then roll back to 1.0.0.
@@ -728,19 +784,39 @@ mod tests {
         r.artefact_sha256 = "dd".repeat(32);
         let plan2 = plan_install(&cat2, &r, "0.5.0").unwrap();
         reg.commit(&plan2);
-        assert_eq!(reg.active_of("llama-cpp-isolated", "linux-x86_64", "cpu").unwrap().version, "1.1.0");
+        assert_eq!(
+            reg.active_of("llama-cpp-isolated", "linux-x86_64", "cpu")
+                .unwrap()
+                .version,
+            "1.1.0"
+        );
         // The previous artefact must digest to its pin before activation.
         let err = reg
-            .rollback("llama-cpp-isolated", "linux-x86_64", "cpu", &"ff".repeat(32))
+            .rollback(
+                "llama-cpp-isolated",
+                "linux-x86_64",
+                "cpu",
+                &"ff".repeat(32),
+            )
             .unwrap_err();
         assert_eq!(err.field, "digest");
         assert!(err.reason.contains("refusing to activate"));
         let rolled = reg
-            .rollback("llama-cpp-isolated", "linux-x86_64", "cpu", &"aa".repeat(32))
+            .rollback(
+                "llama-cpp-isolated",
+                "linux-x86_64",
+                "cpu",
+                &"aa".repeat(32),
+            )
             .unwrap();
         assert_eq!(rolled.version, "1.0.0");
         assert_eq!(rolled.sha256, "aa".repeat(32));
-        assert_eq!(reg.active_of("llama-cpp-isolated", "linux-x86_64", "cpu").unwrap().version, "1.0.0");
+        assert_eq!(
+            reg.active_of("llama-cpp-isolated", "linux-x86_64", "cpu")
+                .unwrap()
+                .version,
+            "1.0.0"
+        );
     }
 
     #[test]
@@ -749,8 +825,13 @@ mod tests {
         let table = cat.platform_support_table();
         let packaged: Vec<&SupportRow> = table.iter().filter(|r| r.status == "packaged").collect();
         assert_eq!(packaged.len(), cat.packages.len());
-        assert!(packaged.iter().all(|r| r.digest_present && r.signature_present));
-        let pending: Vec<&SupportRow> = table.iter().filter(|r| r.status == "descriptor-pending").collect();
+        assert!(packaged
+            .iter()
+            .all(|r| r.digest_present && r.signature_present));
+        let pending: Vec<&SupportRow> = table
+            .iter()
+            .filter(|r| r.status == "descriptor-pending")
+            .collect();
         assert_eq!(pending.len(), cat.declared_without_package.len());
         assert_eq!(pending[0].backend_id, "whisper-piper-isolated");
         assert!(!pending[0].digest_present);

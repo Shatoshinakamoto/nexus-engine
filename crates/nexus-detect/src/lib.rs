@@ -51,30 +51,30 @@
 pub mod acquire;
 pub mod capability_status;
 pub mod compat;
+pub mod dduf;
 pub mod fingerprint;
 pub mod folders;
-pub mod production_artifacts;
 pub mod gguf;
 pub mod grouping;
-pub mod dduf;
 pub mod hub_tags;
 pub mod image_ecosystem;
 pub mod image_stores;
 pub mod license_aggregate;
 pub mod lineage_and_fit;
 pub mod ollama_store;
-pub mod optuna_store;
 pub mod onnx;
+pub mod optuna_store;
+pub mod production_artifacts;
 pub mod record;
 pub mod registry;
 pub mod rules;
 pub mod safetensors;
 pub mod sniff;
 pub mod tagger;
-pub mod wave2;
 mod tar;
 pub mod task_roles;
 pub mod text;
+pub mod wave2;
 mod zip;
 
 /// Errors of the detection crate. Messages never contain file bytes or absolute paths.

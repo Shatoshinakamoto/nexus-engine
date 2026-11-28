@@ -302,8 +302,20 @@ pub fn compile_ffn_to_cell_major(
 
         // Extract Super-Weight outliers (> 12x mean abs magnitude in cell) into sparse COO lane (CAP-181)
         let mut super_weights = Vec::new();
-        extract_super_weights(0, neurons_per_cell, d_model, &mut gate_slice, &mut super_weights);
-        extract_super_weights(1, neurons_per_cell, d_model, &mut up_slice, &mut super_weights);
+        extract_super_weights(
+            0,
+            neurons_per_cell,
+            d_model,
+            &mut gate_slice,
+            &mut super_weights,
+        );
+        extract_super_weights(
+            1,
+            neurons_per_cell,
+            d_model,
+            &mut up_slice,
+            &mut super_weights,
+        );
         extract_super_weights(
             2,
             neurons_per_cell,
@@ -802,9 +814,7 @@ impl CellAllocationTable {
             .cells
             .iter()
             .find(|c| c.cell_id == parent_cell_id)
-            .ok_or_else(|| {
-                Error::Format(format!("Parent cell {parent_cell_id} not found in CAT"))
-            })?
+            .ok_or_else(|| Error::Format(format!("Parent cell {parent_cell_id} not found in CAT")))?
             .clone();
 
         self.generation += 1;
@@ -951,7 +961,9 @@ impl NxmV2Container {
     /// Parses and verifies a 4096-byte page-aligned `.nxm` v2 binary image (`CAP-007`).
     pub fn from_page_aligned_bytes(bytes: &[u8]) -> Result<Self> {
         if bytes.len() < SAFETENSORS_NX_PAGE_ALIGNMENT || bytes[0..8] != NXM_V2_MAGIC {
-            return Err(Error::Format("Invalid .nxm v2 magic or truncated superblock".into()));
+            return Err(Error::Format(
+                "Invalid .nxm v2 magic or truncated superblock".into(),
+            ));
         }
         let encrypted_segments_mask = bytes[8];
         let mut global_merkle_root = [0u8; 32];
@@ -1023,9 +1035,15 @@ pub fn execute_matryoshka_fractional_cell(
     let d_model = cell.d_model as usize;
     let n_count = cell.neuron_count as usize;
     if d_model == 0 || n_count == 0 || input.len() != d_model {
-        return Err(Error::Format("Matryoshka invalid cell dimensions or input length mismatch".into()));
+        return Err(Error::Format(
+            "Matryoshka invalid cell dimensions or input length mismatch".into(),
+        ));
     }
-    let clamped = if fraction.is_finite() { fraction.clamp(0.1, 1.0) } else { 1.0 };
+    let clamped = if fraction.is_finite() {
+        fraction.clamp(0.1, 1.0)
+    } else {
+        1.0
+    };
     let active_neurons = ((n_count as f32 * clamped).ceil() as usize).clamp(1, n_count);
 
     let groups_per_row = d_model.div_ceil(CELL_MAJOR_GROUP_SIZE);
@@ -1043,7 +1061,9 @@ pub fn execute_matryoshka_fractional_cell(
         || cell.down_scales.len() < req_scales
         || cell.down_transposed_packed.len() < req_packed
     {
-        return Err(Error::Format("Matryoshka cell weight/scale buffer shorter than declared shape".into()));
+        return Err(Error::Format(
+            "Matryoshka cell weight/scale buffer shorter than declared shape".into(),
+        ));
     }
 
     let mut gate_act = vec![0.0f32; active_neurons];
@@ -1075,7 +1095,8 @@ pub fn execute_matryoshka_fractional_cell(
         if h_val.abs() <= 1e-9 {
             continue;
         }
-        let row_packed = &cell.down_transposed_packed[r * packed_row_bytes..(r + 1) * packed_row_bytes];
+        let row_packed =
+            &cell.down_transposed_packed[r * packed_row_bytes..(r + 1) * packed_row_bytes];
         let row_scales = &cell.down_scales[r * groups_per_row..(r + 1) * groups_per_row];
         for col in 0..d_model {
             let code = (row_packed[col >> 2] >> ((col & 3) * 2)) & 0b11;
@@ -1344,7 +1365,15 @@ mod tests {
 
         // 2. Test ZBS 1.35-bit Sparse-Ternary Codec roundtrip (CAP-102)
         let sparse_w: Vec<i8> = (0..128)
-            .map(|i| if i % 3 == 0 { 1 } else if i % 5 == 0 { -1 } else { 0 })
+            .map(|i| {
+                if i % 3 == 0 {
+                    1
+                } else if i % 5 == 0 {
+                    -1
+                } else {
+                    0
+                }
+            })
             .collect();
         let packed_zbs = pack_zbs_sparse_ternary(&sparse_w);
         let unpacked_zbs = unpack_zbs_sparse_ternary(&packed_zbs);
@@ -1466,4 +1495,3 @@ mod tests {
         assert_eq!(cat.cells.len(), 4);
     }
 }
-

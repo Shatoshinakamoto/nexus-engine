@@ -79,11 +79,15 @@ pub fn import_jsonl_dataset(
     spdx_license: &str,
     private_data: Option<bool>,
 ) -> Result<NxDatasetManifestV1, String> {
-    if !matches!(role, "training-set" | "calibration-set" | "importance-matrix") {
+    if !matches!(
+        role,
+        "training-set" | "calibration-set" | "importance-matrix"
+    ) {
         return Err(format!("unsupported dataset role '{role}'"));
     }
     let raw = fs::read(jsonl_path).map_err(|e| format!("failed to read dataset: {e}"))?;
-    let text = std::str::from_utf8(&raw).map_err(|_| "JSONL dataset must be valid UTF-8".to_string())?;
+    let text =
+        std::str::from_utf8(&raw).map_err(|_| "JSONL dataset must be valid UTF-8".to_string())?;
     let sha_hex = hex::encode(Sha256::digest(&raw));
 
     let mut record_count = 0usize;
@@ -171,9 +175,7 @@ pub fn import_paired_media_dataset(
         if !canon.starts_with(&canon_root) || !canon.is_file() {
             continue;
         }
-        let rel = canon
-            .strip_prefix(&canon_root)
-            .map_err(|e| e.to_string())?;
+        let rel = canon.strip_prefix(&canon_root).map_err(|e| e.to_string())?;
         if rel.components().any(|c| !matches!(c, Component::Normal(_))) {
             continue;
         }
@@ -248,7 +250,9 @@ pub fn import_paired_media_dataset(
 }
 
 pub fn scan_text_for_pii_heuristics(line: &str, out: &mut PiiScanSummary) {
-    if line.contains('@') && (line.contains(".com") || line.contains(".org") || line.contains(".net")) {
+    if line.contains('@')
+        && (line.contains(".com") || line.contains(".org") || line.contains(".net"))
+    {
         out.email_like_hits += 1;
     }
     // Simple non-backtracking digit-group check (`NNN-NN-NNNN` SSN-like).
@@ -368,7 +372,9 @@ pub fn build_validated_production_record(
     }
     for cid in &consent_record_ids {
         if !cid.starts_with("consent-") || cid.len() < 16 {
-            return Err(format!("invalid consent_record_id '{cid}' (must match ^consent-[a-z0-9_-]{{8,64}}$)"));
+            return Err(format!(
+                "invalid consent_record_id '{cid}' (must match ^consent-[a-z0-9_-]{{8,64}}$)"
+            ));
         }
     }
 
@@ -559,8 +565,14 @@ mod tests {
             "2026-11-26T12:00:00Z".to_string(),
         )
         .unwrap();
-        assert!(rec.inherited_license_flags.contains(&"non-commercial".to_string()));
-        assert!(rec.inherited_license_flags.contains(&"private-personal-data".to_string()));
-        assert!(!rec.inherited_license_flags.contains(&"commercial-allowed".to_string()));
+        assert!(rec
+            .inherited_license_flags
+            .contains(&"non-commercial".to_string()));
+        assert!(rec
+            .inherited_license_flags
+            .contains(&"private-personal-data".to_string()));
+        assert!(!rec
+            .inherited_license_flags
+            .contains(&"commercial-allowed".to_string()));
     }
 }

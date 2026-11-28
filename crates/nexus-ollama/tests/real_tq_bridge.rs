@@ -22,7 +22,8 @@
 // =============================================================================
 
 use nexus_ollama::{
-    dequantize, transcode_ggml_ternary_to_nexus, transcode_nexus_to_ggml_ternary, GgmlType, GgufFile,
+    dequantize, transcode_ggml_ternary_to_nexus, transcode_nexus_to_ggml_ternary, GgmlType,
+    GgufFile,
 };
 use std::path::PathBuf;
 
@@ -45,32 +46,56 @@ fn check_bridge(ty: GgmlType, raw: &[u8], rows: usize, cols: usize) {
     //    tensor must be finite and every row must take at most three distinct
     //    magnitudes per 256-block (a wrong layout shows up as many values).
     let deq = dequantize(ty, raw, rows * cols).expect("dequantize real upstream blocks");
-    assert!(deq.iter().all(|v| v.is_finite()), "{}: non-finite value", ty.name());
+    assert!(
+        deq.iter().all(|v| v.is_finite()),
+        "{}: non-finite value",
+        ty.name()
+    );
     for blk in deq.chunks(256).take(2000) {
         let mut mags: Vec<u32> = blk.iter().map(|v| v.abs().to_bits()).collect();
         mags.sort_unstable();
         mags.dedup();
-        assert!(mags.len() <= 2, "{}: >1 non-zero magnitude in one block ({mags:?})", ty.name());
+        assert!(
+            mags.len() <= 2,
+            "{}: >1 non-zero magnitude in one block ({mags:?})",
+            ty.name()
+        );
     }
     let nonzero = deq.iter().filter(|v| **v != 0.0).count();
-    assert!(nonzero > deq.len() / 10, "{}: nearly all zero, layout suspect", ty.name());
+    assert!(
+        nonzero > deq.len() / 10,
+        "{}: nearly all zero, layout suspect",
+        ty.name()
+    );
 
     // 2. The bridge into NEXUS grouped ternary is exact.
     let (nx, rep) = transcode_ggml_ternary_to_nexus(ty, raw, rows, cols, 128).expect("bridge");
-    assert!(rep.is_exact_lossless, "{}: bridge not exact: {rep:?}", ty.name());
+    assert!(
+        rep.is_exact_lossless,
+        "{}: bridge not exact: {rep:?}",
+        ty.name()
+    );
 
     // 3. The return trip reproduces the upstream bytes bit for bit.
     let (back, rep_back) = transcode_nexus_to_ggml_ternary(&nx, ty, true).expect("return trip");
     assert!(rep_back.is_exact_lossless);
     assert_eq!(back.len(), raw.len());
-    assert!(back == raw, "{}: return trip is not byte-identical to upstream", ty.name());
+    assert!(
+        back == raw,
+        "{}: return trip is not byte-identical to upstream",
+        ty.name()
+    );
 
     // 4. A matrix-vector product through NEXUS equals the one from dequantized weights.
     let input: Vec<f32> = (0..cols).map(|i| ((i as f32) * 0.017).sin()).collect();
     let mut y = vec![0.0f32; rows];
     nx.matmul(&input, &mut y).unwrap();
     for r in (0..rows).step_by(37) {
-        let expect: f32 = deq[r * cols..(r + 1) * cols].iter().zip(&input).map(|(w, x)| w * x).sum();
+        let expect: f32 = deq[r * cols..(r + 1) * cols]
+            .iter()
+            .zip(&input)
+            .map(|(w, x)| w * x)
+            .sum();
         assert!(
             (y[r] - expect).abs() <= 1e-3 * expect.abs().max(1.0),
             "{}: row {r}: {} vs {expect}",
@@ -133,11 +158,16 @@ fn real_upstream_tq1_0_tensor_bridges_exactly() {
         eprintln!("SKIPPED: no real TQ1_0 tensor");
         return;
     }
-    let meta: serde_json::Value = serde_json::from_slice(&std::fs::read(meta_path).unwrap()).unwrap();
+    let meta: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(meta_path).unwrap()).unwrap();
     let rows = meta["rows"].as_u64().unwrap() as usize;
     let cols = meta["cols"].as_u64().unwrap() as usize;
     let raw = std::fs::read(raw_path).unwrap();
-    assert_eq!(raw.len(), rows * cols / 256 * 54, "TQ1_0 is 54 bytes per 256 weights");
+    assert_eq!(
+        raw.len(),
+        rows * cols / 256 * 54,
+        "TQ1_0 is 54 bytes per 256 weights"
+    );
     check_bridge(GgmlType::TQ1_0, &raw, rows, cols);
     eprintln!("TQ1_0 {rows}x{cols}: exact");
 }

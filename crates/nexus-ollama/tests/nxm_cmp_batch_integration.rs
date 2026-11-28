@@ -67,7 +67,10 @@ fn store_deduplicates_and_prune_keeps_shared_blobs() {
             }
         }
     }
-    assert_eq!(on_disk, 2, "three ingests of two distinct contents store two blobs");
+    assert_eq!(
+        on_disk, 2,
+        "three ingests of two distinct contents store two blobs"
+    );
 
     // Two composites share the blob of `a`; removing the component from
     // composite A must never delete the store blob the other composite uses.
@@ -111,8 +114,14 @@ fn store_deduplicates_and_prune_keeps_shared_blobs() {
     let mut live = BTreeSet::new();
     live.insert(id1.sha256.clone());
     let report = store.prune_unreferenced(&live, true).unwrap();
-    assert!(report.candidates.contains(&id3.sha256), "the unshared blob is a candidate");
-    assert!(!report.candidates.contains(&id1.sha256), "the shared blob is kept");
+    assert!(
+        report.candidates.contains(&id3.sha256),
+        "the unshared blob is a candidate"
+    );
+    assert!(
+        !report.candidates.contains(&id1.sha256),
+        "the shared blob is kept"
+    );
     let report = store.prune_unreferenced(&live, false).unwrap();
     assert_eq!(report.deleted, vec![id3.sha256.clone()]);
     assert!(store.blob_path(&id1.sha256).unwrap().exists());
@@ -182,7 +191,13 @@ fn invalid_bindings_and_pipelines_are_refused_with_a_reason() {
     let root = temp_test_dir("cmp03");
     let ext = root.join("models");
     fs::create_dir_all(&ext).unwrap();
-    for n in ["vision.gguf", "proj.gguf", "llm.gguf", "vae.gguf", "draft.gguf"] {
+    for n in [
+        "vision.gguf",
+        "proj.gguf",
+        "llm.gguf",
+        "vae.gguf",
+        "draft.gguf",
+    ] {
         fs::write(ext.join(n), vec![0x11u8; 2048]).unwrap();
     }
     let mut store = ComponentStore::open(root.join("store")).unwrap();
@@ -229,7 +244,10 @@ fn invalid_bindings_and_pipelines_are_refused_with_a_reason() {
         None,
     )
     .unwrap_err();
-    assert!(err.to_string().contains("unknown component 'ghost'"), "{err}");
+    assert!(
+        err.to_string().contains("unknown component 'ghost'"),
+        "{err}"
+    );
 
     // 2. Contract names a medium the `from` role does not give -> refused.
     let err = create_composite(
@@ -382,8 +400,7 @@ fn changed_linked_file_blocks_until_accepted() {
     let actual = st[0].actual_sha256.clone().unwrap();
     let opened = open_composite(&path).unwrap();
     assert_ne!(
-        opened.directory.identity.components[0].blob_sha256,
-        actual,
+        opened.directory.identity.components[0].blob_sha256, actual,
         "the directory still records the original digest"
     );
 
@@ -474,13 +491,19 @@ fn pipelines_export_and_import_between_composites() {
     // The ledger records the import with its provenance.
     let last = opened.directory.ledger.entries.last().unwrap();
     assert_eq!(last.action, "import-pipelines");
-    assert!(last.summary.contains("comp"), "the ledger names the source composite");
+    assert!(
+        last.summary.contains("comp"),
+        "the ledger names the source composite"
+    );
 
     // An export with an unknown stage is refused and appends nothing.
     let mut bad = export.clone();
     bad.pipelines[0].stages.push("ghost".to_string());
     let err = import_pipelines(&target, &bad, &store, None).unwrap_err();
-    assert!(err.to_string().contains("unknown component 'ghost'"), "{err}");
+    assert!(
+        err.to_string().contains("unknown component 'ghost'"),
+        "{err}"
+    );
     let after = open_composite(&target).unwrap();
     assert_eq!(after.locator.generation, before + 1, "nothing was appended");
     assert_eq!(after.directory.identity.pipelines[0].stages.len(), 3);
@@ -497,7 +520,14 @@ fn replace_component_is_one_generation_and_refuses_breaking_replacements() {
     let root = temp_test_dir("cmp02a");
     let ext = root.join("models");
     fs::create_dir_all(&ext).unwrap();
-    for n in ["vision.gguf", "proj.gguf", "llm.gguf", "proj_v2.gguf", "vae.gguf", "draft.gguf"] {
+    for n in [
+        "vision.gguf",
+        "proj.gguf",
+        "llm.gguf",
+        "proj_v2.gguf",
+        "vae.gguf",
+        "draft.gguf",
+    ] {
         fs::write(ext.join(n), vec![0x42u8; 2048]).unwrap();
     }
     let mut store = ComponentStore::open(root.join("store")).unwrap();
@@ -581,7 +611,10 @@ fn replace_component_is_one_generation_and_refuses_breaking_replacements() {
         err.to_string().contains("no medium connects"),
         "the reason names the broken pipeline: {err}"
     );
-    assert_eq!(open_composite(&path).unwrap().locator.generation, before.locator.generation);
+    assert_eq!(
+        open_composite(&path).unwrap().locator.generation,
+        before.locator.generation
+    );
 
     // A compatible replacement (same id, same role, new bytes) appends one
     // generation whose ledger names the swap.
@@ -733,7 +766,8 @@ fn unpack_writes_packed_components_back_out_with_original_digests() {
     let out_dir2 = root.join("unpacked2");
     let err = unpack_composite(&path, &out_dir2, &store).unwrap_err();
     assert!(
-        err.to_string().contains("do not match the directory digest"),
+        err.to_string()
+            .contains("do not match the directory digest"),
         "{err}"
     );
     let leftovers = fs::read_dir(&out_dir2).unwrap().count();
@@ -751,9 +785,8 @@ fn tiny_safetensors(fill: u8, data_len: usize) -> Vec<u8> {
     // Tile the full data buffer with no trailing bytes (`CWE-436` strict safetensors parser).
     let elems = data_len.max(4).div_ceil(4);
     let bytes = elems * 4;
-    let header = format!(
-        r#"{{"t": {{"dtype": "F32", "shape": [{elems}], "data_offsets": [0, {bytes}]}}}}"#
-    );
+    let header =
+        format!(r#"{{"t": {{"dtype": "F32", "shape": [{elems}], "data_offsets": [0, {bytes}]}}}}"#);
     let header_bytes = header.as_bytes();
     let mut out = Vec::with_capacity(8 + header_bytes.len() + bytes);
     out.extend_from_slice(&(header_bytes.len() as u64).to_le_bytes());
@@ -806,23 +839,22 @@ fn folder_import_becomes_components_and_bindings_and_refuses_custom_code() {
             .find(|c| c.id == id)
             .unwrap()
     };
-    assert_eq!(by_id("model").role, "backbone", "the weight file is the backbone");
+    assert_eq!(
+        by_id("model").role,
+        "backbone",
+        "the weight file is the backbone"
+    );
     assert_eq!(by_id("config").role, "data");
     // Synthesized binding and pipeline over the connected pair.
     assert_eq!(report.bindings, vec!["tokenizer->model:tokens".to_string()]);
     assert_eq!(report.imported_from, "folder-layout:transformers-repo");
-    assert_eq!(
-        opened.directory.identity.pipelines[0].id, "imported-chain"
-    );
+    assert_eq!(opened.directory.identity.pipelines[0].id, "imported-chain");
     assert_eq!(
         opened.directory.identity.pipelines[0].stages,
         vec!["tokenizer".to_string(), "model".to_string()]
     );
     // config.json is imported as data, not skipped.
-    assert!(!report
-        .skipped
-        .iter()
-        .any(|s| s.starts_with("config.json ")));
+    assert!(!report.skipped.iter().any(|s| s.starts_with("config.json ")));
     assert!(report.licence_family.is_none());
     // Packed blobs carry the store's digests.
     let blob = &by_id("model").blob_sha256;
@@ -895,7 +927,11 @@ fn ollama_import_keeps_projector_and_licence_and_verifies_digests() {
     let l_hex = sha256_hex(licence_text);
     let t_hex = sha256_hex(template_text);
     fs::write(ostore.join(format!("blobs/sha256-{m_hex}")), &model_bytes).unwrap();
-    fs::write(ostore.join(format!("blobs/sha256-{p_hex}")), &projector_bytes).unwrap();
+    fs::write(
+        ostore.join(format!("blobs/sha256-{p_hex}")),
+        &projector_bytes,
+    )
+    .unwrap();
     fs::write(ostore.join(format!("blobs/sha256-{l_hex}")), licence_text).unwrap();
     fs::write(ostore.join(format!("blobs/sha256-{t_hex}")), template_text).unwrap();
 
@@ -936,10 +972,18 @@ fn ollama_import_keeps_projector_and_licence_and_verifies_digests() {
         .iter()
         .map(|c| c.id.as_str())
         .collect();
-    assert_eq!(ids, ["llama-vision-latest-backbone", "llama-vision-latest-mm-projector"]);
+    assert_eq!(
+        ids,
+        [
+            "llama-vision-latest-backbone",
+            "llama-vision-latest-mm-projector"
+        ]
+    );
     assert_eq!(
         report.bindings,
-        vec!["llama-vision-latest-mm-projector->llama-vision-latest-backbone:embeddings".to_string()]
+        vec![
+            "llama-vision-latest-mm-projector->llama-vision-latest-backbone:embeddings".to_string()
+        ]
     );
     assert_eq!(
         opened.directory.identity.pipelines[0].stages,
@@ -963,7 +1007,11 @@ fn ollama_import_keeps_projector_and_licence_and_verifies_digests() {
     );
 
     // A blob whose bytes no longer match the manifest is refused (fail closed).
-    fs::write(ostore.join(format!("blobs/sha256-{p_hex}")), &vec![0x00u8; 4096]).unwrap();
+    fs::write(
+        ostore.join(format!("blobs/sha256-{p_hex}")),
+        &vec![0x00u8; 4096],
+    )
+    .unwrap();
     let err = import_ollama_model_as_composite(
         &ostore,
         "llama-vision:latest",
@@ -1009,18 +1057,18 @@ fn interrupted_download_resumes_and_a_wrong_byte_is_caught() {
     // Begin, append the first chunk, then "crash" (drop the session).
     let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
     assert_eq!(session.bytes_written, 0);
-    store
-        .append_download_chunk(&mut session, &first)
-        .unwrap();
+    store.append_download_chunk(&mut session, &first).unwrap();
     assert_eq!(session.bytes_written, first.len() as u64);
     drop(session);
 
     // Resume: the persisted partial is re-hashed and accepted.
     let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
-    assert_eq!(session.bytes_written, first.len() as u64, "resumed at the recorded length");
-    store
-        .append_download_chunk(&mut session, &second)
-        .unwrap();
+    assert_eq!(
+        session.bytes_written,
+        first.len() as u64,
+        "resumed at the recorded length"
+    );
+    store.append_download_chunk(&mut session, &second).unwrap();
 
     // Finalize: the full digest holds and the blob lands in the store.
     let report = store.finish_download(&mut session).unwrap();
@@ -1028,15 +1076,16 @@ fn interrupted_download_resumes_and_a_wrong_byte_is_caught() {
     assert_eq!(report.byte_len, all.len() as u64);
     assert!(!report.already_stored);
     assert!(store.blob_path(&digest).unwrap().exists());
-    assert!(!store
-        .downloads_dir()
-        .join(format!("{digest}.part"))
-        .exists(), "the partial is consumed by the ingest");
+    assert!(
+        !store
+            .downloads_dir()
+            .join(format!("{digest}.part"))
+            .exists(),
+        "the partial is consumed by the ingest"
+    );
     // Re-fetching the same bytes dedups into the existing blob.
     let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
-    store
-        .append_download_chunk(&mut session, &all)
-        .unwrap();
+    store.append_download_chunk(&mut session, &all).unwrap();
     let report = store.finish_download(&mut session).unwrap();
     assert!(report.already_stored, "the store dedups the second finish");
 
@@ -1048,9 +1097,7 @@ fn interrupted_download_resumes_and_a_wrong_byte_is_caught() {
         sha256_hex(&d)
     };
     let mut session = store.begin_download(&bad_digest, all.len() as u64).unwrap();
-    store
-        .append_download_chunk(&mut session, &all)
-        .unwrap();
+    store.append_download_chunk(&mut session, &all).unwrap();
     let err = store.finish_download(&mut session).unwrap_err();
     assert!(
         err.to_string().contains("do not match the expected digest"),
@@ -1068,14 +1115,10 @@ fn interrupted_download_resumes_and_a_wrong_byte_is_caught() {
     // A tampered partial file refuses the resume (prefix re-hash) and is
     // discarded instead of being appended to.
     let mut session = store.begin_download(&digest, all.len() as u64).unwrap();
-    store
-        .append_download_chunk(&mut session, &first)
-        .unwrap();
+    store.append_download_chunk(&mut session, &first).unwrap();
     let part = store.downloads_dir().join(format!("{digest}.part"));
     fs::write(&part, vec![0x00u8; 16]).unwrap();
-    let err = store
-        .begin_download(&digest, all.len() as u64)
-        .unwrap_err();
+    let err = store.begin_download(&digest, all.len() as u64).unwrap_err();
     assert!(
         err.to_string()
             .contains("does not match its recorded prefix digest"),
@@ -1088,7 +1131,10 @@ fn interrupted_download_resumes_and_a_wrong_byte_is_caught() {
     let err = store
         .append_download_chunk(&mut session, &vec![0u8; all.len() + 1])
         .unwrap_err();
-    assert!(err.to_string().contains("overruns the expected length"), "{err}");
+    assert!(
+        err.to_string().contains("overruns the expected length"),
+        "{err}"
+    );
     store.abort_download(&session).unwrap();
     assert!(!store
         .downloads_dir()
@@ -1153,14 +1199,8 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
     // A mid-blob range hashes exactly one chunk, not the blob.
     let mut container = fs::File::open(&path).unwrap();
     container.seek(SeekFrom::Start(blob_off)).unwrap();
-    let report = verify_blob_range(
-        &mut container,
-        &store,
-        identity,
-        chunk as u64 + 100,
-        500,
-    )
-    .unwrap();
+    let report =
+        verify_blob_range(&mut container, &store, identity, chunk as u64 + 100, 500).unwrap();
     assert_eq!(report.chunks_checked, 1);
     assert_eq!(report.chunks_verified, 1);
     assert!(report.failed_chunks.is_empty());
@@ -1168,14 +1208,8 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
     assert!(!report.covered_whole_blob);
 
     // A range that spans the chunk boundary checks both chunks.
-    let report = verify_blob_range(
-        &mut container,
-        &store,
-        identity,
-        chunk as u64 - 10,
-        20,
-    )
-    .unwrap();
+    let report =
+        verify_blob_range(&mut container, &store, identity, chunk as u64 - 10, 20).unwrap();
     assert_eq!(report.chunks_checked, 2);
     assert_eq!(report.chunks_verified, 2);
 
@@ -1191,23 +1225,13 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
     }
     let mut container = fs::File::open(&path).unwrap();
     container.seek(SeekFrom::Start(blob_off)).unwrap();
-    let report = verify_blob_range(
-        &mut container,
-        &store,
-        identity,
-        chunk as u64 + 100,
-        500,
-    )
-    .unwrap();
-    assert_eq!(report.chunks_verified, 1, "distant corruption does not fail this range");
-    let report = verify_blob_range(
-        &mut container,
-        &store,
-        identity,
-        0,
-        chunk as u64,
-    )
-    .unwrap();
+    let report =
+        verify_blob_range(&mut container, &store, identity, chunk as u64 + 100, 500).unwrap();
+    assert_eq!(
+        report.chunks_verified, 1,
+        "distant corruption does not fail this range"
+    );
+    let report = verify_blob_range(&mut container, &store, identity, 0, chunk as u64).unwrap();
     assert_eq!(report.failed_chunks, vec![0], "the flipped chunk is named");
     let st = file_integrity_state(&path, &store).unwrap();
     assert_eq!(st.state, "covered-failed", "{:?}", st.detail);
@@ -1248,7 +1272,8 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
     fs::write(&leaves_path, serde_json::to_vec(&sidecar).unwrap()).unwrap();
     let err = load_blob_leaves(&store, identity).unwrap_err();
     assert!(
-        err.to_string().contains("does not re-derive the recorded chunk tree root"),
+        err.to_string()
+            .contains("does not re-derive the recorded chunk tree root"),
         "{err}"
     );
     let mut container = fs::File::open(&path).unwrap();
@@ -1257,14 +1282,8 @@ fn ranged_verification_hashes_only_its_range_and_names_bad_chunks() {
     assert!(err.to_string().contains("does not re-derive"), "{err}");
 
     // A range past the end is refused, not silently truncated.
-    let err = verify_blob_range(
-        &mut container,
-        &store,
-        identity,
-        0,
-        (chunk * 10) as u64,
-    )
-    .unwrap_err();
+    let err =
+        verify_blob_range(&mut container, &store, identity, 0, (chunk * 10) as u64).unwrap_err();
     assert!(err.to_string().contains("exceeds blob length"), "{err}");
 }
 
@@ -1377,7 +1396,10 @@ fn directory_superblock_is_versioned_and_forward_compatible() {
     let dir_val = serde_json::to_value(&opened.directory).unwrap();
     let canonical = crate_to_jcs(&dir_val);
     let reparsed = parse_directory_superblock(&canonical).unwrap();
-    assert_eq!(reparsed.profile.file_uuid, opened.directory.profile.file_uuid);
+    assert_eq!(
+        reparsed.profile.file_uuid,
+        opened.directory.profile.file_uuid
+    );
 
     // An additive key from a future writer is ignored; existing keys keep
     // their meaning (`UNX-CON-09`).
@@ -1393,7 +1415,8 @@ fn directory_superblock_is_versioned_and_forward_compatible() {
     newer["profile"]["min_reader_version"] = serde_json::json!("9.0");
     let err = parse_directory_superblock(&crate_to_jcs(&newer)).unwrap_err();
     assert!(
-        err.to_string().contains("unsupported directory schema version '9.0'"),
+        err.to_string()
+            .contains("unsupported directory schema version '9.0'"),
         "{err}"
     );
 
@@ -1401,7 +1424,10 @@ fn directory_superblock_is_versioned_and_forward_compatible() {
     let mut bad_gen = serde_json::to_value(&opened.directory).unwrap();
     bad_gen["profile"]["generation"] = serde_json::json!("not-a-number");
     let err = parse_directory_superblock(&crate_to_jcs(&bad_gen)).unwrap_err();
-    assert!(err.to_string().contains("invalid profile.generation"), "{err}");
+    assert!(
+        err.to_string().contains("invalid profile.generation"),
+        "{err}"
+    );
 
     // `UNX-CON-12`: flipping the mask byte in Page 0 makes a v2.1 container
     // refuse outright.
@@ -1517,8 +1543,14 @@ fn file_set_components_work_in_both_storage_modes() {
     assert_eq!(packed.kind, "file-set");
     let members = packed.members.as_ref().unwrap();
     assert_eq!(
-        members.iter().map(|m| m.rel_name.as_str()).collect::<Vec<_>>(),
-        ["model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"],
+        members
+            .iter()
+            .map(|m| m.rel_name.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "model-00001-of-00002.safetensors",
+            "model-00002-of-00002.safetensors"
+        ],
         "canonical name-sorted member order"
     );
 
@@ -1532,7 +1564,13 @@ fn file_set_components_work_in_both_storage_modes() {
         .expect("the linked ONNX set is one blob addressed by its concat digest");
     assert_eq!(linked.kind, "file-set");
     assert_eq!(
-        linked.members.as_ref().unwrap().iter().map(|m| m.rel_name.as_str()).collect::<Vec<_>>(),
+        linked
+            .members
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|m| m.rel_name.as_str())
+            .collect::<Vec<_>>(),
         ["onnx/model.onnx", "onnx/model.onnx.data"],
         "folder-preserving member view"
     );
@@ -1555,10 +1593,15 @@ fn file_set_components_work_in_both_storage_modes() {
     {
         let mut f = fs::File::open(&path).unwrap();
         let mut buf = vec![0u8; shard1_bytes.len()];
-        f.seek(SeekFrom::Start(members[0].offset.as_deref().unwrap().parse().unwrap()))
-            .unwrap();
+        f.seek(SeekFrom::Start(
+            members[0].offset.as_deref().unwrap().parse().unwrap(),
+        ))
+        .unwrap();
         f.read_exact(&mut buf).unwrap();
-        assert_eq!(buf, shard1_bytes, "member 0 bytes live at its recorded offset");
+        assert_eq!(
+            buf, shard1_bytes,
+            "member 0 bytes live at its recorded offset"
+        );
     }
 
     // The full machinery stays intact: verification passes with both sets.
@@ -1580,7 +1623,10 @@ fn file_set_components_work_in_both_storage_modes() {
     fs::write(onnx_dir.join("model.onnx.data"), &vec![0xd5u8; 6144]).unwrap();
     let st = check_linked_components(&path, &store).unwrap();
     let onnx_status = st.iter().find(|s| s.component_id == "onnx").unwrap();
-    assert_eq!(onnx_status.state, "changed", "one changed member changes the set");
+    assert_eq!(
+        onnx_status.state, "changed",
+        "one changed member changes the set"
+    );
     assert!(onnx_status.capabilities_blocked);
     let actual = onnx_status.actual_sha256.clone().unwrap();
     store
@@ -1623,7 +1669,10 @@ fn file_set_components_work_in_both_storage_modes() {
         None,
     )
     .unwrap_err();
-    assert!(err.to_string().contains("duplicate file-set member"), "{err}");
+    assert!(
+        err.to_string().contains("duplicate file-set member"),
+        "{err}"
+    );
 }
 
 // ----------------------------------------------------------------------------
@@ -1723,7 +1772,11 @@ fn every_ledger_entry_carries_the_licence_aggregate() {
 
     // Every entry in the final ledger carries an aggregate.
     for e in &opened.directory.ledger.entries {
-        assert!(e.license_aggregate.is_some(), "entry {} lacks an aggregate", e.action);
+        assert!(
+            e.license_aggregate.is_some(),
+            "entry {} lacks an aggregate",
+            e.action
+        );
     }
 }
 
@@ -1774,7 +1827,11 @@ fn every_composite_change_records_a_capability_diff() {
         "binding:vision->proj:vision-features",
         "pipeline:vlm-chat:image-question-answering:vision,proj,llm",
     ] {
-        assert!(create_diff.added.iter().any(|l| l == line), "create diff misses '{line}': {:?}", create_diff.added);
+        assert!(
+            create_diff.added.iter().any(|l| l == line),
+            "create diff misses '{line}': {:?}",
+            create_diff.added
+        );
     }
 
     // Add: one component line added.
@@ -1799,15 +1856,24 @@ fn every_composite_change_records_a_capability_diff() {
     .unwrap();
     let last = opened.directory.ledger.entries.last().unwrap();
     let add_diff = last.capability_diff.as_ref().expect("add records a diff");
-    assert_eq!(add_diff.added, vec!["component:extra:adapter:optional".to_string()]);
+    assert_eq!(
+        add_diff.added,
+        vec!["component:extra:adapter:optional".to_string()]
+    );
     assert!(add_diff.removed.is_empty());
 
     // Remove: the same line is removed.
     let opened = remove_component(&path, "extra", None, &store, None).unwrap();
     let last = opened.directory.ledger.entries.last().unwrap();
-    let remove_diff = last.capability_diff.as_ref().expect("remove records a diff");
+    let remove_diff = last
+        .capability_diff
+        .as_ref()
+        .expect("remove records a diff");
     assert!(remove_diff.added.is_empty());
-    assert_eq!(remove_diff.removed, vec!["component:extra:adapter:optional".to_string()]);
+    assert_eq!(
+        remove_diff.removed,
+        vec!["component:extra:adapter:optional".to_string()]
+    );
 
     // Import: the imported pipeline appears as an added line.
     let export = export_pipelines(&path).unwrap();
@@ -1825,7 +1891,10 @@ fn every_composite_change_records_a_capability_diff() {
     .unwrap();
     let opened = import_pipelines(&target, &export, &store, None).unwrap();
     let last = opened.directory.ledger.entries.last().unwrap();
-    let import_diff = last.capability_diff.as_ref().expect("import records a diff");
+    let import_diff = last
+        .capability_diff
+        .as_ref()
+        .expect("import records a diff");
     assert_eq!(
         import_diff.added,
         vec![
@@ -1837,9 +1906,15 @@ fn every_composite_change_records_a_capability_diff() {
     // Rollback: the imported surface is what the rollback removes.
     let opened = rollback_composite(&target, &store, None).unwrap();
     let last = opened.directory.ledger.entries.last().unwrap();
-    let rollback_diff = last.capability_diff.as_ref().expect("rollback records a diff");
+    let rollback_diff = last
+        .capability_diff
+        .as_ref()
+        .expect("rollback records a diff");
     assert!(rollback_diff.added.is_empty());
-    assert_eq!(rollback_diff.removed, import_diff.added, "rollback removes what the import added");
+    assert_eq!(
+        rollback_diff.removed, import_diff.added,
+        "rollback removes what the import added"
+    );
 
     // Old directories without the field still parse (serde default).
     let old_entry_json = serde_json::json!({
@@ -1891,10 +1966,9 @@ fn views_honest_removals_v1_passthrough_and_registry() {
         .into_iter()
         .enumerate()
         .map(|(i, mut c)| {
-            c.source = ComponentSource::PackedFile(ext.join(format!(
-                "{}.gguf",
-                ["vision", "proj", "llm"][i]
-            )));
+            c.source = ComponentSource::PackedFile(
+                ext.join(format!("{}.gguf", ["vision", "proj", "llm"][i])),
+            );
             c
         })
         .collect();
@@ -1920,14 +1994,27 @@ fn views_honest_removals_v1_passthrough_and_registry() {
         .blob_sha256
         .clone();
     let blob_file_path = store.blob_path(&proj_sha).unwrap();
-    assert!(blob_file_path.exists(), "packed blob is on disk before removal");
+    assert!(
+        blob_file_path.exists(),
+        "packed blob is on disk before removal"
+    );
     let opened = remove_component(&packed_path, "proj", None, &store, None).unwrap();
-    let summary = opened.directory.ledger.entries.last().unwrap().summary.clone();
+    let summary = opened
+        .directory
+        .ledger
+        .entries
+        .last()
+        .unwrap()
+        .summary
+        .clone();
     assert!(
         summary.contains("remains in the store until pruned or compacted"),
         "packed removal must be honest: {summary}"
     );
-    assert!(blob_file_path.exists(), "removal must not delete packed bytes");
+    assert!(
+        blob_file_path.exists(),
+        "removal must not delete packed bytes"
+    );
 
     // ---- CON-07: linked removal says the file is untouched.
     let linked_path = root.join("linked.nxm");
@@ -1943,12 +2030,22 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     )
     .unwrap();
     let opened = remove_component(&linked_path, "vision", None, &store, None).unwrap();
-    let summary = opened.directory.ledger.entries.last().unwrap().summary.clone();
+    let summary = opened
+        .directory
+        .ledger
+        .entries
+        .last()
+        .unwrap()
+        .summary
+        .clone();
     assert!(
         summary.contains("linked file left untouched on disk"),
         "linked removal must be honest: {summary}"
     );
-    assert!(ext.join("vision.gguf").exists(), "linked file still on disk");
+    assert!(
+        ext.join("vision.gguf").exists(),
+        "linked file still on disk"
+    );
 
     // ---- CON-06: views onto parts of an all-in-one checkpoint.
     let payload_len = 32usize;
@@ -1966,7 +2063,11 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     let report = derive_blob_views(
         &aio,
         &ViewSpec {
-            tensor_prefixes: vec!["enc".to_string(), "enc.layers".to_string(), "dec.".to_string()],
+            tensor_prefixes: vec![
+                "enc".to_string(),
+                "enc.layers".to_string(),
+                "dec.".to_string(),
+            ],
             strip_prefix: None,
         },
     )
@@ -1978,7 +2079,11 @@ fn views_honest_removals_v1_passthrough_and_registry() {
         hex::encode(hasher.finalize())
     });
     let names: Vec<&str> = report.parts.iter().map(|p| p.name.as_str()).collect();
-    assert_eq!(names, vec!["enc", "enc.layers", "dec."], "parts keep caller order");
+    assert_eq!(
+        names,
+        vec!["enc", "enc.layers", "dec."],
+        "parts keep caller order"
+    );
     assert_eq!(report.parts[0].tensors, vec!["enc.embed.weight"]);
     assert_eq!(report.parts[1].tensors, vec!["enc.layers.0.weight"]);
     assert_eq!(report.parts[2].tensors, vec!["dec.head.weight"]);
@@ -2000,7 +2105,10 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     )
     .unwrap();
     assert_eq!(report.parts[0].name, "");
-    assert_eq!(report.parts[0].tensors, vec!["embed.weight", "layers.0.weight"]);
+    assert_eq!(
+        report.parts[0].tensors,
+        vec!["embed.weight", "layers.0.weight"]
+    );
     assert_eq!(report.parts[1].name, "dec.");
     assert_eq!(
         report.parts[0].byte_offset, base,
@@ -2010,7 +2118,10 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     // Refusals: empty prefixes, and a prefix matching nothing.
     let err = derive_blob_views(
         &aio,
-        &ViewSpec { tensor_prefixes: vec![], strip_prefix: None },
+        &ViewSpec {
+            tensor_prefixes: vec![],
+            strip_prefix: None,
+        },
     )
     .unwrap_err()
     .to_string();
@@ -2034,7 +2145,11 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     let report = container_passthrough_report(&v1).unwrap();
     assert_eq!(report.format, "nexus-v1");
     assert!(report.stored_bit_for_bit);
-    assert!(report.detail.contains("never rewritten in place"), "{:?}", report.detail);
+    assert!(
+        report.detail.contains("never rewritten in place"),
+        "{:?}",
+        report.detail
+    );
     let report = container_passthrough_report(&linked_path).unwrap();
     assert_eq!(report.format, "nexus-v2.1-composite");
     assert!(!report.stored_bit_for_bit);
@@ -2045,7 +2160,10 @@ fn views_honest_removals_v1_passthrough_and_registry() {
 
     // ---- FMT-12: the registry is surfaced.
     let reg = nexus_ollama::ggml_ternary_bridge::encoding_registry();
-    let native = reg.iter().find(|d| d.codec == "nexus:ternary-2bit-grouped").unwrap();
+    let native = reg
+        .iter()
+        .find(|d| d.codec == "nexus:ternary-2bit-grouped")
+        .unwrap();
     assert!(native.native_executable);
     assert!(!native.passthrough_bit_exact);
     let f32 = reg.iter().find(|d| d.codec == "F32").unwrap();
@@ -2054,7 +2172,10 @@ fn views_honest_removals_v1_passthrough_and_registry() {
     for d in &reg {
         classes.insert(format!("{:?}", d.size_class));
     }
-    assert!(classes.len() >= 6, "every size class represented: {classes:?}");
+    assert!(
+        classes.len() >= 6,
+        "every size class represented: {classes:?}"
+    );
     let foreign = nexus_ollama::ggml_ternary_bridge::describe_encoding("custom-weird-codec");
     assert!(foreign.passthrough_bit_exact);
     assert!(foreign.bits_per_weight.is_none());
@@ -2095,18 +2216,26 @@ fn views_honest_removals_v1_passthrough_and_registry() {
         .find(|c| c.id == "legacy-model")
         .unwrap();
     assert_eq!(comp.format, "nexus-v1");
-    assert_eq!(comp.props.get("passthrough"), Some(&serde_json::json!("nexus-v1")));
-    assert!(!comp.required, "a passthrough component is optional by default");
+    assert_eq!(
+        comp.props.get("passthrough"),
+        Some(&serde_json::json!("nexus-v1"))
+    );
+    assert!(
+        !comp.required,
+        "a passthrough component is optional by default"
+    );
     let out = root.join("unpacked");
     let report = unpack_composite(&pt_container, &out, &store).unwrap();
-    assert!(
-        report
-            .written
-            .iter()
-            .any(|c| c.component_id == "legacy-model")
-    );
+    assert!(report
+        .written
+        .iter()
+        .any(|c| c.component_id == "legacy-model"));
     let restored = out.join("legacy-model.nexus");
-    assert_eq!(fs::read(&restored).unwrap(), v1_bytes, "v1 bytes survive the round trip unchanged");
+    assert_eq!(
+        fs::read(&restored).unwrap(),
+        v1_bytes,
+        "v1 bytes survive the round trip unchanged"
+    );
     // A non-v1 file is refused by name.
     let err = add_v1_passthrough(&pt_container, &junk, "bad", &store, None)
         .unwrap_err()
@@ -2185,9 +2314,16 @@ fn parity_section_repairs_a_damaged_extent() {
     );
     let last = opened.directory.ledger.entries.last().unwrap();
     assert_eq!(last.action, "enable-parity");
-    assert!(last.summary.contains("one XOR parity chunk each"), "{}", last.summary);
+    assert!(
+        last.summary.contains("one XOR parity chunk each"),
+        "{}",
+        last.summary
+    );
     let diff = last.capability_diff.as_ref().unwrap();
-    assert!(diff.added.is_empty() && diff.removed.is_empty(), "parity is not a capability change");
+    assert!(
+        diff.added.is_empty() && diff.removed.is_empty(),
+        "parity is not a capability change"
+    );
     let loc = opened
         .directory
         .location
@@ -2203,8 +2339,15 @@ fn parity_section_repairs_a_damaged_extent() {
     let byte_len: u64 = opened.directory.identity.blobs[0].byte_len.parse().unwrap();
     let n_chunks = byte_len.div_ceil(chunk_size) as u64;
     let stripes = n_chunks.div_ceil(per);
-    assert_eq!(parity_len, stripes * chunk_size, "one chunk-sized parity chunk per stripe");
-    assert!(parity_off >= pre_eof, "parity is appended past the previous logical EOF");
+    assert_eq!(
+        parity_len,
+        stripes * chunk_size,
+        "one chunk-sized parity chunk per stripe"
+    );
+    assert!(
+        parity_off >= pre_eof,
+        "parity is appended past the previous logical EOF"
+    );
     assert_eq!(parity_off % 4096, 0, "parity extent is page-aligned");
 
     // The composite still verifies end to end.
@@ -2215,7 +2358,10 @@ fn parity_section_repairs_a_damaged_extent() {
         allow_explicit_rollback: false,
     };
     let report = verify_composite(&path, &store, &opts).unwrap();
-    assert!(report.valid, "container verifies right after enabling parity");
+    assert!(
+        report.valid,
+        "container verifies right after enabling parity"
+    );
 
     // A clean check reports no damage; a no-op repair advances nothing.
     let check = check_blob_parity(&path, &sha, &store).unwrap();
@@ -2228,7 +2374,11 @@ fn parity_section_repairs_a_damaged_extent() {
     // the first stripe.
     let damaged_byte = blob_off + 3;
     {
-        let mut f = fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
+        let mut f = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
         f.seek(SeekFrom::Start(damaged_byte)).unwrap();
         f.write_all(&[0x5au8 ^ 0xFF]).unwrap();
     }
@@ -2255,7 +2405,11 @@ fn parity_section_repairs_a_damaged_extent() {
     let opened = open_composite(&path).unwrap();
     let last = opened.directory.ledger.entries.last().unwrap();
     assert_eq!(last.action, "repair-blob");
-    assert!(last.summary.contains("Repaired damaged chunk(s) [0]"), "{}", last.summary);
+    assert!(
+        last.summary.contains("Repaired damaged chunk(s) [0]"),
+        "{}",
+        last.summary
+    );
     let diff = last.capability_diff.as_ref().unwrap();
     assert!(diff.added.is_empty() && diff.removed.is_empty());
 
@@ -2263,20 +2417,29 @@ fn parity_section_repairs_a_damaged_extent() {
     let chunk1_start = blob_off + chunk_size;
     let chunk2_start = blob_off + chunk_size * 2;
     {
-        let mut f = fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
+        let mut f = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
         f.seek(SeekFrom::Start(chunk1_start)).unwrap();
         f.write_all(&[0x5Bu8]).unwrap();
         f.seek(SeekFrom::Start(chunk2_start)).unwrap();
         f.write_all(&[0x5Cu8]).unwrap();
     }
     let check = check_blob_parity(&path, &sha, &store).unwrap();
-    assert!(!check.repairable, "two damaged chunks in one stripe are not repairable");
+    assert!(
+        !check.repairable,
+        "two damaged chunks in one stripe are not repairable"
+    );
     let err = repair_blob_from_parity(&path, &sha, &store)
         .unwrap_err()
         .to_string();
     assert!(err.contains("restore from a verified copy"), "{err}");
     // Parity enable is refused twice and over damage.
-    let err = enable_blob_parity(&path, &sha, &store).unwrap_err().to_string();
+    let err = enable_blob_parity(&path, &sha, &store)
+        .unwrap_err()
+        .to_string();
     assert!(err.contains("already has a parity section"), "{err}");
     // A linked blob is refused for parity.
     let linked_path = root.join("linked.nxm");

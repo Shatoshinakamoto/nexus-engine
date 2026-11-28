@@ -376,8 +376,17 @@ pub fn lion_4bit_single_cell_step(
 
 /// Fisher-Information Weighted Micro-Cell Merger (`CAP-139`): consolidates two redundant
 /// micro-cells weighted by their diagonal Fisher importance vectors.
-pub fn fisher_merge_cells(w_a: &[f32], fisher_a: &[f32], w_b: &[f32], fisher_b: &[f32]) -> Vec<f32> {
-    let n = w_a.len().min(w_b.len()).min(fisher_a.len()).min(fisher_b.len());
+pub fn fisher_merge_cells(
+    w_a: &[f32],
+    fisher_a: &[f32],
+    w_b: &[f32],
+    fisher_b: &[f32],
+) -> Vec<f32> {
+    let n = w_a
+        .len()
+        .min(w_b.len())
+        .min(fisher_a.len())
+        .min(fisher_b.len());
     let mut merged = Vec::with_capacity(n);
     for i in 0..n {
         let fa = fisher_a[i].max(1e-6);
@@ -405,7 +414,12 @@ pub fn linearize_attention_to_ssm_weights(w_q: &[f32], w_k: &[f32], w_v: &[f32])
 }
 
 /// Optimal-Transport Sinkhorn Cross-Tokenizer Vocabulary Alignment (`CAP-170`).
-pub fn sinkhorn_vocab_align(cost_matrix: &[f32], rows: usize, cols: usize, iters: usize) -> Vec<f32> {
+pub fn sinkhorn_vocab_align(
+    cost_matrix: &[f32],
+    rows: usize,
+    cols: usize,
+    iters: usize,
+) -> Vec<f32> {
     if rows == 0 || cols == 0 || cost_matrix.len() < rows * cols {
         return Vec::new();
     }
@@ -704,7 +718,9 @@ pub struct BigRat64 {
 impl BigRat64 {
     pub fn new(num: i64, den: i64) -> Result<Self> {
         if den == 0 {
-            return Err(RuntimeError::InvalidInput("BigRat64 division by zero".into()));
+            return Err(RuntimeError::InvalidInput(
+                "BigRat64 division by zero".into(),
+            ));
         }
         let g = Self::gcd(num.unsigned_abs(), den.unsigned_abs()) as i64;
         let sign = if den < 0 { -1 } else { 1 };
@@ -758,7 +774,12 @@ impl DimensionalUnitVector {
 /// Embedded DPLL Boolean SAT Solver for `<COMPUTE_TRAP>` Constraint Verification (`CAP-326`).
 /// Clauses are represented as signed literal integers (`+var` or `-var`, 1-indexed).
 pub fn solve_sat_cnf(num_vars: usize, clauses: &[Vec<i32>]) -> Option<Vec<bool>> {
-    fn eval_dpll(var_idx: usize, num_vars: usize, assign: &mut Vec<bool>, clauses: &[Vec<i32>]) -> bool {
+    fn eval_dpll(
+        var_idx: usize,
+        num_vars: usize,
+        assign: &mut Vec<bool>,
+        clauses: &[Vec<i32>],
+    ) -> bool {
         // Check if any clause is already falsified under prefix assignment
         for clause in clauses {
             let mut clause_sat = false;
@@ -806,7 +827,9 @@ pub fn solve_sat_cnf(num_vars: usize, clauses: &[Vec<i32>]) -> Option<Vec<bool>>
 }
 
 /// Exact `#[repr(C)]` Struct Memory Layout & Padding Calculator Trap (`CAP-346`).
-pub fn compute_repr_c_layout(field_sizes_and_aligns: &[(usize, usize)]) -> (usize, usize, Vec<usize>) {
+pub fn compute_repr_c_layout(
+    field_sizes_and_aligns: &[(usize, usize)],
+) -> (usize, usize, Vec<usize>) {
     let mut offset = 0usize;
     let mut max_align = 1usize;
     let mut field_offsets = Vec::with_capacity(field_sizes_and_aligns.len());
@@ -982,7 +1005,9 @@ pub fn dissect_binary_executable_headers(bytes: &[u8]) -> &'static str {
 // =============================================================================
 
 /// Static Lock-Order Graph (`AB-BA`) Deadlock Cycle Detector (`CAP-484`).
-pub fn detect_lock_order_deadlock(lock_acquisition_pairs: &[(String, String)]) -> Option<(String, String)> {
+pub fn detect_lock_order_deadlock(
+    lock_acquisition_pairs: &[(String, String)],
+) -> Option<(String, String)> {
     let mut edges: BTreeSet<(String, String)> = BTreeSet::new();
     for (first, second) in lock_acquisition_pairs {
         if first != second {
@@ -1270,7 +1295,10 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
         0 => (4096usize).is_multiple_of(4096),
         1 => !select_alpha_blended_cells(&[0, 1, 2], &[3, 4], 2, 0.5).is_empty(),
         2 => bitnet_lut4_dot(&[1.0, 2.0, 3.0, 4.0], &[1, -1, 0, 1]) == 3.0,
-        3 => matches!(classify_tokenizer_nx_id(OPCODE_COPY_SPAN), TokenizerNxClass::TypedOpcode(_)),
+        3 => matches!(
+            classify_tokenizer_nx_id(OPCODE_COPY_SPAN),
+            TokenizerNxClass::TypedOpcode(_)
+        ),
         4 => compute_block_influence(&[1.0, 0.0], &[1.0, 0.0]) < 1e-4,
         5 => NxSkillCapsule {
             skill_name: "check".into(),
@@ -1293,7 +1321,8 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
         9 => sanitize_trojan_unicode("safe\u{202E}code").1 == 1,
         10 => verify_speculative_self_draft(&[10, 20, 30], &[10, 20, 99]).1 == 2,
         11 => dissect_binary_executable_headers(b"\x7FELF\x02") == "ELF",
-        12 => detect_lock_order_deadlock(&[("L1".into(), "L2".into()), ("L2".into(), "L1".into())]).is_some(),
+        12 => detect_lock_order_deadlock(&[("L1".into(), "L2".into()), ("L2".into(), "L1".into())])
+            .is_some(),
         13 => V1_NEXUS_API_ENDPOINTS.len() == 83,
         _ => false,
     };
@@ -1418,7 +1447,10 @@ mod tests {
         assert!(mcp.authorize_privileged_tool_call(&[tainted]).is_err());
 
         // Domain IX, X, XI, XII, XIII: BigRat64, SAT Solver, repr(C), Trojan Filter, Delta-Debug
-        let r = BigRat64::new(1, 6).unwrap().checked_add(BigRat64::new(1, 3).unwrap()).unwrap();
+        let r = BigRat64::new(1, 6)
+            .unwrap()
+            .checked_add(BigRat64::new(1, 3).unwrap())
+            .unwrap();
         assert_eq!((r.num, r.den), (1, 2));
         let sat = solve_sat_cnf(2, &[vec![1, 2], vec![-1, 2], vec![1, -2]]).unwrap();
         assert_eq!(sat, vec![true, true]);

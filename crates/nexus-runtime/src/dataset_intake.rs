@@ -62,21 +62,18 @@ pub fn parse_version(version: &str) -> Option<(u64, u64, u64)> {
 /// **at least** `DATASETS_LIBRARY_MIN_VERSION` (`UNX-SR-21`).
 pub fn datasets_library_version_ok(version: &str) -> Result<(), FormatRefusal> {
     let Some(parsed) = parse_version(version) else {
-        return Err(FormatRefusal::new(
-            "malformed-datasets-version",
-            version,
-        ));
+        return Err(FormatRefusal::new("malformed-datasets-version", version));
     };
     let Some(min) = parse_version(DATASETS_LIBRARY_MIN_VERSION) else {
-        return Err(FormatRefusal::new("invalid-min-version", DATASETS_LIBRARY_MIN_VERSION));
+        return Err(FormatRefusal::new(
+            "invalid-min-version",
+            DATASETS_LIBRARY_MIN_VERSION,
+        ));
     };
     if parsed >= min {
         Ok(())
     } else {
-        Err(FormatRefusal::new(
-            "datasets-library-too-old",
-            version,
-        ))
+        Err(FormatRefusal::new("datasets-library-too-old", version))
     }
 }
 
@@ -111,7 +108,10 @@ pub fn declared_decompressed_size(raw: &[u8]) -> Option<(u64, &'static str)> {
 /// (the intake rules then refuse the member as unreadable).
 fn zip_declared_uncompressed(raw: &[u8]) -> Option<u64> {
     let search_start = raw.len().saturating_sub(ZIP_EOCD_SEARCH_CAP);
-    let eocd = raw.get(search_start..raw.len())?.windows(4).position(|w| w == &[0x50, 0x4b, 0x05, 0x06])?;
+    let eocd = raw
+        .get(search_start..raw.len())?
+        .windows(4)
+        .position(|w| w == &[0x50, 0x4b, 0x05, 0x06])?;
     let eocd_abs = search_start + eocd;
     // EOCD: sig(4) disk(2) cd_disk(2) n_disk(2) n_total(2) cd_size(4) cd_off(4)
     let field = raw.get(eocd_abs + 4..eocd_abs + 20)?;
@@ -166,10 +166,7 @@ pub fn check_decompression_bound(raw: &[u8], member: &str) -> Result<(), FormatR
         return Err(FormatRefusal::new("empty-archive", member));
     }
     if uncompressed > compressed.saturating_mul(DECOMPRESSION_RATIO_CAP) {
-        return Err(FormatRefusal::new(
-            "decompression-bomb",
-            member,
-        ));
+        return Err(FormatRefusal::new("decompression-bomb", member));
     }
     Ok(())
 }

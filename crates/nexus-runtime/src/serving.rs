@@ -30,11 +30,14 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Weak};
 
 use crate::batch::{BatchConfig, BatchRequest, BatchScheduler, VictimPolicy, BATCH_MAX_NEW};
-use crate::engine::{BatchToken, GenSession, GenerationResult, InferenceState, NexusEngine, SpecOptions, StepPlan, KV_PAGE_TOKENS};
-use crate::MAX_BATCH_ITEMS;
+use crate::engine::{
+    BatchToken, GenSession, GenerationResult, InferenceState, NexusEngine, SpecOptions, StepPlan,
+    KV_PAGE_TOKENS,
+};
 use crate::error::{Result, RuntimeError};
 use crate::paged_kv::{PagedKvCache, PagedKvConfig};
 use crate::sampler::GenParams;
+use crate::MAX_BATCH_ITEMS;
 
 /// Recompute preemptions after which a request is failed instead of retried (`CWE-400`).
 pub const MAX_PREEMPTIONS: u32 = 4;
@@ -59,7 +62,13 @@ pub struct BatchingConfig {
 
 impl Default for BatchingConfig {
     fn default() -> Self {
-        Self { enabled: false, max_running: 8, max_queued: 128, kv_tokens: 65_536, prefill_chunk: 32 }
+        Self {
+            enabled: false,
+            max_running: 8,
+            max_queued: 128,
+            kv_tokens: 65_536,
+            prefill_chunk: 32,
+        }
     }
 }
 
@@ -68,8 +77,15 @@ impl BatchingConfig {
     /// `NEXUS_BATCH_KV_TOKENS`, `NEXUS_BATCH_PREFILL_CHUNK`. Invalid values keep the defaults (`CWE-20`).
     pub fn from_env() -> Self {
         let mut c = Self::default();
-        c.enabled = matches!(std::env::var("NEXUS_BATCHING").as_deref(), Ok("1") | Ok("true"));
-        let get = |k: &str| std::env::var(k).ok().and_then(|v| v.trim().parse::<u64>().ok());
+        c.enabled = matches!(
+            std::env::var("NEXUS_BATCHING").as_deref(),
+            Ok("1") | Ok("true")
+        );
+        let get = |k: &str| {
+            std::env::var(k)
+                .ok()
+                .and_then(|v| v.trim().parse::<u64>().ok())
+        };
         if let Some(v) = get("NEXUS_BATCH_MAX_RUNNING") {
             c.max_running = v as usize;
         }
@@ -94,7 +110,10 @@ impl BatchingConfig {
     pub fn validate(&self) -> std::result::Result<(), String> {
         self.batch_config().validate()?;
         if self.kv_tokens < 4 * KV_PAGE_TOKENS as u64 || self.kv_tokens > MAX_BATCH_KV_TOKENS {
-            return Err(format!("kv_tokens must be {}..={MAX_BATCH_KV_TOKENS}", 4 * KV_PAGE_TOKENS));
+            return Err(format!(
+                "kv_tokens must be {}..={MAX_BATCH_KV_TOKENS}",
+                4 * KV_PAGE_TOKENS
+            ));
         }
         if self.prefill_chunk == 0 || self.prefill_chunk > 4096 {
             return Err("prefill_chunk must be 1..=4096".into());
@@ -176,7 +195,13 @@ impl BatchHandle {
         // SECURITY: ids are generated, never taken from request text (CWE-20); they are unique per process.
         let id = format!("r{}", self.next_id.fetch_add(1, Ordering::Relaxed));
         self.tx
-            .send(Submission { id, prompt_ids, params: params.clone(), tx: etx, cancel: Arc::clone(&cancel) })
+            .send(Submission {
+                id,
+                prompt_ids,
+                params: params.clone(),
+                tx: etx,
+                cancel: Arc::clone(&cancel),
+            })
             .map_err(|_| RuntimeError::InvalidInput("batching scheduler is not running".into()))?;
         loop {
             match erx.recv() {
@@ -187,7 +212,9 @@ impl BatchHandle {
                 }
                 Ok(Event::Done(r)) => return r,
                 Err(_) => {
-                    return Err(RuntimeError::InvalidInput("batching scheduler stopped".into()));
+                    return Err(RuntimeError::InvalidInput(
+                        "batching scheduler stopped".into(),
+                    ));
                 }
             }
         }
@@ -229,18 +256,27 @@ impl NexusEngine {
             max_sequences: cfg.max_running + cfg.max_queued + 8,
         })
         .map_err(RuntimeError::InvalidInput)?;
-        let sched = BatchScheduler::new(cfg.batch_config(), cache).map_err(RuntimeError::InvalidInput)?;
+        let sched =
+            BatchScheduler::new(cfg.batch_config(), cache).map_err(RuntimeError::InvalidInput)?;
         let (tx, rx) = channel::<Submission>();
         let stats = Arc::new(BatchingStats::default());
-        let handle = BatchHandle { tx, next_id: AtomicU64::new(1), stats: Arc::clone(&stats) };
+        let handle = BatchHandle {
+            tx,
+            next_id: AtomicU64::new(1),
+            stats: Arc::clone(&stats),
+        };
         if self.batcher.set(handle).is_err() {
-            return Err(RuntimeError::InvalidInput("batching already enabled for this engine".into()));
+            return Err(RuntimeError::InvalidInput(
+                "batching already enabled for this engine".into(),
+            ));
         }
         let weak = Arc::downgrade(self);
         std::thread::Builder::new()
             .name("nexus-batch".into())
             .spawn(move || scheduler_thread(weak, rx, sched, cfg, stats))
-            .map_err(|e| RuntimeError::InvalidInput(format!("cannot start scheduler thread: {e}")))?;
+            .map_err(|e| {
+                RuntimeError::InvalidInput(format!("cannot start scheduler thread: {e}"))
+            })?;
         Ok(())
     }
 }
@@ -274,7 +310,11 @@ fn scheduler_thread(
             let report = match sched.service() {
                 Ok(r) => r,
                 Err(e) => {
-                    fail_all(&mut pending, &mut active, &format!("scheduler failure: {e}"));
+                    fail_all(
+                        &mut pending,
+                        &mut active,
+                        &format!("scheduler failure: {e}"),
+                    );
                     break;
                 }
             };
@@ -289,7 +329,8 @@ fn scheduler_thread(
                 if sched.preempt_count(id) >= MAX_PREEMPTIONS {
                     if let Some(p) = pending.remove(id) {
                         let _ = p.tx.send(Event::Done(Err(RuntimeError::InvalidInput(
-                            "request does not fit the batching KV budget (preempted repeatedly)".into(),
+                            "request does not fit the batching KV budget (preempted repeatedly)"
+                                .into(),
                         ))));
                     }
                     let _ = sched.retire(id);
@@ -299,7 +340,13 @@ fn scheduler_thread(
                 let Some(p) = pending.get(id) else { continue };
                 match engine.begin_session(p.prompt_ids.clone(), &p.params, SpecOptions::off()) {
                     Ok(session) => {
-                        active.push((id.clone(), Active { session, produced: 0 }));
+                        active.push((
+                            id.clone(),
+                            Active {
+                                session,
+                                produced: 0,
+                            },
+                        ));
                         stats.admitted.fetch_add(1, Ordering::Relaxed);
                     }
                     Err(e) => {
@@ -310,7 +357,9 @@ fn scheduler_thread(
                     }
                 }
             }
-            stats.peak_running.fetch_max(active.len() as u64, Ordering::Relaxed);
+            stats
+                .peak_running
+                .fetch_max(active.len() as u64, Ordering::Relaxed);
             // 3. One iteration. Prefill chunks run per request (each is already one batched weight pass over its
             //    chunk); every decoding request then joins ONE batched forward over all of them, so the weights
             //    are read once per tick instead of once per request (the CPU form of continuous batching).
@@ -318,7 +367,9 @@ fn scheduler_thread(
             let mut plans: Vec<(String, StepPlan)> = Vec::new();
             let mut finished: Vec<(String, std::result::Result<(), RuntimeError>)> = Vec::new();
             for id in ids {
-                let Some(pos) = active.iter().position(|(i, _)| *i == id) else { continue };
+                let Some(pos) = active.iter().position(|(i, _)| *i == id) else {
+                    continue;
+                };
                 let needs_prefill = active[pos].1.session.needs_prefill();
                 if !needs_prefill && !active[pos].1.session.is_done() {
                     // Decode needs one KV token of headroom; preempt (latest arrival first) if the pool is dry.
@@ -335,7 +386,9 @@ fn scheduler_thread(
                     }
                 }
                 let pos = active.iter().position(|(i, _)| *i == id).expect("checked");
-                let Some(p) = pending.get_mut(&id) else { continue };
+                let Some(p) = pending.get_mut(&id) else {
+                    continue;
+                };
                 let (_, act) = &mut active[pos];
                 let Active { session, produced } = act;
                 let mut cb = |tok: u32, piece: &str| -> bool {
@@ -373,7 +426,9 @@ fn scheduler_thread(
             while start < plans.len() {
                 let mut end = start;
                 let mut items = 0usize;
-                while end < plans.len() && (end == start || items + plans[end].1.tokens.len() <= MAX_BATCH_ITEMS) {
+                while end < plans.len()
+                    && (end == start || items + plans[end].1.tokens.len() <= MAX_BATCH_ITEMS)
+                {
                     items += plans[end].1.tokens.len();
                     end += 1;
                 }
@@ -381,7 +436,12 @@ fn scheduler_thread(
                 let mut batch: Vec<BatchToken> = Vec::with_capacity(items);
                 for (k, (_, plan)) in group.iter().enumerate() {
                     for (i, &t) in plan.tokens.iter().enumerate() {
-                        batch.push(BatchToken { state: k, token: t, pos: plan.pos + i, want_logits: true });
+                        batch.push(BatchToken {
+                            state: k,
+                            token: t,
+                            pos: plan.pos + i,
+                            want_logits: true,
+                        });
                     }
                 }
                 let group_ids: Vec<&String> = group.iter().map(|(i, _)| i).collect();
@@ -401,7 +461,9 @@ fn scheduler_thread(
                 let result = if states.len() == group.len() {
                     engine.forward_batch(&mut states, &batch)
                 } else {
-                    Err(RuntimeError::InvalidInput("batched step lost a session".into()))
+                    Err(RuntimeError::InvalidInput(
+                        "batched step lost a session".into(),
+                    ))
                 };
                 drop(states);
                 drop(by_id);
@@ -409,18 +471,25 @@ fn scheduler_thread(
                     Err(e) => {
                         let msg = e.to_string();
                         for (id, _) in group {
-                            finished.push((id.clone(), Err(RuntimeError::InvalidInput(msg.clone()))));
+                            finished
+                                .push((id.clone(), Err(RuntimeError::InvalidInput(msg.clone()))));
                         }
                     }
                     Ok(mut logits) => {
                         let mut off = 0usize;
                         for (id, plan) in group {
                             let n = plan.tokens.len();
-                            let chain: Vec<Vec<f32>> =
-                                logits[off..off + n].iter_mut().map(|l| l.take().unwrap_or_default()).collect();
+                            let chain: Vec<Vec<f32>> = logits[off..off + n]
+                                .iter_mut()
+                                .map(|l| l.take().unwrap_or_default())
+                                .collect();
                             off += n;
-                            let Some(p) = pending.get_mut(id) else { continue };
-                            let Some((_, act)) = active.iter_mut().find(|(i, _)| i == id) else { continue };
+                            let Some(p) = pending.get_mut(id) else {
+                                continue;
+                            };
+                            let Some((_, act)) = active.iter_mut().find(|(i, _)| i == id) else {
+                                continue;
+                            };
                             let Active { session, produced } = act;
                             let mut cb = |tok: u32, piece: &str| -> bool {
                                 *produced += 1;
@@ -445,9 +514,13 @@ fn scheduler_thread(
             }
             // 3c. Retire finished or failed requests.
             for (id, res) in finished {
-                let Some(pos) = active.iter().position(|(i, _)| *i == id) else { continue };
+                let Some(pos) = active.iter().position(|(i, _)| *i == id) else {
+                    continue;
+                };
                 let (_, act) = active.remove(pos);
-                let Some(p) = pending.remove(&id) else { continue };
+                let Some(p) = pending.remove(&id) else {
+                    continue;
+                };
                 let msg = match res {
                     Err(e) => Event::Done(Err(e)),
                     Ok(()) => {
@@ -515,15 +588,27 @@ fn intake(
             let _ = engine; // sessions are created at admission
             pending.insert(
                 s.id,
-                Pending { prompt_ids: s.prompt_ids, params: s.params, tx: s.tx, cancel: s.cancel, delivered: 0 },
+                Pending {
+                    prompt_ids: s.prompt_ids,
+                    params: s.params,
+                    tx: s.tx,
+                    cancel: s.cancel,
+                    delivered: 0,
+                },
             );
         }
     }
 }
 
-fn fail_all(pending: &mut HashMap<String, Pending>, active: &mut Vec<(String, Active<'_>)>, msg: &str) {
+fn fail_all(
+    pending: &mut HashMap<String, Pending>,
+    active: &mut Vec<(String, Active<'_>)>,
+    msg: &str,
+) {
     active.clear();
     for (_, p) in pending.drain() {
-        let _ = p.tx.send(Event::Done(Err(RuntimeError::InvalidInput(msg.to_string()))));
+        let _ = p.tx.send(Event::Done(Err(RuntimeError::InvalidInput(
+            msg.to_string(),
+        ))));
     }
 }

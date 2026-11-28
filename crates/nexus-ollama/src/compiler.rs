@@ -377,7 +377,9 @@ fn compile_auto_v1(
         return fmt_err(format!(
             "unrecognized model file format: '{}'",
             // SECURITY: file name only (CWE-200, RRB-W2-07).
-            p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+            p.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default()
         ));
     }
 

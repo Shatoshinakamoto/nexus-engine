@@ -95,7 +95,10 @@ pub fn is_declared_generation_task(task: &str) -> bool {
 
 /// True when the task produces video (and so takes the video fields).
 pub fn is_video_task(task: &str) -> bool {
-    matches!(task, "text-to-video" | "image-to-video" | "image-text-to-video")
+    matches!(
+        task,
+        "text-to-video" | "image-to-video" | "image-text-to-video"
+    )
 }
 
 /// True when the task produces audio (and so takes the audio fields).
@@ -157,7 +160,11 @@ fn check_name(name: &Option<String>, field: &str, refusals: &mut Vec<String>) {
             return;
         }
         if n.chars().count() > MAX_NAME_CHARS {
-            refusals.push(format!("{field}-too-long:{}>{}", n.chars().count(), MAX_NAME_CHARS));
+            refusals.push(format!(
+                "{field}-too-long:{}>{}",
+                n.chars().count(),
+                MAX_NAME_CHARS
+            ));
         }
         if n.chars().any(|c| c.is_control()) {
             refusals.push(format!("{field}-not-display-safe"));
@@ -184,7 +191,10 @@ fn check_prompt(value: &Option<String>, field: &str, refusals: &mut Vec<String>)
 /// True when the handle looks like a digest key: 64 lowercase hex
 /// characters (the `UNX-API-14` digest-keyed file handles).
 fn is_digest_handle(handle: &str) -> bool {
-    handle.len() == 64 && handle.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    handle.len() == 64
+        && handle
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// Validates one request against the bounded schema; the refusals
@@ -209,7 +219,9 @@ pub fn validate_generation_request(req: &GenerationRequest) -> Vec<String> {
         for (side, field) in [(req.width, "width"), (req.height, "height")] {
             if let Some(v) = side {
                 if !(MIN_SIDE..=MAX_SIDE).contains(&v) {
-                    refusals.push(format!("{field}-out-of-range:{v} ({MIN_SIDE}..={MAX_SIDE})"));
+                    refusals.push(format!(
+                        "{field}-out-of-range:{v} ({MIN_SIDE}..={MAX_SIDE})"
+                    ));
                 } else if v % 64 != 0 {
                     refusals.push(format!("{field}-not-multiple-of-64:{v}"));
                 }
@@ -217,7 +229,9 @@ pub fn validate_generation_request(req: &GenerationRequest) -> Vec<String> {
         }
         if let Some(f) = req.frames {
             if !(MIN_FRAMES..=MAX_FRAMES).contains(&f) {
-                refusals.push(format!("frames-out-of-range:{f} ({MIN_FRAMES}..={MAX_FRAMES})"));
+                refusals.push(format!(
+                    "frames-out-of-range:{f} ({MIN_FRAMES}..={MAX_FRAMES})"
+                ));
             }
         }
         if let Some(fps) = req.fps {
@@ -342,7 +356,13 @@ pub fn limits_json() -> serde_json::Value {
 pub fn contract_json(audio_only: bool) -> serde_json::Value {
     let tasks: Vec<&GenerationTask> = generation_tasks()
         .iter()
-        .filter(|t| if audio_only { is_audio_task(t.task) } else { is_video_task(t.task) })
+        .filter(|t| {
+            if audio_only {
+                is_audio_task(t.task)
+            } else {
+                is_video_task(t.task)
+            }
+        })
         .collect();
     json!({
         "tasks": tasks,
@@ -473,12 +493,24 @@ mod tests {
         // The contracts carry the documented limits and the honest
         // done-when; the audio contract hides the video tasks.
         let video = contract_json(false);
-        assert!(video["done_when"].as_str().unwrap().contains("limits are documented"));
+        assert!(video["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("limits are documented"));
         assert_eq!(video["limits"]["audio"]["duration_secs"]["max"], 30.0);
         assert_eq!(video["limits"]["audio"]["sample_rate"], AUDIO_SAMPLE_RATE);
-        assert!(video["limits"]["video"]["frames"]["worker_note"].as_str().unwrap().contains("14 (SVD) or 25"));
-        assert!(video["worker_dialect"]["video_worker"].as_str().unwrap().contains("motion_bucket_id 127"));
-        assert!(video["worker_dialect"]["answer"].as_str().unwrap().contains("UNX-SEC-08"));
+        assert!(video["limits"]["video"]["frames"]["worker_note"]
+            .as_str()
+            .unwrap()
+            .contains("14 (SVD) or 25"));
+        assert!(video["worker_dialect"]["video_worker"]
+            .as_str()
+            .unwrap()
+            .contains("motion_bucket_id 127"));
+        assert!(video["worker_dialect"]["answer"]
+            .as_str()
+            .unwrap()
+            .contains("UNX-SEC-08"));
         let audio = contract_json(true);
         let task_ids: Vec<&str> = audio["tasks"]
             .as_array()
@@ -495,7 +527,12 @@ mod tests {
         let tasks = generation_tasks();
         assert_eq!(
             tasks.iter().map(|t| t.task).collect::<Vec<_>>(),
-            vec!["text-to-video", "image-to-video", "image-text-to-video", "text-to-audio"]
+            vec![
+                "text-to-video",
+                "image-to-video",
+                "image-text-to-video",
+                "text-to-audio"
+            ]
         );
         for t in tasks {
             assert!(t.decider.contains("UNX-QA-03"), "{}", t.task);

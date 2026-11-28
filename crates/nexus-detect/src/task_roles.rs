@@ -192,16 +192,22 @@ impl TaskRoleTable {
             for r in &optional {
                 check(r, "optional")?;
             }
-            if entries.insert(capability.clone(), TaskRoles {
-                capability: capability.clone(),
-                required,
-                required_one_of,
-                required_alternative_groups,
-                optional,
-                requires_capability,
-                must_match,
-                notes,
-            }).is_some() {
+            if entries
+                .insert(
+                    capability.clone(),
+                    TaskRoles {
+                        capability: capability.clone(),
+                        required,
+                        required_one_of,
+                        required_alternative_groups,
+                        optional,
+                        requires_capability,
+                        must_match,
+                        notes,
+                    },
+                )
+                .is_some()
+            {
                 return Err(bad("duplicate capability"));
             }
         }
@@ -276,7 +282,11 @@ impl TaskRoleTable {
                     .iter()
                     .map(|alt| format!("[{}]", alt.join(" + ")))
                     .collect();
-                missing.push(format!("alternative set {} missing: {}", gi + 1, alts.join(" or ")));
+                missing.push(format!(
+                    "alternative set {} missing: {}",
+                    gi + 1,
+                    alts.join(" or ")
+                ));
             }
         }
         for dep in &e.requires_capability {
@@ -343,7 +353,11 @@ mod tests {
         for e in expected {
             assert!(caps.iter().any(|c| c == e), "{e} missing from the table");
         }
-        assert_eq!(caps.len(), expected.len(), "no extra rows beyond section 9.2");
+        assert_eq!(
+            caps.len(),
+            expected.len(),
+            "no extra rows beyond section 9.2"
+        );
     }
 
     #[test]
@@ -351,8 +365,12 @@ mod tests {
         let table = TaskRoleTable::builtin().expect("builtin table");
         let present = BTreeSet::new();
         let none = BTreeSet::new();
-        assert!(table.missing_parts("robotics-obscura", &present, &none).is_err());
-        assert!(table.is_complete("robotics-obscura", &present, &none).is_err());
+        assert!(table
+            .missing_parts("robotics-obscura", &present, &none)
+            .is_err());
+        assert!(table
+            .is_complete("robotics-obscura", &present, &none)
+            .is_err());
     }
 
     #[test]
@@ -383,13 +401,17 @@ mod tests {
             .iter()
             .map(|s| s.to_string())
             .collect();
-        assert!(table.is_complete("text-to-image", &full, &none).expect("known"));
+        assert!(table
+            .is_complete("text-to-image", &full, &none)
+            .expect("known"));
         // Optional roles never make a capability incomplete.
         let partial_tts: BTreeSet<String> = ["tokenizer", "tts-end-to-end"]
             .iter()
             .map(|s| s.to_string())
             .collect();
-        assert!(table.is_complete("text-to-speech", &partial_tts, &none).expect("known"));
+        assert!(table
+            .is_complete("text-to-speech", &partial_tts, &none)
+            .expect("known"));
         // Alternative sets: acoustic needs a vocoder or a codec.
         let acoustic_only: BTreeSet<String> = ["tokenizer", "tts-acoustic"]
             .iter()
@@ -398,7 +420,9 @@ mod tests {
         let missing3 = table
             .missing_parts("text-to-speech", &acoustic_only, &none)
             .expect("known");
-        assert!(missing3.iter().any(|m| m.contains("vocoder") && m.contains("audio-codec")));
+        assert!(missing3
+            .iter()
+            .any(|m| m.contains("vocoder") && m.contains("audio-codec")));
         // Requires-capability: the adapter rows need the text-to-image set.
         let lora_only: BTreeSet<String> = ["lora"].iter().map(|s| s.to_string()).collect();
         let missing4 = table

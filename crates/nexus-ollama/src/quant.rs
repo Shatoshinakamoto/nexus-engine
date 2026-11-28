@@ -666,13 +666,16 @@ pub fn quantize_tq1_0(x: &[f32]) -> Result<Vec<u8>> {
     }
     let mut out = Vec::with_capacity((x.len() / 256) * 54);
     for blk in x.chunks_exact(256) {
-        let amax = blk.iter().fold(0.0f32, |m, &v| {
-            if v.is_finite() {
-                m.max(v.abs())
-            } else {
-                m
-            }
-        });
+        let amax = blk.iter().fold(
+            0.0f32,
+            |m, &v| {
+                if v.is_finite() {
+                    m.max(v.abs())
+                } else {
+                    m
+                }
+            },
+        );
         let id = if amax > 0.0 { 1.0 / amax } else { 0.0 };
         let d_bits = f32_to_f16(amax);
 
@@ -742,13 +745,16 @@ pub fn quantize_tq2_0(x: &[f32]) -> Result<Vec<u8>> {
     }
     let mut out = Vec::with_capacity((x.len() / 256) * 66);
     for blk in x.chunks_exact(256) {
-        let amax = blk.iter().fold(0.0f32, |m, &v| {
-            if v.is_finite() {
-                m.max(v.abs())
-            } else {
-                m
-            }
-        });
+        let amax = blk.iter().fold(
+            0.0f32,
+            |m, &v| {
+                if v.is_finite() {
+                    m.max(v.abs())
+                } else {
+                    m
+                }
+            },
+        );
         let id = if amax > 0.0 { 1.0 / amax } else { 0.0 };
         let d_bits = f32_to_f16(amax);
         for half in 0..2 {

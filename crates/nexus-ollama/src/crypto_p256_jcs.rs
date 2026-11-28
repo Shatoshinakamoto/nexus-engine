@@ -425,9 +425,12 @@ pub fn rfc6962_verify_inclusion_proof(
     if proof.total_chunks == 0 || proof.chunk_index >= proof.total_chunks {
         return false;
     }
-    let Some((calc_root, used)) =
-        verify_audit_rec(proof.chunk_index, proof.total_chunks, rfc6962_leaf_hash(chunk_bytes), &proof.audit_path)
-    else {
+    let Some((calc_root, used)) = verify_audit_rec(
+        proof.chunk_index,
+        proof.total_chunks,
+        rfc6962_leaf_hash(chunk_bytes),
+        &proof.audit_path,
+    ) else {
         return false;
     };
     used == proof.audit_path.len() && &calc_root == expected_root
@@ -698,7 +701,11 @@ fn point_double(pt: &JacobianPoint) -> JacobianPoint {
     let y4 = mod_mul(&y2, &y2, &P256_P);
     let eight_y4 = mod_double(&mod_double(&mod_double(&y4, &P256_P), &P256_P), &P256_P);
     let s_minus_x3 = mod_sub(&four_xy2, &x3, &P256_P);
-    let y3 = mod_sub(&mod_mul(&three_xm_xp, &s_minus_x3, &P256_P), &eight_y4, &P256_P);
+    let y3 = mod_sub(
+        &mod_mul(&three_xm_xp, &s_minus_x3, &P256_P),
+        &eight_y4,
+        &P256_P,
+    );
     let z3 = mod_double(&mod_mul(&pt.y, &pt.z, &P256_P), &P256_P);
 
     JacobianPoint {
@@ -898,11 +905,7 @@ pub fn p256_ecdsa_sign_sha256(priv_be32: &[u8; 32], message: &[u8]) -> Result<[u
 
 /// Verifies a 64-byte `(r_be32 || s_be32)` FIPS 186-5 ECDSA P-256 + SHA-256
 /// signature against an uncompressed 65-byte SEC1 public key (`0x04 || X || Y`).
-pub fn p256_ecdsa_verify_sha256(
-    pubkey_sec1_65: &[u8],
-    message: &[u8],
-    sig_rs_64: &[u8],
-) -> bool {
+pub fn p256_ecdsa_verify_sha256(pubkey_sec1_65: &[u8], message: &[u8], sig_rs_64: &[u8]) -> bool {
     if pubkey_sec1_65.len() != 65 || pubkey_sec1_65[0] != 0x04 || sig_rs_64.len() != 64 {
         return false;
     }
@@ -994,7 +997,11 @@ mod tests {
             let proof = rfc6962_build_inclusion_proof(&leaves, idx).unwrap();
             let start = idx * 65_536;
             let end = (start + 65_536).min(data.len());
-            assert!(rfc6962_verify_inclusion_proof(&data[start..end], &proof, &root));
+            assert!(rfc6962_verify_inclusion_proof(
+                &data[start..end],
+                &proof,
+                &root
+            ));
         }
     }
 
@@ -1004,11 +1011,8 @@ mod tests {
         priv_key[31] = 7;
         let pub_key = p256_public_key_from_private(&priv_key).unwrap();
         let id_root = [0xABu8; 32];
-        let msg = build_composite_signature_message(
-            "01234567-89ab-4cde-8f01-23456789abcd",
-            1,
-            &id_root,
-        );
+        let msg =
+            build_composite_signature_message("01234567-89ab-4cde-8f01-23456789abcd", 1, &id_root);
         let sig = p256_ecdsa_sign_sha256(&priv_key, &msg).unwrap();
         assert!(p256_ecdsa_verify_sha256(&pub_key, &msg, &sig));
 

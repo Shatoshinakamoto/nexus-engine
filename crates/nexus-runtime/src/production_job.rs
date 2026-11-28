@@ -51,7 +51,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::jobs::{JobKind, JobRegistry, JobRecord, JobSpec, JobState};
+use crate::jobs::{JobKind, JobRecord, JobRegistry, JobSpec, JobState};
 use crate::production::ProductionToolRef;
 use crate::server::RuntimeAppState;
 
@@ -119,11 +119,21 @@ pub struct ProductionCaps {
     pub gpu_temp_c: u32,
 }
 
-fn default_disk_mb() -> u64 { 4096 }
-fn default_memory_mb() -> u64 { 8192 }
-fn default_gpu_mb() -> u64 { 16384 }
-fn default_wall_secs() -> u64 { 3600 }
-fn default_temp_c() -> u32 { 95 }
+fn default_disk_mb() -> u64 {
+    4096
+}
+fn default_memory_mb() -> u64 {
+    8192
+}
+fn default_gpu_mb() -> u64 {
+    16384
+}
+fn default_wall_secs() -> u64 {
+    3600
+}
+fn default_temp_c() -> u32 {
+    95
+}
 
 impl Default for ProductionCaps {
     fn default() -> Self {
@@ -335,10 +345,7 @@ pub fn build_sr24_backend_env(
         "NEXUS_PRODUCTION_JOB_FOLDER".into(),
         job_folder.to_string_lossy().into_owned(),
     );
-    env.insert(
-        "HOME".into(),
-        job_folder.to_string_lossy().into_owned(),
-    );
+    env.insert("HOME".into(), job_folder.to_string_lossy().into_owned());
     env.insert("HUB_TOKEN".into(), "".into());
     env.insert("HF_TOKEN".into(), "".into());
     env.insert(
@@ -358,7 +365,10 @@ fn validate_output_name(name: &str) -> Result<(), &'static str> {
     if name.is_empty() || name.len() > 128 {
         return Err("invalid output name");
     }
-    if name.chars().any(|c| c == '/' || c == '\\' || c.is_control()) {
+    if name
+        .chars()
+        .any(|c| c == '/' || c == '\\' || c.is_control())
+    {
         return Err("invalid output name");
     }
     Ok(())
@@ -597,7 +607,9 @@ pub async fn run_production_job(
     if !is_sha256_hex(&spec.recipe_blob_sha256)
         || !spec.input_digests.iter().all(|s| is_sha256_hex(s))
     {
-        let _ = state.jobs.finish_failed(&id, "invalid-recipe-or-input-digest");
+        let _ = state
+            .jobs
+            .finish_failed(&id, "invalid-recipe-or-input-digest");
         crate::jobs::on_job_terminal(&state, &id, false);
         return;
     }
@@ -903,12 +915,18 @@ mod run27_tests {
         let inputs = vec![dir.join("in-a.safetensors"), dir.join("in-b.gguf")];
         let env = build_sr24_backend_env(&folder, &inputs);
         // Telemetry and trackers off.
-        assert_eq!(env.get("AXOLOTL_DO_NOT_TRACK").map(|v| v.as_str()), Some("1"));
+        assert_eq!(
+            env.get("AXOLOTL_DO_NOT_TRACK").map(|v| v.as_str()),
+            Some("1")
+        );
         assert_eq!(env.get("DO_NOT_TRACK").map(|v| v.as_str()), Some("1"));
         assert_eq!(env.get("REPORT_TO").map(|v| v.as_str()), Some("none"));
         // No network.
         assert_eq!(env.get("HF_HUB_OFFLINE").map(|v| v.as_str()), Some("1"));
-        assert_eq!(env.get("TRANSFORMERS_OFFLINE").map(|v| v.as_str()), Some("1"));
+        assert_eq!(
+            env.get("TRANSFORMERS_OFFLINE").map(|v| v.as_str()),
+            Some("1")
+        );
         // No credential store access; home pinned to the job folder.
         assert_eq!(env.get("HUB_TOKEN").map(|v| v.as_str()), Some(""));
         assert_eq!(env.get("HF_TOKEN").map(|v| v.as_str()), Some(""));

@@ -88,8 +88,7 @@ pub fn evaluate_backend_health(
                     check: "policy-loopback".to_string(),
                     verdict: "pass".to_string(),
                     detail: if offline.offline_mode {
-                        "Offline Mode is on; loopback backends are explicitly allowed"
-                            .to_string()
+                        "Offline Mode is on; loopback backends are explicitly allowed".to_string()
                     } else {
                         "Offline Mode is off; no policy blocks the connection".to_string()
                     },
@@ -222,10 +221,19 @@ mod tests {
     #[test]
     fn bundled_backends_are_healthy_and_isolated_ones_wait_for_install() {
         let catalog = builtin_backend_catalog();
-        let health = evaluate_backend_health(&catalog, &offline(true, true), false, Some(0), 4 * 1024 * 1024 * 1024);
+        let health = evaluate_backend_health(
+            &catalog,
+            &offline(true, true),
+            false,
+            Some(0),
+            4 * 1024 * 1024 * 1024,
+        );
         assert_eq!(health.len(), catalog.len());
         for h in &health {
-            assert!(!h.unlocks.is_empty(), "the report shows what each backend unlocks");
+            assert!(
+                !h.unlocks.is_empty(),
+                "the report shows what each backend unlocks"
+            );
             if h.connection_mode == "user-installed-isolated" {
                 // Honest: the built-in declaration pins no digest, so an
                 // isolated backend is not healthy until install pins it.
@@ -257,12 +265,22 @@ mod tests {
     fn offline_policy_blocks_isolated_backends_and_names_the_reason() {
         let catalog = builtin_backend_catalog();
         // Offline Mode on, loopback backends NOT allowed.
-        let health = evaluate_backend_health(&catalog, &offline(true, false), false, Some(0), 4 * 1024 * 1024 * 1024);
+        let health = evaluate_backend_health(
+            &catalog,
+            &offline(true, false),
+            false,
+            Some(0),
+            4 * 1024 * 1024 * 1024,
+        );
         for h in &health {
             if h.connection_mode == "user-installed-isolated" {
                 assert!(!h.healthy, "{}", h.backend_id);
                 assert_eq!(h.status, "policy-blocked");
-                let check = h.checks.iter().find(|c| c.check == "policy-loopback").unwrap();
+                let check = h
+                    .checks
+                    .iter()
+                    .find(|c| c.check == "policy-loopback")
+                    .unwrap();
                 assert_eq!(check.verdict, "fail");
                 assert!(check.detail.contains("DR-28"));
             } else {
@@ -271,9 +289,19 @@ mod tests {
         }
         // Allowing loopback backends clears the policy block (isolated backends
         // without a pinned digest still wait on `identity-digest`).
-        let health = evaluate_backend_health(&catalog, &offline(true, true), false, Some(0), 4 * 1024 * 1024 * 1024);
+        let health = evaluate_backend_health(
+            &catalog,
+            &offline(true, true),
+            false,
+            Some(0),
+            4 * 1024 * 1024 * 1024,
+        );
         for h in &health {
-            let check = h.checks.iter().find(|c| c.check == "policy-loopback").unwrap();
+            let check = h
+                .checks
+                .iter()
+                .find(|c| c.check == "policy-loopback")
+                .unwrap();
             assert_eq!(check.verdict, "pass", "{}", h.backend_id);
             assert_ne!(h.status, "policy-blocked", "{}", h.backend_id);
             if h.connection_mode != "user-installed-isolated" {
@@ -297,7 +325,11 @@ mod tests {
             4 * 1024 * 1024 * 1024,
         );
         assert!(!health[0].healthy);
-        let check = health[0].checks.iter().find(|c| c.check == "host-gpu").unwrap();
+        let check = health[0]
+            .checks
+            .iter()
+            .find(|c| c.check == "host-gpu")
+            .unwrap();
         assert_eq!(check.verdict, "fail");
         assert!(check.detail.contains("no compute adapter"));
         // Adapter present but no VRAM figure: unknown, and unknown is not healthy.
@@ -310,7 +342,11 @@ mod tests {
         );
         assert!(!health[0].healthy);
         assert_eq!(health[0].status, "host-insufficient");
-        let check = health[0].checks.iter().find(|c| c.check == "host-gpu").unwrap();
+        let check = health[0]
+            .checks
+            .iter()
+            .find(|c| c.check == "host-gpu")
+            .unwrap();
         assert_eq!(check.verdict, "unknown");
         // Zero VRAM is an outright failure with the figure named.
         let health = evaluate_backend_health(
@@ -321,7 +357,11 @@ mod tests {
             4 * 1024 * 1024 * 1024,
         );
         assert!(!health[0].healthy);
-        let check = health[0].checks.iter().find(|c| c.check == "host-gpu").unwrap();
+        let check = health[0]
+            .checks
+            .iter()
+            .find(|c| c.check == "host-gpu")
+            .unwrap();
         assert_eq!(check.verdict, "fail");
         assert!(check.detail.contains("no VRAM"));
         // Real VRAM passes with the figure echoed.
@@ -347,7 +387,11 @@ mod tests {
             Some(0),
             4 * 1024 * 1024 * 1024,
         );
-        let check = health[0].checks.iter().find(|c| c.check == "host-memory").unwrap();
+        let check = health[0]
+            .checks
+            .iter()
+            .find(|c| c.check == "host-memory")
+            .unwrap();
         assert_eq!(check.verdict, "fail");
         assert!(check.detail.contains("exceeds the configured ceiling"));
         assert!(!health[0].healthy);
@@ -359,7 +403,11 @@ mod tests {
             Some(0),
             0,
         );
-        let check = health[0].checks.iter().find(|c| c.check == "host-memory").unwrap();
+        let check = health[0]
+            .checks
+            .iter()
+            .find(|c| c.check == "host-memory")
+            .unwrap();
         assert_eq!(check.verdict, "unknown");
         assert!(!health[0].healthy);
         // An isolated backend without a pinned digest is unknown.
@@ -373,7 +421,11 @@ mod tests {
             Some(0),
             4 * 1024 * 1024 * 1024,
         );
-        let check = health[0].checks.iter().find(|c| c.check == "identity-digest").unwrap();
+        let check = health[0]
+            .checks
+            .iter()
+            .find(|c| c.check == "identity-digest")
+            .unwrap();
         assert_eq!(check.verdict, "unknown");
         assert!(!health[0].healthy);
         // With a digest the check is absent (nothing to report).
@@ -385,7 +437,10 @@ mod tests {
             Some(0),
             4 * 1024 * 1024 * 1024,
         );
-        assert!(!health[0].checks.iter().any(|c| c.check == "identity-digest"));
+        assert!(!health[0]
+            .checks
+            .iter()
+            .any(|c| c.check == "identity-digest"));
         assert!(health[0].healthy);
     }
 }

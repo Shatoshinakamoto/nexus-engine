@@ -83,7 +83,10 @@ pub struct CachedToolResult {
 impl CachedToolResult {
     /// Returns true if this cached entry has expired according to its TTL.
     pub fn is_expired(&self, now_ms: i64) -> bool {
-        let ttl = self.ttl_ms.unwrap_or(DEFAULT_CACHE_TTL_MS).min(DEFAULT_CACHE_TTL_MS);
+        let ttl = self
+            .ttl_ms
+            .unwrap_or(DEFAULT_CACHE_TTL_MS)
+            .min(DEFAULT_CACHE_TTL_MS);
         ttl <= 0 || now_ms.saturating_sub(self.created_at_ms) >= ttl
     }
 }
@@ -163,12 +166,18 @@ impl ToolCache {
             server_version: server_version.to_string(),
         };
         result.ttl_ms = Some(
-            result.ttl_ms.unwrap_or(DEFAULT_CACHE_TTL_MS).min(DEFAULT_CACHE_TTL_MS),
+            result
+                .ttl_ms
+                .unwrap_or(DEFAULT_CACHE_TTL_MS)
+                .min(DEFAULT_CACHE_TTL_MS),
         );
         if let Ok(mut map) = self.readonly_cache.write() {
             // An older in-flight request must not evict or replace newer entries.
             map.retain(|_, entry| !entry.is_expired(result.created_at_ms));
-            if map.get(&key).is_some_and(|entry| entry.created_at_ms > result.created_at_ms) {
+            if map
+                .get(&key)
+                .is_some_and(|entry| entry.created_at_ms > result.created_at_ms)
+            {
                 return;
             }
             if !map.contains_key(&key) && map.len() >= MAX_READONLY_ENTRIES {

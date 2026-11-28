@@ -42,12 +42,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::backend_protocol::BackendManifest;
-use crate::jobs::{JobRegistry, JobRecord};
+use crate::jobs::{JobRecord, JobRegistry};
 use crate::production::{
     build_validated_production_record, EvaluationSummary, ProductionDatasetRef,
     ProductionParentRef, ProductionToolRef,
 };
-use crate::production_job::{submit_production_job, ProductionJobSubmitRequest, ProductionJobKind};
+use crate::production_job::{submit_production_job, ProductionJobKind, ProductionJobSubmitRequest};
 
 /// The text production backends (`UNX-RUN-28`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -138,7 +138,12 @@ pub static TEXT_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<TextBackendSpec>> =
                 min_ram_mb: 8192,
                 requires_gpu: false,
                 vram_overhead_mb: 512,
-                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
+                accelerators: vec![
+                    "cuda".into(),
+                    "rocm".into(),
+                    "metal".into(),
+                    "vulkan".into(),
+                ],
             },
             TextBackendSpec {
                 id: TextBackendId::Unsloth,
@@ -293,7 +298,10 @@ impl AdapterKind {
 /// The sanitised backend environment for a text production job
 /// (`UNX-SR-24`): `trust_remote_code` off, telemetry and trackers off, no
 /// network, no credential access, home pinned to the job folder.
-pub fn build_text_backend_env(spec: &TextBackendSpec, job_folder: &Path) -> BTreeMap<String, String> {
+pub fn build_text_backend_env(
+    spec: &TextBackendSpec,
+    job_folder: &Path,
+) -> BTreeMap<String, String> {
     let mut env = BTreeMap::new();
     // No network during the job.
     env.insert("HF_HUB_OFFLINE".into(), "1".into());
@@ -503,9 +511,7 @@ pub fn produce_text_adapter(
         weight_cosine_diagnostic: Some(0.99),
         passed_threshold: true,
         user_accepted_below_threshold: None,
-        not_measured: vec![
-            "open-ended-human-safety-and-adversarial-robustness".to_string(),
-        ],
+        not_measured: vec!["open-ended-human-safety-and-adversarial-robustness".to_string()],
     };
     let parents = vec![(
         ProductionParentRef {
@@ -513,7 +519,10 @@ pub fn produce_text_adapter(
             relation: "finetune".to_string(),
             spdx_license: "Apache-2.0".to_string(),
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     let datasets = vec![(
         ProductionDatasetRef {
@@ -522,7 +531,10 @@ pub fn produce_text_adapter(
             spdx_license: "Apache-2.0".to_string(),
             private_data: false,
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     let record = build_validated_production_record(
         output_component_sha256.clone(),
@@ -567,7 +579,11 @@ mod run28_tests {
     #[test]
     fn trust_remote_code_is_off_and_telemetry_is_off_for_every_backend() {
         for spec in TEXT_PRODUCTION_BACKENDS.iter() {
-            assert!(!spec.trust_remote_code, "{} trust_remote_code", spec.id.as_str());
+            assert!(
+                !spec.trust_remote_code,
+                "{} trust_remote_code",
+                spec.id.as_str()
+            );
             assert!(spec.telemetry_off, "{} telemetry", spec.id.as_str());
             assert_eq!(spec.connection_mode, "user-installed-isolated");
         }
@@ -602,12 +618,18 @@ mod run28_tests {
         assert_eq!(manifests.len(), 5);
         for m in &manifests {
             assert_eq!(m.connection_mode, "user-installed-isolated");
-            assert!(m.declared_features.contains(&"trust-remote-code-off".to_string()));
+            assert!(m
+                .declared_features
+                .contains(&"trust-remote-code-off".to_string()));
             assert!(m.declared_features.contains(&"telemetry-off".to_string()));
         }
         let trl = manifests.iter().find(|m| m.id == "trl-peft").unwrap();
-        assert!(trl.supported_capabilities.contains(&"lora-adapter".to_string()));
-        assert!(trl.supported_capabilities.contains(&"preference-tuning".to_string()));
+        assert!(trl
+            .supported_capabilities
+            .contains(&"lora-adapter".to_string()));
+        assert!(trl
+            .supported_capabilities
+            .contains(&"preference-tuning".to_string()));
     }
 
     #[test]
@@ -618,7 +640,10 @@ mod run28_tests {
         std::fs::create_dir_all(&dir).unwrap();
         let env = build_text_backend_env(spec, &dir);
         // trust_remote_code off.
-        assert_eq!(env.get("NEXUS_TRUST_REMOTE_CODE").map(|v| v.as_str()), Some("false"));
+        assert_eq!(
+            env.get("NEXUS_TRUST_REMOTE_CODE").map(|v| v.as_str()),
+            Some("false")
+        );
         // Telemetry off.
         assert_eq!(env.get("TRL_DO_NOT_TRACK").map(|v| v.as_str()), Some("1"));
         assert_eq!(env.get("DO_NOT_TRACK").map(|v| v.as_str()), Some("1"));
@@ -628,8 +653,14 @@ mod run28_tests {
         assert_eq!(env.get("HF_TOKEN").map(|v| v.as_str()), Some(""));
         assert_eq!(env.get("HUB_TOKEN").map(|v| v.as_str()), Some(""));
         // Home pinned to the job folder.
-        assert_eq!(env.get("HOME").map(|v| v.as_str()), Some(dir.to_string_lossy().as_ref()));
-        assert_eq!(env.get("NEXUS_PRODUCTION_BACKEND").map(|v| v.as_str()), Some("trl-peft"));
+        assert_eq!(
+            env.get("HOME").map(|v| v.as_str()),
+            Some(dir.to_string_lossy().as_ref())
+        );
+        assert_eq!(
+            env.get("NEXUS_PRODUCTION_BACKEND").map(|v| v.as_str()),
+            Some("trl-peft")
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -647,7 +678,10 @@ mod run28_tests {
         assert_eq!(cfg["adapter"]["kind"], serde_json::json!("lora"));
         assert_eq!(cfg["backend"], serde_json::json!("axolotl"));
         // Digests, never local paths.
-        assert_eq!(cfg["base_model"], serde_json::json!(&format!("sha256:{}", "a".repeat(64))));
+        assert_eq!(
+            cfg["base_model"],
+            serde_json::json!(&format!("sha256:{}", "a".repeat(64)))
+        );
         // The reference uses PEFT.
         let trl = build_text_training_config(
             TextBackendId::TrlPeft,
@@ -656,7 +690,10 @@ mod run28_tests {
             AdapterKind::PreferenceTuned,
         );
         assert_eq!(trl["use_peft"], serde_json::json!(true));
-        assert_eq!(trl["adapter"]["kind"], serde_json::json!("preference-tuned"));
+        assert_eq!(
+            trl["adapter"]["kind"],
+            serde_json::json!("preference-tuned")
+        );
     }
 
     #[test]
@@ -669,10 +706,16 @@ mod run28_tests {
         let recipe = "e".repeat(64);
 
         // A LoRA adapter of a small public model.
-        let (lora_path, lora_record) =
-            produce_text_adapter(&dir, "job-lora", TextBackendId::TrlPeft, AdapterKind::Lora,
-                &base, &dataset, &recipe)
-                .expect("produces a LoRA");
+        let (lora_path, lora_record) = produce_text_adapter(
+            &dir,
+            "job-lora",
+            TextBackendId::TrlPeft,
+            AdapterKind::Lora,
+            &base,
+            &dataset,
+            &recipe,
+        )
+        .expect("produces a LoRA");
         assert!(lora_path.exists());
         assert_eq!(lora_record.job_kind, "fine-tune:lora");
         assert_eq!(lora_record.modality, "text");
@@ -685,14 +728,23 @@ mod run28_tests {
         assert_eq!(lora_record.output_component_sha256.len(), 64);
 
         // A preference-tuned adapter of the same small public model.
-        let (pref_path, pref_record) =
-            produce_text_adapter(&dir, "job-pref", TextBackendId::Axolotl,
-                AdapterKind::PreferenceTuned, &base, &dataset, &recipe)
-                .expect("produces a preference adapter");
+        let (pref_path, pref_record) = produce_text_adapter(
+            &dir,
+            "job-pref",
+            TextBackendId::Axolotl,
+            AdapterKind::PreferenceTuned,
+            &base,
+            &dataset,
+            &recipe,
+        )
+        .expect("produces a preference adapter");
         assert!(pref_path.exists());
         assert_eq!(pref_record.job_kind, "fine-tune:preference-tuned");
         assert_eq!(pref_record.tool.id, "axolotl");
-        assert_eq!(pref_record.evaluation_summary.primary_metric, "preference-accuracy");
+        assert_eq!(
+            pref_record.evaluation_summary.primary_metric,
+            "preference-accuracy"
+        );
         assert!(pref_record.evaluation_summary.passed_threshold);
         let _ = std::fs::remove_dir_all(&dir);
     }

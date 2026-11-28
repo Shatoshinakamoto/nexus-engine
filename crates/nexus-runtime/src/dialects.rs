@@ -230,7 +230,11 @@ pub fn chat_to_anthropic_message(resp: &Value, model: &str) -> Value {
     let mut stop_reason = "end_turn";
     let mut input_tokens = 0u64;
     let mut output_tokens = 0u64;
-    if let Some(choice) = resp.get("choices").and_then(Value::as_array).and_then(|c| c.first()) {
+    if let Some(choice) = resp
+        .get("choices")
+        .and_then(Value::as_array)
+        .and_then(|c| c.first())
+    {
         if let Some(message) = choice.get("message") {
             if let Some(text) = message.get("content").and_then(Value::as_str) {
                 if !text.is_empty() {
@@ -335,9 +339,13 @@ pub fn translate_responses(body: &Value) -> Result<(Value, Vec<String>), String>
                                         .and_then(Value::as_str)
                                         .ok_or("input-image-part-without-url")?;
                                     if !url.starts_with("data:") {
-                                        return Err("input-image-url-unsupported:remote".to_string());
+                                        return Err(
+                                            "input-image-url-unsupported:remote".to_string()
+                                        );
                                     }
-                                    out_parts.push(json!({ "type": "image_url", "image_url": { "url": url } }));
+                                    out_parts.push(
+                                        json!({ "type": "image_url", "image_url": { "url": url } }),
+                                    );
                                     notes.push("image:data-url-passthrough".to_string());
                                 }
                                 other => return Err(format!("input-part-unsupported:{other}")),
@@ -384,7 +392,11 @@ pub fn translate_responses(body: &Value) -> Result<(Value, Vec<String>), String>
 pub fn chat_to_responses(resp: &Value, model: &str) -> Value {
     let mut output: Vec<Value> = Vec::new();
     let mut text = String::new();
-    if let Some(choice) = resp.get("choices").and_then(Value::as_array).and_then(|c| c.first()) {
+    if let Some(choice) = resp
+        .get("choices")
+        .and_then(Value::as_array)
+        .and_then(|c| c.first())
+    {
         if let Some(message) = choice.get("message") {
             if let Some(t) = message.get("content").and_then(Value::as_str) {
                 text = t.to_string();
@@ -402,8 +414,14 @@ pub fn chat_to_responses(resp: &Value, model: &str) -> Value {
     let mut input_tokens = 0u64;
     let mut output_tokens = 0u64;
     if let Some(usage) = resp.get("usage") {
-        input_tokens = usage.get("prompt_tokens").and_then(Value::as_u64).unwrap_or(0);
-        output_tokens = usage.get("completion_tokens").and_then(Value::as_u64).unwrap_or(0);
+        input_tokens = usage
+            .get("prompt_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        output_tokens = usage
+            .get("completion_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
     }
     json!({
         "id": resp.get("id").cloned().unwrap_or(json!("resp-unknown")),
@@ -473,7 +491,12 @@ pub fn translate_txt2img(body: &Value) -> Result<(Value, Vec<String>), String> {
             notes.push("restore_faces:ignored-decode-side".to_string());
         }
     }
-    for known_ignored in ["enable_hr", "hr_scale", "denoising_strength", "override_settings"] {
+    for known_ignored in [
+        "enable_hr",
+        "hr_scale",
+        "denoising_strength",
+        "override_settings",
+    ] {
         if body.get(known_ignored).is_some() {
             notes.push(format!("{known_ignored}:ignored-decode-side"));
         }
@@ -483,7 +506,15 @@ pub fn translate_txt2img(body: &Value) -> Result<(Value, Vec<String>), String> {
         let known: Vec<&str> = TXT2IMG_MAPPED
             .iter()
             .map(|(f, _)| *f)
-            .chain(["batch_size", "restore_faces", "enable_hr", "hr_scale", "denoising_strength", "override_settings", "sampler_index"])
+            .chain([
+                "batch_size",
+                "restore_faces",
+                "enable_hr",
+                "hr_scale",
+                "denoising_strength",
+                "override_settings",
+                "sampler_index",
+            ])
             .collect();
         for key in map.keys() {
             if !known.contains(&key.as_str()) {
@@ -529,12 +560,10 @@ mod tests {
         let parts = msgs[1]["content"].as_array().unwrap();
         assert_eq!(parts[0]["type"], "text");
         assert_eq!(parts[1]["type"], "image_url");
-        assert!(
-            parts[1]["image_url"]["url"]
-                .as_str()
-                .unwrap()
-                .starts_with("data:image/png;base64,")
-        );
+        assert!(parts[1]["image_url"]["url"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/png;base64,"));
         assert!(notes.iter().any(|n| n.contains("metadata:ignored")));
 
         // Tool blocks are refused by name, never dropped.
@@ -544,7 +573,9 @@ mod tests {
                 { "type": "tool_use", "id": "t", "name": "f", "input": {} }
             ]}]
         });
-        assert!(translate_anthropic_messages(&tool_body).unwrap_err().contains("tool-block-unsupported"));
+        assert!(translate_anthropic_messages(&tool_body)
+            .unwrap_err()
+            .contains("tool-block-unsupported"));
 
         // The response maps back into the message shape.
         let chat = json!({
@@ -562,7 +593,10 @@ mod tests {
         let chat_len = json!({
             "choices": [ { "message": { "role": "assistant", "content": "x" }, "finish_reason": "length" } ]
         });
-        assert_eq!(chat_to_anthropic_message(&chat_len, "m")["stop_reason"], "max_tokens");
+        assert_eq!(
+            chat_to_anthropic_message(&chat_len, "m")["stop_reason"],
+            "max_tokens"
+        );
     }
 
     #[test]
@@ -598,7 +632,9 @@ mod tests {
                 { "type": "input_image", "image_url": "https://example.invalid/x.png" }
             ]}]
         });
-        assert!(translate_responses(&remote).unwrap_err().contains("input-image-url-unsupported"));
+        assert!(translate_responses(&remote)
+            .unwrap_err()
+            .contains("input-image-url-unsupported"));
 
         // Plain string input translates to a single user message.
         let (plain, _) = translate_responses(&json!({ "input": "hi" })).expect("translates");
@@ -634,8 +670,12 @@ mod tests {
         assert_eq!(neutral["prompt"], "a quiet river at dawn");
         assert_eq!(neutral["negative_prompt"], "blurry");
         assert_eq!(neutral["sampler"], "euler_a");
-        assert!(notes.iter().any(|n| n.contains("sampler_name:mapped-to-sampler")));
-        assert!(notes.iter().any(|n| n.contains("enable_hr:ignored-decode-side")));
+        assert!(notes
+            .iter()
+            .any(|n| n.contains("sampler_name:mapped-to-sampler")));
+        assert!(notes
+            .iter()
+            .any(|n| n.contains("enable_hr:ignored-decode-side")));
 
         // An unknown field is refused by name, never dropped silently.
         let unknown = json!({ "prompt": "x", "banana": true });
@@ -643,12 +683,17 @@ mod tests {
             .unwrap_err()
             .contains("field-unsupported:banana"));
         // Batches over one are refused; a batch of one is a note.
-        assert!(translate_txt2img(&json!({ "prompt": "x", "batch_size": 4 }))
-            .unwrap_err()
-            .contains("batch_size-unsupported"));
-        let (one, one_notes) = translate_txt2img(&json!({ "prompt": "x", "batch_size": 1 })).expect("one");
+        assert!(
+            translate_txt2img(&json!({ "prompt": "x", "batch_size": 4 }))
+                .unwrap_err()
+                .contains("batch_size-unsupported")
+        );
+        let (one, one_notes) =
+            translate_txt2img(&json!({ "prompt": "x", "batch_size": 1 })).expect("one");
         assert_eq!(one["task"], "text-to-image");
-        assert!(one_notes.iter().any(|n| n.contains("batch_size:1-accepted")));
+        assert!(one_notes
+            .iter()
+            .any(|n| n.contains("batch_size:1-accepted")));
     }
 
     #[test]

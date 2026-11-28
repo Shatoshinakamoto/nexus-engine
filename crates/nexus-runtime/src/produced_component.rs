@@ -97,11 +97,11 @@ pub fn register_produced_component(
         .ingest_file(output_path, chunk_size_bytes)
         .map_err(|e| FormatRefusal::new("ingest-failed", format!("{component_id}: {e}")))?;
     // The component's own digest must equal the record's declared output digest.
-    if !blob.sha256.eq_ignore_ascii_case(&record.output_component_sha256) {
-        return Err(FormatRefusal::new(
-            "output-digest-mismatch",
-            component_id,
-        ));
+    if !blob
+        .sha256
+        .eq_ignore_ascii_case(&record.output_component_sha256)
+    {
+        return Err(FormatRefusal::new("output-digest-mismatch", component_id));
     }
     let component = ProducedComponent {
         component_id: component_id.to_string(),
@@ -114,7 +114,9 @@ pub fn register_produced_component(
         job_kind: record.job_kind.clone(),
         modality: record.modality.clone(),
     };
-    registry.components.insert(component_id.to_string(), component.clone());
+    registry
+        .components
+        .insert(component_id.to_string(), component.clone());
     Ok(component)
 }
 
@@ -256,7 +258,10 @@ mod cmp12_tests {
         assert_eq!(comp.provenance, PRODUCED_COMPONENT_PROVENANCE);
         assert!(!comp.has_trust);
         assert!(!comp.has_signature);
-        assert_eq!(comp.inherited_license_flags, vec!["commercial-allowed".to_string()]);
+        assert_eq!(
+            comp.inherited_license_flags,
+            vec!["commercial-allowed".to_string()]
+        );
         assert!(export_allowed(&comp));
         let _ = std::fs::remove_dir_all(&dir);
     }

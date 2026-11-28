@@ -61,8 +61,7 @@ pub const P2PG_SCHEMA_V1: &[u8; 14] = b"P2PGPU-PLAN-V1";
 // 1. Canonical Padded Base64 & Strict Duplicate-Key JSON (`CWE-694`)
 // =============================================================================
 
-const B64_ALPHABET: &[u8; 64] =
-    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const B64_ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 fn b64_encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
@@ -238,7 +237,8 @@ pub fn json_has_duplicate_keys(t: &str) -> bool {
                 i += 1;
                 if expect_key {
                     let slice_end = i.min(b.len());
-                    let key: String = serde_json::from_str(&t[start..slice_end]).unwrap_or_default();
+                    let key: String =
+                        serde_json::from_str(&t[start..slice_end]).unwrap_or_default();
                     if let Some(Some(seen)) = stack.last_mut() {
                         if seen.contains(&key) {
                             return true;
@@ -717,7 +717,9 @@ pub fn valid_public_https_url(raw: &str, allow_private: bool) -> Option<String> 
             Some(raw.to_string())
         };
     }
-    if h.trim_matches(|c: char| c.is_ascii_digit() || c == '.').is_empty() {
+    if h.trim_matches(|c: char| c.is_ascii_digit() || c == '.')
+        .is_empty()
+    {
         return None;
     }
     Some(raw.to_string())
@@ -743,7 +745,12 @@ fn is_reach_host(raw: &str) -> bool {
     url_host(raw).ends_with(P2P_REACH_SUFFIX)
 }
 
-fn ad_endpoint(raw: &str, allow_private: bool, gateway_id: &str, has_reach: bool) -> Option<String> {
+fn ad_endpoint(
+    raw: &str,
+    allow_private: bool,
+    gateway_id: &str,
+    has_reach: bool,
+) -> Option<String> {
     if !is_reach_host(raw) {
         return valid_public_https_url(raw, allow_private);
     }
@@ -759,7 +766,9 @@ fn ad_reach(v: &Value, allow_private: bool) -> Option<()> {
         return None;
     }
     let check_list = |k: &str, min: usize| -> Option<()> {
-        let Value::Array(arr) = r.get(k)? else { return None };
+        let Value::Array(arr) = r.get(k)? else {
+            return None;
+        };
         if arr.len() < min || arr.len() > 4 {
             return None;
         }
@@ -825,7 +834,9 @@ fn parse_client_access(v: &Value, allow_private: bool) -> Option<P2pClientAccess
     if !mode_ok || !url_ok(api) || (!terms.is_empty() && !url_ok(terms)) {
         return None;
     }
-    let Value::Array(f) = &c["features"] else { return None };
+    let Value::Array(f) = &c["features"] else {
+        return None;
+    };
     let mut features = Vec::new();
     for item in f {
         match item.as_str() {
@@ -1413,7 +1424,10 @@ pub fn encode_p2pg_plan(plan: &P2pGpuExecutionPlan) -> Result<Vec<u8>, &'static 
     }
     let mut expected_cursor = 0u32;
     for a in &plan.assignments {
-        if !clean_arg(&a.peer_id, 64) || a.layer_start != expected_cursor || a.layer_end <= a.layer_start {
+        if !clean_arg(&a.peer_id, 64)
+            || a.layer_start != expected_cursor
+            || a.layer_end <= a.layer_start
+        {
             return Err("non_contiguous_layers");
         }
         expected_cursor = a.layer_end;

@@ -37,41 +37,118 @@ fn err(status: StatusCode, msg: &str, code: &str) -> Response {
 }
 
 /// Synthesises one request. `None` when no worker and voice are installed.
-pub async fn synthesize_speech(state: &Arc<RuntimeAppState>, _model: &str, input: &str, voice: &str, speed: f64, response_format: &str) -> Option<Response> {
+pub async fn synthesize_speech(
+    state: &Arc<RuntimeAppState>,
+    _model: &str,
+    input: &str,
+    voice: &str,
+    speed: f64,
+    response_format: &str,
+) -> Option<Response> {
     let installed = crate::speech_tts_worker::discover(&state.models_dir)?;
     if response_format != "wav" {
-        return Some(err(StatusCode::BAD_REQUEST, "response-format-unsupported:this backend writes wav only; send response_format wav", "invalid-parameter"));
+        return Some(err(
+            StatusCode::BAD_REQUEST,
+            "response-format-unsupported:this backend writes wav only; send response_format wav",
+            "invalid-parameter",
+        ));
     }
     if voice != "default" && voice != installed.name {
-        return Some(err(StatusCode::BAD_REQUEST, &format!("voice-unknown:the installed voice is {} (or use default)", installed.name), "invalid-parameter"));
+        return Some(err(
+            StatusCode::BAD_REQUEST,
+            &format!(
+                "voice-unknown:the installed voice is {} (or use default)",
+                installed.name
+            ),
+            "invalid-parameter",
+        ));
     }
     // The text passes the gate before the worker starts.
-    if let Err(reason) = crate::media_produce::gate_text(state, MediaKind::Voice, input, Stage::Prompt, "speech-synthesize").await {
-        return Some((StatusCode::FORBIDDEN, Json(crate::speech::openai_error(&reason, "content-blocked"))).into_response());
+    if let Err(reason) = crate::media_produce::gate_text(
+        state,
+        MediaKind::Voice,
+        input,
+        Stage::Prompt,
+        "speech-synthesize",
+    )
+    .await
+    {
+        return Some(
+            (
+                StatusCode::FORBIDDEN,
+                Json(crate::speech::openai_error(&reason, "content-blocked")),
+            )
+                .into_response(),
+        );
     }
     let dir = state.models_dir.clone();
     let (v2, text) = (installed.clone(), input.to_string());
-    let wav = match tokio::task::spawn_blocking(move || crate::speech_tts_worker::synthesize(&v2, &dir, &text, speed)).await {
+    let wav = match tokio::task::spawn_blocking(move || {
+        crate::speech_tts_worker::synthesize(&v2, &dir, &text, speed)
+    })
+    .await
+    {
         Ok(Ok(w)) => w,
-        Ok(Err(reason)) => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, &format!("speech synthesis failed:{reason}"), "backend-error")),
-        Err(_) => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "speech synthesis task failed", "internal-error")),
+        Ok(Err(reason)) => {
+            return Some(err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                &format!("speech synthesis failed:{reason}"),
+                "backend-error",
+            ))
+        }
+        Err(_) => {
+            return Some(err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "speech synthesis task failed",
+                "internal-error",
+            ))
+        }
     };
-    let record = match crate::media_produce::finish_output(state, "speech", "wav", wav, &installed.name, "", "piper-isolated-worker", None).await {
+    let record = match crate::media_produce::finish_output(
+        state,
+        "speech",
+        "wav",
+        wav,
+        &installed.name,
+        "",
+        "piper-isolated-worker",
+        None,
+    )
+    .await
+    {
         Ok(r) => r,
-        Err(_) => return Some(err(StatusCode::INTERNAL_SERVER_ERROR, "the audio could not be stored", "internal-error")),
+        Err(_) => {
+            return Some(err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "the audio could not be stored",
+                "internal-error",
+            ))
+        }
     };
     let dir = state.models_dir.clone();
     let id = record.id.clone();
-    let stored = tokio::task::spawn_blocking(move || crate::media_output_registry::read_output(&dir, &id)).await;
+    let stored =
+        tokio::task::spawn_blocking(move || crate::media_output_registry::read_output(&dir, &id))
+            .await;
     match stored {
         Ok(Ok((rec, bytes))) => Some(
             (
-                [(header::CONTENT_TYPE, "audio/wav"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")],
-                [("x-nexus-output-id", rec.id), ("x-nexus-provenance", rec.provenance)],
+                [
+                    (header::CONTENT_TYPE, "audio/wav"),
+                    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                ],
+                [
+                    ("x-nexus-output-id", rec.id),
+                    ("x-nexus-provenance", rec.provenance),
+                ],
                 bytes,
             )
                 .into_response(),
         ),
-        _ => Some(err(StatusCode::INTERNAL_SERVER_ERROR, "the stored audio could not be read back", "internal-error")),
+        _ => Some(err(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the stored audio could not be read back",
+            "internal-error",
+        )),
     }
 }

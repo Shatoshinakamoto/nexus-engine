@@ -93,11 +93,7 @@ fn reduce_id(value: &str) -> String {
     let reduced: String = lower
         .chars()
         .filter(|c| {
-            c.is_ascii_lowercase()
-                || c.is_ascii_digit()
-                || *c == '.'
-                || *c == '-'
-                || *c == '_'
+            c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '.' || *c == '-' || *c == '_'
         })
         .take(MAX_TAG_VALUE_CHARS)
         .collect();
@@ -123,9 +119,17 @@ pub fn map_hub_tag(
     match t.as_str() {
         "pipeline_tag" => {
             if task_in_registry(&v) {
-                HubTagDecision { action: TagAction::Task, tag: Some(v), is_source_tag: false }
+                HubTagDecision {
+                    action: TagAction::Task,
+                    tag: Some(v),
+                    is_source_tag: false,
+                }
             } else {
-                HubTagDecision { action: TagAction::SourceTag, tag: None, is_source_tag: true }
+                HubTagDecision {
+                    action: TagAction::SourceTag,
+                    tag: None,
+                    is_source_tag: true,
+                }
             }
         }
         "library" => HubTagDecision {
@@ -169,18 +173,32 @@ pub fn map_hub_tag(
                 tag: Some(lower_v),
                 is_source_tag: false,
             },
-            _ => HubTagDecision { action: TagAction::SourceTag, tag: None, is_source_tag: true },
+            _ => HubTagDecision {
+                action: TagAction::SourceTag,
+                tag: None,
+                is_source_tag: true,
+            },
         },
         // deploy, region: hosted services and regions say nothing about the
         // file's layers; kept with their source.
-        "deploy" | "region" => {
-            HubTagDecision { action: TagAction::SourceTag, tag: None, is_source_tag: true }
-        }
+        "deploy" | "region" => HubTagDecision {
+            action: TagAction::SourceTag,
+            tag: None,
+            is_source_tag: true,
+        },
         // bucket: other users' storage.
-        "bucket" => HubTagDecision { action: TagAction::Ignore, tag: None, is_source_tag: false },
+        "bucket" => HubTagDecision {
+            action: TagAction::Ignore,
+            tag: None,
+            is_source_tag: false,
+        },
         // A tag type the Hub added after this table was written is stored as
         // a source tag - nothing is lost, nothing is promoted.
-        _ => HubTagDecision { action: TagAction::SourceTag, tag: None, is_source_tag: true },
+        _ => HubTagDecision {
+            action: TagAction::SourceTag,
+            tag: None,
+            is_source_tag: true,
+        },
     }
 }
 
@@ -189,21 +207,51 @@ mod tests {
     use super::*;
 
     fn pinned(id: &str) -> bool {
-        matches!(id, "text-generation" | "text-to-image" | "image-feature-extraction")
+        matches!(
+            id,
+            "text-generation" | "text-to-image" | "image-feature-extraction"
+        )
     }
 
     #[test]
     fn all_nine_hub_types_have_explicit_decisions() {
         // The nine types from the page 03 table, one decision each.
-        assert_eq!(map_hub_tag("pipeline_tag", "text-generation", pinned).action, TagAction::Task);
-        assert_eq!(map_hub_tag("library", "transformers", pinned).action, TagAction::MapToLayer);
-        assert_eq!(map_hub_tag("license", "apache-2.0", pinned).action, TagAction::MapToLayer);
-        assert_eq!(map_hub_tag("language", "en", pinned).action, TagAction::MapToLayer);
-        assert_eq!(map_hub_tag("dataset", "org/ds", pinned).action, TagAction::MapToLayer);
-        assert_eq!(map_hub_tag("other", "moe", pinned).action, TagAction::MapToLayer);
-        assert_eq!(map_hub_tag("deploy", "endpoints_compatible", pinned).action, TagAction::SourceTag);
-        assert_eq!(map_hub_tag("region", "region:us", pinned).action, TagAction::SourceTag);
-        assert_eq!(map_hub_tag("bucket", "eu-01", pinned).action, TagAction::Ignore);
+        assert_eq!(
+            map_hub_tag("pipeline_tag", "text-generation", pinned).action,
+            TagAction::Task
+        );
+        assert_eq!(
+            map_hub_tag("library", "transformers", pinned).action,
+            TagAction::MapToLayer
+        );
+        assert_eq!(
+            map_hub_tag("license", "apache-2.0", pinned).action,
+            TagAction::MapToLayer
+        );
+        assert_eq!(
+            map_hub_tag("language", "en", pinned).action,
+            TagAction::MapToLayer
+        );
+        assert_eq!(
+            map_hub_tag("dataset", "org/ds", pinned).action,
+            TagAction::MapToLayer
+        );
+        assert_eq!(
+            map_hub_tag("other", "moe", pinned).action,
+            TagAction::MapToLayer
+        );
+        assert_eq!(
+            map_hub_tag("deploy", "endpoints_compatible", pinned).action,
+            TagAction::SourceTag
+        );
+        assert_eq!(
+            map_hub_tag("region", "region:us", pinned).action,
+            TagAction::SourceTag
+        );
+        assert_eq!(
+            map_hub_tag("bucket", "eu-01", pinned).action,
+            TagAction::Ignore
+        );
         // A type the Hub adds later is a source tag, never dropped silently.
         let d = map_hub_tag("brand-new-type", "x", pinned);
         assert_eq!(d.action, TagAction::SourceTag);
@@ -213,12 +261,19 @@ mod tests {
     #[test]
     fn derived_tag_ids_are_prefixed_and_reduced() {
         assert_eq!(
-            map_hub_tag("library", "Transformers", pinned).tag.as_deref(),
+            map_hub_tag("library", "Transformers", pinned)
+                .tag
+                .as_deref(),
             Some("lib:transformers")
         );
-        assert_eq!(map_hub_tag("language", "EN", pinned).tag.as_deref(), Some("lang:en"));
         assert_eq!(
-            map_hub_tag("dataset", "org/name (subset)", pinned).tag.as_deref(),
+            map_hub_tag("language", "EN", pinned).tag.as_deref(),
+            Some("lang:en")
+        );
+        assert_eq!(
+            map_hub_tag("dataset", "org/name (subset)", pinned)
+                .tag
+                .as_deref(),
             Some("trained-on:orgnamesubset")
         );
         assert_eq!(
@@ -242,10 +297,19 @@ mod tests {
 
     #[test]
     fn other_values_follow_the_page_03_split() {
-        assert_eq!(map_hub_tag("other", "custom_code", pinned).action, TagAction::SafetyClassS2);
+        assert_eq!(
+            map_hub_tag("other", "custom_code", pinned).action,
+            TagAction::SafetyClassS2
+        );
         assert!(map_hub_tag("other", "custom_code", pinned).is_source_tag);
-        assert_eq!(map_hub_tag("other", "merge", pinned).action, TagAction::Relation);
-        assert_eq!(map_hub_tag("other", "moe", pinned).tag.as_deref(), Some("moe"));
+        assert_eq!(
+            map_hub_tag("other", "merge", pinned).action,
+            TagAction::Relation
+        );
+        assert_eq!(
+            map_hub_tag("other", "moe", pinned).tag.as_deref(),
+            Some("moe")
+        );
         assert_eq!(
             map_hub_tag("other", "4-bit", pinned).action,
             TagAction::CheckAgainstEncoding

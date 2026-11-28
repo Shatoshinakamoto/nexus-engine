@@ -193,7 +193,10 @@ pub fn plan_cascade(request: &CascadeRequest) -> Result<CascadePlan, String> {
         (None, Some(transcript)) => {
             let chars = transcript.chars().count();
             if chars > MAX_TRANSCRIPT_CHARS {
-                return Err(format!("transcript-too-long:{}>{}", chars, MAX_TRANSCRIPT_CHARS));
+                return Err(format!(
+                    "transcript-too-long:{}>{}",
+                    chars, MAX_TRANSCRIPT_CHARS
+                ));
             }
             stages.push(StageRecord {
                 stage: "transcribe",
@@ -212,7 +215,10 @@ pub fn plan_cascade(request: &CascadeRequest) -> Result<CascadePlan, String> {
         Some(response) => {
             let chars = response.chars().count();
             if chars > MAX_RESPONSE_CHARS {
-                return Err(format!("response-too-long:{}>{}", chars, MAX_RESPONSE_CHARS));
+                return Err(format!(
+                    "response-too-long:{}>{}",
+                    chars, MAX_RESPONSE_CHARS
+                ));
             }
             if response.trim().is_empty() {
                 refusals.push("response-empty".to_string());
@@ -229,7 +235,8 @@ pub fn plan_cascade(request: &CascadeRequest) -> Result<CascadePlan, String> {
                 stage: "generate",
                 source: ArtifactSource::NativeRoute,
                 awaits: "awaiting-model".to_string(),
-                detail: "the native chat surface generates when a model is loaded (QA-03)".to_string(),
+                detail: "the native chat surface generates when a model is loaded (QA-03)"
+                    .to_string(),
             });
         }
     }
@@ -241,7 +248,11 @@ pub fn plan_cascade(request: &CascadeRequest) -> Result<CascadePlan, String> {
             if trimmed.is_empty() {
                 refusals.push("voice-empty".to_string());
             } else if trimmed.chars().count() > MAX_VOICE_CHARS {
-                return Err(format!("voice-too-long:{}>{}", trimmed.chars().count(), MAX_VOICE_CHARS));
+                return Err(format!(
+                    "voice-too-long:{}>{}",
+                    trimmed.chars().count(),
+                    MAX_VOICE_CHARS
+                ));
             } else if trimmed.chars().any(|c| c.is_control()) {
                 refusals.push("voice-not-display-safe".to_string());
             }
@@ -311,9 +322,7 @@ mod tests {
         let plan = plan_cascade(&request).expect("plan");
         // An audio handle AND a transcript is ambiguous.
         assert!(
-            plan.refusals
-                .iter()
-                .any(|r| r.contains("input-ambiguous")),
+            plan.refusals.iter().any(|r| r.contains("input-ambiguous")),
             "refusals: {:?}",
             plan.refusals
         );
@@ -343,7 +352,8 @@ mod tests {
         // Nothing supplied at all.
         let plan = plan_cascade(&CascadeRequest::default()).expect("plan");
         assert!(
-            plan.refusals.contains(&"input-required:audio-handle-or-transcript".to_string()),
+            plan.refusals
+                .contains(&"input-required:audio-handle-or-transcript".to_string()),
             "refusals: {:?}",
             plan.refusals
         );
@@ -353,19 +363,16 @@ mod tests {
             ..Default::default()
         })
         .expect("plan");
-        assert!(
-            plan.refusals
-                .contains(&"voice-required-for-speech-out".to_string())
-        );
+        assert!(plan
+            .refusals
+            .contains(&"voice-required-for-speech-out".to_string()));
         // A malformed audio handle is refused with the value.
-        assert!(
-            plan_cascade(&CascadeRequest {
-                audio_handle: Some("../escape.wav".to_string()),
-                ..Default::default()
-            })
-            .unwrap_err()
-            .contains("audio-handle-invalid:../escape.wav")
-        );
+        assert!(plan_cascade(&CascadeRequest {
+            audio_handle: Some("../escape.wav".to_string()),
+            ..Default::default()
+        })
+        .unwrap_err()
+        .contains("audio-handle-invalid:../escape.wav"));
         // An empty response is a named refusal.
         let plan = plan_cascade(&CascadeRequest {
             transcript: Some("hi".to_string()),
@@ -376,14 +383,16 @@ mod tests {
         .expect("plan");
         assert!(plan.refusals.contains(&"response-empty".to_string()));
         // Caps are named with both numbers.
-        assert!(
-            plan_cascade(&CascadeRequest {
-                transcript: Some("x".repeat(MAX_TRANSCRIPT_CHARS + 1)),
-                ..Default::default()
-            })
-            .unwrap_err()
-            .contains(&format!("transcript-too-long:{}>{}", MAX_TRANSCRIPT_CHARS + 1, MAX_TRANSCRIPT_CHARS))
-        );
+        assert!(plan_cascade(&CascadeRequest {
+            transcript: Some("x".repeat(MAX_TRANSCRIPT_CHARS + 1)),
+            ..Default::default()
+        })
+        .unwrap_err()
+        .contains(&format!(
+            "transcript-too-long:{}>{}",
+            MAX_TRANSCRIPT_CHARS + 1,
+            MAX_TRANSCRIPT_CHARS
+        )));
     }
 
     #[test]
@@ -396,7 +405,10 @@ mod tests {
         };
         let plan = plan_cascade(&request).expect("plan");
         assert!(!plan.loadable());
-        assert_eq!(plan.refusals, vec!["consent-required:voice-cloning".to_string()]);
+        assert_eq!(
+            plan.refusals,
+            vec!["consent-required:voice-cloning".to_string()]
+        );
         assert_eq!(plan.stages.len(), 1);
         assert!(plan.stages[0].detail.contains("per-person per-purpose"));
     }
@@ -410,8 +422,14 @@ mod tests {
         assert_eq!(stages[1]["stage"], "generate");
         assert_eq!(stages[2]["stage"], "synthesize");
         assert_eq!(stages[1]["state"], "awaiting-model");
-        assert!(contract["done_when"].as_str().unwrap().contains("speech out"));
-        assert!(contract["request_fields"]["voice_cloning"].as_str().unwrap().contains("UNX-SEC-15"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("speech out"));
+        assert!(contract["request_fields"]["voice_cloning"]
+            .as_str()
+            .unwrap()
+            .contains("UNX-SEC-15"));
         assert_eq!(contract["caps"]["max_response_chars"], 4096);
     }
 }

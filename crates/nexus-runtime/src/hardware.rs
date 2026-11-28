@@ -510,7 +510,8 @@ fn probe_ram_windows() -> Option<(u64, u64)> {
     };
     // SAFETY: `st` is a valid, correctly sized MEMORYSTATUSEX with `dw_length` set; the call only writes into it.
     let ok = unsafe { GlobalMemoryStatusEx(&mut st) };
-    (ok != 0 && st.ull_total_phys > 0).then(|| (st.ull_total_phys, st.ull_avail_phys.min(st.ull_total_phys)))
+    (ok != 0 && st.ull_total_phys > 0)
+        .then(|| (st.ull_total_phys, st.ull_avail_phys.min(st.ull_total_phys)))
 }
 
 /// Parses `sysctl -n hw.memsize` output (bytes). Pure so it is testable on every platform.
@@ -536,8 +537,13 @@ fn parse_macos_vm_stat(out: &str) -> Option<u64> {
     let mut pages: u64 = 0;
     let mut seen = false;
     for line in out.lines() {
-        let Some((k, v)) = line.split_once(':') else { continue };
-        if matches!(k.trim(), "Pages free" | "Pages inactive" | "Pages speculative") {
+        let Some((k, v)) = line.split_once(':') else {
+            continue;
+        };
+        if matches!(
+            k.trim(),
+            "Pages free" | "Pages inactive" | "Pages speculative"
+        ) {
             if let Ok(n) = v.trim().trim_end_matches('.').parse::<u64>() {
                 pages = pages.saturating_add(n);
                 seen = true;
@@ -559,7 +565,9 @@ fn probe_ram_macos() -> Option<(u64, u64)> {
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
     };
     let total = parse_macos_memsize(&run("/usr/sbin/sysctl", &["-n", "hw.memsize"])?)?;
-    let avail = run("/usr/bin/vm_stat", &[]).and_then(|o| parse_macos_vm_stat(&o)).unwrap_or(total / 2);
+    let avail = run("/usr/bin/vm_stat", &[])
+        .and_then(|o| parse_macos_vm_stat(&o))
+        .unwrap_or(total / 2);
     Some((total, avail.min(total)))
 }
 
@@ -782,7 +790,10 @@ impl HardwareProfile {
         };
 
         let use_gpu = self.wgpu_available
-            && matches!(tier, QualityTier::Medium | QualityTier::High | QualityTier::Ultra);
+            && matches!(
+                tier,
+                QualityTier::Medium | QualityTier::High | QualityTier::Ultra
+            );
         let compute_backend = if use_gpu {
             "wgpu".to_string()
         } else if self.has_avx2 || self.has_neon {
@@ -793,81 +804,202 @@ impl HardwareProfile {
         let gpu_offload_pct = if use_gpu { gpu_frac } else { 0 };
 
         let high_ram_host = total_ram_mb >= 24 * 1024;
-        let (quant_policy, kv_cache_dtype, max_tokens, speculative_decoding, slice_size_b, conc_m, core_b, quorum, sweep) =
-            match (mode, tier) {
-                (ModelExecutionMode::StandardProxy, QualityTier::Low) => (
-                    "q4_0", "q4", 512, false, 0.5, 1, 0.5, "majority_fast", "incremental_turns",
-                ),
-                (ModelExecutionMode::StandardProxy, QualityTier::Medium) => (
-                    "q4_0", "q8", 1024, false, 1.0, 2, 0.5, "red_blue_verifier_judge", "incremental_turns",
-                ),
-                (ModelExecutionMode::StandardProxy, QualityTier::High) => (
-                    "q8_0", "q8", 2048, true, 1.0, 4, 0.5, "red_blue_verifier_judge", "incremental_turns",
-                ),
-                (ModelExecutionMode::StandardProxy, QualityTier::Ultra) => (
-                    if high_ram_host { "f16" } else { "q8_0" },
-                    if high_ram_host { "f16" } else { "q8" },
-                    4096,
-                    true,
-                    2.0,
-                    if cores >= 8 { 6 } else { 4 },
-                    1.0,
-                    "weighted_epistemic_consensus",
-                    "exhaustive_sweep",
-                ),
-                (ModelExecutionMode::NativeNexus, QualityTier::Low) => (
-                    "ternary-all", "q4", 512, false, 0.25, 1, 0.25, "majority_fast", "incremental_turns",
-                ),
-                (ModelExecutionMode::NativeNexus, QualityTier::Medium) => (
-                    "ternary-hybrid", "q8", 1024, true, 0.5, 2, 0.5, "red_blue_verifier_judge", "incremental_turns",
-                ),
-                (ModelExecutionMode::NativeNexus, QualityTier::High) => (
-                    "ternary-hybrid", "q8", 2048, true, 1.0, 4, 0.5, "red_blue_verifier_judge", "incremental_turns",
-                ),
-                (ModelExecutionMode::NativeNexus, QualityTier::Ultra) => (
-                    if high_ram_host { "q8_0" } else { "ternary-hybrid" },
-                    if high_ram_host { "f16" } else { "q8" },
-                    4096,
-                    true,
-                    2.0,
-                    if high_ram_host && cores >= 8 { 8 } else { 4 },
-                    1.0,
-                    "weighted_epistemic_consensus",
-                    "exhaustive_sweep",
-                ),
-                (ModelExecutionMode::MambaHybrid, QualityTier::Low) => (
-                    "ternary-all", "q4", 512, false, 0.5, 1, 0.25, "majority_fast", "incremental_turns",
-                ),
-                (ModelExecutionMode::MambaHybrid, QualityTier::Medium) => (
-                    "ternary-hybrid", "q8", 1536, false, 1.0, 2, 0.5, "red_blue_verifier_judge", "incremental_turns",
-                ),
-                (ModelExecutionMode::MambaHybrid, QualityTier::High) => (
-                    "ternary-hybrid", "q8", 3072, true, 1.0, 4, 0.5, "red_blue_verifier_judge", "incremental_turns",
-                ),
-                (ModelExecutionMode::MambaHybrid, QualityTier::Ultra) => (
-                    "q8_0", "f16", 4096, true, 2.0, 4, 1.0, "weighted_epistemic_consensus", "exhaustive_sweep",
-                ),
-                (ModelExecutionMode::FourthMode, QualityTier::Low) => (
-                    "ternary-all", "q4", 512, false, 0.25, 1, 0.25, "majority_fast", "incremental_turns",
-                ),
-                (ModelExecutionMode::FourthMode, QualityTier::Medium) => (
-                    "ternary-hybrid", "q8", 1024, true, 0.5, 2, 0.5, "red_blue_verifier_judge", "incremental_turns",
-                ),
-                (ModelExecutionMode::FourthMode, QualityTier::High) => (
-                    "ternary-hybrid", "q8", 2048, true, 1.0, 4, 0.5, "red_blue_verifier_judge", "incremental_turns",
-                ),
-                (ModelExecutionMode::FourthMode, QualityTier::Ultra) => (
-                    "ternary-hybrid",
-                    if high_ram_host { "f16" } else { "q8" },
-                    4096,
-                    true,
-                    if ram_budget_mb >= 6144 { 2.0 } else { 1.0 },
-                    if cores >= 8 && ram_budget_mb >= 8192 { 6 } else { 4 },
-                    if ram_budget_mb >= 4096 { 1.0 } else { 0.5 },
-                    "weighted_epistemic_consensus",
-                    "exhaustive_sweep",
-                ),
-            };
+        let (
+            quant_policy,
+            kv_cache_dtype,
+            max_tokens,
+            speculative_decoding,
+            slice_size_b,
+            conc_m,
+            core_b,
+            quorum,
+            sweep,
+        ) = match (mode, tier) {
+            (ModelExecutionMode::StandardProxy, QualityTier::Low) => (
+                "q4_0",
+                "q4",
+                512,
+                false,
+                0.5,
+                1,
+                0.5,
+                "majority_fast",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::StandardProxy, QualityTier::Medium) => (
+                "q4_0",
+                "q8",
+                1024,
+                false,
+                1.0,
+                2,
+                0.5,
+                "red_blue_verifier_judge",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::StandardProxy, QualityTier::High) => (
+                "q8_0",
+                "q8",
+                2048,
+                true,
+                1.0,
+                4,
+                0.5,
+                "red_blue_verifier_judge",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::StandardProxy, QualityTier::Ultra) => (
+                if high_ram_host { "f16" } else { "q8_0" },
+                if high_ram_host { "f16" } else { "q8" },
+                4096,
+                true,
+                2.0,
+                if cores >= 8 { 6 } else { 4 },
+                1.0,
+                "weighted_epistemic_consensus",
+                "exhaustive_sweep",
+            ),
+            (ModelExecutionMode::NativeNexus, QualityTier::Low) => (
+                "ternary-all",
+                "q4",
+                512,
+                false,
+                0.25,
+                1,
+                0.25,
+                "majority_fast",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::NativeNexus, QualityTier::Medium) => (
+                "ternary-hybrid",
+                "q8",
+                1024,
+                true,
+                0.5,
+                2,
+                0.5,
+                "red_blue_verifier_judge",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::NativeNexus, QualityTier::High) => (
+                "ternary-hybrid",
+                "q8",
+                2048,
+                true,
+                1.0,
+                4,
+                0.5,
+                "red_blue_verifier_judge",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::NativeNexus, QualityTier::Ultra) => (
+                if high_ram_host {
+                    "q8_0"
+                } else {
+                    "ternary-hybrid"
+                },
+                if high_ram_host { "f16" } else { "q8" },
+                4096,
+                true,
+                2.0,
+                if high_ram_host && cores >= 8 { 8 } else { 4 },
+                1.0,
+                "weighted_epistemic_consensus",
+                "exhaustive_sweep",
+            ),
+            (ModelExecutionMode::MambaHybrid, QualityTier::Low) => (
+                "ternary-all",
+                "q4",
+                512,
+                false,
+                0.5,
+                1,
+                0.25,
+                "majority_fast",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::MambaHybrid, QualityTier::Medium) => (
+                "ternary-hybrid",
+                "q8",
+                1536,
+                false,
+                1.0,
+                2,
+                0.5,
+                "red_blue_verifier_judge",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::MambaHybrid, QualityTier::High) => (
+                "ternary-hybrid",
+                "q8",
+                3072,
+                true,
+                1.0,
+                4,
+                0.5,
+                "red_blue_verifier_judge",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::MambaHybrid, QualityTier::Ultra) => (
+                "q8_0",
+                "f16",
+                4096,
+                true,
+                2.0,
+                4,
+                1.0,
+                "weighted_epistemic_consensus",
+                "exhaustive_sweep",
+            ),
+            (ModelExecutionMode::FourthMode, QualityTier::Low) => (
+                "ternary-all",
+                "q4",
+                512,
+                false,
+                0.25,
+                1,
+                0.25,
+                "majority_fast",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::FourthMode, QualityTier::Medium) => (
+                "ternary-hybrid",
+                "q8",
+                1024,
+                true,
+                0.5,
+                2,
+                0.5,
+                "red_blue_verifier_judge",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::FourthMode, QualityTier::High) => (
+                "ternary-hybrid",
+                "q8",
+                2048,
+                true,
+                1.0,
+                4,
+                0.5,
+                "red_blue_verifier_judge",
+                "incremental_turns",
+            ),
+            (ModelExecutionMode::FourthMode, QualityTier::Ultra) => (
+                "ternary-hybrid",
+                if high_ram_host { "f16" } else { "q8" },
+                4096,
+                true,
+                if ram_budget_mb >= 6144 { 2.0 } else { 1.0 },
+                if cores >= 8 && ram_budget_mb >= 8192 {
+                    6
+                } else {
+                    4
+                },
+                if ram_budget_mb >= 4096 { 1.0 } else { 0.5 },
+                "weighted_epistemic_consensus",
+                "exhaustive_sweep",
+            ),
+        };
 
         let context_tokens = match mode {
             ModelExecutionMode::MambaHybrid | ModelExecutionMode::FourthMode => {
@@ -920,7 +1052,10 @@ impl HardwareProfile {
         let rationale = vec![
             format!(
                 "RAM: {} MiB free / {} MiB total -> {} MiB budget for {} tier.",
-                avail_ram_mb, total_ram_mb, ram_budget_mb, tier.as_str()
+                avail_ram_mb,
+                total_ram_mb,
+                ram_budget_mb,
+                tier.as_str()
             ),
             format!(
                 "CPU: {} cores ({}, ISA: {}) -> {} worker threads.",
@@ -1026,7 +1161,9 @@ impl HardwareProfile {
             .unwrap_or(avail_ram_mb);
 
         let dram_bw_mb_s: f64 = match self.active_simd.as_str() {
-            "avx2" | "neon" => (36_000.0 + (self.cpu_logical_cores.min(16) as f64) * 3_500.0).min(110_000.0),
+            "avx2" | "neon" => {
+                (36_000.0 + (self.cpu_logical_cores.min(16) as f64) * 3_500.0).min(110_000.0)
+            }
             _ => 22_000.0,
         };
         let gpu_bw_mb_s: f64 = if self.wgpu_available {
@@ -1068,7 +1205,8 @@ impl HardwareProfile {
                     "q8_0" => 1.06,
                     _ => 2.0,
                 };
-                let full_model_weight_mb = (model_size_b * 1_000_000_000.0 * bytes_per_param) / (1024.0 * 1024.0);
+                let full_model_weight_mb =
+                    (model_size_b * 1_000_000_000.0 * bytes_per_param) / (1024.0 * 1024.0);
                 let kv_mb_per_tok = if mode == ModelExecutionMode::MambaHybrid {
                     0.002 // Constant O(1) SSM state overhead
                 } else {
@@ -1083,7 +1221,8 @@ impl HardwareProfile {
 
                 let active_window_mb = if mode == ModelExecutionMode::FourthMode {
                     let window_b = (profile.fourth_mode_core_trunk_b
-                        + profile.fourth_mode_slice_size_b * (profile.fourth_mode_concurrency_m as f64))
+                        + profile.fourth_mode_slice_size_b
+                            * (profile.fourth_mode_concurrency_m as f64))
                         .min(model_size_b);
                     (window_b * 1_000_000_000.0 * 0.21) / (1024.0 * 1024.0)
                 } else {
@@ -1092,11 +1231,17 @@ impl HardwareProfile {
 
                 let required_resident_mb = active_window_mb + context_kv_mb;
                 let fits_ram_budget = required_resident_mb <= (ram_cap_mb as f64);
-                let full_model_fits_ram = (full_model_weight_mb + context_kv_mb) <= (ram_cap_mb as f64);
+                let full_model_fits_ram =
+                    (full_model_weight_mb + context_kv_mb) <= (ram_cap_mb as f64);
 
                 let offload_frac = (profile.gpu_offload_pct as f64) / 100.0;
-                let in_ram_bw_mb_s = dram_bw_mb_s * (1.0 - offload_frac) + gpu_bw_mb_s * offload_frac;
-                let sparsity_factor = if profile.zero_skipping_enabled { 0.72 } else { 1.0 };
+                let in_ram_bw_mb_s =
+                    dram_bw_mb_s * (1.0 - offload_frac) + gpu_bw_mb_s * offload_frac;
+                let sparsity_factor = if profile.zero_skipping_enabled {
+                    0.72
+                } else {
+                    1.0
+                };
                 let effective_weight_traffic_mb = if full_model_fits_ram {
                     (full_model_weight_mb * sparsity_factor + context_kv_mb * 0.08).max(16.0)
                 } else {
@@ -1105,14 +1250,23 @@ impl HardwareProfile {
                 };
 
                 let effective_bw_mb_s = if full_model_fits_ram {
-                    in_ram_bw_mb_s * ((profile.threads as f64) / (self.cpu_logical_cores.max(1) as f64)).sqrt().max(0.45)
+                    in_ram_bw_mb_s
+                        * ((profile.threads as f64) / (self.cpu_logical_cores.max(1) as f64))
+                            .sqrt()
+                            .max(0.45)
                 } else {
                     // Storage-bound mmap / slice sweep
                     storage_bw_mb_s
                 };
-                let spec_boost = if profile.speculative_decoding { 1.35 } else { 1.0 };
+                let spec_boost = if profile.speculative_decoding {
+                    1.35
+                } else {
+                    1.0
+                };
                 let analytic_optimistic_tps_bound =
-                    ((effective_bw_mb_s / effective_weight_traffic_mb) * spec_boost * 100.0).round() / 100.0;
+                    ((effective_bw_mb_s / effective_weight_traffic_mb) * spec_boost * 100.0)
+                        .round()
+                        / 100.0;
 
                 let mut candidate_bottlenecks = Vec::new();
                 if !fits_ram_budget {
@@ -1205,7 +1359,10 @@ impl HardwareProfile {
 
         let mut bottlenecks = Vec::new();
         if !any_feasible {
-            let best_tps = best.as_ref().map(|c| c.analytic_optimistic_tps_bound).unwrap_or(0.0);
+            let best_tps = best
+                .as_ref()
+                .map(|c| c.analytic_optimistic_tps_bound)
+                .unwrap_or(0.0);
             let min_full_mb = candidates
                 .iter()
                 .map(|c| c.full_model_weight_mb)
@@ -1499,11 +1656,8 @@ mod tests {
         );
         assert_eq!(c_low.gpu_offload_pct, 0);
 
-        let w_ultra = workstation.auto_configure(
-            ModelExecutionMode::NativeNexus,
-            QualityTier::Ultra,
-            None,
-        );
+        let w_ultra =
+            workstation.auto_configure(ModelExecutionMode::NativeNexus, QualityTier::Ultra, None);
         assert_eq!(w_ultra.compute_backend, "wgpu");
         assert_eq!(w_ultra.gpu_offload_pct, 100);
         assert_eq!(
@@ -1630,7 +1784,10 @@ mod tests {
         });
         assert_eq!(plan.verdict, TuneVerdict::Feasible);
         assert!(plan.feasible);
-        let rec = plan.recommended.as_ref().expect("should recommend candidate");
+        let rec = plan
+            .recommended
+            .as_ref()
+            .expect("should recommend candidate");
         assert!(rec.feasible);
         assert!(rec.analytic_optimistic_tps_bound >= 15.0);
     }

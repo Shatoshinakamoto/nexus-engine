@@ -93,16 +93,14 @@ static PRODUCTION_ROUTES: &[ProductionRoute] = &[
 
 /// True when a request is a documented production route (`UNX-API-16`).
 pub fn is_production_route(method: &Method, path: &str) -> bool {
-    production_route_table()
-        .iter()
-        .any(|r| {
-            let m = match r.method {
-                "GET" => Method::GET,
-                "POST" => Method::POST,
-                _ => return false,
-            };
-            m == *method && (r.sample_path == path || is_route_family(r, path))
-        })
+    production_route_table().iter().any(|r| {
+        let m = match r.method {
+            "GET" => Method::GET,
+            "POST" => Method::POST,
+            _ => return false,
+        };
+        m == *method && (r.sample_path == path || is_route_family(r, path))
+    })
 }
 
 /// True when `path` falls in a route's family (a `:job_id` parameterised
@@ -113,9 +111,10 @@ fn is_route_family(route: &ProductionRoute, path: &str) -> bool {
     if segments.len() != target.len() {
         return false;
     }
-    segments.iter().zip(target.iter()).all(|(s, t)| {
-        s.starts_with(':') || s == t
-    })
+    segments
+        .iter()
+        .zip(target.iter())
+        .all(|(s, t)| s.starts_with(':') || s == t)
 }
 
 // =============================================================================
@@ -134,7 +133,9 @@ mod api16_tests {
         // Submit, status, events, cancel, result, list datasets, list
         // production records.
         let purposes: Vec<&str> = table.iter().map(|r| r.purpose).collect();
-        assert!(purposes.iter().any(|p| p.contains("submit a production job")));
+        assert!(purposes
+            .iter()
+            .any(|p| p.contains("submit a production job")));
         assert!(purposes.iter().any(|p| p.contains("status and result")));
         assert!(purposes.iter().any(|p| p.contains("event stream")));
         assert!(purposes.iter().any(|p| p.contains("cancel")));

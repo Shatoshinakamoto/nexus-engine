@@ -111,12 +111,15 @@ fn utc_now() -> String {
 }
 
 fn file_sha256_and_len(path: &Path) -> std::result::Result<(String, u64), String> {
-    let mut f = std::fs::File::open(path).map_err(|_| format!("'{}' is unreadable", path.display()))?;
+    let mut f =
+        std::fs::File::open(path).map_err(|_| format!("'{}' is unreadable", path.display()))?;
     let mut hasher = Sha256::new();
     let mut len = 0u64;
     let mut buf = vec![0u8; 64 * 1024];
     loop {
-        let n = f.read(&mut buf).map_err(|_| "read failed while digesting")?;
+        let n = f
+            .read(&mut buf)
+            .map_err(|_| "read failed while digesting")?;
         if n == 0 {
             break;
         }
@@ -249,7 +252,8 @@ pub fn append_lineage(
             let _ = std::fs::rename(&path, &rotated);
         }
     }
-    let mut line = serde_json::to_string(entry).map_err(|_| "lineage entry is not serializable".to_string())?;
+    let mut line = serde_json::to_string(entry)
+        .map_err(|_| "lineage entry is not serializable".to_string())?;
     line.push('\n');
     use std::io::Write;
     let mut f = std::fs::OpenOptions::new()
@@ -337,7 +341,10 @@ mod tests {
         let f = fidelity_summary(&m.conversion_report);
         assert!(f.measured.iter().any(|x| x.contains("cosine similarity")));
         assert!(f.measured.iter().any(|x| x.contains("sha256")));
-        assert!(f.not_measured.iter().any(|x| x.contains("generation quality")));
+        assert!(f
+            .not_measured
+            .iter()
+            .any(|x| x.contains("generation quality")));
         assert!(f.not_measured.iter().any(|x| x.contains("latency")));
         assert_eq!(f.mean_cosine_similarity, Some(0.99));
         assert_eq!(f.ternary_tensors, Some(3));
@@ -348,13 +355,20 @@ mod tests {
         empty.layers.clear();
         let f = fidelity_summary(&empty);
         assert!(f.mean_cosine_similarity.is_none());
-        assert!(f.not_measured.iter().any(|x| x.contains("no tensors went through")));
+        assert!(f
+            .not_measured
+            .iter()
+            .any(|x| x.contains("no tensors went through")));
         assert!(!f.measured.iter().any(|x| x.contains("cosine similarity")));
     }
 
     #[test]
     fn entry_build_append_read_and_rotation() {
-        let tmp = std::env::temp_dir().join(format!("lineage_{}_{}", std::process::id(), LINEAGE_SEQ.load(std::sync::atomic::Ordering::Relaxed)));
+        let tmp = std::env::temp_dir().join(format!(
+            "lineage_{}_{}",
+            std::process::id(),
+            LINEAGE_SEQ.load(std::sync::atomic::Ordering::Relaxed)
+        ));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
         std::fs::write(tmp.join("tiny.gguf"), b"input-bytes").unwrap();
@@ -380,7 +394,10 @@ mod tests {
         assert!(entry.input.sha256.len() == 64);
         // Display safety: no full local path anywhere in the entry JSON.
         let raw = serde_json::to_string(&entry).unwrap();
-        assert!(!raw.contains(&tmp.to_string_lossy().to_string()), "entry leaks the local path");
+        assert!(
+            !raw.contains(&tmp.to_string_lossy().to_string()),
+            "entry leaks the local path"
+        );
 
         append_lineage(&tmp, &entry).unwrap();
         let read = read_lineage(&tmp, 10);

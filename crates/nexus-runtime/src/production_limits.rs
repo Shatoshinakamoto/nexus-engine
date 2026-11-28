@@ -33,7 +33,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::jobs::{JobRegistry, JobRecord};
+use crate::jobs::{JobRecord, JobRegistry};
 use crate::memory_arbiter::MemoryArbiter;
 use crate::production_job::{CapSample, ProductionCaps};
 
@@ -66,7 +66,9 @@ impl ProductionLimits {
     /// bounded value (`CWE-770`). The resource caps are validated by
     /// `UNX-RUN-27`.
     pub fn validate(&self) -> Result<(), &'static str> {
-        if self.decompression_cap_bytes == 0 || self.decompression_cap_bytes > 64 * 1024 * 1024 * 1024 {
+        if self.decompression_cap_bytes == 0
+            || self.decompression_cap_bytes > 64 * 1024 * 1024 * 1024
+        {
             return Err("decompression cap must be 1..=64 GiB");
         }
         self.caps.validate()
@@ -310,25 +312,67 @@ mod run33_tests {
         let caps = ProductionCaps::default();
         let job = "job_limits";
         // Within limits: no stop.
-        assert!(first_limit_stop(job, &within_limits(), &caps, None, default_decompression_cap_bytes()).is_none());
+        assert!(first_limit_stop(
+            job,
+            &within_limits(),
+            &caps,
+            None,
+            default_decompression_cap_bytes()
+        )
+        .is_none());
         // Disk.
-        let stop = first_limit_stop(job, &sample(9_000_000, 100, 100, 60, 10), &caps, None, default_decompression_cap_bytes()).unwrap();
+        let stop = first_limit_stop(
+            job,
+            &sample(9_000_000, 100, 100, 60, 10),
+            &caps,
+            None,
+            default_decompression_cap_bytes(),
+        )
+        .unwrap();
         assert_eq!(stop.limit, "disk");
         assert_eq!(stop.cause, "disk-cap-exceeded");
         // Memory.
-        let stop = first_limit_stop(job, &sample(100, 9_000_000, 100, 60, 10), &caps, None, default_decompression_cap_bytes()).unwrap();
+        let stop = first_limit_stop(
+            job,
+            &sample(100, 9_000_000, 100, 60, 10),
+            &caps,
+            None,
+            default_decompression_cap_bytes(),
+        )
+        .unwrap();
         assert_eq!(stop.limit, "memory");
         assert_eq!(stop.cause, "memory-cap-exceeded");
         // GPU memory.
-        let stop = first_limit_stop(job, &sample(100, 100, 9_000_000, 60, 10), &caps, None, default_decompression_cap_bytes()).unwrap();
+        let stop = first_limit_stop(
+            job,
+            &sample(100, 100, 9_000_000, 60, 10),
+            &caps,
+            None,
+            default_decompression_cap_bytes(),
+        )
+        .unwrap();
         assert_eq!(stop.limit, "gpu-memory");
         assert_eq!(stop.cause, "gpu-memory-cap-exceeded");
         // Temperature.
-        let stop = first_limit_stop(job, &sample(100, 100, 100, 120, 10), &caps, None, default_decompression_cap_bytes()).unwrap();
+        let stop = first_limit_stop(
+            job,
+            &sample(100, 100, 100, 120, 10),
+            &caps,
+            None,
+            default_decompression_cap_bytes(),
+        )
+        .unwrap();
         assert_eq!(stop.limit, "gpu-temperature");
         assert_eq!(stop.cause, "gpu-temp-cap-exceeded");
         // Wall time.
-        let stop = first_limit_stop(job, &sample(100, 100, 100, 60, 9_000_000), &caps, None, default_decompression_cap_bytes()).unwrap();
+        let stop = first_limit_stop(
+            job,
+            &sample(100, 100, 100, 60, 9_000_000),
+            &caps,
+            None,
+            default_decompression_cap_bytes(),
+        )
+        .unwrap();
         assert_eq!(stop.limit, "wall-time");
         assert_eq!(stop.cause, "wall-time-cap-exceeded");
         // The stop carries the numbers the desktop is told.
@@ -342,12 +386,35 @@ mod run33_tests {
         let caps = ProductionCaps::default();
         let job = "job_decomp";
         // Within the decompression bound: no stop.
-        let ok = DecompressionSample { compressed_bytes: 1024, inflated_bytes: 1024 };
-        assert!(first_limit_stop(job, &within_limits(), &caps, Some(&ok), default_decompression_cap_bytes()).is_none());
+        let ok = DecompressionSample {
+            compressed_bytes: 1024,
+            inflated_bytes: 1024,
+        };
+        assert!(first_limit_stop(
+            job,
+            &within_limits(),
+            &caps,
+            Some(&ok),
+            default_decompression_cap_bytes()
+        )
+        .is_none());
         // A decompression bomb: the inflated size crosses the cap.
-        let bomb = DecompressionSample { compressed_bytes: 1024, inflated_bytes: 4 * 1024 * 1024 * 1024 };
-        assert_eq!(decompression_exceeded(&bomb, default_decompression_cap_bytes()), Some("decompression-cap-exceeded"));
-        let stop = first_limit_stop(job, &within_limits(), &caps, Some(&bomb), default_decompression_cap_bytes()).unwrap();
+        let bomb = DecompressionSample {
+            compressed_bytes: 1024,
+            inflated_bytes: 4 * 1024 * 1024 * 1024,
+        };
+        assert_eq!(
+            decompression_exceeded(&bomb, default_decompression_cap_bytes()),
+            Some("decompression-cap-exceeded")
+        );
+        let stop = first_limit_stop(
+            job,
+            &within_limits(),
+            &caps,
+            Some(&bomb),
+            default_decompression_cap_bytes(),
+        )
+        .unwrap();
         assert_eq!(stop.limit, "decompression");
         assert_eq!(stop.cause, "decompression-cap-exceeded");
     }
@@ -360,7 +427,13 @@ mod run33_tests {
         assert!(memory_limit_stop("job_mem", &arbiter, "cpu", 8192).is_none());
         // A reservation above the cap stops the job.
         arbiter
-            .reserve("big", "cpu", 12 * 1024 * 1024 * 1024, false, crate::memory_arbiter::ArbiterPolicy::Lru)
+            .reserve(
+                "big",
+                "cpu",
+                12 * 1024 * 1024 * 1024,
+                false,
+                crate::memory_arbiter::ArbiterPolicy::Lru,
+            )
             .unwrap();
         let stop = memory_limit_stop("job_mem", &arbiter, "cpu", 8192).unwrap();
         assert_eq!(stop.limit, "memory");
@@ -374,8 +447,10 @@ mod run33_tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let record = registry
-            .create(JobKind::FineTune, "a production job", JobSpec::Production(
-                crate::production_job::ProductionJobSpec {
+            .create(
+                JobKind::FineTune,
+                "a production job",
+                JobSpec::Production(crate::production_job::ProductionJobSpec {
                     job_kind: crate::production_job::ProductionJobKind::FineTune,
                     tool: crate::production::ProductionToolRef {
                         id: "trl".into(),
@@ -390,8 +465,8 @@ mod run33_tests {
                     caps: ProductionCaps::default(),
                     device: "cpu".into(),
                     native: None,
-                },
-            ))
+                }),
+            )
             .unwrap();
         let stop = LimitStop::new(&record.id, LimitKind::Disk, 9_000_000.0, 4096.0, "MiB");
         let stopped = stop_job_for_limit(&registry, &stop).unwrap();
@@ -401,7 +476,10 @@ mod run33_tests {
         let report = limits_report(&ProductionLimits::default(), &[stop.clone()]);
         assert_eq!(report["stops"][0]["cause"], "disk-cap-exceeded");
         assert_eq!(report["stops"][0]["limit"], "disk");
-        assert_eq!(report["decompression_cap_bytes"], (512 * 1024 * 1024) as u64);
+        assert_eq!(
+            report["decompression_cap_bytes"],
+            (512 * 1024 * 1024) as u64
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -409,7 +487,13 @@ mod run33_tests {
     fn the_limits_are_bounded() {
         let limits = ProductionLimits::default();
         assert!(limits.validate().is_ok());
-        let bad = ProductionLimits { caps: ProductionCaps::default(), decompression_cap_bytes: 0 };
-        assert_eq!(bad.validate().unwrap_err(), "decompression cap must be 1..=64 GiB");
+        let bad = ProductionLimits {
+            caps: ProductionCaps::default(),
+            decompression_cap_bytes: 0,
+        };
+        assert_eq!(
+            bad.validate().unwrap_err(),
+            "decompression cap must be 1..=64 GiB"
+        );
     }
 }

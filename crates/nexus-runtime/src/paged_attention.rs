@@ -112,7 +112,10 @@ impl PagedKvPages {
     }
 
     fn check_page_id(&self, id: u32) -> Result<(), String> {
-        if usize::try_from(id).map(|i| i >= self.cfg.max_pages).unwrap_or(true) {
+        if usize::try_from(id)
+            .map(|i| i >= self.cfg.max_pages)
+            .unwrap_or(true)
+        {
             return Err(format!("page id must be 0..={}", self.cfg.max_pages));
         }
         Ok(())
@@ -123,12 +126,18 @@ impl PagedKvPages {
     pub fn ensure_page(&mut self, id: u32) -> Result<(), String> {
         self.check_page_id(id)?;
         let len = self.cfg.page_size * self.cfg.head_dim;
-        self.k_pages.insert(id, KvPage {
-            values: vec![0.0; len],
-        });
-        self.v_pages.insert(id, KvPage {
-            values: vec![0.0; len],
-        });
+        self.k_pages.insert(
+            id,
+            KvPage {
+                values: vec![0.0; len],
+            },
+        );
+        self.v_pages.insert(
+            id,
+            KvPage {
+                values: vec![0.0; len],
+            },
+        );
         Ok(())
     }
 
@@ -147,9 +156,16 @@ impl PagedKvPages {
             return Err(format!("offset must be 0..={}", self.cfg.page_size));
         }
         if values.len() != self.cfg.head_dim {
-            return Err(format!("row must have exactly head_dim={} values", self.cfg.head_dim));
+            return Err(format!(
+                "row must have exactly head_dim={} values",
+                self.cfg.head_dim
+            ));
         }
-        let store = if k { &mut self.k_pages } else { &mut self.v_pages };
+        let store = if k {
+            &mut self.k_pages
+        } else {
+            &mut self.v_pages
+        };
         let Some(page) = store.get_mut(&page_id) else {
             return Err("page not allocated; call ensure_page first".to_string());
         };
@@ -203,17 +219,20 @@ impl PageTable {
             return Err("page table needs at least one entry".to_string());
         }
         if self.entries.len() > cfg.max_pages {
-            return Err(format!("page table longer than max_pages={}", cfg.max_pages));
+            return Err(format!(
+                "page table longer than max_pages={}",
+                cfg.max_pages
+            ));
         }
-        let capacity = self
-            .entries
-            .len()
-            .saturating_mul(cfg.page_size) as u64;
+        let capacity = self.entries.len().saturating_mul(cfg.page_size) as u64;
         if u64::from(self.seq_len) == 0 || u64::from(self.seq_len) > capacity {
             return Err(format!("seq_len must be 1..={capacity} for this table"));
         }
         for id in &self.entries {
-            if usize::try_from(*id).map(|i| i >= cfg.max_pages).unwrap_or(true) {
+            if usize::try_from(*id)
+                .map(|i| i >= cfg.max_pages)
+                .unwrap_or(true)
+            {
                 return Err(format!("page id must be 0..={}", cfg.max_pages));
             }
         }
@@ -224,15 +243,14 @@ impl PageTable {
 /// Raw attention scores for positions `0..seq_len`, in table order.
 /// Deterministic: the dot product accumulates in index order, one f64 add per
 /// element, no reassociation.
-pub fn scores(
-    pages: &PagedKvPages,
-    table: &PageTable,
-    q: &[f64],
-) -> Result<Vec<f64>, String> {
+pub fn scores(pages: &PagedKvPages, table: &PageTable, q: &[f64]) -> Result<Vec<f64>, String> {
     pages.cfg().validate()?;
     table.validate(pages.cfg())?;
     if q.len() != pages.cfg().head_dim {
-        return Err(format!("q must have exactly head_dim={} values", pages.cfg().head_dim));
+        return Err(format!(
+            "q must have exactly head_dim={} values",
+            pages.cfg().head_dim
+        ));
     }
     let ps = pages.cfg().page_size;
     let mut out = Vec::with_capacity(table.seq_len as usize);
@@ -253,11 +271,7 @@ pub fn scores(
 /// One attention step: scores over `0..seq_len`, numerically stabilized
 /// softmax (max subtraction), weighted sum of the V rows in table order.
 /// The output has `head_dim` elements.
-pub fn attention(
-    pages: &PagedKvPages,
-    table: &PageTable,
-    q: &[f64],
-) -> Result<Vec<f64>, String> {
+pub fn attention(pages: &PagedKvPages, table: &PageTable, q: &[f64]) -> Result<Vec<f64>, String> {
     let s = scores(pages, table, q)?;
     let max = s.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
     let exps: Vec<f64> = s.iter().map(|x| (x - max).exp()).collect();
@@ -273,7 +287,9 @@ pub fn attention(
         let offset = pos % ps;
         // The page was bounds-checked by `scores`; a missing V page here is a
         // caller bug and is refused, not treated as zeros (`CWE-125`).
-        let v_store = pages.v_page(page_id).ok_or_else(|| format!("V page {page_id} is not allocated"))?;
+        let v_store = pages
+            .v_page(page_id)
+            .ok_or_else(|| format!("V page {page_id} is not allocated"))?;
         if offset >= pages.cfg().page_size {
             return Err(format!("offset must be 0..={}", pages.cfg().page_size));
         }
@@ -305,7 +321,10 @@ mod tests {
         let mut p = PagedKvPages::new(cfg()).expect("pages");
         p.ensure_page(0).expect("page 0");
         p.ensure_page(1).expect("page 1");
-        for (page, rows) in [(0u32, vec![[1.0, 0.0], [0.0, 1.0], [2.0, 0.0], [0.0, 2.0]]), (1u32, vec![[3.0, 0.0], [0.0, 3.0], [4.0, 0.0], [0.0, 4.0]])] {
+        for (page, rows) in [
+            (0u32, vec![[1.0, 0.0], [0.0, 1.0], [2.0, 0.0], [0.0, 2.0]]),
+            (1u32, vec![[3.0, 0.0], [0.0, 3.0], [4.0, 0.0], [0.0, 4.0]]),
+        ] {
             for (off, row) in rows.iter().enumerate() {
                 p.write_row(true, page, off, row).expect("k row");
                 p.write_row(false, page, off, row).expect("v row");
@@ -331,20 +350,35 @@ mod tests {
     #[test]
     fn table_is_refused_out_of_range() {
         let pages = fixture();
-        let mut t = PageTable { entries: vec![0], seq_len: 0 };
+        let mut t = PageTable {
+            entries: vec![0],
+            seq_len: 0,
+        };
         assert!(t.validate(pages.cfg()).is_err(), "empty seq_len");
-        t = PageTable { entries: vec![0], seq_len: 5 };
+        t = PageTable {
+            entries: vec![0],
+            seq_len: 5,
+        };
         assert!(t.validate(pages.cfg()).is_err(), "beyond one page");
-        t = PageTable { entries: vec![9], seq_len: 1 };
+        t = PageTable {
+            entries: vec![9],
+            seq_len: 1,
+        };
         assert!(t.validate(pages.cfg()).is_err(), "page id out of range");
-        t = PageTable { entries: vec![], seq_len: 1 };
+        t = PageTable {
+            entries: vec![],
+            seq_len: 1,
+        };
         assert!(t.validate(pages.cfg()).is_err(), "empty table");
     }
 
     #[test]
     fn q_rank_is_refused() {
         let pages = fixture();
-        let t = PageTable { entries: vec![0], seq_len: 1 };
+        let t = PageTable {
+            entries: vec![0],
+            seq_len: 1,
+        };
         assert!(scores(&pages, &t, &[1.0]).is_err());
         assert!(scores(&pages, &t, &[1.0, 0.0, 0.0]).is_err());
     }
@@ -354,7 +388,10 @@ mod tests {
         let pages = fixture();
         // Position 3 lives on page 0 offset 3 (row [0,2]); position 4 lives on
         // page 1 offset 0 (row [3,0]). The page boundary must be exact.
-        let t = PageTable { entries: vec![0, 1], seq_len: 5 };
+        let t = PageTable {
+            entries: vec![0, 1],
+            seq_len: 5,
+        };
         let q = [1.0, 0.0];
         let s = scores(&pages, &t, &q).expect("scores");
         assert_eq!(s.len(), 5);
@@ -368,7 +405,10 @@ mod tests {
     #[test]
     fn unallocated_page_is_refused_not_zero() {
         let pages = fixture();
-        let t = PageTable { entries: vec![0, 7], seq_len: 5 };
+        let t = PageTable {
+            entries: vec![0, 7],
+            seq_len: 5,
+        };
         assert!(scores(&pages, &t, &[1.0, 0.0])
             .err()
             .unwrap()
@@ -381,7 +421,10 @@ mod tests {
         // A table over one page with seq_len 3 attends only rows 0..3, even
         // though the page holds four rows (this is what keeps a forked page's
         // parent tail out of the child).
-        let t = PageTable { entries: vec![0], seq_len: 3 };
+        let t = PageTable {
+            entries: vec![0],
+            seq_len: 3,
+        };
         let s = scores(&pages, &t, &[1.0, 0.0]).expect("scores");
         assert_eq!(s, vec![1.0, 0.0, 2.0]);
         let out = attention(&pages, &t, &[1.0, 0.0]).expect("attention");
@@ -408,7 +451,10 @@ mod tests {
         pages.write_row(false, 0, 0, &row).expect("v");
         pages.write_row(true, 0, 1, &row).expect("k");
         pages.write_row(false, 0, 1, &row).expect("v");
-        let t = PageTable { entries: vec![0], seq_len: 2 };
+        let t = PageTable {
+            entries: vec![0],
+            seq_len: 2,
+        };
         let out = attention(&pages, &t, &[1.0, 2.0]).expect("attention");
         // Two identical rows get weight 0.5 each; the output is the row itself.
         assert!((out[0] - 0.5).abs() < 1e-12);
@@ -421,8 +467,14 @@ mod tests {
         // over the child's table (shared prefix pages) produces exactly the
         // parent's scores for the shared prefix positions.
         let pages = fixture();
-        let parent = PageTable { entries: vec![0, 1], seq_len: 8 };
-        let child = PageTable { entries: vec![0], seq_len: 4 };
+        let parent = PageTable {
+            entries: vec![0, 1],
+            seq_len: 8,
+        };
+        let child = PageTable {
+            entries: vec![0],
+            seq_len: 4,
+        };
         let q = [0.5, -1.5];
         let sp = scores(&pages, &parent, &q).expect("parent scores");
         let sc = scores(&pages, &child, &q).expect("child scores");
@@ -439,7 +491,10 @@ mod tests {
     #[test]
     fn page_id_above_max_is_refused() {
         let pages = fixture();
-        let t = PageTable { entries: vec![u32::from(u16::MAX)], seq_len: 1 };
+        let t = PageTable {
+            entries: vec![u32::from(u16::MAX)],
+            seq_len: 1,
+        };
         assert!(scores(&pages, &t, &[1.0, 0.0]).is_err());
     }
 }

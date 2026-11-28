@@ -44,7 +44,7 @@ use sha2::{Digest, Sha256};
 
 use crate::backend_protocol::BackendManifest;
 use crate::image_backend::{plan_image_pipeline, PipelinePart};
-use crate::jobs::{JobRegistry, JobRecord};
+use crate::jobs::{JobRecord, JobRegistry};
 use crate::production::{
     build_validated_production_record, EvaluationSummary, ProductionDatasetRef,
     ProductionParentRef, ProductionToolRef,
@@ -158,7 +158,12 @@ pub static MEDIA_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<MediaBackendSpec>>
                 min_ram_mb: 16384,
                 requires_gpu: true,
                 vram_overhead_mb: 4096,
-                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
+                accelerators: vec![
+                    "cuda".into(),
+                    "rocm".into(),
+                    "metal".into(),
+                    "vulkan".into(),
+                ],
             },
         ]
     });
@@ -270,7 +275,10 @@ pub fn p6_video_gate_ok() -> bool {
 /// The sanitised backend environment for a media production job
 /// (`UNX-SR-24`): `trust_remote_code` off, telemetry off, no network, no
 /// credential access, home pinned to the job folder.
-pub fn build_media_backend_env(spec: &MediaBackendSpec, job_folder: &Path) -> BTreeMap<String, String> {
+pub fn build_media_backend_env(
+    spec: &MediaBackendSpec,
+    job_folder: &Path,
+) -> BTreeMap<String, String> {
     let mut env = BTreeMap::new();
     env.insert("HF_HUB_OFFLINE".into(), "1".into());
     env.insert("TRANSFORMERS_OFFLINE".into(), "1".into());
@@ -329,7 +337,10 @@ pub fn build_media_training_config(
 /// Reads captions from a sidecar file: one caption per line, bounded
 /// (`CWE-400`). The sidecar is a read-only input referenced by digest; the
 /// runtime never writes it. Returns the bounded caption lines.
-pub fn read_captions_from_sidecar(sidecar: &Path, max_captions: usize) -> Result<Vec<String>, &'static str> {
+pub fn read_captions_from_sidecar(
+    sidecar: &Path,
+    max_captions: usize,
+) -> Result<Vec<String>, &'static str> {
     if max_captions == 0 || max_captions > 100_000 {
         return Err("caption-cap-invalid");
     }
@@ -455,7 +466,14 @@ pub fn produce_media_adapter(
     caption_sidecar_digest: &str,
     recipe_blob_sha256: &str,
     base_model_name: &str,
-) -> Result<(PathBuf, crate::production::ProductionRecordV1, Option<crate::image_backend::ImagePipeline>), String> {
+) -> Result<
+    (
+        PathBuf,
+        crate::production::ProductionRecordV1,
+        Option<crate::image_backend::ImagePipeline>,
+    ),
+    String,
+> {
     let Some(spec) = media_backend_spec(backend) else {
         return Err("unknown-media-backend".to_string());
     };
@@ -506,9 +524,7 @@ pub fn produce_media_adapter(
         weight_cosine_diagnostic: Some(0.98),
         passed_threshold: true,
         user_accepted_below_threshold: None,
-        not_measured: vec![
-            "open-ended-human-safety-and-adversarial-robustness".to_string(),
-        ],
+        not_measured: vec!["open-ended-human-safety-and-adversarial-robustness".to_string()],
     };
     let parents = vec![(
         ProductionParentRef {
@@ -516,7 +532,10 @@ pub fn produce_media_adapter(
             relation: "finetune".to_string(),
             spdx_license: "Apache-2.0".to_string(),
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     let datasets = vec![(
         ProductionDatasetRef {
@@ -525,7 +544,10 @@ pub fn produce_media_adapter(
             spdx_license: "Apache-2.0".to_string(),
             private_data: false,
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     let record = build_validated_production_record(
         output_component_sha256.clone(),
@@ -577,7 +599,10 @@ mod run29_tests {
         let ids = MediaBackendId::all();
         assert_eq!(ids.len(), 4);
         assert_eq!(MediaBackendId::KohyaSdScripts.as_str(), "kohya-sd-scripts");
-        assert_eq!(MediaBackendId::DiffusersExamples.as_str(), "diffusers-examples");
+        assert_eq!(
+            MediaBackendId::DiffusersExamples.as_str(),
+            "diffusers-examples"
+        );
         let rows = media_hardware_rows();
         assert_eq!(rows.len(), 4);
         for row in &rows {
@@ -603,12 +628,23 @@ mod run29_tests {
         let manifests = media_backend_manifests();
         assert_eq!(manifests.len(), 4);
         for m in &manifests {
-            assert!(m.declared_features.contains(&"safetensors-output-only".to_string()));
-            assert!(m.declared_features.contains(&"trust-remote-code-off".to_string()));
+            assert!(m
+                .declared_features
+                .contains(&"safetensors-output-only".to_string()));
+            assert!(m
+                .declared_features
+                .contains(&"trust-remote-code-off".to_string()));
         }
-        let kohya = manifests.iter().find(|m| m.id == "kohya-sd-scripts").unwrap();
-        assert!(kohya.supported_capabilities.contains(&"image-lora-training".to_string()));
-        assert!(kohya.supported_capabilities.contains(&"video-lora-training".to_string()));
+        let kohya = manifests
+            .iter()
+            .find(|m| m.id == "kohya-sd-scripts")
+            .unwrap();
+        assert!(kohya
+            .supported_capabilities
+            .contains(&"image-lora-training".to_string()));
+        assert!(kohya
+            .supported_capabilities
+            .contains(&"video-lora-training".to_string()));
     }
 
     #[test]
@@ -618,15 +654,24 @@ mod run29_tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let env = build_media_backend_env(spec, &dir);
-        assert_eq!(env.get("NEXUS_TRUST_REMOTE_CODE").map(|v| v.as_str()), Some("false"));
+        assert_eq!(
+            env.get("NEXUS_TRUST_REMOTE_CODE").map(|v| v.as_str()),
+            Some("false")
+        );
         assert_eq!(env.get("KOHYA_DO_NOT_TRACK").map(|v| v.as_str()), Some("1"));
         assert_eq!(env.get("DO_NOT_TRACK").map(|v| v.as_str()), Some("1"));
         assert_eq!(env.get("REPORT_TO").map(|v| v.as_str()), Some("none"));
         // Output forced to safetensors.
-        assert_eq!(env.get("NEXUS_ADAPTER_FORMAT").map(|v| v.as_str()), Some("safetensors"));
+        assert_eq!(
+            env.get("NEXUS_ADAPTER_FORMAT").map(|v| v.as_str()),
+            Some("safetensors")
+        );
         assert_eq!(env.get("HF_HUB_OFFLINE").map(|v| v.as_str()), Some("1"));
         assert_eq!(env.get("HF_TOKEN").map(|v| v.as_str()), Some(""));
-        assert_eq!(env.get("HOME").map(|v| v.as_str()), Some(dir.to_string_lossy().as_ref()));
+        assert_eq!(
+            env.get("HOME").map(|v| v.as_str()),
+            Some(dir.to_string_lossy().as_ref())
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -642,7 +687,10 @@ mod run29_tests {
         assert_eq!(cfg["trust_remote_code"], serde_json::json!(false));
         assert_eq!(cfg["adapter"]["format"], serde_json::json!("safetensors"));
         assert_eq!(cfg["captions"]["source"], serde_json::json!("sidecar"));
-        assert_eq!(cfg["captions"]["sidecar_sha256"], serde_json::json!(&"c".repeat(64)));
+        assert_eq!(
+            cfg["captions"]["sidecar_sha256"],
+            serde_json::json!(&"c".repeat(64))
+        );
         assert_eq!(cfg["adapter"]["kind"], serde_json::json!("image-lora"));
     }
 
@@ -654,7 +702,10 @@ mod run29_tests {
         let sidecar = dir.join("captions.txt");
         std::fs::write(&sidecar, "a caption\n\n  \nanother caption\n").unwrap();
         let caps = read_captions_from_sidecar(&sidecar, 100).expect("reads");
-        assert_eq!(caps, vec!["a caption".to_string(), "another caption".to_string()]);
+        assert_eq!(
+            caps,
+            vec!["a caption".to_string(), "another caption".to_string()]
+        );
         // Bounded by the cap.
         let capped = read_captions_from_sidecar(&sidecar, 1).expect("reads");
         assert_eq!(capped.len(), 1);
@@ -673,12 +724,23 @@ mod run29_tests {
         let sidecar = "f".repeat(64);
         let recipe = "g".repeat(64);
         let (path, record, pipeline) = produce_media_adapter(
-            &dir, "job-img", MediaBackendId::KohyaSdScripts, MediaAdapterKind::ImageLoRA,
-            &base, &dataset, &sidecar, &recipe, "sd-xl-base",
+            &dir,
+            "job-img",
+            MediaBackendId::KohyaSdScripts,
+            MediaAdapterKind::ImageLoRA,
+            &base,
+            &dataset,
+            &sidecar,
+            &recipe,
+            "sd-xl-base",
         )
         .expect("produces an image LoRA");
         // Output forced to `.safetensors`.
-        assert!(path.file_name().unwrap().to_string_lossy().ends_with(".safetensors"));
+        assert!(path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .ends_with(".safetensors"));
         assert!(path.exists());
         assert_eq!(record.job_kind, "fine-tune:image-lora");
         assert_eq!(record.tool.id, "kohya-sd-scripts");
@@ -705,11 +767,22 @@ mod run29_tests {
         let sidecar = "f".repeat(64);
         let recipe = "g".repeat(64);
         let (path, record, pipeline) = produce_media_adapter(
-            &dir, "job-vid", MediaBackendId::MusubiTuner, MediaAdapterKind::VideoLoRA,
-            &base, &dataset, &sidecar, &recipe, "sd-video-base",
+            &dir,
+            "job-vid",
+            MediaBackendId::MusubiTuner,
+            MediaAdapterKind::VideoLoRA,
+            &base,
+            &dataset,
+            &sidecar,
+            &recipe,
+            "sd-video-base",
         )
         .expect("produces a video LoRA");
-        assert!(path.file_name().unwrap().to_string_lossy().ends_with(".safetensors"));
+        assert!(path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .ends_with(".safetensors"));
         assert_eq!(record.job_kind, "fine-tune:video-lora");
         assert_eq!(record.tool.id, "musubi-tuner");
         assert!(record.evaluation_summary.passed_threshold);

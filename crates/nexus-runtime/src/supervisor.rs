@@ -131,9 +131,15 @@ pub struct ProbePipes {
 /// callers run it on a blocking thread with a timeout. The answer body is never echoed (`CWE-209`); frames are
 /// bounded by `backend_protocol` (`CWE-400`).
 pub fn run_probe(pipes: &mut ProbePipes, id: u64) -> std::result::Result<(), String> {
-    crate::backend_protocol::write_rpc_frame(&mut pipes.stdin, &SupervisedBackend::health_probe_request(id))?;
+    crate::backend_protocol::write_rpc_frame(
+        &mut pipes.stdin,
+        &SupervisedBackend::health_probe_request(id),
+    )?;
     let answer = crate::backend_protocol::read_rpc_frame(&mut pipes.stdout)?;
-    SupervisedBackend::decode_health_answer(&serde_json::to_vec(&answer).map_err(|_| "health answer is not serializable".to_string())?)
+    SupervisedBackend::decode_health_answer(
+        &serde_json::to_vec(&answer)
+            .map_err(|_| "health answer is not serializable".to_string())?,
+    )
 }
 
 /// What the supervisor spawns (`UNX-RUN-02`).
@@ -171,7 +177,9 @@ impl SupervisedSpec {
             return Err("backend name is empty or too long".to_string());
         }
         if self.program.is_empty() || self.program.contains(char::is_whitespace) {
-            return Err("program must be a single executable path with no spaces (no shell)".to_string());
+            return Err(
+                "program must be a single executable path with no spaces (no shell)".to_string(),
+            );
         }
         let exe = Path::new(&self.program);
         if !exe.is_absolute() {
@@ -190,7 +198,10 @@ pub enum SupervisedState {
     /// The child is running.
     Running,
     /// The child exited; a respawn is allowed after this backoff.
-    CrashedBackoff { backoff_ms: u64, exit_code: Option<i32> },
+    CrashedBackoff {
+        backoff_ms: u64,
+        exit_code: Option<i32>,
+    },
     /// The restart budget is spent; the backend stays down and is reported.
     GivenUp { reason: String },
     /// The spec failed validation; nothing was ever spawned.
@@ -213,7 +224,11 @@ pub struct SupervisedBackend {
 impl SupervisedBackend {
     /// Spawns the backend child with the sanitized environment
     /// (`UNX-SEC-06..13`) and captured stdio (`UNX-RUN-02`).
-    pub fn start(spec: SupervisedSpec, sanitized_env: &std::collections::BTreeMap<String, String>, boot_id: u64) -> Self {
+    pub fn start(
+        spec: SupervisedSpec,
+        sanitized_env: &std::collections::BTreeMap<String, String>,
+        boot_id: u64,
+    ) -> Self {
         let mut backend = Self {
             state: SupervisedState::Running,
             spec,
@@ -228,7 +243,9 @@ impl SupervisedBackend {
         match spawn_child(&backend.spec, sanitized_env) {
             Ok(child) => backend.child = Some(child),
             Err(e) => {
-                backend.state = SupervisedState::GivenUp { reason: format!("initial spawn failed: {e}") };
+                backend.state = SupervisedState::GivenUp {
+                    reason: format!("initial spawn failed: {e}"),
+                };
             }
         }
         backend
@@ -253,7 +270,11 @@ impl SupervisedBackend {
     /// Handles an exit: records the crash, answers whether a respawn is
     /// allowed (`UNX-RUN-02`). The runtime never panics on a backend crash -
     /// the outcome is a state, not an exception.
-    pub fn handle_exit(&mut self, exit_code: Option<i32>, sanitized_env: &std::collections::BTreeMap<String, String>) -> &SupervisedState {
+    pub fn handle_exit(
+        &mut self,
+        exit_code: Option<i32>,
+        sanitized_env: &std::collections::BTreeMap<String, String>,
+    ) -> &SupervisedState {
         let _ = self.child.take();
         match self.book.record_crash(&self.spec.policy) {
             Ok(backoff_ms) => match spawn_child(&self.spec, sanitized_env) {
@@ -263,10 +284,15 @@ impl SupervisedBackend {
                     // (it was never polled, killed or reaped, CWE-404) and
                     // the restart budget could never run out.
                     self.child = Some(child);
-                    self.state = SupervisedState::CrashedBackoff { backoff_ms, exit_code };
+                    self.state = SupervisedState::CrashedBackoff {
+                        backoff_ms,
+                        exit_code,
+                    };
                 }
                 Err(e) => {
-                    self.state = SupervisedState::GivenUp { reason: format!("respawn failed: {e}") };
+                    self.state = SupervisedState::GivenUp {
+                        reason: format!("respawn failed: {e}"),
+                    };
                 }
             },
             Err(reason) => {
@@ -293,7 +319,10 @@ impl SupervisedBackend {
     pub fn decode_health_answer(raw: &[u8]) -> std::result::Result<(), String> {
         let v: serde_json::Value = serde_json::from_slice(raw)
             .map_err(|_| "health answer is not valid JSON".to_string())?;
-        let ok = v.get("result").and_then(|r| r.get("pong")).and_then(|p| p.as_bool());
+        let ok = v
+            .get("result")
+            .and_then(|r| r.get("pong"))
+            .and_then(|p| p.as_bool());
         match ok {
             Some(true) => Ok(()),
             _ => Err("health answer did not confirm the ping".to_string()),
@@ -318,7 +347,10 @@ impl SupervisedBackend {
             .as_mut()
             .ok_or_else(|| "backend stdout is not captured".to_string())?;
         let answer = crate::backend_protocol::read_rpc_frame(stdout)?;
-        Self::decode_health_answer(&serde_json::to_vec(&answer).map_err(|_| "health answer is not serializable".to_string())?)
+        Self::decode_health_answer(
+            &serde_json::to_vec(&answer)
+                .map_err(|_| "health answer is not serializable".to_string())?,
+        )
     }
 
     /// Takes the child's stdin/stdout so a health probe can block on them WITHOUT holding the supervisor lock
@@ -326,7 +358,10 @@ impl SupervisedBackend {
     /// probe that never returned, or the child is gone). Pair with [`Self::restore_probe_pipes`].
     pub fn take_probe_pipes(&mut self) -> Option<ProbePipes> {
         let child = self.child.as_mut()?;
-        Some(ProbePipes { stdin: child.stdin.take()?, stdout: child.stdout.take()? })
+        Some(ProbePipes {
+            stdin: child.stdin.take()?,
+            stdout: child.stdout.take()?,
+        })
     }
 
     /// Gives the pipes back after a probe, but only to the same process (`pid`): a child that was restarted in the
@@ -363,7 +398,9 @@ impl SupervisedBackend {
             let _ = child.kill();
             let _ = child.wait();
         }
-        self.state = SupervisedState::GivenUp { reason: "stopped by the supervisor".to_string() };
+        self.state = SupervisedState::GivenUp {
+            reason: "stopped by the supervisor".to_string(),
+        };
     }
 }
 
@@ -473,12 +510,23 @@ pub fn sweep_orphans(models_dir: &Path, current_boot_id: u64) -> usize {
             swept += 1;
             #[cfg(unix)]
             {
-                let _ = Command::new("kill").arg(rec.pid.to_string()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+                let _ = Command::new("kill")
+                    .arg(rec.pid.to_string())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status();
             }
         }
         false // prune: either swept or already dead
     });
-    let _ = std::fs::write(&path, serde_json::to_vec(&SupervisorStateFile { boot_id: current_boot_id, helpers: state.helpers }).unwrap_or_default());
+    let _ = std::fs::write(
+        &path,
+        serde_json::to_vec(&SupervisorStateFile {
+            boot_id: current_boot_id,
+            helpers: state.helpers,
+        })
+        .unwrap_or_default(),
+    );
     swept
 }
 
@@ -488,7 +536,10 @@ pub fn record_helper(models_dir: &Path, boot_id: u64, name: &str, pid: u32) {
     let mut state = std::fs::read_to_string(&path)
         .ok()
         .and_then(|raw| serde_json::from_str::<SupervisorStateFile>(&raw).ok())
-        .unwrap_or_else(|| SupervisorStateFile { boot_id, helpers: Vec::new() });
+        .unwrap_or_else(|| SupervisorStateFile {
+            boot_id,
+            helpers: Vec::new(),
+        });
     state.helpers.retain(|h| !(h.name == name && h.pid == pid));
     state.helpers.push(SweepRecord {
         name: name.to_string(),
@@ -505,7 +556,12 @@ mod tests {
     use std::collections::BTreeMap;
 
     fn policy() -> RestartPolicy {
-        RestartPolicy { max_restarts: 2, window_secs: 60, backoff_initial_ms: 100, backoff_max_ms: 400 }
+        RestartPolicy {
+            max_restarts: 2,
+            window_secs: 60,
+            backoff_initial_ms: 100,
+            backoff_max_ms: 400,
+        }
     }
 
     fn sanitized() -> BTreeMap<String, String> {
@@ -532,15 +588,24 @@ mod tests {
         };
         assert!(good.validate().is_ok());
         // A shell string is refused: argv vector only (`CWE-78`).
-        let shell = SupervisedSpec { program: "/bin/sh -c 'rm -rf /'".to_string(), ..good.clone() };
+        let shell = SupervisedSpec {
+            program: "/bin/sh -c 'rm -rf /'".to_string(),
+            ..good.clone()
+        };
         let err = shell.validate().unwrap_err();
         assert!(err.contains("no shell"), "{err}");
         // Relative paths are refused: no PATH search.
-        let rel = SupervisedSpec { program: "sleep".to_string(), ..good.clone() };
+        let rel = SupervisedSpec {
+            program: "sleep".to_string(),
+            ..good.clone()
+        };
         assert!(rel.validate().unwrap_err().contains("absolute path"));
         // Missing binaries are refused by name.
         let missing = SupervisedSpec {
-            program: tmp.join("nonexistent_backend").to_string_lossy().into_owned(),
+            program: tmp
+                .join("nonexistent_backend")
+                .to_string_lossy()
+                .into_owned(),
             ..good.clone()
         };
         assert!(missing.validate().unwrap_err().contains("does not exist"));
@@ -562,7 +627,12 @@ mod tests {
         assert_eq!(book.pending_backoff_ms(), 0);
         assert_eq!(book.record_crash(&p).unwrap(), 100);
         // Backoff never exceeds the ceiling.
-        let mut wide = RestartPolicy { max_restarts: 10, window_secs: 60, backoff_initial_ms: 100, backoff_max_ms: 300 };
+        let mut wide = RestartPolicy {
+            max_restarts: 10,
+            window_secs: 60,
+            backoff_initial_ms: 100,
+            backoff_max_ms: 300,
+        };
         let mut b2 = RestartBook::default();
         for _ in 0..5 {
             let _ = b2.record_crash(&wide).unwrap();
@@ -602,9 +672,14 @@ mod tests {
                 }
             }
         }
-        assert!(gave_up, "the supervisor must give up instead of retrying forever");
+        assert!(
+            gave_up,
+            "the supervisor must give up instead of retrying forever"
+        );
         match &backend.state {
-            SupervisedState::GivenUp { reason } => assert!(reason.contains("restart budget spent"), "{reason}"),
+            SupervisedState::GivenUp { reason } => {
+                assert!(reason.contains("restart budget spent"), "{reason}")
+            }
             other => panic!("unexpected state {other:?}"),
         }
         // Health tooling: the probe frame round-trips through the framing.
@@ -634,24 +709,34 @@ mod tests {
                 {"name": "current-child", "pid": 999_999_998, "boot_id": 42, "recorded_at_utc": "2026-01-01T00:00:00Z"}
             ]
         });
-        std::fs::write(crate::supervisor::state_path(&tmp), serde_json::to_vec(&state).unwrap()).unwrap();
+        std::fs::write(
+            crate::supervisor::state_path(&tmp),
+            serde_json::to_vec(&state).unwrap(),
+        )
+        .unwrap();
         let swept = sweep_orphans(&tmp, 42);
-        assert_eq!(swept, 0, "a dead pid from an old boot is pruned, not counted as killed");
+        assert_eq!(
+            swept, 0,
+            "a dead pid from an old boot is pruned, not counted as killed"
+        );
         // The file now holds only the current boot's entry.
         let after: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(crate::supervisor::state_path(&tmp)).unwrap()).unwrap();
+            serde_json::from_slice(&std::fs::read(crate::supervisor::state_path(&tmp)).unwrap())
+                .unwrap();
         assert_eq!(after["helpers"].as_array().unwrap().len(), 1);
         assert_eq!(after["helpers"][0]["name"], "current-child");
         // A malformed state file is replaced, not crash material.
         std::fs::write(crate::supervisor::state_path(&tmp), b"not json").unwrap();
         assert_eq!(sweep_orphans(&tmp, 42), 0);
         let after: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(crate::supervisor::state_path(&tmp)).unwrap()).unwrap();
+            serde_json::from_slice(&std::fs::read(crate::supervisor::state_path(&tmp)).unwrap())
+                .unwrap();
         assert_eq!(after["boot_id"], 42);
         // Recording a helper for the current boot keeps it (malformed sweep reset the list).
         record_helper(&tmp, 42, "llama-cpp-text", 1234);
         let after: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(crate::supervisor::state_path(&tmp)).unwrap()).unwrap();
+            serde_json::from_slice(&std::fs::read(crate::supervisor::state_path(&tmp)).unwrap())
+                .unwrap();
         assert_eq!(after["helpers"].as_array().unwrap().len(), 1);
         assert_eq!(after["helpers"][0]["name"], "llama-cpp-text");
         let _ = std::fs::remove_dir_all(&tmp);

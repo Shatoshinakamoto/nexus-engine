@@ -136,10 +136,7 @@ impl ProxyOfflinePolicy {
         }
         let host = reqwest::Url::parse(url)
             .ok()
-            .and_then(|u| {
-                u.host_str()
-                    .map(|h| h.chars().take(64).collect::<String>())
-            })
+            .and_then(|u| u.host_str().map(|h| h.chars().take(64).collect::<String>()))
             .unwrap_or_else(|| "unparsed".to_string());
         Err(format!(
             "offline mode: outbound connection to '{host}' refused (loopback only)"
@@ -155,8 +152,12 @@ mod tests {
     fn offline_off_allows_everything() {
         let p = ProxyOfflinePolicy::default();
         assert!(p.check_outbound("http://127.0.0.1:11434/api/tags").is_ok());
-        assert!(p.check_outbound("https://gateway.example.com/v1/tools").is_ok());
-        assert!(p.check_outbound("http://192.168.1.10:11434/api/pull").is_ok());
+        assert!(p
+            .check_outbound("https://gateway.example.com/v1/tools")
+            .is_ok());
+        assert!(p
+            .check_outbound("http://192.168.1.10:11434/api/pull")
+            .is_ok());
     }
 
     #[test]
@@ -207,7 +208,9 @@ mod tests {
         assert!(ProxyOfflinePolicy::is_loopback_url("http://127.0.0.1/x"));
         assert!(ProxyOfflinePolicy::is_loopback_url("http://127.255.0.7/x"));
         assert!(ProxyOfflinePolicy::is_loopback_url("http://[::1]/x"));
-        assert!(!ProxyOfflinePolicy::is_loopback_url("http://127.0.0.1.evil.com/x"));
+        assert!(!ProxyOfflinePolicy::is_loopback_url(
+            "http://127.0.0.1.evil.com/x"
+        ));
         assert!(!ProxyOfflinePolicy::is_loopback_url("http://localhosty/x"));
         assert!(!ProxyOfflinePolicy::is_loopback_url("file:///etc/passwd"));
         assert!(!ProxyOfflinePolicy::is_loopback_url(""));

@@ -18,9 +18,14 @@ pub async fn tags_handler(State(state): State<AppState>) -> Result<impl IntoResp
     if !state.config.mock_ollama {
         let upstream_url = format!("{}/api/tags", state.config.ollama_url.trim_end_matches('/'));
         state.gate_upstream(&upstream_url).await?;
-        let resp = state.http_client.get(&upstream_url).send().await.map_err(|_| {
-            ProxyError::Upstream("Ollama model catalog service unavailable".to_string())
-        })?;
+        let resp = state
+            .http_client
+            .get(&upstream_url)
+            .send()
+            .await
+            .map_err(|_| {
+                ProxyError::Upstream("Ollama model catalog service unavailable".to_string())
+            })?;
         if !resp.status().is_success() {
             return Err(ProxyError::Upstream(format!(
                 "Ollama model catalog service returned HTTP {}",
@@ -117,22 +122,18 @@ pub async fn openai_models_handler(
     // Fallback cleanly to Ollama `/api/tags` when targeting an Ollama server without `/v1/models`.
     let tags_url = format!("{base}/api/tags");
     state.gate_upstream(&tags_url).await?;
-    let resp = state
-        .http_client
-        .get(&tags_url)
-        .send()
-        .await
-        .map_err(|_| ProxyError::Upstream("Upstream model catalog service unavailable".to_string()))?;
+    let resp = state.http_client.get(&tags_url).send().await.map_err(|_| {
+        ProxyError::Upstream("Upstream model catalog service unavailable".to_string())
+    })?;
     if !resp.status().is_success() {
         return Err(ProxyError::Upstream(format!(
             "Upstream model catalog service returned HTTP {}",
             resp.status().as_u16()
         )));
     }
-    let val = resp
-        .json::<Value>()
-        .await
-        .map_err(|_| ProxyError::Upstream("Upstream model catalog returned invalid JSON".to_string()))?;
+    let val = resp.json::<Value>().await.map_err(|_| {
+        ProxyError::Upstream("Upstream model catalog returned invalid JSON".to_string())
+    })?;
     let models = val.get("models").and_then(Value::as_array).ok_or_else(|| {
         ProxyError::Upstream("Upstream model catalog returned invalid models".to_string())
     })?;
@@ -221,10 +222,9 @@ pub async fn api_show_handler(
             resp.status().as_u16()
         )));
     }
-    let mut val = resp
-        .json::<Value>()
-        .await
-        .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/show returned invalid JSON".to_string()))?;
+    let mut val = resp.json::<Value>().await.map_err(|_| {
+        ProxyError::Upstream("Upstream Ollama /api/show returned invalid JSON".to_string())
+    })?;
     // UNX-API-02: Ensure `/api/show` always surfaces derived Ollama-dialect `capabilities`
     // when an older upstream omits the field.
     if let Some(obj) = val.as_object_mut() {
@@ -237,7 +237,10 @@ pub async fn api_show_handler(
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_ascii_lowercase();
-            if fam.contains("bert") || fam.contains("nomic") || model.to_ascii_lowercase().contains("embed") {
+            if fam.contains("bert")
+                || fam.contains("nomic")
+                || model.to_ascii_lowercase().contains("embed")
+            {
                 derived.push("embedding");
             } else {
                 derived.push("completion");
@@ -278,10 +281,9 @@ pub async fn api_ps_handler(
             resp.status().as_u16()
         )));
     }
-    let val = resp
-        .json::<Value>()
-        .await
-        .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/ps returned invalid JSON".to_string()))?;
+    let val = resp.json::<Value>().await.map_err(|_| {
+        ProxyError::Upstream("Upstream Ollama /api/ps returned invalid JSON".to_string())
+    })?;
     if val.get("models").and_then(Value::as_array).is_none() {
         return Err(ProxyError::Upstream(
             "Upstream Ollama /api/ps returned invalid models list".to_string(),
@@ -301,7 +303,11 @@ mod tests {
 
     fn test_state(mock_ollama: bool, url: String) -> AppState {
         AppState {
-            config: ProxyConfig { mock_ollama, ollama_url: url, ..ProxyConfig::default() },
+            config: ProxyConfig {
+                mock_ollama,
+                ollama_url: url,
+                ..ProxyConfig::default()
+            },
             store: Arc::new(NexusStore::open_in_memory().unwrap()),
             airlock: Arc::new(Airlock::with_threshold(250)),
             cache: Arc::new(ToolCache::new()),
@@ -321,7 +327,9 @@ mod tests {
             Err(error) => error.into_response(),
         };
         let status = response.status();
-        let bytes = axum::body::to_bytes(response.into_body(), 32768).await.unwrap();
+        let bytes = axum::body::to_bytes(response.into_body(), 32768)
+            .await
+            .unwrap();
         (status, serde_json::from_slice(&bytes).unwrap())
     }
 
@@ -329,7 +337,11 @@ mod tests {
     async fn live_catalog_passthrough_and_fail_closed() {
         let cases = [
             (StatusCode::OK, r#"{"models":[{"name":"upstream"}]}"#, true),
-            (StatusCode::SERVICE_UNAVAILABLE, r#"{"error":"sensitive detail"}"#, false),
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                r#"{"error":"sensitive detail"}"#,
+                false,
+            ),
             (StatusCode::OK, "not json", false),
             (StatusCode::OK, r#"{"error":"bad response"}"#, false),
             (StatusCode::OK, r#"{"models":{}}"#, false),

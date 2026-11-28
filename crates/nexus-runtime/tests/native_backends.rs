@@ -44,7 +44,8 @@ impl Drop for Scratch {
     }
 }
 fn scratch(label: &str) -> Scratch {
-    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("native_{label}_{}", std::process::id()));
+    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("native_{label}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p).unwrap();
     Scratch(p)
@@ -76,8 +77,10 @@ fn write_st(path: &Path, tensors: &[Tensor]) {
         .iter()
         .map(|(n, d, s, v)| (n.clone(), d.name(), s.clone(), encode(*d, v)))
         .collect();
-    let borrowed: Vec<(&str, &str, Vec<usize>, Vec<u8>)> =
-        owned.iter().map(|(n, d, s, b)| (n.as_str(), *d, s.clone(), b.clone())).collect();
+    let borrowed: Vec<(&str, &str, Vec<usize>, Vec<u8>)> = owned
+        .iter()
+        .map(|(n, d, s, b)| (n.as_str(), *d, s.clone(), b.clone()))
+        .collect();
     nexus_ollama::synth::write_safetensors_file(path, &BTreeMap::new(), &borrowed).unwrap();
 }
 
@@ -85,13 +88,33 @@ fn rand_tensors(seed: u64, dt: Dt) -> Vec<Tensor> {
     let mut r = Rng(seed);
     let mk = |r: &mut Rng, name: &str, shape: Vec<usize>, dt: Dt| -> Tensor {
         let n: usize = shape.iter().product();
-        (name.to_string(), dt, shape, (0..n).map(|_| r.normal()).collect())
+        (
+            name.to_string(),
+            dt,
+            shape,
+            (0..n).map(|_| r.normal()).collect(),
+        )
     };
     vec![
         mk(&mut r, "model.embed_tokens.weight", vec![40, 24], dt),
-        mk(&mut r, "model.layers.0.self_attn.q_proj.weight", vec![24, 24], dt),
-        mk(&mut r, "model.layers.0.mlp.up_proj.weight", vec![48, 24], dt),
-        mk(&mut r, "model.layers.0.input_layernorm.weight", vec![24], dt),
+        mk(
+            &mut r,
+            "model.layers.0.self_attn.q_proj.weight",
+            vec![24, 24],
+            dt,
+        ),
+        mk(
+            &mut r,
+            "model.layers.0.mlp.up_proj.weight",
+            vec![48, 24],
+            dt,
+        ),
+        mk(
+            &mut r,
+            "model.layers.0.input_layernorm.weight",
+            vec![24],
+            dt,
+        ),
         mk(&mut r, "model.norm.weight", vec![24], Dt::F32),
     ]
 }
@@ -101,7 +124,10 @@ fn perturb(a: &[Tensor], seed: u64, mag: f32) -> Vec<Tensor> {
     let mut r = Rng(seed);
     a.iter()
         .map(|(n, d, s, v)| {
-            let w: Vec<f32> = v.iter().map(|x| decode(*d, &encode(*d, &[x + mag * r.normal()]))[0]).collect();
+            let w: Vec<f32> = v
+                .iter()
+                .map(|x| decode(*d, &encode(*d, &[x + mag * r.normal()]))[0])
+                .collect();
             (n.clone(), *d, s.clone(), w)
         })
         .collect()
@@ -143,12 +169,23 @@ async fn live(models: &Path) -> Live {
 
 impl Live {
     async fn post(&self, path: &str, body: Value) -> (u16, Value) {
-        let r = self.client.post(format!("{}{path}", self.base)).json(&body).send().await.unwrap();
+        let r = self
+            .client
+            .post(format!("{}{path}", self.base))
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
         let s = r.status().as_u16();
         (s, r.json().await.unwrap_or(Value::Null))
     }
     async fn get(&self, path: &str) -> (u16, Value) {
-        let r = self.client.get(format!("{}{path}", self.base)).send().await.unwrap();
+        let r = self
+            .client
+            .get(format!("{}{path}", self.base))
+            .send()
+            .await
+            .unwrap();
         let s = r.status().as_u16();
         (s, r.json().await.unwrap_or(Value::Null))
     }
@@ -156,7 +193,10 @@ impl Live {
     async fn wait(&self, id: &str) -> Value {
         for _ in 0..18000 {
             let (_, j) = self.get(&format!("/v1/nexus/jobs/{id}")).await;
-            if matches!(j["state"].as_str(), Some("completed" | "failed" | "cancelled")) {
+            if matches!(
+                j["state"].as_str(),
+                Some("completed" | "failed" | "cancelled")
+            ) {
                 return j;
             }
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
@@ -179,13 +219,19 @@ impl Live {
         (rec, res)
     }
     fn out_file(&self, id: &str, name: &str, ext: &str) -> PathBuf {
-        self.models.join("production-jobs").join(id).join(format!("{name}.{ext}"))
+        self.models
+            .join("production-jobs")
+            .join(id)
+            .join(format!("{name}.{ext}"))
     }
 }
 
 fn assert_no_paths(v: &Value, scratch: &Path) {
     let text = v.to_string();
-    assert!(!text.contains(&scratch.to_string_lossy().to_string()), "a local path leaked: {text}");
+    assert!(
+        !text.contains(&scratch.to_string_lossy().to_string()),
+        "a local path leaked: {text}"
+    );
 }
 
 // -------------------------------------------------- NumPy oracle (optional) --
@@ -199,7 +245,8 @@ fn numpy_ok() -> bool {
 }
 
 fn reference(method: &str, a: &Path, b: &Path, base: Option<&Path>, out: &Path, extra: &[&str]) {
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../research/merge-reference/merge_reference.py");
+    let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../research/merge-reference/merge_reference.py");
     let mut cmd = Command::new("python3");
     cmd.arg("-I").arg(script).arg(method).arg(a).arg(b).arg(out);
     if let Some(b) = base {
@@ -207,7 +254,11 @@ fn reference(method: &str, a: &Path, b: &Path, base: Option<&Path>, out: &Path, 
     }
     cmd.args(extra);
     let o = cmd.output().unwrap();
-    assert!(o.status.success(), "reference failed: {}", String::from_utf8_lossy(&o.stderr));
+    assert!(
+        o.status.success(),
+        "reference failed: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
 }
 
 /// Runs the native merge through the route; returns (record, result).
@@ -220,7 +271,10 @@ async fn native_merge(
     extra: Value,
     name: &str,
 ) -> (Value, Value) {
-    let mut paths = vec![a.to_string_lossy().to_string(), b.to_string_lossy().to_string()];
+    let mut paths = vec![
+        a.to_string_lossy().to_string(),
+        b.to_string_lossy().to_string(),
+    ];
     let mut digests = vec![sha256_hex(a), sha256_hex(b)];
     if let Some(p) = base {
         paths.push(p.to_string_lossy().to_string());
@@ -251,28 +305,74 @@ async fn merge_is_byte_identical_to_the_numpy_reference() {
         // Fine-tunes of the base: small perturbations (cosine ~ 0.99).
         let a = perturb(&base, 21, 0.15);
         let b = perturb(&base, 22, 0.15);
-        let (pb, pa, pbb) = (sc.0.join(format!("base_{tag}.safetensors")), sc.0.join(format!("a_{tag}.safetensors")), sc.0.join(format!("b_{tag}.safetensors")));
+        let (pb, pa, pbb) = (
+            sc.0.join(format!("base_{tag}.safetensors")),
+            sc.0.join(format!("a_{tag}.safetensors")),
+            sc.0.join(format!("b_{tag}.safetensors")),
+        );
         write_st(&pb, &base);
         write_st(&pa, &a);
         write_st(&pbb, &b);
         let cases: Vec<(&str, Value, Vec<&str>, bool)> = vec![
             ("linear", json!({"t": 0.3}), vec!["--t", "0.3"], false),
             ("slerp", json!({"t": 0.5}), vec!["--t", "0.5"], false),
-            ("ties", json!({"t": 0.5, "density": 0.5}), vec!["--t", "0.5", "--density", "0.5"], true),
-            ("ties", json!({"t": 0.4, "density": 0.25}), vec!["--t", "0.4", "--density", "0.25"], true),
-            ("dare", json!({"t": 0.5, "drop": 0.3, "seed": 7}), vec!["--t", "0.5", "--drop", "0.3", "--seed", "7"], true),
-            ("dare", json!({"t": 0.7, "drop": 0.5, "seed": 123456789}), vec!["--t", "0.7", "--drop", "0.5", "--seed", "123456789"], true),
+            (
+                "ties",
+                json!({"t": 0.5, "density": 0.5}),
+                vec!["--t", "0.5", "--density", "0.5"],
+                true,
+            ),
+            (
+                "ties",
+                json!({"t": 0.4, "density": 0.25}),
+                vec!["--t", "0.4", "--density", "0.25"],
+                true,
+            ),
+            (
+                "dare",
+                json!({"t": 0.5, "drop": 0.3, "seed": 7}),
+                vec!["--t", "0.5", "--drop", "0.3", "--seed", "7"],
+                true,
+            ),
+            (
+                "dare",
+                json!({"t": 0.7, "drop": 0.5, "seed": 123456789}),
+                vec!["--t", "0.7", "--drop", "0.5", "--seed", "123456789"],
+                true,
+            ),
         ];
         for (i, (method, extra, refargs, needs_base)) in cases.iter().enumerate() {
             let name = format!("m_{tag}_{method}_{i}");
-            let (rec, res) = native_merge(&lv, method, &pa, &pbb, if *needs_base { Some(&pb) } else { None }, extra.clone(), &name).await;
+            let (rec, res) = native_merge(
+                &lv,
+                method,
+                &pa,
+                &pbb,
+                if *needs_base { Some(&pb) } else { None },
+                extra.clone(),
+                &name,
+            )
+            .await;
             assert_eq!(rec["state"], "completed", "{method}/{tag}: {rec} {res}");
             let out = lv.out_file(rec["id"].as_str().unwrap(), &name, "safetensors");
             let want = sc.0.join(format!("ref_{name}.safetensors"));
-            reference(method, &pa, &pbb, if *needs_base { Some(&pb) } else { None }, &want, refargs);
+            reference(
+                method,
+                &pa,
+                &pbb,
+                if *needs_base { Some(&pb) } else { None },
+                &want,
+                refargs,
+            );
             let (got_sha, want_sha) = (sha256_hex(&out), sha256_hex(&want));
-            println!("NATIVE {}", json!({"test": "numpy-parity", "dtype": tag, "method": method, "case": i, "rust": got_sha, "numpy": want_sha, "equal": got_sha == want_sha}));
-            assert_eq!(got_sha, want_sha, "{method} {tag} case {i}: Rust output differs from the NumPy reference");
+            println!(
+                "NATIVE {}",
+                json!({"test": "numpy-parity", "dtype": tag, "method": method, "case": i, "rust": got_sha, "numpy": want_sha, "equal": got_sha == want_sha})
+            );
+            assert_eq!(
+                got_sha, want_sha,
+                "{method} {tag} case {i}: Rust output differs from the NumPy reference"
+            );
             assert_eq!(res["output"]["sha256"], json!(got_sha));
             assert_no_paths(&res, &sc.0);
         }
@@ -292,12 +392,20 @@ async fn good_merge_passes_with_measured_scores_and_a_record() {
     let cos = res["report"]["mean_cosine_to_a"].as_f64().unwrap();
     assert!(cos > 0.95 && cos < 1.0, "cosine {cos}");
     // The record carries the measured number, not a constant.
-    let score = res["production_record"]["evaluation_summary"]["output_score"].as_f64().unwrap();
-    let want = res["report"]["mean_cosine_to_a"].as_f64().unwrap().min(res["report"]["mean_cosine_to_b"].as_f64().unwrap());
+    let score = res["production_record"]["evaluation_summary"]["output_score"]
+        .as_f64()
+        .unwrap();
+    let want = res["report"]["mean_cosine_to_a"]
+        .as_f64()
+        .unwrap()
+        .min(res["report"]["mean_cosine_to_b"].as_f64().unwrap());
     assert!((score - want).abs() < 1e-12, "{score} vs {want}");
     assert_ne!(score, 0.97);
     let out = lv.out_file(rec["id"].as_str().unwrap(), "good", "safetensors");
-    assert_eq!(res["production_record"]["output_component_sha256"], json!(sha256_hex(&out)));
+    assert_eq!(
+        res["production_record"]["output_component_sha256"],
+        json!(sha256_hex(&out))
+    );
     assert_eq!(res["production_record"]["tool"]["id"], "nexus-native");
     assert_no_paths(&res, &sc.0);
     assert_no_paths(&rec, &sc.0);
@@ -320,7 +428,12 @@ async fn merge_endpoints_equal_the_parents() {
         let m = nexus_ollama::SafetensorsModel::open(&out).unwrap();
         let p = nexus_ollama::SafetensorsModel::open(parent).unwrap();
         for info in &p.tensors {
-            assert_eq!(m.tensor_bytes(m.tensor_info(&info.name).unwrap()).unwrap(), p.tensor_bytes(info).unwrap(), "{}", info.name);
+            assert_eq!(
+                m.tensor_bytes(m.tensor_info(&info.name).unwrap()).unwrap(),
+                p.tensor_bytes(info).unwrap(),
+                "{}",
+                info.name
+            );
         }
     }
 }
@@ -339,11 +452,24 @@ async fn unrelated_models_fail_the_merge_gate() {
     assert_eq!(rec["state"], "failed", "{rec}");
     assert!(rec["error"].as_str().unwrap().contains("cosine"), "{rec}");
     assert_eq!(res["gate"]["verdict"], "hold");
-    assert!(res.get("production_record").is_none(), "a held output must not get a record");
+    assert!(
+        res.get("production_record").is_none(),
+        "a held output must not get a record"
+    );
     let cos = res["report"]["mean_cosine_to_a"].as_f64().unwrap();
-    println!("NATIVE {}", json!({"test": "bad-merge-gate", "mean_cosine": cos, "verdict": res["gate"]["verdict"]}));
-    assert!(cos < 0.9, "unrelated models should be far from each parent, got {cos}");
-    assert!(!lv.out_file(rec["id"].as_str().unwrap(), "bad", "safetensors").exists(), "held output must be removed");
+    println!(
+        "NATIVE {}",
+        json!({"test": "bad-merge-gate", "mean_cosine": cos, "verdict": res["gate"]["verdict"]})
+    );
+    assert!(
+        cos < 0.9,
+        "unrelated models should be far from each parent, got {cos}"
+    );
+    assert!(
+        !lv.out_file(rec["id"].as_str().unwrap(), "bad", "safetensors")
+            .exists(),
+        "held output must be removed"
+    );
     assert_no_paths(&rec, &sc.0);
 }
 
@@ -358,7 +484,16 @@ async fn caller_can_only_tighten_the_gate() {
     // Passes at the default; a tighter caller threshold holds it.
     let (rec, _) = native_merge(&lv, "linear", &pa, &pb, None, json!({"t": 0.5}), "loose").await;
     assert_eq!(rec["state"], "completed", "{rec}");
-    let (rec, res) = native_merge(&lv, "linear", &pa, &pb, None, json!({"t": 0.5, "min_mean_cosine": 0.999999}), "tight").await;
+    let (rec, res) = native_merge(
+        &lv,
+        "linear",
+        &pa,
+        &pb,
+        None,
+        json!({"t": 0.5, "min_mean_cosine": 0.999999}),
+        "tight",
+    )
+    .await;
     assert_eq!(rec["state"], "failed");
     assert_eq!(res["gate"]["verdict"], "hold");
 }
@@ -367,32 +502,83 @@ async fn caller_can_only_tighten_the_gate() {
 async fn hostile_and_mismatched_inputs_are_refused() {
     let sc = scratch("hostile");
     let lv = live(&sc.0.join("models")).await;
-    let (pa, pb, pc) = (sc.0.join("a.safetensors"), sc.0.join("b.safetensors"), sc.0.join("c.safetensors"));
+    let (pa, pb, pc) = (
+        sc.0.join("a.safetensors"),
+        sc.0.join("b.safetensors"),
+        sc.0.join("c.safetensors"),
+    );
     write_st(&pa, &rand_tensors(1, Dt::F32));
     write_st(&pb, &rand_tensors(2, Dt::F32));
     // Different architecture: one extra tensor.
     let mut other = rand_tensors(3, Dt::F32);
-    other.push(("model.extra.weight".into(), Dt::F32, vec![4, 4], vec![0.0; 16]));
+    other.push((
+        "model.extra.weight".into(),
+        Dt::F32,
+        vec![4, 4],
+        vec![0.0; 16],
+    ));
     write_st(&pc, &other);
     let digs = |ps: &[&Path]| ps.iter().map(|p| sha256_hex(p)).collect::<Vec<_>>();
     let mk = |paths: Vec<String>| json!({"work": {"op": "merge", "method": "linear", "input_paths": paths}});
 
     // Unlike architectures: job fails, no output.
-    let (rec, _) = lv.native(mk(vec![pa.to_string_lossy().into(), pc.to_string_lossy().into()]), digs(&[&pa, &pc]), "arch").await;
+    let (rec, _) = lv
+        .native(
+            mk(vec![
+                pa.to_string_lossy().into(),
+                pc.to_string_lossy().into(),
+            ]),
+            digs(&[&pa, &pc]),
+            "arch",
+        )
+        .await;
     assert_eq!(rec["state"], "failed");
-    assert!(rec["error"].as_str().unwrap().contains("unlike architectures"), "{rec}");
+    assert!(
+        rec["error"]
+            .as_str()
+            .unwrap()
+            .contains("unlike architectures"),
+        "{rec}"
+    );
 
     // Wrong declared digest: refused before any compute.
-    let (rec, _) = lv.native(mk(vec![pa.to_string_lossy().into(), pb.to_string_lossy().into()]), vec![sha256_hex(&pa), "0".repeat(64)], "dig").await;
+    let (rec, _) = lv
+        .native(
+            mk(vec![
+                pa.to_string_lossy().into(),
+                pb.to_string_lossy().into(),
+            ]),
+            vec![sha256_hex(&pa), "0".repeat(64)],
+            "dig",
+        )
+        .await;
     assert_eq!(rec["state"], "failed");
     assert_eq!(rec["error"], "input-digest-mismatch");
 
     // Refusals at submit (422): relative path, traversal, wrong extension, missing confirmation, unknown method.
     for (paths, body_confirm) in [
-        (vec!["rel/a.safetensors".to_string(), pb.to_string_lossy().into()], true),
-        (vec![format!("{}/../a.safetensors", sc.0.display()), pb.to_string_lossy().into()], true),
-        (vec![sc.0.join("nope.safetensors").to_string_lossy().into(), pb.to_string_lossy().into()], true),
-        (vec![pa.to_string_lossy().into(), pb.to_string_lossy().into()], false),
+        (
+            vec!["rel/a.safetensors".to_string(), pb.to_string_lossy().into()],
+            true,
+        ),
+        (
+            vec![
+                format!("{}/../a.safetensors", sc.0.display()),
+                pb.to_string_lossy().into(),
+            ],
+            true,
+        ),
+        (
+            vec![
+                sc.0.join("nope.safetensors").to_string_lossy().into(),
+                pb.to_string_lossy().into(),
+            ],
+            true,
+        ),
+        (
+            vec![pa.to_string_lossy().into(), pb.to_string_lossy().into()],
+            false,
+        ),
     ] {
         let (s, j) = lv
             .post("/v1/nexus/jobs/native", json!({"job": mk(paths), "recipe_blob_sha256": recipe(),
@@ -442,7 +628,10 @@ async fn merge_route_with_the_native_backend_and_mergekit_still_refuses() {
     assert_eq!(s, 202);
     let rec = lv.wait(j["job"]["id"].as_str().unwrap()).await;
     assert_eq!(rec["state"], "failed");
-    assert!(rec["error"].as_str().unwrap().contains("no reviewed production backend"));
+    assert!(rec["error"]
+        .as_str()
+        .unwrap()
+        .contains("no reviewed production backend"));
     // The native merger refuses methods it does not implement instead of approximating them.
     let mut b = body("nexus-native");
     b["method"] = json!("della");
@@ -455,19 +644,41 @@ async fn repeat_merge_is_byte_identical() {
     let sc = scratch("repeat");
     let lv = live(&sc.0.join("models")).await;
     let base = rand_tensors(40, Dt::Bf16);
-    let (pb, pa, pc) = (sc.0.join("base.safetensors"), sc.0.join("a.safetensors"), sc.0.join("b.safetensors"));
+    let (pb, pa, pc) = (
+        sc.0.join("base.safetensors"),
+        sc.0.join("a.safetensors"),
+        sc.0.join("b.safetensors"),
+    );
     write_st(&pb, &base);
     write_st(&pa, &perturb(&base, 41, 0.1));
     write_st(&pc, &perturb(&base, 42, 0.1));
     let mut shas = Vec::new();
     for i in 0..2 {
-        let (rec, res) = native_merge(&lv, "dare", &pa, &pc, Some(&pb), json!({"drop": 0.4, "seed": 9}), &format!("r{i}")).await;
+        let (rec, res) = native_merge(
+            &lv,
+            "dare",
+            &pa,
+            &pc,
+            Some(&pb),
+            json!({"drop": 0.4, "seed": 9}),
+            &format!("r{i}"),
+        )
+        .await;
         assert_eq!(rec["state"], "completed", "{res}");
         shas.push(res["output"]["sha256"].as_str().unwrap().to_string());
     }
     assert_eq!(shas[0], shas[1]);
     // A different seed changes the output.
-    let (_, res) = native_merge(&lv, "dare", &pa, &pc, Some(&pb), json!({"drop": 0.4, "seed": 10}), "r2").await;
+    let (_, res) = native_merge(
+        &lv,
+        "dare",
+        &pa,
+        &pc,
+        Some(&pb),
+        json!({"drop": 0.4, "seed": 10}),
+        "r2",
+    )
+    .await;
     assert_ne!(res["output"]["sha256"].as_str().unwrap(), shas[0]);
 }
 
@@ -479,7 +690,16 @@ async fn cancel_removes_the_job_folder() {
     // Larger tensors so the job is still running when the cancel lands.
     let big = |seed| -> Vec<Tensor> {
         let mut r = Rng(seed);
-        (0..40).map(|i| (format!("layer.{i}.weight"), Dt::F32, vec![256, 256], (0..65536).map(|_| r.normal()).collect())).collect()
+        (0..40)
+            .map(|i| {
+                (
+                    format!("layer.{i}.weight"),
+                    Dt::F32,
+                    vec![256, 256],
+                    (0..65536).map(|_| r.normal()).collect(),
+                )
+            })
+            .collect()
     };
     write_st(&pa, &big(1));
     write_st(&pb, &big(2));
@@ -489,14 +709,22 @@ async fn cancel_removes_the_job_folder() {
         .await;
     assert_eq!(s, 202);
     let id = j["job"]["id"].as_str().unwrap().to_string();
-    let (cs, _) = lv.post(&format!("/v1/nexus/jobs/{id}/cancel"), json!({})).await;
+    let (cs, _) = lv
+        .post(&format!("/v1/nexus/jobs/{id}/cancel"), json!({}))
+        .await;
     assert!(cs == 200 || cs == 202, "cancel status {cs}");
     let rec = lv.wait(&id).await;
     // Either the cancel won (folder removed) or the tiny job finished first; never a half state.
     if rec["state"] == "cancelled" {
-        assert!(!lv.models.join("production-jobs").join(&id).exists(), "cancelled job left its folder");
+        assert!(
+            !lv.models.join("production-jobs").join(&id).exists(),
+            "cancelled job left its folder"
+        );
     } else {
-        assert_eq!(rec["state"], "failed", "a finished job here can only be a gate verdict: {rec}");
+        assert_eq!(
+            rec["state"], "failed",
+            "a finished job here can only be a gate verdict: {rec}"
+        );
     }
 }
 
@@ -512,13 +740,26 @@ async fn lora_merge_equals_the_exact_result_and_rejects_bad_adapters() {
         let mut r = Rng(51);
         let a: Vec<f32> = (0..rank * in_d).map(|_| r.normal() * 0.3).collect();
         let b: Vec<f32> = (0..out_d * rank).map(|_| r.normal() * 0.3).collect();
-        let (pb, pad) = (sc.0.join(format!("base_{}.safetensors", dt.name())), sc.0.join(format!("ad_{}.safetensors", dt.name())));
+        let (pb, pad) = (
+            sc.0.join(format!("base_{}.safetensors", dt.name())),
+            sc.0.join(format!("ad_{}.safetensors", dt.name())),
+        );
         write_st(&pb, &base);
         write_st(
             &pad,
             &[
-                ("base_model.model.model.layers.0.self_attn.q_proj.lora_A.weight".into(), Dt::F32, vec![rank, in_d], a.clone()),
-                ("base_model.model.model.layers.0.self_attn.q_proj.lora_B.weight".into(), Dt::F32, vec![out_d, rank], b.clone()),
+                (
+                    "base_model.model.model.layers.0.self_attn.q_proj.lora_A.weight".into(),
+                    Dt::F32,
+                    vec![rank, in_d],
+                    a.clone(),
+                ),
+                (
+                    "base_model.model.model.layers.0.self_attn.q_proj.lora_B.weight".into(),
+                    Dt::F32,
+                    vec![out_d, rank],
+                    b.clone(),
+                ),
             ],
         );
         let name = format!("lm_{}", dt.name());
@@ -534,7 +775,9 @@ async fn lora_merge_equals_the_exact_result_and_rejects_bad_adapters() {
         // Independent f64 check of W + (alpha/r) B A against the written tensor.
         let out = lv.out_file(rec["id"].as_str().unwrap(), &name, "safetensors");
         let m = nexus_ollama::SafetensorsModel::open(&out).unwrap();
-        let got = m.read_tensor_f32("model.layers.0.self_attn.q_proj.weight").unwrap();
+        let got = m
+            .read_tensor_f32("model.layers.0.self_attn.q_proj.weight")
+            .unwrap();
         let w = &base[1].3;
         let w = decode(dt, &encode(dt, w));
         let mut worst = 0f64;
@@ -548,14 +791,31 @@ async fn lora_merge_equals_the_exact_result_and_rejects_bad_adapters() {
                 worst = worst.max((got[i * in_d + j] as f64 - exact).abs());
             }
         }
-        let tol = match dt { Dt::F32 => 1e-6, Dt::F16 => 5e-3, Dt::Bf16 => 4e-2 };
-        println!("NATIVE {}", json!({"test": "lora-merge", "dtype": dt.name(), "max_abs_error": worst, "mean_cosine_to_exact": res["report"]["mean_cosine_to_exact"]}));
+        let tol = match dt {
+            Dt::F32 => 1e-6,
+            Dt::F16 => 5e-3,
+            Dt::Bf16 => 4e-2,
+        };
+        println!(
+            "NATIVE {}",
+            json!({"test": "lora-merge", "dtype": dt.name(), "max_abs_error": worst, "mean_cosine_to_exact": res["report"]["mean_cosine_to_exact"]})
+        );
         assert!(worst < tol, "{dt:?}: max abs error {worst}");
-        assert!(res["report"]["mean_delta_ratio"].as_f64().unwrap() > 0.01, "the adapter must change the weights");
+        assert!(
+            res["report"]["mean_delta_ratio"].as_f64().unwrap() > 0.01,
+            "the adapter must change the weights"
+        );
         // Untouched tensors are bit-identical to the base.
         let src = nexus_ollama::SafetensorsModel::open(&pb).unwrap();
-        let bytes_of = |mm: &nexus_ollama::SafetensorsModel, n: &str| mm.tensor_bytes(mm.tensor_info(n).unwrap()).unwrap().to_vec();
-        assert_eq!(bytes_of(&m, "model.embed_tokens.weight"), bytes_of(&src, "model.embed_tokens.weight"));
+        let bytes_of = |mm: &nexus_ollama::SafetensorsModel, n: &str| {
+            mm.tensor_bytes(mm.tensor_info(n).unwrap())
+                .unwrap()
+                .to_vec()
+        };
+        assert_eq!(
+            bytes_of(&m, "model.embed_tokens.weight"),
+            bytes_of(&src, "model.embed_tokens.weight")
+        );
     }
 
     // Adapters that do not fit are refused, not half-applied.
@@ -563,20 +823,53 @@ async fn lora_merge_equals_the_exact_result_and_rejects_bad_adapters() {
     let pb = sc.0.join("base_bad.safetensors");
     write_st(&pb, &base);
     let bad_cases: Vec<(&str, Vec<Tensor>)> = vec![
-        ("unknown module", vec![
-            ("base_model.model.model.nope.lora_A.weight".into(), Dt::F32, vec![2, 24], vec![0.1; 48]),
-            ("base_model.model.model.nope.lora_B.weight".into(), Dt::F32, vec![24, 2], vec![0.1; 48]),
-        ]),
-        ("missing B half", vec![
-            ("base_model.model.model.layers.0.self_attn.q_proj.lora_A.weight".into(), Dt::F32, vec![2, 24], vec![0.1; 48]),
-        ]),
-        ("wrong shape", vec![
-            ("base_model.model.model.layers.0.self_attn.q_proj.lora_A.weight".into(), Dt::F32, vec![2, 7], vec![0.1; 14]),
-            ("base_model.model.model.layers.0.self_attn.q_proj.lora_B.weight".into(), Dt::F32, vec![24, 2], vec![0.1; 48]),
-        ]),
-        ("foreign tensor", vec![
-            ("something.else".into(), Dt::F32, vec![2], vec![0.1; 2]),
-        ]),
+        (
+            "unknown module",
+            vec![
+                (
+                    "base_model.model.model.nope.lora_A.weight".into(),
+                    Dt::F32,
+                    vec![2, 24],
+                    vec![0.1; 48],
+                ),
+                (
+                    "base_model.model.model.nope.lora_B.weight".into(),
+                    Dt::F32,
+                    vec![24, 2],
+                    vec![0.1; 48],
+                ),
+            ],
+        ),
+        (
+            "missing B half",
+            vec![(
+                "base_model.model.model.layers.0.self_attn.q_proj.lora_A.weight".into(),
+                Dt::F32,
+                vec![2, 24],
+                vec![0.1; 48],
+            )],
+        ),
+        (
+            "wrong shape",
+            vec![
+                (
+                    "base_model.model.model.layers.0.self_attn.q_proj.lora_A.weight".into(),
+                    Dt::F32,
+                    vec![2, 7],
+                    vec![0.1; 14],
+                ),
+                (
+                    "base_model.model.model.layers.0.self_attn.q_proj.lora_B.weight".into(),
+                    Dt::F32,
+                    vec![24, 2],
+                    vec![0.1; 48],
+                ),
+            ],
+        ),
+        (
+            "foreign tensor",
+            vec![("something.else".into(), Dt::F32, vec![2], vec![0.1; 2])],
+        ),
     ];
     for (i, (label, tensors)) in bad_cases.iter().enumerate() {
         let pad = sc.0.join(format!("bad_{i}.safetensors"));
@@ -589,8 +882,19 @@ async fn lora_merge_equals_the_exact_result_and_rejects_bad_adapters() {
             )
             .await;
         assert_eq!(rec["state"], "failed", "{label}: {rec}");
-        assert!(res.is_null() || res.get("production_record").is_none(), "{label}");
-        assert!(!lv.out_file(rec["id"].as_str().unwrap(), &format!("badlora{i}"), "safetensors").exists(), "{label}: output kept");
+        assert!(
+            res.is_null() || res.get("production_record").is_none(),
+            "{label}"
+        );
+        assert!(
+            !lv.out_file(
+                rec["id"].as_str().unwrap(),
+                &format!("badlora{i}"),
+                "safetensors"
+            )
+            .exists(),
+            "{label}: output kept"
+        );
     }
 }
 
@@ -601,7 +905,11 @@ async fn lora_merge_equals_the_exact_result_and_rejects_bad_adapters() {
 fn write_blobs(path: &Path, rows: usize, dim: usize, classes: usize, seed: u64, relabel: usize) {
     let mut r = Rng(seed);
     let centers: Vec<Vec<f32>> = (0..classes)
-        .map(|c| (0..dim).map(|d| if d % classes == c { 2.0 } else { 0.0 }).collect())
+        .map(|c| {
+            (0..dim)
+                .map(|d| if d % classes == c { 2.0 } else { 0.0 })
+                .collect()
+        })
         .collect();
     let mut out = String::new();
     for i in 0..rows {
@@ -621,41 +929,73 @@ async fn train_finetune_and_lora_merge_work_end_to_end() {
     write_blobs(&d1, 400, 8, 3, 1, 0);
     write_blobs(&d2, 300, 8, 3, 2, 1);
     let work = json!({"op": "train", "dataset_path": d1, "hidden": 16, "epochs": 25, "lr": 0.05, "batch": 16, "seed": 3});
-    let (rec, res) = lv.native(json!({"work": work.clone()}), vec![sha256_hex(&d1)], "mlp").await;
+    let (rec, res) = lv
+        .native(json!({"work": work.clone()}), vec![sha256_hex(&d1)], "mlp")
+        .await;
     assert_eq!(rec["state"], "completed", "{rec} {res}");
     let r = &res["report"];
     println!("NATIVE {}", json!({"test": "train", "report": r}));
     assert!(r["val_loss_after"].as_f64().unwrap() < r["val_loss_before"].as_f64().unwrap());
-    assert!(r["val_accuracy_after"].as_f64().unwrap() > 0.9, "blobs are separable: {r}");
-    assert!(r["val_accuracy_after"].as_f64().unwrap() > r["baseline_accuracy"].as_f64().unwrap() + 0.3);
+    assert!(
+        r["val_accuracy_after"].as_f64().unwrap() > 0.9,
+        "blobs are separable: {r}"
+    );
+    assert!(
+        r["val_accuracy_after"].as_f64().unwrap() > r["baseline_accuracy"].as_f64().unwrap() + 0.3
+    );
     assert_eq!(res["production_record"]["job_kind"], "train");
     let model = lv.out_file(rec["id"].as_str().unwrap(), "mlp", "safetensors");
 
     // Deterministic: a second run gives the same bytes.
-    let (_, res2) = lv.native(json!({"work": work}), vec![sha256_hex(&d1)], "mlp2").await;
+    let (_, res2) = lv
+        .native(json!({"work": work}), vec![sha256_hex(&d1)], "mlp2")
+        .await;
     assert_eq!(res2["output"]["sha256"], res["output"]["sha256"]);
 
     // LoRA fine-tune of the trained model on shifted data.
     let ft = json!({"op": "fine-tune", "base_path": model, "dataset_path": d2, "rank": 4, "alpha": 8.0, "epochs": 25, "lr": 0.05, "batch": 16, "seed": 5});
-    let (rec2, res3) = lv.native(json!({"work": ft}), vec![sha256_hex(&model), sha256_hex(&d2)], "adapter").await;
+    let (rec2, res3) = lv
+        .native(
+            json!({"work": ft}),
+            vec![sha256_hex(&model), sha256_hex(&d2)],
+            "adapter",
+        )
+        .await;
     assert_eq!(rec2["state"], "completed", "{rec2} {res3}");
     let fr = &res3["report"];
     println!("NATIVE {}", json!({"test": "fine-tune", "report": fr}));
     assert!(fr["val_loss_after"].as_f64().unwrap() < fr["val_loss_before"].as_f64().unwrap());
     // The shifted data genuinely hurts the frozen base, and the adapter repairs it.
-    assert!(fr["val_accuracy_after"].as_f64().unwrap() > fr["val_accuracy_before"].as_f64().unwrap() + 0.05, "{fr}");
+    assert!(
+        fr["val_accuracy_after"].as_f64().unwrap()
+            > fr["val_accuracy_before"].as_f64().unwrap() + 0.05,
+        "{fr}"
+    );
     assert_eq!(res3["production_record"]["job_kind"], "fine-tune");
     let adapter = lv.out_file(rec2["id"].as_str().unwrap(), "adapter", "safetensors");
 
     // Fold the adapter into the model: the merged model must behave like model+adapter.
     let lm = json!({"op": "lora-merge", "base_path": model, "adapter_path": adapter, "alpha": 8.0});
-    let (rec3, res4) = lv.native(json!({"work": lm}), vec![sha256_hex(&model), sha256_hex(&adapter)], "merged").await;
+    let (rec3, res4) = lv
+        .native(
+            json!({"work": lm}),
+            vec![sha256_hex(&model), sha256_hex(&adapter)],
+            "merged",
+        )
+        .await;
     assert_eq!(rec3["state"], "completed", "{rec3} {res4}");
     assert_eq!(res4["report"]["merged_tensors"], 2);
     let merged = lv.out_file(rec3["id"].as_str().unwrap(), "merged", "safetensors");
     let (loss, acc) = nexus_runtime::train_native::evaluate_mlp_file(&merged, &d2).unwrap();
-    println!("NATIVE {}", json!({"test": "merged-equals-adapter", "merged_loss": loss, "adapter_loss": fr["val_loss_after"], "merged_acc": acc, "adapter_acc": fr["val_accuracy_after"]}));
-    assert!((loss - fr["val_loss_after"].as_f64().unwrap()).abs() < 1e-4, "merged loss {loss} vs adapter {}", fr["val_loss_after"]);
+    println!(
+        "NATIVE {}",
+        json!({"test": "merged-equals-adapter", "merged_loss": loss, "adapter_loss": fr["val_loss_after"], "merged_acc": acc, "adapter_acc": fr["val_accuracy_after"]})
+    );
+    assert!(
+        (loss - fr["val_loss_after"].as_f64().unwrap()).abs() < 1e-4,
+        "merged loss {loss} vs adapter {}",
+        fr["val_loss_after"]
+    );
     assert!((acc - fr["val_accuracy_after"].as_f64().unwrap()).abs() < 1e-9);
     assert_no_paths(&res, &sc.0);
     assert_no_paths(&res3, &sc.0);
@@ -671,19 +1011,48 @@ async fn bad_datasets_and_bounds_are_refused() {
         p
     };
     let cases = vec![
-        ("ragged", write("ragged.jsonl", &"{\"x\":[1,2],\"y\":0}\n{\"x\":[1],\"y\":1}\n".repeat(6))),
-        ("too few rows", write("few.jsonl", "{\"x\":[1,2],\"y\":0}\n{\"x\":[1,2],\"y\":1}\n")),
-        ("one class", write("one.jsonl", &"{\"x\":[1,2],\"y\":0}\n".repeat(20))),
+        (
+            "ragged",
+            write(
+                "ragged.jsonl",
+                &"{\"x\":[1,2],\"y\":0}\n{\"x\":[1],\"y\":1}\n".repeat(6),
+            ),
+        ),
+        (
+            "too few rows",
+            write(
+                "few.jsonl",
+                "{\"x\":[1,2],\"y\":0}\n{\"x\":[1,2],\"y\":1}\n",
+            ),
+        ),
+        (
+            "one class",
+            write("one.jsonl", &"{\"x\":[1,2],\"y\":0}\n".repeat(20)),
+        ),
         ("not json", write("junk.jsonl", &"hello\n".repeat(20))),
-        ("non numeric", write("nn.jsonl", &"{\"x\":[\"a\",2],\"y\":0}\n".repeat(20))),
+        (
+            "non numeric",
+            write("nn.jsonl", &"{\"x\":[\"a\",2],\"y\":0}\n".repeat(20)),
+        ),
     ];
     for (label, p) in &cases {
-        let (rec, res) = lv.native(json!({"work": {"op": "train", "dataset_path": p}}), vec![sha256_hex(p)], "bad").await;
+        let (rec, res) = lv
+            .native(
+                json!({"work": {"op": "train", "dataset_path": p}}),
+                vec![sha256_hex(p)],
+                "bad",
+            )
+            .await;
         assert_eq!(rec["state"], "failed", "{label}: {rec}");
         assert!(res.is_null() || res.get("production_record").is_none());
     }
     // Hyper-parameters out of range are refused at submit.
-    let ok = write("ok.jsonl", &(0..20).map(|i| format!("{{\"x\":[{i},1],\"y\":{}}}\n", i % 2)).collect::<String>());
+    let ok = write(
+        "ok.jsonl",
+        &(0..20)
+            .map(|i| format!("{{\"x\":[{i},1],\"y\":{}}}\n", i % 2))
+            .collect::<String>(),
+    );
     for work in [
         json!({"op": "train", "dataset_path": ok, "epochs": 0}),
         json!({"op": "train", "dataset_path": ok, "lr": 99.0}),
@@ -691,8 +1060,11 @@ async fn bad_datasets_and_bounds_are_refused() {
         json!({"op": "train", "dataset_path": ok, "batch": 0}),
     ] {
         let (s, _) = lv
-            .post("/v1/nexus/jobs/native", json!({"job": {"work": work}, "recipe_blob_sha256": recipe(),
-                "input_digests": [sha256_hex(&ok)], "output_name": "x", "confirmed": true}))
+            .post(
+                "/v1/nexus/jobs/native",
+                json!({"job": {"work": work}, "recipe_blob_sha256": recipe(),
+                "input_digests": [sha256_hex(&ok)], "output_name": "x", "confirmed": true}),
+            )
             .await;
         assert_eq!(s, 422);
     }
@@ -708,18 +1080,41 @@ fn write_llama(dir: &Path, seed: u64) -> PathBuf {
     let mut t: Vec<Tensor> = Vec::new();
     let mut mk = |name: String, shape: Vec<usize>| {
         let n: usize = shape.iter().product();
-        t.push((name, Dt::F32, shape, (0..n).map(|_| r.normal() * 0.05).collect()));
+        t.push((
+            name,
+            Dt::F32,
+            shape,
+            (0..n).map(|_| r.normal() * 0.05).collect(),
+        ));
     };
     mk("model.embed_tokens.weight".into(), vec![vocab, hidden]);
     for l in 0..layers {
         for p in ["q_proj", "k_proj", "v_proj", "o_proj"] {
-            mk(format!("model.layers.{l}.self_attn.{p}.weight"), vec![hidden, hidden]);
+            mk(
+                format!("model.layers.{l}.self_attn.{p}.weight"),
+                vec![hidden, hidden],
+            );
         }
-        mk(format!("model.layers.{l}.mlp.gate_proj.weight"), vec![inter, hidden]);
-        mk(format!("model.layers.{l}.mlp.up_proj.weight"), vec![inter, hidden]);
-        mk(format!("model.layers.{l}.mlp.down_proj.weight"), vec![hidden, inter]);
-        mk(format!("model.layers.{l}.input_layernorm.weight"), vec![hidden]);
-        mk(format!("model.layers.{l}.post_attention_layernorm.weight"), vec![hidden]);
+        mk(
+            format!("model.layers.{l}.mlp.gate_proj.weight"),
+            vec![inter, hidden],
+        );
+        mk(
+            format!("model.layers.{l}.mlp.up_proj.weight"),
+            vec![inter, hidden],
+        );
+        mk(
+            format!("model.layers.{l}.mlp.down_proj.weight"),
+            vec![hidden, inter],
+        );
+        mk(
+            format!("model.layers.{l}.input_layernorm.weight"),
+            vec![hidden],
+        );
+        mk(
+            format!("model.layers.{l}.post_attention_layernorm.weight"),
+            vec![hidden],
+        );
     }
     mk("model.norm.weight".into(), vec![hidden]);
     mk("lm_head.weight".into(), vec![vocab, hidden]);
@@ -745,36 +1140,65 @@ async fn quantise_policies_are_measured_gated_and_recorded() {
     let mut means = BTreeMap::new();
     for policy in ["f16", "q8_0", "q4_0"] {
         let (rec, res) = lv
-            .native(json!({"work": {"op": "quantize", "source_path": src, "policy": policy}}), vec![dig.clone()], &format!("q_{policy}"))
+            .native(
+                json!({"work": {"op": "quantize", "source_path": src, "policy": policy}}),
+                vec![dig.clone()],
+                &format!("q_{policy}"),
+            )
             .await;
         assert_eq!(rec["state"], "completed", "{policy}: {rec} {res}");
         let mean = res["report"]["mean_cosine"].as_f64().unwrap();
-        println!("NATIVE {}", json!({"test": "quantise", "policy": policy, "mean_cosine": mean, "ratio": res["report"]["compression_ratio"], "verdict": res["report"]["gate_verdict"]}));
+        println!(
+            "NATIVE {}",
+            json!({"test": "quantise", "policy": policy, "mean_cosine": mean, "ratio": res["report"]["compression_ratio"], "verdict": res["report"]["gate_verdict"]})
+        );
         means.insert(policy, mean);
         let out = lv.out_file(rec["id"].as_str().unwrap(), &format!("q_{policy}"), "nexus");
         assert!(out.exists());
-        assert_eq!(res["production_record"]["output_component_sha256"], json!(sha256_hex(&out)));
-        assert_ne!(res["production_record"]["evaluation_summary"]["output_score"].as_f64().unwrap(), 0.987);
+        assert_eq!(
+            res["production_record"]["output_component_sha256"],
+            json!(sha256_hex(&out))
+        );
+        assert_ne!(
+            res["production_record"]["evaluation_summary"]["output_score"]
+                .as_f64()
+                .unwrap(),
+            0.987
+        );
         assert_no_paths(&res, &sc.0);
     }
     assert!(means["f16"] > 0.99999);
     assert!(means["q8_0"] > 0.9995, "q8_0 {}", means["q8_0"]);
     assert!(means["q4_0"] > 0.98, "q4_0 {}", means["q4_0"]);
-    assert!(means["f16"] >= means["q8_0"] && means["q8_0"] > means["q4_0"], "{means:?}");
+    assert!(
+        means["f16"] >= means["q8_0"] && means["q8_0"] > means["q4_0"],
+        "{means:?}"
+    );
 
     // The gate holds a below-threshold result: ternary-all of random weights, and a caller-tightened q4_0.
-    let (rec, res) = lv.native(json!({"work": {"op": "quantize", "source_path": src, "policy": "ternary-all"}}), vec![dig.clone()], "q_tern").await;
+    let (rec, res) = lv
+        .native(
+            json!({"work": {"op": "quantize", "source_path": src, "policy": "ternary-all"}}),
+            vec![dig.clone()],
+            "q_tern",
+        )
+        .await;
     assert_eq!(rec["state"], "failed", "{rec}");
     assert_eq!(res["gate"]["verdict"], "hold");
     assert!(res.get("production_record").is_none());
-    assert!(!lv.out_file(rec["id"].as_str().unwrap(), "q_tern", "nexus").exists());
+    assert!(!lv
+        .out_file(rec["id"].as_str().unwrap(), "q_tern", "nexus")
+        .exists());
     let (rec, _) = lv.native(json!({"work": {"op": "quantize", "source_path": src, "policy": "q4_0", "min_mean_cosine": 0.99999}}), vec![dig.clone()], "q_tight").await;
     assert_eq!(rec["state"], "failed");
     // Explicit acceptance commits it and records the acceptance.
     let (rec, res) = lv.native(json!({"work": {"op": "quantize", "source_path": src, "policy": "q4_0", "min_mean_cosine": 0.99999, "accept_low_fidelity": true}}), vec![dig.clone()], "q_acc").await;
     assert_eq!(rec["state"], "completed", "{rec} {res}");
     assert_eq!(res["report"]["gate_verdict"], "hold-accepted");
-    assert_eq!(res["production_record"]["evaluation_summary"]["user_accepted_below_threshold"], true);
+    assert_eq!(
+        res["production_record"]["evaluation_summary"]["user_accepted_below_threshold"],
+        true
+    );
 
     // Bad policy refused at submit; reproducible bytes.
     let (s, _) = lv
@@ -782,15 +1206,30 @@ async fn quantise_policies_are_measured_gated_and_recorded() {
             "input_digests": [dig.clone()], "output_name": "x", "confirmed": true}))
         .await;
     assert_eq!(s, 422);
-    let (_, a) = lv.native(json!({"work": {"op": "quantize", "source_path": src, "policy": "q8_0"}}), vec![dig.clone()], "rep_a").await;
-    let (_, b) = lv.native(json!({"work": {"op": "quantize", "source_path": src, "policy": "q8_0"}}), vec![dig], "rep_b").await;
+    let (_, a) = lv
+        .native(
+            json!({"work": {"op": "quantize", "source_path": src, "policy": "q8_0"}}),
+            vec![dig.clone()],
+            "rep_a",
+        )
+        .await;
+    let (_, b) = lv
+        .native(
+            json!({"work": {"op": "quantize", "source_path": src, "policy": "q8_0"}}),
+            vec![dig],
+            "rep_b",
+        )
+        .await;
     assert_eq!(a["output"]["sha256"], b["output"]["sha256"]);
 
     // Same job through the quant-convert route's native path.
     let (s, j) = lv
-        .post("/v1/nexus/jobs/quant-convert", json!({"backend": "nexus-ollama", "kind": "quantise", "source_digest": sha256_hex(&src),
+        .post(
+            "/v1/nexus/jobs/quant-convert",
+            json!({"backend": "nexus-ollama", "kind": "quantise", "source_digest": sha256_hex(&src),
             "recipe_blob_sha256": recipe(), "output_name": "viaq", "confirmed": true,
-            "native": {"local_source_path": src, "policy": "q8_0"}}))
+            "native": {"local_source_path": src, "policy": "q8_0"}}),
+        )
         .await;
     assert_eq!(s, 202, "{j}");
     let rec = lv.wait(j["job"]["id"].as_str().unwrap()).await;
@@ -821,27 +1260,62 @@ async fn real_smollm2_merge_and_quantise_match_the_references() {
     let sc = scratch("realsmol");
     let lv = live(&sc.0.join("models")).await;
     let (d_base, d_inst) = (sha256_hex(&base), sha256_hex(&inst));
-    println!("NATIVE {}", json!({"test": "real-inputs", "base_sha256": d_base, "instruct_sha256": d_inst}));
+    println!(
+        "NATIVE {}",
+        json!({"test": "real-inputs", "base_sha256": d_base, "instruct_sha256": d_inst})
+    );
 
     let cases: Vec<(&str, Value, Vec<&str>, bool)> = vec![
         ("linear", json!({"t": 0.5}), vec!["--t", "0.5"], false),
         ("slerp", json!({"t": 0.5}), vec!["--t", "0.5"], false),
-        ("ties", json!({"t": 0.5, "density": 0.5}), vec!["--t", "0.5", "--density", "0.5"], true),
-        ("dare", json!({"t": 0.5, "drop": 0.3, "seed": 1}), vec!["--t", "0.5", "--drop", "0.3", "--seed", "1"], true),
+        (
+            "ties",
+            json!({"t": 0.5, "density": 0.5}),
+            vec!["--t", "0.5", "--density", "0.5"],
+            true,
+        ),
+        (
+            "dare",
+            json!({"t": 0.5, "drop": 0.3, "seed": 1}),
+            vec!["--t", "0.5", "--drop", "0.3", "--seed", "1"],
+            true,
+        ),
     ];
     for (i, (method, extra, refargs, needs_base)) in cases.iter().enumerate() {
         let name = format!("real_{method}");
         let t0 = std::time::Instant::now();
-        let (rec, res) = native_merge(&lv, method, &base, &inst, if *needs_base { Some(&base) } else { None }, extra.clone(), &name).await;
+        let (rec, res) = native_merge(
+            &lv,
+            method,
+            &base,
+            &inst,
+            if *needs_base { Some(&base) } else { None },
+            extra.clone(),
+            &name,
+        )
+        .await;
         let secs = t0.elapsed().as_secs_f64();
         assert_eq!(rec["state"], "completed", "{method}: {rec} {res}");
         let out = lv.out_file(rec["id"].as_str().unwrap(), &name, "safetensors");
         let want = sc.0.join(format!("ref_{name}.safetensors"));
-        reference(method, &base, &inst, if *needs_base { Some(&base) } else { None }, &want, refargs);
+        reference(
+            method,
+            &base,
+            &inst,
+            if *needs_base { Some(&base) } else { None },
+            &want,
+            refargs,
+        );
         let (g, w) = (sha256_hex(&out), sha256_hex(&want));
-        println!("NATIVE {}", json!({"test": "real-merge", "method": method, "seconds": secs, "mean_cosine_to_base": res["report"]["mean_cosine_to_a"],
-            "mean_cosine_to_instruct": res["report"]["mean_cosine_to_b"], "rust": g, "numpy": w, "equal": g == w, "case": i}));
-        assert_eq!(g, w, "{method}: real-model merge differs from the NumPy reference");
+        println!(
+            "NATIVE {}",
+            json!({"test": "real-merge", "method": method, "seconds": secs, "mean_cosine_to_base": res["report"]["mean_cosine_to_a"],
+            "mean_cosine_to_instruct": res["report"]["mean_cosine_to_b"], "rust": g, "numpy": w, "equal": g == w, "case": i})
+        );
+        assert_eq!(
+            g, w,
+            "{method}: real-model merge differs from the NumPy reference"
+        );
         let _ = fs::remove_file(&want);
         let _ = fs::remove_file(&out);
     }
@@ -850,12 +1324,22 @@ async fn real_smollm2_merge_and_quantise_match_the_references() {
     // (RR-W3-010..013), which were an independent read-back of every 2-D
     // tensor of the compiled file against the source. Repeat that exact
     // measurement on the file the job wrote.
-    let expect = [("f16", 1.000000, true), ("q8_0", 0.999984, true), ("q4_0", 0.996017, true), ("ternary-hybrid", 0.879274, false)];
+    let expect = [
+        ("f16", 1.000000, true),
+        ("q8_0", 0.999984, true),
+        ("q4_0", 0.996017, true),
+        ("ternary-hybrid", 0.879274, false),
+    ];
     for (policy, w3, passes) in expect {
         let name = format!("real_q_{policy}");
         let mut work = json!({"op": "quantize", "source_path": inst, "policy": policy});
-        let (rec, res) = lv.native(json!({"work": work.clone()}), vec![d_inst.clone()], &name).await;
-        println!("NATIVE {}", json!({"test": "real-quantise", "policy": policy, "manifest_mean_cosine": res["report"]["mean_cosine"], "state": rec["state"], "gate": res["gate"]["verdict"]}));
+        let (rec, res) = lv
+            .native(json!({"work": work.clone()}), vec![d_inst.clone()], &name)
+            .await;
+        println!(
+            "NATIVE {}",
+            json!({"test": "real-quantise", "policy": policy, "manifest_mean_cosine": res["report"]["mean_cosine"], "state": rec["state"], "gate": res["gate"]["verdict"]})
+        );
         if passes {
             assert_eq!(rec["state"], "completed", "{policy}: {rec} {res}");
         } else {
@@ -863,20 +1347,38 @@ async fn real_smollm2_merge_and_quantise_match_the_references() {
             assert_eq!(rec["state"], "failed", "{policy}: {rec}");
             assert_eq!(res["gate"]["verdict"], "hold");
             assert!(res.get("production_record").is_none());
-            assert!(!lv.out_file(rec["id"].as_str().unwrap(), &name, "nexus").exists());
+            assert!(!lv
+                .out_file(rec["id"].as_str().unwrap(), &name, "nexus")
+                .exists());
             // Accept the hold explicitly to obtain a file to measure.
             work["accept_low_fidelity"] = json!(true);
-            let (rec2, _) = lv.native(json!({"work": work}), vec![d_inst.clone()], &format!("{name}_acc")).await;
+            let (rec2, _) = lv
+                .native(
+                    json!({"work": work}),
+                    vec![d_inst.clone()],
+                    &format!("{name}_acc"),
+                )
+                .await;
             assert_eq!(rec2["state"], "completed", "{rec2}");
-            let out = lv.out_file(rec2["id"].as_str().unwrap(), &format!("{name}_acc"), "nexus");
+            let out = lv.out_file(
+                rec2["id"].as_str().unwrap(),
+                &format!("{name}_acc"),
+                "nexus",
+            );
             let got = readback_mean_cosine(&inst, &out);
-            println!("NATIVE {}", json!({"test": "real-quantise-readback", "policy": policy, "mean_cosine_2d": got, "w3_measured": w3}));
+            println!(
+                "NATIVE {}",
+                json!({"test": "real-quantise-readback", "policy": policy, "mean_cosine_2d": got, "w3_measured": w3})
+            );
             assert!((got - w3).abs() < 2e-6, "{policy}: {got} vs W3 {w3}");
             continue;
         }
         let out = lv.out_file(rec["id"].as_str().unwrap(), &name, "nexus");
         let got = readback_mean_cosine(&inst, &out);
-        println!("NATIVE {}", json!({"test": "real-quantise-readback", "policy": policy, "mean_cosine_2d": got, "w3_measured": w3}));
+        println!(
+            "NATIVE {}",
+            json!({"test": "real-quantise-readback", "policy": policy, "mean_cosine_2d": got, "w3_measured": w3})
+        );
         assert!((got - w3).abs() < 2e-6, "{policy}: {got} vs W3 {w3}");
         let _ = fs::remove_file(&out);
     }
@@ -888,7 +1390,10 @@ fn hf_name(n: &str) -> String {
         "token_embd.weight" => "model.embed_tokens.weight".to_string(),
         "output_norm.weight" => "model.norm.weight".to_string(),
         _ => {
-            let n = n.replace(".attn.", ".self_attn.").replace("attn_norm", "input_layernorm").replace("ffn_norm", "post_attention_layernorm");
+            let n = n
+                .replace(".attn.", ".self_attn.")
+                .replace("attn_norm", "input_layernorm")
+                .replace("ffn_norm", "post_attention_layernorm");
             format!("model.{n}")
         }
     }
@@ -902,7 +1407,9 @@ fn readback_mean_cosine(src: &Path, out: &Path) -> f64 {
     let (mut sum, mut n) = (0f64, 0usize);
     for t in &nx.manifest().tensors {
         let hf = hf_name(&t.name);
-        let info = st.tensor_info(&hf).unwrap_or_else(|| panic!("no source tensor for {hf}"));
+        let info = st
+            .tensor_info(&hf)
+            .unwrap_or_else(|| panic!("no source tensor for {hf}"));
         if info.shape.len() != 2 {
             continue;
         }
@@ -926,7 +1433,9 @@ fn write_pairs(path: &Path, rows: usize, related: bool, seed: u64) {
     for _ in 0..rows {
         let x: Vec<f32> = (0..di).map(|_| r.normal()).collect();
         let t: Vec<f32> = if related {
-            (0..dt).map(|j| (0..di).map(|k| m[j * di + k] * x[k]).sum::<f32>() + 0.01 * r.normal()).collect()
+            (0..dt)
+                .map(|j| (0..di).map(|k| m[j * di + k] * x[k]).sum::<f32>() + 0.01 * r.normal())
+                .collect()
         } else {
             (0..dt).map(|_| r.normal() + 0.001).collect()
         };
@@ -949,7 +1458,14 @@ impl Live {
     }
 }
 
-fn connector_body(kind: &str, enc: &Path, lm: &Path, ds: &Path, extra: Value, digests: (String, String, String)) -> Value {
+fn connector_body(
+    kind: &str,
+    enc: &Path,
+    lm: &Path,
+    ds: &Path,
+    extra: Value,
+    digests: (String, String, String),
+) -> Value {
     let mut native = json!({"op": "connector", "connector_kind": kind, "encoder_path": enc,
         "language_model_path": lm, "dataset_path": ds, "hidden": 32, "rank": 8, "alpha": 8.0,
         "epochs": 60, "lr": 0.05, "batch": 16, "seed": 3});
@@ -965,7 +1481,10 @@ fn connector_body(kind: &str, enc: &Path, lm: &Path, ds: &Path, extra: Value, di
 async fn connector_training_is_real_measured_and_gated() {
     let sc = scratch("connector");
     let lv = live(&sc.0.join("models")).await;
-    let (enc, lm) = (sc.0.join("encoder.safetensors"), sc.0.join("lm.safetensors"));
+    let (enc, lm) = (
+        sc.0.join("encoder.safetensors"),
+        sc.0.join("lm.safetensors"),
+    );
     write_st(&enc, &rand_tensors(1, Dt::F32));
     write_st(&lm, &rand_tensors(2, Dt::F32));
     let (good, bad) = (sc.0.join("good.jsonl"), sc.0.join("bad.jsonl"));
@@ -974,43 +1493,97 @@ async fn connector_training_is_real_measured_and_gated() {
     let dg = |ds: &Path| (sha256_hex(&enc), sha256_hex(&lm), sha256_hex(ds));
 
     for kind in ["projector", "adapter"] {
-        let (s, rec, res) = lv.connector(connector_body(kind, &enc, &lm, &good, json!({}), dg(&good))).await;
+        let (s, rec, res) = lv
+            .connector(connector_body(kind, &enc, &lm, &good, json!({}), dg(&good)))
+            .await;
         assert_eq!(s, 202);
         assert_eq!(rec["state"], "completed", "{kind}: {rec} {res}");
         let r = &res["report"];
-        println!("NATIVE {}", json!({"test": "connector", "kind": kind, "report": r}));
+        println!(
+            "NATIVE {}",
+            json!({"test": "connector", "kind": kind, "report": r})
+        );
         assert!(r["cosine_after"].as_f64().unwrap() > 0.9, "{r}");
         assert!(r["cosine_after"].as_f64().unwrap() > r["baseline_cosine"].as_f64().unwrap() + 0.5);
         // Bound to both parents by digest, dataset recorded as the training set.
         let rec_json = &res["production_record"];
         assert_eq!(rec_json["job_kind"], format!("connector:{kind}"));
-        let parents: Vec<String> =
-            rec_json["parents"].as_array().unwrap().iter().map(|p| p["sha256"].as_str().unwrap().to_string()).collect();
-        assert!(parents.contains(&sha256_hex(&enc)) && parents.contains(&sha256_hex(&lm)), "{rec_json}");
+        let parents: Vec<String> = rec_json["parents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["sha256"].as_str().unwrap().to_string())
+            .collect();
+        assert!(
+            parents.contains(&sha256_hex(&enc)) && parents.contains(&sha256_hex(&lm)),
+            "{rec_json}"
+        );
         // The output is a real safetensors with the expected tensor names.
         let id = rec["id"].as_str().unwrap();
         let out = lv.out_file(id, "conn", "safetensors");
         assert_eq!(sha256_hex(&out), res["output"]["sha256"].as_str().unwrap());
         let names = fs::read(&out).unwrap();
         let text = String::from_utf8_lossy(&names[..names.len().min(2000)]).to_string();
-        assert!(text.contains(if kind == "projector" { "linear_1.weight" } else { "lora_A.weight" }));
+        assert!(text.contains(if kind == "projector" {
+            "linear_1.weight"
+        } else {
+            "lora_A.weight"
+        }));
         assert_no_paths(&res, &sc.0);
     }
 
     // Deterministic.
-    let (_, _, a) = lv.connector(connector_body("adapter", &enc, &lm, &good, json!({}), dg(&good))).await;
-    let (_, _, b) = lv.connector(connector_body("adapter", &enc, &lm, &good, json!({}), dg(&good))).await;
+    let (_, _, a) = lv
+        .connector(connector_body(
+            "adapter",
+            &enc,
+            &lm,
+            &good,
+            json!({}),
+            dg(&good),
+        ))
+        .await;
+    let (_, _, b) = lv
+        .connector(connector_body(
+            "adapter",
+            &enc,
+            &lm,
+            &good,
+            json!({}),
+            dg(&good),
+        ))
+        .await;
     assert_eq!(a["output"]["sha256"], b["output"]["sha256"]);
 
     // Unrelated targets cannot pass the gate; the output is removed.
-    let (_, rec, res) = lv.connector(connector_body("projector", &enc, &lm, &bad, json!({}), dg(&bad))).await;
+    let (_, rec, res) = lv
+        .connector(connector_body(
+            "projector",
+            &enc,
+            &lm,
+            &bad,
+            json!({}),
+            dg(&bad),
+        ))
+        .await;
     assert_eq!(rec["state"], "failed", "{rec} {res}");
     assert_eq!(res["gate"]["verdict"], "hold");
     assert!(res.get("production_record").is_none() || res["production_record"].is_null());
-    assert!(!lv.out_file(rec["id"].as_str().unwrap(), "conn", "safetensors").exists());
+    assert!(!lv
+        .out_file(rec["id"].as_str().unwrap(), "conn", "safetensors")
+        .exists());
 
     // A caller can only tighten the floor.
-    let (_, rec, _) = lv.connector(connector_body("adapter", &enc, &lm, &good, json!({"min_cosine": 1.0}), dg(&good))).await;
+    let (_, rec, _) = lv
+        .connector(connector_body(
+            "adapter",
+            &enc,
+            &lm,
+            &good,
+            json!({"min_cosine": 1.0}),
+            dg(&good),
+        ))
+        .await;
     assert_eq!(rec["state"], "failed");
 }
 
@@ -1018,7 +1591,11 @@ async fn connector_training_is_real_measured_and_gated() {
 async fn connector_inputs_are_checked() {
     let sc = scratch("connector-refuse");
     let lv = live(&sc.0.join("models")).await;
-    let (enc, lm, junk) = (sc.0.join("e.safetensors"), sc.0.join("l.safetensors"), sc.0.join("j.safetensors"));
+    let (enc, lm, junk) = (
+        sc.0.join("e.safetensors"),
+        sc.0.join("l.safetensors"),
+        sc.0.join("j.safetensors"),
+    );
     write_st(&enc, &rand_tensors(1, Dt::F32));
     write_st(&lm, &rand_tensors(2, Dt::F32));
     fs::write(&junk, b"this is not a safetensors file at all").unwrap();
@@ -1036,21 +1613,49 @@ async fn connector_inputs_are_checked() {
     body["confirmed"] = json!(false);
     assert_eq!(lv.connector(body).await.0, 422);
     // Same digest for encoder and language model.
-    let body = connector_body("adapter", &enc, &enc, &ds, json!({}), (ok.0.clone(), ok.0.clone(), ok.2.clone()));
+    let body = connector_body(
+        "adapter",
+        &enc,
+        &enc,
+        &ds,
+        json!({}),
+        (ok.0.clone(), ok.0.clone(), ok.2.clone()),
+    );
     assert_eq!(lv.connector(body).await.0, 422);
     // A work order of another op is refused on this route.
     let mut body = connector_body("adapter", &enc, &lm, &ds, json!({}), ok.clone());
     body["native"] = json!({"op": "train", "dataset_path": ds});
     assert_eq!(lv.connector(body).await.0, 422);
     // Out-of-range hyper-parameter.
-    let body = connector_body("adapter", &enc, &lm, &ds, json!({"epochs": 999999}), ok.clone());
+    let body = connector_body(
+        "adapter",
+        &enc,
+        &lm,
+        &ds,
+        json!({"epochs": 999999}),
+        ok.clone(),
+    );
     assert_eq!(lv.connector(body).await.0, 422);
     // A wrong declared digest fails the job.
-    let body = connector_body("adapter", &enc, &lm, &ds, json!({}), ("a".repeat(64), ok.1.clone(), ok.2.clone()));
+    let body = connector_body(
+        "adapter",
+        &enc,
+        &lm,
+        &ds,
+        json!({}),
+        ("a".repeat(64), ok.1.clone(), ok.2.clone()),
+    );
     let (_, rec, _) = lv.connector(body).await;
     assert_eq!(rec["state"], "failed");
     // An encoder that is not a safetensors file fails the job.
-    let body = connector_body("adapter", &junk, &lm, &ds, json!({}), (sha256_hex(&junk), ok.1.clone(), ok.2.clone()));
+    let body = connector_body(
+        "adapter",
+        &junk,
+        &lm,
+        &ds,
+        json!({}),
+        (sha256_hex(&junk), ok.1.clone(), ok.2.clone()),
+    );
     let (_, rec, res) = lv.connector(body).await;
     assert_eq!(rec["state"], "failed", "{rec} {res}");
 }

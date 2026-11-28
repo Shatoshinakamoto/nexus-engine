@@ -155,7 +155,11 @@ impl MemoryArbiter {
             ));
         }
         if self.budgets.len() >= MAX_DEVICES && !self.budgets.iter().any(|b| b.device == device) {
-            return Err(format!("devices-cap-hit:{}>{}", self.budgets.len(), MAX_DEVICES));
+            return Err(format!(
+                "devices-cap-hit:{}>{}",
+                self.budgets.len(),
+                MAX_DEVICES
+            ));
         }
         if let Some(b) = self.budgets.iter_mut().find(|b| b.device == device) {
             b.ceiling_bytes = ceiling_bytes;
@@ -178,7 +182,10 @@ impl MemoryArbiter {
 
     /// The reservations on one device.
     pub fn reservations_on(&self, device: &str) -> Vec<&Reservation> {
-        self.reservations.iter().filter(|r| r.device == device).collect()
+        self.reservations
+            .iter()
+            .filter(|r| r.device == device)
+            .collect()
     }
 
     /// The reserved bytes on one device.
@@ -399,7 +406,10 @@ mod tests {
         let err = arbiter
             .plan_fit("chat-llm", "cpu", 4_000_000_000, ArbiterPolicy::Lru)
             .unwrap_err();
-        assert!(err.contains("no ceiling is configured for device 'cpu'"), "{err}");
+        assert!(
+            err.contains("no ceiling is configured for device 'cpu'"),
+            "{err}"
+        );
         assert!(err.contains("fail-closed"));
         // A ceiling is set and the same load now fits.
         arbiter.set_budget("cpu", 8_000_000_000).expect("sets");
@@ -419,8 +429,12 @@ mod tests {
         let mut arbiter = MemoryArbiter::new();
         arbiter.set_budget("gpu:0", 10_000_000_000).expect("sets");
         // Two residents: the first touched more recently than the second.
-        arbiter.reserve("llm-a", "gpu:0", 4_000_000_000, false, ArbiterPolicy::Lru).expect("reserves");
-        arbiter.reserve("llm-b", "gpu:0", 3_000_000_000, false, ArbiterPolicy::Lru).expect("reserves");
+        arbiter
+            .reserve("llm-a", "gpu:0", 4_000_000_000, false, ArbiterPolicy::Lru)
+            .expect("reserves");
+        arbiter
+            .reserve("llm-b", "gpu:0", 3_000_000_000, false, ArbiterPolicy::Lru)
+            .expect("reserves");
         arbiter.touch("llm-b").expect("touches");
         // A third load of 4 GB needs 2 GB freed: LRU picks llm-a (the
         // older last-use), largest-first picks llm-a too (the bigger).
@@ -431,19 +445,28 @@ mod tests {
         assert_eq!(plan.evict, vec!["llm-a".to_string()]);
         assert_eq!(plan.freed_bytes, 4_000_000_000);
         assert!(!plan.refused);
-        assert!(plan.explain.contains("after evicting 1 reservation(s) freeing 4000000000 bytes"));
+        assert!(plan
+            .explain
+            .contains("after evicting 1 reservation(s) freeing 4000000000 bytes"));
         // Applying the reservation evicts the victim and records the new one.
         let plan = arbiter
             .reserve("vision", "gpu:0", 4_000_000_000, false, ArbiterPolicy::Lru)
             .expect("reserves");
         assert_eq!(plan.evict, vec!["llm-a".to_string()]);
-        assert!(arbiter.reservations_on("gpu:0").iter().all(|r| r.owner != "llm-a"));
+        assert!(arbiter
+            .reservations_on("gpu:0")
+            .iter()
+            .all(|r| r.owner != "llm-a"));
         // largest-first orders by size: with a bigger victim available it
         // is picked first.
         let mut arbiter = MemoryArbiter::new();
         arbiter.set_budget("gpu:1", 10_000_000_000).expect("sets");
-        arbiter.reserve("small", "gpu:1", 1_000_000_000, false, ArbiterPolicy::Lru).expect("reserves");
-        arbiter.reserve("big", "gpu:1", 8_000_000_000, false, ArbiterPolicy::Lru).expect("reserves");
+        arbiter
+            .reserve("small", "gpu:1", 1_000_000_000, false, ArbiterPolicy::Lru)
+            .expect("reserves");
+        arbiter
+            .reserve("big", "gpu:1", 8_000_000_000, false, ArbiterPolicy::Lru)
+            .expect("reserves");
         let plan = arbiter
             .plan_fit("next", "gpu:1", 3_000_000_000, ArbiterPolicy::LargestFirst)
             .expect("plans");
@@ -454,8 +477,12 @@ mod tests {
     fn pins_block_eviction_and_the_refusal_carries_the_arithmetic() {
         let mut arbiter = MemoryArbiter::new();
         arbiter.set_budget("cpu", 8_000_000_000).expect("sets");
-        arbiter.reserve("pinned-llm", "cpu", 6_000_000_000, true, ArbiterPolicy::Lru).expect("reserves");
-        arbiter.reserve("loose", "cpu", 1_000_000_000, false, ArbiterPolicy::Lru).expect("reserves");
+        arbiter
+            .reserve("pinned-llm", "cpu", 6_000_000_000, true, ArbiterPolicy::Lru)
+            .expect("reserves");
+        arbiter
+            .reserve("loose", "cpu", 1_000_000_000, false, ArbiterPolicy::Lru)
+            .expect("reserves");
         // A 4 GB load: only 1 GB free, the only victim candidate frees
         // 1 GB - not enough, and the 6 pinned GB cannot be evicted.
         let plan = arbiter
@@ -463,7 +490,12 @@ mod tests {
             .expect("plans");
         assert!(plan.refused);
         assert!(plan.evict.is_empty() || plan.freed_bytes < 4_000_000_000);
-        assert!(plan.explain.contains("6000000000 pinned bytes cannot be evicted"), "{}", plan.explain);
+        assert!(
+            plan.explain
+                .contains("6000000000 pinned bytes cannot be evicted"),
+            "{}",
+            plan.explain
+        );
         // Reserving it refuses with the same why.
         let err = arbiter
             .reserve("next", "cpu", 4_000_000_000, false, ArbiterPolicy::Lru)
@@ -487,23 +519,42 @@ mod tests {
     fn release_and_state_round_trip() {
         let mut arbiter = MemoryArbiter::new();
         arbiter.set_budget("cpu", 16_000_000_000).expect("sets");
-        arbiter.reserve("llm", "cpu", 4_000_000_000, false, ArbiterPolicy::Lru).expect("reserves");
+        arbiter
+            .reserve("llm", "cpu", 4_000_000_000, false, ArbiterPolicy::Lru)
+            .expect("reserves");
         assert_eq!(arbiter.reserved_bytes("cpu"), 4_000_000_000);
         let freed = arbiter.release("llm").expect("releases");
         assert_eq!(freed, 4_000_000_000);
         assert_eq!(arbiter.reserved_bytes("cpu"), 0);
-        assert!(arbiter.release("llm").unwrap_err().starts_with("reservation-unknown:"));
+        assert!(arbiter
+            .release("llm")
+            .unwrap_err()
+            .starts_with("reservation-unknown:"));
         // The state summary carries the estimate disclaimer.
-        arbiter.reserve("llm", "cpu", 4_000_000_000, false, ArbiterPolicy::Lru).expect("reserves");
+        arbiter
+            .reserve("llm", "cpu", 4_000_000_000, false, ArbiterPolicy::Lru)
+            .expect("reserves");
         let state = arbiter.state_json();
-        assert!(state["note"].as_str().unwrap().contains("labelled an estimate"));
+        assert!(state["note"]
+            .as_str()
+            .unwrap()
+            .contains("labelled an estimate"));
         assert_eq!(state["budgets"].as_array().unwrap().len(), 1);
         assert_eq!(state["reservations"].as_array().unwrap().len(), 1);
         // The contract names the role and the acceptance.
         let contract = contract_json();
-        assert!(contract["fit_check"].as_str().unwrap().contains("the desktop is told why"));
-        assert!(contract["fail_closed"].as_str().unwrap().contains("refused until a device ceiling"));
-        assert!(contract["relationship"].as_str().unwrap().contains("UNX-RUN-04"));
+        assert!(contract["fit_check"]
+            .as_str()
+            .unwrap()
+            .contains("the desktop is told why"));
+        assert!(contract["fail_closed"]
+            .as_str()
+            .unwrap()
+            .contains("refused until a device ceiling"));
+        assert!(contract["relationship"]
+            .as_str()
+            .unwrap()
+            .contains("UNX-RUN-04"));
     }
 
     #[test]
@@ -523,7 +574,13 @@ mod tests {
             ("image-diffusion:sd:qa06", 2_000_000_000),
             ("mmproj:projector:qa06", 600_000_000),
         ];
-        let known_prefix = ["fit-refused:", "reservations-cap-hit:", "devices-cap-hit:", "no ceiling", "the estimate"];
+        let known_prefix = [
+            "fit-refused:",
+            "reservations-cap-hit:",
+            "devices-cap-hit:",
+            "no ceiling",
+            "the estimate",
+        ];
         for policy in [ArbiterPolicy::Lru, ArbiterPolicy::LargestFirst] {
             let mut arb = MemoryArbiter::new();
             arb.set_budget("cpu", 5_000_000_000).unwrap();
@@ -557,15 +614,27 @@ mod tests {
             // The audio encoder switches in: the unpinned embedder is the
             // only victim, the pin survives, whatever the policy.
             let plan = arb
-                .reserve("audio-encoder:whisper:qa06", "cpu", 1_000_000_000, false, policy)
+                .reserve(
+                    "audio-encoder:whisper:qa06",
+                    "cpu",
+                    1_000_000_000,
+                    false,
+                    policy,
+                )
                 .expect("the audio encoder fits after evicting the embedder");
             oks += 1;
             assert_eq!(plan.evict, vec!["embedding:bge:qa06".to_string()]);
             assert_state(&arb);
             assert!(arb.reservations_on("cpu").iter().any(|r| r.pinned));
             // The image model switches onto gpu:0, then the projector.
-            arb.reserve("image-diffusion:sd:qa06", "gpu:0", 2_000_000_000, false, policy)
-                .expect("the image model fits on gpu:0");
+            arb.reserve(
+                "image-diffusion:sd:qa06",
+                "gpu:0",
+                2_000_000_000,
+                false,
+                policy,
+            )
+            .expect("the image model fits on gpu:0");
             oks += 1;
             arb.reserve("mmproj:projector:qa06", "gpu:0", 600_000_000, false, policy)
                 .expect("the projector fits on gpu:0");
@@ -573,11 +642,20 @@ mod tests {
             assert_state(&arb);
             // Switching the transformer to gpu:0 cannot fit even after
             // every eviction: refused with the arithmetic, state intact.
-            match arb.reserve("transformer:q4k:qa06", "gpu:0", 4_000_000_000, false, policy) {
+            match arb.reserve(
+                "transformer:q4k:qa06",
+                "gpu:0",
+                4_000_000_000,
+                false,
+                policy,
+            ) {
                 Ok(_) => panic!("a 4GB transformer must not fit a 3GB gpu under load"),
                 Err(reason) => {
                     refusals += 1;
-                    assert!(known_prefix.iter().any(|p| reason.starts_with(p)), "{reason}");
+                    assert!(
+                        known_prefix.iter().any(|p| reason.starts_with(p)),
+                        "{reason}"
+                    );
                 }
             }
             assert_state(&arb);

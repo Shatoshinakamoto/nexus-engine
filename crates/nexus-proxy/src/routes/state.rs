@@ -180,7 +180,9 @@ pub async fn memories_upsert_handler(
         .to_string();
     let content = req.content.trim().to_string();
     if content.is_empty() {
-        return Err(ProxyError::BadRequest("Memory content must not be empty".to_string()));
+        return Err(ProxyError::BadRequest(
+            "Memory content must not be empty".to_string(),
+        ));
     }
     let now_ms = now_epoch_ms();
     let id = req
@@ -385,7 +387,11 @@ pub fn apply_tuning_update(
                 "system_instructions_override must be <= 16384 characters".to_string(),
             ));
         }
-        guard.system_instructions_override = if trimmed.is_empty() { None } else { Some(trimmed) };
+        guard.system_instructions_override = if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed)
+        };
     }
     if let Some(sc) = req.semantic_cache_enabled {
         guard.semantic_cache_enabled = sc;
@@ -430,7 +436,10 @@ pub fn apply_tuning_update(
         guard.active_model_mode = mode;
     }
     if let Some(tier) = req.quality_tier {
-        if !matches!(tier.as_str(), "low" | "medium" | "high" | "ultra" | "custom") {
+        if !matches!(
+            tier.as_str(),
+            "low" | "medium" | "high" | "ultra" | "custom"
+        ) {
             return Err(ProxyError::BadRequest(
                 "quality_tier must be low, medium, high, ultra, or custom".to_string(),
             ));
@@ -450,7 +459,9 @@ pub fn tuning_as_update(t: &crate::ProxyRuntimeTuning) -> UpdateProxyConfigReque
         top_k_tools: Some(t.top_k_tools),
         working_memory_max_words: Some(t.working_memory_max_words),
         episodic_recall_budget_tokens: Some(t.episodic_recall_budget_tokens),
-        system_instructions_override: Some(t.system_instructions_override.clone().unwrap_or_default()),
+        system_instructions_override: Some(
+            t.system_instructions_override.clone().unwrap_or_default(),
+        ),
         semantic_cache_enabled: Some(t.semantic_cache_enabled),
         semantic_cache_threshold: Some(t.semantic_cache_threshold),
         readonly_cache_ttl_ms: Some(t.readonly_cache_ttl_ms),

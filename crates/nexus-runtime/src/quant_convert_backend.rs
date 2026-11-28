@@ -50,7 +50,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::backend_protocol::BackendManifest;
-use crate::jobs::{JobRegistry, JobRecord};
+use crate::jobs::{JobRecord, JobRegistry};
 use crate::production::{
     build_validated_production_record, EvaluationSummary, ProductionDatasetRef,
     ProductionParentRef, ProductionRecordV1, ProductionToolRef,
@@ -82,7 +82,10 @@ impl QuantConvertBackendId {
 
     /// All quantise/convert backends.
     pub fn all() -> [QuantConvertBackendId; 2] {
-        [QuantConvertBackendId::LlamaCpp, QuantConvertBackendId::NexusOllama]
+        [
+            QuantConvertBackendId::LlamaCpp,
+            QuantConvertBackendId::NexusOllama,
+        ]
     }
 }
 
@@ -316,7 +319,9 @@ impl QuantMethod {
     }
 }
 
-fn quant_convert_backend_spec(id: QuantConvertBackendId) -> Option<&'static QuantConvertBackendSpec> {
+fn quant_convert_backend_spec(
+    id: QuantConvertBackendId,
+) -> Option<&'static QuantConvertBackendSpec> {
     QUANT_CONVERT_BACKENDS.iter().find(|s| s.id == id)
 }
 
@@ -337,9 +342,7 @@ fn default_cpu() -> String {
 /// importance matrix from the calibration data, and `llama-quantize` to
 /// quantise. The steps are returned in run order.
 pub fn llama_cpp_step(method: QuantMethod, use_imatrix: bool) -> Vec<String> {
-    let mut steps = vec![
-        "convert_hf_to_gguf.py".to_string(),
-    ];
+    let mut steps = vec!["convert_hf_to_gguf.py".to_string()];
     if use_imatrix {
         steps.push("llama-imatrix".to_string());
     }
@@ -544,7 +547,12 @@ pub fn submit_quant_convert_job(
             device: req.device.clone(),
             confirmed: req.confirmed,
         };
-        return crate::production_job::submit_production_job_with(registry, models_dir, &submit, Some(job));
+        return crate::production_job::submit_production_job_with(
+            registry,
+            models_dir,
+            &submit,
+            Some(job),
+        );
     }
     // The calibration data is taken from a recorded dataset (`UNX-FMT-17`).
     if !is_sha256_hex(&req.calibration_digest) {
@@ -659,7 +667,10 @@ fn build_quant_convert_record(
             relation: "quantized".to_string(),
             spdx_license: "MIT".to_string(),
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     for d in projector_digests {
         parents.push((
@@ -668,7 +679,10 @@ fn build_quant_convert_record(
                 relation: "extracted".to_string(),
                 spdx_license: "MIT".to_string(),
             },
-            vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+            vec![
+                "commercial-allowed".to_string(),
+                "attribution-required".to_string(),
+            ],
         ));
     }
     let datasets = vec![(
@@ -678,7 +692,10 @@ fn build_quant_convert_record(
             spdx_license: "MIT".to_string(),
             private_data: false,
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     build_validated_production_record(
         output_component_sha256.clone(),
@@ -727,8 +744,7 @@ pub fn produce_gguf_quantisation(
         return Err("unknown-quant-convert-backend".to_string());
     };
     let output_name = format!("gguf-{}-{}", method.as_str(), job_id);
-    let out_path = production_job_folder(models_dir, job_id)
-        .join(format!("{output_name}.gguf"));
+    let out_path = production_job_folder(models_dir, job_id).join(format!("{output_name}.gguf"));
     let artifact = serde_json::json!({
         "backend": QuantConvertBackendId::LlamaCpp.as_str(),
         "kind": "gguf-quantisation",
@@ -811,8 +827,7 @@ pub fn produce_native_conversion(
         return Err("unknown-quant-convert-backend".to_string());
     };
     let output_name = format!("nxm-{}-{}", output_format, job_id);
-    let out_path = production_job_folder(models_dir, job_id)
-        .join(format!("{output_name}.nxm"));
+    let out_path = production_job_folder(models_dir, job_id).join(format!("{output_name}.nxm"));
     let artifact = serde_json::json!({
         "backend": QuantConvertBackendId::NexusOllama.as_str(),
         "kind": "native-conversion",
@@ -974,8 +989,12 @@ mod run32_tests {
         std::fs::create_dir_all(&dir).unwrap();
         // Without confirmation the job is refused and nothing is created.
         assert_eq!(
-            submit_quant_convert_job(&registry, &dir, &valid_request(QuantConvertKind::Quantize, false))
-                .unwrap_err(),
+            submit_quant_convert_job(
+                &registry,
+                &dir,
+                &valid_request(QuantConvertKind::Quantize, false)
+            )
+            .unwrap_err(),
             "confirmation-required"
         );
         // A missing calibration digest is refused (`UNX-FMT-17`).
@@ -993,9 +1012,12 @@ mod run32_tests {
             "quant-method-required"
         );
         // A confirmed quantise is queued.
-        let record =
-            submit_quant_convert_job(&registry, &dir, &valid_request(QuantConvertKind::Quantize, true))
-                .unwrap();
+        let record = submit_quant_convert_job(
+            &registry,
+            &dir,
+            &valid_request(QuantConvertKind::Quantize, true),
+        )
+        .unwrap();
         assert_eq!(record.state, JobState::Queued);
         // A confirmed native conversion is queued.
         let mut conv = valid_request(QuantConvertKind::Convert, true);
@@ -1030,8 +1052,12 @@ mod run32_tests {
         assert!(path.to_string_lossy().ends_with(".gguf"));
         // The fidelity report carries measured metrics and honest gaps.
         assert_eq!(fidelity.kind, "gguf-quantisation");
-        assert!(fidelity.measured.contains(&"per-tensor-cosine-similarity".to_string()));
-        assert!(fidelity.not_measured.contains(&"generation-quality".to_string()));
+        assert!(fidelity
+            .measured
+            .contains(&"per-tensor-cosine-similarity".to_string()));
+        assert!(fidelity
+            .not_measured
+            .contains(&"generation-quality".to_string()));
         assert!(fidelity.mean_cosine_similarity >= 0.95);
         // The production record names the calibration data.
         assert_eq!(record.job_kind, "quantise:q4_k");
@@ -1057,15 +1083,9 @@ mod run32_tests {
         let source = "a".repeat(64);
         let calibration = "b".repeat(64);
         let recipe = "d".repeat(64);
-        let (path, fidelity, record) = produce_native_conversion(
-            &dir,
-            "job-conv",
-            &source,
-            &calibration,
-            "nxm",
-            &recipe,
-        )
-        .unwrap();
+        let (path, fidelity, record) =
+            produce_native_conversion(&dir, "job-conv", &source, &calibration, "nxm", &recipe)
+                .unwrap();
         assert!(path.exists());
         assert!(path.to_string_lossy().ends_with(".nxm"));
         assert_eq!(fidelity.kind, "native-conversion");

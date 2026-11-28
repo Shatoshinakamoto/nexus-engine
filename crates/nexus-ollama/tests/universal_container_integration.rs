@@ -139,7 +139,10 @@ fn compile_and_open_nxm_v2_across_all_four_architectures() {
             .embedded_nexus
             .as_ref()
             .expect("compiled .nxm v2 must map embedded .nexus payload in SEG 2");
-        assert_eq!(nf_v1.manifest().tensors.len(), nf_v2.manifest().tensors.len());
+        assert_eq!(
+            nf_v1.manifest().tensors.len(),
+            nf_v2.manifest().tensors.len()
+        );
 
         // Verify every tensor slice mapped from SEG 2 matches `.nexus` v1 byte-for-byte!
         for t in &nf_v1.manifest().tensors {
@@ -233,7 +236,8 @@ fn universal_container_refuses_unsafe_unknown_and_tampered_inputs() {
 
     // SECURITY (`UNX-SR-01`, `UNX-INV-10`): Refuse pickle, ZIP, GGUF, truncated, and unknown magics.
     assert!(sniff_universal_container_magic(b"short").is_err());
-    let pickle_err = sniff_universal_container_magic(&[0x80, 0x05, 0x95, 0, 0, 0, 0, 0]).unwrap_err();
+    let pickle_err =
+        sniff_universal_container_magic(&[0x80, 0x05, 0x95, 0, 0, 0, 0, 0]).unwrap_err();
     assert!(pickle_err.to_string().contains("ZIP/pickle"));
     let zip_err = sniff_universal_container_magic(b"PK\x03\x04\x14\x00\x00\x00").unwrap_err();
     assert!(zip_err.to_string().contains("ZIP/pickle"));
@@ -270,9 +274,15 @@ fn universal_container_refuses_unsafe_unknown_and_tampered_inputs() {
 
     match UniversalContainer::open(&nxm_path) {
         Err(Error::Digest { what, .. }) => {
-            assert!(what.contains("global_merkle_root"), "unexpected digest target: {what}");
+            assert!(
+                what.contains("global_merkle_root"),
+                "unexpected digest target: {what}"
+            );
         }
-        other => panic!("expected Error::Digest on tampered SEG 2, got {}", other.is_ok()),
+        other => panic!(
+            "expected Error::Digest on tampered SEG 2, got {}",
+            other.is_ok()
+        ),
     }
 }
 

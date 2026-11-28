@@ -39,7 +39,9 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::server::RuntimeAppState;
-use crate::supervisor::{run_probe, RestartPolicy, SupervisedBackend, SupervisedSpec, SupervisedState};
+use crate::supervisor::{
+    run_probe, RestartPolicy, SupervisedBackend, SupervisedSpec, SupervisedState,
+};
 
 /// Most helpers supervised at once (`CWE-400`).
 pub const MAX_SUPERVISED: usize = 8;
@@ -98,7 +100,11 @@ impl ServiceSupervisor {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos() as u64)
             .unwrap_or(1);
-        Self { dir, entries: Mutex::new(BTreeMap::new()), boot_id }
+        Self {
+            dir,
+            entries: Mutex::new(BTreeMap::new()),
+            boot_id,
+        }
     }
 
     /// True when a helper directory is configured.
@@ -146,7 +152,10 @@ pub struct StopRequest {
 }
 
 fn valid_name(n: &str) -> bool {
-    !n.is_empty() && n.len() <= 32 && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+    !n.is_empty()
+        && n.len() <= 32
+        && n.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
 }
 
 /// Resolves `file` inside `dir` and checks it is a safe executable (`CWE-78`, `CWE-426`, `CWE-59`).
@@ -154,14 +163,19 @@ fn resolve_program(dir: &Path, file: &str) -> Result<PathBuf, String> {
     let ok_chars = !file.is_empty()
         && file.len() <= 64
         && !file.starts_with('.')
-        && file.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'));
+        && file
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'));
     if !ok_chars {
         return Err("program must be a bare file name (letters, digits, '.', '-', '_')".into());
     }
-    let canon = std::fs::canonicalize(dir.join(file)).map_err(|_| "program not found in the supervisor directory".to_string())?;
+    let canon = std::fs::canonicalize(dir.join(file))
+        .map_err(|_| "program not found in the supervisor directory".to_string())?;
     // SECURITY: a symlink or `..` that leaves the directory is refused (CWE-59, CWE-22).
     if canon.parent() != Some(dir) {
-        return Err("program must be a regular file directly inside the supervisor directory".into());
+        return Err(
+            "program must be a regular file directly inside the supervisor directory".into(),
+        );
     }
     let meta = std::fs::metadata(&canon).map_err(|_| "program not readable".to_string())?;
     if !meta.is_file() {
@@ -183,10 +197,16 @@ fn resolve_program(dir: &Path, file: &str) -> Result<PathBuf, String> {
 }
 
 fn build_health(req: &StartRequest) -> Result<Option<HealthCfg>, String> {
-    let any = req.health_interval_secs.is_some() || req.health_timeout_ms.is_some() || req.health_failures.is_some();
+    let any = req.health_interval_secs.is_some()
+        || req.health_timeout_ms.is_some()
+        || req.health_failures.is_some();
     if !req.health_probe {
         // SECURITY: refuse settings that would silently do nothing (CWE-20).
-        return if any { Err("health_* settings need health_probe=true".into()) } else { Ok(None) };
+        return if any {
+            Err("health_* settings need health_probe=true".into())
+        } else {
+            Ok(None)
+        };
     }
     let interval = req.health_interval_secs.unwrap_or(10);
     let timeout = req.health_timeout_ms.unwrap_or(2000);
@@ -200,15 +220,26 @@ fn build_health(req: &StartRequest) -> Result<Option<HealthCfg>, String> {
     if !(1..=10).contains(&failures) {
         return Err("health_failures must be 1..=10".into());
     }
-    Ok(Some(HealthCfg { interval: Duration::from_secs(interval), timeout: Duration::from_millis(timeout), failures }))
+    Ok(Some(HealthCfg {
+        interval: Duration::from_secs(interval),
+        timeout: Duration::from_millis(timeout),
+        failures,
+    }))
 }
 
 fn build_spec(dir: &Path, req: &StartRequest) -> Result<SupervisedSpec, String> {
     if !valid_name(&req.name) {
         return Err("name must be 1..=32 characters of a-z, 0-9, '-', '_'".into());
     }
-    if req.args.len() > MAX_ARGS || req.args.iter().any(|a| a.len() > MAX_ARG_LEN || a.contains('\0')) {
-        return Err(format!("at most {MAX_ARGS} arguments of at most {MAX_ARG_LEN} characters without NUL"));
+    if req.args.len() > MAX_ARGS
+        || req
+            .args
+            .iter()
+            .any(|a| a.len() > MAX_ARG_LEN || a.contains('\0'))
+    {
+        return Err(format!(
+            "at most {MAX_ARGS} arguments of at most {MAX_ARG_LEN} characters without NUL"
+        ));
     }
     let program = resolve_program(dir, &req.program)?;
     let mut policy = RestartPolicy::default();
@@ -267,7 +298,9 @@ fn describe(name: &str, e: &Entry) -> serde_json::Value {
     let hs = *e.health_stats.lock().unwrap_or_else(|p| p.into_inner());
     let b = e.backend.lock().unwrap_or_else(|p| p.into_inner());
     let reason = match &b.state {
-        SupervisedState::GivenUp { reason } | SupervisedState::Refused { reason } => Some(reason.clone()),
+        SupervisedState::GivenUp { reason } | SupervisedState::Refused { reason } => {
+            Some(reason.clone())
+        }
         _ => None,
     };
     serde_json::json!({
@@ -293,19 +326,30 @@ fn describe(name: &str, e: &Entry) -> serde_json::Value {
 impl ServiceSupervisor {
     /// Validates and starts a helper, then spawns its monitor task. Must be called inside a Tokio runtime.
     pub fn start(&self, req: &StartRequest) -> Result<serde_json::Value, (StatusCode, String)> {
-        let dir = self.dir.as_ref().ok_or((StatusCode::FORBIDDEN, "supervisor is disabled: set NEXUS_SUPERVISOR_DIR".to_string()))?;
+        let dir = self.dir.as_ref().ok_or((
+            StatusCode::FORBIDDEN,
+            "supervisor is disabled: set NEXUS_SUPERVISOR_DIR".to_string(),
+        ))?;
         let spec = build_spec(dir, req).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
         let health = build_health(req).map_err(|e| (StatusCode::BAD_REQUEST, e))?;
         let mut map = self.entries.lock().unwrap_or_else(|p| p.into_inner());
         if map.contains_key(&req.name) {
-            return Err((StatusCode::CONFLICT, "a helper with this name is already supervised".into()));
+            return Err((
+                StatusCode::CONFLICT,
+                "a helper with this name is already supervised".into(),
+            ));
         }
         if map.len() >= MAX_SUPERVISED {
-            return Err((StatusCode::TOO_MANY_REQUESTS, format!("at most {MAX_SUPERVISED} supervised helpers")));
+            return Err((
+                StatusCode::TOO_MANY_REQUESTS,
+                format!("at most {MAX_SUPERVISED} supervised helpers"),
+            ));
         }
         let env = sanitized_env();
         let backend = SupervisedBackend::start(spec, &env, self.boot_id);
-        if let SupervisedState::Refused { reason } | SupervisedState::GivenUp { reason } = &backend.state {
+        if let SupervisedState::Refused { reason } | SupervisedState::GivenUp { reason } =
+            &backend.state
+        {
             return Err((StatusCode::UNPROCESSABLE_ENTITY, reason.clone()));
         }
         let entry = Arc::new(Entry {
@@ -329,9 +373,16 @@ impl ServiceSupervisor {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .remove(name)
-            .ok_or((StatusCode::NOT_FOUND, "no such supervised helper".to_string()))?;
+            .ok_or((
+                StatusCode::NOT_FOUND,
+                "no such supervised helper".to_string(),
+            ))?;
         entry.stop.store(true, Ordering::Relaxed);
-        entry.backend.lock().unwrap_or_else(|p| p.into_inner()).stop();
+        entry
+            .backend
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .stop();
         Ok(serde_json::json!({ "name": name, "state": "stopped" }))
     }
 
@@ -360,14 +411,21 @@ async fn monitor(entry: Arc<Entry>, env: BTreeMap<String, String>) {
         }
         let (exited, wait_ms, window) = {
             let mut b = entry.backend.lock().unwrap_or_else(|p| p.into_inner());
-            if matches!(b.state, SupervisedState::GivenUp { .. } | SupervisedState::Refused { .. }) {
+            if matches!(
+                b.state,
+                SupervisedState::GivenUp { .. } | SupervisedState::Refused { .. }
+            ) {
                 return;
             }
             let policy = b.spec.policy.clone();
             let exited = b.poll_exit();
             // Mirror `RestartBook::record_crash` so the wait happens before the respawn, not after it.
             let cur = b.book.pending_backoff_ms();
-            let next = if cur == 0 { policy.backoff_initial_ms } else { cur.saturating_mul(2).min(policy.backoff_max_ms) };
+            let next = if cur == 0 {
+                policy.backoff_initial_ms
+            } else {
+                cur.saturating_mul(2).min(policy.backoff_max_ms)
+            };
             (exited, next, policy.window_secs)
         };
         match exited {
@@ -378,15 +436,26 @@ async fn monitor(entry: Arc<Entry>, env: BTreeMap<String, String>) {
                     return;
                 }
                 let mut b = entry.backend.lock().unwrap_or_else(|p| p.into_inner());
-                if matches!(b.handle_exit(code, &env), SupervisedState::CrashedBackoff { .. }) {
+                if matches!(
+                    b.handle_exit(code, &env),
+                    SupervisedState::CrashedBackoff { .. }
+                ) {
                     *entry.restarts.lock().unwrap_or_else(|p| p.into_inner()) += 1;
                     *entry.started.lock().unwrap_or_else(|p| p.into_inner()) = Instant::now();
                 }
             }
             None => {
-                let up = entry.started.lock().map(|s| s.elapsed()).unwrap_or_default();
+                let up = entry
+                    .started
+                    .lock()
+                    .map(|s| s.elapsed())
+                    .unwrap_or_default();
                 if up >= Duration::from_secs(window) {
-                    entry.backend.lock().unwrap_or_else(|p| p.into_inner()).mark_healthy();
+                    entry
+                        .backend
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .mark_healthy();
                 }
                 if let Some(cfg) = entry.health {
                     if last_probe.elapsed() >= cfg.interval {
@@ -419,7 +488,11 @@ async fn probe_once(entry: &Arc<Entry>, cfg: HealthCfg, id: u64) {
             });
             match tokio::time::timeout(cfg.timeout, handle).await {
                 Ok(Ok((r, pipes))) => {
-                    entry.backend.lock().unwrap_or_else(|p| p.into_inner()).restore_probe_pipes(pid, pipes);
+                    entry
+                        .backend
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .restore_probe_pipes(pid, pipes);
                     r.is_ok()
                 }
                 // Timed out: the blocking thread keeps the pipes until the helper dies and its pipe closes.
@@ -439,16 +512,27 @@ async fn probe_once(entry: &Arc<Entry>, cfg: HealthCfg, id: u64) {
         hs.failed_in_row = 0;
         hs.killed += 1;
         drop(hs);
-        entry.backend.lock().unwrap_or_else(|p| p.into_inner()).kill_unhealthy();
+        entry
+            .backend
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .kill_unhealthy();
     }
 }
 
 fn err(status: StatusCode, msg: String) -> Response {
-    (status, Json(serde_json::json!({ "error": { "type": "supervisor", "message": msg } }))).into_response()
+    (
+        status,
+        Json(serde_json::json!({ "error": { "type": "supervisor", "message": msg } })),
+    )
+        .into_response()
 }
 
 /// `POST /v1/nexus/supervisor/start`.
-pub async fn handle_start(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<StartRequest>) -> Response {
+pub async fn handle_start(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StartRequest>,
+) -> Response {
     match state.supervised.start(&req) {
         Ok(v) => (StatusCode::CREATED, Json(v)).into_response(),
         Err((s, m)) => err(s, m),
@@ -456,7 +540,10 @@ pub async fn handle_start(State(state): State<Arc<RuntimeAppState>>, Json(req): 
 }
 
 /// `POST /v1/nexus/supervisor/stop`.
-pub async fn handle_stop(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<StopRequest>) -> Response {
+pub async fn handle_stop(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StopRequest>,
+) -> Response {
     match state.supervised.stop(&req.name) {
         Ok(v) => Json(v).into_response(),
         Err((s, m)) => err(s, m),

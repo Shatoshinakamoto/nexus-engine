@@ -116,7 +116,9 @@ fn evidence(text: &str) -> Result<String, String> {
         return Err(format!("capability status: evidence length"));
     }
     if crate::record::looks_local(t) {
-        return Err(format!("capability status: evidence carries a local detail"));
+        return Err(format!(
+            "capability status: evidence carries a local detail"
+        ));
     }
     Ok(t.to_string())
 }
@@ -125,8 +127,9 @@ fn evidence(text: &str) -> Result<String, String> {
 fn is_name(s: &str, max: usize) -> bool {
     !s.is_empty()
         && s.len() <= max
-        && s.bytes()
-            .all(|c| matches!(c, b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'-' | b' '))
+        && s.bytes().all(
+            |c| matches!(c, b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'-' | b' '),
+        )
 }
 
 /// `true` when the capability can be offered to the user right now: declared
@@ -143,7 +146,12 @@ impl StatusLedger {
     /// Declares a capability from the record's task tag. Valid from
     /// Untracked and Revoked; evidence names the declared trust. A declared
     /// capability is `available` (it may run) until something invalidates it.
-    pub fn declare(&mut self, task: &str, declared_trust: &str, note: &str) -> Result<&CapabilityStatus, String> {
+    pub fn declare(
+        &mut self,
+        task: &str,
+        declared_trust: &str,
+        note: &str,
+    ) -> Result<&CapabilityStatus, String> {
         if !is_task_id(task) {
             return Err(format!("capability status: task id"));
         }
@@ -154,14 +162,17 @@ impl StatusLedger {
             return Err(format!("capability status: evidence length"));
         }
         let ev = evidence(&format!("record declares it ({declared_trust}); {note}"))?;
-        let status = self.statuses.entry(task.to_string()).or_insert_with(|| CapabilityStatus {
-            task: task.to_string(),
-            state: CapabilityState::Untracked,
-            declared_trust: None,
-            verified: None,
-            failed: None,
-            evidence: String::new(),
-        });
+        let status = self
+            .statuses
+            .entry(task.to_string())
+            .or_insert_with(|| CapabilityStatus {
+                task: task.to_string(),
+                state: CapabilityState::Untracked,
+                declared_trust: None,
+                verified: None,
+                failed: None,
+                evidence: String::new(),
+            });
         match status.state {
             CapabilityState::Untracked | CapabilityState::Revoked => {
                 status.state = CapabilityState::Declared;
@@ -192,14 +203,17 @@ impl StatusLedger {
         if !is_name(backend, 64) || !is_name(backend_version, 32) {
             return Err(format!("capability status: backend name or version"));
         }
-        let status = self.statuses.entry(task.to_string()).or_insert_with(|| CapabilityStatus {
-            task: task.to_string(),
-            state: CapabilityState::Untracked,
-            declared_trust: None,
-            verified: None,
-            failed: None,
-            evidence: String::new(),
-        });
+        let status = self
+            .statuses
+            .entry(task.to_string())
+            .or_insert_with(|| CapabilityStatus {
+                task: task.to_string(),
+                state: CapabilityState::Untracked,
+                declared_trust: None,
+                verified: None,
+                failed: None,
+                evidence: String::new(),
+            });
         status.state = CapabilityState::Probed;
         status.verified = Some(crate::record::Verification {
             task: task.to_string(),
@@ -230,14 +244,17 @@ impl StatusLedger {
             return Err(format!("capability status: backend name or version"));
         }
         let reason = evidence(reason)?;
-        let status = self.statuses.entry(task.to_string()).or_insert_with(|| CapabilityStatus {
-            task: task.to_string(),
-            state: CapabilityState::Untracked,
-            declared_trust: None,
-            verified: None,
-            failed: None,
-            evidence: String::new(),
-        });
+        let status = self
+            .statuses
+            .entry(task.to_string())
+            .or_insert_with(|| CapabilityStatus {
+                task: task.to_string(),
+                state: CapabilityState::Untracked,
+                declared_trust: None,
+                verified: None,
+                failed: None,
+                evidence: String::new(),
+            });
         status.state = CapabilityState::Failed;
         status.verified = None;
         status.failed = Some(ProbeFailure {
@@ -247,7 +264,9 @@ impl StatusLedger {
             reason: reason.clone(),
             failed_at: failed_at.to_string(),
         });
-        status.evidence = evidence(&format!("probe failed on {backend} {backend_version}; see the failure record"))?;
+        status.evidence = evidence(&format!(
+            "probe failed on {backend} {backend_version}; see the failure record"
+        ))?;
         Ok(self.statuses.get(task).expect("just inserted"))
     }
 
@@ -279,7 +298,10 @@ impl StatusLedger {
         let ev = evidence(reason)?;
         let mut n = 0usize;
         for status in self.statuses.values_mut() {
-            if matches!(status.state, CapabilityState::Declared | CapabilityState::Probed) {
+            if matches!(
+                status.state,
+                CapabilityState::Declared | CapabilityState::Probed
+            ) {
                 status.state = CapabilityState::Revoked;
                 status.verified = None;
                 status.evidence = ev.clone();
@@ -339,7 +361,13 @@ mod tests {
         l.record_probe_success(T, "nexus-runtime", "1.4.0", "2026-11-26T00:00:00Z")
             .expect("probe");
         let s = l
-            .record_probe_failure(T, "nexus-runtime", "1.4.0", "out of memory", "2026-11-26T00:05:00Z")
+            .record_probe_failure(
+                T,
+                "nexus-runtime",
+                "1.4.0",
+                "out of memory",
+                "2026-11-26T00:05:00Z",
+            )
             .expect("failure");
         assert_eq!(s.state, CapabilityState::Failed);
         // Declared versus verified as separate fields: the declared trust is
@@ -349,15 +377,24 @@ mod tests {
         let f = s.failed.as_ref().expect("failure evidence");
         assert_eq!(f.reason, "out of memory");
         assert!(s.evidence.contains("probe failed on nexus-runtime"));
-        assert!(!l.is_available(T), "a probe failure moves it out of available");
+        assert!(
+            !l.is_available(T),
+            "a probe failure moves it out of available"
+        );
     }
 
     #[test]
     fn a_later_probe_succeeds_after_a_failure() {
         let mut l = StatusLedger::default();
         l.declare(T, "derived", "rule pack v1").expect("declare");
-        l.record_probe_failure(T, "nexus-runtime", "1.4.0", "out of memory", "2026-11-26T00:05:00Z")
-            .expect("failure");
+        l.record_probe_failure(
+            T,
+            "nexus-runtime",
+            "1.4.0",
+            "out of memory",
+            "2026-11-26T00:05:00Z",
+        )
+        .expect("failure");
         let s = l
             .record_probe_success(T, "nexus-runtime", "1.4.1", "2026-11-26T01:00:00Z")
             .expect("re-probe");
@@ -390,17 +427,27 @@ mod tests {
     #[test]
     fn revoke_all_covers_declared_and_probed_but_not_failed() {
         let mut l = StatusLedger::default();
-        l.declare("text-generation", "declared", "site sidecar").expect("declare");
+        l.declare("text-generation", "declared", "site sidecar")
+            .expect("declare");
         l.declare(T, "derived", "rule pack v1").expect("declare");
         l.record_probe_success(T, "nexus-runtime", "1.4.0", "2026-11-26T00:00:00Z")
             .expect("probe");
-        l.record_probe_failure("text-ranking", "nexus-runtime", "1.4.0", "bad seed", "2026-11-26T00:06:00Z")
-            .expect("failure");
+        l.record_probe_failure(
+            "text-ranking",
+            "nexus-runtime",
+            "1.4.0",
+            "bad seed",
+            "2026-11-26T00:06:00Z",
+        )
+        .expect("failure");
         let n = l.revoke_all("the file digest changed").expect("revoke");
         assert_eq!(n, 2, "declared and probed; the failed one is already out");
         assert!(!l.is_available(T));
         assert!(!l.is_available("text-generation"));
-        assert_eq!(l.get("text-ranking").expect("tracked").state, CapabilityState::Failed);
+        assert_eq!(
+            l.get("text-ranking").expect("tracked").state,
+            CapabilityState::Failed
+        );
         assert!(l.get(T).expect("tracked").evidence.contains("digest"));
     }
 
@@ -408,10 +455,15 @@ mod tests {
     fn malformed_input_is_refused() {
         let mut l = StatusLedger::default();
         assert!(l.declare("Not A Task Id!", "derived", "x").is_err());
-        assert!(l.declare(T, "verified", "x").is_err(), "verified is not a record trust");
+        assert!(
+            l.declare(T, "verified", "x").is_err(),
+            "verified is not a record trust"
+        );
         assert!(l.declare(T, "derived", "").is_err());
         assert!(l.record_probe_success(T, "bad/path", "1.0", "t").is_err());
-        assert!(l.record_probe_failure(T, "nexus-runtime", "1.4.0", "/home/x", "t").is_err());
+        assert!(l
+            .record_probe_failure(T, "nexus-runtime", "1.4.0", "/home/x", "t")
+            .is_err());
         assert!(l.expire_backend("bad/name!", "1.0").is_err());
         assert!(l.revoke_all("").is_err());
         // Nothing was created by the refused calls.

@@ -173,7 +173,9 @@ impl PagedKvCache {
     /// Longest sequence id this cache accepts.
     fn check_id(id: &str) -> Result<(), String> {
         if id.is_empty() || id.chars().count() > KV_MAX_ID_CHARS {
-            return Err(format!("sequence id must be 1..={KV_MAX_ID_CHARS} characters"));
+            return Err(format!(
+                "sequence id must be 1..={KV_MAX_ID_CHARS} characters"
+            ));
         }
         Ok(())
     }
@@ -185,11 +187,15 @@ impl PagedKvCache {
             return Err(format!("sequence '{seq_id}' already exists"));
         }
         if self.seqs.len() >= self.cfg.max_sequences {
-            return Err(format!(
-                "sequence cap reached ({})", self.cfg.max_sequences
-            ));
+            return Err(format!("sequence cap reached ({})", self.cfg.max_sequences));
         }
-        self.seqs.insert(seq_id.to_string(), KvSequence { pages: Vec::new(), len: 0 });
+        self.seqs.insert(
+            seq_id.to_string(),
+            KvSequence {
+                pages: Vec::new(),
+                len: 0,
+            },
+        );
         Ok(())
     }
 
@@ -218,7 +224,10 @@ impl PagedKvCache {
         // the shared one. Position mapping is preserved: the new page takes the
         // same slot, so (page, offset) arithmetic is unchanged.
         let fresh = self.take_free_page()?;
-        let seq = self.seqs.get_mut(seq_id).ok_or_else(|| format!("unknown sequence '{seq_id}'"))?;
+        let seq = self
+            .seqs
+            .get_mut(seq_id)
+            .ok_or_else(|| format!("unknown sequence '{seq_id}'"))?;
         let slot = seq.pages.len() - 1;
         seq.pages[slot] = fresh;
         self.release_page(last);
@@ -228,7 +237,9 @@ impl PagedKvCache {
     /// Pops the lowest free page (deterministic first-fit) or fails closed.
     fn take_free_page(&mut self) -> Result<u32, String> {
         let Some(page) = self.free.first().copied() else {
-            return Err("kv cache full: no free pages (raise max_pages or free sequences)".to_string());
+            return Err(
+                "kv cache full: no free pages (raise max_pages or free sequences)".to_string(),
+            );
         };
         self.free.remove(0);
         self.refcounts[page as usize] = 1;
@@ -264,10 +275,12 @@ impl PagedKvCache {
             return Err("append of zero tokens is a bug in the caller".to_string());
         }
         // Capacity check before any mutation (fail closed, CWE-400).
-        let seq_len_after = u64::from(self.seqs.get(seq_id).map_or(0, |s| s.len)) + u64::from(n_tokens);
+        let seq_len_after =
+            u64::from(self.seqs.get(seq_id).map_or(0, |s| s.len)) + u64::from(n_tokens);
         if seq_len_after > self.cfg.max_sequence_tokens() {
             return Err(format!(
-                "append exceeds the cache ceiling ({})", self.cfg.max_sequence_tokens()
+                "append exceeds the cache ceiling ({})",
+                self.cfg.max_sequence_tokens()
             ));
         }
         let mut fresh = 0u32;
@@ -275,8 +288,14 @@ impl PagedKvCache {
         let cow = self.ensure_private_tail(seq_id)?;
         loop {
             let (len, cap) = {
-                let seq = self.seqs.get(seq_id).ok_or_else(|| format!("unknown sequence '{seq_id}'"))?;
-                (seq.len, Self::capacity_of(seq.pages.len(), self.cfg.page_size))
+                let seq = self
+                    .seqs
+                    .get(seq_id)
+                    .ok_or_else(|| format!("unknown sequence '{seq_id}'"))?;
+                (
+                    seq.len,
+                    Self::capacity_of(seq.pages.len(), self.cfg.page_size),
+                )
             };
             if u64::from(len) + u64::from(n_tokens) <= cap {
                 break;
@@ -299,7 +318,12 @@ impl PagedKvCache {
     /// every page of the parent's prefix (refcounts incremented), so prompt KV
     /// is never recomputed for draft/branch sequences. `prefix_tokens` is
     /// rounded up to whole pages.
-    pub fn fork_prefix(&mut self, parent: &str, child: &str, prefix_tokens: u32) -> Result<u32, String> {
+    pub fn fork_prefix(
+        &mut self,
+        parent: &str,
+        child: &str,
+        prefix_tokens: u32,
+    ) -> Result<u32, String> {
         Self::check_id(child)?;
         let src_len = self.seqs.get(parent).map_or(0, |s| s.len);
         if src_len == 0 {
@@ -321,7 +345,8 @@ impl PagedKvCache {
         }
         let len = u32::try_from((pages_to_share as u64 * page_size).min(u64::from(src_len)))
             .map_err(|_| "fork length overflows u32")?;
-        self.seqs.insert(child.to_string(), KvSequence { pages: taken, len });
+        self.seqs
+            .insert(child.to_string(), KvSequence { pages: taken, len });
         Ok(len)
     }
 
@@ -433,14 +458,22 @@ mod tests {
     #[test]
     fn config_fails_closed_on_bad_bounds() {
         for bad in [0u32, KV_MAX_PAGE_SIZE + 1] {
-            assert!(PagedKvConfig { page_size: bad, max_pages: 8, max_sequences: 4 }
-                .validate()
-                .is_err());
+            assert!(PagedKvConfig {
+                page_size: bad,
+                max_pages: 8,
+                max_sequences: 4
+            }
+            .validate()
+            .is_err());
         }
         for bad in [0u32, KV_MAX_PAGES + 1] {
-            assert!(PagedKvConfig { page_size: 16, max_pages: bad, max_sequences: 4 }
-                .validate()
-                .is_err());
+            assert!(PagedKvConfig {
+                page_size: 16,
+                max_pages: bad,
+                max_sequences: 4
+            }
+            .validate()
+            .is_err());
         }
         assert!(PagedKvCache::new(PagedKvConfig::default()).is_ok());
     }
@@ -454,7 +487,11 @@ mod tests {
         assert_eq!(info.seq_len, 20);
         assert_eq!(c.page_of("s1", 0).unwrap().1, 0);
         assert_eq!(c.page_of("s1", 15).unwrap().1, 15);
-        assert_eq!(c.page_of("s1", 15).unwrap().0, c.page_of("s1", 0).unwrap().0, "same page");
+        assert_eq!(
+            c.page_of("s1", 15).unwrap().0,
+            c.page_of("s1", 0).unwrap().0,
+            "same page"
+        );
         assert_ne!(
             c.page_of("s1", 15).unwrap().0,
             c.page_of("s1", 16).unwrap().0,
@@ -476,13 +513,29 @@ mod tests {
         assert_eq!(c.page_of("p", 0).unwrap().0, c.page_of("c", 0).unwrap().0);
         let stats = c.stats();
         assert_eq!(stats.pages_used, 1, "one page, refcount 2");
-        assert_eq!(stats.seqs.iter().filter(|s| s.seq_id == "c").next().unwrap().shared_pages, 1);
+        assert_eq!(
+            stats
+                .seqs
+                .iter()
+                .filter(|s| s.seq_id == "c")
+                .next()
+                .unwrap()
+                .shared_pages,
+            1
+        );
         // Appending to the child must copy-on-write, not touch the parent's page.
         c.append("c", 1).unwrap();
-        assert_ne!(c.page_of("p", 0).unwrap().0, c.page_of("c", 0).unwrap().0, "cow split the tail page");
+        assert_ne!(
+            c.page_of("p", 0).unwrap().0,
+            c.page_of("c", 0).unwrap().0,
+            "cow split the tail page"
+        );
         // The parent's page is intact and unshared now.
         let stats2 = c.stats();
-        assert_eq!(stats2.pages_used, 3, "parent page + child's COW copy + child's new page");
+        assert_eq!(
+            stats2.pages_used, 3,
+            "parent page + child's COW copy + child's new page"
+        );
         // Freeing the child releases only its private page.
         let freed = c.free_sequence("c").unwrap();
         assert_eq!(freed, 2, "child owned the cow copy plus its second page");
@@ -499,11 +552,17 @@ mod tests {
         assert_eq!(c.stats().pages_used, 1);
         assert!(c.page_of("s", 15).is_ok());
         assert!(c.page_of("s", 16).is_err());
-        assert!(c.truncate("s", 20).is_err(), "truncating forward is refused");
+        assert!(
+            c.truncate("s", 20).is_err(),
+            "truncating forward is refused"
+        );
         // Truncating onto a shared page keeps it (only the claim drops).
         c.fork_prefix("s", "b", 32).unwrap();
         c.truncate("b", 16).unwrap();
-        assert!(c.page_of("s", 0).is_ok(), "parent untouched by the child's rollback");
+        assert!(
+            c.page_of("s", 0).is_ok(),
+            "parent untouched by the child's rollback"
+        );
     }
 
     #[test]
@@ -525,13 +584,21 @@ mod tests {
 
     #[test]
     fn sequence_caps_and_duplicate_ids_fail_closed() {
-        let mut c = PagedKvCache::new(PagedKvConfig { page_size: 16, max_pages: 4, max_sequences: 2 }).unwrap();
+        let mut c = PagedKvCache::new(PagedKvConfig {
+            page_size: 16,
+            max_pages: 4,
+            max_sequences: 2,
+        })
+        .unwrap();
         c.allocate_sequence("a").unwrap();
         assert!(c.allocate_sequence("a").is_err(), "duplicate id refused");
         assert!(c.allocate_sequence("").is_err(), "empty id refused");
         c.allocate_sequence("b").unwrap();
         assert!(c.allocate_sequence("c").is_err(), "cap reached");
-        assert!(c.fork_prefix("a", "d", 1).is_err(), "fork respects the cap too");
+        assert!(
+            c.fork_prefix("a", "d", 1).is_err(),
+            "fork respects the cap too"
+        );
     }
 
     #[test]

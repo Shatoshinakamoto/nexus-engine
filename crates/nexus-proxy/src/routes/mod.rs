@@ -17,8 +17,7 @@ pub mod workflows;
 
 pub use airlock::{airlock_ingest_handler, airlock_query_handler, artifacts_list_handler};
 pub use chat::{
-    api_chat_handler, api_generate_handler, openai_chat_completions_handler,
-    packer_preview_handler,
+    api_chat_handler, api_generate_handler, openai_chat_completions_handler, packer_preview_handler,
 };
 pub use embed::embed_handler;
 pub use health::health_handler;

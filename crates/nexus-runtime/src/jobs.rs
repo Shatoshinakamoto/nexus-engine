@@ -152,7 +152,10 @@ pub enum JobState {
 impl JobState {
     /// True when no worker can still change the record.
     pub fn is_terminal(self) -> bool {
-        matches!(self, JobState::Cancelled | JobState::Completed | JobState::Failed)
+        matches!(
+            self,
+            JobState::Cancelled | JobState::Completed | JobState::Failed
+        )
     }
 }
 
@@ -474,8 +477,9 @@ impl JobRegistry {
                         let mut record = entry.record;
                         if !record.state.is_terminal() {
                             record.state = JobState::Interrupted;
-                            record.error =
-                                Some("the process restarted before this job finished; resume it".into());
+                            record.error = Some(
+                                "the process restarted before this job finished; resume it".into(),
+                            );
                             record.updated_at = utc_now();
                         }
                         registry.emit_for(&record, interrupted_event_name(record.state));
@@ -600,7 +604,11 @@ impl JobRegistry {
             state: JobState::Queued,
             progress_unit: kind.unit().to_string(),
             progress_done: 0,
-            progress_total: if kind == JobKind::Image { Some(3) } else { None },
+            progress_total: if kind == JobKind::Image {
+                Some(3)
+            } else {
+                None
+            },
             cancel_accepted: false,
             created_at: now.clone(),
             updated_at: now,
@@ -732,12 +740,7 @@ impl JobRegistry {
         self.inner
             .read()
             .ok()
-            .and_then(|inner| {
-                inner
-                    .jobs
-                    .get(id)
-                    .map(|e| e.cancel.load(Ordering::Relaxed))
-            })
+            .and_then(|inner| inner.jobs.get(id).map(|e| e.cancel.load(Ordering::Relaxed)))
             .unwrap_or(false)
     }
 
@@ -807,7 +810,11 @@ impl JobRegistry {
 
     /// Sets one device's lease width (1..=8; default 1). The device
     /// label is the caller-validated `cpu`/`gpu:<n>` form.
-    pub fn set_queue_policy(&self, device: &str, max_concurrent: usize) -> Result<(), &'static str> {
+    pub fn set_queue_policy(
+        &self,
+        device: &str,
+        max_concurrent: usize,
+    ) -> Result<(), &'static str> {
         if device.is_empty() || device.len() > 64 {
             return Err("device label is empty or longer than 64 characters");
         }
@@ -840,10 +847,7 @@ impl JobRegistry {
             .inner
             .write()
             .map_err(|_| "job registry is unavailable")?;
-        let queue = inner
-            .device_queues
-            .entry(device.to_string())
-            .or_default();
+        let queue = inner.device_queues.entry(device.to_string()).or_default();
         if queue.max_concurrent == 0 {
             queue.max_concurrent = 1;
         }
@@ -885,7 +889,12 @@ impl JobRegistry {
         self.inner
             .read()
             .ok()
-            .and_then(|inner| inner.device_queues.get(device).map(|q| q.queued.iter().cloned().collect()))
+            .and_then(|inner| {
+                inner
+                    .device_queues
+                    .get(device)
+                    .map(|q| q.queued.iter().cloned().collect())
+            })
             .unwrap_or_default()
     }
 
@@ -985,7 +994,9 @@ impl JobRegistry {
             JobState::Failed
         };
         if parent.state == JobState::Failed {
-            parent.error = Some("one or more child jobs failed; each child carries its own reason".to_string());
+            parent.error = Some(
+                "one or more child jobs failed; each child carries its own reason".to_string(),
+            );
         }
         parent.finished_at = Some(utc_now());
         parent.updated_at = parent.finished_at.clone().unwrap_or_default();
@@ -1144,10 +1155,14 @@ pub async fn run_scan_job(state: Arc<crate::server::RuntimeAppState>, id: String
             let _ = state.jobs.finish_completed(&id, total, total);
         }
         Ok(Err(_)) => {
-            let _ = state.jobs.finish_failed(&id, "the scan failed inside the approved root");
+            let _ = state
+                .jobs
+                .finish_failed(&id, "the scan failed inside the approved root");
         }
         Err(_) => {
-            let _ = state.jobs.finish_failed(&id, "the scan worker stopped unexpectedly");
+            let _ = state
+                .jobs
+                .finish_failed(&id, "the scan worker stopped unexpectedly");
         }
     }
 }
@@ -1176,13 +1191,17 @@ pub async fn run_convert_job(
     let clean_out = match crate::server::validate_model_name(&spec.output_name) {
         Ok(v) => v,
         Err(_) => {
-            let _ = state.jobs.finish_failed(&id, "the conversion output name was refused");
+            let _ = state
+                .jobs
+                .finish_failed(&id, "the conversion output name was refused");
             on_job_terminal(&state, &id, false);
             return;
         }
     };
     if crate::server::validate_convert_source(&spec.source).is_err() {
-        let _ = state.jobs.finish_failed(&id, "the conversion source was refused");
+        let _ = state
+            .jobs
+            .finish_failed(&id, "the conversion source was refused");
         on_job_terminal(&state, &id, false);
         return;
     }
@@ -1191,7 +1210,9 @@ pub async fn run_convert_job(
         Some(p) => match QuantPolicy::from_str(p) {
             Ok(v) => v,
             Err(_) => {
-                let _ = state.jobs.finish_failed(&id, "the conversion policy was refused");
+                let _ = state
+                    .jobs
+                    .finish_failed(&id, "the conversion policy was refused");
                 on_job_terminal(&state, &id, false);
                 return;
             }
@@ -1202,7 +1223,9 @@ pub async fn run_convert_job(
         Some(f) => match OutputContainerFormat::from_str(f) {
             Ok(v) => v,
             Err(_) => {
-                let _ = state.jobs.finish_failed(&id, "the conversion format was refused");
+                let _ = state
+                    .jobs
+                    .finish_failed(&id, "the conversion format was refused");
                 on_job_terminal(&state, &id, false);
                 return;
             }
@@ -1211,7 +1234,12 @@ pub async fn run_convert_job(
     };
     let resolved_fmt = match requested_fmt {
         OutputContainerFormat::Auto => {
-            if spec.output_name.trim().to_ascii_lowercase().ends_with(".nxm") {
+            if spec
+                .output_name
+                .trim()
+                .to_ascii_lowercase()
+                .ends_with(".nxm")
+            {
                 OutputContainerFormat::NxmV2
             } else {
                 OutputContainerFormat::NexusV1
@@ -1224,7 +1252,9 @@ pub async fn run_convert_job(
         _ => "nexus",
     };
     if !state.models_dir.exists() && fs::create_dir_all(&state.models_dir).is_err() {
-        let _ = state.jobs.finish_failed(&id, "the models folder could not be opened");
+        let _ = state
+            .jobs
+            .finish_failed(&id, "the models folder could not be opened");
         on_job_terminal(&state, &id, false);
         return;
     }
@@ -1279,9 +1309,9 @@ pub async fn run_convert_job(
                 accepted_by_user: true,
             },
             "hold" => {
-                return Err(RuntimeError::Format(
-                    gate.reason.unwrap_or_else(|| "the fidelity gate held the conversion".to_string()),
-                ));
+                return Err(RuntimeError::Format(gate.reason.unwrap_or_else(|| {
+                    "the fidelity gate held the conversion".to_string()
+                })));
             }
             other => crate::fidelity_gate::FidelityGateRecord {
                 verdict: other.to_string(),
@@ -1291,8 +1321,9 @@ pub async fn run_convert_job(
                 accepted_by_user: false,
             },
         });
-        crate::conversion_lineage::append_lineage(&models_dir, &entry)
-            .map_err(|e| RuntimeError::Format(format!("the lineage ledger could not be written: {e}")))?;
+        crate::conversion_lineage::append_lineage(&models_dir, &entry).map_err(|e| {
+            RuntimeError::Format(format!("the lineage ledger could not be written: {e}"))
+        })?;
         Ok(manifest)
     })
     .await;
@@ -1316,7 +1347,11 @@ pub async fn run_convert_job(
         Ok(Err(lineage_err)) => {
             let _ = fs::remove_file(&output_path);
             let detail = match lineage_err {
-                RuntimeError::Format(msg) if msg.contains("lineage") || msg.contains("fidelity") => msg,
+                RuntimeError::Format(msg)
+                    if msg.contains("lineage") || msg.contains("fidelity") =>
+                {
+                    msg
+                }
                 _ => "the conversion failed; no output was kept".to_string(),
             };
             let _ = state.jobs.finish_failed(&id, &detail);
@@ -1335,11 +1370,7 @@ pub async fn run_convert_job(
 /// The terminal bookkeeping every runner shares (`UNX-RUN-08`): release
 /// the device lease, promote the next queued job on that device (spawning
 /// its runner) and, when the job is an array child, drive the parent.
-pub fn on_job_terminal(
-    state: &Arc<crate::server::RuntimeAppState>,
-    id: &str,
-    ok: bool,
-) {
+pub fn on_job_terminal(state: &Arc<crate::server::RuntimeAppState>, id: &str, ok: bool) {
     let record = state.jobs.get(id);
     if let Some(parent) = record.as_ref().and_then(|r| r.parent.clone()) {
         state.jobs.record_child_terminal(&parent, id, ok);
@@ -1419,8 +1450,8 @@ pub async fn run_image_job(
     }
     // Stage 1: validate through the `UNX-RUN-09` contract (the route
     // validated already; this is the same check on the record's spec).
-    let refusals = crate::image_backend::validate_image_gen_request(
-        &crate::image_backend::ImageGenRequest {
+    let refusals =
+        crate::image_backend::validate_image_gen_request(&crate::image_backend::ImageGenRequest {
             task: Some(spec.task.clone()),
             prompt: Some(spec.prompt.clone()),
             negative_prompt: spec.negative_prompt.clone(),
@@ -1432,12 +1463,12 @@ pub async fn run_image_job(
             sampler_name: spec.sampler_name.clone(),
             denoising_strength: spec.denoising_strength,
             model: spec.model.clone(),
-        },
-    );
+        });
     if !refusals.is_empty() {
-        let _ = state
-            .jobs
-            .finish_failed(&id, &format!("the image request was refused: {}", refusals.join("; ")));
+        let _ = state.jobs.finish_failed(
+            &id,
+            &format!("the image request was refused: {}", refusals.join("; ")),
+        );
         on_job_terminal(&state, &id, false);
         return;
     }
@@ -1638,7 +1669,10 @@ mod run08_tests {
         assert!(registry.acquire(&a.id, "gpu:0").expect("acquires"));
         assert!(!registry.acquire(&b.id, "gpu:0").expect("queues"));
         assert_eq!(registry.queued_on("gpu:0"), vec![b.id.clone()]);
-        assert_eq!(registry.get(&b.id).unwrap().device.as_deref(), Some("gpu:0"));
+        assert_eq!(
+            registry.get(&b.id).unwrap().device.as_deref(),
+            Some("gpu:0")
+        );
         // The release promotes the queued job.
         let promoted = registry.release_and_promote(&a.id).expect("promotes");
         assert_eq!(promoted, b.id);

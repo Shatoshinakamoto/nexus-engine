@@ -199,7 +199,10 @@ pub fn validate_graph(graph: &CapabilityGraph) -> Result<(), String> {
                 };
                 valid_label(task, "task")?;
                 if node.media.is_empty() {
-                    return Err(format!("capability node '{}' takes no media kinds", node.id));
+                    return Err(format!(
+                        "capability node '{}' takes no media kinds",
+                        node.id
+                    ));
                 }
                 for m in &node.media {
                     if !MEDIA_KINDS.contains(&m.as_str()) {
@@ -248,14 +251,14 @@ pub fn validate_graph(graph: &CapabilityGraph) -> Result<(), String> {
             return Err(format!("edge names unknown target node '{}'", edge.to));
         }
         if edge.from == edge.to {
-            return Err(format!("edge '{}' -> '{}' is a self-loop", edge.from, edge.to));
+            return Err(format!(
+                "edge '{}' -> '{}' is a self-loop",
+                edge.from, edge.to
+            ));
         }
         let key = (edge.from.clone(), edge.to.clone());
         if !edge_seen.insert(key) {
-            return Err(format!(
-                "duplicate edge '{}' -> '{}'",
-                edge.from, edge.to
-            ));
+            return Err(format!("duplicate edge '{}' -> '{}'", edge.from, edge.to));
         }
     }
     // The DAG property (Kahn): a cycle is refused, never executed.
@@ -273,7 +276,9 @@ pub fn validate_graph(graph: &CapabilityGraph) -> Result<(), String> {
         outgoing[from].push(to);
         indegree[to] += 1;
     }
-    let mut ready: BTreeSet<usize> = (0..graph.nodes.len()).filter(|i| indegree[*i] == 0).collect();
+    let mut ready: BTreeSet<usize> = (0..graph.nodes.len())
+        .filter(|i| indegree[*i] == 0)
+        .collect();
     let mut visited = 0usize;
     while let Some(i) = ready.iter().next().cloned() {
         ready.remove(&i);
@@ -308,8 +313,9 @@ fn topo_order(graph: &CapabilityGraph) -> Vec<String> {
         outgoing[from].push(to);
         indegree[to] += 1;
     }
-    let mut ready: std::collections::VecDeque<usize> =
-        (0..graph.nodes.len()).filter(|i| indegree[*i] == 0).collect();
+    let mut ready: std::collections::VecDeque<usize> = (0..graph.nodes.len())
+        .filter(|i| indegree[*i] == 0)
+        .collect();
     let mut order = Vec::with_capacity(graph.nodes.len());
     while let Some(i) = ready.pop_front() {
         order.push(graph.nodes[i].id.clone());
@@ -334,11 +340,8 @@ pub fn run_graph(
 ) -> Result<GraphRunReport, String> {
     validate_graph(graph)?;
     let order = topo_order(graph);
-    let by_id: std::collections::BTreeMap<&str, &GraphNode> = graph
-        .nodes
-        .iter()
-        .map(|n| (n.id.as_str(), n))
-        .collect();
+    let by_id: std::collections::BTreeMap<&str, &GraphNode> =
+        graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
 
     // Plan pass (dry): every node must resolve.
     let mut planned: Vec<GraphNodePlan> = Vec::with_capacity(order.len());
@@ -543,7 +546,9 @@ fn foreign_node_id(raw: &serde_json::Value) -> Option<String> {
 /// class types map, exactly as below. Everything else is an unmapped step.
 /// There is no code mapping of any kind - class types that carry Python
 /// expressions or custom code are outside the subset by definition.
-fn map_class_type(class_type: &str) -> Option<(&'static str, &'static str, &'static [&'static str])> {
+fn map_class_type(
+    class_type: &str,
+) -> Option<(&'static str, &'static str, &'static [&'static str])> {
     match class_type {
         // (kind, task, media); component nodes are built separately from the
         // checkpoint name.
@@ -559,11 +564,12 @@ fn map_class_type(class_type: &str) -> Option<(&'static str, &'static str, &'sta
 /// Nothing imported is ever executed as code - the graph schema has no code
 /// fields, and every step outside the documented subset is unmapped, named
 /// and dropped.
-pub fn import_comfyui_workflow(workflow: &serde_json::Value) -> Result<WorkflowImportReport, String> {
+pub fn import_comfyui_workflow(
+    workflow: &serde_json::Value,
+) -> Result<WorkflowImportReport, String> {
     let Some(nodes) = workflow.get("nodes").and_then(|v| v.as_array()) else {
         return Err(
-            "the document is not a ComfyUI API-format workflow (needs a 'nodes' array)"
-                .to_string(),
+            "the document is not a ComfyUI API-format workflow (needs a 'nodes' array)".to_string(),
         );
     };
     if nodes.is_empty() {
@@ -676,13 +682,20 @@ pub fn import_comfyui_workflow(workflow: &serde_json::Value) -> Result<WorkflowI
             continue;
         };
         for (_key, value) in inputs {
-            let Some(pair) = value.as_array() else { continue };
+            let Some(pair) = value.as_array() else {
+                continue;
+            };
             if pair.len() != 2 {
                 continue;
             }
-            let Some(source_id) = foreign_node_id(&pair[0]) else { continue };
+            let Some(source_id) = foreign_node_id(&pair[0]) else {
+                continue;
+            };
             if pair[1].is_number() && mapped.iter().any(|n| n.id == source_id) {
-                edges.push(GraphEdge { from: source_id, to: graph_id.clone() });
+                edges.push(GraphEdge {
+                    from: source_id,
+                    to: graph_id.clone(),
+                });
             }
         }
     }
@@ -767,8 +780,14 @@ mod tests {
                 },
             ],
             edges: vec![
-                GraphEdge { from: "load".to_string(), to: "sample".to_string() },
-                GraphEdge { from: "sample".to_string(), to: "save".to_string() },
+                GraphEdge {
+                    from: "load".to_string(),
+                    to: "sample".to_string(),
+                },
+                GraphEdge {
+                    from: "sample".to_string(),
+                    to: "save".to_string(),
+                },
             ],
         }
     }
@@ -777,9 +796,15 @@ mod tests {
     fn run18_a_valid_graph_runs_through_conformant_backends_only() {
         let mut router = CapabilityRouter::default();
         router
-            .set_policy(crate::capability_router::EvictionPolicy::Lru, 8 * 1024 * 1024 * 1024, 8)
+            .set_policy(
+                crate::capability_router::EvictionPolicy::Lru,
+                8 * 1024 * 1024 * 1024,
+                8,
+            )
             .unwrap();
-        router.register(desc("sdxl", "text-to-image", &["text", "image"])).unwrap();
+        router
+            .register(desc("sdxl", "text-to-image", &["text", "image"]))
+            .unwrap();
         let graph = simple_graph();
         let report = run_graph(&graph, &mut router, true).unwrap();
         assert!(report.executed, "{report:?}");
@@ -797,12 +822,25 @@ mod tests {
     fn run18_an_unresolvable_node_refuses_the_whole_run_with_every_reason_named() {
         let mut router = CapabilityRouter::default();
         router
-            .set_policy(crate::capability_router::EvictionPolicy::Lru, 8 * 1024 * 1024 * 1024, 8)
+            .set_policy(
+                crate::capability_router::EvictionPolicy::Lru,
+                8 * 1024 * 1024 * 1024,
+                8,
+            )
             .unwrap();
-        router.register(desc("sdxl", "text-to-image", &["text", "image"])).unwrap();
+        router
+            .register(desc("sdxl", "text-to-image", &["text", "image"]))
+            .unwrap();
         let mut graph = simple_graph();
-        graph.nodes.push(capability_node("speak", "text-to-speech", &["text", "audio"]));
-        graph.edges.push(GraphEdge { from: "sample".to_string(), to: "speak".to_string() });
+        graph.nodes.push(capability_node(
+            "speak",
+            "text-to-speech",
+            &["text", "audio"],
+        ));
+        graph.edges.push(GraphEdge {
+            from: "sample".to_string(),
+            to: "speak".to_string(),
+        });
         let report = run_graph(&graph, &mut router, true).unwrap();
         assert!(!report.executed, "a refused graph must not execute");
         assert_eq!(report.refusals.len(), 1, "{report:?}");
@@ -826,11 +864,17 @@ mod tests {
         let err = run_graph(&graph, &mut router, false).unwrap_err();
         assert!(err.contains("duplicate node id"), "{err}");
         let mut graph = simple_graph();
-        graph.edges.push(GraphEdge { from: "save".to_string(), to: "load".to_string() });
+        graph.edges.push(GraphEdge {
+            from: "save".to_string(),
+            to: "load".to_string(),
+        });
         let err = run_graph(&graph, &mut router, false).unwrap_err();
         assert!(err.contains("cycle"), "{err}");
         let mut graph = simple_graph();
-        graph.edges.push(GraphEdge { from: "ghost".to_string(), to: "save".to_string() });
+        graph.edges.push(GraphEdge {
+            from: "ghost".to_string(),
+            to: "save".to_string(),
+        });
         let err = run_graph(&graph, &mut router, false).unwrap_err();
         assert!(err.contains("unknown source node"), "{err}");
         let mut graph = simple_graph();
@@ -872,10 +916,17 @@ mod tests {
         assert_eq!(report.workflow_nodes, 5);
         assert_eq!(report.mapped_count, 3, "{report:?}");
         assert!(report.graph.is_none(), "a partial import yields no graph");
-        let classes: Vec<&str> = report.unmapped.iter().map(|u| u.class_type.as_str()).collect();
+        let classes: Vec<&str> = report
+            .unmapped
+            .iter()
+            .map(|u| u.class_type.as_str())
+            .collect();
         assert!(classes.contains(&"SomeCustomPythonNode"), "{report:?}");
         assert!(classes.contains(&"CLIPTextEncode"), "{report:?}");
-        assert!(report.unmapped.iter().all(|u| u.reason.contains("outside the documented subset")));
+        assert!(report
+            .unmapped
+            .iter()
+            .all(|u| u.reason.contains("outside the documented subset")));
         // The mapped component id is the lowercased checkpoint name.
         // (Verified on the next full-workflow test.)
         let _ = mapped_nodes_have_expected_kinds(&report);
@@ -892,7 +943,11 @@ mod tests {
         let mut router = CapabilityRouter::default();
         router.set_policy(EvictionPolicy::Lru, 1 << 20, 4).unwrap();
         router
-            .register(desc("v1-5-pruned-emaonly.safetensors", "text-to-image", &["text", "image"]))
+            .register(desc(
+                "v1-5-pruned-emaonly.safetensors",
+                "text-to-image",
+                &["text", "image"],
+            ))
             .unwrap();
         let workflow = serde_json::json!({
             "nodes": [
@@ -905,11 +960,16 @@ mod tests {
         });
         let report = import_comfyui_workflow(&workflow).unwrap();
         assert!(report.unmapped.is_empty(), "{report:?}");
-        let graph = report.graph.expect("a fully mapped import yields the graph");
+        let graph = report
+            .graph
+            .expect("a fully mapped import yields the graph");
         assert_eq!(graph.nodes.len(), 3);
         let loader = graph.nodes.iter().find(|n| n.id == "n4").unwrap();
         assert_eq!(loader.kind, GraphNodeKind::Component);
-        assert_eq!(loader.component_id.as_deref(), Some("v1-5-pruned-emaonly.safetensors"));
+        assert_eq!(
+            loader.component_id.as_deref(),
+            Some("v1-5-pruned-emaonly.safetensors")
+        );
         let sampler = graph.nodes.iter().find(|n| n.id == "n6").unwrap();
         assert_eq!(sampler.kind, GraphNodeKind::Capability);
         assert_eq!(sampler.task.as_deref(), Some("text-to-image"));
@@ -935,7 +995,10 @@ mod tests {
         let report = import_comfyui_workflow(&unreadable).unwrap();
         assert_eq!(report.mapped_count, 0);
         assert_eq!(report.unmapped.len(), 1);
-        assert_eq!(report.unmapped[0].reason, "the node id is not a number or a simple string");
+        assert_eq!(
+            report.unmapped[0].reason,
+            "the node id is not a number or a simple string"
+        );
     }
 
     #[test]
@@ -960,11 +1023,20 @@ mod tests {
                     component_id: None,
                 },
             ],
-            edges: vec![GraphEdge { from: "load".to_string(), to: "save".to_string() }],
+            edges: vec![GraphEdge {
+                from: "load".to_string(),
+                to: "save".to_string(),
+            }],
         };
         let report = run_graph(&graph, &mut router, true).unwrap();
         assert!(!report.executed);
-        assert!(report.refusals[0].contains("component-unknown:ghost"), "{report:?}");
-        assert!(report.nodes.iter().any(|n| n.node_id == "save" && n.status == "recorded"));
+        assert!(
+            report.refusals[0].contains("component-unknown:ghost"),
+            "{report:?}"
+        );
+        assert!(report
+            .nodes
+            .iter()
+            .any(|n| n.node_id == "save" && n.status == "recorded"));
     }
 }

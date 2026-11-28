@@ -16,9 +16,9 @@ pub mod error;
 pub mod events;
 pub mod executor;
 pub mod failure_memory;
-pub mod p2p_profile;
 pub mod ledger;
 pub mod offline;
+pub mod p2p_profile;
 pub mod routes;
 pub mod server;
 pub mod session_roots;
@@ -184,16 +184,27 @@ mod tests {
         assert!(hit.is_some());
 
         // Different session or a shorter requested lifetime cannot reuse the entry.
-        assert!(cache.get_readonly("session-b", "fs:read", args_hash, "1.0.0", 1200, 500).is_none());
-        assert!(cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1200, 100).is_none());
+        assert!(cache
+            .get_readonly("session-b", "fs:read", args_hash, "1.0.0", 1200, 500)
+            .is_none());
+        assert!(cache
+            .get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1200, 100)
+            .is_none());
 
-        assert!(cache.get_readonly("session-a", "fs:other", args_hash, "1.0.0", 1200, 500).is_none());
-        assert!(cache.get_readonly("session-a", "fs:read", "different-args", "1.0.0", 1200, 500).is_none());
+        assert!(cache
+            .get_readonly("session-a", "fs:other", args_hash, "1.0.0", 1200, 500)
+            .is_none());
+        assert!(cache
+            .get_readonly("session-a", "fs:read", "different-args", "1.0.0", 1200, 500)
+            .is_none());
         // Expiration is inclusive at the boundary.
-        assert!(cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1500, 500).is_none());
+        assert!(cache
+            .get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1500, 500)
+            .is_none());
 
         // Miss on different version
-        let diff_version = cache.get_readonly("session-a", "fs:read", args_hash, "1.0.1", 1200, 500);
+        let diff_version =
+            cache.get_readonly("session-a", "fs:read", args_hash, "1.0.1", 1200, 500);
         assert!(diff_version.is_none());
 
         // Miss after TTL expiration
@@ -205,9 +216,15 @@ mod tests {
     fn test_readonly_cache_default_ttl_and_capacity() {
         let cache = ToolCache::new();
         let result = CachedToolResult {
-            tool_call_id: "call".into(), success: true, summary: "value".into(),
-            extracted_facts: vec![], error: None, raw_artifact_id: None,
-            next_capabilities: vec![], created_at_ms: 1000, ttl_ms: None,
+            tool_call_id: "call".into(),
+            success: true,
+            summary: "value".into(),
+            extracted_facts: vec![],
+            error: None,
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            created_at_ms: 1000,
+            ttl_ms: None,
         };
         cache.put_readonly("s", "t", "first", "v", result.clone());
         let mut newer = result.clone();
@@ -216,17 +233,33 @@ mod tests {
         cache.put_readonly("s", "t", "race", "v", newer);
         cache.put_readonly("s", "t", "race", "v", result.clone());
         // A lookup that began before insertion must not delete the newer entry.
-        assert!(cache.get_readonly("s", "t", "race", "v", 1000, 60_000).is_none());
-        assert_eq!(cache.get_readonly("s", "t", "race", "v", 1100, 60_000).unwrap().summary, "newer");
-        assert!(cache.get_readonly("s", "t", "first", "v", 60_999, 60_000).is_some());
-        assert!(cache.get_readonly("s", "t", "first", "v", 61_000, 60_000).is_none());
+        assert!(cache
+            .get_readonly("s", "t", "race", "v", 1000, 60_000)
+            .is_none());
+        assert_eq!(
+            cache
+                .get_readonly("s", "t", "race", "v", 1100, 60_000)
+                .unwrap()
+                .summary,
+            "newer"
+        );
+        assert!(cache
+            .get_readonly("s", "t", "first", "v", 60_999, 60_000)
+            .is_some());
+        assert!(cache
+            .get_readonly("s", "t", "first", "v", 61_000, 60_000)
+            .is_none());
         for i in 0..1025 {
             let mut entry = result.clone();
             entry.created_at_ms = 1000 + i;
             cache.put_readonly("s", "t", &i.to_string(), "v", entry);
         }
-        assert!(cache.get_readonly("s", "t", "0", "v", 2025, 60_000).is_none());
-        assert!(cache.get_readonly("s", "t", "1024", "v", 2025, 60_000).is_some());
+        assert!(cache
+            .get_readonly("s", "t", "0", "v", 2025, 60_000)
+            .is_none());
+        assert!(cache
+            .get_readonly("s", "t", "1024", "v", 2025, 60_000)
+            .is_some());
     }
 
     #[test]
@@ -337,7 +370,10 @@ mod tests {
 
         // Non-object root rejected even if schema has no top-level required
         assert!(verifier
-            .validate_args_against_schema(&json!(["not-an-object"]), & json!({"type": "object"}).to_string())
+            .validate_args_against_schema(
+                &json!(["not-an-object"]),
+                &json!({"type": "object"}).to_string()
+            )
             .is_err());
 
         // Disallowed additional property rejected

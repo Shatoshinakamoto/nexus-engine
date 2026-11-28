@@ -294,7 +294,8 @@ impl CapabilityRouter {
     /// component as far as the loaded set is concerned.
     pub fn register(&mut self, desc: ComponentDescriptor) -> std::result::Result<(), String> {
         desc.validate()?;
-        if !self.components.contains_key(&desc.id) && self.components.len() >= ROUTER_MAX_COMPONENTS {
+        if !self.components.contains_key(&desc.id) && self.components.len() >= ROUTER_MAX_COMPONENTS
+        {
             return Err(format!(
                 "the router registry is full at {ROUTER_MAX_COMPONENTS} components"
             ));
@@ -343,7 +344,9 @@ impl CapabilityRouter {
 
     /// Whether the request's media kinds are all taken by the descriptor.
     fn takes_all_media(desc: &ComponentDescriptor, media: &[String]) -> bool {
-        media.iter().all(|m| desc.media_takes.iter().any(|t| t == m))
+        media
+            .iter()
+            .all(|m| desc.media_takes.iter().any(|t| t == m))
     }
 
     /// Routes a request (`UNX-RUN-04`): candidates are components whose task
@@ -355,19 +358,24 @@ impl CapabilityRouter {
     /// The strict capability surface over registered component ids
     /// (`UNX-CMP-09`): the ids must exist in the registry; the rule is
     /// [`strict_capability_surface`].
-    pub fn capability_surface_of(&self, ids: &[&str]) -> std::result::Result<CompositionSurface, String> {
+    pub fn capability_surface_of(
+        &self,
+        ids: &[&str],
+    ) -> std::result::Result<CompositionSurface, String> {
         if ids.is_empty() {
             return Err("a capability surface needs at least one component id".to_string());
         }
         if ids.len() > 64 {
-            return Err(format!("a capability surface covers at most 64 components, got {}", ids.len()));
+            return Err(format!(
+                "a capability surface covers at most 64 components, got {}",
+                ids.len()
+            ));
         }
         let mut refs = Vec::with_capacity(ids.len());
         for id in ids {
-            let entry = self
-                .components
-                .get(*id)
-                .ok_or_else(|| format!("component-unknown:{id} is not registered with the router"))?;
+            let entry = self.components.get(*id).ok_or_else(|| {
+                format!("component-unknown:{id} is not registered with the router")
+            })?;
             refs.push(&entry.descriptor);
         }
         strict_capability_surface(&refs)
@@ -496,7 +504,9 @@ impl CapabilityRouter {
                 .components
                 .values()
                 .filter(|e| {
-                    e.loaded && !e.descriptor.pinned && e.descriptor.id != id
+                    e.loaded
+                        && !e.descriptor.pinned
+                        && e.descriptor.id != id
                         && !to_evict.contains(&e.descriptor.id)
                 })
                 .min_by(|a, b| match self.policy {
@@ -522,7 +532,11 @@ impl CapabilityRouter {
             evicted_bytes += self.entry(&victim_id)?.descriptor.memory_estimate_bytes;
             to_evict.push(victim_id);
         }
-        Ok(LoadPlan { to_load: id.to_string(), to_evict, evicted_bytes })
+        Ok(LoadPlan {
+            to_load: id.to_string(),
+            to_evict,
+            evicted_bytes,
+        })
     }
 
     /// Applies a plan: records the load and the evictions in the bookkeeping
@@ -576,7 +590,13 @@ impl CapabilityRouter {
 mod tests {
     use super::*;
 
-    fn desc(id: &str, task: &str, media: &[&str], bytes: u64, priority: i32) -> ComponentDescriptor {
+    fn desc(
+        id: &str,
+        task: &str,
+        media: &[&str],
+        bytes: u64,
+        priority: i32,
+    ) -> ComponentDescriptor {
         ComponentDescriptor {
             id: id.to_string(),
             task: task.to_string(),
@@ -590,10 +610,14 @@ mod tests {
     fn seeded() -> CapabilityRouter {
         let mut r = CapabilityRouter::default();
         r.set_policy(EvictionPolicy::Lru, 1_000, 4).unwrap();
-        r.register(desc("embed-a", "embedding", &["text"], 200, 5)).unwrap();
-        r.register(desc("embed-b", "embedding", &["text"], 300, 10)).unwrap();
-        r.register(desc("llm-text", "text-generation", &["text"], 500, 1)).unwrap();
-        r.register(desc("vision-enc", "image-encoding", &["image"], 400, 3)).unwrap();
+        r.register(desc("embed-a", "embedding", &["text"], 200, 5))
+            .unwrap();
+        r.register(desc("embed-b", "embedding", &["text"], 300, 10))
+            .unwrap();
+        r.register(desc("llm-text", "text-generation", &["text"], 500, 1))
+            .unwrap();
+        r.register(desc("vision-enc", "image-encoding", &["image"], 400, 3))
+            .unwrap();
         r
     }
 
@@ -615,9 +639,16 @@ mod tests {
         // Determinism: an equal-priority pair resolves by the lower id.
         let mut r2 = CapabilityRouter::default();
         r2.set_policy(EvictionPolicy::Lru, 2_000, 4).unwrap();
-        r2.register(desc("zeta", "rerank", &["text"], 100, 7)).unwrap();
-        r2.register(desc("alpha", "rerank", &["text"], 100, 7)).unwrap();
-        assert_eq!(r2.route("rerank", &["text".to_string()], false).unwrap().component_id, "alpha");
+        r2.register(desc("zeta", "rerank", &["text"], 100, 7))
+            .unwrap();
+        r2.register(desc("alpha", "rerank", &["text"], 100, 7))
+            .unwrap();
+        assert_eq!(
+            r2.route("rerank", &["text".to_string()], false)
+                .unwrap()
+                .component_id,
+            "alpha"
+        );
     }
 
     #[test]
@@ -625,13 +656,23 @@ mod tests {
         let mut r = seeded();
         let d = r.route("ocr", &["text".to_string()], false).unwrap();
         assert_eq!(d.outcome, "no-route");
-        assert!(d.reason.contains("no component declares task 'ocr'"), "{}", d.reason);
+        assert!(
+            d.reason.contains("no component declares task 'ocr'"),
+            "{}",
+            d.reason
+        );
         // A task that exists but does not take the requested media.
         let d = r.route("embedding", &["image".to_string()], false).unwrap();
         assert_eq!(d.outcome, "no-route");
-        assert!(d.reason.contains("takes the requested media kinds"), "{}", d.reason);
+        assert!(
+            d.reason.contains("takes the requested media kinds"),
+            "{}",
+            d.reason
+        );
         // Invalid media kind and an invalid task label are refused outright.
-        assert!(r.route("embedding", &["hologram".to_string()], false).is_err());
+        assert!(r
+            .route("embedding", &["hologram".to_string()], false)
+            .is_err());
         assert!(r.route("BAD TASK", &["text".to_string()], false).is_err());
     }
 
@@ -643,41 +684,79 @@ mod tests {
         // single eviction frees room for embed-b (300).
         let mut r = CapabilityRouter::default();
         r.set_policy(EvictionPolicy::Lru, 1500, 4).unwrap();
-        r.register(desc("embed-a", "embedding", &["text"], 200, 5)).unwrap();
-        r.register(desc("embed-b", "embedding", &["text"], 300, 10)).unwrap();
-        r.register(desc("llm-text", "text-generation", &["text"], 400, 2)).unwrap();
-        r.register(desc("vision-enc", "image-encoding", &["image"], 600, 3)).unwrap();
-        r.register(desc("audio-enc", "audio-encoding", &["audio"], 500, 4)).unwrap();
-        r.route("audio-encoding", &["audio".to_string()], true).unwrap();
-        r.route("image-encoding", &["image".to_string()], true).unwrap();
-        r.route("text-generation", &["text".to_string()], true).unwrap();
+        r.register(desc("embed-a", "embedding", &["text"], 200, 5))
+            .unwrap();
+        r.register(desc("embed-b", "embedding", &["text"], 300, 10))
+            .unwrap();
+        r.register(desc("llm-text", "text-generation", &["text"], 400, 2))
+            .unwrap();
+        r.register(desc("vision-enc", "image-encoding", &["image"], 600, 3))
+            .unwrap();
+        r.register(desc("audio-enc", "audio-encoding", &["audio"], 500, 4))
+            .unwrap();
+        r.route("audio-encoding", &["audio".to_string()], true)
+            .unwrap();
+        r.route("image-encoding", &["image".to_string()], true)
+            .unwrap();
+        r.route("text-generation", &["text".to_string()], true)
+            .unwrap();
         // LRU: the oldest stamp goes first.
-        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
+        let plan = r
+            .route("embedding", &["text".to_string()], false)
+            .unwrap()
+            .load_plan
+            .unwrap();
         assert_eq!(plan.to_evict, vec!["audio-enc".to_string()]);
         assert_eq!(plan.evicted_bytes, 500);
         // Largest-first: the largest resident goes first.
         let mut r = seeded_three();
         r.set_policy(EvictionPolicy::LargestFirst, 1500, 4).unwrap();
-        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
+        let plan = r
+            .route("embedding", &["text".to_string()], false)
+            .unwrap()
+            .load_plan
+            .unwrap();
         assert_eq!(plan.to_evict, vec!["vision-enc".to_string()]);
         assert_eq!(plan.evicted_bytes, 600);
         // Priority-then-lru: the lowest priority goes first.
         let mut r = seeded_three();
-        r.set_policy(EvictionPolicy::PriorityThenLru, 1500, 4).unwrap();
-        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
+        r.set_policy(EvictionPolicy::PriorityThenLru, 1500, 4)
+            .unwrap();
+        let plan = r
+            .route("embedding", &["text".to_string()], false)
+            .unwrap()
+            .load_plan
+            .unwrap();
         assert_eq!(plan.to_evict, vec!["llm-text".to_string()]);
         assert_eq!(plan.evicted_bytes, 400);
         // Pinned residents are never victims, whatever the policy prefers.
         let mut r = seeded_three();
         r.set_policy(EvictionPolicy::Lru, 1500, 4).unwrap();
         r.pin("audio-enc", true).unwrap();
-        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
-        assert_eq!(plan.to_evict, vec!["vision-enc".to_string()], "next oldest when the LRU victim is pinned");
+        let plan = r
+            .route("embedding", &["text".to_string()], false)
+            .unwrap()
+            .load_plan
+            .unwrap();
+        assert_eq!(
+            plan.to_evict,
+            vec!["vision-enc".to_string()],
+            "next oldest when the LRU victim is pinned"
+        );
         let mut r = seeded_three();
-        r.set_policy(EvictionPolicy::PriorityThenLru, 1500, 4).unwrap();
+        r.set_policy(EvictionPolicy::PriorityThenLru, 1500, 4)
+            .unwrap();
         r.pin("llm-text", true).unwrap();
-        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
-        assert_eq!(plan.to_evict, vec!["vision-enc".to_string()], "next lowest priority when it is pinned");
+        let plan = r
+            .route("embedding", &["text".to_string()], false)
+            .unwrap()
+            .load_plan
+            .unwrap();
+        assert_eq!(
+            plan.to_evict,
+            vec!["vision-enc".to_string()],
+            "next lowest priority when it is pinned"
+        );
     }
 
     /// The three-resident fixture: audio-enc loaded first, then vision-enc,
@@ -685,14 +764,22 @@ mod tests {
     fn seeded_three() -> CapabilityRouter {
         let mut r = CapabilityRouter::default();
         r.set_policy(EvictionPolicy::Lru, 1500, 4).unwrap();
-        r.register(desc("embed-a", "embedding", &["text"], 200, 5)).unwrap();
-        r.register(desc("embed-b", "embedding", &["text"], 300, 10)).unwrap();
-        r.register(desc("llm-text", "text-generation", &["text"], 400, 2)).unwrap();
-        r.register(desc("vision-enc", "image-encoding", &["image"], 600, 3)).unwrap();
-        r.register(desc("audio-enc", "audio-encoding", &["audio"], 500, 4)).unwrap();
-        r.route("audio-encoding", &["audio".to_string()], true).unwrap();
-        r.route("image-encoding", &["image".to_string()], true).unwrap();
-        r.route("text-generation", &["text".to_string()], true).unwrap();
+        r.register(desc("embed-a", "embedding", &["text"], 200, 5))
+            .unwrap();
+        r.register(desc("embed-b", "embedding", &["text"], 300, 10))
+            .unwrap();
+        r.register(desc("llm-text", "text-generation", &["text"], 400, 2))
+            .unwrap();
+        r.register(desc("vision-enc", "image-encoding", &["image"], 600, 3))
+            .unwrap();
+        r.register(desc("audio-enc", "audio-encoding", &["audio"], 500, 4))
+            .unwrap();
+        r.route("audio-encoding", &["audio".to_string()], true)
+            .unwrap();
+        r.route("image-encoding", &["image".to_string()], true)
+            .unwrap();
+        r.route("text-generation", &["text".to_string()], true)
+            .unwrap();
         r
     }
 
@@ -701,20 +788,36 @@ mod tests {
         let mut r = seeded();
         // Without a configured budget nothing is planned.
         r.set_policy(EvictionPolicy::Lru, 0, 4).unwrap();
-        assert!(r.route("embedding", &["text".to_string()], false).unwrap_err().contains("budget is not configured"));
+        assert!(r
+            .route("embedding", &["text".to_string()], false)
+            .unwrap_err()
+            .contains("budget is not configured"));
         // A component bigger than the whole budget is refused by name.
         r.set_policy(EvictionPolicy::Lru, 100, 4).unwrap();
-        r.register(desc("huge", "embedding", &["text"], 150, 20)).unwrap();
-        let err = r.route("embedding", &["text".to_string()], false).unwrap_err();
+        r.register(desc("huge", "embedding", &["text"], 150, 20))
+            .unwrap();
+        let err = r
+            .route("embedding", &["text".to_string()], false)
+            .unwrap_err();
         assert!(err.contains("exceeds the configured budget"), "{err}");
         assert!(err.contains("huge"), "{err}");
         // max_loaded is respected: loading a third needs a victim.
         let mut r = seeded();
         r.set_policy(EvictionPolicy::Lru, 5_000, 2).unwrap();
-        r.route("text-generation", &["text".to_string()], true).unwrap();
-        r.route("image-encoding", &["image".to_string()], true).unwrap();
-        let plan = r.route("embedding", &["text".to_string()], false).unwrap().load_plan.unwrap();
-        assert_eq!(plan.to_evict, vec!["llm-text".to_string()], "the cap forces one eviction, LRU victim");
+        r.route("text-generation", &["text".to_string()], true)
+            .unwrap();
+        r.route("image-encoding", &["image".to_string()], true)
+            .unwrap();
+        let plan = r
+            .route("embedding", &["text".to_string()], false)
+            .unwrap()
+            .load_plan
+            .unwrap();
+        assert_eq!(
+            plan.to_evict,
+            vec!["llm-text".to_string()],
+            "the cap forces one eviction, LRU victim"
+        );
         r.apply_plan(&plan).unwrap();
         let loaded = r.components.values().filter(|e| e.loaded).count();
         assert_eq!(loaded, 2, "max_loaded holds after apply");
@@ -734,15 +837,19 @@ mod tests {
         assert!(r.remove("ghost").is_err());
         // The registry is bounded.
         for i in 0..ROUTER_MAX_COMPONENTS {
-            r.register(desc(&format!("c{i}"), "t", &["text"], 1, 0)).unwrap();
+            r.register(desc(&format!("c{i}"), "t", &["text"], 1, 0))
+                .unwrap();
         }
-        assert!(r.register(desc("overflow", "t", &["text"], 1, 0))
+        assert!(r
+            .register(desc("overflow", "t", &["text"], 1, 0))
             .unwrap_err()
             .contains("registry is full"));
         // Policy bounds.
         let mut r = CapabilityRouter::default();
         assert!(r.set_policy(EvictionPolicy::Lru, 100, 0).is_err());
-        assert!(r.set_policy(EvictionPolicy::Lru, 100, ROUTER_MAX_COMPONENTS + 1).is_err());
+        assert!(r
+            .set_policy(EvictionPolicy::Lru, 100, ROUTER_MAX_COMPONENTS + 1)
+            .is_err());
         assert!(EvictionPolicy::parse("random").is_err());
     }
 
@@ -813,8 +920,7 @@ mod cmp09_tests {
         let asr = desc("ear", "automatic-speech-recognition", &["audio"]);
         let llm = desc("brain", "chat", &["text"]);
         let tts = desc("mouth", "text-to-speech", &["text"]);
-        let surface =
-            strict_capability_surface(&[&asr, &llm, &tts]).expect("surfaces");
+        let surface = strict_capability_surface(&[&asr, &llm, &tts]).expect("surfaces");
         assert_eq!(
             surface.capabilities,
             vec![
@@ -840,10 +946,11 @@ mod cmp09_tests {
         router.budget_bytes = 1_000_000;
         let d = desc("ear", "automatic-speech-recognition", &["audio"]);
         router.register(d).expect("registers");
-        let surface = router
-            .capability_surface_of(&["ear"])
-            .expect("surfaces");
-        assert_eq!(surface.capabilities, vec!["automatic-speech-recognition".to_string()]);
+        let surface = router.capability_surface_of(&["ear"]).expect("surfaces");
+        assert_eq!(
+            surface.capabilities,
+            vec!["automatic-speech-recognition".to_string()]
+        );
         let err = router.capability_surface_of(&["ghost"]).unwrap_err();
         assert!(err.contains("component-unknown:ghost"), "{err}");
         let err = router.capability_surface_of(&[]).unwrap_err();

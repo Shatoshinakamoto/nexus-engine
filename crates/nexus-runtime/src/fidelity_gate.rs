@@ -102,7 +102,10 @@ pub fn load_registry() -> std::result::Result<ThresholdRegistry, String> {
                 ));
             }
         }
-        if !matches!(row.status.as_str(), "provisional" | "not-applicable" | "not-configured") {
+        if !matches!(
+            row.status.as_str(),
+            "provisional" | "not-applicable" | "not-configured"
+        ) {
             return Err(format!(
                 "the fidelity threshold row for policy '{}' has unknown status '{}'",
                 row.policy, row.status
@@ -223,7 +226,10 @@ mod tests {
     fn registry_parses_and_bounds_every_row() {
         let reg = load_registry().unwrap();
         assert_eq!(reg.schema, "unx-fidelity-thresholds/v1");
-        assert!(reg.basis.contains("provisional"), "the basis states the threshold provenance");
+        assert!(
+            reg.basis.contains("provisional"),
+            "the basis states the threshold provenance"
+        );
         // Every row is bounded and the default row exists.
         assert!(reg.thresholds.iter().any(|r| r.policy == "*"));
         for r in &reg.thresholds {
@@ -291,7 +297,11 @@ mod tests {
         // stricter of the two applies.
         let v = evaluate("ternary-hybrid", Some(0.975), Some(0.5)).unwrap();
         assert_eq!(v.verdict, "hold");
-        assert_eq!(v.threshold, Some(0.98), "the registry threshold stays in force");
+        assert_eq!(
+            v.threshold,
+            Some(0.98),
+            "the registry threshold stays in force"
+        );
         // Out-of-range and NaN overrides are refused outright.
         assert!(evaluate("q8_0", Some(1.0), Some(1.5)).is_err());
         assert!(evaluate("q8_0", Some(1.0), Some(-0.5)).is_err());

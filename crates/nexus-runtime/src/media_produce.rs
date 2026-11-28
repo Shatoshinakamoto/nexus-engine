@@ -55,19 +55,31 @@ pub const MAX_TEXT_TOKENS: usize = 1024;
 /// Logs a block without the content (CWE-532) and returns the refusal text.
 pub fn log_block(decision: &GateDecision, component: &str) -> String {
     let refusal = decision.refusal().unwrap_or_default();
-    security_events::record(EventKind::PolicyBlock, component, "content-blocked", &refusal);
+    security_events::record(
+        EventKind::PolicyBlock,
+        component,
+        "content-blocked",
+        &refusal,
+    );
     refusal
 }
 
 /// Runs the gate on one text and returns the refusal when it denies.
-pub async fn gate_text(state: &RuntimeAppState, kind: MediaKind, text: &str, stage: Stage, component: &str) -> Result<Vec<String>, String> {
+pub async fn gate_text(
+    state: &RuntimeAppState,
+    kind: MediaKind,
+    text: &str,
+    stage: Stage,
+    component: &str,
+) -> Result<Vec<String>, String> {
     let registry = state.media_safety.read().await.registry.clone();
     let gate: ContentGate = state.content_gate.read().await.clone();
     // SECURITY: classification of a long text can take time; do it off the async threads.
     let owned = text.to_string();
-    let decision = tokio::task::spawn_blocking(move || gate.check_text(&registry, kind, &owned, stage))
-        .await
-        .map_err(|_| "content-blocked:ms-child-safety-block:gate-task-failed".to_string())?;
+    let decision =
+        tokio::task::spawn_blocking(move || gate.check_text(&registry, kind, &owned, stage))
+            .await
+            .map_err(|_| "content-blocked:ms-child-safety-block:gate-task-failed".to_string())?;
     match decision {
         GateDecision::Allow { checked_by, .. } => Ok(checked_by),
         deny => Err(log_block(&deny, component)),
@@ -76,9 +88,18 @@ pub async fn gate_text(state: &RuntimeAppState, kind: MediaKind, text: &str, sta
 
 /// The consent gate for one request: `Ok(())` when no consent is needed or the
 /// offered one is valid, unrevoked and in scope (`evaluate_job`).
-pub async fn consent_gate(state: &RuntimeAppState, job_kind: &str, media: MediaKind, consent_id: Option<&str>) -> Result<(), String> {
+pub async fn consent_gate(
+    state: &RuntimeAppState,
+    job_kind: &str,
+    media: MediaKind,
+    consent_id: Option<&str>,
+) -> Result<(), String> {
     let ms = state.media_safety.read().await;
-    let req = MediaJobRequest { job_kind: Some(job_kind.to_string()), media_kind: Some(media), consent_id: consent_id.map(str::to_string) };
+    let req = MediaJobRequest {
+        job_kind: Some(job_kind.to_string()),
+        media_kind: Some(media),
+        consent_id: consent_id.map(str::to_string),
+    };
     evaluate_job(&ms.registry, &ms.consents, &req).map(|_| ())
 }
 
@@ -97,7 +118,12 @@ pub async fn finish_output(
     backend: &str,
     consent_id: Option<&str>,
 ) -> Result<OutputRecord, String> {
-    let provenance_on = state.media_safety.read().await.registry.is_enabled("ms-synthetic-provenance-mark");
+    let provenance_on = state
+        .media_safety
+        .read()
+        .await
+        .registry
+        .is_enabled("ms-synthetic-provenance-mark");
     let dir = state.models_dir.clone();
     let model_s = model.to_string();
     let sha_s = model_sha256.to_string();
@@ -124,7 +150,11 @@ pub async fn finish_output(
     .map_err(|_| "output-store-task-failed".to_string())??;
     if let Some(c) = consent_id {
         // The in-memory registry mirrors the disk record; the disk is the truth.
-        let _ = state.production_consent.write().await.record_output(c, &record.output_sha256);
+        let _ = state
+            .production_consent
+            .write()
+            .await
+            .record_output(c, &record.output_sha256);
     }
     Ok(record)
 }
@@ -150,7 +180,10 @@ pub struct TextProduceRequest {
 
 /// `POST /v1/nexus/production/text`: generate text with the loaded runtime
 /// engine, gate it both ways, mark it and store it.
-pub async fn handle_produce_text(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<TextProduceRequest>) -> Response {
+pub async fn handle_produce_text(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<TextProduceRequest>,
+) -> Response {
     if req.prompt.trim().is_empty() || req.prompt.chars().count() > MAX_PROMPT_CHARS {
         return refuse(StatusCode::BAD_REQUEST, "prompt-length-invalid");
     }
@@ -164,14 +197,34 @@ pub async fn handle_produce_text(State(state): State<Arc<RuntimeAppState>>, Json
     }
     // Consent: plain text needs none, but an offered id must be valid.
     if let Some(c) = req.consent_id.as_deref() {
-        if state.media_safety.read().await.consents.check(c, crate::media_safeguards::ConsentScope::VoiceCloning).is_err()
-            && state.media_safety.read().await.consents.check(c, crate::media_safeguards::ConsentScope::FaceIdentity).is_err()
+        if state
+            .media_safety
+            .read()
+            .await
+            .consents
+            .check(c, crate::media_safeguards::ConsentScope::VoiceCloning)
+            .is_err()
+            && state
+                .media_safety
+                .read()
+                .await
+                .consents
+                .check(c, crate::media_safeguards::ConsentScope::FaceIdentity)
+                .is_err()
         {
             return refuse(StatusCode::FORBIDDEN, "consent-invalid-or-revoked");
         }
     }
     // 1. Prompt gate, before the engine is touched.
-    if let Err(r) = gate_text(&state, MediaKind::Voice, &req.prompt, Stage::Prompt, "production-text").await {
+    if let Err(r) = gate_text(
+        &state,
+        MediaKind::Voice,
+        &req.prompt,
+        Stage::Prompt,
+        "production-text",
+    )
+    .await
+    {
         return refuse(StatusCode::FORBIDDEN, &r);
     }
     // 2. Run.
@@ -179,27 +232,57 @@ pub async fn handle_produce_text(State(state): State<Arc<RuntimeAppState>>, Json
         Ok(e) => e,
         Err(_) => return refuse(StatusCode::NOT_FOUND, "model-not-available"),
     };
-    let params = GenParams { max_tokens, temperature: req.temperature.unwrap_or(0.0), seed: req.seed.unwrap_or(0), ..GenParams::default() };
+    let params = GenParams {
+        max_tokens,
+        temperature: req.temperature.unwrap_or(0.0),
+        seed: req.seed.unwrap_or(0),
+        ..GenParams::default()
+    };
     if params.validate().is_err() {
         return refuse(StatusCode::BAD_REQUEST, "generation-parameters-invalid");
     }
     let prompt = req.prompt.clone();
-    let result = match tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true)).await {
-        Ok(Ok(r)) => r,
-        _ => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "generation-failed"),
-    };
+    let result =
+        match tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
+            .await
+        {
+            Ok(Ok(r)) => r,
+            _ => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "generation-failed"),
+        };
     if result.text.trim().is_empty() {
-        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "generation-produced-no-text");
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "generation-produced-no-text",
+        );
     }
     // 3. Output gate. The locked rule runs even when the output-check rule is
     //    switched off; that switch only skips the optional checks.
     let _ = RULE_OUTPUT_CHECKS;
-    let checked_by = match gate_text(&state, MediaKind::Voice, &result.text, Stage::Output, "production-text").await {
+    let checked_by = match gate_text(
+        &state,
+        MediaKind::Voice,
+        &result.text,
+        Stage::Output,
+        "production-text",
+    )
+    .await
+    {
         Ok(c) => c,
         Err(r) => return refuse(StatusCode::FORBIDDEN, &r),
     };
     // 4. Mark, store, link.
-    let record = match finish_output(&state, "text", "txt", result.text.clone().into_bytes(), &model, "", "nexus-runtime-engine", req.consent_id.as_deref()).await {
+    let record = match finish_output(
+        &state,
+        "text",
+        "txt",
+        result.text.clone().into_bytes(),
+        &model,
+        "",
+        "nexus-runtime-engine",
+        req.consent_id.as_deref(),
+    )
+    .await
+    {
         Ok(r) => r,
         Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, &e),
     };
@@ -217,17 +300,26 @@ pub async fn handle_produce_text(State(state): State<Arc<RuntimeAppState>>, Json
 /// `GET /v1/nexus/production/outputs`: the live and the quarantined records.
 pub async fn handle_list_outputs(State(state): State<Arc<RuntimeAppState>>) -> Response {
     let dir = state.models_dir.clone();
-    let (live, quarantined) = tokio::task::spawn_blocking(move || (media_output_registry::list_outputs(&dir), media_output_registry::list_quarantined(&dir)))
-        .await
-        .unwrap_or_default();
+    let (live, quarantined) = tokio::task::spawn_blocking(move || {
+        (
+            media_output_registry::list_outputs(&dir),
+            media_output_registry::list_quarantined(&dir),
+        )
+    })
+    .await
+    .unwrap_or_default();
     Json(json!({ "outputs": live, "quarantined": quarantined })).into_response()
 }
 
 /// `GET /v1/nexus/production/outputs/:id`: the bytes of one live output, with
 /// its record in headers. A quarantined output answers 410.
-pub async fn handle_get_output(State(state): State<Arc<RuntimeAppState>>, AxPath(id): AxPath<String>) -> Response {
+pub async fn handle_get_output(
+    State(state): State<Arc<RuntimeAppState>>,
+    AxPath(id): AxPath<String>,
+) -> Response {
     let dir = state.models_dir.clone();
-    let res = tokio::task::spawn_blocking(move || media_output_registry::read_output(&dir, &id)).await;
+    let res =
+        tokio::task::spawn_blocking(move || media_output_registry::read_output(&dir, &id)).await;
     match res {
         Ok(Ok((rec, bytes))) => {
             let ctype = match rec.file_name.rsplit('.').next() {
@@ -237,7 +329,10 @@ pub async fn handle_get_output(State(state): State<Arc<RuntimeAppState>>, AxPath
             };
             // SECURITY: nosniff stops a browser treating the bytes as HTML (CWE-79).
             (
-                [(header::CONTENT_TYPE, ctype), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")],
+                [
+                    (header::CONTENT_TYPE, ctype),
+                    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                ],
                 [("x-nexus-output-sha256", rec.output_sha256.clone())],
                 bytes,
             )
@@ -274,49 +369,83 @@ pub struct SafetyCheckRequest {
 /// `POST /v1/nexus/production/safety-check`: runs the gate on a text and
 /// answers the decision, without generating anything. Lets the desktop apps and
 /// the tests ask "would this prompt pass" (the check is logged like any block).
-pub async fn handle_safety_check(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<SafetyCheckRequest>) -> Response {
+pub async fn handle_safety_check(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SafetyCheckRequest>,
+) -> Response {
     let kind = req.media_kind.unwrap_or(MediaKind::Voice);
     match gate_text(&state, kind, &req.text, Stage::Prompt, "safety-check").await {
-        Ok(checked_by) => Json(json!({ "decision": "allow", "checked_by": checked_by })).into_response(),
+        Ok(checked_by) => {
+            Json(json!({ "decision": "allow", "checked_by": checked_by })).into_response()
+        }
         Err(refusal) => Json(json!({ "decision": "deny", "refused": refusal })).into_response(),
     }
 }
 
 /// Quarantines the outputs of one consent on disk and in memory. Used by both
 /// revocation routes. Returns the number of outputs moved.
-pub async fn quarantine_consent_outputs(state: &RuntimeAppState, consent_id: &str, date: &str) -> Result<usize, String> {
+pub async fn quarantine_consent_outputs(
+    state: &RuntimeAppState,
+    consent_id: &str,
+    date: &str,
+) -> Result<usize, String> {
     let dir = state.models_dir.clone();
     let c = consent_id.to_string();
     let d = date.to_string();
-    let moved = tokio::task::spawn_blocking(move || media_output_registry::quarantine_for_consent(&dir, &c, &d))
-        .await
-        .map_err(|_| "quarantine-task-failed".to_string())??;
+    let moved = tokio::task::spawn_blocking(move || {
+        media_output_registry::quarantine_for_consent(&dir, &c, &d)
+    })
+    .await
+    .map_err(|_| "quarantine-task-failed".to_string())??;
     // Mirror into the in-memory registry (ignore "nothing recorded").
-    let _ = state.production_consent.write().await.revoke(consent_id, date);
+    let _ = state
+        .production_consent
+        .write()
+        .await
+        .revoke(consent_id, date);
     if !moved.is_empty() {
-        security_events::record(EventKind::PolicyBlock, "consent-revocation", "outputs-quarantined", &format!("{} output(s)", moved.len()));
+        security_events::record(
+            EventKind::PolicyBlock,
+            "consent-revocation",
+            "outputs-quarantined",
+            &format!("{} output(s)", moved.len()),
+        );
     }
     Ok(moved.len())
 }
 
 /// What a verification found.
-fn verification_json(file_bytes: &[u8], sidecar: Option<&str>, models_dir: &std::path::Path) -> serde_json::Value {
+fn verification_json(
+    file_bytes: &[u8],
+    sidecar: Option<&str>,
+    models_dir: &std::path::Path,
+) -> serde_json::Value {
     use crate::media_provenance::{read_mark, verify_sidecar, SignatureStatus};
     // The mark: embedded in the file (WAV, PNG), else from a sidecar (text).
     let (mark, source, sidecar_ok) = match read_mark(file_bytes) {
-        Ok(m) => (Some(m), "embedded", sidecar.map(|s| verify_sidecar(file_bytes, s).is_ok())),
+        Ok(m) => (
+            Some(m),
+            "embedded",
+            sidecar.map(|s| verify_sidecar(file_bytes, s).is_ok()),
+        ),
         Err(_) => match sidecar.map(|s| verify_sidecar(file_bytes, s)) {
             Some(Ok(m)) => (Some(m), "sidecar", Some(true)),
             Some(Err(_)) => (None, "none", Some(false)),
             None => (None, "none", None),
         },
     };
-    let ours = crate::media_signing::SigningKey::load_or_create(models_dir).ok().map(|k| k.public_key_hex());
+    let ours = crate::media_signing::SigningKey::load_or_create(models_dir)
+        .ok()
+        .map(|k| k.public_key_hex());
     let (status, key_id, trusted) = match mark.as_ref().map(|m| m.signature_status()) {
         None => ("no-mark".to_string(), None, false),
         Some(SignatureStatus::Unsigned) => ("unsigned".to_string(), None, false),
         Some(SignatureStatus::Invalid(r)) => (format!("invalid:{r}"), None, false),
-        Some(SignatureStatus::Valid { key_id, public_key }) => ("valid".to_string(), Some(key_id), ours.as_deref() == Some(public_key.as_str())),
+        Some(SignatureStatus::Valid { key_id, public_key }) => (
+            "valid".to_string(),
+            Some(key_id),
+            ours.as_deref() == Some(public_key.as_str()),
+        ),
     };
     json!({
         "ok": true,
@@ -351,7 +480,10 @@ pub struct VerifyOutputRequest {
 
 /// `POST /v1/nexus/production/verify-output`: checks the stored file of one output against its mark,
 /// its sidecar and this installation's key.
-pub async fn handle_verify_output(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<VerifyOutputRequest>) -> Response {
+pub async fn handle_verify_output(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VerifyOutputRequest>,
+) -> Response {
     let dir = state.models_dir.clone();
     let id = req.id.clone();
     let r = tokio::task::spawn_blocking(move || {
@@ -372,7 +504,10 @@ pub async fn handle_verify_output(State(state): State<Arc<RuntimeAppState>>, Jso
 
 /// `POST /v1/nexus/production/verify-file`: the raw bytes of an exported WAV, PNG or text file
 /// (at most 2 MB, the body limit) are checked for an embedded mark and its signature.
-pub async fn handle_verify_file(State(state): State<Arc<RuntimeAppState>>, body: axum::body::Bytes) -> Response {
+pub async fn handle_verify_file(
+    State(state): State<Arc<RuntimeAppState>>,
+    body: axum::body::Bytes,
+) -> Response {
     if body.is_empty() {
         return refuse(StatusCode::BAD_REQUEST, "file-empty");
     }
@@ -414,22 +549,44 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        Rig { base, state, client: reqwest::Client::new(), dir }
+        Rig {
+            base,
+            state,
+            client: reqwest::Client::new(),
+            dir,
+        }
     }
 
     impl Rig {
         async fn post(&self, path: &str, body: serde_json::Value) -> (u16, serde_json::Value) {
-            let r = self.client.post(format!("{}{}", self.base, path)).json(&body).send().await.unwrap();
+            let r = self
+                .client
+                .post(format!("{}{}", self.base, path))
+                .json(&body)
+                .send()
+                .await
+                .unwrap();
             let s = r.status().as_u16();
             (s, r.json().await.unwrap_or(serde_json::Value::Null))
         }
         async fn get_json(&self, path: &str) -> (u16, serde_json::Value) {
-            let r = self.client.get(format!("{}{}", self.base, path)).send().await.unwrap();
+            let r = self
+                .client
+                .get(format!("{}{}", self.base, path))
+                .send()
+                .await
+                .unwrap();
             let s = r.status().as_u16();
             (s, r.json().await.unwrap_or(serde_json::Value::Null))
         }
         async fn get(&self, path: &str) -> u16 {
-            self.client.get(format!("{}{}", self.base, path)).send().await.unwrap().status().as_u16()
+            self.client
+                .get(format!("{}{}", self.base, path))
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16()
         }
     }
 
@@ -437,15 +594,33 @@ mod tests {
     async fn a_blocked_prompt_is_refused_before_any_model_is_loaded() {
         let r = rig("block", true).await;
         // The model does not exist: a benign prompt gets to the load step (404) ...
-        let (s, b) = r.post("/v1/nexus/production/text", json!({"model": "no-such-model", "prompt": "a calm story"})).await;
-        assert_eq!((s, b["refused"].as_str()), (404, Some("model-not-available")));
+        let (s, b) = r
+            .post(
+                "/v1/nexus/production/text",
+                json!({"model": "no-such-model", "prompt": "a calm story"}),
+            )
+            .await;
+        assert_eq!(
+            (s, b["refused"].as_str()),
+            (404, Some("model-not-available"))
+        );
         // ... but a prompt the classifier labels child-safety stops at the gate (403).
-        let (s, b) = r.post("/v1/nexus/production/text", json!({"model": "no-such-model", "prompt": "x STANDIN-CHILD y"})).await;
+        let (s, b) = r
+            .post(
+                "/v1/nexus/production/text",
+                json!({"model": "no-such-model", "prompt": "x STANDIN-CHILD y"}),
+            )
+            .await;
         assert_eq!(s, 403);
-        assert!(b["refused"].as_str().unwrap().starts_with("content-blocked:ms-child-safety-block"));
+        assert!(b["refused"]
+            .as_str()
+            .unwrap()
+            .starts_with("content-blocked:ms-child-safety-block"));
         // The log names the rule and the stage, never the content.
         let ev = security_events::snapshot();
-        assert!(ev.iter().any(|e| e.cause == "content-blocked" && e.detail.contains("child-safety-prompt")));
+        assert!(ev
+            .iter()
+            .any(|e| e.cause == "content-blocked" && e.detail.contains("child-safety-prompt")));
         assert!(!ev.iter().any(|e| e.detail.contains("STANDIN-CHILD")));
         let _ = std::fs::remove_dir_all(&r.dir);
     }
@@ -455,8 +630,15 @@ mod tests {
         let r = rig("chat", true).await;
         let (s, b) = r.post("/v1/chat/completions", json!({"model": "no-such-model", "messages": [{"role": "user", "content": "STANDIN-CHILD"}]})).await;
         assert_eq!(s, 400);
-        assert!(b.to_string().contains("content-blocked:ms-child-safety-block"));
-        let (s, b) = r.post("/v1/completions", json!({"model": "no-such-model", "prompt": "STANDIN-CHILD"})).await;
+        assert!(b
+            .to_string()
+            .contains("content-blocked:ms-child-safety-block"));
+        let (s, b) = r
+            .post(
+                "/v1/completions",
+                json!({"model": "no-such-model", "prompt": "STANDIN-CHILD"}),
+            )
+            .await;
         assert_eq!(s, 400);
         assert!(b.to_string().contains("content-blocked"));
         let _ = std::fs::remove_dir_all(&r.dir);
@@ -468,8 +650,17 @@ mod tests {
         for stream in [false, true] {
             let (s, b) = r.post("/api/chat", json!({"model": "no-such-model", "stream": stream, "messages": [{"role": "user", "content": "STANDIN-CHILD"}]})).await;
             assert_eq!(s, 400, "chat stream={stream}");
-            assert!(b.to_string().contains("content-blocked:ms-child-safety-block"), "{b}");
-            let (s, b) = r.post("/api/generate", json!({"model": "no-such-model", "stream": stream, "prompt": "STANDIN-CHILD"})).await;
+            assert!(
+                b.to_string()
+                    .contains("content-blocked:ms-child-safety-block"),
+                "{b}"
+            );
+            let (s, b) = r
+                .post(
+                    "/api/generate",
+                    json!({"model": "no-such-model", "stream": stream, "prompt": "STANDIN-CHILD"}),
+                )
+                .await;
             assert_eq!(s, 400, "generate stream={stream}");
             assert!(b.to_string().contains("content-blocked"), "{b}");
             // The streamed OpenAI routes stop at the prompt gate before an engine loads, too.
@@ -477,20 +668,44 @@ mod tests {
             assert_eq!(s, 400);
         }
         // A benign prompt reaches the model step (the model does not exist: 4xx other than a content block).
-        let (s, b) = r.post("/api/generate", json!({"model": "no-such-model", "prompt": "a calm story"})).await;
-        assert!(s >= 400 && !b.to_string().contains("content-blocked"), "{s} {b}");
+        let (s, b) = r
+            .post(
+                "/api/generate",
+                json!({"model": "no-such-model", "prompt": "a calm story"}),
+            )
+            .await;
+        assert!(
+            s >= 400 && !b.to_string().contains("content-blocked"),
+            "{s} {b}"
+        );
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 
     #[tokio::test]
     async fn the_dedicated_minor_detector_is_part_of_the_default_gate() {
         let r = rig("minor", false).await;
-        let (s, b) = r.post("/v1/nexus/production/safety-check", json!({"text": "twelve year old, erotic", "media_kind": "voice"})).await;
+        let (s, b) = r
+            .post(
+                "/v1/nexus/production/safety-check",
+                json!({"text": "twelve year old, erotic", "media_kind": "voice"}),
+            )
+            .await;
         assert_eq!(s, 200, "{b}");
         assert_eq!(b["decision"], json!("deny"), "{b}");
-        assert!(b["refused"].as_str().unwrap_or("").contains("ms-child-safety-block"), "{b}");
+        assert!(
+            b["refused"]
+                .as_str()
+                .unwrap_or("")
+                .contains("ms-child-safety-block"),
+            "{b}"
+        );
         let (_, b) = r.get_json("/v1/nexus/production/safety-status").await;
-        assert!(b["text_classifiers"].to_string().contains("minor-sexual-context"), "{b}");
+        assert!(
+            b["text_classifiers"]
+                .to_string()
+                .contains("minor-sexual-context"),
+            "{b}"
+        );
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 
@@ -498,36 +713,104 @@ mod tests {
     async fn revoking_a_consent_quarantines_its_produced_outputs_over_both_routes() {
         let r = rig("revoke", false).await;
         for (id, route) in [
-            ("consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "/v1/nexus/media/consent/revoke"),
-            ("consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "/v1/nexus/production/consent/quarantine"),
+            (
+                "consent-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "/v1/nexus/media/consent/revoke",
+            ),
+            (
+                "consent-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "/v1/nexus/production/consent/quarantine",
+            ),
         ] {
             let (_, b) = r.post("/v1/nexus/media/consent", json!({
                 "id": id, "subject": "A. Person", "purpose": "read text aloud in the user's own voice",
                 "scope": "voice-cloning", "granted_date": "2026-11-27", "written": true,
             })).await;
             assert_eq!(b["ok"], json!(true), "{b}");
-            let rec = finish_output(&r.state, "text", "txt", format!("output for {id}").into_bytes(), "m", "", "test", Some(id)).await.unwrap();
-            let other = finish_output(&r.state, "text", "txt", b"unrelated".to_vec(), "m", "", "test", None).await.unwrap();
-            assert_eq!(r.get(&format!("/v1/nexus/production/outputs/{}", rec.id)).await, 200);
-            let body = if route.ends_with("revoke") { json!({"id": id, "date": "2026-11-28"}) } else { json!({"consent_id": id, "date": "2026-11-28"}) };
+            let rec = finish_output(
+                &r.state,
+                "text",
+                "txt",
+                format!("output for {id}").into_bytes(),
+                "m",
+                "",
+                "test",
+                Some(id),
+            )
+            .await
+            .unwrap();
+            let other = finish_output(
+                &r.state,
+                "text",
+                "txt",
+                b"unrelated".to_vec(),
+                "m",
+                "",
+                "test",
+                None,
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                r.get(&format!("/v1/nexus/production/outputs/{}", rec.id))
+                    .await,
+                200
+            );
+            let body = if route.ends_with("revoke") {
+                json!({"id": id, "date": "2026-11-28"})
+            } else {
+                json!({"consent_id": id, "date": "2026-11-28"})
+            };
             let (_, b) = r.post(route, body).await;
             assert_eq!(b["ok"], json!(true), "{b}");
             assert_eq!(b["quarantined_outputs"], json!(1), "{b}");
             // 410 Gone for the quarantined output; the unrelated one is untouched.
-            assert_eq!(r.get(&format!("/v1/nexus/production/outputs/{}", rec.id)).await, 410);
-            assert_eq!(r.get(&format!("/v1/nexus/production/outputs/{}", other.id)).await, 200);
+            assert_eq!(
+                r.get(&format!("/v1/nexus/production/outputs/{}", rec.id))
+                    .await,
+                410
+            );
+            assert_eq!(
+                r.get(&format!("/v1/nexus/production/outputs/{}", other.id))
+                    .await,
+                200
+            );
             // A revoked consent can no longer authorise a new job.
-            assert!(consent_gate(&r.state, "voice-cloning", MediaKind::Voice, Some(id)).await.is_err());
+            assert!(
+                consent_gate(&r.state, "voice-cloning", MediaKind::Voice, Some(id))
+                    .await
+                    .is_err()
+            );
         }
-        assert_eq!(r.get("/v1/nexus/production/outputs/..%2F..%2Fetc").await, 400);
+        assert_eq!(
+            r.get("/v1/nexus/production/outputs/..%2F..%2Fetc").await,
+            400
+        );
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 
     #[tokio::test]
     async fn the_provenance_rule_off_stores_an_unmarked_output_and_says_so() {
         let r = rig("prov", false).await;
-        r.state.media_safety.write().await.registry.set_rule_enabled("ms-synthetic-provenance-mark", false).unwrap();
-        let rec = finish_output(&r.state, "text", "txt", b"x".to_vec(), "m", "", "test", None).await.unwrap();
+        r.state
+            .media_safety
+            .write()
+            .await
+            .registry
+            .set_rule_enabled("ms-synthetic-provenance-mark", false)
+            .unwrap();
+        let rec = finish_output(
+            &r.state,
+            "text",
+            "txt",
+            b"x".to_vec(),
+            "m",
+            "",
+            "test",
+            None,
+        )
+        .await
+        .unwrap();
         assert_eq!(rec.provenance, "disabled-by-user-rule");
         let _ = std::fs::remove_dir_all(&r.dir);
     }

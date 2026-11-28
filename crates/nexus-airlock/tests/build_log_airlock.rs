@@ -56,7 +56,9 @@ fn nx_p5_seeded_msvc_log_preserves_errors_verbatim_and_marks_untrusted() {
     }
     log_lines.push(err1.to_string());
     for i in 1..=60 {
-        log_lines.push(format!("  Compiling translation unit {i}.cpp -> Release\\obj_{i}.obj"));
+        log_lines.push(format!(
+            "  Compiling translation unit {i}.cpp -> Release\\obj_{i}.obj"
+        ));
     }
     log_lines.push(err2.to_string());
     log_lines.push("  Generating Code...".to_string());
@@ -132,7 +134,9 @@ fn nx_p5_seeded_rustc_log_preserves_error_codes_and_file_spans_verbatim() {
 
     let mut lines = Vec::new();
     for i in 1..=160 {
-        lines.push(format!("   Compiling dep_crate_{i} v0.4.{i} (/work/vendor/dep_{i})"));
+        lines.push(format!(
+            "   Compiling dep_crate_{i} v0.4.{i} (/work/vendor/dep_{i})"
+        ));
     }
     lines.push(err1.to_string());
     lines.push(span1.to_string());
@@ -151,10 +155,7 @@ fn nx_p5_seeded_rustc_log_preserves_error_codes_and_file_spans_verbatim() {
     };
 
     assert_eq!(comp.detected_toolchains, vec!["rustc".to_string()]);
-    assert_lines_survive_verbatim(
-        &comp.summary_text,
-        &[err1, span1, err2, span2, abort_line],
-    );
+    assert_lines_survive_verbatim(&comp.summary_text, &[err1, span1, err2, span2, abort_line]);
     assert!(!comp.summary_text.contains("dep_crate_75"));
 }
 
@@ -164,7 +165,8 @@ fn nx_p5_seeded_go_test_log_preserves_failures_and_file_lines_verbatim() {
 
     let fail_hdr = "--- FAIL: TestWindowsDraftLineSync (0.04s)";
     let fail_loc1 = r"    draft_sync_test.go:118: expected path C:\work\cmd\node\main.go, got /work/cmd/node/main.go";
-    let fail_loc2 = "    draft_sync_test.go:124: signature mismatch on draft #7 (code=ERR_BAD_DIGEST)";
+    let fail_loc2 =
+        "    draft_sync_test.go:124: signature mismatch on draft #7 (code=ERR_BAD_DIGEST)";
     let pkg_fail = "FAIL\tgithub.com/Shatoshinakamoto/P2P-AI/internal/sync\t0.312s";
 
     let mut lines = Vec::new();
@@ -203,7 +205,8 @@ fn nx_p5_seeded_pytest_log_preserves_failed_summary_and_exception_lines_verbatim
         "FAILED tests/test_copy_sync.py::test_windows_acl_roundtrip - AssertionError: assert 'posix_chmod_ok' == 'win32_acl_ok'";
 
     let mut lines = vec![
-        "============================= test session starts =============================".to_string(),
+        "============================= test session starts ============================="
+            .to_string(),
         "platform win32 -- Python 3.12.4, pytest-8.2.0".to_string(),
     ];
     for i in 1..=160 {
@@ -217,7 +220,10 @@ fn nx_p5_seeded_pytest_log_preserves_failed_summary_and_exception_lines_verbatim
     lines.push(">       assert actual == 'win32_acl_ok'".to_string());
     lines.push(e_line1.to_string());
     lines.push(tb_line.to_string());
-    lines.push("=========================== short test summary info ===========================".to_string());
+    lines.push(
+        "=========================== short test summary info ==========================="
+            .to_string(),
+    );
     lines.push(failed_summary.to_string());
     let raw_log = lines.join("\n");
 
@@ -304,7 +310,10 @@ fn nx_p5_caps_pathological_error_flood_at_max_retained_lines() {
         panic!("expected CompressedBuildLog");
     };
 
-    assert_eq!(comp.retained_error_lines.len(), MAX_RETAINED_DIAGNOSTIC_LINES);
+    assert_eq!(
+        comp.retained_error_lines.len(),
+        MAX_RETAINED_DIAGNOSTIC_LINES
+    );
     assert_eq!(
         comp.truncated_error_count,
         200 - MAX_RETAINED_DIAGNOSTIC_LINES

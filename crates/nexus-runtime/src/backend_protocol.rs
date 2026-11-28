@@ -163,7 +163,8 @@ pub fn builtin_backend_catalog() -> Vec<BackendManifest> {
         BackendManifest {
             backend_protocol_version: 1,
             id: "llama-cpp-isolated".to_string(),
-            display_name: "llama.cpp Isolated Worker (GGUF Text / Vision / Embeddings / Rerank)".to_string(),
+            display_name: "llama.cpp Isolated Worker (GGUF Text / Vision / Embeddings / Rerank)"
+                .to_string(),
             version: "b4500-isolated".to_string(),
             spdx_license: "MIT".to_string(),
             connection_mode: "user-installed-isolated".to_string(),
@@ -191,7 +192,8 @@ pub fn builtin_backend_catalog() -> Vec<BackendManifest> {
         BackendManifest {
             backend_protocol_version: 1,
             id: "sd-cpp-isolated".to_string(),
-            display_name: "stable-diffusion.cpp Isolated Worker (Image & Video Diffusion)".to_string(),
+            display_name: "stable-diffusion.cpp Isolated Worker (Image & Video Diffusion)"
+                .to_string(),
             version: "sd-v1-isolated".to_string(),
             spdx_license: "MIT".to_string(),
             connection_mode: "user-installed-isolated".to_string(),
@@ -213,11 +215,16 @@ pub fn builtin_backend_catalog() -> Vec<BackendManifest> {
         BackendManifest {
             backend_protocol_version: 1,
             id: "whisper-piper-isolated".to_string(),
-            display_name: "whisper.cpp + Piper ONNX Isolated Speech Worker (ASR / TTS / VAD)".to_string(),
+            display_name: "whisper.cpp + Piper ONNX Isolated Speech Worker (ASR / TTS / VAD)"
+                .to_string(),
             version: "speech-v1-isolated".to_string(),
             spdx_license: "MIT".to_string(),
             connection_mode: "user-installed-isolated".to_string(),
-            supported_formats: vec!["gguf".to_string(), "onnx".to_string(), "safetensors".to_string()],
+            supported_formats: vec![
+                "gguf".to_string(),
+                "onnx".to_string(),
+                "safetensors".to_string(),
+            ],
             supported_capabilities: vec![
                 "speech-to-text".to_string(),
                 "audio-translation".to_string(),
@@ -395,9 +402,15 @@ pub struct PreflightVerdict {
 /// Parses and validates a handshake payload (`UNX-RUN-01`). A foreign
 /// protocol version, an unknown architecture family, or an empty backend id
 /// is refused with the offending value named.
-pub fn parse_handshake(value: &serde_json::Value) -> std::result::Result<BackendHandshake, (i32, String)> {
-    let hs: BackendHandshake = serde_json::from_value(value.clone())
-        .map_err(|e| (rpc_error_codes::MODEL_INCOMPATIBLE, format!("handshake is not a valid backend.hello: {e}")))?;
+pub fn parse_handshake(
+    value: &serde_json::Value,
+) -> std::result::Result<BackendHandshake, (i32, String)> {
+    let hs: BackendHandshake = serde_json::from_value(value.clone()).map_err(|e| {
+        (
+            rpc_error_codes::MODEL_INCOMPATIBLE,
+            format!("handshake is not a valid backend.hello: {e}"),
+        )
+    })?;
     if hs.protocol_version != BACKEND_PROTOCOL_VERSION {
         return Err((
             rpc_error_codes::MODEL_INCOMPATIBLE,
@@ -467,16 +480,26 @@ pub fn preflight_load_check(
         match hs.free_vram_mb {
             Some(vram) => {
                 if vram == 0 {
-                    cannot.push("the backend reports no free VRAM and this load needs the GPU".to_string());
+                    cannot.push(
+                        "the backend reports no free VRAM and this load needs the GPU".to_string(),
+                    );
                 }
             }
-            None => unknown.push("this load needs the GPU but the backend reported no free-VRAM figure".to_string()),
+            None => unknown.push(
+                "this load needs the GPU but the backend reported no free-VRAM figure".to_string(),
+            ),
         }
     }
     if !cannot.is_empty() {
-        PreflightVerdict { verdict: "cannot-load".to_string(), reasons: cannot }
+        PreflightVerdict {
+            verdict: "cannot-load".to_string(),
+            reasons: cannot,
+        }
     } else if !unknown.is_empty() {
-        PreflightVerdict { verdict: "unknown".to_string(), reasons: unknown }
+        PreflightVerdict {
+            verdict: "unknown".to_string(),
+            reasons: unknown,
+        }
     } else {
         PreflightVerdict {
             verdict: "can-load".to_string(),
@@ -630,15 +653,7 @@ pub fn render_chat_template_sandboxed(
 ) -> Result<String, String> {
     // SECURITY (UNX-SEC-11 / CWE-1336): Reject SSTI / Python sandbox-escape gadgets up front.
     for forbidden in [
-        "__",
-        "cycler",
-        "joiner",
-        "lipsum",
-        "config.",
-        "request.",
-        "import ",
-        "popen",
-        "os.",
+        "__", "cycler", "joiner", "lipsum", "config.", "request.", "import ", "popen", "os.",
     ] {
         if template.contains(forbidden) {
             return Err(format!(
@@ -656,11 +671,18 @@ pub fn render_chat_template_sandboxed(
     let mut out = String::new();
     // Locate optional `{% for message in messages %}...{% endfor %}` loop body.
     if let (Some(for_start), Some(end_for)) = (
-        template.find("{% for message in messages %}").or_else(|| template.find("{%- for message in messages -%}")),
-        template.find("{% endfor %}").or_else(|| template.find("{%- endfor -%}")),
+        template
+            .find("{% for message in messages %}")
+            .or_else(|| template.find("{%- for message in messages -%}")),
+        template
+            .find("{% endfor %}")
+            .or_else(|| template.find("{%- endfor -%}")),
     ) {
         let prefix = &template[..for_start];
-        append_bounded(&mut out, &eval_vars(prefix, None, bos_token, eos_token, add_generation_prompt)?)?;
+        append_bounded(
+            &mut out,
+            &eval_vars(prefix, None, bos_token, eos_token, add_generation_prompt)?,
+        )?;
 
         let body_start = template[for_start..]
             .find("%}")
@@ -668,7 +690,13 @@ pub fn render_chat_template_sandboxed(
             .unwrap_or(for_start);
         let loop_body = &template[body_start..end_for];
         for msg in messages {
-            let rendered_iter = eval_if_blocks(loop_body, Some(msg), bos_token, eos_token, add_generation_prompt)?;
+            let rendered_iter = eval_if_blocks(
+                loop_body,
+                Some(msg),
+                bos_token,
+                eos_token,
+                add_generation_prompt,
+            )?;
             append_bounded(&mut out, &rendered_iter)?;
         }
 
@@ -677,7 +705,8 @@ pub fn render_chat_template_sandboxed(
             .map(|i| end_for + i + 2)
             .unwrap_or(template.len());
         let suffix = &template[suffix_start..];
-        let rendered_suffix = eval_if_blocks(suffix, None, bos_token, eos_token, add_generation_prompt)?;
+        let rendered_suffix =
+            eval_if_blocks(suffix, None, bos_token, eos_token, add_generation_prompt)?;
         append_bounded(&mut out, &rendered_suffix)?;
     } else {
         let rendered = eval_if_blocks(template, None, bos_token, eos_token, add_generation_prompt)?;
@@ -702,7 +731,13 @@ fn eval_if_blocks(
         if guard > MAX_TEMPLATE_ITERATIONS {
             return Err("template conditional count exceeded sandbox cap".to_string());
         }
-        acc.push_str(&eval_vars(&rest[..if_idx], msg, bos_token, eos_token, add_generation_prompt)?);
+        acc.push_str(&eval_vars(
+            &rest[..if_idx],
+            msg,
+            bos_token,
+            eos_token,
+            add_generation_prompt,
+        )?);
         let after_if = &rest[if_idx..];
         let Some(cond_close) = after_if.find("%}") else {
             return Err("unclosed {% if %} tag in chat template".to_string());
@@ -713,20 +748,41 @@ fn eval_if_blocks(
             .trim_end_matches('-')
             .trim();
         let body_rest = &after_if[cond_close + 2..];
-        let Some(endif_idx) = body_rest.find("{% endif %}").or_else(|| body_rest.find("{%- endif -%}")) else {
+        let Some(endif_idx) = body_rest
+            .find("{% endif %}")
+            .or_else(|| body_rest.find("{%- endif -%}"))
+        else {
             return Err("missing {% endif %} in chat template".to_string());
         };
         let inner = &body_rest[..endif_idx];
-        let (true_branch, false_branch) = if let Some(else_idx) = inner.find("{% else %}").or_else(|| inner.find("{%- else -%}")) {
-            let else_end = inner[else_idx..].find("%}").map(|i| else_idx + i + 2).unwrap_or(else_idx);
+        let (true_branch, false_branch) = if let Some(else_idx) = inner
+            .find("{% else %}")
+            .or_else(|| inner.find("{%- else -%}"))
+        {
+            let else_end = inner[else_idx..]
+                .find("%}")
+                .map(|i| else_idx + i + 2)
+                .unwrap_or(else_idx);
             (&inner[..else_idx], &inner[else_end..])
         } else {
             (inner, "")
         };
         if eval_condition(cond_expr, msg, add_generation_prompt) {
-            acc.push_str(&eval_vars(true_branch, msg, bos_token, eos_token, add_generation_prompt)?);
+            acc.push_str(&eval_vars(
+                true_branch,
+                msg,
+                bos_token,
+                eos_token,
+                add_generation_prompt,
+            )?);
         } else {
-            acc.push_str(&eval_vars(false_branch, msg, bos_token, eos_token, add_generation_prompt)?);
+            acc.push_str(&eval_vars(
+                false_branch,
+                msg,
+                bos_token,
+                eos_token,
+                add_generation_prompt,
+            )?);
         }
         let after_endif = body_rest[endif_idx..]
             .find("%}")
@@ -734,7 +790,13 @@ fn eval_if_blocks(
             .unwrap_or(body_rest.len());
         rest = &body_rest[after_endif..];
     }
-    acc.push_str(&eval_vars(rest, msg, bos_token, eos_token, add_generation_prompt)?);
+    acc.push_str(&eval_vars(
+        rest,
+        msg,
+        bos_token,
+        eos_token,
+        add_generation_prompt,
+    )?);
     Ok(acc)
 }
 
@@ -744,11 +806,17 @@ fn eval_condition(cond: &str, msg: Option<&TemplateMessage>, add_generation_prom
         return add_generation_prompt;
     }
     if let Some(m) = msg {
-        if let Some(rhs) = c.strip_prefix("message['role'] ==").or_else(|| c.strip_prefix("message.role ==")) {
+        if let Some(rhs) = c
+            .strip_prefix("message['role'] ==")
+            .or_else(|| c.strip_prefix("message.role =="))
+        {
             let target = rhs.trim().trim_matches('\'').trim_matches('"');
             return m.role == target;
         }
-        if let Some(rhs) = c.strip_prefix("message['role'] !=").or_else(|| c.strip_prefix("message.role !=")) {
+        if let Some(rhs) = c
+            .strip_prefix("message['role'] !=")
+            .or_else(|| c.strip_prefix("message.role !="))
+        {
             let target = rhs.trim().trim_matches('\'').trim_matches('"');
             return m.role != target;
         }
@@ -770,7 +838,11 @@ fn eval_vars(
         .replace("{{eos_token}}", eos_token)
         .replace(
             "{{ add_generation_prompt }}",
-            if add_generation_prompt { "true" } else { "false" },
+            if add_generation_prompt {
+                "true"
+            } else {
+                "false"
+            },
         );
     if let Some(m) = msg {
         out = out
@@ -985,14 +1057,21 @@ mod tests {
         let v = preflight_load_check(&no_vram, 4096, true);
         assert_eq!(v.verdict, "unknown");
         assert!(v.reasons[0].contains("no free-VRAM figure"));
-        assert_eq!(available_status_for(&v), "unavailable", "available requires can-load");
+        assert_eq!(
+            available_status_for(&v),
+            "unavailable",
+            "available requires can-load"
+        );
     }
 
     #[test]
     fn embedding_space_identity_refuses_mixing_and_flags_reindex() {
         let a = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "cls", "passage");
         let same = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "cls", "passage");
-        assert_eq!(a, same, "identity is deterministic over digest/dim/norm/pooling/prompt variant");
+        assert_eq!(
+            a, same,
+            "identity is deterministic over digest/dim/norm/pooling/prompt variant"
+        );
         assert!(!a.needs_reindex(&same));
 
         // A different model, dimension, pooling or prompt variant is a
@@ -1009,7 +1088,10 @@ mod tests {
         let d = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "mean", "passage");
         assert_ne!(a.space_id, d.space_id);
         let e = EmbeddingSpaceDescriptor::compute("model-a", 384, true, "cls", "query");
-        assert_ne!(a.space_id, e.space_id, "prompt variant is part of the identity");
+        assert_ne!(
+            a.space_id, e.space_id,
+            "prompt variant is part of the identity"
+        );
     }
 
     #[test]
@@ -1048,7 +1130,9 @@ mod tests {
         }];
         let rendered = render_chat_template_sandboxed(tpl, &msgs, "<s>", "</s>", true).unwrap();
         assert_eq!(rendered, "<s><|user|>\nHello NEXUS!</s>\n<|assistant|>\n");
-        assert!(render_chat_template_sandboxed("{{ ''.__class__ }}", &msgs, "", "", false).is_err());
+        assert!(
+            render_chat_template_sandboxed("{{ ''.__class__ }}", &msgs, "", "", false).is_err()
+        );
     }
 
     #[test]

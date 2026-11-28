@@ -875,7 +875,10 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
     let source = scratch.path().join("source.gguf");
     build_synthetic_transformer_gguf(&source).unwrap();
     for (policy, dtype) in [
-        (QuantPolicy::TernaryHybrid, NexusTensorDtype::Ternary2BitGrouped),
+        (
+            QuantPolicy::TernaryHybrid,
+            NexusTensorDtype::Ternary2BitGrouped,
+        ),
         (QuantPolicy::Q8_0, NexusTensorDtype::Q8_0),
         (QuantPolicy::Q4_0, NexusTensorDtype::Q4_0),
         (QuantPolicy::F16, NexusTensorDtype::F16),
@@ -884,7 +887,11 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
         compile_gguf(
             &source,
             &path,
-            &CompileOptions { policy, group_size: 32, verify_digest: false },
+            &CompileOptions {
+                policy,
+                group_size: 32,
+                verify_digest: false,
+            },
         )
         .unwrap();
         let file = NexusFile::open(&path).unwrap();
@@ -895,7 +902,9 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
             .find(|e| e.dtype == dtype && e.shape.len() == 2 && e.shape[0] >= 8)
             .expect("fixture must contain the requested matrix dtype");
         let (rows, cols) = (entry.shape[0], entry.shape[1]);
-        let x: Vec<f32> = (0..cols).map(|i| ((i * 7 % 13) as f32 - 6.0) / 9.0).collect();
+        let x: Vec<f32> = (0..cols)
+            .map(|i| ((i * 7 % 13) as f32 - 6.0) / 9.0)
+            .collect();
         let mut serial = vec![0.0; rows];
         nexus_runtime::matvec_tensor_threads(&file, &entry.name, &x, &mut serial, 1).unwrap();
         for threads in [2usize, 3, 4] {
@@ -903,7 +912,8 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
                 continue;
             }
             let mut got = vec![f32::NAN; rows];
-            nexus_runtime::matvec_tensor_threads(&file, &entry.name, &x, &mut got, threads).unwrap();
+            nexus_runtime::matvec_tensor_threads(&file, &entry.name, &x, &mut got, threads)
+                .unwrap();
             assert_eq!(
                 got.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
                 serial.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
@@ -912,7 +922,10 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
         }
     }
     // 4 dtypes x up to 3 thread counts really took the sharded path (not a silent serial fallback).
-    assert!(nexus_runtime::sharded_matvec_count() >= before + 4, "sharded path never ran");
+    assert!(
+        nexus_runtime::sharded_matvec_count() >= before + 4,
+        "sharded path never ran"
+    );
 }
 
 #[test]
@@ -1493,10 +1506,21 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
     assert!(models_dir.join("converted-tf.nexus").is_file());
     // `UNX-CMP-11`: every conversion finishes with a lineage entry and an
     // honest fidelity report; both come back here and live in the ledger.
-    let lineage_id = conv_json["lineage_id"].as_str().expect("lineage id present").to_string();
+    let lineage_id = conv_json["lineage_id"]
+        .as_str()
+        .expect("lineage id present")
+        .to_string();
     assert!(lineage_id.starts_with("cnv-"));
-    assert!(conv_json["fidelity_report"]["measured"].as_array().unwrap().iter().any(|m| m.as_str().unwrap().contains("cosine similarity")));
-    assert!(conv_json["fidelity_report"]["not_measured"].as_array().unwrap().iter().any(|m| m.as_str().unwrap().contains("generation quality")));
+    assert!(conv_json["fidelity_report"]["measured"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|m| m.as_str().unwrap().contains("cosine similarity")));
+    assert!(conv_json["fidelity_report"]["not_measured"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|m| m.as_str().unwrap().contains("generation quality")));
     let lineage_resp = client
         .get(format!("{base}/v1/nexus/conversions/lineage"))
         .send()
@@ -1512,7 +1536,10 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .expect("the conversion is in the ledger");
     assert_eq!(found["output"]["format"], "nexus-v1");
     assert_eq!(found["output"]["name"], "converted-tf.nexus");
-    assert_eq!(found["input"]["name"], gguf_src.file_name().unwrap().to_str().unwrap());
+    assert_eq!(
+        found["input"]["name"],
+        gguf_src.file_name().unwrap().to_str().unwrap()
+    );
     assert_eq!(found["output"]["sha256"].as_str().unwrap().len(), 64);
     // Display safety: no full local path is recorded.
     let raw_ledger = serde_json::to_string(&ledger).unwrap();
@@ -1535,11 +1562,17 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .unwrap();
     assert_eq!(held.status(), 400);
     let held_body: serde_json::Value = held.json().await.unwrap();
-    let held_msg = held_body["error"]["message"].as_str().expect("the hold names its reason").to_string();
+    let held_msg = held_body["error"]["message"]
+        .as_str()
+        .expect("the hold names its reason")
+        .to_string();
     assert!(held_msg.contains("mean cosine similarity"), "{held_msg}");
     assert!(held_msg.contains("1.0000"), "{held_msg}");
     assert!(held_msg.contains("accept_low_fidelity=true"), "{held_msg}");
-    assert!(!models_dir.join("held-tf.nexus").is_file(), "a held conversion keeps no output");
+    assert!(
+        !models_dir.join("held-tf.nexus").is_file(),
+        "a held conversion keeps no output"
+    );
     // An out-of-range override is refused before anything runs.
     let refused = client
         .post(format!("{base}/nexus/models/convert"))
@@ -1675,8 +1708,12 @@ async fn nxm_v2_universal_loader_and_http_inference_parity() {
         seed: 42,
         ..GenParams::default()
     };
-    let res_v1 = eng_v1.generate("hello nexus", &params, |_, _| true).unwrap();
-    let res_v2 = eng_v2.generate("hello nexus", &params, |_, _| true).unwrap();
+    let res_v1 = eng_v1
+        .generate("hello nexus", &params, |_, _| true)
+        .unwrap();
+    let res_v2 = eng_v2
+        .generate("hello nexus", &params, |_, _| true)
+        .unwrap();
     assert_eq!(res_v1.token_ids, res_v2.token_ids);
     assert_eq!(res_v1.text, res_v2.text);
     assert!(res_v2.generated_tokens > 0);
@@ -1713,7 +1750,9 @@ async fn nxm_v2_universal_loader_and_http_inference_parity() {
     assert!(models_dir.join("converted-v2.nxm").is_file());
 
     let inspect_json: serde_json::Value = client
-        .get(format!("{base}/nexus/models/inspect?model=converted-v2.nxm"))
+        .get(format!(
+            "{base}/nexus/models/inspect?model=converted-v2.nxm"
+        ))
         .send()
         .await
         .unwrap()
@@ -1772,7 +1811,11 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN, "cross-origin management call refused");
+    assert_eq!(
+        resp.status(),
+        reqwest::StatusCode::FORBIDDEN,
+        "cross-origin management call refused"
+    );
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["code"], "cross_origin_refused");
 
@@ -1820,7 +1863,11 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), reqwest::StatusCode::UNAUTHORIZED, "management call without the token");
+    assert_eq!(
+        resp.status(),
+        reqwest::StatusCode::UNAUTHORIZED,
+        "management call without the token"
+    );
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["code"], "unauthorized");
 
@@ -1832,7 +1879,11 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), reqwest::StatusCode::UNAUTHORIZED, "wrong token refused");
+    assert_eq!(
+        resp.status(),
+        reqwest::StatusCode::UNAUTHORIZED,
+        "wrong token refused"
+    );
 
     let resp = client
         .post(format!("{base}/v1/nexus/composites/operate"))
@@ -1843,7 +1894,11 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN, "cross-origin refused even with the token");
+    assert_eq!(
+        resp.status(),
+        reqwest::StatusCode::FORBIDDEN,
+        "cross-origin refused even with the token"
+    );
 
     let resp = client
         .post(format!("{base}/v1/nexus/composites/operate"))
@@ -1853,7 +1908,11 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST, "token via the dedicated header authorises");
+    assert_eq!(
+        resp.status(),
+        reqwest::StatusCode::BAD_REQUEST,
+        "token via the dedicated header authorises"
+    );
     // Reads stay open.
     let resp = client.get(format!("{base}/health")).send().await.unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
@@ -1886,12 +1945,21 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
     let catalog = body["backends"].as_array().expect("the catalog is listed");
-    let health = body["backend_health"].as_array().expect("backend_health is reported");
-    assert_eq!(catalog.len(), health.len(), "every backend has a health record");
+    let health = body["backend_health"]
+        .as_array()
+        .expect("backend_health is reported");
+    assert_eq!(
+        catalog.len(),
+        health.len(),
+        "every backend has a health record"
+    );
     for (manifest, h) in catalog.iter().zip(health.iter()) {
         assert_eq!(manifest["id"], h["backend_id"]);
         // The report shows what each backend unlocks.
-        assert!(h["unlocks"].as_array().unwrap().len() == manifest["supported_capabilities"].as_array().unwrap().len());
+        assert!(
+            h["unlocks"].as_array().unwrap().len()
+                == manifest["supported_capabilities"].as_array().unwrap().len()
+        );
         assert!(h["healthy"].is_boolean());
         assert!(!h["checks"].as_array().unwrap().is_empty());
         for c in h["checks"].as_array().unwrap() {
@@ -1899,8 +1967,17 @@ async fn backends_route_reports_health_what_unlocks_and_policy_blocks() {
             assert!(verdict == "pass" || verdict == "fail" || verdict == "unknown");
         }
         // Consistency: healthy means every check passed (fail closed).
-        let all_pass = h["checks"].as_array().unwrap().iter().all(|c| c["verdict"] == "pass");
-        assert_eq!(h["healthy"].as_bool().unwrap(), all_pass, "{}", h["backend_id"]);
+        let all_pass = h["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["verdict"] == "pass");
+        assert_eq!(
+            h["healthy"].as_bool().unwrap(),
+            all_pass,
+            "{}",
+            h["backend_id"]
+        );
     }
     // The native backend is ready and its health echoes readiness.
     let native = health
@@ -1952,10 +2029,14 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
     assert_eq!(upload["body_limit_bytes"], 64 * 1024 * 1024u64);
     assert_eq!(upload["streamed_upload"], true);
     assert_eq!(upload["output"], "file-handle");
-    assert!(routes.iter().all(|r| r["placement"] != "proxy" || r["modality"] != "media"));
+    assert!(routes
+        .iter()
+        .all(|r| r["placement"] != "proxy" || r["modality"] != "media"));
 
     // A large audio upload: streamed chunk-wise into a file handle.
-    let audio: Vec<u8> = (0..(2 * 1024 * 1024usize)).map(|i| (i % 251) as u8).collect();
+    let audio: Vec<u8> = (0..(2 * 1024 * 1024usize))
+        .map(|i| (i % 251) as u8)
+        .collect();
     let resp = client
         .post(format!("{base}/v1/nexus/media/upload"))
         .header("Content-Type", "audio/wav")
@@ -1963,7 +2044,11 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
         .send()
         .await
         .unwrap();
-    assert_eq!(resp.status(), reqwest::StatusCode::OK, "the large upload works within the declared limits");
+    assert_eq!(
+        resp.status(),
+        reqwest::StatusCode::OK,
+        "the large upload works within the declared limits"
+    );
     let handle: serde_json::Value = resp.json().await.unwrap();
     let handle_path = handle["path"].as_str().unwrap().to_string();
     assert!(handle_path.starts_with("uploads/"));
@@ -1973,9 +2058,7 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
     assert_eq!(handle["streamed"], true);
     assert_eq!(handle["sha256"].as_str().unwrap().len(), 64);
     // The staged file is private on disk.
-    let stored = models_dir
-        .join("media")
-        .join(&handle_path);
+    let stored = models_dir.join("media").join(&handle_path);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -2004,7 +2087,10 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     assert_eq!(resp.headers()["content-type"], "audio/wav");
-    assert_eq!(resp.headers()["x-nexus-media-sha256"], handle["sha256"].as_str().unwrap());
+    assert_eq!(
+        resp.headers()["x-nexus-media-sha256"],
+        handle["sha256"].as_str().unwrap()
+    );
     let fetched = resp.bytes().await.unwrap();
     assert_eq!(fetched.as_ref(), audio.as_slice());
 
@@ -2139,7 +2225,12 @@ fn run03_child(target_flag: &str) {
     let argv: [u64; 2] = [missing.as_ptr() as u64, 0];
     let envp: [u64; 1] = [0];
     let exec_errno = errno_of(unsafe {
-        syscall(SYS_EXECVE, missing.as_ptr() as u64, argv.as_ptr() as u64, envp.as_ptr() as u64)
+        syscall(
+            SYS_EXECVE,
+            missing.as_ptr() as u64,
+            argv.as_ptr() as u64,
+            envp.as_ptr() as u64,
+        )
     });
     // The inherited stdin handle stays readable (the legitimate channel).
     let mut buf = [0u8; 16];
@@ -2203,19 +2294,34 @@ fn run03_parent() {
     // access and exec stay allowed (the path-confinement layer owns
     // them, and the report says so); the inherited handle reads.
     let gpu = run_probe("gpu-helper");
-    assert_eq!(gpu["socket_errno"], 1, "socket is EPERM under the seccomp network filter");
-    assert_eq!(gpu["open_errno"], 0, "file opens stay allowed under the gpu-helper profile");
+    assert_eq!(
+        gpu["socket_errno"], 1,
+        "socket is EPERM under the seccomp network filter"
+    );
+    assert_eq!(
+        gpu["open_errno"], 0,
+        "file opens stay allowed under the gpu-helper profile"
+    );
     assert_eq!(gpu["unlink_errno"], 0);
-    assert_eq!(gpu["exec_errno"], 2, "execve is not filtered (ENOENT on the missing path)");
+    assert_eq!(
+        gpu["exec_errno"], 2,
+        "execve is not filtered (ENOENT on the missing path)"
+    );
     assert!(gpu["pread_bytes"].as_i64().unwrap() > 0);
-    assert!(!victim.exists(), "the gpu-helper profile honestly does not stop the unlink");
+    assert!(
+        !victim.exists(),
+        "the gpu-helper profile honestly does not stop the unlink"
+    );
 
     // CPU parser: the self-imprisoned filter denies the network family,
     // extra file access and exec with EPERM; the inherited handle reads.
     std::fs::write(&victim, b"victim").unwrap();
     let parser = run_probe("cpu-parser");
     assert_eq!(parser["socket_errno"], 1);
-    assert_eq!(parser["open_errno"], 1, "extra file access is EPERM under the parser filter");
+    assert_eq!(
+        parser["open_errno"], 1,
+        "extra file access is EPERM under the parser filter"
+    );
     assert_eq!(parser["unlink_errno"], 1);
     assert_eq!(parser["exec_errno"], 1);
     assert!(parser["pread_bytes"].as_i64().unwrap() > 0);
@@ -2256,8 +2362,20 @@ async fn isolation_route_reports_profiles() {
             .expect("no-network declared for every target");
         if body["linux_enforced"] == true {
             assert_eq!(socket_layer["enforced"], true);
-            assert_eq!(targets["cpu-parser"]["denied_syscalls"].as_array().unwrap().len(), 13);
-            assert_eq!(targets["gpu-helper"]["denied_syscalls"].as_array().unwrap().len(), 7);
+            assert_eq!(
+                targets["cpu-parser"]["denied_syscalls"]
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                13
+            );
+            assert_eq!(
+                targets["gpu-helper"]["denied_syscalls"]
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                7
+            );
         } else {
             assert_eq!(socket_layer["enforced"], false);
             assert!(socket_layer["note"].as_str().unwrap().len() > 5);
@@ -2335,7 +2453,10 @@ async fn backend_distribution_catalog_plan_and_installed_routes() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["declared_without_package"].as_array().unwrap().len(), 15);
+    assert_eq!(
+        body["declared_without_package"].as_array().unwrap().len(),
+        15
+    );
     let rows = body["platform_support_table"].as_array().unwrap();
     assert_eq!(rows.len(), 15);
     assert!(rows
@@ -2358,7 +2479,10 @@ async fn backend_distribution_catalog_plan_and_installed_routes() {
     let out: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(out["ok"], false);
     assert_eq!(out["refused"]["field"], "approval");
-    assert!(out["refused"]["reason"].as_str().unwrap().contains("UNX-D6"));
+    assert!(out["refused"]["reason"]
+        .as_str()
+        .unwrap()
+        .contains("UNX-D6"));
 
     // And it refuses an unknown package with the descriptor-pending reason.
     let body = serde_json::json!({
@@ -2607,12 +2731,20 @@ async fn generation_schema_route_and_openai_subset_refusals() {
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let schema: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(schema["task_id"], "UNX-API-13");
-    assert!(schema["tasks"]["text-generation"]["params"].as_array().unwrap().len() >= 7);
+    assert!(
+        schema["tasks"]["text-generation"]["params"]
+            .as_array()
+            .unwrap()
+            .len()
+            >= 7
+    );
     assert!(schema["openai_dialect"]["refused"]["presence_penalty"].is_string());
 
     // Alias resolution over both registries.
     let resp = client
-        .get(format!("{base}/nexus/generation/schema?resolve=Nucleus%20Sampling"))
+        .get(format!(
+            "{base}/nexus/generation/schema?resolve=Nucleus%20Sampling"
+        ))
         .send()
         .await
         .unwrap();
@@ -2620,7 +2752,9 @@ async fn generation_schema_route_and_openai_subset_refusals() {
     assert_eq!(resolved["resolved"], "top_p");
     assert_eq!(resolved["kind"], "sampler");
     let resp = client
-        .get(format!("{base}/nexus/generation/schema?resolve=DPM%2B%2B%202M%20Karras"))
+        .get(format!(
+            "{base}/nexus/generation/schema?resolve=DPM%2B%2B%202M%20Karras"
+        ))
         .send()
         .await
         .unwrap();
@@ -2628,7 +2762,9 @@ async fn generation_schema_route_and_openai_subset_refusals() {
     assert_eq!(resolved["resolved"], "dpm++_2m_karras");
     assert_eq!(resolved["kind"], "scheduler");
     let resp = client
-        .get(format!("{base}/nexus/generation/schema?resolve=nothing-here"))
+        .get(format!(
+            "{base}/nexus/generation/schema?resolve=nothing-here"
+        ))
         .send()
         .await
         .unwrap();
@@ -2730,7 +2866,10 @@ async fn fit_estimate_vs_measured_load_error_is_recorded() {
     let fit = &fit_json["fit"];
     assert_eq!(fit["is_estimate"], serde_json::Value::Bool(true));
     assert!(
-        fit["assumptions"].as_array().map(|a| !a.is_empty()).unwrap_or(false),
+        fit["assumptions"]
+            .as_array()
+            .map(|a| !a.is_empty())
+            .unwrap_or(false),
         "the estimate names its inputs: {:?}",
         fit["assumptions"]
     );
@@ -2779,14 +2918,11 @@ async fn fit_estimate_vs_measured_load_error_is_recorded() {
          overhead_est={overhead_est} B overhead_err={overhead_error} B \
          kv_est={kv_est} B kv_state_err={state_error} B \
          total_est={total_est} B (arch {} layers x {} width x {} vocab)",
-        arch.num_layers,
-        arch.hidden_size,
-        arch.vocab_size
+        arch.num_layers, arch.hidden_size, arch.vocab_size
     );
 
     server_handle.abort();
 }
-
 
 #[tokio::test]
 async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
@@ -2837,7 +2973,11 @@ async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
     // Deterministic: identical inputs embed identically.
     assert_eq!(v0, v2);
     // L2-normalised.
-    let norm: f32 = v0.iter().map(|x| x.as_f64().unwrap().powi(2)).sum::<f64>().sqrt() as f32;
+    let norm: f32 = v0
+        .iter()
+        .map(|x| x.as_f64().unwrap().powi(2))
+        .sum::<f64>()
+        .sqrt() as f32;
     assert!((norm - 1.0).abs() < 1e-3, "norm {norm}");
     let space = &e1["nexus_embedding_space"];
     assert!(space["space_id"].as_str().unwrap().starts_with("embspace-"));
@@ -2897,7 +3037,10 @@ async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
         .unwrap();
     let results = r1["results"].as_array().unwrap();
     assert_eq!(results.len(), 4);
-    let scores: Vec<f64> = results.iter().map(|r| r["relevance_score"].as_f64().unwrap()).collect();
+    let scores: Vec<f64> = results
+        .iter()
+        .map(|r| r["relevance_score"].as_f64().unwrap())
+        .collect();
     for w in scores.windows(2) {
         assert!(w[0] >= w[1], "results are sorted descending");
     }
@@ -2906,7 +3049,10 @@ async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
     assert_eq!(results[1]["document"]["text"], "k_nearest");
     assert!((scores[0] - scores[1]).abs() < 1e-6);
     assert_eq!(r1["nexus"]["method"], "bi-encoder-cosine");
-    assert!(r1["nexus"]["note"].as_str().unwrap().contains("no cross-encoder backend is wired"));
+    assert!(r1["nexus"]["note"]
+        .as_str()
+        .unwrap()
+        .contains("no cross-encoder backend is wired"));
     // top_n truncates after sorting.
     let r2: serde_json::Value = client
         .post(format!("{base}/v1/rerank"))
@@ -2995,7 +3141,10 @@ async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(body["error"]["message"].as_str().unwrap().contains("unsupported content part type"));
+    assert!(body["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("unsupported content part type"));
 
     server_handle.abort();
 }
@@ -3006,7 +3155,11 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
     let models_dir = scratch.path().join("models");
     fs::create_dir_all(&models_dir).unwrap();
     // The S2 source (bytes are synthetic; the runtime only ever digests them).
-    fs::write(models_dir.join("voice.pth"), b"PK\x03\x04data.pkl\x80\x02synthetic").unwrap();
+    fs::write(
+        models_dir.join("voice.pth"),
+        b"PK\x03\x04data.pkl\x80\x02synthetic",
+    )
+    .unwrap();
 
     let app = build_router(Arc::new(RuntimeAppState::new(&models_dir, Some(512))));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -3041,7 +3194,10 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(body["error"].as_str().unwrap().contains("NEXUS_SANDBOXED_CONVERTER_BIN"));
+    assert!(body["error"]
+        .as_str()
+        .unwrap()
+        .contains("NEXUS_SANDBOXED_CONVERTER_BIN"));
 
     // A safe format is refused: the sandbox is for S2 formats only.
     if Path::new("/bin/cat").exists() && Path::new("/bin/sh").exists() {
@@ -3061,7 +3217,9 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
         let resp = client
             .post(format!("{base}/v1/nexus/converter/sandboxed"))
             .header("Content-Type", "application/json")
-            .body(r#"{"source":"voice.pth","output_name":"voice-converted","format":"safetensors"}"#)
+            .body(
+                r#"{"source":"voice.pth","output_name":"voice-converted","format":"safetensors"}"#,
+            )
             .send()
             .await
             .unwrap();
@@ -3079,7 +3237,10 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
             .unwrap();
         let body: serde_json::Value = resp.json().await.unwrap();
         assert_eq!(body["outcome"], "output-not-a-safe-format");
-        assert!(body["reason"].as_str().unwrap().contains("not a safe format"));
+        assert!(body["reason"]
+            .as_str()
+            .unwrap()
+            .contains("not a safe format"));
         assert!(!models_dir.join("voice-converted.safetensors").is_file());
         std::env::remove_var("NEXUS_SANDBOXED_CONVERTER_BIN");
         let _ = std::fs::remove_dir_all(&stub_dir);
@@ -3155,7 +3316,11 @@ async fn capability_router_routes_plans_and_applies_bookkeeping() {
     assert_eq!(body["load_plan"]["to_evict"].as_array().unwrap().len(), 0);
 
     // State still empty (dry run), then apply loads it in bookkeeping only.
-    let resp = client.get(format!("{base}/v1/nexus/router/state")).send().await.unwrap();
+    let resp = client
+        .get(format!("{base}/v1/nexus/router/state"))
+        .send()
+        .await
+        .unwrap();
     let state: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(state["loaded_count"], 0);
     let resp = client
@@ -3167,10 +3332,21 @@ async fn capability_router_routes_plans_and_applies_bookkeeping() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["outcome"], "routed");
-    let resp = client.get(format!("{base}/v1/nexus/router/state")).send().await.unwrap();
+    let resp = client
+        .get(format!("{base}/v1/nexus/router/state"))
+        .send()
+        .await
+        .unwrap();
     let state: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(state["loaded_count"], 1);
-    assert_eq!(state["components"].as_array().unwrap().iter().any(|c| c["id"] == "embed-b" && c["loaded"] == true), true);
+    assert_eq!(
+        state["components"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["id"] == "embed-b" && c["loaded"] == true),
+        true
+    );
 
     // An unknown task and a media mismatch are named no-route outcomes.
     let resp = client
@@ -3182,7 +3358,10 @@ async fn capability_router_routes_plans_and_applies_bookkeeping() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["outcome"], "no-route");
-    assert!(body["reason"].as_str().unwrap().contains("no component declares task 'ocr'"));
+    assert!(body["reason"]
+        .as_str()
+        .unwrap()
+        .contains("no component declares task 'ocr'"));
     let resp = client
         .post(format!("{base}/v1/nexus/router/plan"))
         .header("Content-Type", "application/json")
@@ -3192,7 +3371,10 @@ async fn capability_router_routes_plans_and_applies_bookkeeping() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["outcome"], "no-route");
-    assert!(body["reason"].as_str().unwrap().contains("takes the requested media kinds"));
+    assert!(body["reason"]
+        .as_str()
+        .unwrap()
+        .contains("takes the requested media kinds"));
     // An invalid media kind is a 400.
     let resp = client
         .post(format!("{base}/v1/nexus/router/plan"))
@@ -3241,20 +3423,25 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     let resp = client
         .post(format!("{base}/v1/nexus/hub/lookup"))
         .header("Content-Type", "application/json")
-        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+        .body(
+            r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#,
+        )
         .send()
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["outcome"], "offline-refused");
     // The rest of the walk runs with Offline Mode off.
-    *state.offline_policy.write().await = nexus_runtime::backend_protocol::OfflinePolicyState::new(false, false);
+    *state.offline_policy.write().await =
+        nexus_runtime::backend_protocol::OfflinePolicyState::new(false, false);
 
     // No consent: named refusal, and the transport is never reached.
     let resp = client
         .post(format!("{base}/v1/nexus/hub/lookup"))
         .header("Content-Type", "application/json")
-        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":false,"repo":"owner-a/model-x"}}"#)
+        .body(
+            r#"{"repo_id":"owner-a/model-x","consent":{"granted":false,"repo":"owner-a/model-x"}}"#,
+        )
         .send()
         .await
         .unwrap();
@@ -3267,7 +3454,9 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     let resp = client
         .post(format!("{base}/v1/nexus/hub/lookup"))
         .header("Content-Type", "application/json")
-        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+        .body(
+            r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#,
+        )
         .send()
         .await
         .unwrap();
@@ -3278,7 +3467,9 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     let resp = client
         .post(format!("{base}/v1/nexus/hub/lookup"))
         .header("Content-Type", "application/json")
-        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-b/model-y"}}"#)
+        .body(
+            r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-b/model-y"}}"#,
+        )
         .send()
         .await
         .unwrap();
@@ -3289,7 +3480,9 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     let resp = client
         .post(format!("{base}/v1/nexus/hub/lookup"))
         .header("Content-Type", "application/json")
-        .body(r#"{"repo_id":"owner-a/../evil","consent":{"granted":true,"repo":"owner-a/../evil"}}"#)
+        .body(
+            r#"{"repo_id":"owner-a/../evil","consent":{"granted":true,"repo":"owner-a/../evil"}}"#,
+        )
         .send()
         .await
         .unwrap();
@@ -3305,7 +3498,9 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     let resp = client
         .post(format!("{base}/v1/nexus/hub/lookup"))
         .header("Content-Type", "application/json")
-        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+        .body(
+            r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#,
+        )
         .send()
         .await
         .unwrap();
@@ -3318,9 +3513,15 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
     struct Counting(std::sync::atomic::AtomicUsize);
     impl nexus_runtime::hub_lookup::HubFetcher for Counting {
         fn fetch(&self, url: &str) -> Result<Vec<u8>, String> {
-            assert!(url.starts_with("https://huggingface.co/api/models/owner-a/model-x"), "{url}");
+            assert!(
+                url.starts_with("https://huggingface.co/api/models/owner-a/model-x"),
+                "{url}"
+            );
             self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            Ok(br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","siblings":[{},{}]}"#.to_vec())
+            Ok(
+                br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","siblings":[{},{}]}"#
+                    .to_vec(),
+            )
         }
     }
     let counting = Arc::new(Counting(std::sync::atomic::AtomicUsize::new(0)));
@@ -3338,14 +3539,20 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
         assert_eq!(body["summary"]["pipeline_tag"], "text-generation");
         assert_eq!(body["summary"]["files"], 2);
     }
-    assert_eq!(counting.0.load(std::sync::atomic::Ordering::SeqCst), 1, "one fetch, then the cache");
+    assert_eq!(
+        counting.0.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "one fetch, then the cache"
+    );
 
     // The route is a management route: a foreign origin is refused first.
     let resp = client
         .post(format!("{base}/v1/nexus/hub/lookup"))
         .header("Origin", "https://evil.example.com")
         .header("Content-Type", "application/json")
-        .body(r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#)
+        .body(
+            r#"{"repo_id":"owner-a/model-x","consent":{"granted":true,"repo":"owner-a/model-x"}}"#,
+        )
         .send()
         .await
         .unwrap();
@@ -3443,7 +3650,9 @@ async fn conformance_route_declares_the_first_backend_contract() {
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["backend_id"], "llama-cpp-isolated");
-    let features = body["declared_features"].as_array().expect("features listed");
+    let features = body["declared_features"]
+        .as_array()
+        .expect("features listed");
     assert_eq!(features.len(), 6);
     let ids: Vec<&str> = features.iter().map(|f| f["id"].as_str().unwrap()).collect();
     for expected in [
@@ -3476,7 +3685,10 @@ async fn conformance_route_declares_the_first_backend_contract() {
         "the declared sampler subset is surfaced"
     );
     assert!(
-        constraint["response_format_today"].as_str().unwrap().contains("not implemented"),
+        constraint["response_format_today"]
+            .as_str()
+            .unwrap()
+            .contains("not implemented"),
         "today's honest response_format stance"
     );
     // The manifest handshake carries the same feature ids (`BR-36`).
@@ -3492,9 +3704,13 @@ async fn conformance_route_declares_the_first_backend_contract() {
         .iter()
         .find(|b| b["id"] == "llama-cpp-isolated")
         .expect("the first backend is in the catalog");
-    let handshake = first["declared_features"].as_array().expect("handshake features");
+    let handshake = first["declared_features"]
+        .as_array()
+        .expect("handshake features");
     assert_eq!(handshake.len(), 6);
-    assert!(handshake.iter().any(|f| f.as_str().unwrap() == "schema-constrained-output"));
+    assert!(handshake
+        .iter()
+        .any(|f| f.as_str().unwrap() == "schema-constrained-output"));
     server_handle.abort();
 }
 
@@ -3559,8 +3775,12 @@ async fn load_plan_route_reports_shards_mmproj_and_refusals() {
     assert_eq!(plan["shards"]["present"].as_array().unwrap().len(), 2);
     let mmproj = plan["mmproj"].as_object().expect("mmproj paired");
     assert_eq!(mmproj["lineage"], "proven");
-    let tasks: Vec<&str> = plan["eligible_tasks"].as_array().unwrap()
-        .iter().map(|t| t.as_str().unwrap()).collect();
+    let tasks: Vec<&str> = plan["eligible_tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t.as_str().unwrap())
+        .collect();
     assert!(tasks.contains(&"text-generation"));
     assert!(tasks.contains(&"vision-qa"));
 
@@ -3577,7 +3797,9 @@ async fn load_plan_route_reports_shards_mmproj_and_refusals() {
     assert_eq!(body["ok"], false);
     let refusals = body["plan"]["refusals"].as_array().unwrap();
     assert!(
-        refusals.iter().any(|r| r.as_str().unwrap().starts_with("shard-set-incomplete")),
+        refusals
+            .iter()
+            .any(|r| r.as_str().unwrap().starts_with("shard-set-incomplete")),
         "refusals: {refusals:?}"
     );
     assert_eq!(body["plan"]["eligible_tasks"].as_array().unwrap().len(), 0);
@@ -3592,7 +3814,10 @@ async fn load_plan_route_reports_shards_mmproj_and_refusals() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(body["refused"]["reason"].as_str().unwrap().contains("relative name"));
+    assert!(body["refused"]["reason"]
+        .as_str()
+        .unwrap()
+        .contains("relative name"));
 
     // Unknown model: 404, no read attempted.
     let resp = client
@@ -3605,7 +3830,6 @@ async fn load_plan_route_reports_shards_mmproj_and_refusals() {
     assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-RUN-14`: documents, chunking, the vector index, citations, memories.
@@ -3660,7 +3884,11 @@ async fn documents_ingest_search_cite_and_recall() {
     let top = &citations[0];
     assert_eq!(top["source"], "document");
     assert_eq!(top["name"], "notes.md");
-    assert!(top["snippet"].as_str().unwrap().to_lowercase().contains("llama"));
+    assert!(top["snippet"]
+        .as_str()
+        .unwrap()
+        .to_lowercase()
+        .contains("llama"));
     assert!(top["start"].as_u64().unwrap() < top["end"].as_u64().unwrap());
 
     // A binary format is helper-required, never parsed inline (`UNX-SR-07`).
@@ -3673,7 +3901,10 @@ async fn documents_ingest_search_cite_and_recall() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], false);
-    assert!(body["refused"].as_str().unwrap().starts_with("helper-required:pdf"));
+    assert!(body["refused"]
+        .as_str()
+        .unwrap()
+        .starts_with("helper-required:pdf"));
 
     // An image page without an nx:ocr backend is reported unreadable (`BR-40`).
     let resp = client
@@ -3685,13 +3916,19 @@ async fn documents_ingest_search_cite_and_recall() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], false);
-    assert!(body["refused"].as_str().unwrap().contains("image-page-unreadable"));
+    assert!(body["refused"]
+        .as_str()
+        .unwrap()
+        .contains("image-page-unreadable"));
 
     // Vectors attach to chunks and rank by cosine; a mismatch is refused.
     let resp = client
         .post(format!("{base}/v1/nexus/documents/attach"))
         .header("Content-Type", "application/json")
-        .body(serde_json::json!({ "doc_id": doc_id, "chunk": 0, "vector": [1.0, 0.0, 0.0] }).to_string())
+        .body(
+            serde_json::json!({ "doc_id": doc_id, "chunk": 0, "vector": [1.0, 0.0, 0.0] })
+                .to_string(),
+        )
         .send()
         .await
         .unwrap();
@@ -3700,7 +3937,10 @@ async fn documents_ingest_search_cite_and_recall() {
     let resp = client
         .post(format!("{base}/v1/nexus/documents/attach"))
         .header("Content-Type", "application/json")
-        .body(serde_json::json!({ "doc_id": doc_id, "chunk": 1, "vector": [0.0, 1.0, 0.0] }).to_string())
+        .body(
+            serde_json::json!({ "doc_id": doc_id, "chunk": 1, "vector": [0.0, 1.0, 0.0] })
+                .to_string(),
+        )
         .send()
         .await
         .unwrap();
@@ -3715,7 +3955,10 @@ async fn documents_ingest_search_cite_and_recall() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], false);
-    assert!(body["refused"].as_str().unwrap().starts_with("dimension-mismatch"));
+    assert!(body["refused"]
+        .as_str()
+        .unwrap()
+        .starts_with("dimension-mismatch"));
 
     let resp = client
         .post(format!("{base}/v1/nexus/documents/vector-search"))
@@ -3752,17 +3995,25 @@ async fn documents_ingest_search_cite_and_recall() {
     let resp = client
         .post(format!("{base}/v1/nexus/documents/vector-search"))
         .header("Content-Type", "application/json")
-        .body(serde_json::json!({ "vector": [0.9, 0.1, 0.0], "k": 2, "scope": "memories" }).to_string())
+        .body(
+            serde_json::json!({ "vector": [0.9, 0.1, 0.0], "k": 2, "scope": "memories" })
+                .to_string(),
+        )
         .send()
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["ok"], true, "no memory vectors attached yet: empty, not an error");
+    assert_eq!(
+        body["ok"], true,
+        "no memory vectors attached yet: empty, not an error"
+    );
     assert_eq!(body["citations"].as_array().unwrap().len(), 0);
 
     // Full-text memory recall works without vectors.
     let resp = client
-        .get(format!("{base}/v1/nexus/documents/search?q=birthday&scope=memories"))
+        .get(format!(
+            "{base}/v1/nexus/documents/search?q=birthday&scope=memories"
+        ))
         .send()
         .await
         .unwrap();
@@ -3799,7 +4050,6 @@ async fn documents_ingest_search_cite_and_recall() {
     assert_eq!(ingest["modality"], "text");
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-API-10`: optional dialect adapters.
@@ -3843,7 +4093,10 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
     let body: serde_json::Value = resp.json().await.unwrap();
     let adapters = body["adapters"].as_array().unwrap();
     assert_eq!(adapters.len(), 3);
-    let parities: Vec<&str> = adapters.iter().map(|a| a["parity"].as_str().unwrap()).collect();
+    let parities: Vec<&str> = adapters
+        .iter()
+        .map(|a| a["parity"].as_str().unwrap())
+        .collect();
     assert_eq!(parities, vec!["PAR-B3", "PAR-B4", "J1"]);
     assert_eq!(body["enabled"].as_array().unwrap().len(), 0);
 
@@ -3877,7 +4130,10 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["type"], "error");
-    assert!(body["error"]["message"].as_str().unwrap().contains("tool-block-unsupported"));
+    assert!(body["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("tool-block-unsupported"));
 
     // A valid translation rides the neutral surface: no model is loaded,
     // so the honest model-not-found answer returns in the dialect envelope.
@@ -3892,7 +4148,11 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["type"], "error");
     assert_eq!(body["error"]["type"], "not_found_error");
-    assert!(body["error"]["message"].as_str().unwrap().to_lowercase().contains("not found"));
+    assert!(body["error"]["message"]
+        .as_str()
+        .unwrap()
+        .to_lowercase()
+        .contains("not found"));
 
     // Enable the Responses adapter: an input-image part with a remote URL
     // is refused (the media rules never fetch).
@@ -3913,7 +4173,10 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(body["error"]["message"].as_str().unwrap().contains("input-image-url-unsupported"));
+    assert!(body["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("input-image-url-unsupported"));
 
     // Enable the txt2img adapter: the translation runs and the decode
     // reports the declared backend honestly - never a fabricated image.
@@ -3947,7 +4210,10 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["error"], "invalid_request");
-    assert!(body["detail"].as_str().unwrap().contains("field-unsupported:banana"));
+    assert!(body["detail"]
+        .as_str()
+        .unwrap()
+        .contains("field-unsupported:banana"));
 
     // Disabling an adapter turns its route off again.
     let resp = client
@@ -3969,7 +4235,6 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
     assert_eq!(resp.status(), reqwest::StatusCode::NOT_FOUND);
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-RUN-16`: the vision-encoder contract and the zero-shot scorer.
@@ -4003,7 +4268,10 @@ async fn vision_contract_serves_the_flip_rule_and_zero_shot_ranks() {
     assert_eq!(tasks.len(), 2);
     assert_eq!(tasks[0]["task"], "image-feature-extraction");
     assert_eq!(tasks[1]["task"], "zero-shot-image-classification");
-    assert!(tasks[0]["when_it_passes"].as_str().unwrap().contains("UNX-D6"));
+    assert!(tasks[0]["when_it_passes"]
+        .as_str()
+        .unwrap()
+        .contains("UNX-D6"));
     assert_eq!(body["grounds_images_rule"]["dr"], "DR-15");
 
     // Zero-shot: the river label wins; the scores sum to 1.
@@ -4079,7 +4347,6 @@ async fn vision_contract_serves_the_flip_rule_and_zero_shot_ranks() {
     server_handle.abort();
 }
 
-
 // =============================================================================
 // `UNX-RUN-06`: the speech backend contract and the published metrics.
 // =============================================================================
@@ -4112,13 +4379,22 @@ async fn speech_contract_serves_tasks_dialect_and_metrics() {
     assert_eq!(body["backend_id"], "whisper-piper-isolated");
     let tasks = body["tasks"].as_array().unwrap();
     assert_eq!(tasks.len(), 5);
-    let tts = tasks.iter().find(|t| t["task"] == "text-to-speech").unwrap();
+    let tts = tasks
+        .iter()
+        .find(|t| t["task"] == "text-to-speech")
+        .unwrap();
     assert_eq!(tts["kind"], "declared");
     let clone = tasks.iter().find(|t| t["task"] == "voice-cloning").unwrap();
     assert_eq!(clone["kind"], "consent-gated");
-    assert!(clone["when_it_passes"].as_str().unwrap().contains("consent record"));
+    assert!(clone["when_it_passes"]
+        .as_str()
+        .unwrap()
+        .contains("consent record"));
     let dialect = &body["worker_dialect"]["stt"];
-    assert!(dialect["worker_endpoint"].as_str().unwrap().contains("/inference"));
+    assert!(dialect["worker_endpoint"]
+        .as_str()
+        .unwrap()
+        .contains("/inference"));
     let metrics = body["metrics"].as_array().unwrap();
     assert_eq!(metrics.len(), 4);
     assert_eq!(metrics[0]["id"], "WER");
@@ -4149,7 +4425,10 @@ async fn speech_contract_serves_tasks_dialect_and_metrics() {
     assert!((pairs[1]["wer"].as_f64().unwrap() - 1.0 / 3.0).abs() < 1e-9);
     let aggregate = &body["report"]["aggregate"];
     assert!(aggregate["mean_wer"].as_f64().unwrap() > 0.0);
-    assert!(body["report"]["publication_fields"]["sample_set"].as_str().unwrap().contains("QA-04"));
+    assert!(body["report"]["publication_fields"]["sample_set"]
+        .as_str()
+        .unwrap()
+        .contains("QA-04"));
 
     // An empty reference is a named refusal.
     let resp = client
@@ -4178,7 +4457,6 @@ async fn speech_contract_serves_tasks_dialect_and_metrics() {
     assert_eq!(score["placement"], "runtime");
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-API-07`: the transcription and speech routes in the OpenAI shapes.
@@ -4245,7 +4523,10 @@ async fn audio_routes_accept_the_openai_shapes_and_refuse_honestly() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["error"]["code"], "backend-unavailable");
     assert_eq!(body["error"]["type"], "server_error");
-    assert!(body["error"]["message"].as_str().unwrap().contains("not transcribed"));
+    assert!(body["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("not transcribed"));
     assert_eq!(body["nexus_audio"]["format"], "wav");
     assert_eq!(body["nexus_audio"]["model"], "whisper-1");
     assert_eq!(body["nexus_audio"]["language"], "en");
@@ -4361,7 +4642,6 @@ async fn audio_routes_accept_the_openai_shapes_and_refuse_honestly() {
     server_handle.abort();
 }
 
-
 // =============================================================================
 // `UNX-RUN-07`: the cascade voice pipeline.
 // =============================================================================
@@ -4393,7 +4673,13 @@ async fn voice_cascade_plans_stages_and_gates_cloning() {
     let body: serde_json::Value = resp.json().await.unwrap();
     let stages = body["stages"].as_array().unwrap();
     assert_eq!(stages.len(), 3);
-    assert_eq!(stages[1]["server"].as_str().unwrap().contains("chat surface"), true);
+    assert_eq!(
+        stages[1]["server"]
+            .as_str()
+            .unwrap()
+            .contains("chat surface"),
+        true
+    );
 
     // A fully supplied run: transcribe + generate skip, synthesize awaits
     // the isolated worker.
@@ -4480,7 +4766,10 @@ async fn voice_cascade_plans_stages_and_gates_cloning() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], false);
-    assert_eq!(body["plan"]["refusals"].as_array().unwrap()[0], "consent-required:voice-cloning");
+    assert_eq!(
+        body["plan"]["refusals"].as_array().unwrap()[0],
+        "consent-required:voice-cloning"
+    );
 
     // Missing voice: no speech out without naming it.
     let resp = client
@@ -4493,7 +4782,9 @@ async fn voice_cascade_plans_stages_and_gates_cloning() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], false);
     let refusals = body["plan"]["refusals"].as_array().unwrap();
-    assert!(refusals.iter().any(|r| r == "voice-required-for-speech-out"));
+    assert!(refusals
+        .iter()
+        .any(|r| r == "voice-required-for-speech-out"));
 
     // The declared surface carries both routes.
     let resp = client
@@ -4504,12 +4795,13 @@ async fn voice_cascade_plans_stages_and_gates_cloning() {
     let body: serde_json::Value = resp.json().await.unwrap();
     let routes = body["routes"].as_array().unwrap();
     assert!(
-        routes.iter().any(|r| r["path"] == "/v1/nexus/voice/cascade"),
+        routes
+            .iter()
+            .any(|r| r["path"] == "/v1/nexus/voice/cascade"),
         "the cascade route is declared"
     );
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-QA-04`: the speech measurement protocol and publication records.
@@ -4545,7 +4837,10 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
     assert_eq!(sets[0]["id"], "librispeech-test-clean");
     assert_eq!(sets[1]["licence"], "CC-BY-4.0");
     assert!(body["status"].as_str().unwrap().contains("starts empty"));
-    assert!(body["record_fields"]["hardware"].as_str().unwrap().contains("required"));
+    assert!(body["record_fields"]["hardware"]
+        .as_str()
+        .unwrap()
+        .contains("required"));
     assert!(body["scorer"].as_str().unwrap().contains("UNX-RUN-06"));
 
     // The reports list starts empty with the honest meaning attached.
@@ -4556,7 +4851,10 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["count"], 0);
-    assert!(body["empty_means"].as_str().unwrap().contains("no measurement run"));
+    assert!(body["empty_means"]
+        .as_str()
+        .unwrap()
+        .contains("no measurement run"));
 
     // A valid record stores.
     let resp = client
@@ -4622,7 +4920,10 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert!(
-        body["refused"].as_str().unwrap().contains("sample-set-undeclared:my-private-reads"),
+        body["refused"]
+            .as_str()
+            .unwrap()
+            .contains("sample-set-undeclared:my-private-reads"),
         "{}",
         body["refused"]
     );
@@ -4646,9 +4947,10 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(
-        body["refused"].as_str().unwrap().contains("metric-mismatch:RTF not scored on librispeech-test-clean")
-    );
+    assert!(body["refused"]
+        .as_str()
+        .unwrap()
+        .contains("metric-mismatch:RTF not scored on librispeech-test-clean"));
 
     // The stored report lists.
     let resp = client
@@ -4661,7 +4963,6 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
     assert_eq!(body["reports"][0]["metric"], "WER");
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-RUN-17`: audio encoders and video frame sampling as LM inputs.
@@ -4694,8 +4995,17 @@ async fn av_plan_binds_encoders_and_names_the_refusals() {
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["tasks"].as_array().unwrap().len(), 4);
-    assert!(body["sampling"]["either_fps_or_nframes"].as_str().unwrap().contains("never both"));
-    assert!(body["bindings"]["video_text_to_text"]["steps"].as_array().unwrap().len() == 3);
+    assert!(body["sampling"]["either_fps_or_nframes"]
+        .as_str()
+        .unwrap()
+        .contains("never both"));
+    assert!(
+        body["bindings"]["video_text_to_text"]["steps"]
+            .as_array()
+            .unwrap()
+            .len()
+            == 3
+    );
 
     // An audio plan: encode awaits the worker, generate awaits a model.
     let resp = client
@@ -4781,9 +5091,11 @@ async fn av_plan_binds_encoders_and_names_the_refusals() {
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(
-        body["plan"]["refusals"].as_array().unwrap().iter().any(|r| r == "audio-handle-invalid:../escape.wav")
-    );
+    assert!(body["plan"]["refusals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r == "audio-handle-invalid:../escape.wav"));
 
     // Video without a duration: sampling is refused, never guessed.
     let resp = client
@@ -4801,9 +5113,11 @@ async fn av_plan_binds_encoders_and_names_the_refusals() {
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(
-        body["plan"]["refusals"].as_array().unwrap().iter().any(|r| r == "duration-required-for-sampling")
-    );
+    assert!(body["plan"]["refusals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r == "duration-required-for-sampling"));
 
     // The declared surface carries both routes.
     let resp = client
@@ -4819,7 +5133,6 @@ async fn av_plan_binds_encoders_and_names_the_refusals() {
     );
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-SEC-07`: media safeguard presets and consent records.
@@ -4851,9 +5164,15 @@ async fn media_safeguards_locked_core_and_consent_records() {
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
     // UNX-D10 (2026-11-28): the child-safety block is the only locked rule.
-    assert_eq!(body["locked_core"]["ids"], serde_json::json!(["ms-child-safety-block"]));
+    assert_eq!(
+        body["locked_core"]["ids"],
+        serde_json::json!(["ms-child-safety-block"])
+    );
     assert_eq!(body["locked_core"]["intact"], true);
-    assert!(body["locked_core"]["statement"].as_str().unwrap().contains("UNX-D10"));
+    assert!(body["locked_core"]["statement"]
+        .as_str()
+        .unwrap()
+        .contains("UNX-D10"));
     assert_eq!(body["presets"].as_array().unwrap().len(), 3);
 
     // THE ACCEPTANCE: the locked rule cannot be switched off over HTTP.
@@ -4881,7 +5200,10 @@ async fn media_safeguards_locked_core_and_consent_records() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], true);
-    assert!(body["warning"].as_str().unwrap().contains("EU AI Act Article 50"));
+    assert!(body["warning"]
+        .as_str()
+        .unwrap()
+        .contains("EU AI Act Article 50"));
     let resp = client
         .post(format!("{base}/v1/nexus/media/safeguards/toggle"))
         .header("Content-Type", "application/json")
@@ -4992,9 +5314,11 @@ async fn media_safeguards_locked_core_and_consent_records() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], true);
-    assert!(
-        body["applied_rules"].as_array().unwrap().iter().any(|r| r == "ms-voice-cloning-consent")
-    );
+    assert!(body["applied_rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r == "ms-voice-cloning-consent"));
 
     // Revocation is dated and every later check sees it.
     let resp = client
@@ -5022,7 +5346,10 @@ async fn media_safeguards_locked_core_and_consent_records() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert!(
-        body["refused"].as_str().unwrap().starts_with("consent-revoked:"),
+        body["refused"]
+            .as_str()
+            .unwrap()
+            .starts_with("consent-revoked:"),
         "{}",
         body["refused"]
     );
@@ -5036,12 +5363,13 @@ async fn media_safeguards_locked_core_and_consent_records() {
     let body: serde_json::Value = resp.json().await.unwrap();
     let routes = body["routes"].as_array().unwrap();
     assert!(
-        routes.iter().any(|r| r["path"] == "/v1/nexus/media/job-check"),
+        routes
+            .iter()
+            .any(|r| r["path"] == "/v1/nexus/media/job-check"),
         "the job-check route is declared"
     );
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-SEC-08`: the generation record format and the marking decision.
@@ -5075,9 +5403,20 @@ async fn generation_record_format_and_marking_decision() {
     assert_eq!(resp.status(), reqwest::StatusCode::OK);
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["record_version"], "gen-record-1");
-    assert!(body["provenance_decision"]["profile"].as_str().unwrap().contains("c2pa"));
-    assert!(body["provenance_decision"]["strip_feature"].as_str().unwrap().contains("none ships"));
-    assert!(body["provenance_decision"]["merge_with_modification_record"].as_str().unwrap().contains("separate"));
+    assert!(body["provenance_decision"]["profile"]
+        .as_str()
+        .unwrap()
+        .contains("c2pa"));
+    assert!(body["provenance_decision"]["strip_feature"]
+        .as_str()
+        .unwrap()
+        .contains("none ships"));
+    assert!(
+        body["provenance_decision"]["merge_with_modification_record"]
+            .as_str()
+            .unwrap()
+            .contains("separate")
+    );
     assert!(body["p5_boundary"].as_str().unwrap().contains("P5"));
     assert_eq!(body["store"]["count"], 0);
 
@@ -5118,7 +5457,10 @@ async fn generation_record_format_and_marking_decision() {
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert_eq!(body["refused"], "marking-contradiction:edit-assist-not-generated");
+    assert_eq!(
+        body["refused"],
+        "marking-contradiction:edit-assist-not-generated"
+    );
 
     // Verification binds the record to the actual bytes.
     let mut verify_body = serde_json::json!({ "record": record, "actual_output_digest": digest });
@@ -5143,7 +5485,10 @@ async fn generation_record_format_and_marking_decision() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert!(
-        body["refused"].as_str().unwrap().starts_with("record-mismatch:aaaa"),
+        body["refused"]
+            .as_str()
+            .unwrap()
+            .starts_with("record-mismatch:aaaa"),
         "{}",
         body["refused"]
     );
@@ -5165,16 +5510,19 @@ async fn generation_record_format_and_marking_decision() {
     let body: serde_json::Value = resp.json().await.unwrap();
     let routes = body["routes"].as_array().unwrap();
     assert!(
-        routes.iter().any(|r| r["path"] == "/v1/nexus/media/generation-record/verify"),
+        routes
+            .iter()
+            .any(|r| r["path"] == "/v1/nexus/media/generation-record/verify"),
         "the verify route is declared"
     );
     assert!(
-        !routes.iter().any(|r| r["path"].as_str().unwrap_or("").contains("strip")),
+        !routes
+            .iter()
+            .any(|r| r["path"].as_str().unwrap_or("").contains("strip")),
         "no strip feature ships"
     );
     server_handle.abort();
 }
-
 
 // =============================================================================
 // `UNX-RUN-20`: the download job kind driven by the caller's feed.
@@ -5321,10 +5669,7 @@ async fn download_job_reports_progress_from_the_store_feed() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     let events = body["events"].as_array().unwrap();
-    let progress_events = events
-        .iter()
-        .filter(|e| e["event"] == "progress")
-        .count();
+    let progress_events = events.iter().filter(|e| e["event"] == "progress").count();
     assert!(progress_events >= 3, "progress events: {progress_events}");
 
     // A digest mismatch at finish fails the job and discards the partial.
@@ -5450,7 +5795,10 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], false);
-    assert!(body["refused"].as_str().unwrap().contains("no ceiling is configured"));
+    assert!(body["refused"]
+        .as_str()
+        .unwrap()
+        .contains("no ceiling is configured"));
 
     // Set the ceiling and reserve two residents.
     let resp = client
@@ -5499,7 +5847,10 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
     assert_eq!(plan["evict"].as_array().unwrap().len(), 1);
     assert_eq!(plan["evict"][0], "llm-a");
     assert_eq!(plan["freed_bytes"], 4_000_000_000u64);
-    assert!(plan["explain"].as_str().unwrap().contains("after evicting 1 reservation(s)"));
+    assert!(plan["explain"]
+        .as_str()
+        .unwrap()
+        .contains("after evicting 1 reservation(s)"));
 
     // Applying the reservation evicts the victim.
     let resp = client
@@ -5542,8 +5893,14 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["ok"], false);
     let refused = body["refused"].as_str().unwrap();
-    assert!(refused.starts_with("fit-refused:device 'cpu' has"), "{refused}");
-    assert!(refused.contains("6000000000 pinned bytes cannot be evicted"), "{refused}");
+    assert!(
+        refused.starts_with("fit-refused:device 'cpu' has"),
+        "{refused}"
+    );
+    assert!(
+        refused.contains("6000000000 pinned bytes cannot be evicted"),
+        "{refused}"
+    );
 
     // The state summary carries the estimate disclaimer and the contract.
     let resp = client
@@ -5552,8 +5909,14 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
         .await
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(body["note"].as_str().unwrap().contains("labelled an estimate"));
-    assert!(body["contract"]["fit_check"].as_str().unwrap().contains("the desktop is told why"));
+    assert!(body["note"]
+        .as_str()
+        .unwrap()
+        .contains("labelled an estimate"));
+    assert!(body["contract"]["fit_check"]
+        .as_str()
+        .unwrap()
+        .contains("the desktop is told why"));
     assert_eq!(body["reservations"].as_array().unwrap().len(), 3);
 
     // Release frees the bytes.
@@ -5577,7 +5940,9 @@ async fn memory_arbiter_refuses_or_evicts_and_tells_why() {
     let body: serde_json::Value = resp.json().await.unwrap();
     let routes = body["routes"].as_array().unwrap();
     assert!(
-        routes.iter().any(|r| r["path"] == "/v1/nexus/memory/reserve"),
+        routes
+            .iter()
+            .any(|r| r["path"] == "/v1/nexus/memory/reserve"),
         "the reserve route is declared"
     );
     server_handle.abort();
@@ -5597,14 +5962,27 @@ mod serving_session {
         compile_gguf(
             &source,
             &out,
-            &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false },
+            &CompileOptions {
+                policy: QuantPolicy::Q8_0,
+                group_size: 32,
+                verify_digest: false,
+            },
         )
         .unwrap();
         NexusEngine::load(&out, Some(256)).unwrap()
     }
 
-    fn run(eng: &NexusEngine, prompt: &[u32], n: usize, spec: SpecOptions) -> nexus_runtime::GenerationResult {
-        let params = GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() };
+    fn run(
+        eng: &NexusEngine,
+        prompt: &[u32],
+        n: usize,
+        spec: SpecOptions,
+    ) -> nexus_runtime::GenerationResult {
+        let params = GenParams {
+            max_tokens: n,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
         let mut s = eng.begin_session(prompt.to_vec(), &params, spec).unwrap();
         s.prefill(usize::MAX).unwrap();
         let mut cb = |_: u32, _: &str| true;
@@ -5641,7 +6019,10 @@ mod serving_session {
         assert_eq!(got_a.token_ids, want_a.token_ids);
         assert_eq!(eng.prefix_cache_stats().hits, 0, "first prompt cannot hit");
         let got_b = run(&eng, &b, 16, SpecOptions::off());
-        assert_eq!(got_b.token_ids, want_b.token_ids, "shared prefix must not change the output");
+        assert_eq!(
+            got_b.token_ids, want_b.token_ids,
+            "shared prefix must not change the output"
+        );
         let st = eng.prefix_cache_stats();
         assert_eq!((st.hits, st.reused_tokens), (1, 48), "{st:?}");
         // The same prompt again reuses all but the last page-aligned chunk below len-1 and still matches.
@@ -5650,16 +6031,27 @@ mod serving_session {
         assert!(eng.prefix_cache_stats().reused_tokens >= 48 + 64);
         // Sharing is real: a session started from the cache holds pages shared with it, and appending (copy-on-write)
         // leaves the cached pages untouched.
-        let params = GenParams { max_tokens: 4, temperature: 0.0, ..GenParams::default() };
-        let mut s = eng.begin_session(a.clone(), &params, SpecOptions::off()).unwrap();
+        let params = GenParams {
+            max_tokens: 4,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
+        let mut s = eng
+            .begin_session(a.clone(), &params, SpecOptions::off())
+            .unwrap();
         assert!(s.shared_kv_pages() >= 4, "pages must be shared, not copied");
         s.prefill(usize::MAX).unwrap();
         let mut cb = |_: u32, _: &str| true;
-        while !s.is_done() { s.step(&mut cb).unwrap(); }
+        while !s.is_done() {
+            s.step(&mut cb).unwrap();
+        }
         let r = s.finish(&mut cb);
         assert_eq!(r.token_ids[..], want_a.token_ids[..4]);
         let after = run(&eng, &a, 16, SpecOptions::off());
-        assert_eq!(after.token_ids, want_a.token_ids, "copy-on-write must keep cached pages intact");
+        assert_eq!(
+            after.token_ids, want_a.token_ids,
+            "copy-on-write must keep cached pages intact"
+        );
         // Bounds: at most `entries` entries; disabling clears.
         for k in 0..5u32 {
             let p: Vec<u32> = (0..40).map(|i| 4 + ((i + k * 3) % 13)).collect();
@@ -5682,19 +6074,47 @@ mod serving_session {
         // Serial reference: logits for every token of both sequences.
         let mut sa = eng.new_state().unwrap();
         let mut sb = eng.new_state().unwrap();
-        let ref_a: Vec<Vec<f32>> = a.iter().enumerate().map(|(p, &t)| eng.forward_token(t, p, &mut sa).unwrap()).collect();
-        let ref_b: Vec<Vec<f32>> = b.iter().enumerate().map(|(p, &t)| eng.forward_token(t, p, &mut sb).unwrap()).collect();
+        let ref_a: Vec<Vec<f32>> = a
+            .iter()
+            .enumerate()
+            .map(|(p, &t)| eng.forward_token(t, p, &mut sa).unwrap())
+            .collect();
+        let ref_b: Vec<Vec<f32>> = b
+            .iter()
+            .enumerate()
+            .map(|(p, &t)| eng.forward_token(t, p, &mut sb).unwrap())
+            .collect();
         // Batched: both sequences' chunks interleaved in one call, same-sequence items in position order.
         let mut ba = eng.new_state().unwrap();
         let mut bb = eng.new_state().unwrap();
         let mut items = Vec::new();
-        for p in 0..a.len() { items.push(BatchToken { state: 0, token: a[p], pos: p, want_logits: true }); }
-        for p in 0..b.len() { items.push(BatchToken { state: 1, token: b[p], pos: p, want_logits: p % 2 == 0 }); }
+        for p in 0..a.len() {
+            items.push(BatchToken {
+                state: 0,
+                token: a[p],
+                pos: p,
+                want_logits: true,
+            });
+        }
+        for p in 0..b.len() {
+            items.push(BatchToken {
+                state: 1,
+                token: b[p],
+                pos: p,
+                want_logits: p % 2 == 0,
+            });
+        }
         let out = eng.forward_batch(&mut [&mut ba, &mut bb], &items).unwrap();
-        for p in 0..a.len() { assert_eq!(out[p].as_ref().unwrap(), &ref_a[p], "seq a pos {p}"); }
+        for p in 0..a.len() {
+            assert_eq!(out[p].as_ref().unwrap(), &ref_a[p], "seq a pos {p}");
+        }
         for p in 0..b.len() {
             let o = &out[a.len() + p];
-            if p % 2 == 0 { assert_eq!(o.as_ref().unwrap(), &ref_b[p], "seq b pos {p}"); } else { assert!(o.is_none()); }
+            if p % 2 == 0 {
+                assert_eq!(o.as_ref().unwrap(), &ref_b[p], "seq b pos {p}");
+            } else {
+                assert!(o.is_none());
+            }
         }
         // The KV state left behind continues identically.
         let na = eng.forward_token(11, a.len(), &mut sa).unwrap();
@@ -5704,9 +6124,39 @@ mod serving_session {
         // Hostile input fails closed.
         let mut s = eng.new_state().unwrap();
         assert!(eng.forward_batch(&mut [&mut s], &[]).is_err());
-        assert!(eng.forward_batch(&mut [&mut s], &[BatchToken { state: 3, token: 1, pos: 0, want_logits: true }]).is_err());
-        assert!(eng.forward_batch(&mut [&mut s], &[BatchToken { state: 0, token: u32::MAX, pos: 0, want_logits: true }]).is_err());
-        assert!(eng.forward_batch(&mut [&mut s], &[BatchToken { state: 0, token: 1, pos: 1_000_000, want_logits: true }]).is_err());
+        assert!(eng
+            .forward_batch(
+                &mut [&mut s],
+                &[BatchToken {
+                    state: 3,
+                    token: 1,
+                    pos: 0,
+                    want_logits: true
+                }]
+            )
+            .is_err());
+        assert!(eng
+            .forward_batch(
+                &mut [&mut s],
+                &[BatchToken {
+                    state: 0,
+                    token: u32::MAX,
+                    pos: 0,
+                    want_logits: true
+                }]
+            )
+            .is_err());
+        assert!(eng
+            .forward_batch(
+                &mut [&mut s],
+                &[BatchToken {
+                    state: 0,
+                    token: 1,
+                    pos: 1_000_000,
+                    want_logits: true
+                }]
+            )
+            .is_err());
     }
 
     #[test]
@@ -5717,9 +6167,15 @@ mod serving_session {
         let prompt: Vec<u32> = (0..40).map(|i| 4 + (i % 4)).collect();
         let plain = run(&eng, &prompt, 24, SpecOptions::off());
         let spec = run(&eng, &prompt, 24, spec_on());
-        assert_eq!(spec.token_ids, plain.token_ids, "speculative greedy must equal plain greedy");
+        assert_eq!(
+            spec.token_ids, plain.token_ids,
+            "speculative greedy must equal plain greedy"
+        );
         assert_eq!(spec.finish_reason, plain.finish_reason);
-        assert!(spec.speculative.rounds > 0, "drafter never proposed: test is vacuous");
+        assert!(
+            spec.speculative.rounds > 0,
+            "drafter never proposed: test is vacuous"
+        );
         assert_eq!(plain.speculative.rounds, 0);
         assert_eq!(
             spec.speculative.proposed,
@@ -5732,7 +6188,11 @@ mod serving_session {
         let scratch = ScratchDir::new("spec_off");
         let eng = engine(&scratch);
         let prompt: Vec<u32> = (0..40).map(|i| 4 + (i % 4)).collect();
-        let params = GenParams { max_tokens: 12, temperature: 0.8, ..GenParams::default() };
+        let params = GenParams {
+            max_tokens: 12,
+            temperature: 0.8,
+            ..GenParams::default()
+        };
         let mut s = eng.begin_session(prompt, &params, spec_on()).unwrap();
         s.prefill(usize::MAX).unwrap();
         let mut cb = |_: u32, _: &str| true;
@@ -5750,7 +6210,11 @@ mod serving_session {
         let p2: Vec<u32> = (0..40).map(|i| 4 + (i % 5)).collect();
         let want1 = run(&eng, &p1, 16, SpecOptions::off());
         let want2 = run(&eng, &p2, 16, SpecOptions::off());
-        let params = GenParams { max_tokens: 16, temperature: 0.0, ..GenParams::default() };
+        let params = GenParams {
+            max_tokens: 16,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
         let mut a = eng.begin_session(p1, &params, SpecOptions::off()).unwrap();
         let mut b = eng.begin_session(p2, &params, SpecOptions::off()).unwrap();
         let mut cb = |_: u32, _: &str| true;
@@ -5802,19 +6266,35 @@ mod serving_batching {
         compile_gguf(
             &source,
             &out,
-            &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false },
+            &CompileOptions {
+                policy: QuantPolicy::Q8_0,
+                group_size: 32,
+                verify_digest: false,
+            },
         )
         .unwrap();
         out
     }
 
     fn prompts() -> Vec<String> {
-        (0..6).map(|i| format!("the quick brown fox {} jumps over the lazy dog number {}", i, i * 7)).collect()
+        (0..6)
+            .map(|i| {
+                format!(
+                    "the quick brown fox {} jumps over the lazy dog number {}",
+                    i,
+                    i * 7
+                )
+            })
+            .collect()
     }
 
     fn serial(path: &Path, n: usize) -> Vec<(Vec<u32>, String)> {
         let eng = NexusEngine::load(path, Some(256)).unwrap();
-        let p = GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() };
+        let p = GenParams {
+            max_tokens: n,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
         prompts()
             .iter()
             .map(|t| {
@@ -5824,10 +6304,18 @@ mod serving_batching {
             .collect()
     }
 
-    fn concurrent(path: &Path, cfg: BatchingConfig, n: usize) -> (Vec<(Vec<u32>, String)>, Arc<NexusEngine>) {
+    fn concurrent(
+        path: &Path,
+        cfg: BatchingConfig,
+        n: usize,
+    ) -> (Vec<(Vec<u32>, String)>, Arc<NexusEngine>) {
         let eng = Arc::new(NexusEngine::load(path, Some(256)).unwrap());
         eng.enable_batching(cfg).unwrap();
-        let p = GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() };
+        let p = GenParams {
+            max_tokens: n,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
         let handles: Vec<_> = prompts()
             .into_iter()
             .map(|t| {
@@ -5835,13 +6323,24 @@ mod serving_batching {
                 let p = p.clone();
                 std::thread::spawn(move || {
                     let mut streamed = Vec::new();
-                    let r = e.generate(&t, &p, |tok, _| { streamed.push(tok); true }).unwrap();
-                    assert_eq!(streamed, r.token_ids, "streamed tokens must equal the final tokens");
+                    let r = e
+                        .generate(&t, &p, |tok, _| {
+                            streamed.push(tok);
+                            true
+                        })
+                        .unwrap();
+                    assert_eq!(
+                        streamed, r.token_ids,
+                        "streamed tokens must equal the final tokens"
+                    );
                     (r.token_ids, r.finish_reason)
                 })
             })
             .collect();
-        (handles.into_iter().map(|h| h.join().unwrap()).collect(), eng)
+        (
+            handles.into_iter().map(|h| h.join().unwrap()).collect(),
+            eng,
+        )
     }
 
     #[test]
@@ -5849,7 +6348,14 @@ mod serving_batching {
         let scratch = ScratchDir::new("batch_equal");
         let path = compile(&scratch);
         let want = serial(&path, 20);
-        let (got, eng) = concurrent(&path, BatchingConfig { enabled: true, ..BatchingConfig::default() }, 20);
+        let (got, eng) = concurrent(
+            &path,
+            BatchingConfig {
+                enabled: true,
+                ..BatchingConfig::default()
+            },
+            20,
+        );
         assert_eq!(got, want);
         let st = eng.batching_stats().unwrap();
         assert_eq!(st.finished.load(std::sync::atomic::Ordering::Relaxed), 6);
@@ -5861,11 +6367,23 @@ mod serving_batching {
         let path = compile(&scratch);
         let want = serial(&path, 90);
         // 12 pages = 128 tokens for 6 concurrent requests of ~30-40 tokens each: pages must run out.
-        let cfg = BatchingConfig { enabled: true, kv_tokens: 192, max_running: 6, prefill_chunk: 4, ..BatchingConfig::default() };
+        let cfg = BatchingConfig {
+            enabled: true,
+            kv_tokens: 192,
+            max_running: 6,
+            prefill_chunk: 4,
+            ..BatchingConfig::default()
+        };
         let (got, eng) = concurrent(&path, cfg, 90);
-        assert_eq!(got, want, "preemption by recompute must not change any output");
+        assert_eq!(
+            got, want,
+            "preemption by recompute must not change any output"
+        );
         let st = eng.batching_stats().unwrap();
-        assert!(st.preempted.load(std::sync::atomic::Ordering::Relaxed) > 0, "budget was not tight enough: vacuous test");
+        assert!(
+            st.preempted.load(std::sync::atomic::Ordering::Relaxed) > 0,
+            "budget was not tight enough: vacuous test"
+        );
     }
 
     #[test]
@@ -5873,19 +6391,47 @@ mod serving_batching {
         let scratch = ScratchDir::new("batch_refuse");
         let path = compile(&scratch);
         let eng = Arc::new(NexusEngine::load(&path, Some(256)).unwrap());
-        eng.enable_batching(BatchingConfig { enabled: true, kv_tokens: 64, ..BatchingConfig::default() }).unwrap();
+        eng.enable_batching(BatchingConfig {
+            enabled: true,
+            kv_tokens: 64,
+            ..BatchingConfig::default()
+        })
+        .unwrap();
         let big = "word ".repeat(400);
-        let p = GenParams { max_tokens: 4, temperature: 0.0, ..GenParams::default() };
+        let p = GenParams {
+            max_tokens: 4,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
         assert!(eng.generate(&big, &p, |_, _| true).is_err());
-        assert!(eng.batching_stats().unwrap().refused.load(std::sync::atomic::Ordering::Relaxed) >= 1);
+        assert!(
+            eng.batching_stats()
+                .unwrap()
+                .refused
+                .load(std::sync::atomic::Ordering::Relaxed)
+                >= 1
+        );
         // Cancelling from the callback ends the request with finish_reason "cancelled".
         // Cancellation is asynchronous (the scheduler may run a few tokens ahead of the caller), so ask for many
         // tokens and check the request stopped long before the limit.
-        let p = GenParams { max_tokens: 3000, temperature: 0.0, ..GenParams::default() };
+        let p = GenParams {
+            max_tokens: 3000,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
         let eng = Arc::new(NexusEngine::load(&path, Some(256)).unwrap());
-        eng.enable_batching(BatchingConfig { enabled: true, ..BatchingConfig::default() }).unwrap();
+        eng.enable_batching(BatchingConfig {
+            enabled: true,
+            ..BatchingConfig::default()
+        })
+        .unwrap();
         let mut n = 0;
-        let r = eng.generate("hello there", &p, |_, _| { n += 1; n < 2 }).unwrap();
+        let r = eng
+            .generate("hello there", &p, |_, _| {
+                n += 1;
+                n < 2
+            })
+            .unwrap();
         assert_eq!(r.finish_reason, "cancelled");
         assert!(r.generated_tokens < 3000);
     }
@@ -5910,7 +6456,10 @@ mod serving_supervisor {
         .unwrap()
     }
 
-    async fn wait_for<F: Fn(&serde_json::Value) -> bool>(sup: &ServiceSupervisor, f: F) -> serde_json::Value {
+    async fn wait_for<F: Fn(&serde_json::Value) -> bool>(
+        sup: &ServiceSupervisor,
+        f: F,
+    ) -> serde_json::Value {
         for _ in 0..200 {
             let v = sup.list();
             if f(&v) {
@@ -5939,33 +6488,70 @@ mod serving_supervisor {
             }))
             .unwrap()
         };
-        let good_pid = sup.start(&mk("good", "good.sh")).unwrap()["pid"].as_u64().unwrap();
-        let mute_pid = sup.start(&mk("mute", "mute.sh")).unwrap()["pid"].as_u64().unwrap();
-        let find = |v: &serde_json::Value, n: &str| v["helpers"].as_array().unwrap().iter().find(|h| h["name"] == n).unwrap().clone();
+        let good_pid = sup.start(&mk("good", "good.sh")).unwrap()["pid"]
+            .as_u64()
+            .unwrap();
+        let mute_pid = sup.start(&mk("mute", "mute.sh")).unwrap()["pid"]
+            .as_u64()
+            .unwrap();
+        let find = |v: &serde_json::Value, n: &str| {
+            v["helpers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|h| h["name"] == n)
+                .unwrap()
+                .clone()
+        };
         let v = wait_for(&sup, |v| {
             let m = find(v, "mute");
-            m["health"]["killed_unhealthy"].as_u64().unwrap_or(0) >= 1 && m["restarts"].as_u64().unwrap_or(0) >= 1
+            m["health"]["killed_unhealthy"].as_u64().unwrap_or(0) >= 1
+                && m["restarts"].as_u64().unwrap_or(0) >= 1
         })
         .await;
         let m = find(&v, "mute");
-        assert_ne!(m["pid"].as_u64().unwrap(), mute_pid, "silent helper must have been replaced");
+        assert_ne!(
+            m["pid"].as_u64().unwrap(),
+            mute_pid,
+            "silent helper must have been replaced"
+        );
         let g = find(&v, "good");
         assert!(g["health"]["probes"].as_u64().unwrap() >= 1, "{g}");
         assert_eq!(g["health"]["last_ok"], true, "{g}");
-        assert_eq!(g["pid"].as_u64().unwrap(), good_pid, "healthy helper must not be restarted");
+        assert_eq!(
+            g["pid"].as_u64().unwrap(),
+            good_pid,
+            "healthy helper must not be restarted"
+        );
         assert_eq!(g["health"]["killed_unhealthy"], 0);
         sup.stop("good").unwrap();
         sup.stop("mute").unwrap();
         // Settings without the opt-in, or out of range, are refused.
         let bad = |extra: serde_json::Value| -> StartRequest {
             let mut b = serde_json::json!({"name": "x", "program": "mute.sh"});
-            b.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            b.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
             serde_json::from_value(b).unwrap()
         };
-        assert!(sup.start(&bad(serde_json::json!({"health_interval_secs": 5}))).is_err());
-        assert!(sup.start(&bad(serde_json::json!({"health_probe": true, "health_interval_secs": 0}))).is_err());
-        assert!(sup.start(&bad(serde_json::json!({"health_probe": true, "health_timeout_ms": 5}))).is_err());
-        assert!(sup.start(&bad(serde_json::json!({"health_probe": true, "health_failures": 99}))).is_err());
+        assert!(sup
+            .start(&bad(serde_json::json!({"health_interval_secs": 5})))
+            .is_err());
+        assert!(sup
+            .start(&bad(
+                serde_json::json!({"health_probe": true, "health_interval_secs": 0})
+            ))
+            .is_err());
+        assert!(sup
+            .start(&bad(
+                serde_json::json!({"health_probe": true, "health_timeout_ms": 5})
+            ))
+            .is_err());
+        assert!(sup
+            .start(&bad(
+                serde_json::json!({"health_probe": true, "health_failures": 99})
+            ))
+            .is_err());
     }
 
     #[tokio::test]
@@ -5978,15 +6564,42 @@ mod serving_supervisor {
         let sup = ServiceSupervisor::with_dir(Some(dir.clone()));
         let first = sup.start(&req("flaky", "flaky.sh", 5)).unwrap();
         let first_pid = first["pid"].as_u64().unwrap();
-        let v = wait_for(&sup, |v| v["helpers"][0]["restarts"].as_u64().unwrap_or(0) >= 2 && v["helpers"][0]["state"] == "restarted").await;
+        let v = wait_for(&sup, |v| {
+            v["helpers"][0]["restarts"].as_u64().unwrap_or(0) >= 2
+                && v["helpers"][0]["state"] == "restarted"
+        })
+        .await;
         let h = &v["helpers"][0];
-        assert_ne!(h["pid"].as_u64().unwrap(), first_pid, "respawned helper must be a new process");
+        assert_ne!(
+            h["pid"].as_u64().unwrap(),
+            first_pid,
+            "respawned helper must be a new process"
+        );
         assert_eq!(h["last_exit_code"], 3);
         // Budget: an always-crashing helper is given up, not restarted forever.
         sup.start(&req("doomed", "doomed.sh", 2)).unwrap();
-        let v = wait_for(&sup, |v| v["helpers"].as_array().unwrap().iter().any(|h| h["name"] == "doomed" && h["state"] == "down")).await;
-        let d = v["helpers"].as_array().unwrap().iter().find(|h| h["name"] == "doomed").unwrap().clone();
-        assert!(d["reason"].as_str().unwrap().contains("restart budget spent"), "{d}");
+        let v = wait_for(&sup, |v| {
+            v["helpers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|h| h["name"] == "doomed" && h["state"] == "down")
+        })
+        .await;
+        let d = v["helpers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|h| h["name"] == "doomed")
+            .unwrap()
+            .clone();
+        assert!(
+            d["reason"]
+                .as_str()
+                .unwrap()
+                .contains("restart budget spent"),
+            "{d}"
+        );
         sup.stop("flaky").unwrap();
         assert!(sup.stop("flaky").is_err());
     }
@@ -6002,16 +6615,35 @@ mod serving_supervisor {
         script(outside.path(), "evil.sh", "exit 0", 0o755);
         std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh")).unwrap();
         let sup = ServiceSupervisor::with_dir(Some(dir));
-        for bad in ["../ok.sh", "/bin/sh", "sub/ok.sh", ".hidden", "gw.sh", "noexec.sh", "link.sh", "missing.sh", "a b.sh"] {
-            assert!(sup.start(&req("x", bad, 1)).is_err(), "{bad} must be refused");
+        for bad in [
+            "../ok.sh",
+            "/bin/sh",
+            "sub/ok.sh",
+            ".hidden",
+            "gw.sh",
+            "noexec.sh",
+            "link.sh",
+            "missing.sh",
+            "a b.sh",
+        ] {
+            assert!(
+                sup.start(&req("x", bad, 1)).is_err(),
+                "{bad} must be refused"
+            );
         }
         assert!(sup.start(&req("Bad Name", "ok.sh", 1)).is_err());
         let ok = sup.start(&req("good", "ok.sh", 1)).unwrap();
         assert_eq!(ok["state"], "running");
-        assert!(sup.start(&req("good", "ok.sh", 1)).is_err(), "duplicate name");
+        assert!(
+            sup.start(&req("good", "ok.sh", 1)).is_err(),
+            "duplicate name"
+        );
         sup.stop("good").unwrap();
         let off = ServiceSupervisor::with_dir(None);
         assert!(!off.enabled());
-        assert_eq!(off.start(&req("x", "ok.sh", 1)).unwrap_err().0, axum::http::StatusCode::FORBIDDEN);
+        assert_eq!(
+            off.start(&req("x", "ok.sh", 1)).unwrap_err().0,
+            axum::http::StatusCode::FORBIDDEN
+        );
     }
 }

@@ -22,118 +22,120 @@
 //! experts), Mamba/SSM ($O(1)$ recurrent state), and Hybrid Attention+SSM models,
 //! paired with a Hardware-Adaptive `TierPlanner` and OpenAI/Ollama HTTP/SSE API.
 
+pub mod adapter_lifecycle;
+pub mod adapters;
+pub mod api_surface;
+pub mod audio_musicgen_candle;
+pub mod audio_produce;
+pub mod av;
+pub mod backend_distribution;
 pub mod backend_first;
-pub mod backend_protocol;
 pub mod backend_health;
-pub mod embed_rerank;
+pub mod backend_protocol;
 pub mod batch;
-pub mod serving;
-pub mod supervised_service;
+pub mod capability_graph;
+pub mod capability_router;
 pub mod cogentic;
-pub mod decode_loop;
-pub mod dialects;
-pub mod documents;
-pub mod paged_attention;
-pub mod paged_attention_kernel;
-pub mod paged_kv;
-pub mod engine;
-pub mod error;
-pub mod fourth_mode;
-pub mod fourth_mode_domains;
-pub mod fourth_mode_safeguards;
-pub mod gpu_diagnostic;
-mod gpu_inference;
-pub mod gpu_model_check;
-pub mod hardware;
+pub mod connector_native;
+pub mod connector_training;
 pub mod conversion_lineage;
-pub mod hub_lookup;
-pub mod image_backend;
-pub mod realtime;
-pub mod video_audio_backend;
-pub mod jobs;
 pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
-pub mod produced_component;
-pub mod adapter_lifecycle;
-pub mod production_job;
-pub mod production_limits;
-pub mod connector_training;
-pub mod production_routes;
-pub mod production_consent;
-pub mod tool_review;
-pub mod metadata_hygiene;
-pub mod modification_record;
-pub mod qa_eval_gate;
-pub mod text_production_backend;
-pub mod image_video_production_backend;
-pub mod merge_backend;
-pub mod quant_convert_backend;
-pub mod speech_production_backend;
-pub mod production;
-pub mod remote_records;
-pub mod adapters;
-pub mod handoff;
-pub mod api_surface;
-pub mod backend_distribution;
-pub mod helper_lifetime;
-pub mod isolation;
-pub mod generation_schema;
-pub mod sampler;
-pub mod speech;
-pub mod speech_measure;
-pub mod sandboxed_converter;
-pub mod capability_router;
-pub mod capability_graph;
+pub mod decode_loop;
+pub mod dialects;
+pub mod documents;
+pub mod embed_rerank;
+pub mod engine;
+pub mod error;
 pub mod fidelity_gate;
-pub mod lora_native;
-pub mod merge_native;
-pub mod native_io;
-pub mod connector_native;
-pub mod native_work;
-pub mod quantize_native;
-pub mod train_native;
-pub mod supervisor;
-pub mod security_events;
-pub mod server;
-mod shard_buffer;
-pub mod sharding;
-pub mod speculative;
-mod stream;
-pub mod structured_ffn;
-pub mod tags;
-pub mod task_contract;
-pub mod tensor_shards;
-pub mod tokenizer;
-pub mod tool_calls;
-pub mod unx_routes;
-pub mod vision;
-pub mod av;
+pub mod fourth_mode;
+pub mod fourth_mode_domains;
+pub mod fourth_mode_safeguards;
 pub mod generation_record;
-pub mod media_safeguards;
-pub mod media_content_gate;
-pub mod media_provenance;
-pub mod media_output_registry;
-pub mod audio_musicgen_candle;
-pub mod audio_produce;
+pub mod generation_schema;
+pub mod gpu_diagnostic;
+mod gpu_inference;
+pub mod gpu_model_check;
+pub mod handoff;
+pub mod hardware;
+pub mod helper_lifetime;
+pub mod hub_lookup;
+pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
 pub mod image_produce;
-pub mod media_produce;
+pub mod image_video_production_backend;
+pub mod isolation;
+pub mod jobs;
+pub mod lora_native;
+pub mod media_content_gate;
 pub mod media_minor_detector;
+pub mod media_output_registry;
+pub mod media_produce;
+pub mod media_provenance;
+pub mod media_safeguards;
+pub mod media_safety_models;
 pub mod media_signing;
 pub mod media_stream_gate;
-pub mod media_safety_models;
+pub mod memory_arbiter;
+pub mod merge_backend;
+pub mod merge_native;
+pub mod metadata_hygiene;
+pub mod modification_record;
+pub mod native_io;
+pub mod native_work;
+pub mod paged_attention;
+pub mod paged_attention_kernel;
+pub mod paged_kv;
+pub mod produced_component;
+pub mod production;
+pub mod production_consent;
+pub mod production_job;
+pub mod production_limits;
+pub mod production_routes;
+pub mod qa_eval_gate;
+pub mod quant_convert_backend;
+pub mod quantize_native;
+pub mod realtime;
+pub mod remote_records;
+pub mod sampler;
+pub mod sandboxed_converter;
+pub mod security_events;
+pub mod server;
+pub mod serving;
+mod shard_buffer;
+pub mod sharding;
+pub mod speculative;
+pub mod speech;
 pub mod speech_asr_candle;
+pub mod speech_measure;
+pub mod speech_production_backend;
+pub mod speech_synthesize;
 pub mod speech_transcribe;
 pub mod speech_tts_worker;
-pub mod speech_synthesize;
-pub mod memory_arbiter;
+mod stream;
+pub mod structured_ffn;
+pub mod supervised_service;
+pub mod supervisor;
+pub mod tags;
+pub mod task_contract;
+pub mod tensor_shards;
+pub mod text_production_backend;
+pub mod tokenizer;
+pub mod tool_calls;
+pub mod tool_review;
+pub mod train_native;
+pub mod unx_routes;
+pub mod video_audio_backend;
+pub mod vision;
 pub mod voice_cascade;
 
 pub use engine::{
-    embed_lookup, matvec_tensor, matvec_tensor_batch, BatchToken, PrefixCacheStats, StepPlan, batched_forward_enabled, matvec_tensor_threads, sharded_matvec_count, GenSession, GenerationResult, InferenceState, KvLayerCache, NexusEngine, SpecOptions, SpecReport, KV_PAGE_TOKENS,
-    MAX_PROMPT_BYTES,
+    batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
+    matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
+    InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SpecOptions, SpecReport, StepPlan,
+    KV_PAGE_TOKENS, MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{
@@ -154,12 +156,12 @@ pub use fourth_mode_domains::{
     apply_observation_gap_decay, bitnet_lut4_dot, classify_tokenizer_nx_id,
     coalesce_batch_prompts_across_slices, compute_block_influence,
     compute_jensen_shannon_divergence, compute_repr_c_layout, delta_debug_shrink_input,
-    detect_lock_order_deadlock, differential_attention_step, dissect_binary_executable_headers,
-    dispatch_v1_nexus_api, fatsilu_rectify_sparsity, fisher_merge_cells,
-    linearize_attention_to_ssm_weights, lion_4bit_single_cell_step,
-    opendiloco_outer_momentum_step, plan_deadline_sweep, sanitize_trojan_unicode,
-    segment_blt_entropy_patches, select_alpha_blended_cells, sinkhorn_vocab_align, solve_sat_cnf,
-    step_coconut_latent_bfs, verify_and_execute_capability, verify_dependency_not_slopsquatted,
+    detect_lock_order_deadlock, differential_attention_step, dispatch_v1_nexus_api,
+    dissect_binary_executable_headers, fatsilu_rectify_sparsity, fisher_merge_cells,
+    linearize_attention_to_ssm_weights, lion_4bit_single_cell_step, opendiloco_outer_momentum_step,
+    plan_deadline_sweep, sanitize_trojan_unicode, segment_blt_entropy_patches,
+    select_alpha_blended_cells, sinkhorn_vocab_align, solve_sat_cnf, step_coconut_latent_bfs,
+    verify_and_execute_capability, verify_dependency_not_slopsquatted,
     verify_security_comments_preserved, verify_speculative_self_draft, BigRat64, BitemporalClaim,
     ByteLatentPatch, CapabilityExecutionReceipt, ClaimRelation, CoconutLatentNode,
     CsrPropertyGraph, DifferentialGitDiffReSweeper, DimensionalUnitVector, GatedDeltaNet2State,
@@ -175,9 +177,9 @@ pub use fourth_mode_safeguards::{
 };
 pub use gpu_inference::{GpuQ8Device, GpuQ8Options};
 pub use hardware::{
-    AutoConfiguredProfile, DeviceTuneCandidate, DeviceTunePlan, DeviceTuneRequest,
-    HardwareProfile, LayerResidency, LayerTierAssignment, ModelExecutionMode, QualityTier,
-    StorageKind, StorageProfile, TierPlan, TierPlanner, TuneVerdict,
+    AutoConfiguredProfile, DeviceTuneCandidate, DeviceTunePlan, DeviceTuneRequest, HardwareProfile,
+    LayerResidency, LayerTierAssignment, ModelExecutionMode, QualityTier, StorageKind,
+    StorageProfile, TierPlan, TierPlanner, TuneVerdict,
 };
 pub use sampler::{GenParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS};
 pub use server::{
@@ -215,7 +217,9 @@ pub const MATVEC_PARALLEL_MIN_ELEMS: usize = 512 * 1024;
 pub fn matvec_threads() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
-        let default = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
+        let default = std::thread::available_parallelism()
+            .map_or(1, |n| n.get())
+            .min(8);
         std::env::var("NEXUS_MATVEC_THREADS")
             .ok()
             .and_then(|v| v.trim().parse::<usize>().ok())

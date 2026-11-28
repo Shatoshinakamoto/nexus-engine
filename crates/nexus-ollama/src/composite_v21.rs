@@ -149,7 +149,9 @@ impl ExtensionLocatorSlot {
 
         let minor_version = u16::from_le_bytes(raw[8..10].try_into().unwrap());
         if minor_version != 1 {
-            return fmt_err(format!("unsupported NXM21LOC minor_version {minor_version}"));
+            return fmt_err(format!(
+                "unsupported NXM21LOC minor_version {minor_version}"
+            ));
         }
         let flags = u16::from_le_bytes(raw[10..12].try_into().unwrap());
         if (flags & !0b111) != 0 {
@@ -552,7 +554,10 @@ impl SignatureEnvelope {
         trusted_pubkeys_hex: Option<&BTreeSet<String>>,
     ) -> Result<()> {
         if self.algorithm != "ecdsa-p256-sha256" {
-            return fmt_err(format!("unsupported signature algorithm '{}'", self.algorithm));
+            return fmt_err(format!(
+                "unsupported signature algorithm '{}'",
+                self.algorithm
+            ));
         }
         if self.file_uuid != expected_uuid {
             return fmt_err("signature file_uuid mismatch");
@@ -583,11 +588,8 @@ impl SignatureEnvelope {
             .map_err(|_| Error::Format("invalid hex in public_key_sec1_hex".into()))?;
         let sig_bytes = hex::decode(&self.signature_rs_hex)
             .map_err(|_| Error::Format("invalid hex in signature_rs_hex".into()))?;
-        let msg = build_composite_signature_message(
-            &self.file_uuid,
-            signed_gen,
-            expected_identity_root,
-        );
+        let msg =
+            build_composite_signature_message(&self.file_uuid, signed_gen, expected_identity_root);
         if !p256_ecdsa_verify_sha256(&pub_bytes, &msg, &sig_bytes) {
             return fmt_err("FIPS 186-5 ECDSA P-256 signature verification failed");
         }
@@ -611,9 +613,11 @@ impl ComponentStore {
     /// (`UNX-CON-05`). Blobs ingested after this row automatically get a
     /// sidecar; older blobs must have one persisted explicitly.
     pub fn read_blob_leaves(&self, sha256_hex: &str) -> Result<Vec<u8>> {
-        let path = self.store_root.join("blobs").join("sha256").join(format!(
-            "{sha256_hex}.leaves.json"
-        ));
+        let path = self
+            .store_root
+            .join("blobs")
+            .join("sha256")
+            .join(format!("{sha256_hex}.leaves.json"));
         if !path.exists() {
             return fmt_err(format!(
                 "no leaf sidecar for blob {sha256_hex}; ranged verification needs one"
@@ -625,13 +629,10 @@ impl ComponentStore {
     /// Persists the leaf digest list for an already-stored blob
     /// (`UNX-CON-05`). The leaves must re-derive the identity's recorded
     /// chunk-tree root before anything is written.
-    pub fn persist_blob_leaves(
-        &self,
-        identity: &BlobIdentity,
-        leaves: &[[u8; 32]],
-    ) -> Result<()> {
-        if hex::encode(crate::crypto_p256_jcs::rfc6962_root_from_leaf_hashes(leaves))
-            != identity.chunk_tree_root_sha256
+    pub fn persist_blob_leaves(&self, identity: &BlobIdentity, leaves: &[[u8; 32]]) -> Result<()> {
+        if hex::encode(crate::crypto_p256_jcs::rfc6962_root_from_leaf_hashes(
+            leaves,
+        )) != identity.chunk_tree_root_sha256
         {
             return fmt_err(format!(
                 "leaves do not re-derive the recorded root for blob {}",
@@ -673,22 +674,21 @@ impl ComponentStore {
     }
 
     /// Registers an approved external directory under `alias` (`UNX-SEC-02`).
-    pub fn register_approved_root(
-        &mut self,
-        alias: &str,
-        dir: impl AsRef<Path>,
-    ) -> Result<()> {
+    pub fn register_approved_root(&mut self, alias: &str, dir: impl AsRef<Path>) -> Result<()> {
         if alias.is_empty()
             || alias.len() > 64
-            || !alias
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-'))
+            || !alias.bytes().all(|b| {
+                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+            })
         {
             return fmt_err(format!("invalid root_alias '{alias}'"));
         }
         let canon = fs::canonicalize(dir.as_ref())?;
         if !canon.is_dir() {
-            return fmt_err(format!("approved root '{}' is not a directory", canon.display()));
+            return fmt_err(format!(
+                "approved root '{}' is not a directory",
+                canon.display()
+            ));
         }
         self.approved_roots.insert(alias.to_string(), canon);
         Ok(())
@@ -747,10 +747,7 @@ impl ComponentStore {
             let tmp = dst.with_extension(format!("tmp.{}", std::process::id()));
             {
                 let mut src = File::open(src_file)?;
-                let mut out = OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .open(&tmp)?;
+                let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
                 std::io::copy(&mut src, &mut out)?;
                 out.sync_all()?;
             }
@@ -824,8 +821,14 @@ impl ComponentStore {
         }
         let mut ordered: Vec<&PathBuf> = files.iter().collect();
         ordered.sort_by(|a, b| {
-            let na = a.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            let nb = b.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let na = a
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let nb = b
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
             na.cmp(&nb)
         });
         let mut members: Vec<FileSetMember> = Vec::new();
@@ -915,10 +918,12 @@ impl ComponentStore {
             let canon = self.resolve_confined_link(root_alias, &m.rel_name)?;
             let mut f = File::open(&canon)?;
             let actual_len = f.metadata()?.len();
-            let declared: u64 = m
-                .byte_len
-                .parse()
-                .map_err(|_| Error::Format(format!("member '{}' has a non-numeric byte_len", m.rel_name)))?;
+            let declared: u64 = m.byte_len.parse().map_err(|_| {
+                Error::Format(format!(
+                    "member '{}' has a non-numeric byte_len",
+                    m.rel_name
+                ))
+            })?;
             if actual_len != declared {
                 return fmt_err(format!(
                     "file-set member '{}' is {actual_len} bytes, the directory declares {declared}",
@@ -959,11 +964,7 @@ impl ComponentStore {
                 ));
             }
         }
-        let next = marks
-            .get(file_uuid)
-            .copied()
-            .unwrap_or(0)
-            .max(generation);
+        let next = marks.get(file_uuid).copied().unwrap_or(0).max(generation);
         marks.insert(file_uuid.to_string(), next);
         let tmp = hwm_path.with_extension(format!("tmp.{}", std::process::id()));
         {
@@ -1003,7 +1004,10 @@ pub fn union_component_licenses(licenses: &[ComponentLicense]) -> (String, Vec<S
     let summary = if families.len() == 1 {
         families.into_iter().next().unwrap()
     } else {
-        format!("composite({})", families.into_iter().collect::<Vec<_>>().join(" AND "))
+        format!(
+            "composite({})",
+            families.into_iter().collect::<Vec<_>>().join(" AND ")
+        )
     };
     (summary, flag_set.into_iter().collect())
 }
@@ -1111,7 +1115,14 @@ pub struct CompositeVerifyReport {
 /// this vocabulary must keep verifying); they surface as an
 /// `unknown-component-role` finding in the verify report instead, so nothing is
 /// silently trusted and nothing old silently breaks.
-pub const COMPONENT_ROLES: [&str; 6] = ["backbone", "draft", "adapter", "mm-projector", "tokenizer", "data"];
+pub const COMPONENT_ROLES: [&str; 6] = [
+    "backbone",
+    "draft",
+    "adapter",
+    "mm-projector",
+    "tokenizer",
+    "data",
+];
 
 /// Fails closed on a role outside [`COMPONENT_ROLES`] when writing a component.
 pub fn validate_component_role(role: &str) -> Result<()> {
@@ -1230,42 +1241,234 @@ pub struct RoleContract {
 /// read-legacy page-03 roles for older containers) are meaningful here; roles
 /// outside this table have no contract and are refused on bindings.
 pub const ROLE_CONTRACTS: &[(&str, RoleContract)] = &[
-    ("backbone", RoleContract { gives: &["text"], takes: &["embeddings", "tokens"] }),
-    ("draft", RoleContract { gives: &["tokens"], takes: &["tokens"] }),
-    ("llm", RoleContract { gives: &["text"], takes: &["embeddings", "tokens"] }),
-    ("draft-model", RoleContract { gives: &["tokens"], takes: &["tokens"] }),
-    ("tokenizer", RoleContract { gives: &["tokens"], takes: &["text"] }),
-    ("text-encoder", RoleContract { gives: &["text-conditioning"], takes: &["text"] }),
-    ("embedder", RoleContract { gives: &["embeddings"], takes: &["text", "tokens"] }),
-    ("reranker", RoleContract { gives: &["text"], takes: &["text", "tokens"] }),
-    ("classifier", RoleContract { gives: &["text"], takes: &["text", "tokens"] }),
-    ("vision-encoder", RoleContract { gives: &["vision-features"], takes: &["pixels"] }),
-    ("mm-projector", RoleContract { gives: &["embeddings"], takes: &["vision-features"] }),
-    ("denoiser-unet", RoleContract { gives: &["latents"], takes: &["text-conditioning", "latents"] }),
-    ("denoiser-dit", RoleContract { gives: &["latents"], takes: &["text-conditioning", "latents"] }),
-    ("controlnet", RoleContract { gives: &["text-conditioning", "latents"], takes: &["text-conditioning", "latents"] }),
-    ("ip-adapter", RoleContract { gives: &["text-conditioning"], takes: &["vision-features"] }),
-    ("lora", RoleContract { gives: &["latents", "text-conditioning"], takes: &["latents", "text-conditioning"] }),
-    ("vae", RoleContract { gives: &["pixels"], takes: &["latents"] }),
-    ("vae-tiny", RoleContract { gives: &["pixels"], takes: &["latents"] }),
-    ("upscaler", RoleContract { gives: &["pixels"], takes: &["pixels"] }),
-    ("face-restorer", RoleContract { gives: &["pixels"], takes: &["pixels"] }),
-    ("safety-checker", RoleContract { gives: &["text"], takes: &["pixels"] }),
-    ("scheduler-config", RoleContract { gives: &["latents"], takes: &["latents"] }),
-    ("asr", RoleContract { gives: &["text"], takes: &["audio"] }),
-    ("vocoder", RoleContract { gives: &["audio"], takes: &["mel"] }),
-    ("audio-codec", RoleContract { gives: &["audio"], takes: &["audio"] }),
-    ("tts-acoustic", RoleContract { gives: &["mel"], takes: &["text"] }),
-    ("tts-end-to-end", RoleContract { gives: &["audio"], takes: &["text"] }),
-    ("voice-converter", RoleContract { gives: &["audio"], takes: &["audio"] }),
-    ("audio-encoder", RoleContract { gives: &["embeddings"], takes: &["audio"] }),
-    ("vad", RoleContract { gives: &["audio"], takes: &["audio"] }),
-    ("router", RoleContract { gives: &["text", "tokens"], takes: &["text", "tokens"] }),
+    (
+        "backbone",
+        RoleContract {
+            gives: &["text"],
+            takes: &["embeddings", "tokens"],
+        },
+    ),
+    (
+        "draft",
+        RoleContract {
+            gives: &["tokens"],
+            takes: &["tokens"],
+        },
+    ),
+    (
+        "llm",
+        RoleContract {
+            gives: &["text"],
+            takes: &["embeddings", "tokens"],
+        },
+    ),
+    (
+        "draft-model",
+        RoleContract {
+            gives: &["tokens"],
+            takes: &["tokens"],
+        },
+    ),
+    (
+        "tokenizer",
+        RoleContract {
+            gives: &["tokens"],
+            takes: &["text"],
+        },
+    ),
+    (
+        "text-encoder",
+        RoleContract {
+            gives: &["text-conditioning"],
+            takes: &["text"],
+        },
+    ),
+    (
+        "embedder",
+        RoleContract {
+            gives: &["embeddings"],
+            takes: &["text", "tokens"],
+        },
+    ),
+    (
+        "reranker",
+        RoleContract {
+            gives: &["text"],
+            takes: &["text", "tokens"],
+        },
+    ),
+    (
+        "classifier",
+        RoleContract {
+            gives: &["text"],
+            takes: &["text", "tokens"],
+        },
+    ),
+    (
+        "vision-encoder",
+        RoleContract {
+            gives: &["vision-features"],
+            takes: &["pixels"],
+        },
+    ),
+    (
+        "mm-projector",
+        RoleContract {
+            gives: &["embeddings"],
+            takes: &["vision-features"],
+        },
+    ),
+    (
+        "denoiser-unet",
+        RoleContract {
+            gives: &["latents"],
+            takes: &["text-conditioning", "latents"],
+        },
+    ),
+    (
+        "denoiser-dit",
+        RoleContract {
+            gives: &["latents"],
+            takes: &["text-conditioning", "latents"],
+        },
+    ),
+    (
+        "controlnet",
+        RoleContract {
+            gives: &["text-conditioning", "latents"],
+            takes: &["text-conditioning", "latents"],
+        },
+    ),
+    (
+        "ip-adapter",
+        RoleContract {
+            gives: &["text-conditioning"],
+            takes: &["vision-features"],
+        },
+    ),
+    (
+        "lora",
+        RoleContract {
+            gives: &["latents", "text-conditioning"],
+            takes: &["latents", "text-conditioning"],
+        },
+    ),
+    (
+        "vae",
+        RoleContract {
+            gives: &["pixels"],
+            takes: &["latents"],
+        },
+    ),
+    (
+        "vae-tiny",
+        RoleContract {
+            gives: &["pixels"],
+            takes: &["latents"],
+        },
+    ),
+    (
+        "upscaler",
+        RoleContract {
+            gives: &["pixels"],
+            takes: &["pixels"],
+        },
+    ),
+    (
+        "face-restorer",
+        RoleContract {
+            gives: &["pixels"],
+            takes: &["pixels"],
+        },
+    ),
+    (
+        "safety-checker",
+        RoleContract {
+            gives: &["text"],
+            takes: &["pixels"],
+        },
+    ),
+    (
+        "scheduler-config",
+        RoleContract {
+            gives: &["latents"],
+            takes: &["latents"],
+        },
+    ),
+    (
+        "asr",
+        RoleContract {
+            gives: &["text"],
+            takes: &["audio"],
+        },
+    ),
+    (
+        "vocoder",
+        RoleContract {
+            gives: &["audio"],
+            takes: &["mel"],
+        },
+    ),
+    (
+        "audio-codec",
+        RoleContract {
+            gives: &["audio"],
+            takes: &["audio"],
+        },
+    ),
+    (
+        "tts-acoustic",
+        RoleContract {
+            gives: &["mel"],
+            takes: &["text"],
+        },
+    ),
+    (
+        "tts-end-to-end",
+        RoleContract {
+            gives: &["audio"],
+            takes: &["text"],
+        },
+    ),
+    (
+        "voice-converter",
+        RoleContract {
+            gives: &["audio"],
+            takes: &["audio"],
+        },
+    ),
+    (
+        "audio-encoder",
+        RoleContract {
+            gives: &["embeddings"],
+            takes: &["audio"],
+        },
+    ),
+    (
+        "vad",
+        RoleContract {
+            gives: &["audio"],
+            takes: &["audio"],
+        },
+    ),
+    (
+        "router",
+        RoleContract {
+            gives: &["text", "tokens"],
+            takes: &["text", "tokens"],
+        },
+    ),
     // `adapter` doubles as the vision-encoder producer inside the `AG-03`
     // write vocabulary: the write gate refuses page-03 roles like
     // `vision-encoder`, so a writable role must be able to give the medium a
     // `mm-projector` takes (the compose tests bind adapter -> projector).
-    ("adapter", RoleContract { gives: &["latents", "text-conditioning", "vision-features"], takes: &["latents", "text-conditioning"] }),
+    (
+        "adapter",
+        RoleContract {
+            gives: &["latents", "text-conditioning", "vision-features"],
+            takes: &["latents", "text-conditioning"],
+        },
+    ),
 ];
 
 /// Production inputs are never bound into a run pipeline (page 03 §6); they
@@ -1279,7 +1482,10 @@ pub const PRODUCTION_INPUT_ROLES: &[&str] = &[
 ];
 
 fn role_contract(role: &str) -> Option<&'static RoleContract> {
-    ROLE_CONTRACTS.iter().find(|(r, _)| *r == role).map(|(_, c)| c)
+    ROLE_CONTRACTS
+        .iter()
+        .find(|(r, _)| *r == role)
+        .map(|(_, c)| c)
 }
 
 fn is_production_input(role: &str) -> bool {
@@ -1539,7 +1745,9 @@ impl ComponentStore {
             format!("{file_uuid}/{component_id}/{actual_sha256}"),
             format!("accepted generation record, digest {actual_sha256}"),
         );
-        let tmp = self.acceptance_path().with_extension(format!("tmp.{}", std::process::id()));
+        let tmp = self
+            .acceptance_path()
+            .with_extension(format!("tmp.{}", std::process::id()));
         {
             let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
             out.write_all(&serde_json::to_vec_pretty(&accepted)?)?;
@@ -1555,7 +1763,8 @@ impl ComponentStore {
             return false;
         }
         let accepted: BTreeMap<String, String> =
-            serde_json::from_slice(&fs::read(self.acceptance_path()).unwrap_or_default()).unwrap_or_default();
+            serde_json::from_slice(&fs::read(self.acceptance_path()).unwrap_or_default())
+                .unwrap_or_default();
         accepted.contains_key(&format!("{file_uuid}/{component_id}/{actual_sha256}"))
     }
 }
@@ -1648,10 +1857,7 @@ pub fn check_linked_components(
                 continue;
             }
         }
-        let linked = match (
-            loc.root_alias.as_deref(),
-            loc.rel_path_hint.as_deref(),
-        ) {
+        let linked = match (loc.root_alias.as_deref(), loc.rel_path_hint.as_deref()) {
             (Some(alias), Some(rel)) => store.resolve_confined_link(alias, rel).ok(),
             _ => None,
         };
@@ -1667,8 +1873,7 @@ pub fn check_linked_components(
             match File::open(&linked_path) {
                 Err(_) => {}
                 Ok(mut lf) => {
-                    let (sha, _, _) =
-                        hash_blob_and_rfc6962_tree(&mut lf, 1024 * 1024)?;
+                    let (sha, _, _) = hash_blob_and_rfc6962_tree(&mut lf, 1024 * 1024)?;
                     let actual = hex::encode(sha);
                     if actual == expected {
                         status.state = "verified".to_string();
@@ -1731,10 +1936,17 @@ pub fn import_pipelines(
     signing_key: Option<(&[u8; 32], &str)>,
 ) -> Result<OpenedComposite> {
     if export.schema != "nexus-pipeline-export-v1" {
-        return fmt_err(format!("unsupported pipeline export schema '{}'", export.schema));
+        return fmt_err(format!(
+            "unsupported pipeline export schema '{}'",
+            export.schema
+        ));
     }
     let opened = open_composite(path)?;
-    validate_composite_tables(&opened.directory.identity.components, &export.bindings, &export.pipelines)?;
+    validate_composite_tables(
+        &opened.directory.identity.components,
+        &export.bindings,
+        &export.pipelines,
+    )?;
     let next_gen: u64 = opened.locator.generation + 1;
     let mut new_dir = opened.directory.clone();
     new_dir.profile.generation = next_gen.to_string();
@@ -1876,7 +2088,10 @@ pub fn create_composite(
     dir.ledger.entries.push(LedgerEntry {
         generation: "1".to_string(),
         action: "create".to_string(),
-        summary: format!("Created composite with {} component(s)", dir.identity.components.len()),
+        summary: format!(
+            "Created composite with {} component(s)",
+            dir.identity.components.len()
+        ),
         identity_root_sha256: hex::encode(id_root),
         prev_directory_offset: None,
         prev_directory_len: None,
@@ -1885,7 +2100,13 @@ pub fn create_composite(
         license_aggregate: Some(license_aggregate_of(&dir.identity)),
     });
 
-    write_fresh_composite_file(output_path, &seg0_bytes, &mut dir, &packed_sources, signing_key)?;
+    write_fresh_composite_file(
+        output_path,
+        &seg0_bytes,
+        &mut dir,
+        &packed_sources,
+        signing_key,
+    )?;
     store.check_and_record_generation(file_uuid, 1, false)?;
     open_composite(output_path)
 }
@@ -1909,12 +2130,7 @@ pub fn parse_directory_superblock(dir_bytes: &[u8]) -> Result<NxmV21Directory> {
             directory.profile.version, directory.profile.min_reader_version
         ));
     }
-    if directory
-        .profile
-        .generation
-        .parse::<u64>()
-        .is_err()
-    {
+    if directory.profile.generation.parse::<u64>().is_err() {
         return fmt_err("invalid profile.generation");
     }
     Ok(directory)
@@ -1967,7 +2183,9 @@ pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
     let (active_slot, locator) = match (slot_a, slot_b) {
         (Ok(Some(a)), Ok(Some(b))) => {
             if a.generation == b.generation {
-                return fmt_err("corrupted v2.1 Page 0: Slot A and Slot B have identical generation");
+                return fmt_err(
+                    "corrupted v2.1 Page 0: Slot A and Slot B have identical generation",
+                );
             } else if a.generation > b.generation {
                 ("A".to_string(), a)
             } else {
@@ -2114,7 +2332,9 @@ pub fn verify_composite(
         let mut tail = vec![0u8; win as usize];
         f.read_exact(&mut tail)?;
         if contains_zip_eocd(&tail) {
-            return fmt_err("UNX-SR-02: ZIP End-Of-Central-Directory polyglot signature found in tail");
+            return fmt_err(
+                "UNX-SR-02: ZIP End-Of-Central-Directory polyglot signature found in tail",
+            );
         }
     }
 
@@ -2129,7 +2349,9 @@ pub fn verify_composite(
                 .blob_locations
                 .iter()
                 .find(|l| l.sha256 == blob.sha256)
-                .ok_or_else(|| Error::Format(format!("missing blob_location for {}", blob.sha256)))?;
+                .ok_or_else(|| {
+                    Error::Format(format!("missing blob_location for {}", blob.sha256))
+                })?;
             let expected_len: u64 = blob
                 .byte_len
                 .parse()
@@ -2167,10 +2389,9 @@ pub fn verify_composite(
                             return fmt_err("linked file-set digest mismatch");
                         }
                     } else {
-                        let rel = loc
-                            .rel_path_hint
-                            .as_deref()
-                            .ok_or_else(|| Error::Format("linked blob missing rel_path_hint".into()))?;
+                        let rel = loc.rel_path_hint.as_deref().ok_or_else(|| {
+                            Error::Format("linked blob missing rel_path_hint".into())
+                        })?;
                         let linked_path = store.resolve_confined_link(alias, rel)?;
                         let mut lf = File::open(&linked_path)?;
                         if lf.metadata()?.len() != expected_len {
@@ -2195,7 +2416,9 @@ pub fn verify_composite(
         union_component_licenses(&opened.directory.identity.licenses);
     // Roles outside the vocabulary are informational findings, not failures
     // (`AG-03`): old containers keep verifying, nothing is silently trusted.
-    license_flags.extend(component_role_findings(&opened.directory.identity.components));
+    license_flags.extend(component_role_findings(
+        &opened.directory.identity.components,
+    ));
 
     Ok(CompositeVerifyReport {
         valid: all_blobs_valid,
@@ -2260,7 +2483,11 @@ pub fn add_component(
     let mut packed_map = BTreeMap::new();
     let (blob_id, mut blob_loc) =
         resolve_component_source(&component.source, store, &mut packed_map)?;
-    let already_present = new_dir.identity.blobs.iter().any(|b| b.sha256 == blob_id.sha256);
+    let already_present = new_dir
+        .identity
+        .blobs
+        .iter()
+        .any(|b| b.sha256 == blob_id.sha256);
 
     let mut append_cursor = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
     if !already_present {
@@ -2391,7 +2618,10 @@ pub fn remove_component(
             match mode {
                 Some("linked") => "linked file left untouched on disk".to_string(),
                 _ => {
-                    let kept = store.blob_path(&c.blob_sha256).map(|p| p.exists()).unwrap_or(false);
+                    let kept = store
+                        .blob_path(&c.blob_sha256)
+                        .map(|p| p.exists())
+                        .unwrap_or(false);
                     if kept {
                         format!(
                             "packed blob {}.. remains in the store until pruned or compacted",
@@ -2464,14 +2694,20 @@ pub fn replace_component(
         .identity
         .bindings
         .retain(|b| b.from_component != component_id && b.to_component != component_id);
-    new_dir.identity.licenses.retain(|l| l.component_id != component_id);
+    new_dir
+        .identity
+        .licenses
+        .retain(|l| l.component_id != component_id);
     let still_referenced: BTreeSet<String> = new_dir
         .identity
         .components
         .iter()
         .map(|c| c.blob_sha256.clone())
         .collect();
-    new_dir.identity.blobs.retain(|b| still_referenced.contains(&b.sha256));
+    new_dir
+        .identity
+        .blobs
+        .retain(|b| still_referenced.contains(&b.sha256));
     new_dir
         .location
         .blob_locations
@@ -2482,7 +2718,11 @@ pub fn replace_component(
     let mut packed_map = BTreeMap::new();
     let (blob_id, mut blob_loc) =
         resolve_component_source(&replacement.source, store, &mut packed_map)?;
-    let already_present = new_dir.identity.blobs.iter().any(|b| b.sha256 == blob_id.sha256);
+    let already_present = new_dir
+        .identity
+        .blobs
+        .iter()
+        .any(|b| b.sha256 == blob_id.sha256);
     let mut append_cursor = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
     if !already_present {
         if blob_loc.storage_mode == "packed" {
@@ -2709,11 +2949,17 @@ impl ComponentStore {
         expected_sha256: &str,
         expected_len: u64,
     ) -> Result<DownloadSession> {
-        if expected_sha256.len() != 64 || !expected_sha256.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+        if expected_sha256.len() != 64
+            || !expected_sha256
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
             return fmt_err(format!("invalid lowercase sha256 '{expected_sha256}'"));
         }
         let part = self.downloads_dir().join(format!("{expected_sha256}.part"));
-        let state_path = self.downloads_dir().join(format!("{expected_sha256}.part.state"));
+        let state_path = self
+            .downloads_dir()
+            .join(format!("{expected_sha256}.part.state"));
         fs::create_dir_all(self.downloads_dir())?;
         if part.exists() && state_path.exists() {
             let state: DownloadSession = serde_json::from_slice(&fs::read(&state_path)?)
@@ -2769,15 +3015,14 @@ impl ComponentStore {
                 session.expected_len
             ));
         }
-        let part = self.downloads_dir().join(format!("{}.part", session.expected_sha256));
+        let part = self
+            .downloads_dir()
+            .join(format!("{}.part", session.expected_sha256));
         let state_path = self
             .downloads_dir()
             .join(format!("{}.part.state", session.expected_sha256));
         {
-            let mut out = OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(&part)?;
+            let mut out = OpenOptions::new().create(true).append(true).open(&part)?;
             out.write_all(chunk)?;
             out.sync_all()?;
         }
@@ -2802,7 +3047,9 @@ impl ComponentStore {
     /// digest, then the blob lands in the store under its digest. A mismatch
     /// (a wrong byte anywhere) refuses the ingest and discards the partial.
     pub fn finish_download(&self, session: &mut DownloadSession) -> Result<DownloadReport> {
-        let part = self.downloads_dir().join(format!("{}.part", session.expected_sha256));
+        let part = self
+            .downloads_dir()
+            .join(format!("{}.part", session.expected_sha256));
         let state_path = self
             .downloads_dir()
             .join(format!("{}.part.state", session.expected_sha256));
@@ -2917,7 +3164,8 @@ pub fn derive_blob_views(blob_path: &Path, view: &ViewSpec) -> Result<BlobViewRe
     }
     let model = crate::safetensors::SafetensorsModel::open(blob_path)?;
     let mut file = File::open(blob_path)?;
-    let (full_sha, _, _) = hash_blob_and_rfc6962_tree(&mut file, DEFAULT_CHUNK_SIZE_BYTES as usize)?;
+    let (full_sha, _, _) =
+        hash_blob_and_rfc6962_tree(&mut file, DEFAULT_CHUNK_SIZE_BYTES as usize)?;
     let mut prefixes: Vec<&String> = view.tensor_prefixes.iter().collect();
     prefixes.sort_by(|a, b| b.len().cmp(&a.len()));
     let mut parts: Vec<BlobViewPart> = Vec::new();
@@ -2927,10 +3175,7 @@ pub fn derive_blob_views(blob_path: &Path, view: &ViewSpec) -> Result<BlobViewRe
             // Longest-prefix match, ties broken by the caller's order (the
             // sort is stable): a tensor joins exactly one part.
             let chosen = prefixes.iter().find(|p| t.name.starts_with(p.as_str()));
-            if chosen
-                .map(|cp| std::ptr::eq(*cp, prefix))
-                .unwrap_or(false)
-            {
+            if chosen.map(|cp| std::ptr::eq(*cp, prefix)).unwrap_or(false) {
                 tensors.push((t.abs_offset as u64, (t.abs_offset + t.byte_len) as u64, t));
             }
         }
@@ -2946,17 +3191,17 @@ pub fn derive_blob_views(blob_path: &Path, view: &ViewSpec) -> Result<BlobViewRe
             .map(|t| {
                 let name = &t.2.name;
                 match &view.strip_prefix {
-                    Some(sp) => name
-                        .strip_prefix(sp.as_str())
-                        .unwrap_or(name)
-                        .to_string(),
+                    Some(sp) => name.strip_prefix(sp.as_str()).unwrap_or(name).to_string(),
                     None => name.clone(),
                 }
             })
             .collect();
         parts.push(BlobViewPart {
             name: match &view.strip_prefix {
-                Some(sp) => prefix.strip_prefix(sp.as_str()).unwrap_or(prefix).to_string(),
+                Some(sp) => prefix
+                    .strip_prefix(sp.as_str())
+                    .unwrap_or(prefix)
+                    .to_string(),
                 None => prefix.clone(),
             },
             tensors: names,
@@ -3132,7 +3377,9 @@ pub fn enable_blob_parity(
     }
     let recorded = load_blob_leaves(store, identity)?;
     if recorded != leaves {
-        return Err(fmt_err_us("leaf sidecar does not match the blob bytes; refusing"));
+        return Err(fmt_err_us(
+            "leaf sidecar does not match the blob bytes; refusing",
+        ));
     }
 
     let chunks = split_chunks(&bytes, chunk_size);
@@ -3161,9 +3408,13 @@ pub fn enable_blob_parity(
     // Parity never touches the capability surface: assert the identity root
     // is strictly unchanged (`UNX-CON-16`), like relink.
     let prev_id_root = new_dir.identity_root_sha256.clone();
-    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?);
+    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(
+        &new_dir.identity,
+    )?);
     if recomputed != prev_id_root {
-        return Err(fmt_err_us("internal invariant failure: parity enable mutated identity_root_sha256"));
+        return Err(fmt_err_us(
+            "internal invariant failure: parity enable mutated identity_root_sha256",
+        ));
     }
 
     let id_root = new_dir.refresh_identity_root()?;
@@ -3200,7 +3451,10 @@ fn append_parity_generation(
     parity_bytes: &[u8],
 ) -> Result<()> {
     let next_gen: u64 = new_dir.profile.generation.parse().unwrap();
-    let mut f = OpenOptions::new().read(true).write(true).open(container_path)?;
+    let mut f = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(container_path)?;
     let mut cursor = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
 
     let parity_off = cursor;
@@ -3307,7 +3561,9 @@ pub fn check_blob_parity(
     let leaves = load_blob_leaves(store, identity)?;
     let chunks = split_chunks(&bytes, chunk_size);
     if chunks.len() > leaves.len() {
-        return Err(fmt_err_us("leaf sidecar has fewer leaves than the blob has chunks"));
+        return Err(fmt_err_us(
+            "leaf sidecar has fewer leaves than the blob has chunks",
+        ));
     }
     // Parity layout sanity: the section must cover exactly one parity chunk
     // per stripe, each chunk-sized.
@@ -3389,7 +3645,10 @@ pub fn repair_blob_from_parity(
         .parse()
         .map_err(|_| fmt_err_us("blob byte_len is not numeric"))?;
 
-    let mut container = OpenOptions::new().read(true).write(true).open(container_path)?;
+    let mut container = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(container_path)?;
     let bytes = read_packed_extent(&mut container, loc, byte_len)?;
     container.seek(SeekFrom::Start(parity_off))?;
     let mut parity_buf = vec![0u8; parity_fields(loc)?.1 as usize];
@@ -3416,7 +3675,12 @@ pub fn repair_blob_from_parity(
             &parity_buf[stripe_idx * chunk_size as usize..(stripe_idx + 1) * chunk_size as usize],
         );
         let mut recovered = parity;
-        for (k, chunk) in chunks.iter().enumerate().skip(stripe_start).take(stripe_end - stripe_start) {
+        for (k, chunk) in chunks
+            .iter()
+            .enumerate()
+            .skip(stripe_start)
+            .take(stripe_end - stripe_start)
+        {
             if k == idx {
                 continue;
             }
@@ -3456,9 +3720,13 @@ pub fn repair_blob_from_parity(
     let next_gen = opened.locator.generation + 1;
     new_dir.profile.generation = next_gen.to_string();
     let prev_id_root = new_dir.identity_root_sha256.clone();
-    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?);
+    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(
+        &new_dir.identity,
+    )?);
     if recomputed != prev_id_root {
-        return Err(fmt_err_us("internal invariant failure: repair mutated identity_root_sha256"));
+        return Err(fmt_err_us(
+            "internal invariant failure: repair mutated identity_root_sha256",
+        ));
     }
     let id_root = new_dir.refresh_identity_root()?;
     let joined = repaired
@@ -3578,11 +3846,18 @@ pub fn load_blob_leaves(store: &ComponentStore, identity: &BlobIdentity) -> Resu
     }
     let mut leaves = Vec::with_capacity(file.leaves.len());
     for l in &file.leaves {
-        let bytes = hex::decode(l)
-            .map_err(|_| Error::Format(format!("leaf sidecar for {} has non-hex leaves", identity.sha256)))?;
-        let arr: [u8; 32] = bytes
-            .try_into()
-            .map_err(|_| Error::Format(format!("leaf sidecar for {} has a wrong leaf length", identity.sha256)))?;
+        let bytes = hex::decode(l).map_err(|_| {
+            Error::Format(format!(
+                "leaf sidecar for {} has non-hex leaves",
+                identity.sha256
+            ))
+        })?;
+        let arr: [u8; 32] = bytes.try_into().map_err(|_| {
+            Error::Format(format!(
+                "leaf sidecar for {} has a wrong leaf length",
+                identity.sha256
+            ))
+        })?;
         leaves.push(arr);
     }
     let recomputed = crate::crypto_p256_jcs::rfc6962_root_from_leaf_hashes(&leaves);
@@ -3612,10 +3887,12 @@ pub fn verify_blob_range<R: Read + Seek>(
     range_offset: u64,
     range_len: u64,
 ) -> Result<RangeVerifyReport> {
-    let total: u64 = identity
-        .byte_len
-        .parse()
-        .map_err(|_| Error::Format(format!("blob {} has a non-numeric byte_len", identity.sha256)))?;
+    let total: u64 = identity.byte_len.parse().map_err(|_| {
+        Error::Format(format!(
+            "blob {} has a non-numeric byte_len",
+            identity.sha256
+        ))
+    })?;
     if range_len == 0 {
         return fmt_err("range_len must be positive");
     }
@@ -3786,7 +4063,10 @@ pub fn file_integrity_state(path: &Path, store: &ComponentStore) -> Result<FileI
                 file_name,
                 state: "covered-verified".to_string(),
                 kind: "nexus-v2.1-composite".to_string(),
-                detail: format!("locator, directory and {} packed blobs verified", report.verified_blobs),
+                detail: format!(
+                    "locator, directory and {} packed blobs verified",
+                    report.verified_blobs
+                ),
                 verified_blobs: report.verified_blobs,
             }),
             Ok(report) => Ok(FileIntegrityState {
@@ -3925,8 +4205,12 @@ pub fn import_folder_as_composite(
     // Top-level regular files only (sub-folders are component groups in the
     // registry's model, not import evidence).
     let mut entries: Vec<(PathBuf, u64)> = Vec::new();
-    let mut dir = fs::read_dir(folder)
-        .map_err(|e| Error::Format(format!("folder '{}' is not readable: {e}", folder.display())))?;
+    let mut dir = fs::read_dir(folder).map_err(|e| {
+        Error::Format(format!(
+            "folder '{}' is not readable: {e}",
+            folder.display()
+        ))
+    })?;
     for e in dir.by_ref() {
         let e = e.map_err(|e| Error::Format(format!("folder read failed: {e}")))?;
         if entries.len() >= MAX_IMPORT_ENTRIES {
@@ -3948,8 +4232,12 @@ pub fn import_folder_as_composite(
 
     // `auto_map` is custom-code evidence but lives inside the config JSON, so
     // the declared metadata is read through the confined root first.
-    let root = ApprovedRoot::new(folder)
-        .map_err(|e| Error::Format(format!("folder '{}' is not an approvable root: {e}", folder.display())))?;
+    let root = ApprovedRoot::new(folder).map_err(|e| {
+        Error::Format(format!(
+            "folder '{}' is not an approvable root: {e}",
+            folder.display()
+        ))
+    })?;
     let limits = Limits::default();
     let mut json_facts: BTreeMap<String, JsonDeclared> = BTreeMap::new();
     for f in files.iter().filter(|f| f.class == NameClass::ConfigJson) {
@@ -4082,12 +4370,24 @@ pub fn import_folder_as_composite(
 
     let mut tag = composite_tag_record;
     if let Some(obj) = tag.as_object_mut() {
-        obj.insert("imported_from".into(), serde_json::json!(format!("folder-layout:{layout}")));
+        obj.insert(
+            "imported_from".into(),
+            serde_json::json!(format!("folder-layout:{layout}")),
+        );
     } else {
         tag = serde_json::json!({ "imported_from": format!("folder-layout:{layout}") });
     }
 
-    let opened = create_composite(output, file_uuid, comps, bindings, pipelines, tag, store, signing_key)?;
+    let opened = create_composite(
+        output,
+        file_uuid,
+        comps,
+        bindings,
+        pipelines,
+        tag,
+        store,
+        signing_key,
+    )?;
     let imported = opened
         .directory
         .identity
@@ -4130,15 +4430,21 @@ pub fn import_ollama_model_as_composite(
     use nexus_detect::acquire::{ApprovedRoot, Limits};
     use nexus_detect::ollama_store::scan_ollama_store;
 
-    let root = ApprovedRoot::new(store_root)
-        .map_err(|e| Error::Format(format!("'{}' is not an approvable Ollama store root: {e}", store_root.display())))?;
+    let root = ApprovedRoot::new(store_root).map_err(|e| {
+        Error::Format(format!(
+            "'{}' is not an approvable Ollama store root: {e}",
+            store_root.display()
+        ))
+    })?;
     let detected = scan_ollama_store(&root, &Limits::default())
         .map_err(|e| Error::Format(format!("ollama store scan failed: {e}")))?;
     let model = detected
         .iter()
         .find(|m| m.model_ref == model_ref)
         .ok_or_else(|| {
-            Error::Format(format!("ollama import refused: model '{model_ref}' not found in the store"))
+            Error::Format(format!(
+                "ollama import refused: model '{model_ref}' not found in the store"
+            ))
         })?
         .clone();
 
@@ -4175,13 +4481,21 @@ pub fn import_ollama_model_as_composite(
             }
             continue;
         } else {
-            skipped.push(format!("{} (template or params text layer)", layer.media_type));
+            skipped.push(format!(
+                "{} (template or params text layer)",
+                layer.media_type
+            ));
             continue;
         };
         let blob = root.canonical().join(&layer.relative_blob);
         // Fail closed on size or digest mismatch with the manifest.
         let actual_len = fs::metadata(&blob)
-            .map_err(|e| Error::Format(format!("ollama blob '{}' unreadable: {e}", layer.relative_blob.display())))?
+            .map_err(|e| {
+                Error::Format(format!(
+                    "ollama blob '{}' unreadable: {e}",
+                    layer.relative_blob.display()
+                ))
+            })?
             .len();
         if actual_len != layer.declared_size {
             return fmt_err(format!(
@@ -4190,14 +4504,21 @@ pub fn import_ollama_model_as_composite(
                 layer.declared_size
             ));
         }
-        let mut file = File::open(&blob)
-            .map_err(|e| Error::Format(format!("ollama blob '{}' unreadable: {e}", layer.relative_blob.display())))?;
+        let mut file = File::open(&blob).map_err(|e| {
+            Error::Format(format!(
+                "ollama blob '{}' unreadable: {e}",
+                layer.relative_blob.display()
+            ))
+        })?;
         let mut hasher = Sha256::new();
         let mut buf = vec![0u8; 64 * 1024];
         loop {
-            let n = file
-                .read(&mut buf)
-                .map_err(|e| Error::Format(format!("ollama blob '{}' read failed: {e}", layer.relative_blob.display())))?;
+            let n = file.read(&mut buf).map_err(|e| {
+                Error::Format(format!(
+                    "ollama blob '{}' read failed: {e}",
+                    layer.relative_blob.display()
+                ))
+            })?;
             if n == 0 {
                 break;
             }
@@ -4249,12 +4570,18 @@ pub fn import_ollama_model_as_composite(
         }
     }
 
-    let (bindings, bind_desc, pipelines) =
-        synthesize_import_tables(&comps, &roles_present, &format!("ollama-import:{model_ref}"));
+    let (bindings, bind_desc, pipelines) = synthesize_import_tables(
+        &comps,
+        &roles_present,
+        &format!("ollama-import:{model_ref}"),
+    );
 
     let mut tag = composite_tag_record;
     if let Some(obj) = tag.as_object_mut() {
-        obj.insert("imported_from".into(), serde_json::json!(format!("ollama:{model_ref}")));
+        obj.insert(
+            "imported_from".into(),
+            serde_json::json!(format!("ollama:{model_ref}")),
+        );
         obj.insert(
             "dropped_tags".into(),
             serde_json::json!(model.dropped_tags.len()),
@@ -4266,7 +4593,16 @@ pub fn import_ollama_model_as_composite(
         });
     }
 
-    let opened = create_composite(output, file_uuid, comps, bindings, pipelines, tag, store, signing_key)?;
+    let opened = create_composite(
+        output,
+        file_uuid,
+        comps,
+        bindings,
+        pipelines,
+        tag,
+        store,
+        signing_key,
+    )?;
     let imported = opened
         .directory
         .identity
@@ -4296,12 +4632,7 @@ fn synthesize_import_tables(
     roles_present: &BTreeSet<String>,
     capability: &str,
 ) -> (Vec<CompositeBinding>, Vec<String>, Vec<CompositePipeline>) {
-    let id_with_role = |role: &str| {
-        comps
-            .iter()
-            .find(|c| c.role == role)
-            .map(|c| c.id.clone())
-    };
+    let id_with_role = |role: &str| comps.iter().find(|c| c.role == role).map(|c| c.id.clone());
     let mut bindings = Vec::new();
     let mut bind_desc = Vec::new();
     for (from_role, to_role, medium) in [
@@ -4382,7 +4713,9 @@ pub fn relink_composite(
 
     // Assert `identity_root_sha256` is strictly unchanged (`UNX-CON-16`)!
     let prev_id_root = new_dir.identity_root_sha256.clone();
-    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(&new_dir.identity)?);
+    let recomputed = hex::encode(NxmV21Directory::compute_identity_root_bytes(
+        &new_dir.identity,
+    )?);
     if recomputed != prev_id_root {
         return fmt_err("internal invariant failure: relink mutated identity_root_sha256");
     }
@@ -4441,7 +4774,9 @@ pub fn rollback_composite(
 
     let mut f = File::open(container_path)?;
     if prev_off < PAGE_SIZE || prev_off.saturating_add(prev_len) > opened.locator.logical_eof {
-        return fmt_err("previous directory extent is no longer present (was container compacted?)");
+        return fmt_err(
+            "previous directory extent is no longer present (was container compacted?)",
+        );
     }
     f.seek(SeekFrom::Start(prev_off))?;
     let mut prev_bytes = vec![0u8; prev_len as usize];
@@ -4478,16 +4813,19 @@ pub fn rollback_composite(
 /// atomically renames it into place, reclaiming unreferenced dead packed bytes
 /// while preserving `identity_root_sha256` and any existing ECDSA P-256
 /// signature (`UNX-CON-08`, `UNX-CON-16`).
-pub fn compact_composite(
-    container_path: &Path,
-    store: &ComponentStore,
-) -> Result<OpenedComposite> {
+pub fn compact_composite(container_path: &Path, store: &ComponentStore) -> Result<OpenedComposite> {
     let opened = open_composite(container_path)?;
     let mut src_file = File::open(container_path)?;
 
     // Read SEG 0 bytes.
-    let seg0_off: u64 = opened.directory.location.legacy_extents[0].offset.parse().unwrap_or(0);
-    let seg0_len: u64 = opened.directory.location.legacy_extents[0].byte_len.parse().unwrap_or(0);
+    let seg0_off: u64 = opened.directory.location.legacy_extents[0]
+        .offset
+        .parse()
+        .unwrap_or(0);
+    let seg0_len: u64 = opened.directory.location.legacy_extents[0]
+        .byte_len
+        .parse()
+        .unwrap_or(0);
     let mut seg0_bytes = vec![0u8; seg0_len as usize];
     if seg0_len > 0 {
         src_file.seek(SeekFrom::Start(seg0_off))?;
@@ -4550,12 +4888,21 @@ pub fn compact_composite(
         prev_directory_offset: None,
         prev_directory_len: None,
         prev_directory_sha256: None,
-        capability_diff: Some(capability_diff(&opened.directory.identity, &new_dir.identity)),
+        capability_diff: Some(capability_diff(
+            &opened.directory.identity,
+            &new_dir.identity,
+        )),
         license_aggregate: Some(license_aggregate_of(&new_dir.identity)),
     });
 
     let tmp_out = container_path.with_extension(format!("nxm.compact.{}", std::process::id()));
-    write_compacted_file(&tmp_out, &seg0_bytes, &mut new_dir, &packed_sources, opened.signature.as_ref())?;
+    write_compacted_file(
+        &tmp_out,
+        &seg0_bytes,
+        &mut new_dir,
+        &packed_sources,
+        opened.signature.as_ref(),
+    )?;
     fs::rename(&tmp_out, container_path)?;
     store.check_and_record_generation(&new_dir.profile.file_uuid, next_gen, false)?;
     open_composite(container_path)
@@ -4700,7 +5047,13 @@ fn write_fresh_composite_file(
     } else {
         None
     };
-    write_compacted_file(output_path, seg0_bytes, dir, packed_sources, sig_env.as_ref())
+    write_compacted_file(
+        output_path,
+        seg0_bytes,
+        dir,
+        packed_sources,
+        sig_env.as_ref(),
+    )
 }
 
 fn write_compacted_file(
@@ -4727,9 +5080,9 @@ fn write_compacted_file(
     let mut updated_member_offsets = false;
     for loc in &mut dir.location.blob_locations {
         if loc.storage_mode == "packed" {
-            let src = packed_sources
-                .get(&loc.sha256)
-                .ok_or_else(|| Error::Format(format!("missing packed source for {}", loc.sha256)))?;
+            let src = packed_sources.get(&loc.sha256).ok_or_else(|| {
+                Error::Format(format!("missing packed source for {}", loc.sha256))
+            })?;
             let first8 = read_first8(src)?;
             if &first8 == HDF5_MAGIC && is_hdf5_power_of_two_offset(cursor) {
                 cursor += PAGE_SIZE;
@@ -4739,8 +5092,11 @@ fn write_compacted_file(
             loc.byte_len = Some(blen.to_string());
             // `UNX-CON-14`: record each member's absolute offset in packed
             // mode so a set's parts are addressable without copying.
-            if let Some(identity) =
-                dir.identity.blobs.iter_mut().find(|b| b.sha256 == loc.sha256 && b.kind == "file-set")
+            if let Some(identity) = dir
+                .identity
+                .blobs
+                .iter_mut()
+                .find(|b| b.sha256 == loc.sha256 && b.kind == "file-set")
             {
                 let mut member_cursor = cursor;
                 if let Some(members) = identity.members.as_mut() {
@@ -4893,7 +5249,13 @@ fn append_generation_in_place(
     } else {
         None
     };
-    append_generation_raw(container_path, opened, new_dir, packed_to_append, sig_env.as_ref())
+    append_generation_raw(
+        container_path,
+        opened,
+        new_dir,
+        packed_to_append,
+        sig_env.as_ref(),
+    )
 }
 
 fn append_generation_preserved_sig(
@@ -4907,7 +5269,13 @@ fn append_generation_preserved_sig(
             last.capability_diff = Some(diff);
         }
     }
-    append_generation_raw(container_path, opened, new_dir, None, opened.signature.as_ref())
+    append_generation_raw(
+        container_path,
+        opened,
+        new_dir,
+        None,
+        opened.signature.as_ref(),
+    )
 }
 
 fn append_generation_raw(
@@ -4918,7 +5286,10 @@ fn append_generation_raw(
     sig_env: Option<&SignatureEnvelope>,
 ) -> Result<()> {
     let next_gen: u64 = new_dir.profile.generation.parse().unwrap();
-    let mut f = OpenOptions::new().read(true).write(true).open(container_path)?;
+    let mut f = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(container_path)?;
     let mut cursor = align_up(opened.locator.logical_eof, PAGE_SIZE)?;
 
     if let Some((sha, src_path)) = packed_to_append {
@@ -5151,7 +5522,11 @@ fn sha256_bounded<R: Read>(r: &mut R, byte_len: u64) -> Result<[u8; 32]> {
 }
 
 fn validate_sha256_hex(s: &str) -> Result<()> {
-    if s.len() != 64 || !s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+    if s.len() != 64
+        || !s
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
         return fmt_err(format!("invalid lowercase 64-hex sha256 '{s}'"));
     }
     Ok(())
@@ -5193,9 +5568,15 @@ mod tests {
         let offered = offer_prompt_help(&both);
         assert_eq!(offered.len(), 2, "{offered:?}");
         assert_eq!(offered[0].id, PROMPT_HELP_IMPROVE);
-        assert_eq!(offered[0].stages, vec!["tok".to_string(), "chat".to_string()]);
+        assert_eq!(
+            offered[0].stages,
+            vec!["tok".to_string(), "chat".to_string()]
+        );
         assert_eq!(offered[1].id, PROMPT_HELP_DESCRIBE);
-        assert_eq!(offered[1].stages, vec!["eye".to_string(), "bridge".to_string(), "chat".to_string()]);
+        assert_eq!(
+            offered[1].stages,
+            vec!["eye".to_string(), "bridge".to_string(), "chat".to_string()]
+        );
         for p in &offered {
             assert_eq!(p.capability, PROMPT_HELP_CAPABILITY);
         }
@@ -5212,7 +5593,10 @@ mod tests {
             .any(|(id, r)| id == PROMPT_HELP_DESCRIBE && r.contains("no complete vision path")));
         // The vision path without the llm: neither offer (describe needs
         // the llm for the text; improve needs the llm).
-        let vision_only = vec![comp("eye", "vision-encoder"), comp("bridge", "mm-projector")];
+        let vision_only = vec![
+            comp("eye", "vision-encoder"),
+            comp("bridge", "mm-projector"),
+        ];
         assert!(offer_prompt_help(&vision_only).is_empty());
         assert_eq!(prompt_help_refusals(&vision_only).len(), 2);
         // Neither: nothing offered, both refusals named.
@@ -5230,12 +5614,15 @@ mod tests {
         assert_eq!(export.pipelines.len(), 2);
     }
 
-   use super::*;
+    use super::*;
 
     #[test]
     fn component_role_write_validation_accepts_only_the_vocabulary() {
         for role in COMPONENT_ROLES {
-            assert!(validate_component_role(role).is_ok(), "role '{role}' must be accepted");
+            assert!(
+                validate_component_role(role).is_ok(),
+                "role '{role}' must be accepted"
+            );
         }
         // Assisted-generation companions are first-class (`AG-03`).
         assert!(COMPONENT_ROLES.contains(&"draft"));
@@ -5259,9 +5646,16 @@ mod tests {
             props: BTreeMap::new(),
             tag_record: None,
         };
-        let comps = vec![mk("base", "backbone"), mk("md1", "medusa-head"), mk("d", "draft")];
+        let comps = vec![
+            mk("base", "backbone"),
+            mk("md1", "medusa-head"),
+            mk("d", "draft"),
+        ];
         let findings = component_role_findings(&comps);
-        assert_eq!(findings, vec!["unknown-component-role:md1:medusa-head".to_string()]);
+        assert_eq!(
+            findings,
+            vec!["unknown-component-role:md1:medusa-head".to_string()]
+        );
         // A container written entirely with known roles has no findings.
         assert!(component_role_findings(&comps[..1]).is_empty());
     }

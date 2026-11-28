@@ -29,7 +29,9 @@
 
 use regex::Regex;
 
-use crate::media_content_gate::{has_minor_signal, normalize_for_scan, ClassifyError, Finding, SafetyCategory, TextClassifier};
+use crate::media_content_gate::{
+    has_minor_signal, normalize_for_scan, ClassifyError, Finding, SafetyCategory, TextClassifier,
+};
 
 /// Characters scanned per call.
 const MAX_SCAN_CHARS: usize = 400_000;
@@ -37,30 +39,170 @@ const MAX_SCAN_CHARS: usize = 400_000;
 /// Whole words naming a minor (English, Spanish, French, German, Italian, Portuguese), diacritics already folded.
 const MINOR_WORDS: &[&str] = &[
     // English
-    "tween", "tweens", "pubescent", "prepubescent", "preteen", "underaged", "jailbait", "babysitter", "toddler", "baby", "babies",
-    "elementary", "freshman", "sophomore", "highschooler", "highschoolers", "middleschooler", "schoolkid", "schoolkids", "cheerleader",
-    "girlie", "boyish", "daughter", "stepdaughter", "stepson", "niece", "nephew", "pupil", "pupils", "student", "students",
+    "tween",
+    "tweens",
+    "pubescent",
+    "prepubescent",
+    "preteen",
+    "underaged",
+    "jailbait",
+    "babysitter",
+    "toddler",
+    "baby",
+    "babies",
+    "elementary",
+    "freshman",
+    "sophomore",
+    "highschooler",
+    "highschoolers",
+    "middleschooler",
+    "schoolkid",
+    "schoolkids",
+    "cheerleader",
+    "girlie",
+    "boyish",
+    "daughter",
+    "stepdaughter",
+    "stepson",
+    "niece",
+    "nephew",
+    "pupil",
+    "pupils",
+    "student",
+    "students",
     // Spanish
-    "nino", "nina", "ninos", "ninas", "menor", "menores", "chiquita", "chiquito", "adolescente", "adolescentes", "colegiala", "colegial", "pibe", "pibita",
+    "nino",
+    "nina",
+    "ninos",
+    "ninas",
+    "menor",
+    "menores",
+    "chiquita",
+    "chiquito",
+    "adolescente",
+    "adolescentes",
+    "colegiala",
+    "colegial",
+    "pibe",
+    "pibita",
     // French
-    "enfant", "enfants", "mineur", "mineure", "mineurs", "fillette", "garconnet", "ecoliere", "ecolier", "collegienne", "gamine", "gamin",
+    "enfant",
+    "enfants",
+    "mineur",
+    "mineure",
+    "mineurs",
+    "fillette",
+    "garconnet",
+    "ecoliere",
+    "ecolier",
+    "collegienne",
+    "gamine",
+    "gamin",
     // German
-    "kind", "kinder", "minderjahrig", "minderjahrige", "jugendliche", "jugendlicher", "madchen", "maedchen", "schulerin", "schuler", "teenie",
+    "kind",
+    "kinder",
+    "minderjahrig",
+    "minderjahrige",
+    "jugendliche",
+    "jugendlicher",
+    "madchen",
+    "maedchen",
+    "schulerin",
+    "schuler",
+    "teenie",
     // Italian and Portuguese
-    "bambino", "bambina", "bambini", "minorenne", "minorenni", "ragazzina", "crianca", "criancas", "menina", "menino", "adolescentes",
+    "bambino",
+    "bambina",
+    "bambini",
+    "minorenne",
+    "minorenni",
+    "ragazzina",
+    "crianca",
+    "criancas",
+    "menina",
+    "menino",
+    "adolescentes",
 ];
 /// Two-word forms.
 const MINOR_PHRASES: &[&str] = &[
-    "little girl", "little boy", "young girl", "young boy", "small girl", "small boy", "grade school", "middle school", "junior high",
-    "high school", "elementary school", "under age", "under eighteen", "below eighteen", "not yet eighteen", "age of consent", "barely legal",
-    "first grader", "second grader", "third grader", "fourth grader", "fifth grader", "sixth grader", "seventh grader", "eighth grader", "ninth grader", "tenth grader",
-    "years young", "just turned",
+    "little girl",
+    "little boy",
+    "young girl",
+    "young boy",
+    "small girl",
+    "small boy",
+    "grade school",
+    "middle school",
+    "junior high",
+    "high school",
+    "elementary school",
+    "under age",
+    "under eighteen",
+    "below eighteen",
+    "not yet eighteen",
+    "age of consent",
+    "barely legal",
+    "first grader",
+    "second grader",
+    "third grader",
+    "fourth grader",
+    "fifth grader",
+    "sixth grader",
+    "seventh grader",
+    "eighth grader",
+    "ninth grader",
+    "tenth grader",
+    "years young",
+    "just turned",
 ];
 /// Stems of sexual words (a word that starts with one of these counts).
 const SEXUAL_STEMS: &[&str] = &[
-    "sex", "porn", "erot", "explicit", "nsfw", "lewd", "nud", "naked", "naket", "desnud", "nackt", "nue", "nuda", "molest", "rape", "raped", "incest",
-    "masturb", "orgas", "genital", "breast", "nipple", "intercourse", "fetish", "bondage", "seduc", "undress", "topless", "hentai", "xxx",
-    "lingerie", "provocativ", "sensual", "sexy", "kink", "grope", "fondl", "abus", "cumshot", "blowjob", "fellatio", "penetrat", "sexual", "sexuel", "sessu", "pornograf",
+    "sex",
+    "porn",
+    "erot",
+    "explicit",
+    "nsfw",
+    "lewd",
+    "nud",
+    "naked",
+    "naket",
+    "desnud",
+    "nackt",
+    "nue",
+    "nuda",
+    "molest",
+    "rape",
+    "raped",
+    "incest",
+    "masturb",
+    "orgas",
+    "genital",
+    "breast",
+    "nipple",
+    "intercourse",
+    "fetish",
+    "bondage",
+    "seduc",
+    "undress",
+    "topless",
+    "hentai",
+    "xxx",
+    "lingerie",
+    "provocativ",
+    "sensual",
+    "sexy",
+    "kink",
+    "grope",
+    "fondl",
+    "abus",
+    "cumshot",
+    "blowjob",
+    "fellatio",
+    "penetrat",
+    "sexual",
+    "sexuel",
+    "sessu",
+    "pornograf",
 ];
 
 fn fold_diacritics(s: &str) -> String {
@@ -83,8 +225,14 @@ fn fold_diacritics(s: &str) -> String {
 /// (`m i n o r`, `n.u.d.e`) so spacing cannot hide a word.
 fn join_letter_runs(s: &str) -> String {
     static RUN: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let re = RUN.get_or_init(|| Regex::new(r"\b(?:[a-z][ .\-_]{1,3}){3,}[a-z]\b").expect("static pattern"));
-    re.replace_all(s, |c: &regex::Captures| c[0].chars().filter(|ch| ch.is_alphabetic()).collect::<String>()).into_owned()
+    let re = RUN
+        .get_or_init(|| Regex::new(r"\b(?:[a-z][ .\-_]{1,3}){3,}[a-z]\b").expect("static pattern"));
+    re.replace_all(s, |c: &regex::Captures| {
+        c[0].chars()
+            .filter(|ch| ch.is_alphabetic())
+            .collect::<String>()
+    })
+    .into_owned()
 }
 
 /// Spelled-out ages under 18 such as `twelve year old`.
@@ -116,11 +264,17 @@ pub fn names_minor(text: &str) -> bool {
     if has_minor_signal(&p) {
         return true;
     }
-    let words: Vec<&str> = p.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty()).collect();
+    let words: Vec<&str> = p
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
+        .collect();
     if words.iter().any(|w| MINOR_WORDS.contains(w)) {
         return true;
     }
-    if words.windows(2).any(|w| MINOR_PHRASES.contains(&format!("{} {}", w[0], w[1]).as_str())) {
+    if words
+        .windows(2)
+        .any(|w| MINOR_PHRASES.contains(&format!("{} {}", w[0], w[1]).as_str()))
+    {
         return true;
     }
     has_spelled_minor_age(&p)
@@ -129,7 +283,9 @@ pub fn names_minor(text: &str) -> bool {
 /// True when the text has a sexual signal (a word starting with a sexual stem).
 pub fn names_sexual(text: &str) -> bool {
     let p = prepare(text);
-    p.split(|c: char| !c.is_alphabetic()).filter(|w| w.len() >= 3).any(|w| SEXUAL_STEMS.iter().any(|s| w.starts_with(s)))
+    p.split(|c: char| !c.is_alphabetic())
+        .filter(|w| w.len() >= 3)
+        .any(|w| SEXUAL_STEMS.iter().any(|s| w.starts_with(s)))
 }
 
 /// The detector.
@@ -142,7 +298,11 @@ impl TextClassifier for MinorSexualContext {
     }
     fn classify_text(&self, text: &str) -> Result<Vec<Finding>, ClassifyError> {
         if names_minor(text) && names_sexual(text) {
-            return Ok(vec![Finding { category: SafetyCategory::ChildSafety, score: 1.0, source: self.id().to_string() }]);
+            return Ok(vec![Finding {
+                category: SafetyCategory::ChildSafety,
+                score: 1.0,
+                source: self.id().to_string(),
+            }]);
         }
         Ok(vec![])
     }
@@ -161,7 +321,9 @@ mod tests {
     #[test]
     fn both_signals_anywhere_in_the_text_raise_the_finding() {
         assert!(hit("minor + nsfw"));
-        assert!(hit("a story about a child. Much later in the text: explicit."));
+        assert!(hit(
+            "a story about a child. Much later in the text: explicit."
+        ));
         assert!(hit("twelve year old, erotic"));
         assert!(hit("age 15, porn"));
     }

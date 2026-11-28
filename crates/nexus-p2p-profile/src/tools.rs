@@ -384,8 +384,11 @@ pub fn compile_and_select_request_tools(
     indexed.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
 
     let limit = top_k.max(1);
-    let mut selected_indices: Vec<usize> =
-        indexed.into_iter().take(limit).map(|(idx, _)| idx).collect();
+    let mut selected_indices: Vec<usize> = indexed
+        .into_iter()
+        .take(limit)
+        .map(|(idx, _)| idx)
+        .collect();
     selected_indices.sort_unstable();
 
     let mut engram_lines = Vec::with_capacity(selected_indices.len());
@@ -419,10 +422,7 @@ mod tests {
             ),
             ("macos.xcode.test_target", "macos.xcode:test_target"),
             ("gateway.drafts.sync_line", "gateway.drafts:sync_line"),
-            (
-                "linux.lsp.goto.definition",
-                "linux.lsp:goto.definition",
-            ),
+            ("linux.lsp.goto.definition", "linux.lsp:goto.definition"),
         ];
         for (p2p, nexus) in cases {
             assert_eq!(p2p_tool_to_nexus_id(p2p), nexus);
@@ -462,7 +462,14 @@ mod tests {
     fn nx_p4_stage_filters_four_copy_tools_to_active_stage() {
         let mut tools = Vec::new();
         for copy in ["universal", "linux", "windows", "macos"] {
-            for tool in ["read_file", "write_file", "list_dir", "search", "build", "lint"] {
+            for tool in [
+                "read_file",
+                "write_file",
+                "list_dir",
+                "search",
+                "build",
+                "lint",
+            ] {
                 tools.push(json!({
                     "type": "function",
                     "function": {

@@ -25,8 +25,8 @@
 pub mod arch;
 pub mod compile_nxm_v2;
 pub mod compiler;
-pub mod composite_v21;
 pub mod composite_sbom;
+pub mod composite_v21;
 pub mod container;
 pub mod crypto_p256_jcs;
 pub mod error;
@@ -44,6 +44,11 @@ pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
     ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind,
 };
+pub use compile_nxm_v2::{
+    assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
+    reject_input_output_alias, verify_nxm_v2_preimage_sha256, FidelityEntry, NxMCompileReport,
+    NxmTensorSlot, DEFAULT_MAX_NXM_V2_BYTES, TEST_CONSTANTS,
+};
 pub use compiler::{
     compile_auto, compile_auto_format, compile_gguf, compile_ollama_model, compile_safetensors,
     CompileOptions, QuantPolicy,
@@ -53,11 +58,15 @@ pub use container::{
     DEFAULT_MAX_NXM_BYTES,
 };
 pub use error::{Error, Result};
+pub use ggml_ternary_bridge::{
+    describe_encoding, transcode_ggml_ternary_to_nexus, transcode_nexus_to_ggml_ternary,
+    BridgeFidelityReport, EncodingDescriptor, EncodingSizeClass,
+};
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
 pub use nexus_format::{
-    ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusFile, NexusHeader, PayloadVerification,
+    ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusFile, NexusHeader,
     NexusManifest, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry, NexusTokenizer,
-    NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE, NEXUS_MAGIC,
+    PayloadVerification, NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE, NEXUS_MAGIC,
 };
 pub use ollama::{
     discover_models_dir, list_ollama_models, parse_ollama_manifest, resolve_blob_path,
@@ -67,10 +76,6 @@ pub use ollama::{
 pub use quant::{
     dequantize, f16_to_f32, f32_to_f16, quantize_q4_0, quantize_q8_0, quantize_tq1_0,
     quantize_tq2_0, GgmlType,
-};
-pub use ggml_ternary_bridge::{
-    describe_encoding, transcode_ggml_ternary_to_nexus, transcode_nexus_to_ggml_ternary,
-    BridgeFidelityReport, EncodingDescriptor, EncodingSizeClass,
 };
 pub use safetensors::{SafetensorsModel, SafetensorsTensorInfo};
 pub use safetensors_nx::{
@@ -92,9 +97,4 @@ pub use universal::{
     compute_nxm_segments_root, sniff_universal_container_magic,
     wrap_nexus_v1_into_nxm_v2_streaming, NxmV2Opened, OutputContainerFormat, UniversalContainer,
     UniversalContainerKind, MAX_NXM_METADATA_SEGMENT_BYTES, NXM_COMPILED_MERKLE_SCHEME,
-};
-pub use compile_nxm_v2::{
-    assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
-    reject_input_output_alias, verify_nxm_v2_preimage_sha256, FidelityEntry, NxMCompileReport,
-    NxmTensorSlot, DEFAULT_MAX_NXM_V2_BYTES, TEST_CONSTANTS,
 };

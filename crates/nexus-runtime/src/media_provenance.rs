@@ -66,7 +66,14 @@ pub struct SyntheticMark {
 }
 
 impl SyntheticMark {
-    pub fn new(media: &str, model: &str, model_sha256: &str, backend: &str, created_utc: &str, payload: &[u8]) -> Self {
+    pub fn new(
+        media: &str,
+        model: &str,
+        model_sha256: &str,
+        backend: &str,
+        created_utc: &str,
+        payload: &[u8],
+    ) -> Self {
         Self {
             schema: MARK_SCHEMA.into(),
             ai_generated: true,
@@ -100,7 +107,10 @@ impl SyntheticMark {
         match &self.signature {
             None => SignatureStatus::Unsigned,
             Some(sig) => match crate::media_signing::verify(sig, &self.canonical_bytes()) {
-                Ok(key_id) => SignatureStatus::Valid { key_id, public_key: sig.public_key.clone() },
+                Ok(key_id) => SignatureStatus::Valid {
+                    key_id,
+                    public_key: sig.public_key.clone(),
+                },
                 Err(reason) => SignatureStatus::Invalid(reason),
             },
         }
@@ -129,7 +139,10 @@ impl SyntheticMark {
 pub enum SignatureStatus {
     Unsigned,
     /// Valid for the key it carries; whether that is this installation's key is the caller's check.
-    Valid { key_id: String, public_key: String },
+    Valid {
+        key_id: String,
+        public_key: String,
+    },
     Invalid(&'static str),
 }
 
@@ -167,7 +180,11 @@ fn crc32(data: &[u8]) -> u32 {
     for &byte in data {
         crc ^= byte as u32;
         for _ in 0..8 {
-            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
         }
     }
     !crc
@@ -191,7 +208,10 @@ fn embed_png(png: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> 
     let mut iend = None;
     while pos + 12 <= png.len() {
         let len = u32::from_be_bytes([png[pos], png[pos + 1], png[pos + 2], png[pos + 3]]) as usize;
-        let end = pos.checked_add(12).and_then(|v| v.checked_add(len)).ok_or("png-chunk-length-invalid")?;
+        let end = pos
+            .checked_add(12)
+            .and_then(|v| v.checked_add(len))
+            .ok_or("png-chunk-length-invalid")?;
         if end > png.len() {
             return Err("png-chunk-runs-past-end");
         }
@@ -220,7 +240,10 @@ fn read_png(png: &[u8]) -> Result<SyntheticMark, &'static str> {
     let mut pos = 8usize;
     while pos + 12 <= png.len() {
         let len = u32::from_be_bytes([png[pos], png[pos + 1], png[pos + 2], png[pos + 3]]) as usize;
-        let end = pos.checked_add(12).and_then(|v| v.checked_add(len)).ok_or("png-chunk-length-invalid")?;
+        let end = pos
+            .checked_add(12)
+            .and_then(|v| v.checked_add(len))
+            .ok_or("png-chunk-length-invalid")?;
         if end > png.len() {
             return Err("png-chunk-runs-past-end");
         }
@@ -260,7 +283,10 @@ fn embed_wav(wav: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> 
     push_chunk(&mut out, WAV_CHUNK_ID, &mark.to_bytes());
     let mut info = Vec::new();
     info.extend_from_slice(b"INFO");
-    for (id, text) in [(b"ICMT", "AI-generated audio (EU AI Act Art. 50 mark)"), (b"ISFT", mark.generator.as_str())] {
+    for (id, text) in [
+        (b"ICMT", "AI-generated audio (EU AI Act Art. 50 mark)"),
+        (b"ISFT", mark.generator.as_str()),
+    ] {
         info.extend_from_slice(id);
         let mut t = text.as_bytes().to_vec();
         t.push(0);
@@ -279,9 +305,12 @@ fn embed_wav(wav: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> 
 fn read_wav(wav: &[u8]) -> Result<SyntheticMark, &'static str> {
     let mut pos = 12usize;
     while pos + 8 <= wav.len() {
-        let len = u32::from_le_bytes([wav[pos + 4], wav[pos + 5], wav[pos + 6], wav[pos + 7]]) as usize;
+        let len =
+            u32::from_le_bytes([wav[pos + 4], wav[pos + 5], wav[pos + 6], wav[pos + 7]]) as usize;
         let body_start = pos + 8;
-        let body_end = body_start.checked_add(len).ok_or("wav-chunk-length-invalid")?;
+        let body_end = body_start
+            .checked_add(len)
+            .ok_or("wav-chunk-length-invalid")?;
         if body_end > wav.len() {
             return Err("wav-chunk-runs-past-end");
         }
@@ -326,7 +355,15 @@ pub fn mark_output(
     backend: &str,
     created_utc: &str,
 ) -> Result<MarkedOutput, &'static str> {
-    mark_output_signed(payload, media, model, model_sha256, backend, created_utc, None)
+    mark_output_signed(
+        payload,
+        media,
+        model,
+        model_sha256,
+        backend,
+        created_utc,
+        None,
+    )
 }
 
 /// Marks one output and signs the mark with the installation key when one is given.
@@ -358,7 +395,13 @@ pub fn mark_output_signed(
         "limitations": "metadata only; removable by re-encoding; the Ed25519 signature is a tamper seal by this installation's key, not a C2PA manifest (see docs/features/real-media-production.md)",
     }))
     .map_err(|_| "sidecar-serialise-failed")?;
-    Ok(MarkedOutput { bytes, sidecar, mark, embedded, output_sha256 })
+    Ok(MarkedOutput {
+        bytes,
+        sidecar,
+        mark,
+        embedded,
+        output_sha256,
+    })
 }
 
 /// Reads the mark embedded in a file.
@@ -374,14 +417,27 @@ pub fn read_mark(bytes: &[u8]) -> Result<SyntheticMark, &'static str> {
 /// Checks a file against its sidecar: the digest of the file must equal the
 /// sidecar's `output_sha256`, and an embedded mark (when the sidecar says there
 /// is one) must equal the sidecar's mark.
-pub fn verify_sidecar(file_bytes: &[u8], sidecar_json: &str) -> Result<SyntheticMark, &'static str> {
-    let v: serde_json::Value = serde_json::from_str(sidecar_json).map_err(|_| "sidecar-malformed")?;
-    let digest = v.get("output_sha256").and_then(|d| d.as_str()).ok_or("sidecar-digest-missing")?;
+pub fn verify_sidecar(
+    file_bytes: &[u8],
+    sidecar_json: &str,
+) -> Result<SyntheticMark, &'static str> {
+    let v: serde_json::Value =
+        serde_json::from_str(sidecar_json).map_err(|_| "sidecar-malformed")?;
+    let digest = v
+        .get("output_sha256")
+        .and_then(|d| d.as_str())
+        .ok_or("sidecar-digest-missing")?;
     if digest != sha256_hex(file_bytes) {
         return Err("output-digest-mismatch");
     }
-    let mark: SyntheticMark = serde_json::from_value(v.get("mark").cloned().ok_or("sidecar-mark-missing")?).map_err(|_| "sidecar-mark-malformed")?;
-    if v.get("embedded_in_file").and_then(|b| b.as_bool()).unwrap_or(false) && read_mark(file_bytes)? != mark {
+    let mark: SyntheticMark =
+        serde_json::from_value(v.get("mark").cloned().ok_or("sidecar-mark-missing")?)
+            .map_err(|_| "sidecar-mark-malformed")?;
+    if v.get("embedded_in_file")
+        .and_then(|b| b.as_bool())
+        .unwrap_or(false)
+        && read_mark(file_bytes)? != mark
+    {
         return Err("embedded-mark-differs");
     }
     Ok(mark)
@@ -430,7 +486,15 @@ mod tests {
     #[test]
     fn a_wav_is_marked_in_the_file_and_the_riff_size_stays_correct() {
         let w = tiny_wav();
-        let m = mark_output(&w, "speech", "test/model", "", "test-backend", "2026-11-28T00:00:00Z").unwrap();
+        let m = mark_output(
+            &w,
+            "speech",
+            "test/model",
+            "",
+            "test-backend",
+            "2026-11-28T00:00:00Z",
+        )
+        .unwrap();
         assert!(m.embedded);
         assert_eq!(&m.bytes[0..4], b"RIFF");
         let riff = u32::from_le_bytes([m.bytes[4], m.bytes[5], m.bytes[6], m.bytes[7]]) as usize;
@@ -447,16 +511,34 @@ mod tests {
     #[test]
     fn a_png_gets_ai_generated_text_chunks_with_valid_crcs() {
         let p = tiny_png();
-        let m = mark_output(&p, "image", "test/model", "ab", "test-backend", "2026-11-28T00:00:00Z").unwrap();
+        let m = mark_output(
+            &p,
+            "image",
+            "test/model",
+            "ab",
+            "test-backend",
+            "2026-11-28T00:00:00Z",
+        )
+        .unwrap();
         assert!(m.embedded);
         assert_eq!(read_mark(&m.bytes).unwrap(), m.mark);
         // The file still ends with IEND and every chunk CRC is valid.
         let mut pos = 8;
         let mut kinds = Vec::new();
         while pos + 12 <= m.bytes.len() {
-            let len = u32::from_be_bytes([m.bytes[pos], m.bytes[pos + 1], m.bytes[pos + 2], m.bytes[pos + 3]]) as usize;
+            let len = u32::from_be_bytes([
+                m.bytes[pos],
+                m.bytes[pos + 1],
+                m.bytes[pos + 2],
+                m.bytes[pos + 3],
+            ]) as usize;
             let crc_in = &m.bytes[pos + 4..pos + 8 + len];
-            let crc = u32::from_be_bytes([m.bytes[pos + 8 + len], m.bytes[pos + 9 + len], m.bytes[pos + 10 + len], m.bytes[pos + 11 + len]]);
+            let crc = u32::from_be_bytes([
+                m.bytes[pos + 8 + len],
+                m.bytes[pos + 9 + len],
+                m.bytes[pos + 10 + len],
+                m.bytes[pos + 11 + len],
+            ]);
             assert_eq!(crc, crc32(crc_in));
             kinds.push(String::from_utf8_lossy(&m.bytes[pos + 4..pos + 8]).to_string());
             pos += 12 + len;
@@ -467,7 +549,15 @@ mod tests {
 
     #[test]
     fn text_is_unchanged_and_marked_by_sidecar_only() {
-        let m = mark_output(b"once upon a time", "text", "m", "", "b", "2026-11-28T00:00:00Z").unwrap();
+        let m = mark_output(
+            b"once upon a time",
+            "text",
+            "m",
+            "",
+            "b",
+            "2026-11-28T00:00:00Z",
+        )
+        .unwrap();
         assert!(!m.embedded);
         assert_eq!(m.bytes, b"once upon a time");
         assert_eq!(verify_sidecar(&m.bytes, &m.sidecar).unwrap(), m.mark);
@@ -475,15 +565,22 @@ mod tests {
 
     #[test]
     fn a_changed_output_fails_sidecar_verification() {
-        let mut m = mark_output(&tiny_wav(), "speech", "m", "", "b", "2026-11-28T00:00:00Z").unwrap();
+        let mut m =
+            mark_output(&tiny_wav(), "speech", "m", "", "b", "2026-11-28T00:00:00Z").unwrap();
         let last = m.bytes.len() - 1;
         m.bytes[last] ^= 1;
-        assert_eq!(verify_sidecar(&m.bytes, &m.sidecar), Err("output-digest-mismatch"));
+        assert_eq!(
+            verify_sidecar(&m.bytes, &m.sidecar),
+            Err("output-digest-mismatch")
+        );
     }
 
     #[test]
     fn hostile_files_are_refused_without_panicking() {
-        assert_eq!(mark_output(&[0xFF, 0xFE, 0x00, 0x01], "text", "m", "", "b", "t").unwrap_err(), "unknown-payload-format");
+        assert_eq!(
+            mark_output(&[0xFF, 0xFE, 0x00, 0x01], "text", "m", "", "b", "t").unwrap_err(),
+            "unknown-payload-format"
+        );
         // A PNG whose chunk length runs past the end.
         let mut p = tiny_png();
         p[8..12].copy_from_slice(&u32::MAX.to_be_bytes());
@@ -507,10 +604,25 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         let key = crate::media_signing::SigningKey::load_or_create(&d).unwrap();
         let wav = tiny_wav();
-        let m = mark_output_signed(&wav, "speech", "voice", "", "piper", "2026-11-28T00:00:00Z", Some(&key)).unwrap();
+        let m = mark_output_signed(
+            &wav,
+            "speech",
+            "voice",
+            "",
+            "piper",
+            "2026-11-28T00:00:00Z",
+            Some(&key),
+        )
+        .unwrap();
         let read = read_mark(&m.bytes).unwrap();
-        assert_eq!(read, m.mark, "the embedded mark equals the sidecar mark, signature included");
-        assert!(matches!(read.signature_status(), SignatureStatus::Valid { .. }));
+        assert_eq!(
+            read, m.mark,
+            "the embedded mark equals the sidecar mark, signature included"
+        );
+        assert!(matches!(
+            read.signature_status(),
+            SignatureStatus::Valid { .. }
+        ));
         // Edits to any signed field invalidate the signature.
         for edit in [
             |m: &mut SyntheticMark| m.model = "other".into(),
@@ -520,7 +632,14 @@ mod tests {
         ] {
             let mut t = read.clone();
             edit(&mut t);
-            assert!(matches!(t.signature_status(), SignatureStatus::Invalid("signature-invalid")), "{:?}", t.signature_status());
+            assert!(
+                matches!(
+                    t.signature_status(),
+                    SignatureStatus::Invalid("signature-invalid")
+                ),
+                "{:?}",
+                t.signature_status()
+            );
         }
         // Stripping the signature is visible as `unsigned`, not as valid.
         let mut stripped = read.clone();
@@ -528,7 +647,10 @@ mod tests {
         assert_eq!(stripped.signature_status(), SignatureStatus::Unsigned);
         // An unsigned mark (no key) still round-trips.
         let u = mark_output(&wav, "speech", "voice", "", "piper", "2026-11-28T00:00:00Z").unwrap();
-        assert_eq!(read_mark(&u.bytes).unwrap().signature_status(), SignatureStatus::Unsigned);
+        assert_eq!(
+            read_mark(&u.bytes).unwrap().signature_status(),
+            SignatureStatus::Unsigned
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 }

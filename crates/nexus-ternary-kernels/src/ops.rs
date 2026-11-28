@@ -475,7 +475,10 @@ pub fn gqa_attention_step_paged(
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
     if seq_len == 0 || num_q_heads == 0 || num_kv_heads == 0 || head_dim == 0 || page_tokens == 0 {
-        return Err(TernaryError::ZeroDimensions { rows: num_q_heads, cols: head_dim });
+        return Err(TernaryError::ZeroDimensions {
+            rows: num_q_heads,
+            cols: head_dim,
+        });
     }
     if num_q_heads % num_kv_heads != 0 {
         return Err(TernaryError::CorruptData(format!(
@@ -493,10 +496,17 @@ pub fn gqa_attention_step_paged(
     }
     if k_pages.len() < pages_needed
         || v_pages.len() < pages_needed
-        || k_pages[..pages_needed].iter().any(|p| p.len() < page_tokens * kv_stride)
-        || v_pages[..pages_needed].iter().any(|p| p.len() < page_tokens * kv_stride)
+        || k_pages[..pages_needed]
+            .iter()
+            .any(|p| p.len() < page_tokens * kv_stride)
+        || v_pages[..pages_needed]
+            .iter()
+            .any(|p| p.len() < page_tokens * kv_stride)
     {
-        return Err(TernaryError::InputLengthMismatch { expected: pages_needed, found: k_pages.len().min(v_pages.len()) });
+        return Err(TernaryError::InputLengthMismatch {
+            expected: pages_needed,
+            found: k_pages.len().min(v_pages.len()),
+        });
     }
     let group_size = num_q_heads / num_kv_heads;
     let scale = 1.0 / (head_dim as f32).sqrt();
@@ -754,15 +764,22 @@ mod tests {
         let mut kp = vec![vec![0.0f32; pt * stride]; pages];
         let mut vp = kp.clone();
         for t in 0..seq {
-            kp[t / pt][(t % pt) * stride..(t % pt + 1) * stride].copy_from_slice(&k[t * stride..(t + 1) * stride]);
-            vp[t / pt][(t % pt) * stride..(t % pt + 1) * stride].copy_from_slice(&v[t * stride..(t + 1) * stride]);
+            kp[t / pt][(t % pt) * stride..(t % pt + 1) * stride]
+                .copy_from_slice(&k[t * stride..(t + 1) * stride]);
+            vp[t / pt][(t % pt) * stride..(t % pt + 1) * stride]
+                .copy_from_slice(&v[t * stride..(t + 1) * stride]);
         }
         let kr: Vec<&[f32]> = kp.iter().map(|p| p.as_slice()).collect();
         let vr: Vec<&[f32]> = vp.iter().map(|p| p.as_slice()).collect();
         let mut got = vec![0.0; nq * hd];
         gqa_attention_step_paged(&q, &kr, &vr, pt, seq, nq, nkv, hd, &mut got).unwrap();
-        assert_eq!(want.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), got.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
-        assert!(gqa_attention_step_paged(&q, &kr[..1], &vr, pt, seq, nq, nkv, hd, &mut got).is_err());
+        assert_eq!(
+            want.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            got.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+        );
+        assert!(
+            gqa_attention_step_paged(&q, &kr[..1], &vr, pt, seq, nq, nkv, hd, &mut got).is_err()
+        );
     }
 
     use super::*;
@@ -961,7 +978,9 @@ mod tests {
                 data.push((next() & 0xff) as u8);
             }
         }
-        let x: Vec<f32> = (0..cols).map(|i| ((next() % 2000) as f32 / 1000.0) - 1.0 + i as f32 * 1e-3).collect();
+        let x: Vec<f32> = (0..cols)
+            .map(|i| ((next() % 2000) as f32 / 1000.0) - 1.0 + i as f32 * 1e-3)
+            .collect();
         let mut got = vec![0.0f32; rows];
         matvec_q4_0(rows, cols, &data, &x, &mut got).unwrap();
         for r in 0..rows {
@@ -975,7 +994,11 @@ mod tests {
                     acc += d * (lo * x[b * 32 + j] as f64 + hi * x[b * 32 + j + 16] as f64);
                 }
             }
-            assert!((got[r] as f64 - acc).abs() <= 1e-3 * acc.abs().max(1.0), "row {r}: {} vs {acc}", got[r]);
+            assert!(
+                (got[r] as f64 - acc).abs() <= 1e-3 * acc.abs().max(1.0),
+                "row {r}: {} vs {acc}",
+                got[r]
+            );
         }
     }
 

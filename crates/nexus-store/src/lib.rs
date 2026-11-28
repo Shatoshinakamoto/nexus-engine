@@ -1047,8 +1047,11 @@ impl NexusStore {
                  ORDER BY created_at DESC, id ASC
                  LIMIT ?2",
             )?;
-            let mapped = stmt.query_map(params![sid, bounded_limit], Self::map_episodic_memory_row)?;
-            mapped.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+            let mapped =
+                stmt.query_map(params![sid, bounded_limit], Self::map_episodic_memory_row)?;
+            mapped
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(StoreError::from)
         } else {
             let mut stmt = conn.prepare(
                 "SELECT id, session_id, entry_type, content, source_artifact_id, confidence, embedding, created_at
@@ -1057,7 +1060,9 @@ impl NexusStore {
                  LIMIT ?1",
             )?;
             let mapped = stmt.query_map(params![bounded_limit], Self::map_episodic_memory_row)?;
-            mapped.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+            mapped
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(StoreError::from)
         }
     }
 
@@ -1310,7 +1315,14 @@ impl NexusStore {
                  provenance_id = excluded.provenance_id
              WHERE task_nodes.session_id = excluded.session_id
                AND task_nodes.node_type = excluded.node_type",
-            params![node.id, node.session_id, node.node_type, node.status, node.summary, node.provenance_id],
+            params![
+                node.id,
+                node.session_id,
+                node.node_type,
+                node.status,
+                node.summary,
+                node.provenance_id
+            ],
         )?;
         if changed == 0 {
             return Err(StoreError::Validation(
@@ -1330,23 +1342,33 @@ impl NexusStore {
         summary: &str,
         provenance_id: &str,
     ) -> Result<String, StoreError> {
-        if session_id.trim().is_empty() || subgoal_id.trim().is_empty() || provenance_id.trim().is_empty() {
-            return Err(StoreError::Validation("session, subgoal and provenance must not be empty".to_string()));
+        if session_id.trim().is_empty()
+            || subgoal_id.trim().is_empty()
+            || provenance_id.trim().is_empty()
+        {
+            return Err(StoreError::Validation(
+                "session, subgoal and provenance must not be empty".to_string(),
+            ));
         }
         let fact_id = format!("fact:{subgoal_id}");
         let mut conn = self.lock_conn();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let subgoal = TaskNode {
-            id: subgoal_id.to_string(), session_id: session_id.to_string(),
-            node_type: "Subgoal".to_string(), status: "completed".to_string(),
-            summary: summary.to_string(), provenance_id: Some(provenance_id.to_string()),
+            id: subgoal_id.to_string(),
+            session_id: session_id.to_string(),
+            node_type: "Subgoal".to_string(),
+            status: "completed".to_string(),
+            summary: summary.to_string(),
+            provenance_id: Some(provenance_id.to_string()),
         };
         Self::upsert_task_node_in(&tx, &subgoal)?;
 
         // Do not overwrite an unrelated pre-existing Fact with the reserved ID.
         // A repeated completion is allowed only if the prior derived edge exists.
         let fact_exists: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM task_nodes WHERE id = ?1)", params![fact_id], |row| row.get(0),
+            "SELECT EXISTS(SELECT 1 FROM task_nodes WHERE id = ?1)",
+            params![fact_id],
+            |row| row.get(0),
         )?;
         if fact_exists {
             let linked: bool = tx.query_row(
@@ -1354,7 +1376,9 @@ impl NexusStore {
                 params![fact_id, subgoal_id], |row| row.get(0),
             )?;
             if !linked {
-                return Err(StoreError::Validation("derived fact ID is already in use".to_string()));
+                return Err(StoreError::Validation(
+                    "derived fact ID is already in use".to_string(),
+                ));
             }
         }
         tx.execute(
@@ -1367,9 +1391,12 @@ impl NexusStore {
             params![session_id, subgoal_id],
         )?;
         let fact = TaskNode {
-            id: fact_id.clone(), session_id: session_id.to_string(),
-            node_type: "Fact".to_string(), status: "completed".to_string(),
-            summary: summary.to_string(), provenance_id: Some(provenance_id.to_string()),
+            id: fact_id.clone(),
+            session_id: session_id.to_string(),
+            node_type: "Fact".to_string(),
+            status: "completed".to_string(),
+            summary: summary.to_string(),
+            provenance_id: Some(provenance_id.to_string()),
         };
         Self::upsert_task_node_in(&tx, &fact)?;
         tx.execute(
@@ -1433,19 +1460,25 @@ impl NexusStore {
 
         let mut conn = self.lock_conn();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let source_session: Option<String> = tx.query_row(
-            "SELECT session_id FROM task_nodes WHERE id = ?1",
-            params![edge.source_id],
-            |row| row.get(0),
-        ).optional()?;
-        let target_session: Option<String> = tx.query_row(
-            "SELECT session_id FROM task_nodes WHERE id = ?1",
-            params![edge.target_id],
-            |row| row.get(0),
-        ).optional()?;
+        let source_session: Option<String> = tx
+            .query_row(
+                "SELECT session_id FROM task_nodes WHERE id = ?1",
+                params![edge.source_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let target_session: Option<String> = tx
+            .query_row(
+                "SELECT session_id FROM task_nodes WHERE id = ?1",
+                params![edge.target_id],
+                |row| row.get(0),
+            )
+            .optional()?;
         if let (Some(source), Some(target)) = (&source_session, &target_session) {
             if source != target {
-                return Err(StoreError::Validation("task edge endpoints must belong to the same session".to_string()));
+                return Err(StoreError::Validation(
+                    "task edge endpoints must belong to the same session".to_string(),
+                ));
             }
         }
         // Missing endpoints still fail via the existing foreign-key constraints.
@@ -1545,7 +1578,9 @@ impl NexusStore {
                 ));
             }
             if !ids.insert(card.id.as_str()) {
-                return Err(StoreError::Validation("duplicate tool_cards.id in batch".to_string()));
+                return Err(StoreError::Validation(
+                    "duplicate tool_cards.id in batch".to_string(),
+                ));
             }
         }
         if cards.is_empty() {
@@ -1560,7 +1595,10 @@ impl NexusStore {
                 _ => {
                     let combined = format!(
                         "{} {} {} {}",
-                        card.server_name, card.tool_name, card.capability_tags, card.one_line_purpose
+                        card.server_name,
+                        card.tool_name,
+                        card.capability_tags,
+                        card.one_line_purpose
                     );
                     compute_deterministic_embedding(&combined, DEFAULT_EMBEDDING_DIMS)
                 }
@@ -1620,7 +1658,9 @@ impl NexusStore {
                 ));
             }
             if !ids.insert(card.id.as_str()) {
-                return Err(StoreError::Validation("duplicate tool_cards.id in batch".to_string()));
+                return Err(StoreError::Validation(
+                    "duplicate tool_cards.id in batch".to_string(),
+                ));
             }
         }
 
@@ -1632,7 +1672,10 @@ impl NexusStore {
                 _ => {
                     let combined = format!(
                         "{} {} {} {}",
-                        card.server_name, card.tool_name, card.capability_tags, card.one_line_purpose
+                        card.server_name,
+                        card.tool_name,
+                        card.capability_tags,
+                        card.one_line_purpose
                     );
                     compute_deterministic_embedding(&combined, DEFAULT_EMBEDDING_DIMS)
                 }
@@ -1676,7 +1719,8 @@ impl NexusStore {
         let mut removed = 0usize;
         for existing_id in existing_ids {
             if !ids.contains(existing_id.as_str()) {
-                removed += tx.execute("DELETE FROM tool_cards WHERE id = ?1", params![existing_id])?;
+                removed +=
+                    tx.execute("DELETE FROM tool_cards WHERE id = ?1", params![existing_id])?;
             }
         }
         tx.commit()?;
@@ -1896,7 +1940,10 @@ impl NexusStore {
     ///
     /// # Security
     /// Bounded via parameterized `LIMIT ?1` (`CWE-89`, `CWE-400`).
-    pub fn list_artifacts_metadata(&self, limit: usize) -> Result<Vec<ArtifactSummary>, StoreError> {
+    pub fn list_artifacts_metadata(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<ArtifactSummary>, StoreError> {
         let clamped_limit = limit.clamp(1, 200) as i64;
         let conn = self.lock_conn();
         let mut stmt = conn.prepare(
@@ -2009,9 +2056,9 @@ impl NexusStore {
     /// SECURITY: allow-list key format (CWE-20); keys are always code constants, never request input.
     fn valid_setting_key(key: &str) -> bool {
         (1..=Self::MAX_SETTING_KEY).contains(&key.len())
-            && key
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-'))
+            && key.bytes().all(|b| {
+                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+            })
     }
 
     /// Stores (or replaces) one setting (backend idea 57).
@@ -2076,49 +2123,96 @@ mod tests {
         assert_eq!(store.get_setting("proxy.tuning").unwrap(), None);
         store.put_setting("proxy.tuning", "{\"a\":1}", 1).unwrap();
         store.put_setting("proxy.tuning", "{\"a\":2}", 2).unwrap();
-        assert_eq!(store.get_setting("proxy.tuning").unwrap().as_deref(), Some("{\"a\":2}"));
+        assert_eq!(
+            store.get_setting("proxy.tuning").unwrap().as_deref(),
+            Some("{\"a\":2}")
+        );
         assert!(store.delete_setting("proxy.tuning").unwrap());
         assert!(!store.delete_setting("proxy.tuning").unwrap());
         for bad in ["", "Proxy", "a b", "x';--", &"k".repeat(65)] {
             assert!(store.put_setting(bad, "1", 1).is_err(), "{bad}");
             assert!(store.get_setting(bad).is_err(), "{bad}");
         }
-        assert!(store.put_setting("big", &"x".repeat(NexusStore::MAX_SETTING_VALUE + 1), 1).is_err());
+        assert!(store
+            .put_setting("big", &"x".repeat(NexusStore::MAX_SETTING_VALUE + 1), 1)
+            .is_err());
     }
 
     fn batch_card(id: &str, purpose: &str) -> ToolCard {
         ToolCard {
-            id: id.to_string(), server_name: "server".into(), tool_name: id.into(),
-            capability_tags: "batch".into(), one_line_purpose: purpose.into(),
-            compact_signature: "()".into(), full_schema_json: "{}".into(),
-            side_effect_level: "readonly".into(), embedding: None,
+            id: id.to_string(),
+            server_name: "server".into(),
+            tool_name: id.into(),
+            capability_tags: "batch".into(),
+            one_line_purpose: purpose.into(),
+            compact_signature: "()".into(),
+            full_schema_json: "{}".into(),
+            side_effect_level: "readonly".into(),
+            embedding: None,
         }
     }
 
     #[test]
     fn tool_card_batch_is_atomic_and_preserves_fts_on_failure() {
         let store = NexusStore::open_in_memory().unwrap();
-        store.upsert_tool_card(&batch_card("first", "oldword")).unwrap();
+        store
+            .upsert_tool_card(&batch_card("first", "oldword"))
+            .unwrap();
         {
             let conn = store.lock_conn();
             conn.execute_batch("CREATE TRIGGER fail_batch BEFORE INSERT ON tool_cards WHEN new.id = 'second' BEGIN SELECT RAISE(ABORT, 'fixture'); END;").unwrap();
         }
-        let cards = vec![batch_card("first", "newword"), batch_card("second", "otherword")];
+        let cards = vec![
+            batch_card("first", "newword"),
+            batch_card("second", "otherword"),
+        ];
         assert!(store.upsert_tool_cards(&cards).is_err());
-        assert_eq!(store.get_tool_card("first").unwrap().unwrap().one_line_purpose, "oldword");
+        assert_eq!(
+            store
+                .get_tool_card("first")
+                .unwrap()
+                .unwrap()
+                .one_line_purpose,
+            "oldword"
+        );
         assert!(store.get_tool_card("second").unwrap().is_none());
         {
             let conn = store.lock_conn();
-            let old: i64 = conn.query_row("SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'oldword'", [], |r| r.get(0)).unwrap();
-            let new: i64 = conn.query_row("SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'newword'", [], |r| r.get(0)).unwrap();
+            let old: i64 = conn
+                .query_row(
+                    "SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'oldword'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            let new: i64 = conn
+                .query_row(
+                    "SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'newword'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
             assert_eq!((old, new), (1, 0));
             conn.execute_batch("DROP TRIGGER fail_batch;").unwrap();
         }
         store.upsert_tool_cards(&cards).unwrap();
-        assert_eq!(store.get_tool_card("first").unwrap().unwrap().one_line_purpose, "newword");
+        assert_eq!(
+            store
+                .get_tool_card("first")
+                .unwrap()
+                .unwrap()
+                .one_line_purpose,
+            "newword"
+        );
         assert!(store.get_tool_card("second").unwrap().is_some());
         let conn = store.lock_conn();
-        let new: i64 = conn.query_row("SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'newword'", [], |r| r.get(0)).unwrap();
+        let new: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'newword'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
         assert_eq!(new, 1);
     }
 
@@ -2205,15 +2299,26 @@ mod tests {
     fn memory_id_cannot_be_reassigned_to_another_session() {
         let store = NexusStore::open_in_memory().unwrap();
         let mut memory = EpisodicMemory {
-            id: "shared-id".to_string(), session_id: "a".to_string(),
-            entry_type: "fact".to_string(), content: "original kiwi".to_string(),
-            source_artifact_id: None, confidence: 0.8, embedding: None, created_at: 1,
+            id: "shared-id".to_string(),
+            session_id: "a".to_string(),
+            entry_type: "fact".to_string(),
+            content: "original kiwi".to_string(),
+            source_artifact_id: None,
+            confidence: 0.8,
+            embedding: None,
+            created_at: 1,
         };
         store.insert_memory(&memory).unwrap();
         memory.session_id = "b".to_string();
         memory.content = "replacement kiwi".to_string();
-        assert!(matches!(store.insert_memory(&memory), Err(StoreError::Validation(_))));
-        assert!(store.recall_memories(Some("b"), "kiwi", None, 100).unwrap().is_empty());
+        assert!(matches!(
+            store.insert_memory(&memory),
+            Err(StoreError::Validation(_))
+        ));
+        assert!(store
+            .recall_memories(Some("b"), "kiwi", None, 100)
+            .unwrap()
+            .is_empty());
         let original = store.recall_memories(Some("a"), "kiwi", None, 100).unwrap();
         assert_eq!(original[0].memory.content, "original kiwi");
         memory.session_id = "a".to_string();
@@ -2333,8 +2438,12 @@ mod tests {
 
     fn graph_node(id: &str, session: &str, kind: &str) -> TaskNode {
         TaskNode {
-            id: id.to_string(), session_id: session.to_string(), node_type: kind.to_string(),
-            status: "active".to_string(), summary: format!("original {id}"), provenance_id: None,
+            id: id.to_string(),
+            session_id: session.to_string(),
+            node_type: kind.to_string(),
+            status: "active".to_string(),
+            summary: format!("original {id}"),
+            provenance_id: None,
         }
     }
 
@@ -2348,20 +2457,48 @@ mod tests {
         let mut collision = original.clone();
         collision.session_id = "session-b".to_string();
         collision.summary = "hijacked".to_string();
-        assert!(matches!(store.upsert_task_node(&collision), Err(StoreError::Validation(_))));
+        assert!(matches!(
+            store.upsert_task_node(&collision),
+            Err(StoreError::Validation(_))
+        ));
         collision.session_id = "session-a".to_string();
         collision.node_type = "Goal".to_string();
-        assert!(matches!(store.upsert_task_node(&collision), Err(StoreError::Validation(_))));
-        assert_eq!(store.get_task_node("shared-id").unwrap(), Some(original.clone()));
-        let edge = TaskEdge { source_id: "shared-id".into(), target_id: "other".into(), relation: "depends_on".into() };
-        assert!(matches!(store.insert_task_edge(&edge), Err(StoreError::Validation(_))));
+        assert!(matches!(
+            store.upsert_task_node(&collision),
+            Err(StoreError::Validation(_))
+        ));
+        assert_eq!(
+            store.get_task_node("shared-id").unwrap(),
+            Some(original.clone())
+        );
+        let edge = TaskEdge {
+            source_id: "shared-id".into(),
+            target_id: "other".into(),
+            relation: "depends_on".into(),
+        };
+        assert!(matches!(
+            store.insert_task_edge(&edge),
+            Err(StoreError::Validation(_))
+        ));
         // Legacy/direct SQL may contain cross-session edges. Never include them in session graphs.
         {
             let conn = store.lock_conn();
-            conn.execute("INSERT INTO task_edges VALUES (?1, ?2, ?3)", params![edge.source_id, edge.target_id, edge.relation]).unwrap();
+            conn.execute(
+                "INSERT INTO task_edges VALUES (?1, ?2, ?3)",
+                params![edge.source_id, edge.target_id, edge.relation],
+            )
+            .unwrap();
         }
-        assert!(store.get_session_task_graph("session-a").unwrap().1.is_empty());
-        assert!(store.get_session_task_graph("session-b").unwrap().1.is_empty());
+        assert!(store
+            .get_session_task_graph("session-a")
+            .unwrap()
+            .1
+            .is_empty());
+        assert!(store
+            .get_session_task_graph("session-b")
+            .unwrap()
+            .1
+            .is_empty());
         let mut changed = original;
         changed.summary = "legitimate update".to_string();
         store.upsert_task_node(&changed).unwrap();
@@ -2377,17 +2514,30 @@ mod tests {
         store.upsert_task_node(&subgoal).unwrap();
         store.upsert_task_node(&tool).unwrap();
         store.upsert_task_node(&reserved).unwrap();
-        store.insert_task_edge(&TaskEdge { source_id: "tool".into(), target_id: "sub".into(), relation: "depends_on".into() }).unwrap();
-        assert!(matches!(store.complete_subgoal("session-a", "sub", "done", "evidence"), Err(StoreError::Validation(_))));
+        store
+            .insert_task_edge(&TaskEdge {
+                source_id: "tool".into(),
+                target_id: "sub".into(),
+                relation: "depends_on".into(),
+            })
+            .unwrap();
+        assert!(matches!(
+            store.complete_subgoal("session-a", "sub", "done", "evidence"),
+            Err(StoreError::Validation(_))
+        ));
         assert_eq!(store.get_task_node("sub").unwrap(), Some(subgoal.clone()));
         assert_eq!(store.get_task_node("tool").unwrap(), Some(tool.clone()));
         assert_eq!(store.get_task_node("fact:sub").unwrap(), Some(reserved));
         {
             let conn = store.lock_conn();
-            conn.execute("DELETE FROM task_nodes WHERE id = ?1", params!["fact:sub"]).unwrap();
+            conn.execute("DELETE FROM task_nodes WHERE id = ?1", params!["fact:sub"])
+                .unwrap();
             conn.execute_batch("CREATE TRIGGER fail_fact BEFORE INSERT ON task_nodes WHEN new.id = 'fact:sub' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END;").unwrap();
         }
-        assert!(matches!(store.complete_subgoal("session-a", "sub", "done", "evidence"), Err(StoreError::Sqlite(_))));
+        assert!(matches!(
+            store.complete_subgoal("session-a", "sub", "done", "evidence"),
+            Err(StoreError::Sqlite(_))
+        ));
         assert_eq!(store.get_task_node("sub").unwrap(), Some(subgoal));
         assert_eq!(store.get_task_node("tool").unwrap(), Some(tool));
         assert_eq!(store.get_task_node("fact:sub").unwrap(), None);
@@ -2395,10 +2545,26 @@ mod tests {
             let conn = store.lock_conn();
             conn.execute_batch("DROP TRIGGER fail_fact").unwrap();
         }
-        assert_eq!(store.complete_subgoal("session-a", "sub", "done", "evidence").unwrap(), "fact:sub");
-        assert_eq!(store.complete_subgoal("session-a", "sub", "done again", "evidence").unwrap(), "fact:sub");
-        assert_eq!(store.get_task_node("tool").unwrap().unwrap().status, "pruned");
-        assert_eq!(store.get_task_node("fact:sub").unwrap().unwrap().summary, "done again");
+        assert_eq!(
+            store
+                .complete_subgoal("session-a", "sub", "done", "evidence")
+                .unwrap(),
+            "fact:sub"
+        );
+        assert_eq!(
+            store
+                .complete_subgoal("session-a", "sub", "done again", "evidence")
+                .unwrap(),
+            "fact:sub"
+        );
+        assert_eq!(
+            store.get_task_node("tool").unwrap().unwrap().status,
+            "pruned"
+        );
+        assert_eq!(
+            store.get_task_node("fact:sub").unwrap().unwrap().summary,
+            "done again"
+        );
     }
 
     #[test]
@@ -2713,7 +2879,10 @@ mod tests {
         assert_eq!(meta[0].byte_size, 128);
 
         let sessions = store.list_sessions().expect("list sessions");
-        assert_eq!(sessions, vec!["sess-alpha".to_string(), "sess-beta".to_string()]);
+        assert_eq!(
+            sessions,
+            vec!["sess-alpha".to_string(), "sess-beta".to_string()]
+        );
 
         let stats_before = store.database_stats().expect("stats before");
         assert!(stats_before.page_count > 0);
@@ -2812,9 +2981,17 @@ mod tests {
             .is_none());
 
         assert!(store
-            .update_memory("mem-crud-1", "sess-a", "decision", "Updated verified decision", 0.98)
+            .update_memory(
+                "mem-crud-1",
+                "sess-a",
+                "decision",
+                "Updated verified decision",
+                0.98
+            )
             .expect("update memory"));
-        let listed = store.list_memories(Some("sess-a"), 10).expect("list sess-a");
+        let listed = store
+            .list_memories(Some("sess-a"), 10)
+            .expect("list sess-a");
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].entry_type, "decision");
         assert_eq!(listed[0].content, "Updated verified decision");

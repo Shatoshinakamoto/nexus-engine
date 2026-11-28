@@ -383,11 +383,7 @@ fn decode_varint_slice(buf: &[u8], mut pos: usize) -> Option<(u64, usize)> {
     None
 }
 
-fn read_varint_seek<R: Read + Seek>(
-    r: &mut R,
-    pos: &mut u64,
-    end: u64,
-) -> Result<Option<u64>> {
+fn read_varint_seek<R: Read + Seek>(r: &mut R, pos: &mut u64, end: u64) -> Result<Option<u64>> {
     if *pos >= end {
         return Ok(None);
     }
@@ -410,7 +406,9 @@ fn read_varint_seek<R: Read + Seek>(
         }
         shift += 7;
     }
-    Err(DetectError::Record("protobuf varint exceeds 10 bytes".into()))
+    Err(DetectError::Record(
+        "protobuf varint exceeds 10 bytes".into(),
+    ))
 }
 
 fn read_small_bytes<R: Read + Seek>(
@@ -576,8 +574,7 @@ pub fn read_onnx_reader<R: Read + Seek>(
                 if pos.saturating_add(len) > file_len {
                     return Err(DetectError::Record("truncated metadata_props".into()));
                 }
-                let bytes =
-                    read_small_bytes(r, &mut pos, len, MAX_ONNX_STRING_BYTES, &mut budget)?;
+                let bytes = read_small_bytes(r, &mut pos, len, MAX_ONNX_STRING_BYTES, &mut budget)?;
                 if !bytes.is_empty() && out.metadata_props.len() < 512 {
                     if let Some((k, v)) = parse_string_entry_slice(&bytes) {
                         // SECURITY: drop trainer dataset paths at ingest (UNX-SR-11).
@@ -1055,11 +1052,7 @@ fn parse_tensor_type_slice(
     }
 }
 
-fn parse_shape_proto_slice(
-    buf: &[u8],
-    dims: &mut Vec<Option<u64>>,
-    dim_params: &mut Vec<String>,
-) {
+fn parse_shape_proto_slice(buf: &[u8], dims: &mut Vec<Option<u64>>, dim_params: &mut Vec<String>) {
     let mut pos = 0usize;
     while pos < buf.len() && dims.len() < 16 {
         let Some((tag, next)) = decode_varint_slice(buf, pos) else {
@@ -1228,7 +1221,8 @@ pub fn facts_from_onnx(header: &OnnxHeader, piper: Option<&PiperVoiceConfig>) ->
         }
     }
     if let Some(pv) = piper {
-        f.metadata.insert("piper.voice_config".into(), "true".into());
+        f.metadata
+            .insert("piper.voice_config".into(), "true".into());
         if let Some(sr) = pv.sample_rate_hz {
             f.metadata
                 .insert("piper.sample_rate_hz".into(), sr.to_string());
@@ -1423,16 +1417,21 @@ pub fn derive_onnx_structural_outcome(
                     },
                 ],
             });
-        } else if out_names.iter().any(|n| {
-            n.contains("embedding") || n == "last_hidden_state" || n == "pooler_output"
-        }) {
+        } else if out_names
+            .iter()
+            .any(|n| n.contains("embedding") || n == "last_hidden_state" || n == "pooler_output")
+        {
             hits.push(RuleHit {
                 rule_id: "onnx.structural.text-embedder".into(),
                 family: "text".into(),
-                explain: "ONNX encoder graph maps (input_ids, attention_mask) to dense vector embeddings".into(),
+                explain:
+                    "ONNX encoder graph maps (input_ids, attention_mask) to dense vector embeddings"
+                        .into(),
                 confidence: 0.92,
                 metadata_only: false,
-                evidence: vec!["onnx inputs (input_ids, attention_mask) -> dense vector embeddings".into()],
+                evidence: vec![
+                    "onnx inputs (input_ids, attention_mask) -> dense vector embeddings".into(),
+                ],
                 emit: vec![
                     Emit {
                         layer: "task".into(),
@@ -1647,9 +1646,12 @@ mod tests {
             Some("model.onnx_data"),
         );
         assert!(sniff_onnx_prefix(&bytes));
-        let hdr =
-            read_onnx_reader(&mut Cursor::new(&bytes), bytes.len() as u64, &Limits::default())
-                .unwrap();
+        let hdr = read_onnx_reader(
+            &mut Cursor::new(&bytes),
+            bytes.len() as u64,
+            &Limits::default(),
+        )
+        .unwrap();
         assert!(hdr.is_valid_onnx_model());
         assert!(!hdr.has_unsafe_external_data());
         assert!(hdr.external_locations.contains("model.onnx_data"));
@@ -1672,8 +1674,12 @@ mod tests {
             &["MatMul"],
             Some("../../etc/passwd"),
         );
-        let hdr = read_onnx_reader(&mut Cursor::new(&evil), evil.len() as u64, &Limits::default())
-            .unwrap();
+        let hdr = read_onnx_reader(
+            &mut Cursor::new(&evil),
+            evil.len() as u64,
+            &Limits::default(),
+        )
+        .unwrap();
         assert!(hdr.has_unsafe_external_data());
         assert_eq!(hdr.external_violations.len(), 1);
     }

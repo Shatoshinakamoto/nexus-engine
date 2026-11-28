@@ -40,7 +40,10 @@ fn smollm2_instruct() -> Option<PathBuf> {
     if p.exists() {
         Some(p)
     } else {
-        println!("SKIPPED: {} not present (run scripts/real/fetch_models.py)", p.display());
+        println!(
+            "SKIPPED: {} not present (run scripts/real/fetch_models.py)",
+            p.display()
+        );
         None
     }
 }
@@ -60,7 +63,11 @@ fn cosine_and_rel_mse(a: &[f32], b: &[f32]) -> (f64, f64) {
         nb += y * y;
         se += (x - y) * (x - y);
     }
-    let cos = if na == 0.0 && nb == 0.0 { 1.0 } else { dot / (na.sqrt() * nb.sqrt() + 1e-30) };
+    let cos = if na == 0.0 && nb == 0.0 {
+        1.0
+    } else {
+        dot / (na.sqrt() * nb.sqrt() + 1e-30)
+    };
     (cos, se / (na + 1e-30))
 }
 
@@ -70,7 +77,9 @@ fn hf_name(n: &str) -> String {
         "token_embd.weight" => "model.embed_tokens.weight".to_string(),
         "output_norm.weight" => "model.norm.weight".to_string(),
         _ => {
-            let n = n.replace(".attn.", ".self_attn.").replace("attn_norm", "input_layernorm")
+            let n = n
+                .replace(".attn.", ".self_attn.")
+                .replace("attn_norm", "input_layernorm")
                 .replace("ffn_norm", "post_attention_layernorm");
             format!("model.{n}")
         }
@@ -86,9 +95,19 @@ fn sha256_file(p: &std::path::Path) -> String {
 }
 
 fn compile(src: &std::path::Path, out: &std::path::Path, policy: QuantPolicy) {
-    let opts = CompileOptions { policy, group_size: 128, verify_digest: false };
-    compile_auto_format(src.to_str().unwrap(), None, out, &opts, OutputContainerFormat::NexusV1)
-        .expect("compile");
+    let opts = CompileOptions {
+        policy,
+        group_size: 128,
+        verify_digest: false,
+    };
+    compile_auto_format(
+        src.to_str().unwrap(),
+        None,
+        out,
+        &opts,
+        OutputContainerFormat::NexusV1,
+    )
+    .expect("compile");
 }
 
 /// Mean per-tensor cosine over every 2-D weight tensor, source vs compiled.
@@ -99,11 +118,18 @@ fn quant_fidelity(policy: QuantPolicy, label: &str) -> (f64, f64, f64, usize) {
     compile(&src, &out, policy);
     let st = SafetensorsModel::open(&src).unwrap();
     let nx = NexusFile::open(&out).unwrap();
-    let names: Vec<String> = nx.manifest().tensors.iter().map(|t| t.name.clone()).collect();
+    let names: Vec<String> = nx
+        .manifest()
+        .tensors
+        .iter()
+        .map(|t| t.name.clone())
+        .collect();
     let (mut sum_cos, mut worst, mut sum_mse, mut n) = (0f64, 1f64, 0f64, 0usize);
     for name in &names {
         let hf = hf_name(name);
-        let info = st.tensor_info(&hf).unwrap_or_else(|| panic!("no source tensor for {name} ({hf})"));
+        let info = st
+            .tensor_info(&hf)
+            .unwrap_or_else(|| panic!("no source tensor for {name} ({hf})"));
         if info.shape.len() != 2 {
             continue;
         }
@@ -129,7 +155,9 @@ fn quant_fidelity(policy: QuantPolicy, label: &str) -> (f64, f64, f64, usize) {
 // RR-W3-010: q8_0 of a real model stays within the registry threshold (0.999).
 #[test]
 fn rr_w3_010_q8_0_meets_registry_threshold() {
-    if smollm2_instruct().is_none() { return; }
+    if smollm2_instruct().is_none() {
+        return;
+    }
     let (mean, _worst, _mse, n) = quant_fidelity(QuantPolicy::Q8_0, "q8_0");
     assert!(n > 100, "expected many 2-D tensors, got {n}");
     let v = nexus_runtime::fidelity_gate::evaluate("q8_0", Some(mean), None).unwrap();
@@ -139,7 +167,9 @@ fn rr_w3_010_q8_0_meets_registry_threshold() {
 // RR-W3-011: q4_0 meets its registry threshold (0.98).
 #[test]
 fn rr_w3_011_q4_0_meets_registry_threshold() {
-    if smollm2_instruct().is_none() { return; }
+    if smollm2_instruct().is_none() {
+        return;
+    }
     let (mean, _w, _m, _n) = quant_fidelity(QuantPolicy::Q4_0, "q4_0");
     let v = nexus_runtime::fidelity_gate::evaluate("q4_0", Some(mean), None).unwrap();
     assert!(v.committable(), "q4_0 held by the gate: {v:?}");
@@ -148,34 +178,53 @@ fn rr_w3_011_q4_0_meets_registry_threshold() {
 // RR-W3-012: f16 is near-lossless.
 #[test]
 fn rr_w3_012_f16_near_lossless() {
-    if smollm2_instruct().is_none() { return; }
+    if smollm2_instruct().is_none() {
+        return;
+    }
     let (mean, worst, _m, _n) = quant_fidelity(QuantPolicy::F16, "f16");
-    assert!(mean > 0.99999 && worst > 0.9999, "mean {mean} worst {worst}");
+    assert!(
+        mean > 0.99999 && worst > 0.9999,
+        "mean {mean} worst {worst}"
+    );
 }
 
 // RR-W3-013: ternary-hybrid is measured against its own threshold (0.98). The
 // outcome (pass or hold) is recorded; the gate verdict must agree with the number.
 #[test]
 fn rr_w3_013_ternary_hybrid_verdict_matches_measurement() {
-    if smollm2_instruct().is_none() { return; }
+    if smollm2_instruct().is_none() {
+        return;
+    }
     let (mean, _w, _m, _n) = quant_fidelity(QuantPolicy::TernaryHybrid, "ternary-hybrid");
     let v = nexus_runtime::fidelity_gate::evaluate("ternary-hybrid", Some(mean), None).unwrap();
-    println!("RR-W3 {{\"gate\":\"ternary-hybrid\",\"verdict\":\"{}\",\"measured\":{mean:.6}}}", v.verdict);
-    assert_eq!(v.committable(), mean >= 0.98, "gate disagrees with the number: {v:?}");
+    println!(
+        "RR-W3 {{\"gate\":\"ternary-hybrid\",\"verdict\":\"{}\",\"measured\":{mean:.6}}}",
+        v.verdict
+    );
+    assert_eq!(
+        v.committable(),
+        mean >= 0.98,
+        "gate disagrees with the number: {v:?}"
+    );
 }
 
 // RR-W3-020: QA-11-style reproducibility: two compiles of the same model with the
 // same policy are bitwise identical.
 #[test]
 fn rr_w3_020_quantization_is_bitwise_reproducible() {
-    let Some(src) = smollm2_instruct() else { return };
+    let Some(src) = smollm2_instruct() else {
+        return;
+    };
     for (policy, label) in [(QuantPolicy::Q8_0, "q8_0"), (QuantPolicy::Q4_0, "q4_0")] {
         let dir = scratch(&format!("repro_{label}"));
         let (a, b) = (dir.join("a.nexus"), dir.join("b.nexus"));
         compile(&src, &a, policy);
         compile(&src, &b, policy);
         let (ha, hb) = (sha256_file(&a), sha256_file(&b));
-        println!("RR-W3 {{\"repro\":\"{label}\",\"sha256\":\"{ha}\",\"equal\":{}}}", ha == hb);
+        println!(
+            "RR-W3 {{\"repro\":\"{label}\",\"sha256\":\"{ha}\",\"equal\":{}}}",
+            ha == hb
+        );
         assert_eq!(ha, hb, "{label}: quantization is not reproducible");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -185,7 +234,9 @@ fn rr_w3_020_quantization_is_bitwise_reproducible() {
 // path: (W + s*B*A) x == W x + apply_lora_delta(x), on a real q_proj tensor.
 #[test]
 fn rr_w3_030_lora_merge_equals_runtime_adapter() {
-    let Some(src) = smollm2_instruct() else { return };
+    let Some(src) = smollm2_instruct() else {
+        return;
+    };
     let st = SafetensorsModel::open(&src).unwrap();
     let name = "model.layers.0.self_attn.q_proj.weight";
     let w = st.read_tensor_f32(name).unwrap();
@@ -217,37 +268,63 @@ fn rr_w3_030_lora_merge_equals_runtime_adapter() {
     }
     let matvec = |m: &[f32]| -> Vec<f32> {
         (0..out_dim)
-            .map(|o| (0..in_dim).map(|i| m[o * in_dim + i] as f64 * x[i] as f64).sum::<f64>() as f32)
+            .map(|o| {
+                (0..in_dim)
+                    .map(|i| m[o * in_dim + i] as f64 * x[i] as f64)
+                    .sum::<f64>() as f32
+            })
             .collect()
     };
     let merged = matvec(&wm);
     let base = matvec(&w);
-    let delta = nexus_runtime::adapters::apply_lora_delta(&x, &a, &b, in_dim, out_dim, rank, scale).unwrap();
+    let delta = nexus_runtime::adapters::apply_lora_delta(&x, &a, &b, in_dim, out_dim, rank, scale)
+        .unwrap();
     let mut max_abs = 0f32;
     for o in 0..out_dim {
         max_abs = max_abs.max((merged[o] - (base[o] + delta[o])).abs());
     }
     println!("RR-W3 {{\"lora_equivalence_max_abs_diff\":{max_abs:.3e}}}");
-    assert!(max_abs < 1e-3, "merged vs runtime adapter differ by {max_abs}");
+    assert!(
+        max_abs < 1e-3,
+        "merged vs runtime adapter differ by {max_abs}"
+    );
     // A wrong scale must be detected (the test can fail).
-    let wrong = nexus_runtime::adapters::apply_lora_delta(&x, &a, &b, in_dim, out_dim, rank, scale * 1.01).unwrap();
-    let diff = (0..out_dim).map(|o| (merged[o] - (base[o] + wrong[o])).abs()).fold(0f32, f32::max);
-    assert!(diff > max_abs * 10.0, "equivalence check is not sensitive to a 1% scale error");
+    let wrong =
+        nexus_runtime::adapters::apply_lora_delta(&x, &a, &b, in_dim, out_dim, rank, scale * 1.01)
+            .unwrap();
+    let diff = (0..out_dim)
+        .map(|o| (merged[o] - (base[o] + wrong[o])).abs())
+        .fold(0f32, f32::max);
+    assert!(
+        diff > max_abs * 10.0,
+        "equivalence check is not sensitive to a 1% scale error"
+    );
 }
 
 // RR-W3-040: a deliberately corrupted quantization must FAIL the fidelity gate.
 #[test]
 fn rr_w3_040_corrupted_output_fails_gate() {
-    let Some(src) = smollm2_instruct() else { return };
+    let Some(src) = smollm2_instruct() else {
+        return;
+    };
     let st = SafetensorsModel::open(&src).unwrap();
-    let a = st.read_tensor_f32("model.layers.3.mlp.down_proj.weight").unwrap();
+    let a = st
+        .read_tensor_f32("model.layers.3.mlp.down_proj.weight")
+        .unwrap();
     // Corrupt: shuffle sign of every 3rd element (simulates a bad merge/convert).
-    let b: Vec<f32> = a.iter().enumerate().map(|(i, v)| if i % 3 == 0 { -v } else { *v }).collect();
+    let b: Vec<f32> = a
+        .iter()
+        .enumerate()
+        .map(|(i, v)| if i % 3 == 0 { -v } else { *v })
+        .collect();
     let (cos, _) = cosine_and_rel_mse(&a, &b);
     println!("RR-W3 {{\"corrupted_cosine\":{cos:.4}}}");
     for p in ["q8_0", "q4_0", "ternary-hybrid", "ternary-all"] {
         let v = nexus_runtime::fidelity_gate::evaluate(p, Some(cos), None).unwrap();
-        assert!(!v.committable(), "{p}: corrupted output (cos {cos}) was committable: {v:?}");
+        assert!(
+            !v.committable(),
+            "{p}: corrupted output (cos {cos}) was committable: {v:?}"
+        );
     }
     // Missing measurement must hold, never pass.
     let v = nexus_runtime::fidelity_gate::evaluate("q8_0", None, None).unwrap();

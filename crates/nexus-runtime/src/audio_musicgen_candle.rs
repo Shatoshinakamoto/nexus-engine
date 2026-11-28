@@ -27,7 +27,9 @@
 use std::path::Path;
 
 use candle_core::{DType, Device, IndexOp, Module, Tensor, D};
-use candle_nn::{embedding, layer_norm, linear, linear_no_bias, Embedding, LayerNorm, Linear, VarBuilder};
+use candle_nn::{
+    embedding, layer_norm, linear, linear_no_bias, Embedding, LayerNorm, Linear, VarBuilder,
+};
 use candle_transformers::models::{encodec, t5};
 use tokenizers::Tokenizer;
 
@@ -53,7 +55,9 @@ const MAX_PROMPT_TOKENS: usize = 128;
 
 /// True when the folder has the files the backend needs.
 pub fn is_musicgen_folder(dir: &Path) -> bool {
-    ["config.json", "model.safetensors", "tokenizer.json"].iter().all(|f| dir.join(f).is_file())
+    ["config.json", "model.safetensors", "tokenizer.json"]
+        .iter()
+        .all(|f| dir.join(f).is_file())
 }
 
 /// The folder to use: `<models>/musicgen-small` or any `<models>/musicgen*` folder with the layout.
@@ -62,7 +66,13 @@ pub fn find_musicgen_dir(models_dir: &Path) -> Option<std::path::PathBuf> {
         .ok()?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
-        .filter(|p| p.is_dir() && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("musicgen")) && is_musicgen_folder(p))
+        .filter(|p| {
+            p.is_dir()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with("musicgen"))
+                && is_musicgen_folder(p)
+        })
         .collect();
     found.sort();
     found.into_iter().next()
@@ -120,7 +130,9 @@ impl Attention {
     /// (B, T, HIDDEN) -> (B, HEADS, T, head_dim)
     fn split(x: &Tensor) -> candle_core::Result<Tensor> {
         let (b, t, _) = x.dims3()?;
-        x.reshape((b, t, HEADS, HIDDEN / HEADS))?.transpose(1, 2)?.contiguous()
+        x.reshape((b, t, HEADS, HIDDEN / HEADS))?
+            .transpose(1, 2)?
+            .contiguous()
     }
     /// Attention of `q` over the given keys and values; no mask is needed because
     /// the decoder runs one position at a time over its own past.
@@ -129,7 +141,11 @@ impl Attention {
         let w = (q.matmul(&k.transpose(2, 3)?.contiguous()?)? * scale)?;
         let w = candle_nn::ops::softmax_last_dim(&w)?;
         let (b, _, t, _) = q.dims4()?;
-        let out = w.matmul(v)?.transpose(1, 2)?.contiguous()?.reshape((b, t, HIDDEN))?;
+        let out = w
+            .matmul(v)?
+            .transpose(1, 2)?
+            .contiguous()?
+            .reshape((b, t, HIDDEN))?;
         self.o.forward(&out)
     }
 }
@@ -155,7 +171,9 @@ struct Decoder {
 impl Decoder {
     fn load(vb: VarBuilder) -> candle_core::Result<Self> {
         let m = vb.pp("model.decoder");
-        let embed = (0..CODEBOOKS).map(|i| embedding(VOCAB + 1, HIDDEN, m.pp(format!("embed_tokens.{i}")))).collect::<candle_core::Result<Vec<_>>>()?;
+        let embed = (0..CODEBOOKS)
+            .map(|i| embedding(VOCAB + 1, HIDDEN, m.pp(format!("embed_tokens.{i}"))))
+            .collect::<candle_core::Result<Vec<_>>>()?;
         // The sinusoidal table ships in the checkpoint.
         let positions = m.pp("embed_positions").get((2048, HIDDEN), "weights")?;
         let layers = (0..LAYERS)
@@ -173,8 +191,16 @@ impl Decoder {
             })
             .collect::<candle_core::Result<Vec<_>>>()?;
         let final_ln = layer_norm(HIDDEN, 1e-5, m.pp("layer_norm"))?;
-        let heads = (0..CODEBOOKS).map(|i| linear_no_bias(HIDDEN, VOCAB, vb.pp(format!("lm_heads.{i}")))).collect::<candle_core::Result<Vec<_>>>()?;
-        Ok(Self { embed, positions, layers, final_ln, heads })
+        let heads = (0..CODEBOOKS)
+            .map(|i| linear_no_bias(HIDDEN, VOCAB, vb.pp(format!("lm_heads.{i}"))))
+            .collect::<candle_core::Result<Vec<_>>>()?;
+        Ok(Self {
+            embed,
+            positions,
+            layers,
+            final_ln,
+            heads,
+        })
     }
 }
 
@@ -224,19 +250,41 @@ impl MusicGen {
             return Err("not-a-musicgen-folder".into());
         }
         let device = Device::Cpu;
-        let mut tokenizer = Tokenizer::from_file(dir.join("tokenizer.json")).map_err(|_| "tokenizer-invalid".to_string())?;
-        tokenizer.with_padding(None).with_truncation(None).map_err(|_| "tokenizer-invalid".to_string())?;
+        let mut tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
+            .map_err(|_| "tokenizer-invalid".to_string())?;
+        tokenizer
+            .with_padding(None)
+            .with_truncation(None)
+            .map_err(|_| "tokenizer-invalid".to_string())?;
         let bytes = read_capped(&dir.join("model.safetensors"))?;
         let model_sha256 = crate::media_provenance::sha256_hex(&bytes);
-        let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, &device).map_err(|_| "weights-invalid".to_string())?;
-        let text = t5::T5EncoderModel::load(vb.pp("text_encoder"), &t5::Config::musicgen_small()).map_err(|e| format!("text-encoder-load-failed:{}", e2s(e)))?;
-        let proj = linear(768, HIDDEN, vb.pp("enc_to_dec_proj")).map_err(|e| format!("projection-load-failed:{}", e2s(e)))?;
-        let audio = encodec::Model::new(&encodec_config(), vb.pp("audio_encoder")).map_err(|e| format!("audio-codec-load-failed:{}", e2s(e)))?;
-        let dec = Decoder::load(vb.pp("decoder")).map_err(|e| format!("decoder-load-failed:{}", e2s(e)))?;
-        Ok(Self { tokenizer, text, proj, audio, dec, device, model_sha256 })
+        let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, &device)
+            .map_err(|_| "weights-invalid".to_string())?;
+        let text = t5::T5EncoderModel::load(vb.pp("text_encoder"), &t5::Config::musicgen_small())
+            .map_err(|e| format!("text-encoder-load-failed:{}", e2s(e)))?;
+        let proj = linear(768, HIDDEN, vb.pp("enc_to_dec_proj"))
+            .map_err(|e| format!("projection-load-failed:{}", e2s(e)))?;
+        let audio = encodec::Model::new(&encodec_config(), vb.pp("audio_encoder"))
+            .map_err(|e| format!("audio-codec-load-failed:{}", e2s(e)))?;
+        let dec = Decoder::load(vb.pp("decoder"))
+            .map_err(|e| format!("decoder-load-failed:{}", e2s(e)))?;
+        Ok(Self {
+            tokenizer,
+            text,
+            proj,
+            audio,
+            dec,
+            device,
+            model_sha256,
+        })
     }
 
-    fn step(&self, run: &mut Run, ids: &[u32; CODEBOOKS], pos: usize) -> candle_core::Result<Vec<Vec<f32>>> {
+    fn step(
+        &self,
+        run: &mut Run,
+        ids: &[u32; CODEBOOKS],
+        pos: usize,
+    ) -> candle_core::Result<Vec<Vec<f32>>> {
         // Two rows: the prompted one and the unprompted one (guidance). Both see the same tokens.
         let mut x = Tensor::zeros((2, 1, HIDDEN), DType::F32, &self.device)?;
         for (k, e) in self.dec.embed.iter().enumerate() {
@@ -266,7 +314,10 @@ impl MusicGen {
         let x = self.dec.final_ln.forward(&x)?;
         let mut out = Vec::with_capacity(CODEBOOKS);
         for head in &self.dec.heads {
-            let lg = candle_nn::ops::log_softmax(&head.forward(&x)?.squeeze(1)?.to_dtype(DType::F32)?, D::Minus1)?;
+            let lg = candle_nn::ops::log_softmax(
+                &head.forward(&x)?.squeeze(1)?.to_dtype(DType::F32)?,
+                D::Minus1,
+            )?;
             let cond = lg.i(0)?;
             let uncond = lg.i(1)?;
             let g = (&uncond + ((&cond - &uncond)? * GUIDANCE as f64)?)?;
@@ -276,20 +327,36 @@ impl MusicGen {
     }
 
     /// Generates `seconds` of music. Returns 16-bit PCM samples at [`SAMPLE_RATE`].
-    pub fn generate(&mut self, prompt: &str, seconds: f64, seed: u64, temperature: f32, top_k: usize) -> Result<Vec<i16>, String> {
+    pub fn generate(
+        &mut self,
+        prompt: &str,
+        seconds: f64,
+        seed: u64,
+        temperature: f32,
+        top_k: usize,
+    ) -> Result<Vec<i16>, String> {
         // SECURITY: CWE-20 / CWE-400, ranges before any tensor is built.
-        if !(MIN_SECONDS..=MAX_SECONDS).contains(&seconds) || !(0.0..=2.0).contains(&temperature) || top_k == 0 || top_k > 500 {
+        if !(MIN_SECONDS..=MAX_SECONDS).contains(&seconds)
+            || !(0.0..=2.0).contains(&temperature)
+            || top_k == 0
+            || top_k > 500
+        {
             return Err("parameters-out-of-range".into());
         }
         let frames = (seconds * FRAME_RATE as f64).round() as usize;
         let total = frames + CODEBOOKS; // positions 0..total; codebook k holds frames at k+1..=k+frames
-        let enc = self.tokenizer.encode(prompt, true).map_err(|_| "tokenize-failed".to_string())?;
+        let enc = self
+            .tokenizer
+            .encode(prompt, true)
+            .map_err(|_| "tokenize-failed".to_string())?;
         let mut ids: Vec<u32> = enc.get_ids().to_vec();
         ids.truncate(MAX_PROMPT_TOKENS);
         if ids.is_empty() {
             return Err("prompt-empty".into());
         }
-        let t = Tensor::new(ids.as_slice(), &self.device).and_then(|t| t.unsqueeze(0)).map_err(e2s)?;
+        let t = Tensor::new(ids.as_slice(), &self.device)
+            .and_then(|t| t.unsqueeze(0))
+            .map_err(e2s)?;
         let h = self.text.forward(&t).map_err(e2s)?;
         let h = self.proj.forward(&h).map_err(e2s)?;
         let both = Tensor::cat(&[&h, &h.zeros_like().map_err(e2s)?], 0).map_err(e2s)?;
@@ -297,15 +364,28 @@ impl MusicGen {
             .dec
             .layers
             .iter()
-            .map(|l| Ok((Attention::split(&l.ca.k.forward(&both)?)?, Attention::split(&l.ca.v.forward(&both)?)?)))
+            .map(|l| {
+                Ok((
+                    Attention::split(&l.ca.k.forward(&both)?)?,
+                    Attention::split(&l.ca.v.forward(&both)?)?,
+                ))
+            })
             .collect::<candle_core::Result<Vec<_>>>()
             .map_err(e2s)?;
-        let mut run = Run { past: (0..LAYERS).map(|_| None).collect(), cross };
+        let mut run = Run {
+            past: (0..LAYERS).map(|_| None).collect(),
+            cross,
+        };
         let mut rng = Rng(seed);
         // tokens[k][pos]; position 0 is the start token for every codebook.
         let mut tokens = vec![vec![PAD; total]; CODEBOOKS];
         for pos in 0..total - 1 {
-            let cur = [tokens[0][pos], tokens[1][pos], tokens[2][pos], tokens[3][pos]];
+            let cur = [
+                tokens[0][pos],
+                tokens[1][pos],
+                tokens[2][pos],
+                tokens[3][pos],
+            ];
             let logits = self.step(&mut run, &cur, pos).map_err(e2s)?;
             for k in 0..CODEBOOKS {
                 let next = pos + 1;
@@ -324,23 +404,37 @@ impl MusicGen {
         }
         let codes = Tensor::from_vec(codes, (1, CODEBOOKS, frames), &self.device).map_err(e2s)?;
         let wav = self.audio.decode(&codes).map_err(e2s)?;
-        let samples = wav.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(e2s)?;
+        let samples = wav
+            .flatten_all()
+            .and_then(|t| t.to_vec1::<f32>())
+            .map_err(e2s)?;
         // The codec's edge padding adds a few hundred samples; the clip is exactly `frames` long.
         let exact = frames * (SAMPLE_RATE as usize / FRAME_RATE);
-        Ok(samples.iter().take(exact).map(|&s| (s.clamp(-1.0, 1.0) * 32767.0) as i16).collect())
+        Ok(samples
+            .iter()
+            .take(exact)
+            .map(|&s| (s.clamp(-1.0, 1.0) * 32767.0) as i16)
+            .collect())
     }
 }
 
 /// Top-k sampling of one codebook from guided log-probabilities.
 fn sample(logp: &[f32], temperature: f32, top_k: usize, u: f64) -> u32 {
     let mut idx: Vec<usize> = (0..logp.len()).collect();
-    idx.sort_by(|&a, &b| logp[b].partial_cmp(&logp[a]).unwrap_or(std::cmp::Ordering::Equal));
+    idx.sort_by(|&a, &b| {
+        logp[b]
+            .partial_cmp(&logp[a])
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     if temperature <= 1e-4 {
         return idx[0] as u32;
     }
     idx.truncate(top_k.min(idx.len()));
     let m = logp[idx[0]];
-    let w: Vec<f64> = idx.iter().map(|&i| (((logp[i] - m) / temperature) as f64).exp()).collect();
+    let w: Vec<f64> = idx
+        .iter()
+        .map(|&i| (((logp[i] - m) / temperature) as f64).exp())
+        .collect();
     let sum: f64 = w.iter().sum();
     let mut acc = 0.0;
     for (j, &i) in idx.iter().enumerate() {
@@ -383,7 +477,10 @@ mod tests {
         let d = std::env::temp_dir().join(format!("mg_empty_{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         assert!(!is_musicgen_folder(&d));
-        assert_eq!(MusicGen::load(&d).err().as_deref(), Some("not-a-musicgen-folder"));
+        assert_eq!(
+            MusicGen::load(&d).err().as_deref(),
+            Some("not-a-musicgen-folder")
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -400,7 +497,10 @@ mod tests {
     fn the_wav_header_is_exact() {
         let w = encode_wav_mono16(&[0, 1, -1, 32767], 32_000);
         assert_eq!(&w[0..4], b"RIFF");
-        assert_eq!(u32::from_le_bytes([w[4], w[5], w[6], w[7]]) as usize, w.len() - 8);
+        assert_eq!(
+            u32::from_le_bytes([w[4], w[5], w[6], w[7]]) as usize,
+            w.len() - 8
+        );
         assert_eq!(u32::from_le_bytes([w[24], w[25], w[26], w[27]]), 32_000);
         assert_eq!(u32::from_le_bytes([w[40], w[41], w[42], w[43]]), 8);
         assert_eq!(w.len(), 44 + 8);
@@ -428,7 +528,11 @@ mod tests {
         println!("generate {:?} samples {}", t1.elapsed(), s.len());
         let rms = (s.iter().map(|&v| (v as f64).powi(2)).sum::<f64>() / s.len() as f64).sqrt();
         println!("rms {rms}");
-        std::fs::write(std::env::var("NEXUS_MUSICGEN_OUT").unwrap_or("/tmp/mg_test.wav".into()), encode_wav_mono16(&s, SAMPLE_RATE)).unwrap();
+        std::fs::write(
+            std::env::var("NEXUS_MUSICGEN_OUT").unwrap_or("/tmp/mg_test.wav".into()),
+            encode_wav_mono16(&s, SAMPLE_RATE),
+        )
+        .unwrap();
         assert!(s.len() >= 63_000 && rms > 100.0);
     }
 }

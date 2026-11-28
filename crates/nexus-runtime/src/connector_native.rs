@@ -133,7 +133,9 @@ struct Dataset {
 
 /// Reads and validates the dataset (`CWE-20`, `CWE-400`).
 fn load(path: &Path) -> NResult<Dataset> {
-    let len = std::fs::metadata(path).map_err(|_| "dataset could not be read".to_string())?.len();
+    let len = std::fs::metadata(path)
+        .map_err(|_| "dataset could not be read".to_string())?
+        .len();
     if len > MAX_DATASET_BYTES {
         return Err("dataset is too large".into());
     }
@@ -151,9 +153,19 @@ fn load(path: &Path) -> NResult<Dataset> {
         }
         let v: serde_json::Value =
             serde_json::from_str(s).map_err(|_| "dataset line is not valid JSON".to_string())?;
-        let xs = v.get("x").and_then(|a| a.as_array()).ok_or("dataset row needs an x array")?;
-        let ts = v.get("t").and_then(|a| a.as_array()).ok_or("dataset row needs a t array")?;
-        if xs.is_empty() || xs.len() > MAX_CONNECTOR_DIM || ts.is_empty() || ts.len() > MAX_CONNECTOR_DIM {
+        let xs = v
+            .get("x")
+            .and_then(|a| a.as_array())
+            .ok_or("dataset row needs an x array")?;
+        let ts = v
+            .get("t")
+            .and_then(|a| a.as_array())
+            .ok_or("dataset row needs a t array")?;
+        if xs.is_empty()
+            || xs.len() > MAX_CONNECTOR_DIM
+            || ts.is_empty()
+            || ts.len() > MAX_CONNECTOR_DIM
+        {
             return Err("dataset dimensions are out of range".into());
         }
         if rows == 0 {
@@ -354,7 +366,10 @@ fn baseline_cosine(ds: &Dataset, train: &[usize], val: &[usize]) -> f64 {
             *m += *v;
         }
     }
-    let sum: f64 = val.iter().map(|&i| cosine(&mean, &ds.t[i * ds.dt..(i + 1) * ds.dt])).sum();
+    let sum: f64 = val
+        .iter()
+        .map(|&i| cosine(&mean, &ds.t[i * ds.dt..(i + 1) * ds.dt]))
+        .sum();
     sum / val.len().max(1) as f64
 }
 
@@ -487,17 +502,41 @@ pub fn run_connector(
     let (plan, names): (Vec<PlannedTensor>, &str) = match params.kind {
         Kind::Projector => (
             vec![
-                PlannedTensor { name: "multi_modal_projector.linear_1.weight".into(), dtype: Dt::F32, shape: vec![params.hidden, di] },
-                PlannedTensor { name: "multi_modal_projector.linear_1.bias".into(), dtype: Dt::F32, shape: vec![params.hidden] },
-                PlannedTensor { name: "multi_modal_projector.linear_2.weight".into(), dtype: Dt::F32, shape: vec![dt, params.hidden] },
-                PlannedTensor { name: "multi_modal_projector.linear_2.bias".into(), dtype: Dt::F32, shape: vec![dt] },
+                PlannedTensor {
+                    name: "multi_modal_projector.linear_1.weight".into(),
+                    dtype: Dt::F32,
+                    shape: vec![params.hidden, di],
+                },
+                PlannedTensor {
+                    name: "multi_modal_projector.linear_1.bias".into(),
+                    dtype: Dt::F32,
+                    shape: vec![params.hidden],
+                },
+                PlannedTensor {
+                    name: "multi_modal_projector.linear_2.weight".into(),
+                    dtype: Dt::F32,
+                    shape: vec![dt, params.hidden],
+                },
+                PlannedTensor {
+                    name: "multi_modal_projector.linear_2.bias".into(),
+                    dtype: Dt::F32,
+                    shape: vec![dt],
+                },
             ],
             "projector",
         ),
         Kind::Adapter => (
             vec![
-                PlannedTensor { name: "base_model.model.connector.lora_A.weight".into(), dtype: Dt::F32, shape: vec![params.rank, di] },
-                PlannedTensor { name: "base_model.model.connector.lora_B.weight".into(), dtype: Dt::F32, shape: vec![dt, params.rank] },
+                PlannedTensor {
+                    name: "base_model.model.connector.lora_A.weight".into(),
+                    dtype: Dt::F32,
+                    shape: vec![params.rank, di],
+                },
+                PlannedTensor {
+                    name: "base_model.model.connector.lora_B.weight".into(),
+                    dtype: Dt::F32,
+                    shape: vec![dt, params.rank],
+                },
             ],
             "adapter",
         ),
@@ -540,7 +579,11 @@ mod tests {
         fn new() -> TmpDir {
             use std::sync::atomic::{AtomicUsize, Ordering};
             static N: AtomicUsize = AtomicUsize::new(0);
-            let p = std::env::temp_dir().join(format!("nexus-conn-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+            let p = std::env::temp_dir().join(format!(
+                "nexus-conn-{}-{}",
+                std::process::id(),
+                N.fetch_add(1, Ordering::SeqCst)
+            ));
             std::fs::create_dir_all(&p).unwrap();
             TmpDir(p)
         }
@@ -562,7 +605,9 @@ mod tests {
         for _ in 0..rows {
             let x: Vec<f32> = (0..di).map(|_| rng.unit()).collect();
             let t: Vec<f32> = if related {
-                (0..dt).map(|j| (0..di).map(|k| m[j * di + k] * x[k]).sum::<f32>() + 0.01 * rng.unit()).collect()
+                (0..dt)
+                    .map(|j| (0..di).map(|k| m[j * di + k] * x[k]).sum::<f32>() + 0.01 * rng.unit())
+                    .collect()
             } else {
                 (0..dt).map(|_| rng.unit() + 0.001).collect()
             };
@@ -572,7 +617,16 @@ mod tests {
     }
 
     fn params(kind: Kind) -> ConnectorParams {
-        ConnectorParams { kind, hidden: 32, rank: 8, alpha: 8.0, epochs: 60, lr: 0.05, batch: 16, seed: 3 }
+        ConnectorParams {
+            kind,
+            hidden: 32,
+            rank: 8,
+            alpha: 8.0,
+            epochs: 60,
+            lr: 0.05,
+            batch: 16,
+            seed: 3,
+        }
     }
 
     #[test]
@@ -584,7 +638,10 @@ mod tests {
             let out = dir.path().join("o.safetensors");
             let r = run_connector(&ds, &params(kind), &out, 1 << 30, &|| None).unwrap();
             assert!(r.cosine_after > 0.9, "{:?} {}", kind, r.cosine_after);
-            assert!(r.cosine_after > r.cosine_before && r.cosine_after > r.baseline_cosine + BASELINE_MARGIN);
+            assert!(
+                r.cosine_after > r.cosine_before
+                    && r.cosine_after > r.baseline_cosine + BASELINE_MARGIN
+            );
         }
     }
 
@@ -593,7 +650,14 @@ mod tests {
         let dir = TmpDir::new();
         let ds = dir.path().join("d.jsonl");
         write_ds(&ds, 400, false);
-        let r = run_connector(&ds, &params(Kind::Projector), &dir.path().join("o.safetensors"), 1 << 30, &|| None).unwrap();
+        let r = run_connector(
+            &ds,
+            &params(Kind::Projector),
+            &dir.path().join("o.safetensors"),
+            1 << 30,
+            &|| None,
+        )
+        .unwrap();
         assert!(r.cosine_after < 0.5, "{}", r.cosine_after);
     }
 
@@ -602,8 +666,22 @@ mod tests {
         let dir = TmpDir::new();
         let ds = dir.path().join("d.jsonl");
         write_ds(&ds, 100, true);
-        let a = run_connector(&ds, &params(Kind::Adapter), &dir.path().join("a.safetensors"), 1 << 30, &|| None).unwrap();
-        let b = run_connector(&ds, &params(Kind::Adapter), &dir.path().join("b.safetensors"), 1 << 30, &|| None).unwrap();
+        let a = run_connector(
+            &ds,
+            &params(Kind::Adapter),
+            &dir.path().join("a.safetensors"),
+            1 << 30,
+            &|| None,
+        )
+        .unwrap();
+        let b = run_connector(
+            &ds,
+            &params(Kind::Adapter),
+            &dir.path().join("b.safetensors"),
+            1 << 30,
+            &|| None,
+        )
+        .unwrap();
         assert_eq!(a.output_sha256, b.output_sha256);
     }
 
@@ -617,7 +695,11 @@ mod tests {
         assert!(run_connector(&ds, &p, &out, 1 << 30, &|| None).is_err()); // zero target
         std::fs::write(&ds, "not json\n".repeat(30)).unwrap();
         assert!(run_connector(&ds, &p, &out, 1 << 30, &|| None).is_err());
-        std::fs::write(&ds, "{\"x\":[1,2],\"t\":[1]}\n{\"x\":[1],\"t\":[1]}\n".repeat(15)).unwrap();
+        std::fs::write(
+            &ds,
+            "{\"x\":[1,2],\"t\":[1]}\n{\"x\":[1],\"t\":[1]}\n".repeat(15),
+        )
+        .unwrap();
         assert!(run_connector(&ds, &p, &out, 1 << 30, &|| None).is_err()); // ragged
         std::fs::write(&ds, "{\"x\":[1e9],\"t\":[1]}\n".repeat(30)).unwrap();
         assert!(run_connector(&ds, &p, &out, 1 << 30, &|| None).is_err()); // range

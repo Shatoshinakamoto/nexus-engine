@@ -207,7 +207,9 @@ fn trit_to_nexus_code(trit: i8) -> Result<u8> {
         0 => Ok(TernaryValue::Zero.to_two_bit_code()),
         1 => Ok(TernaryValue::PosOne.to_two_bit_code()),
         -1 => Ok(TernaryValue::NegOne.to_two_bit_code()),
-        other => fmt_err(format!("out-of-range GGML trit value {other} (expected -1, 0, +1)")),
+        other => fmt_err(format!(
+            "out-of-range GGML trit value {other} (expected -1, 0, +1)"
+        )),
     }
 }
 
@@ -494,7 +496,9 @@ pub fn transcode_nexus_to_ggml_ternary(
             } else {
                 let s0 = matrix.scales[r * groups_per_row + sb * 2];
                 let s1 = matrix.scales[r * groups_per_row + sb * 2 + 1];
-                let err = (s0 - roundtrip_scale).abs().max((s1 - roundtrip_scale).abs());
+                let err = (s0 - roundtrip_scale)
+                    .abs()
+                    .max((s1 - roundtrip_scale).abs());
                 if err > 0.0 {
                     if require_lossless {
                         return fmt_err(format!(
@@ -580,7 +584,10 @@ mod tests {
                 transcode_ggml_ternary_to_nexus(ty, &raw, rows, cols, 128).unwrap();
             assert!(rep_in.is_exact_lossless);
             assert_eq!(rep_in.max_scale_abs_error, 0.0);
-            assert_eq!(nx_mat.dequantize(), dequantize(ty, &raw, rows * cols).unwrap());
+            assert_eq!(
+                nx_mat.dequantize(),
+                dequantize(ty, &raw, rows * cols).unwrap()
+            );
 
             let (roundtrip_raw, rep_out) =
                 transcode_nexus_to_ggml_ternary(&nx_mat, ty, true).unwrap();

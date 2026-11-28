@@ -41,7 +41,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::batch::{BatchConfig, BatchScheduler};
-use crate::paged_attention::{PagedAttentionConfig, PagedKvPages, PageTable};
+use crate::paged_attention::{PageTable, PagedAttentionConfig, PagedKvPages};
 use crate::paged_attention_kernel::attention_lanes;
 use crate::paged_kv::{PagedKvCache, PagedKvConfig, KV_MAX_ID_CHARS};
 
@@ -166,14 +166,19 @@ fn next_token(pages: &PagedKvPages, table: &PageTable, last: u32) -> Result<u32,
 
 /// Runs the rehearsal: admission, per-step decode through the reference
 /// attention, preemption with recompute, and finish, over one shared cache.
-pub fn run(cfg: DecodeLoopConfig, requests: Vec<DecodeLoopRequest>) -> Result<DecodeLoopReport, String> {
+pub fn run(
+    cfg: DecodeLoopConfig,
+    requests: Vec<DecodeLoopRequest>,
+) -> Result<DecodeLoopReport, String> {
     cfg.validate()?;
     if requests.is_empty() || requests.len() > DL_MAX_REQUESTS {
         return Err(format!("requests must be 1..={DL_MAX_REQUESTS}"));
     }
     for r in &requests {
         if r.id.is_empty() || r.id.chars().count() > KV_MAX_ID_CHARS {
-            return Err(format!("request id must be 1..={KV_MAX_ID_CHARS} characters"));
+            return Err(format!(
+                "request id must be 1..={KV_MAX_ID_CHARS} characters"
+            ));
         }
         if r.prompt.is_empty() || r.prompt.len() as u64 > u64::from(DL_MAX_PROMPT) {
             return Err(format!("prompt length must be 1..={DL_MAX_PROMPT}"));
@@ -203,16 +208,15 @@ pub fn run(cfg: DecodeLoopConfig, requests: Vec<DecodeLoopRequest>) -> Result<De
     };
     let mut pages = PagedKvPages::new(att_cfg)?;
 
-    let max_new_by_id: std::collections::BTreeMap<String, u32> = requests
-        .iter()
-        .map(|r| (r.id.clone(), r.max_new))
-        .collect();
+    let max_new_by_id: std::collections::BTreeMap<String, u32> =
+        requests.iter().map(|r| (r.id.clone(), r.max_new)).collect();
     let prompt_by_id: std::collections::BTreeMap<String, Vec<u32>> = requests
         .iter()
         .map(|r| (r.id.clone(), r.prompt.clone()))
         .collect();
     let mut last: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
-    let mut generated: std::collections::BTreeMap<String, Vec<u32>> = std::collections::BTreeMap::new();
+    let mut generated: std::collections::BTreeMap<String, Vec<u32>> =
+        std::collections::BTreeMap::new();
     let mut finished: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
 
     for r in &requests {
@@ -313,7 +317,14 @@ pub fn run(cfg: DecodeLoopConfig, requests: Vec<DecodeLoopRequest>) -> Result<De
                 let prompt = prompt_by_id
                     .get(id)
                     .ok_or_else(|| "internal: unknown admitted id".to_string())?;
-                seed_prompt(&mut sched, &mut pages, id, prompt, &mut last, &mut generated)?;
+                seed_prompt(
+                    &mut sched,
+                    &mut pages,
+                    id,
+                    prompt,
+                    &mut last,
+                    &mut generated,
+                )?;
             }
         }
         steps_used += 1;
@@ -446,19 +457,28 @@ mod tests {
         for i in 0..(DL_MAX_PROMPT + 1) {
             long_prompt.push(i % DL_VOCAB);
         }
-        assert!(run(good.clone(), vec![req("a", long_prompt, 1)]).is_err(), "prompt cap");
-        assert!(run(good.clone(), vec![req("a", vec![DL_VOCAB], 1)]).is_err(), "token range");
-        assert!(run(good.clone(), vec![req("a", vec![1], 0)]).is_err(), "max_new");
-        assert!(run(good, vec![req("a", vec![1], 1), req("a", vec![1], 1)]).is_err(), "dup ids");
+        assert!(
+            run(good.clone(), vec![req("a", long_prompt, 1)]).is_err(),
+            "prompt cap"
+        );
+        assert!(
+            run(good.clone(), vec![req("a", vec![DL_VOCAB], 1)]).is_err(),
+            "token range"
+        );
+        assert!(
+            run(good.clone(), vec![req("a", vec![1], 0)]).is_err(),
+            "max_new"
+        );
+        assert!(
+            run(good, vec![req("a", vec![1], 1), req("a", vec![1], 1)]).is_err(),
+            "dup ids"
+        );
     }
 
     #[test]
     fn generation_is_deterministic_and_synced() {
         let c = cfg(64, 2);
-        let requests = vec![
-            req("a", vec![3, 17, 200], 6),
-            req("b", vec![99, 1], 4),
-        ];
+        let requests = vec![req("a", vec![3, 17, 200], 6), req("b", vec![99, 1], 4)];
         let r1 = run(c.clone(), requests.clone()).expect("run 1");
         let r2 = run(c, requests).expect("run 2");
         assert_eq!(r1, r2, "same requests, same tokens");
@@ -468,7 +488,10 @@ mod tests {
             assert!(g.complete);
             assert!(g.tokens.iter().all(|t| *t < DL_VOCAB));
         }
-        assert_eq!(r1.pages_used_after, 0, "finished requests freed their pages");
+        assert_eq!(
+            r1.pages_used_after, 0,
+            "finished requests freed their pages"
+        );
     }
 
     #[test]
@@ -533,7 +556,10 @@ mod tests {
                 .any(|g| g.preempted_before >= 1),
             "expected at least one preemption in the tight pool"
         );
-        assert!(roomy_run.generations.iter().all(|g| g.preempted_before == 0));
+        assert!(roomy_run
+            .generations
+            .iter()
+            .all(|g| g.preempted_before == 0));
     }
 
     #[test]
@@ -551,7 +577,10 @@ mod tests {
         };
         let r = run(
             c,
-            vec![req("a", vec![1, 2, 3, 4], DL_MAX_NEW), req("b", vec![5, 6], DL_MAX_NEW)],
+            vec![
+                req("a", vec![1, 2, 3, 4], DL_MAX_NEW),
+                req("b", vec![5, 6], DL_MAX_NEW),
+            ],
         )
         .expect("run");
         assert!(r.incomplete, "3 steps cannot finish two 64-token runs");

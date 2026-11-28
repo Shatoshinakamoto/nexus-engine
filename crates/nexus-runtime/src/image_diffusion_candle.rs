@@ -103,7 +103,10 @@ fn read_capped(path: &Path, cap: u64) -> Result<Vec<u8>, String> {
 }
 
 fn e2s(e: impl std::fmt::Display) -> String {
-    format!("inference-failed:{}", e.to_string().chars().take(80).collect::<String>())
+    format!(
+        "inference-failed:{}",
+        e.to_string().chars().take(80).collect::<String>()
+    )
 }
 
 /// Builds the CLIP tokenizer from `vocab.json` and `merges.txt` with the same
@@ -111,12 +114,28 @@ fn e2s(e: impl std::fmt::Display) -> String {
 /// the CLIP split pattern, byte-level BPE with `</w>` word ends).
 fn build_tokenizer(dir: &Path) -> Result<(Tokenizer, u32, u32, u32), String> {
     let vocab_bytes = read_capped(&dir.join("tokenizer/vocab.json"), 5_000_000)?;
-    let merges_text = String::from_utf8(read_capped(&dir.join("tokenizer/merges.txt"), 5_000_000)?).map_err(|_| "merges-not-utf8".to_string())?;
-    let vocab: serde_json::Value = serde_json::from_slice(&vocab_bytes).map_err(|_| "vocab-invalid".to_string())?;
-    let id_of = |t: &str| vocab[t].as_u64().map(|v| v as u32).ok_or_else(|| format!("tokenizer-missing:{t}"));
-    let (bos, eos, pad) = (id_of("<|startoftext|>")?, id_of("<|endoftext|>")?, id_of("!")?);
+    let merges_text = String::from_utf8(read_capped(&dir.join("tokenizer/merges.txt"), 5_000_000)?)
+        .map_err(|_| "merges-not-utf8".to_string())?;
+    let vocab: serde_json::Value =
+        serde_json::from_slice(&vocab_bytes).map_err(|_| "vocab-invalid".to_string())?;
+    let id_of = |t: &str| {
+        vocab[t]
+            .as_u64()
+            .map(|v| v as u32)
+            .ok_or_else(|| format!("tokenizer-missing:{t}"))
+    };
+    let (bos, eos, pad) = (
+        id_of("<|startoftext|>")?,
+        id_of("<|endoftext|>")?,
+        id_of("!")?,
+    );
     // The first line of merges.txt is a version header.
-    let merges: Vec<String> = merges_text.lines().skip(1).filter(|l| !l.trim().is_empty()).map(str::to_string).collect();
+    let merges: Vec<String> = merges_text
+        .lines()
+        .skip(1)
+        .filter(|l| !l.trim().is_empty())
+        .map(str::to_string)
+        .collect();
     let spec = serde_json::json!({
         "version": "1.0",
         "truncation": null,
@@ -140,15 +159,29 @@ fn build_tokenizer(dir: &Path) -> Result<(Tokenizer, u32, u32, u32), String> {
                   "vocab": vocab, "merges": merges}
     });
     let bytes = serde_json::to_vec(&spec).map_err(|_| "tokenizer-spec-failed".to_string())?;
-    let tok = Tokenizer::from_bytes(bytes).map_err(|e| format!("tokenizer-invalid:{}", e.to_string().chars().take(60).collect::<String>()))?;
+    let tok = Tokenizer::from_bytes(bytes).map_err(|e| {
+        format!(
+            "tokenizer-invalid:{}",
+            e.to_string().chars().take(60).collect::<String>()
+        )
+    })?;
     Ok((tok, bos, eos, pad))
 }
 
 /// The unet configuration of the SD 2 family (heads 5, 10, 20, 20; context 1024).
 fn unet_config() -> unet_2d::UNet2DConditionModelConfig {
-    let bc = |out_channels, use_cross_attn, attention_head_dim| unet_2d::BlockConfig { out_channels, use_cross_attn, attention_head_dim };
+    let bc = |out_channels, use_cross_attn, attention_head_dim| unet_2d::BlockConfig {
+        out_channels,
+        use_cross_attn,
+        attention_head_dim,
+    };
     unet_2d::UNet2DConditionModelConfig {
-        blocks: vec![bc(320, Some(1), 5), bc(640, Some(1), 10), bc(1280, Some(1), 20), bc(1280, None, 20)],
+        blocks: vec![
+            bc(320, Some(1), 5),
+            bc(640, Some(1), 10),
+            bc(1280, Some(1), 20),
+            bc(1280, None, 20),
+        ],
         center_input_sample: false,
         cross_attention_dim: 1024,
         downsample_padding: 1,
@@ -164,7 +197,14 @@ fn unet_config() -> unet_2d::UNet2DConditionModelConfig {
 }
 
 fn vae_config() -> vae::AutoEncoderKLConfig {
-    vae::AutoEncoderKLConfig { block_out_channels: vec![128, 256, 512, 512], layers_per_block: 2, latent_channels: 4, norm_num_groups: 32, use_quant_conv: true, use_post_quant_conv: true }
+    vae::AutoEncoderKLConfig {
+        block_out_channels: vec![128, 256, 512, 512],
+        layers_per_block: 2,
+        latent_channels: 4,
+        norm_num_groups: 32,
+        use_quant_conv: true,
+        use_post_quant_conv: true,
+    }
 }
 
 /// Per-timestep sigmas of the scaled-linear beta schedule.
@@ -183,7 +223,13 @@ fn train_sigmas() -> Vec<f64> {
 /// The `n` timesteps of the trailing spacing, highest first.
 fn trailing_timesteps(n: usize) -> Vec<usize> {
     let ratio = TRAIN_STEPS as f64 / n as f64;
-    (0..n).map(|i| ((TRAIN_STEPS as f64 - i as f64 * ratio).round() as usize).saturating_sub(1).min(TRAIN_STEPS - 1)).collect()
+    (0..n)
+        .map(|i| {
+            ((TRAIN_STEPS as f64 - i as f64 * ratio).round() as usize)
+                .saturating_sub(1)
+                .min(TRAIN_STEPS - 1)
+        })
+        .collect()
 }
 
 /// Linear interpolation of the sigma curve at a fractional position.
@@ -224,22 +270,65 @@ impl SdTurbo {
         }
         let device = Device::Cpu;
         let (tokenizer, bos, eos, pad) = build_tokenizer(dir)?;
-        let te = read_capped(&dir.join("text_encoder/model.safetensors"), MAX_TEXT_ENCODER_BYTES)?;
-        let vb = VarBuilder::from_buffered_safetensors(te, DType::F32, &device).map_err(|_| "text-encoder-weights-invalid".to_string())?;
-        let text_model = clip::ClipTextTransformer::new(vb, &clip::Config::v2_1()).map_err(|e| format!("text-encoder-load-failed:{}", e.to_string().chars().take(60).collect::<String>()))?;
-        let unet_bytes = read_capped(&dir.join("unet/diffusion_pytorch_model.safetensors"), MAX_UNET_BYTES)?;
+        let te = read_capped(
+            &dir.join("text_encoder/model.safetensors"),
+            MAX_TEXT_ENCODER_BYTES,
+        )?;
+        let vb = VarBuilder::from_buffered_safetensors(te, DType::F32, &device)
+            .map_err(|_| "text-encoder-weights-invalid".to_string())?;
+        let text_model =
+            clip::ClipTextTransformer::new(vb, &clip::Config::v2_1()).map_err(|e| {
+                format!(
+                    "text-encoder-load-failed:{}",
+                    e.to_string().chars().take(60).collect::<String>()
+                )
+            })?;
+        let unet_bytes = read_capped(
+            &dir.join("unet/diffusion_pytorch_model.safetensors"),
+            MAX_UNET_BYTES,
+        )?;
         let model_sha256 = crate::media_provenance::sha256_hex(&unet_bytes);
-        let vb = VarBuilder::from_buffered_safetensors(unet_bytes, DType::F32, &device).map_err(|_| "unet-weights-invalid".to_string())?;
-        let unet = unet_2d::UNet2DConditionModel::new(vb, 4, 4, false, unet_config()).map_err(|e| format!("unet-load-failed:{}", e.to_string().chars().take(60).collect::<String>()))?;
-        let vae_bytes = read_capped(&dir.join("vae/diffusion_pytorch_model.safetensors"), MAX_VAE_BYTES)?;
-        let vb = VarBuilder::from_buffered_safetensors(vae_bytes, DType::F32, &device).map_err(|_| "vae-weights-invalid".to_string())?;
-        let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(|e| format!("vae-load-failed:{}", e.to_string().chars().take(60).collect::<String>()))?;
-        Ok(Self { tokenizer, bos, eos, pad, text_model, unet, vae, device, sigmas: train_sigmas(), model_sha256 })
+        let vb = VarBuilder::from_buffered_safetensors(unet_bytes, DType::F32, &device)
+            .map_err(|_| "unet-weights-invalid".to_string())?;
+        let unet =
+            unet_2d::UNet2DConditionModel::new(vb, 4, 4, false, unet_config()).map_err(|e| {
+                format!(
+                    "unet-load-failed:{}",
+                    e.to_string().chars().take(60).collect::<String>()
+                )
+            })?;
+        let vae_bytes = read_capped(
+            &dir.join("vae/diffusion_pytorch_model.safetensors"),
+            MAX_VAE_BYTES,
+        )?;
+        let vb = VarBuilder::from_buffered_safetensors(vae_bytes, DType::F32, &device)
+            .map_err(|_| "vae-weights-invalid".to_string())?;
+        let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(|e| {
+            format!(
+                "vae-load-failed:{}",
+                e.to_string().chars().take(60).collect::<String>()
+            )
+        })?;
+        Ok(Self {
+            tokenizer,
+            bos,
+            eos,
+            pad,
+            text_model,
+            unet,
+            vae,
+            device,
+            sigmas: train_sigmas(),
+            model_sha256,
+        })
     }
 
     /// CLIP tokens: BOS, the prompt (cut to fit), EOS, then padding to 77.
     fn tokens(&self, prompt: &str) -> Result<Vec<u32>, String> {
-        let enc = self.tokenizer.encode(prompt, false).map_err(|_| "tokenize-failed".to_string())?;
+        let enc = self
+            .tokenizer
+            .encode(prompt, false)
+            .map_err(|_| "tokenize-failed".to_string())?;
         let mut ids = vec![self.bos];
         ids.extend(enc.get_ids().iter().copied().take(CLIP_LEN - 2));
         ids.push(self.eos);
@@ -249,22 +338,52 @@ impl SdTurbo {
 
     /// Generates RGB8 pixels (`width * height * 3`). No guidance (SD-Turbo is
     /// distilled without it), Euler discrete steps with trailing spacing.
-    pub fn generate(&self, prompt: &str, width: u32, height: u32, steps: u32, seed: u64) -> Result<Vec<u8>, String> {
+    pub fn generate(
+        &self,
+        prompt: &str,
+        width: u32,
+        height: u32,
+        steps: u32,
+        seed: u64,
+    ) -> Result<Vec<u8>, String> {
         self.generate_from(prompt, width, height, steps, seed, None)
     }
 
     /// Image-to-image: starts from `init` (RGB8, exactly `width * height * 3`)
     /// noised to `strength` (0.05..=1.0; 1.0 ignores the picture).
-    pub fn generate_img2img(&self, prompt: &str, width: u32, height: u32, steps: u32, seed: u64, init: &[u8], strength: f64) -> Result<Vec<u8>, String> {
-        if !(0.05..=1.0).contains(&strength) || init.len() != (width as usize) * (height as usize) * 3 {
+    pub fn generate_img2img(
+        &self,
+        prompt: &str,
+        width: u32,
+        height: u32,
+        steps: u32,
+        seed: u64,
+        init: &[u8],
+        strength: f64,
+    ) -> Result<Vec<u8>, String> {
+        if !(0.05..=1.0).contains(&strength)
+            || init.len() != (width as usize) * (height as usize) * 3
+        {
             return Err("img2img-input-invalid".into());
         }
         self.generate_from(prompt, width, height, steps, seed, Some((init, strength)))
     }
 
-    fn generate_from(&self, prompt: &str, width: u32, height: u32, steps: u32, seed: u64, init_image: Option<(&[u8], f64)>) -> Result<Vec<u8>, String> {
+    fn generate_from(
+        &self,
+        prompt: &str,
+        width: u32,
+        height: u32,
+        steps: u32,
+        seed: u64,
+        init_image: Option<(&[u8], f64)>,
+    ) -> Result<Vec<u8>, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
-        if !(MIN_SIDE..=MAX_SIDE).contains(&width) || !(MIN_SIDE..=MAX_SIDE).contains(&height) || width % 64 != 0 || height % 64 != 0 {
+        if !(MIN_SIDE..=MAX_SIDE).contains(&width)
+            || !(MIN_SIDE..=MAX_SIDE).contains(&height)
+            || width % 64 != 0
+            || height % 64 != 0
+        {
             return Err("size-out-of-range".into());
         }
         if steps == 0 || steps > MAX_STEPS {
@@ -272,23 +391,43 @@ impl SdTurbo {
         }
         let (lw, lh) = ((width / 8) as usize, (height / 8) as usize);
         let ids = self.tokens(prompt)?;
-        let t = Tensor::new(ids.as_slice(), &self.device).and_then(|t| t.unsqueeze(0)).map_err(e2s)?;
+        let t = Tensor::new(ids.as_slice(), &self.device)
+            .and_then(|t| t.unsqueeze(0))
+            .map_err(e2s)?;
         let text = self.text_model.forward(&t).map_err(e2s)?;
         let mut x0: Option<Tensor> = None;
         let timesteps = match init_image {
             None => trailing_timesteps(steps as usize),
             Some((px, strength)) => {
                 // Encode the picture to latents, then start part-way down the schedule.
-                let t = Tensor::from_vec(px.iter().map(|&v| v as f32 / 127.5 - 1.0).collect::<Vec<f32>>(), (1, height as usize, width as usize, 3), &self.device)
-                    .and_then(|t| t.permute((0, 3, 1, 2)))
-                    .and_then(|t| t.contiguous())
-                    .map_err(e2s)?;
-                x0 = Some((self.vae.encode(&t).and_then(|d| d.sample()).map_err(e2s)? * VAE_SCALE).map_err(e2s)?);
+                let t = Tensor::from_vec(
+                    px.iter()
+                        .map(|&v| v as f32 / 127.5 - 1.0)
+                        .collect::<Vec<f32>>(),
+                    (1, height as usize, width as usize, 3),
+                    &self.device,
+                )
+                .and_then(|t| t.permute((0, 3, 1, 2)))
+                .and_then(|t| t.contiguous())
+                .map_err(e2s)?;
+                x0 = Some(
+                    (self.vae.encode(&t).and_then(|d| d.sample()).map_err(e2s)? * VAE_SCALE)
+                        .map_err(e2s)?,
+                );
                 let start = strength * TRAIN_STEPS as f64;
-                (0..steps as usize).map(|i| ((start * (1.0 - i as f64 / steps as f64)).round() as usize).saturating_sub(1).min(TRAIN_STEPS - 1)).collect()
+                (0..steps as usize)
+                    .map(|i| {
+                        ((start * (1.0 - i as f64 / steps as f64)).round() as usize)
+                            .saturating_sub(1)
+                            .min(TRAIN_STEPS - 1)
+                    })
+                    .collect()
             }
         };
-        let sig: Vec<f64> = timesteps.iter().map(|&t| sigma_at(&self.sigmas, t as f64)).collect();
+        let sig: Vec<f64> = timesteps
+            .iter()
+            .map(|&t| sigma_at(&self.sigmas, t as f64))
+            .collect();
         // Trailing spacing starts from sigma_max (not sqrt(sigma_max^2 + 1)).
         let init = sig[0];
         let mut rng = Rng(seed);
@@ -306,10 +445,21 @@ impl SdTurbo {
             // Euler step for epsilon prediction: x' = x + eps * (sigma_next - sigma).
             x = (&x + (eps * (s_next - s)).map_err(e2s)?).map_err(e2s)?;
         }
-        let img = self.vae.decode(&(x / VAE_SCALE).map_err(e2s)?).map_err(e2s)?;
-        let img = ((img / 2.0).map_err(e2s)? + 0.5).and_then(|i| i.clamp(0f32, 1f32)).and_then(|i| i * 255.0).and_then(|i| i.to_dtype(DType::U8)).map_err(e2s)?;
+        let img = self
+            .vae
+            .decode(&(x / VAE_SCALE).map_err(e2s)?)
+            .map_err(e2s)?;
+        let img = ((img / 2.0).map_err(e2s)? + 0.5)
+            .and_then(|i| i.clamp(0f32, 1f32))
+            .and_then(|i| i * 255.0)
+            .and_then(|i| i.to_dtype(DType::U8))
+            .map_err(e2s)?;
         // (1, 3, H, W) -> H, W, 3
-        let hwc = img.squeeze(0).and_then(|i| i.permute((1, 2, 0))).and_then(|i| i.flatten_all()).map_err(e2s)?;
+        let hwc = img
+            .squeeze(0)
+            .and_then(|i| i.permute((1, 2, 0)))
+            .and_then(|i| i.flatten_all())
+            .map_err(e2s)?;
         let px = hwc.to_vec1::<u8>().map_err(e2s)?;
         if px.len() != (width * height * 3) as usize {
             return Err("unexpected-image-shape".into());
@@ -325,10 +475,18 @@ pub fn find_sd_dir(models_dir: &Path) -> Option<PathBuf> {
         .ok()?
         .flatten()
         .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| (n.starts_with("sd-turbo") || n.starts_with("sdturbo")) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.') && !n.starts_with('.'))
+        .filter(|n| {
+            (n.starts_with("sd-turbo") || n.starts_with("sdturbo"))
+                && n.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+                && !n.starts_with('.')
+        })
         .collect();
     names.sort();
-    names.into_iter().map(|n| models_dir.join(n)).find(|d| is_sd_turbo_folder(d))
+    names
+        .into_iter()
+        .map(|n| models_dir.join(n))
+        .find(|d| is_sd_turbo_folder(d))
 }
 
 // ---- PNG encoder -------------------------------------------------------------
@@ -349,7 +507,13 @@ fn adler32(data: &[u8]) -> u32 {
 /// Encodes RGB8 as a PNG with stored (uncompressed) deflate blocks: larger than a
 /// compressed file, but no compression library and nothing to decode wrongly.
 pub fn encode_png_rgb(rgb: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
-    if width == 0 || height == 0 || (width as usize).saturating_mul(height as usize).saturating_mul(3) != rgb.len() {
+    if width == 0
+        || height == 0
+        || (width as usize)
+            .saturating_mul(height as usize)
+            .saturating_mul(3)
+            != rgb.len()
+    {
         return Err("image-shape-mismatch".into());
     }
     let row = width as usize * 3;
@@ -393,7 +557,12 @@ mod tests {
     fn sigmas_start_small_and_end_near_fourteen() {
         let s = train_sigmas();
         assert_eq!(s.len(), 1000);
-        assert!(s[0] < 0.05 && s[999] > 14.0 && s[999] < 15.5, "{} {}", s[0], s[999]);
+        assert!(
+            s[0] < 0.05 && s[999] > 14.0 && s[999] < 15.5,
+            "{} {}",
+            s[0],
+            s[999]
+        );
         assert!(s.windows(2).all(|w| w[1] > w[0]));
     }
 
@@ -454,17 +623,33 @@ mod tests {
         let t0 = std::time::Instant::now();
         let m = SdTurbo::load(&dir).unwrap();
         eprintln!("load {:?}", t0.elapsed());
-        let (w, h) = (std::env::var("NEXUS_SD_SIZE").ok().and_then(|v| v.parse().ok()).unwrap_or(256u32), 0);
+        let (w, h) = (
+            std::env::var("NEXUS_SD_SIZE")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(256u32),
+            0,
+        );
         let h = if h == 0 { w } else { h };
         let t1 = std::time::Instant::now();
-        let a = m.generate("a red apple on a wooden table, photo", w, h, 1, 7).unwrap();
+        let a = m
+            .generate("a red apple on a wooden table, photo", w, h, 1, 7)
+            .unwrap();
         eprintln!("generate {:?}", t1.elapsed());
-        let b = m.generate("a red apple on a wooden table, photo", w, h, 1, 7).unwrap();
+        let b = m
+            .generate("a red apple on a wooden table, photo", w, h, 1, 7)
+            .unwrap();
         assert_eq!(a, b, "same seed, same pixels");
-        let c = m.generate("a red apple on a wooden table, photo", w, h, 1, 8).unwrap();
+        let c = m
+            .generate("a red apple on a wooden table, photo", w, h, 1, 8)
+            .unwrap();
         assert_ne!(a, c);
         let png = encode_png_rgb(&a, w, h).unwrap();
-        std::fs::write(std::env::var("NEXUS_SD_OUT").unwrap_or("/tmp/claude-0/sd_live.png".into()), png).unwrap();
+        std::fs::write(
+            std::env::var("NEXUS_SD_OUT").unwrap_or("/tmp/claude-0/sd_live.png".into()),
+            png,
+        )
+        .unwrap();
         let mean = a.iter().map(|&v| v as f64).sum::<f64>() / a.len() as f64;
         let var = a.iter().map(|&v| (v as f64 - mean).powi(2)).sum::<f64>() / a.len() as f64;
         eprintln!("pixel mean {mean:.1} std {:.1}", var.sqrt());

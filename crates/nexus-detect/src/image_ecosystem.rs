@@ -93,8 +93,9 @@ const MAX_HINT_CHARS: usize = 64;
 fn is_hint(s: &str, max: usize) -> bool {
     !s.is_empty()
         && s.len() <= max
-        && s.bytes()
-            .all(|c| matches!(c, b'a'..=b'z' | b'0'..=b'9' | b' ' | b'.' | b'_' | b'-' | b'(' | b')'))
+        && s.bytes().all(
+            |c| matches!(c, b'a'..=b'z' | b'0'..=b'9' | b' ' | b'.' | b'_' | b'-' | b'(' | b')'),
+        )
         && !crate::record::looks_local(s)
 }
 
@@ -193,11 +194,7 @@ impl ImageEcosystem {
 
     /// The built-in tables validated against the registries.
     pub fn builtin(vocab: &crate::record::Vocabulary) -> Result<Self, String> {
-        Self::from_json(
-            IMAGE_ECOSYSTEMS_JSON,
-            &vocab.roles(),
-            &vocab.base_groups(),
-        )
+        Self::from_json(IMAGE_ECOSYSTEMS_JSON, &vocab.roles(), &vocab.base_groups())
     }
 
     /// The roles a site model type maps to, or `None` when the type is
@@ -232,13 +229,10 @@ impl ImageEcosystem {
     /// The roles a ComfyUI folder suggests (trust `guessed`), or `None`
     /// when the folder is unknown or suggests nothing.
     pub fn folder_roles(&self, folder: &str) -> Option<&[String]> {
-        self.folders
-            .iter()
-            .find(|f| f.folder == folder)
-            .map(|f| {
-                let r: &[String] = &f.roles;
-                r
-            })
+        self.folders.iter().find(|f| f.folder == folder).map(|f| {
+            let r: &[String] = &f.roles;
+            r
+        })
     }
 
     /// The ModelSpec / kohya key mapping, for callers that need it (the
@@ -253,7 +247,10 @@ impl ImageEcosystem {
     /// suggestion is `None` when the name is unknown or unseeded (the
     /// fallback is never returned as a suggestion: `base:unknown` is what
     /// the record already holds). The caller applies trust `declared`.
-    pub fn declared_site_tags(&self, metadata: &BTreeMap<String, String>) -> (Vec<String>, Option<String>) {
+    pub fn declared_site_tags(
+        &self,
+        metadata: &BTreeMap<String, String>,
+    ) -> (Vec<String>, Option<String>) {
         let mut out = Vec::new();
         if let Some(t) = metadata.get("nx:civitai-model-type") {
             if let Some(roles) = self.site_type_roles(t) {
@@ -280,7 +277,10 @@ impl ImageEcosystem {
         let mut usage = Usage::default();
         let mut sources = Vec::new();
         // Native resolution (ModelSpec).
-        if let Some(r) = metadata.get("modelspec.resolution").filter(|r| is_hint(r, MAX_HINT_CHARS)) {
+        if let Some(r) = metadata
+            .get("modelspec.resolution")
+            .filter(|r| is_hint(r, MAX_HINT_CHARS))
+        {
             usage.native_resolution = Some(r.to_string());
             sources.push("modelspec.resolution".into());
         }
@@ -320,8 +320,10 @@ impl ImageEcosystem {
             }
         }
         let site_type = metadata.get("nx:civitai-model-type");
-        let is_embedding =
-            site_type.is_some_and(|t| self.site_type_roles(t).is_some_and(|r| r.iter().any(|r| r == "textual-inversion")));
+        let is_embedding = site_type.is_some_and(|t| {
+            self.site_type_roles(t)
+                .is_some_and(|r| r.iter().any(|r| r == "textual-inversion"))
+        });
         if is_embedding {
             if let Some(stem) = display_name.and_then(crate::record::file_stem_of) {
                 if is_hint(&stem, MAX_HINT_CHARS) {
@@ -349,17 +351,39 @@ mod tests {
     }
 
     fn meta(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
-        pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
     }
 
     #[test]
     fn every_verified_site_type_is_in_the_table() {
         let eco = builtin();
         for t in [
-            "Checkpoint", "LORA", "LoCon", "DoRA", "TextualInversion", "Hypernetwork",
-            "Controlnet", "VAE", "Upscaler", "MotionModule", "TextEncoder", "CLIP",
-            "UNet", "CLIPVision", "Detection", "LLM", "VisionLanguage",
-            "AestheticGradient", "Other", "Poses", "Wildcards", "Workflows", "ComfyWorkflows",
+            "Checkpoint",
+            "LORA",
+            "LoCon",
+            "DoRA",
+            "TextualInversion",
+            "Hypernetwork",
+            "Controlnet",
+            "VAE",
+            "Upscaler",
+            "MotionModule",
+            "TextEncoder",
+            "CLIP",
+            "UNet",
+            "CLIPVision",
+            "Detection",
+            "LLM",
+            "VisionLanguage",
+            "AestheticGradient",
+            "Other",
+            "Poses",
+            "Wildcards",
+            "Workflows",
+            "ComfyWorkflows",
         ] {
             assert!(eco.site_type_roles(t).is_some(), "{t} missing");
         }
@@ -369,17 +393,30 @@ mod tests {
     #[test]
     fn mappings_follow_the_page() {
         let eco = builtin();
-        assert_eq!(eco.site_type_roles("Checkpoint").unwrap(), ["checkpoint-bundle"]);
+        assert_eq!(
+            eco.site_type_roles("Checkpoint").unwrap(),
+            ["checkpoint-bundle"]
+        );
         assert_eq!(eco.site_type_roles("DoRA").unwrap(), ["lora"]);
-        assert_eq!(eco.site_type_roles("UNet").unwrap(), ["denoiser-unet", "denoiser-dit"]);
+        assert_eq!(
+            eco.site_type_roles("UNet").unwrap(),
+            ["denoiser-unet", "denoiser-dit"]
+        );
         assert!(eco.site_type_roles("Poses").unwrap().is_empty());
         assert!(!eco.site_type_is_weights("Poses"));
         assert!(eco.site_type_is_weights("VAE"));
         assert_eq!(eco.base_for_name("SDXL 1.0"), "base:sdxl");
         assert_eq!(eco.base_for_name("Flux.1 D"), "base:flux.1-dev");
-        assert_eq!(eco.base_for_name("Pony"), "base:unknown", "unseeded names fall back");
+        assert_eq!(
+            eco.base_for_name("Pony"),
+            "base:unknown",
+            "unseeded names fall back"
+        );
         assert_eq!(eco.folder_roles("loras").unwrap(), ["lora"]);
-        assert_eq!(eco.folder_roles("controlnet").unwrap(), ["controlnet", "t2i-adapter"]);
+        assert_eq!(
+            eco.folder_roles("controlnet").unwrap(),
+            ["controlnet", "t2i-adapter"]
+        );
         assert!(eco.folder_roles("configs").unwrap().is_empty());
     }
 
@@ -392,7 +429,9 @@ mod tests {
             ("ss_network_dim", "32"),
             ("ss_network_alpha", "16"),
         ]);
-        let u = eco.usage_from_metadata(&m, Some("detail tweaker")).expect("hints");
+        let u = eco
+            .usage_from_metadata(&m, Some("detail tweaker"))
+            .expect("hints");
         assert_eq!(u.native_resolution.as_deref(), Some("1024x1024"));
         assert_eq!(u.prediction_type.as_deref(), Some("v_prediction"));
         assert!(u.recommended.iter().any(|r| r == "adapter-dim: 32"));
@@ -400,7 +439,9 @@ mod tests {
         assert!(u.source.iter().any(|s| s == "modelspec.resolution"));
         assert!(u.source.iter().any(|s| s == "ss_network_alpha"));
         // Nothing relevant: no empty block.
-        assert!(eco.usage_from_metadata(&meta(&[("ss_v2", "true")]), None).is_none());
+        assert!(eco
+            .usage_from_metadata(&meta(&[("ss_v2", "true")]), None)
+            .is_none());
     }
 
     #[test]
@@ -410,7 +451,9 @@ mod tests {
             ("nx:civitai-model-type", "TextualInversion"),
             ("nx:trigger-words", "sparkle style, glow art"),
         ]);
-        let u = eco.usage_from_metadata(&m, Some("sparkle-embedding.safetensors")).expect("hints");
+        let u = eco
+            .usage_from_metadata(&m, Some("sparkle-embedding.safetensors"))
+            .expect("hints");
         assert!(u.trigger_words.contains(&"sparkle style".to_string()));
         assert!(u.trigger_words.contains(&"glow art".to_string()));
         assert!(u.trigger_words.contains(&"sparkle-embedding".to_string()));
@@ -434,7 +477,10 @@ mod tests {
         let m2 = meta(&[("ss_network_dim", "1e9; rm -rf")]);
         assert!(eco.usage_from_metadata(&m2, None).is_none());
         // Too many trigger words are truncated, not passed through.
-        let many = (0..24).map(|i| format!("w{i}")).collect::<Vec<_>>().join(",");
+        let many = (0..24)
+            .map(|i| format!("w{i}"))
+            .collect::<Vec<_>>()
+            .join(",");
         let m3 = meta(&[("nx:trigger-words", many.as_str())]);
         let u3 = eco.usage_from_metadata(&m3, None).expect("hints");
         assert_eq!(u3.trigger_words.len(), 16);

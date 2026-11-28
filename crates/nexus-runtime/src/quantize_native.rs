@@ -72,22 +72,35 @@ pub fn run_quantize(
     job_id: &str,
     max_out_bytes: u64,
 ) -> NResult<QuantReport> {
-    let policy = parse_policy(policy_name).ok_or_else(|| "unknown quantisation policy".to_string())?;
+    let policy =
+        parse_policy(policy_name).ok_or_else(|| "unknown quantisation policy".to_string())?;
     if !(1..=4096).contains(&group_size) {
         return Err("group size must be within 1..=4096".into());
     }
-    let opts = CompileOptions { policy, group_size, verify_digest: false };
+    let opts = CompileOptions {
+        policy,
+        group_size,
+        verify_digest: false,
+    };
     let source_str = source.to_string_lossy().into_owned();
     // The compiler needs the sibling config.json (finding F7: it would guess
     // an architecture otherwise); refuse early with a clear reason.
     if !source.with_file_name("config.json").is_file() {
         return Err("a config.json next to the source is required".into());
     }
-    let manifest = compile_auto_format(&source_str, None, out, &opts, OutputContainerFormat::NexusV1)
-        .map_err(|_| "the compiler refused the source".to_string())?;
+    let manifest = compile_auto_format(
+        &source_str,
+        None,
+        out,
+        &opts,
+        OutputContainerFormat::NexusV1,
+    )
+    .map_err(|_| "the compiler refused the source".to_string())?;
 
     let result = (|| -> NResult<QuantReport> {
-        let output_bytes = std::fs::metadata(out).map_err(|_| "output missing".to_string())?.len();
+        let output_bytes = std::fs::metadata(out)
+            .map_err(|_| "output missing".to_string())?
+            .len();
         if output_bytes > max_out_bytes {
             return Err("output exceeds the disk cap".into());
         }

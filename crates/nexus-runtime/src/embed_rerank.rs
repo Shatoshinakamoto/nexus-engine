@@ -149,8 +149,7 @@ pub fn flatten_chat_messages(
                                 Some(ImageUrlValue::Bare(s)) => s,
                                 None => {
                                     return Err(RuntimeError::InvalidInput(
-                                        "an image_url content part requires the url field"
-                                            .into(),
+                                        "an image_url content part requires the url field".into(),
                                     ))
                                 }
                             };
@@ -167,11 +166,7 @@ pub fn flatten_chat_messages(
                             report.image_parts += 1;
                             if let Some(rest) = url.strip_prefix("data:") {
                                 report.data_url_bytes += url.len() as u64;
-                                let mime = rest
-                                    .split(';')
-                                    .next()
-                                    .unwrap_or("")
-                                    .to_string();
+                                let mime = rest.split(';').next().unwrap_or("").to_string();
                                 report.mime_types.push(mime);
                             } else if url.starts_with("http://") || url.starts_with("https://") {
                                 report.remote_references += 1;
@@ -358,7 +353,10 @@ mod tests {
         assert_eq!(flat[0].content, "be brief");
         assert_eq!(flat[1].content, "hello");
         assert_eq!(vision.image_parts, 0);
-        assert!(vision.response_json().is_none(), "text-only responses keep today's shape");
+        assert!(
+            vision.response_json().is_none(),
+            "text-only responses keep today's shape"
+        );
 
         // Multimodal: text parts join in order, image parts are recorded.
         let msgs = vec![ChatMessageCompatInput {
@@ -458,7 +456,9 @@ mod tests {
             }]),
         }];
         let err = flatten_chat_messages(msgs).unwrap_err();
-        assert!(err.to_string().contains("data: URL or an http(s) reference"));
+        assert!(err
+            .to_string()
+            .contains("data: URL or an http(s) reference"));
         // Over the part cap.
         let mut parts = Vec::new();
         for _ in 0..=MAX_IMAGE_PARTS {
@@ -475,7 +475,10 @@ mod tests {
         let err = flatten_chat_messages(msgs).unwrap_err();
         assert!(err.to_string().contains("image parts are accepted"));
         // Over the size cap.
-        let big = format!("data:image/png;base64,{}", "A".repeat(MAX_IMAGE_PART_BYTES + 1));
+        let big = format!(
+            "data:image/png;base64,{}",
+            "A".repeat(MAX_IMAGE_PART_BYTES + 1)
+        );
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
             content: ChatContentValue::Parts(vec![ChatPart {

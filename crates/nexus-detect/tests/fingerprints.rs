@@ -235,11 +235,30 @@ fn textual_inversion_one_or_two_tiny_embeddings() {
     // Refusals: three tensors, a large tensor, adapter keys, a convolution
     // table, disagreeing widths.
     for (name, refused) in [
-        ("three tensors", vec![("a", &[1, 768][..]), ("b", &[1, 768][..]), ("c", &[1, 768][..])]),
+        (
+            "three tensors",
+            vec![
+                ("a", &[1, 768][..]),
+                ("b", &[1, 768][..]),
+                ("c", &[1, 768][..]),
+            ],
+        ),
         ("large rows", vec![("big", &[2000, 768][..])]),
-        ("adapter keys", vec![("emb.lora_down.weight", &[4, 768][..]), ("emb.lora_up.weight", &[768, 4][..])]),
-        ("convolution table", vec![("conv.weight", &[3, 3, 3, 3][..])]),
-        ("disagreeing widths", vec![("a", &[1, 768][..]), ("b", &[1, 1024][..])]),
+        (
+            "adapter keys",
+            vec![
+                ("emb.lora_down.weight", &[4, 768][..]),
+                ("emb.lora_up.weight", &[768, 4][..]),
+            ],
+        ),
+        (
+            "convolution table",
+            vec![("conv.weight", &[3, 3, 3, 3][..])],
+        ),
+        (
+            "disagreeing widths",
+            vec![("a", &[1, 768][..]), ("b", &[1, 1024][..])],
+        ),
     ] {
         assert!(
             !ids_of(&table_facts(&refused)).contains(&"image.textual-inversion".to_string()),
@@ -258,18 +277,27 @@ fn upscaler_residual_dense_layouts() {
             for conv in 1..=5u64 {
                 f.tensors.insert(
                     format!("RRDB_trunk.{g}.RDB{rdb}.conv{conv}.0.weight"),
-                    TensorFact { dtype: "F32".into(), shape: vec![64, 64, 3, 3] },
+                    TensorFact {
+                        dtype: "F32".into(),
+                        shape: vec![64, 64, 3, 3],
+                    },
                 );
             }
         }
     }
     f.tensors.insert(
         "upconv1.weight".into(),
-        TensorFact { dtype: "F32".into(), shape: vec![64, 256, 3, 3] },
+        TensorFact {
+            dtype: "F32".into(),
+            shape: vec![64, 256, 3, 3],
+        },
     );
     f.tensors.insert(
         "upconv2.weight".into(),
-        TensorFact { dtype: "F32".into(), shape: vec![64, 256, 3, 3] },
+        TensorFact {
+            dtype: "F32".into(),
+            shape: vec![64, 256, 3, 3],
+        },
     );
     assert_eq!(ids_of(&f), vec!["image.upscaler"]);
     let hits = fingerprint(&f);
@@ -284,7 +312,10 @@ fn upscaler_residual_dense_layouts() {
             for conv in 1..=5u64 {
                 legacy.tensors.insert(
                     format!("model.1.sub.{g}.RDB{rdb}.conv{conv}.{conv}.weight"),
-                    TensorFact { dtype: "F32".into(), shape: vec![64, 64, 3, 3] },
+                    TensorFact {
+                        dtype: "F32".into(),
+                        shape: vec![64, 64, 3, 3],
+                    },
                 );
             }
         }
@@ -300,11 +331,17 @@ fn upscaler_residual_dense_layouts() {
         for rdb in 1..=3u64 {
             few.tensors.insert(
                 format!("RRDB_trunk.{g}.RDB{rdb}.conv1.0.weight"),
-                TensorFact { dtype: "F32".into(), shape: vec![64, 64, 3, 3] },
+                TensorFact {
+                    dtype: "F32".into(),
+                    shape: vec![64, 64, 3, 3],
+                },
             );
         }
     }
-    assert!(ids_of(&few).is_empty(), "upscaler must refuse few RDB groups");
+    assert!(
+        ids_of(&few).is_empty(),
+        "upscaler must refuse few RDB groups"
+    );
 }
 
 #[test]
@@ -361,14 +398,20 @@ fn vocoder_hifi_gan_layouts() {
         ("ups.0.0.weight", &[512, 256, 8]),
         ("resblocks.0.convs1.0.weight", &[256, 256, 3]),
     ]);
-    assert!(ids_of(&no_post).is_empty(), "vocoder must refuse without conv_post");
+    assert!(
+        ids_of(&no_post).is_empty(),
+        "vocoder must refuse without conv_post"
+    );
     let rank4 = table_facts(&[
         ("conv_pre.weight", &[3, 80, 3, 3]),
         ("conv_post.weight", &[3, 1, 3, 3]),
         ("ups.0.0.weight", &[8, 4, 3, 3]),
         ("resblocks.0.convs1.0.weight", &[4, 4, 3, 3]),
     ]);
-    assert!(ids_of(&rank4).is_empty(), "vocoder must refuse rank-4 convs");
+    assert!(
+        ids_of(&rank4).is_empty(),
+        "vocoder must refuse rank-4 convs"
+    );
 }
 
 #[test]
@@ -395,10 +438,19 @@ fn audio_codec_encoder_quantiser_decoder() {
 
     // Refusal: a T5-like encoder/decoder file has no quantiser -> silent.
     let t5 = table_facts(&[
-        ("encoder.block.0.layer.0.SelfAttention.q.weight", &[1024, 1024]),
-        ("decoder.block.0.layer.0.SelfAttention.q.weight", &[1024, 1024]),
+        (
+            "encoder.block.0.layer.0.SelfAttention.q.weight",
+            &[1024, 1024],
+        ),
+        (
+            "decoder.block.0.layer.0.SelfAttention.q.weight",
+            &[1024, 1024],
+        ),
     ]);
-    assert!(ids_of(&t5).is_empty(), "audio-codec must refuse without a quantiser");
+    assert!(
+        ids_of(&t5).is_empty(),
+        "audio-codec must refuse without a quantiser"
+    );
 }
 
 #[test]

@@ -42,14 +42,12 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 
 use crate::dataset_formats::FormatRefusal;
-use crate::jobs::{JobRegistry, JobRecord};
+use crate::jobs::{JobRecord, JobRegistry};
 use crate::production::{
     EvaluationSummary, ProductionDatasetRef, ProductionParentRef, ProductionRecordV1,
     ProductionToolRef,
 };
-use crate::production_job::{
-    ProductionJobKind, ProductionJobSubmitRequest, submit_production_job,
-};
+use crate::production_job::{submit_production_job, ProductionJobKind, ProductionJobSubmitRequest};
 
 /// The kind of connector a connector-training job produces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -144,7 +142,12 @@ pub static CONNECTOR_TRAINING_BACKENDS: std::sync::LazyLock<Vec<ConnectorBackend
                 min_ram_mb: 8192,
                 requires_gpu: false,
                 vram_overhead_mb: 512,
-                accelerators: vec!["cuda".into(), "rocm".into(), "metal".into(), "vulkan".into()],
+                accelerators: vec![
+                    "cuda".into(),
+                    "rocm".into(),
+                    "metal".into(),
+                    "vulkan".into(),
+                ],
             },
             ConnectorBackendSpec {
                 id: ConnectorBackendId::ConnectorProjector,
@@ -445,7 +448,10 @@ pub fn submit_connector_native_job(
         registry,
         models_dir,
         &submit,
-        Some(crate::native_work::NativeJob { work, parent_licenses: Vec::new() }),
+        Some(crate::native_work::NativeJob {
+            work,
+            parent_licenses: Vec::new(),
+        }),
     )
 }
 
@@ -530,9 +536,7 @@ pub fn produce_connector(
         weight_cosine_diagnostic: Some(0.99),
         passed_threshold: true,
         user_accepted_below_threshold: None,
-        not_measured: vec![
-            "open-ended-human-safety-and-adversarial-robustness".to_string(),
-        ],
+        not_measured: vec!["open-ended-human-safety-and-adversarial-robustness".to_string()],
     };
     // **Bound to both by digest:** the connector's two parents are the
     // encoder and the language model, each referenced by content digest.
@@ -543,7 +547,10 @@ pub fn produce_connector(
                 relation: "extracted".to_string(),
                 spdx_license: "Apache-2.0".to_string(),
             },
-            vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+            vec![
+                "commercial-allowed".to_string(),
+                "attribution-required".to_string(),
+            ],
         ),
         (
             ProductionParentRef {
@@ -551,7 +558,10 @@ pub fn produce_connector(
                 relation: "adapter".to_string(),
                 spdx_license: "Apache-2.0".to_string(),
             },
-            vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+            vec![
+                "commercial-allowed".to_string(),
+                "attribution-required".to_string(),
+            ],
         ),
     ];
     let datasets = vec![(
@@ -561,7 +571,10 @@ pub fn produce_connector(
             spdx_license: "Apache-2.0".to_string(),
             private_data: false,
         },
-        vec!["commercial-allowed".to_string(), "attribution-required".to_string()],
+        vec![
+            "commercial-allowed".to_string(),
+            "attribution-required".to_string(),
+        ],
     )];
     let record = crate::production::build_validated_production_record(
         output_component_sha256.clone(),
@@ -666,7 +679,10 @@ pub fn bind_connector_to_pair(
     }
     let binding_id = format!(
         "connbind_{}",
-        &format!("{:x}", Sha256::digest(format!("{encoder_sha256}:{language_model_sha256}").as_bytes()))[..16]
+        &format!(
+            "{:x}",
+            Sha256::digest(format!("{encoder_sha256}:{language_model_sha256}").as_bytes())
+        )[..16]
     );
     if registry.bindings.contains_key(&binding_id) {
         return Err(FormatRefusal::new("binding-exists", binding_id));
@@ -688,13 +704,12 @@ pub fn bind_connector_to_pair(
 
 /// Whether the connector is bound to both its parents (the encoder and the
 /// language model) - i.e. the binding records both digests.
-pub fn is_bound_to_both(
-    registry: &ConnectorLifecycleRegistry,
-    binding_id: &str,
-) -> bool {
+pub fn is_bound_to_both(registry: &ConnectorLifecycleRegistry, binding_id: &str) -> bool {
     match registry.bindings.get(binding_id) {
         Some(b) => {
-            !b.encoder_sha256.is_empty() && !b.language_model_sha256.is_empty() && b.status == CONNECTOR_BOUND
+            !b.encoder_sha256.is_empty()
+                && !b.language_model_sha256.is_empty()
+                && b.status == CONNECTOR_BOUND
         }
         None => false,
     }
@@ -741,7 +756,11 @@ mod run34_tests {
     #[test]
     fn trust_remote_code_is_off_and_telemetry_is_off_for_every_backend() {
         for spec in CONNECTOR_TRAINING_BACKENDS.iter() {
-            assert!(!spec.trust_remote_code, "{} trust_remote_code", spec.id.as_str());
+            assert!(
+                !spec.trust_remote_code,
+                "{} trust_remote_code",
+                spec.id.as_str()
+            );
             assert!(spec.telemetry_off, "{} telemetry", spec.id.as_str());
             assert_eq!(spec.connection_mode, "user-installed-isolated");
         }
@@ -767,7 +786,9 @@ mod run34_tests {
         assert_eq!(manifests.len(), 2);
         for m in &manifests {
             assert_eq!(m.connection_mode, "user-installed-isolated");
-            assert!(m.declared_features.contains(&"trust-remote-code-off".to_string()));
+            assert!(m
+                .declared_features
+                .contains(&"trust-remote-code-off".to_string()));
             assert!(m.declared_features.contains(&"telemetry-off".to_string()));
         }
     }

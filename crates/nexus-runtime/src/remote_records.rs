@@ -99,7 +99,9 @@ impl RemoteRecordStore {
         // disk (location absent = local) must go through the inspect/explain
         // routes, which derive their facts from bounded header reads.
         if record.subject.location.as_deref() != Some("remote") {
-            return Err("only provider-declared records with subject.location \"remote\" are accepted here");
+            return Err(
+                "only provider-declared records with subject.location \"remote\" are accepted here",
+            );
         }
         // Sanity on the key even though `validate_record` checks it: the map
         // key must equal the subject id (`CWE-20` defence in depth).
@@ -177,11 +179,7 @@ pub async fn handle_v1_nexus_records_remote_get(
     let offline = offline_mode(&state).await;
     let entries = state.remote_records.list();
     let hidden = if offline { entries.len() } else { 0 };
-    let records: Vec<_> = if offline {
-        Vec::new()
-    } else {
-        entries
-    };
+    let records: Vec<_> = if offline { Vec::new() } else { entries };
     Json(serde_json::json!({
         "offline": offline,
         "count": records.len(),
@@ -309,9 +307,7 @@ pub fn stores_item(entry: &ProviderRemoteEntry) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nexus_detect::record::{
-        build_record, Provenance, RecordInput, SubjectKind, Trust,
-    };
+    use nexus_detect::record::{build_record, Provenance, RecordInput, SubjectKind, Trust};
     use nexus_detect::registry::SafetyClass;
     use nexus_detect::safetensors::{SafetensorsDeclared, SafetensorsHeader, TensorDesc};
     use nexus_detect::sniff::SniffReport;
@@ -394,7 +390,9 @@ mod tests {
     #[test]
     fn insert_accepts_a_valid_provider_declared_record() {
         let store = RemoteRecordStore::new();
-        let entry = store.insert(remote_record(), Some("HF registry".into())).expect("inserts");
+        let entry = store
+            .insert(remote_record(), Some("HF registry".into()))
+            .expect("inserts");
         assert_eq!(entry.record.subject.location.as_deref(), Some("remote"));
         assert_eq!(entry.source.as_deref(), Some("HF registry"));
         assert_eq!(store.len(), 1);
@@ -409,10 +407,16 @@ mod tests {
         let store = RemoteRecordStore::new();
         let mut local = remote_record();
         local.subject.location = None;
-        assert!(store.insert(local, None).is_err(), "absent location is local: refused");
+        assert!(
+            store.insert(local, None).is_err(),
+            "absent location is local: refused"
+        );
         let mut upstream = remote_record();
         upstream.subject.location = Some("upstream-local".into());
-        assert!(store.insert(upstream, None).is_err(), "upstream-local is not remote: refused");
+        assert!(
+            store.insert(upstream, None).is_err(),
+            "upstream-local is not remote: refused"
+        );
         assert!(store.is_empty());
     }
 
@@ -454,7 +458,10 @@ mod tests {
         let long = "x".repeat(MAX_SOURCE_BYTES + 64);
         let store3 = RemoteRecordStore::new();
         let capped = store3.insert(remote_record(), Some(long)).expect("inserts");
-        assert_eq!(capped.source.as_deref().map(str::len), Some(MAX_SOURCE_BYTES));
+        assert_eq!(
+            capped.source.as_deref().map(str::len),
+            Some(MAX_SOURCE_BYTES)
+        );
     }
 
     #[test]
@@ -485,12 +492,9 @@ mod tests {
             .insert(remote_record(), Some("registry import".into()))
             .expect("inserts");
         let entry = &store.list()[0];
-        let rendered = serde_json::to_string(&[
-            list_item(entry),
-            api_tags_item(entry),
-            stores_item(entry),
-        ])
-        .unwrap();
+        let rendered =
+            serde_json::to_string(&[list_item(entry), api_tags_item(entry), stores_item(entry)])
+                .unwrap();
         assert!(rendered.contains("provider_declared"), "{rendered}");
         assert!(!rendered.contains("/home/"), "{rendered}");
         assert!(!rendered.contains("models_dir"), "{rendered}");

@@ -148,7 +148,11 @@ fn check_name(name: &Option<String>, field: &str, refusals: &mut Vec<String>) {
             return;
         }
         if n.chars().count() > MAX_NAME_CHARS {
-            refusals.push(format!("{field}-too-long:{}>{}", n.chars().count(), MAX_NAME_CHARS));
+            refusals.push(format!(
+                "{field}-too-long:{}>{}",
+                n.chars().count(),
+                MAX_NAME_CHARS
+            ));
         }
         if n.chars().any(|c| c.is_control()) {
             refusals.push(format!("{field}-not-display-safe"));
@@ -185,7 +189,10 @@ pub fn validate_image_gen_request(req: &ImageGenRequest) -> Vec<String> {
     }
     if let Some(np) = &req.negative_prompt {
         if np.chars().count() > MAX_PROMPT_CHARS {
-            refusals.push(format!("negative-prompt-too-long:{}>{MAX_PROMPT_CHARS}", np.chars().count()));
+            refusals.push(format!(
+                "negative-prompt-too-long:{}>{MAX_PROMPT_CHARS}",
+                np.chars().count()
+            ));
         }
         if np.chars().any(|c| c.is_control()) {
             refusals.push("negative-prompt-not-display-safe".to_string());
@@ -194,7 +201,9 @@ pub fn validate_image_gen_request(req: &ImageGenRequest) -> Vec<String> {
     for (side, field) in [(req.width, "width"), (req.height, "height")] {
         if let Some(v) = side {
             if v < MIN_SIDE || v > MAX_SIDE {
-                refusals.push(format!("{field}-out-of-range:{v} ({MIN_SIDE}..={MAX_SIDE})"));
+                refusals.push(format!(
+                    "{field}-out-of-range:{v} ({MIN_SIDE}..={MAX_SIDE})"
+                ));
             } else if v % 64 != 0 {
                 refusals.push(format!("{field}-not-multiple-of-64:{v}"));
             }
@@ -305,7 +314,11 @@ fn check_part(part: &PipelinePart, base: &str, refusals: &mut Vec<String>) -> bo
 /// Plans the G4 pipeline: the base first, then the parts in declared
 /// order, each checked for role and fit - only parts that fit the chosen
 /// base are offered.
-pub fn plan_image_pipeline(base: &str, task: &str, parts: &[PipelinePart]) -> Result<ImagePipeline, String> {
+pub fn plan_image_pipeline(
+    base: &str,
+    task: &str,
+    parts: &[PipelinePart],
+) -> Result<ImagePipeline, String> {
     if base.trim().is_empty()
         || base.chars().count() > MAX_NAME_CHARS
         || base.chars().any(|c| c.is_control())
@@ -426,14 +439,23 @@ mod tests {
         let mut req = gen_request();
         req.sampler_name = Some("Magic".to_string());
         let refusals = validate_image_gen_request(&req);
-        assert!(refusals.iter().any(|r| r.starts_with("sampler-unknown:Magic (allowed: Euler a")), "{refusals:?}");
+        assert!(
+            refusals
+                .iter()
+                .any(|r| r.starts_with("sampler-unknown:Magic (allowed: Euler a")),
+            "{refusals:?}"
+        );
         // Sides: range and the multiple-of-64 rule.
         let mut req = gen_request();
         req.width = Some(500);
         req.height = Some(3000);
         let refusals = validate_image_gen_request(&req);
-        assert!(refusals.iter().any(|r| r.contains("width-not-multiple-of-64:500")));
-        assert!(refusals.iter().any(|r| r.contains("height-out-of-range:3000")));
+        assert!(refusals
+            .iter()
+            .any(|r| r.contains("width-not-multiple-of-64:500")));
+        assert!(refusals
+            .iter()
+            .any(|r| r.contains("height-out-of-range:3000")));
         // Steps, cfg, denoising bounds; denoising is img2img-only.
         let mut req = gen_request();
         req.steps = Some(0);
@@ -441,8 +463,12 @@ mod tests {
         req.denoising_strength = Some(0.5);
         let refusals = validate_image_gen_request(&req);
         assert!(refusals.iter().any(|r| r.contains("steps-out-of-range:0")));
-        assert!(refusals.iter().any(|r| r.contains("cfg-scale-out-of-range:0.5")));
-        assert!(refusals.iter().any(|r| r.contains("denoising-strength-text-to-image")));
+        assert!(refusals
+            .iter()
+            .any(|r| r.contains("cfg-scale-out-of-range:0.5")));
+        assert!(refusals
+            .iter()
+            .any(|r| r.contains("denoising-strength-text-to-image")));
         // An unknown task and an empty prompt are named.
         let mut req = gen_request();
         req.task = Some("smell-o-vision".to_string());
@@ -457,10 +483,22 @@ mod tests {
         // The contract carries the honest done-when and the dialect.
         let contract = contract_json();
         assert!(contract["done_when"].as_str().unwrap().contains("G1 to G4"));
-        assert!(contract["worker_dialect"]["api"].as_str().unwrap().contains("sdapi/v1/txt2img"));
-        assert!(contract["worker_dialect"]["seed_note"].as_str().unwrap().contains("UNX-QA-05"));
-        assert!(contract["pipeline"]["rule"].as_str().unwrap().contains("only parts that fit"));
-        assert_eq!(contract["samplers"].as_array().unwrap().len(), SAMPLERS.len());
+        assert!(contract["worker_dialect"]["api"]
+            .as_str()
+            .unwrap()
+            .contains("sdapi/v1/txt2img"));
+        assert!(contract["worker_dialect"]["seed_note"]
+            .as_str()
+            .unwrap()
+            .contains("UNX-QA-05"));
+        assert!(contract["pipeline"]["rule"]
+            .as_str()
+            .unwrap()
+            .contains("only parts that fit"));
+        assert_eq!(
+            contract["samplers"].as_array().unwrap().len(),
+            SAMPLERS.len()
+        );
     }
 
     #[test]
@@ -487,11 +525,10 @@ mod tests {
         assert!(plan.accepted[0].contains("weight 0.8"));
         // The upscaler that fits another base is a named refusal: only
         // parts that fit the chosen base are offered.
-        assert!(
-            plan.refusals
-                .iter()
-                .any(|r| r.contains("part-does-not-fit-base:tile-upscaler"))
-        );
+        assert!(plan
+            .refusals
+            .iter()
+            .any(|r| r.contains("part-does-not-fit-base:tile-upscaler")));
         assert!(!plan.loadable());
         // Role, weight and count bounds.
         let bad = vec![PipelinePart {
@@ -501,7 +538,10 @@ mod tests {
             weight: None,
         }];
         let plan = plan_image_pipeline("sd-base", "image-adapters", &bad).expect("plans");
-        assert!(plan.refusals.iter().any(|r| r.starts_with("part-role-unknown:")));
+        assert!(plan
+            .refusals
+            .iter()
+            .any(|r| r.starts_with("part-role-unknown:")));
         let heavy = vec![PipelinePart {
             name: "y".to_string(),
             role: "lora".to_string(),
@@ -509,7 +549,10 @@ mod tests {
             weight: Some(9.0),
         }];
         let plan = plan_image_pipeline("sd-base", "image-adapters", &heavy).expect("plans");
-        assert!(plan.refusals.iter().any(|r| r.starts_with("part-weight-out-of-range:")));
+        assert!(plan
+            .refusals
+            .iter()
+            .any(|r| r.starts_with("part-weight-out-of-range:")));
         // A fully-fitting pipeline is loadable, base first.
         let good = vec![PipelinePart {
             name: "fix-lora".to_string(),
@@ -519,8 +562,14 @@ mod tests {
         }];
         let plan = plan_image_pipeline("sd-base", "image-adapters", &good).expect("plans");
         assert!(plan.loadable());
-        assert_eq!(plan.steps, vec!["base:sd-base".to_string(), "lora:fix-lora".to_string()]);
-        assert_eq!(plan.checks, vec!["role-fits-base", "weight-in-range", "order-after-base"]);
+        assert_eq!(
+            plan.steps,
+            vec!["base:sd-base".to_string(), "lora:fix-lora".to_string()]
+        );
+        assert_eq!(
+            plan.checks,
+            vec!["role-fits-base", "weight-in-range", "order-after-base"]
+        );
         // Unknown task and base-name refusals.
         assert!(plan_image_pipeline("sd-base", "smell-o-vision", &[]).is_err());
         assert!(plan_image_pipeline("", "image-adapters", &[]).is_err());
@@ -536,7 +585,11 @@ mod tests {
         assert_eq!(tasks[3].task, "image-adapters");
         // Every decider is named and honest.
         for t in tasks {
-            assert!(t.decider.contains("UNX-QA-03") || t.decider.contains("pipeline planner"), "{}", t.task);
+            assert!(
+                t.decider.contains("UNX-QA-03") || t.decider.contains("pipeline planner"),
+                "{}",
+                t.task
+            );
         }
         assert!(is_declared_image_task("text-to-image"));
         assert!(!is_declared_image_task("make-tea"));

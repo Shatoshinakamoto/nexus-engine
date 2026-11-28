@@ -200,11 +200,11 @@ pub fn build_report(
 /// `available` without a report.** A model with no report is `blocked`;
 /// a model with a report is `available` only when the report authorizes
 /// it.
-pub fn availability_gate(
-    report: Option<&EvaluationReport>,
-) -> Result<Availability, String> {
+pub fn availability_gate(report: Option<&EvaluationReport>) -> Result<Availability, String> {
     let Some(report) = report else {
-        return Err("qa10-no-report:a produced model cannot reach available without a report".to_string());
+        return Err(
+            "qa10-no-report:a produced model cannot reach available without a report".to_string(),
+        );
     };
     report.validate()?;
     Ok(report.authorize())
@@ -296,7 +296,8 @@ mod tests {
             (Modality::Video, "fvd"),
             (Modality::Speech, "wer"),
         ] {
-            let report = build_report(modality, 1.0, 0.9, true, None, vec!["x".to_string()]).unwrap();
+            let report =
+                build_report(modality, 1.0, 0.9, true, None, vec!["x".to_string()]).unwrap();
             assert_eq!(report.primary_metric, metric);
             assert_eq!(report.suite_id, QA10_SUITE_ID);
         }
@@ -320,7 +321,10 @@ mod tests {
         let out = "a".repeat(64);
         gate.record(&out, text_report(8.5, true)).unwrap();
         assert_eq!(gate.availability(&out).unwrap(), Availability::Available);
-        assert_eq!(availability_gate(gate.report_for(&out)).unwrap(), Availability::Available);
+        assert_eq!(
+            availability_gate(gate.report_for(&out)).unwrap(),
+            Availability::Available
+        );
     }
 
     #[test]
@@ -350,7 +354,10 @@ mod tests {
         // The acceptance: each report states what was not measured.
         let report = text_report(8.5, true);
         assert!(!report.not_measured.is_empty());
-        assert!(report.not_measured.iter().any(|n| n.contains("adversarial")));
+        assert!(report
+            .not_measured
+            .iter()
+            .any(|n| n.contains("adversarial")));
 
         // A report with an empty disclosure is refused, and the builder
         // fills the honest default.
@@ -387,18 +394,40 @@ mod tests {
     fn a_wrong_suite_is_refused() {
         let mut report = text_report(8.5, true);
         report.suite_id = "some-other-suite".to_string();
-        assert_eq!(report.validate().unwrap_err(), "qa10-suite-mismatch:some-other-suite");
+        assert_eq!(
+            report.validate().unwrap_err(),
+            "qa10-suite-mismatch:some-other-suite"
+        );
     }
 
     #[test]
     fn a_claimed_pass_over_a_worse_output_is_blocked() {
         // W5-F15: lower is better; output 5.0 vs base 1.0 cannot be "passed".
-        let worse = build_report(Modality::Text, 1.0, 5.0, true, None, vec!["x".to_string()]).unwrap();
-        assert_eq!(availability_gate(Some(&worse)).unwrap(), Availability::Blocked);
-        let better = build_report(Modality::Text, 1.0, 0.9, true, None, vec!["x".to_string()]).unwrap();
-        assert_eq!(availability_gate(Some(&better)).unwrap(), Availability::Available);
+        let worse =
+            build_report(Modality::Text, 1.0, 5.0, true, None, vec!["x".to_string()]).unwrap();
+        assert_eq!(
+            availability_gate(Some(&worse)).unwrap(),
+            Availability::Blocked
+        );
+        let better =
+            build_report(Modality::Text, 1.0, 0.9, true, None, vec!["x".to_string()]).unwrap();
+        assert_eq!(
+            availability_gate(Some(&better)).unwrap(),
+            Availability::Available
+        );
         // A person may still accept a regression explicitly.
-        let accepted = build_report(Modality::Text, 1.0, 5.0, false, Some(true), vec!["x".to_string()]).unwrap();
-        assert_eq!(availability_gate(Some(&accepted)).unwrap(), Availability::Available);
+        let accepted = build_report(
+            Modality::Text,
+            1.0,
+            5.0,
+            false,
+            Some(true),
+            vec!["x".to_string()],
+        )
+        .unwrap();
+        assert_eq!(
+            availability_gate(Some(&accepted)).unwrap(),
+            Availability::Available
+        );
     }
 }

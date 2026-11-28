@@ -326,13 +326,17 @@ pub struct CogenticSession {
 /// formatting or control characters (CWE-20).
 fn validate_id(id: &str, what: &str) -> Result<(), String> {
     if id.is_empty() || id.chars().count() > COGENTIC_MAX_ID_CHARS {
-        return Err(format!("{what} must be 1..={COGENTIC_MAX_ID_CHARS} characters"));
+        return Err(format!(
+            "{what} must be 1..={COGENTIC_MAX_ID_CHARS} characters"
+        ));
     }
     if !id
         .bytes()
         .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
     {
-        return Err(format!("{what} may only contain letters, digits, '.', '_', ':' and '-'"));
+        return Err(format!(
+            "{what} may only contain letters, digits, '.', '_', ':' and '-'"
+        ));
     }
     Ok(())
 }
@@ -450,7 +454,9 @@ impl CogenticSession {
                     .iter()
                     .filter(|r| r.direction_id == *dir_id && !r.accepted)
                     .map(|r| match &r.failed_on {
-                        Some(obj) => format!("round {}: {} — failed on: {}", r.round, r.method, obj),
+                        Some(obj) => {
+                            format!("round {}: {} — failed on: {}", r.round, r.method, obj)
+                        }
                         None => format!("round {}: {}", r.round, r.method),
                     })
                     .collect();
@@ -510,7 +516,9 @@ impl CogenticSession {
             ));
         }
         if attempt.method.chars().count() > COGENTIC_MAX_FRAGMENT_CHARS {
-            return Err(format!("method exceeds {COGENTIC_MAX_FRAGMENT_CHARS} characters"));
+            return Err(format!(
+                "method exceeds {COGENTIC_MAX_FRAGMENT_CHARS} characters"
+            ));
         }
         if attempt.proof_ref.is_empty()
             || attempt.proof_ref.chars().count() > COGENTIC_MAX_STATEMENT_CHARS
@@ -558,11 +566,7 @@ impl CogenticSession {
             ));
         }
         for v in &individual {
-            if !self
-                .pending_attempts
-                .iter()
-                .any(|a| a.id == v.attempt_id)
-            {
+            if !self.pending_attempts.iter().any(|a| a.id == v.attempt_id) {
                 return Err(format!("verdict for unknown attempt '{}'", v.attempt_id));
             }
             if v.objections.len() > COGENTIC_MAX_ATTEMPTS_PER_ROUND {
@@ -588,7 +592,9 @@ impl CogenticSession {
         let mut seen = std::collections::BTreeSet::new();
         for id in &cross.accepted_attempt_ids {
             if !self.pending_attempts.iter().any(|a| a.id == *id) {
-                return Err(format!("cross-draft verdict accepts unknown attempt '{id}'"));
+                return Err(format!(
+                    "cross-draft verdict accepts unknown attempt '{id}'"
+                ));
             }
             if !seen.insert(id.clone()) {
                 return Err(format!("cross-draft verdict lists '{id}' twice"));
@@ -663,7 +669,11 @@ impl CogenticSession {
         if self.last_outcome.is_none() {
             return Err("submit verdicts before closing the round".to_string());
         }
-        let accepted_attempt_id = self.last_outcome.clone().map(|o| o.accepted_attempt_id).flatten();
+        let accepted_attempt_id = self
+            .last_outcome
+            .clone()
+            .map(|o| o.accepted_attempt_id)
+            .flatten();
 
         // --- Auditor: promote isolated-verified fragments (paper §2.3) --------
         let mut promoted = 0usize;
@@ -781,8 +791,8 @@ impl CogenticSession {
 
         self.pending_attempts.clear();
         self.pending_verdicts = verdicts; // kept for inspection until next plan
-        let next_round_open = accepted_attempt_id.is_none()
-            && self.round + 1 <= self.problem.max_rounds;
+        let next_round_open =
+            accepted_attempt_id.is_none() && self.round + 1 <= self.problem.max_rounds;
         let summary = CogenticRoundSummary {
             closed_round: self.round,
             accepted_attempt_id: accepted_attempt_id,
@@ -804,7 +814,8 @@ mod tests {
 
     fn problem() -> CogenticProblem {
         CogenticProblem {
-            statement: "Show that every finite abelian group has a completereduced residue system.".into(),
+            statement: "Show that every finite abelian group has a completereduced residue system."
+                .into(),
             max_rounds: 4,
             max_attempts_per_round: 3,
         }
@@ -812,9 +823,18 @@ mod tests {
 
     fn directions() -> Vec<CogenticDirection> {
         vec![
-            CogenticDirection { id: "dir-bound".into(), claim: "A polynomial bound exists".into() },
-            CogenticDirection { id: "dir-counter".into(), claim: "A counterexample to the bound exists".into() },
-            CogenticDirection { id: "dir-repair".into(), claim: "Repair the lemma path".into() },
+            CogenticDirection {
+                id: "dir-bound".into(),
+                claim: "A polynomial bound exists".into(),
+            },
+            CogenticDirection {
+                id: "dir-counter".into(),
+                claim: "A counterexample to the bound exists".into(),
+            },
+            CogenticDirection {
+                id: "dir-repair".into(),
+                claim: "Repair the lemma path".into(),
+            },
         ]
     }
 
@@ -827,7 +847,9 @@ mod tests {
             proof_ref: format!("workspace/{id}.md"),
             claimed_fragments: fragments
                 .into_iter()
-                .map(|s| CogenticFragmentClaim { statement: s.into() })
+                .map(|s| CogenticFragmentClaim {
+                    statement: s.into(),
+                })
                 .collect(),
         }
     }
@@ -844,12 +866,21 @@ mod tests {
         assert!(CogenticSession::new("s1", p2, directions()).is_err());
         assert!(CogenticSession::new("s1", problem(), vec![]).is_err());
         let dup = vec![
-            CogenticDirection { id: "d".into(), claim: "a".into() },
-            CogenticDirection { id: "d".into(), claim: "b".into() },
+            CogenticDirection {
+                id: "d".into(),
+                claim: "a".into(),
+            },
+            CogenticDirection {
+                id: "d".into(),
+                claim: "b".into(),
+            },
         ];
         assert!(CogenticSession::new("s1", problem(), dup).is_err());
         let many: Vec<CogenticDirection> = (0..=COGENTIC_MAX_DIRECTIONS)
-            .map(|i| CogenticDirection { id: format!("d{i}"), claim: "c".into() })
+            .map(|i| CogenticDirection {
+                id: format!("d{i}"),
+                claim: "c".into(),
+            })
             .collect();
         assert!(CogenticSession::new("s1", problem(), many).is_err());
     }
@@ -869,7 +900,8 @@ mod tests {
         let mut s = CogenticSession::new("sess-budget", problem(), directions()).unwrap();
         for i in 0..4 {
             s.plan_round().unwrap();
-            s.submit_attempt(attempt(&format!("r{i}"), "dir-bound", vec![])).unwrap();
+            s.submit_attempt(attempt(&format!("r{i}"), "dir-bound", vec![]))
+                .unwrap();
             let out = s
                 .submit_verdicts(
                     vec![CogenticVerdict {
@@ -882,7 +914,10 @@ mod tests {
                         }],
                         fragment_verdicts: vec![],
                     }],
-                    CogenticCrossDraftVerdict { accepted_attempt_ids: vec![], shared_blind_spots: vec![] },
+                    CogenticCrossDraftVerdict {
+                        accepted_attempt_ids: vec![],
+                        shared_blind_spots: vec![],
+                    },
                 )
                 .unwrap();
             assert_eq!(out.accepted_attempt_id, None);
@@ -896,7 +931,8 @@ mod tests {
     fn acceptance_requires_both_individual_and_cross_draft_verdicts() {
         let mut s = CogenticSession::new("sess2", problem(), directions()).unwrap();
         s.plan_round().unwrap();
-        s.submit_attempt(attempt("a1", "dir-bound", vec![])).unwrap();
+        s.submit_attempt(attempt("a1", "dir-bound", vec![]))
+            .unwrap();
         // Individual pass but cross-draft rejects: not accepted.
         let out = s
             .submit_verdicts(
@@ -906,16 +942,24 @@ mod tests {
                     objections: vec![],
                     fragment_verdicts: vec![],
                 }],
-                CogenticCrossDraftVerdict { accepted_attempt_ids: vec![], shared_blind_spots: vec![] },
+                CogenticCrossDraftVerdict {
+                    accepted_attempt_ids: vec![],
+                    shared_blind_spots: vec![],
+                },
             )
             .unwrap();
         assert_eq!(out.accepted_attempt_id, None);
         assert_eq!(s.status, CogenticStatus::Open);
-        assert_eq!(s.record.last().unwrap().failed_on, None, "no objection recorded when only the cross stage rejected");
+        assert_eq!(
+            s.record.last().unwrap().failed_on,
+            None,
+            "no objection recorded when only the cross stage rejected"
+        );
 
         s.advance_round().unwrap();
         s.plan_round().unwrap();
-        s.submit_attempt(attempt("a2", "dir-bound", vec![])).unwrap();
+        s.submit_attempt(attempt("a2", "dir-bound", vec![]))
+            .unwrap();
         // Individual fails but cross-draft accepts: still not accepted.
         let out2 = s
             .submit_verdicts(
@@ -935,7 +979,8 @@ mod tests {
 
         s.advance_round().unwrap();
         s.plan_round().unwrap();
-        s.submit_attempt(attempt("a3", "dir-bound", vec![])).unwrap();
+        s.submit_attempt(attempt("a3", "dir-bound", vec![]))
+            .unwrap();
         let out3 = s
             .submit_verdicts(
                 vec![CogenticVerdict {
@@ -952,7 +997,10 @@ mod tests {
             .unwrap();
         assert_eq!(out3.accepted_attempt_id.as_deref(), Some("a3"));
         assert_eq!(s.status, CogenticStatus::DraftAccepted);
-        assert!(s.plan_round().is_err(), "a settled session plans no further rounds");
+        assert!(
+            s.plan_round().is_err(),
+            "a settled session plans no further rounds"
+        );
     }
 
     #[test]
@@ -962,7 +1010,10 @@ mod tests {
         s.submit_attempt(attempt(
             "a1",
             "dir-bound",
-            vec!["Every finite abelian group is solvable", "Subgroups inherit solvability"],
+            vec![
+                "Every finite abelian group is solvable",
+                "Subgroups inherit solvability",
+            ],
         ))
         .unwrap();
         s.submit_verdicts(
@@ -987,7 +1038,10 @@ mod tests {
                     },
                 ],
             }],
-            CogenticCrossDraftVerdict { accepted_attempt_ids: vec![], shared_blind_spots: vec![] },
+            CogenticCrossDraftVerdict {
+                accepted_attempt_ids: vec![],
+                shared_blind_spots: vec![],
+            },
         )
         .unwrap();
         let sum = s.advance_round().unwrap();
@@ -1015,11 +1069,17 @@ mod tests {
                     excludes: None,
                 }],
             }],
-            CogenticCrossDraftVerdict { accepted_attempt_ids: vec![], shared_blind_spots: vec![] },
+            CogenticCrossDraftVerdict {
+                accepted_attempt_ids: vec![],
+                shared_blind_spots: vec![],
+            },
         )
         .unwrap();
         let sum2 = s.advance_round().unwrap();
-        assert_eq!(sum2.ledger_promoted, 0, "duplicate claim must not be promoted twice");
+        assert_eq!(
+            sum2.ledger_promoted, 0,
+            "duplicate claim must not be promoted twice"
+        );
         assert_eq!(s.ledger.len(), 1);
     }
 
@@ -1027,8 +1087,12 @@ mod tests {
     fn exclusions_are_ledger_entries_that_later_briefings_carry() {
         let mut s = CogenticSession::new("sess4", problem(), directions()).unwrap();
         s.plan_round().unwrap();
-        s.submit_attempt(attempt("a1", "dir-counter", vec!["No bound below 2^2^n survives; excluded by construction"]))
-            .unwrap();
+        s.submit_attempt(attempt(
+            "a1",
+            "dir-counter",
+            vec!["No bound below 2^2^n survives; excluded by construction"],
+        ))
+        .unwrap();
         s.submit_verdicts(
             vec![CogenticVerdict {
                 attempt_id: "a1".into(),
@@ -1040,7 +1104,10 @@ mod tests {
                     excludes: Some("all subquadratic bounds".into()),
                 }],
             }],
-            CogenticCrossDraftVerdict { accepted_attempt_ids: vec![], shared_blind_spots: vec![] },
+            CogenticCrossDraftVerdict {
+                accepted_attempt_ids: vec![],
+                shared_blind_spots: vec![],
+            },
         )
         .unwrap();
         let sum = s.advance_round().unwrap();
@@ -1061,7 +1128,8 @@ mod tests {
         let mut s = CogenticSession::new("sess5", problem(), directions()).unwrap();
         // Round 1: fail with objection "step 2 assumes the claim".
         s.plan_round().unwrap();
-        s.submit_attempt(attempt("a1", "dir-bound", vec![])).unwrap();
+        s.submit_attempt(attempt("a1", "dir-bound", vec![]))
+            .unwrap();
         s.submit_verdicts(
             vec![CogenticVerdict {
                 attempt_id: "a1".into(),
@@ -1073,15 +1141,22 @@ mod tests {
                 }],
                 fragment_verdicts: vec![],
             }],
-            CogenticCrossDraftVerdict { accepted_attempt_ids: vec![], shared_blind_spots: vec!["all drafts cite the same unproved lemma".into()] },
+            CogenticCrossDraftVerdict {
+                accepted_attempt_ids: vec![],
+                shared_blind_spots: vec!["all drafts cite the same unproved lemma".into()],
+            },
         )
         .unwrap();
         let sum1 = s.advance_round().unwrap();
-        assert_eq!(sum1.advisor_notes, 1, "round 1 has only the blind-spot note");
+        assert_eq!(
+            sum1.advisor_notes, 1,
+            "round 1 has only the blind-spot note"
+        );
 
         // Round 2: same objection again -> RepeatedMistake appears.
         s.plan_round().unwrap();
-        s.submit_attempt(attempt("a2", "dir-bound", vec![])).unwrap();
+        s.submit_attempt(attempt("a2", "dir-bound", vec![]))
+            .unwrap();
         s.submit_verdicts(
             vec![CogenticVerdict {
                 attempt_id: "a2".into(),
@@ -1093,38 +1168,65 @@ mod tests {
                 }],
                 fragment_verdicts: vec![],
             }],
-            CogenticCrossDraftVerdict { accepted_attempt_ids: vec![], shared_blind_spots: vec![] },
+            CogenticCrossDraftVerdict {
+                accepted_attempt_ids: vec![],
+                shared_blind_spots: vec![],
+            },
         )
         .unwrap();
         let sum2 = s.advance_round().unwrap();
         assert!(sum2.advisor_notes >= 1);
-        assert!(s.advisor_notes.iter().any(|n| matches!(n.kind, CogenticNoteKind::RepeatedMistake)));
+        assert!(s
+            .advisor_notes
+            .iter()
+            .any(|n| matches!(n.kind, CogenticNoteKind::RepeatedMistake)));
     }
 
     #[test]
     fn attempt_validation_rejects_duplicates_unknown_directions_and_fragments() {
         let mut s = CogenticSession::new("sess6", problem(), directions()).unwrap();
-        assert!(s.submit_attempt(attempt("a1", "dir-bound", vec![])).is_err(), "must plan first");
-        s.plan_round().unwrap();
-        assert!(s.submit_attempt(attempt("a1", "nope", vec![])).is_err(), "unknown direction");
-        s.submit_attempt(attempt("a1", "dir-bound", vec![])).unwrap();
-        assert!(s.submit_attempt(attempt("a1", "dir-bound", vec![])).is_err(), "duplicate id");
         assert!(
-            s.submit_attempt(attempt("a2", "dir-bound", vec!["x".repeat(COGENTIC_MAX_FRAGMENT_CHARS + 1).as_str()]))
+            s.submit_attempt(attempt("a1", "dir-bound", vec![]))
                 .is_err(),
+            "must plan first"
+        );
+        s.plan_round().unwrap();
+        assert!(
+            s.submit_attempt(attempt("a1", "nope", vec![])).is_err(),
+            "unknown direction"
+        );
+        s.submit_attempt(attempt("a1", "dir-bound", vec![]))
+            .unwrap();
+        assert!(
+            s.submit_attempt(attempt("a1", "dir-bound", vec![]))
+                .is_err(),
+            "duplicate id"
+        );
+        assert!(
+            s.submit_attempt(attempt(
+                "a2",
+                "dir-bound",
+                vec!["x".repeat(COGENTIC_MAX_FRAGMENT_CHARS + 1).as_str()]
+            ))
+            .is_err(),
             "oversized fragment"
         );
         let big: Vec<CogenticFragmentClaim> = (0..=COGENTIC_MAX_FRAGMENTS_PER_ATTEMPT)
-            .map(|i| CogenticFragmentClaim { statement: format!("f{i}") })
+            .map(|i| CogenticFragmentClaim {
+                statement: format!("f{i}"),
+            })
             .collect();
-        assert!(s.submit_attempt(CogenticAttempt {
-            id: "a3".into(),
-            direction_id: "dir-bound".into(),
-            method: "m".into(),
-            summary: "s".into(),
-            proof_ref: "p".into(),
-            claimed_fragments: big,
-        })
-        .is_err(), "too many fragments");
+        assert!(
+            s.submit_attempt(CogenticAttempt {
+                id: "a3".into(),
+                direction_id: "dir-bound".into(),
+                method: "m".into(),
+                summary: "s".into(),
+                proof_ref: "p".into(),
+                claimed_fragments: big,
+            })
+            .is_err(),
+            "too many fragments"
+        );
     }
 }

@@ -63,13 +63,9 @@ fn compile_gguf_to_nxm_v2_round_trip_with_fidelity_report() {
         verify_digest: false,
     };
 
-    let report = compile_gguf_to_nxm_v2(
-        &source,
-        &output,
-        &opts,
-        nexus_ollama::DEFAULT_MAX_NXM_BYTES,
-    )
-    .unwrap();
+    let report =
+        compile_gguf_to_nxm_v2(&source, &output, &opts, nexus_ollama::DEFAULT_MAX_NXM_BYTES)
+            .unwrap();
     assert!(output.exists(), "output file must be written");
     assert!(report.file_size_bytes > 0);
     assert_eq!(report.file_size_bytes, fs::metadata(&output).unwrap().len());
@@ -91,8 +87,20 @@ fn compile_gguf_to_nxm_v2_round_trip_with_fidelity_report() {
             .map_or(false, |arr| arr.len() == report.fidelity_report.len()),
         "per-tensor fidelity_report.layers missing or incomplete in SEG 0"
     );
-    assert!(seg0_value.get("vocab_size").and_then(|v| v.as_u64()).unwrap_or(0) > 0);
-    assert!(seg0_value.get("hidden_size").and_then(|v| v.as_u64()).unwrap_or(0) > 0);
+    assert!(
+        seg0_value
+            .get("vocab_size")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0)
+            > 0
+    );
+    assert!(
+        seg0_value
+            .get("hidden_size")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0)
+            > 0
+    );
     assert_eq!(
         seg0_value
             .get("seg2_sha256")
@@ -183,7 +191,10 @@ fn compile_nxm_output_is_loadable_and_its_executable_segment_is_covered() {
     compile_gguf_to_nxm_v2(&source, &output, &opts, 64 * 1024 * 1024).unwrap();
     match UniversalContainer::open(&output).unwrap() {
         UniversalContainer::NxmV2(n) => {
-            let nf = n.embedded_nexus.as_ref().expect("executable .nexus in SEG 6");
+            let nf = n
+                .embedded_nexus
+                .as_ref()
+                .expect("executable .nexus in SEG 6");
             assert!(!nf.manifest().tensors.is_empty());
             assert_eq!(
                 nf.verify_payload_digest().unwrap(),
@@ -200,5 +211,8 @@ fn compile_nxm_output_is_loadable_and_its_executable_segment_is_covered() {
     bytes[off] ^= 0xFF;
     let bad = dir.join("bad.nxm");
     fs::write(&bad, &bytes).unwrap();
-    assert!(UniversalContainer::open(&bad).is_err(), "tampered SEG 6 must not open");
+    assert!(
+        UniversalContainer::open(&bad).is_err(),
+        "tampered SEG 6 must not open"
+    );
 }

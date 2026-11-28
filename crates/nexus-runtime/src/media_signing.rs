@@ -61,7 +61,9 @@ pub struct SigningKey {
 impl std::fmt::Debug for SigningKey {
     // SECURITY: the key never prints.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SigningKey").field("key_id", &self.key_id()).finish()
+        f.debug_struct("SigningKey")
+            .field("key_id", &self.key_id())
+            .finish()
     }
 }
 
@@ -89,14 +91,16 @@ impl SigningKey {
         let path = key_path(models_dir);
         if path.exists() {
             let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
-            let pair = Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| "signing-key-malformed".to_string())?;
+            let pair = Ed25519KeyPair::from_pkcs8(&bytes)
+                .map_err(|_| "signing-key-malformed".to_string())?;
             return Ok(Self { pair });
         }
         let dir = path.parent().ok_or("signing-key-path-invalid")?;
         std::fs::create_dir_all(dir).map_err(|_| "signing-key-folder-unavailable".to_string())?;
         restrict(dir, 0o700).map_err(|_| "signing-key-folder-permissions".to_string())?;
         let rng = SystemRandom::new();
-        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).map_err(|_| "signing-key-generation-failed".to_string())?;
+        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng)
+            .map_err(|_| "signing-key-generation-failed".to_string())?;
         let tmp = dir.join(format!("{KEY_FILE}.tmp-{}", std::process::id()));
         std::fs::write(&tmp, pkcs8.as_ref()).map_err(|_| "signing-key-write-failed".to_string())?;
         restrict(&tmp, 0o600).map_err(|_| "signing-key-permissions".to_string())?;
@@ -107,7 +111,8 @@ impl SigningKey {
             return Err("signing-key-write-failed".into());
         }
         let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
-        let pair = Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| "signing-key-malformed".to_string())?;
+        let pair =
+            Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| "signing-key-malformed".to_string())?;
         Ok(Self { pair })
     }
 
@@ -121,7 +126,12 @@ impl SigningKey {
 
     /// Signs `msg` (the canonical mark bytes).
     pub fn sign(&self, msg: &[u8]) -> MarkSignature {
-        MarkSignature { alg: "ed25519".into(), key_id: self.key_id(), public_key: self.public_key_hex(), sig: hex::encode(self.pair.sign(msg).as_ref()) }
+        MarkSignature {
+            alg: "ed25519".into(),
+            key_id: self.key_id(),
+            public_key: self.public_key_hex(),
+            sig: hex::encode(self.pair.sign(msg).as_ref()),
+        }
     }
 }
 
@@ -145,7 +155,9 @@ pub fn verify(sig: &MarkSignature, msg: &[u8]) -> Result<String, &'static str> {
     if key_id_of(&public) != sig.key_id {
         return Err("signature-key-id-mismatch");
     }
-    UnparsedPublicKey::new(&ED25519, &public).verify(msg, &raw).map_err(|_| "signature-invalid")?;
+    UnparsedPublicKey::new(&ED25519, &public)
+        .verify(msg, &raw)
+        .map_err(|_| "signature-invalid")?;
     Ok(sig.key_id.clone())
 }
 
@@ -165,17 +177,31 @@ mod tests {
         let d = tmp("create");
         let a = SigningKey::load_or_create(&d).unwrap();
         let b = SigningKey::load_or_create(&d).unwrap();
-        assert_eq!(a.public_key_hex(), b.public_key_hex(), "the same key is reused");
+        assert_eq!(
+            a.public_key_hex(),
+            b.public_key_hex(),
+            "the same key is reused"
+        );
         assert_eq!(a.public_key_hex().len(), 64);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let m = std::fs::metadata(key_path(&d)).unwrap().permissions().mode() & 0o777;
+            let m = std::fs::metadata(key_path(&d))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
             assert_eq!(m, 0o600, "key file mode {m:o}");
-            let dm = std::fs::metadata(d.join(KEY_DIR)).unwrap().permissions().mode() & 0o777;
+            let dm = std::fs::metadata(d.join(KEY_DIR))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
             assert_eq!(dm, 0o700);
         }
-        assert!(!format!("{a:?}").contains(&a.public_key_hex()) || format!("{a:?}").contains("key_id"));
+        assert!(
+            !format!("{a:?}").contains(&a.public_key_hex()) || format!("{a:?}").contains("key_id")
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -191,10 +217,16 @@ mod tests {
         assert_eq!(verify(&bad, b"the mark"), Err("signature-invalid"));
         let mut other = s.clone();
         other.key_id = "0000000000000000".into();
-        assert_eq!(verify(&other, b"the mark"), Err("signature-key-id-mismatch"));
+        assert_eq!(
+            verify(&other, b"the mark"),
+            Err("signature-key-id-mismatch")
+        );
         let mut alg = s.clone();
         alg.alg = "rsa".into();
-        assert_eq!(verify(&alg, b"the mark"), Err("signature-algorithm-unsupported"));
+        assert_eq!(
+            verify(&alg, b"the mark"),
+            Err("signature-algorithm-unsupported")
+        );
         let mut short = s.clone();
         short.sig = "ab".into();
         assert_eq!(verify(&short, b"the mark"), Err("signature-length-invalid"));
@@ -206,8 +238,15 @@ mod tests {
         let d = tmp("bad");
         std::fs::create_dir_all(d.join(KEY_DIR)).unwrap();
         std::fs::write(key_path(&d), b"not a key").unwrap();
-        assert_eq!(SigningKey::load_or_create(&d).unwrap_err(), "signing-key-malformed");
-        assert_eq!(std::fs::read(key_path(&d)).unwrap(), b"not a key", "never overwritten");
+        assert_eq!(
+            SigningKey::load_or_create(&d).unwrap_err(),
+            "signing-key-malformed"
+        );
+        assert_eq!(
+            std::fs::read(key_path(&d)).unwrap(),
+            b"not a key",
+            "never overwritten"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 }

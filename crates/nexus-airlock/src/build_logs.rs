@@ -197,7 +197,11 @@ fn bound_line_verbatim(line: &str) -> String {
     while end > 0 && !line.is_char_boundary(end) {
         end -= 1;
     }
-    format!("{} ...[truncated_line_bytes={}]", &line[..end], line.len() - end)
+    format!(
+        "{} ...[truncated_line_bytes={}]",
+        &line[..end],
+        line.len() - end
+    )
 }
 
 /// Detects `MSVC`, `gcc`/`clang`, `rustc`, `go test`, and `pytest` compiler/test
@@ -282,7 +286,10 @@ pub fn compress_build_or_test_log(
             if go_fail_window > 0 {
                 go_fail_window -= 1;
             }
-        } else if go_fail_window > 0 && !line.starts_with("=== RUN") && !line.starts_with("--- PASS") {
+        } else if go_fail_window > 0
+            && !line.starts_with("=== RUN")
+            && !line.starts_with("--- PASS")
+        {
             go_fail_window -= 1;
         }
 

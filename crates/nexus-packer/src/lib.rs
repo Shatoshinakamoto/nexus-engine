@@ -822,12 +822,8 @@ impl ContextPacker {
 
         // Persist the entire graph transition in one SQLite transaction. The
         // working-memory turns are removed only after that transaction commits.
-        let fact_id = store.complete_subgoal(
-            session_id,
-            trimmed_subgoal,
-            distilled_summary,
-            trimmed_prov,
-        )?;
+        let fact_id =
+            store.complete_subgoal(session_id, trimmed_subgoal, distilled_summary, trimmed_prov)?;
 
         // 4. Flush intermediate turns tagged with `subgoal_id` from active Working Memory.
         self.working_memory
@@ -1388,12 +1384,20 @@ mod tests {
     fn test_scrub_preserves_memory_and_graph_when_fact_id_conflicts() {
         let store = NexusStore::open_in_memory().unwrap();
         let subgoal = TaskNode {
-            id: "sub".into(), session_id: "session-a".into(), node_type: "Subgoal".into(),
-            status: "active".into(), summary: "before".into(), provenance_id: None,
+            id: "sub".into(),
+            session_id: "session-a".into(),
+            node_type: "Subgoal".into(),
+            status: "active".into(),
+            summary: "before".into(),
+            provenance_id: None,
         };
         let existing_fact = TaskNode {
-            id: "fact:sub".into(), session_id: "session-b".into(), node_type: "Fact".into(),
-            status: "active".into(), summary: "other session".into(), provenance_id: None,
+            id: "fact:sub".into(),
+            session_id: "session-b".into(),
+            node_type: "Fact".into(),
+            status: "active".into(),
+            summary: "other session".into(),
+            provenance_id: None,
         };
         store.upsert_task_node(&subgoal).unwrap();
         store.upsert_task_node(&existing_fact).unwrap();
@@ -1405,7 +1409,10 @@ mod tests {
         ));
         assert_eq!(packer.working_memory().len(), 1);
         assert_eq!(store.get_task_node("sub").unwrap(), Some(subgoal));
-        assert_eq!(store.get_task_node("fact:sub").unwrap(), Some(existing_fact));
+        assert_eq!(
+            store.get_task_node("fact:sub").unwrap(),
+            Some(existing_fact)
+        );
     }
 
     #[test]
@@ -1554,30 +1561,58 @@ mod tests {
             created_at: 1000,
         };
         store.insert_memory(&memory).unwrap();
-        let packed_empty = packer.pack_prompt("session-b", "privateuniquemarker orchard", &store).unwrap();
+        let packed_empty = packer
+            .pack_prompt("session-b", "privateuniquemarker orchard", &store)
+            .unwrap();
         assert!(!packed_empty.full_prompt.contains("privateuniquemarker"));
-        let empty = packer.execute_virtual_tool(
-            "session-b", "memory.recall", &json!({"query": "privateuniquemarker orchard"}),
-            &store, &airlock, 1000,
-        ).unwrap();
+        let empty = packer
+            .execute_virtual_tool(
+                "session-b",
+                "memory.recall",
+                &json!({"query": "privateuniquemarker orchard"}),
+                &store,
+                &airlock,
+                1000,
+            )
+            .unwrap();
         assert!(empty.output_json["memories"].as_array().unwrap().is_empty());
-        let own = packer.execute_virtual_tool(
-            "session-a", "memory.recall", &json!({"query": "privateuniquemarker orchard"}),
-            &store, &airlock, 1000,
-        ).unwrap();
-        assert_eq!(own.output_json["memories"][0]["memory"]["id"], "private-memory");
+        let own = packer
+            .execute_virtual_tool(
+                "session-a",
+                "memory.recall",
+                &json!({"query": "privateuniquemarker orchard"}),
+                &store,
+                &airlock,
+                1000,
+            )
+            .unwrap();
+        assert_eq!(
+            own.output_json["memories"][0]["memory"]["id"],
+            "private-memory"
+        );
         let short_memory = EpisodicMemory {
-            id: "empty-content".to_string(), content: "".to_string(), ..memory.clone()
+            id: "empty-content".to_string(),
+            content: "".to_string(),
+            ..memory.clone()
         };
         store.insert_memory(&short_memory).unwrap();
-        let zero = packer.execute_virtual_tool(
-            "session-a", "memory.recall", &json!({"query": "privateuniquemarker orchard", "budget_tokens": 0}),
-            &store, &airlock, 1000,
-        ).unwrap();
+        let zero = packer
+            .execute_virtual_tool(
+                "session-a",
+                "memory.recall",
+                &json!({"query": "privateuniquemarker orchard", "budget_tokens": 0}),
+                &store,
+                &airlock,
+                1000,
+            )
+            .unwrap();
         assert!(zero.output_json["memories"].as_array().unwrap().is_empty());
         assert_eq!(zero.output_json["used_tokens"], 0);
-        assert!(packer.pack_prompt("session-a", "privateuniquemarker orchard", &store).unwrap()
-            .episodic_concepts.contains("privateuniquemarker"));
+        assert!(packer
+            .pack_prompt("session-a", "privateuniquemarker orchard", &store)
+            .unwrap()
+            .episodic_concepts
+            .contains("privateuniquemarker"));
     }
 
     #[test]

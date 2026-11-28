@@ -383,16 +383,14 @@ pub fn build_load_plan(
     // 2. Read every header (bounded); a refused header is a finding.
     let mut headers: Vec<(String, GgufHeader)> = Vec::new();
     for name in &names {
-        let path = paths.get(name).ok_or_else(|| {
-            RuntimeError::ModelNotFound(format!("load-plan listing lost {name}"))
-        })?;
+        let path = paths
+            .get(name)
+            .ok_or_else(|| RuntimeError::ModelNotFound(format!("load-plan listing lost {name}")))?;
         let len = fs::metadata(path)?.len();
         let mut file = fs::File::open(path)?;
         match gguf::read_gguf_header(&mut file, len, limits) {
             Ok(header) => headers.push((name.clone(), header)),
-            Err(e) => plan
-                .refusals
-                .push(format!("header-refused:{name}:{e}")),
+            Err(e) => plan.refusals.push(format!("header-refused:{name}:{e}")),
         }
     }
 
@@ -452,8 +450,7 @@ pub fn build_load_plan(
         match &plan.architecture {
             None => plan.refusals.push("architecture-undeclared".to_string()),
             Some(arch) if !TEXT_ARCHITECTURES.contains(&arch.as_str()) => {
-                plan.refusals
-                    .push(format!("unknown-architecture:{arch}"));
+                plan.refusals.push(format!("unknown-architecture:{arch}"));
             }
             _ => {}
         }
@@ -508,8 +505,7 @@ pub fn build_load_plan(
                 ));
             }
             for d in &report.header_disagreements {
-                plan.refusals
-                    .push(format!("shard-header-disagreement:{d}"));
+                plan.refusals.push(format!("shard-header-disagreement:{d}"));
             }
         } else {
             plan.shards.complete = true;
@@ -549,8 +545,7 @@ pub fn build_load_plan(
             lineage,
         });
     } else if !mmproj_models.is_empty() {
-        plan.notes
-            .push("mmproj-present-but-unpaired".to_string());
+        plan.notes.push("mmproj-present-but-unpaired".to_string());
     }
 
     // 8. Task eligibility (decode itself still waits on the engine).
@@ -619,7 +614,10 @@ mod tests {
         buf
     }
 
-    fn text_model_kvs<'a>(basename: &'a str, shard: Option<(u64, u64)>) -> Vec<(&'static str, Kv<'a>)> {
+    fn text_model_kvs<'a>(
+        basename: &'a str,
+        shard: Option<(u64, u64)>,
+    ) -> Vec<(&'static str, Kv<'a>)> {
         let mut kvs = vec![
             ("general.architecture", Kv::S("llama")),
             ("general.name", Kv::S("First Backend Model")),
@@ -662,9 +660,21 @@ mod tests {
         let dir = std::env::temp_dir().join("nexus-run05-complete");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("fixture dir");
-        write_file(&dir, "model-00001-of-00002.gguf", &text_model("First", Some((0, 2))));
-        write_file(&dir, "model-00002-of-00002.gguf", &text_model("First", Some((1, 2))));
-        write_file(&dir, "mmproj-model-00001-of-00002.gguf", &mmproj_model(Some("First")));
+        write_file(
+            &dir,
+            "model-00001-of-00002.gguf",
+            &text_model("First", Some((0, 2))),
+        );
+        write_file(
+            &dir,
+            "model-00002-of-00002.gguf",
+            &text_model("First", Some((1, 2))),
+        );
+        write_file(
+            &dir,
+            "mmproj-model-00001-of-00002.gguf",
+            &mmproj_model(Some("First")),
+        );
 
         let plan = build_load_plan(&dir, None, &Limits::default()).expect("plan");
         assert!(plan.loadable(), "refusals: {:?}", plan.refusals);
@@ -688,7 +698,11 @@ mod tests {
         let dir = std::env::temp_dir().join("nexus-run05-incomplete");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("fixture dir");
-        write_file(&dir, "model-00001-of-00002.gguf", &text_model("First", Some((0, 2))));
+        write_file(
+            &dir,
+            "model-00001-of-00002.gguf",
+            &text_model("First", Some((0, 2))),
+        );
 
         let plan = build_load_plan(&dir, None, &Limits::default()).expect("plan");
         assert!(!plan.loadable());
@@ -730,7 +744,9 @@ mod tests {
         bare.remove(0);
         write_file(&dir2, "bare.gguf", &gguf_file(&bare));
         let plan2 = build_load_plan(&dir2, None, &Limits::default()).expect("plan");
-        assert!(plan2.refusals.contains(&"architecture-undeclared".to_string()));
+        assert!(plan2
+            .refusals
+            .contains(&"architecture-undeclared".to_string()));
         let _ = fs::remove_dir_all(&dir);
         let _ = fs::remove_dir_all(&dir2);
     }
@@ -815,15 +831,21 @@ mod tests {
         let kinds = suite_kinds();
         assert_eq!(kinds.len(), 15);
         for row in conformance_matrix() {
-            let kind = kinds.get(row.suite).unwrap_or_else(|| {
-                panic!("suite {} is not in the runner's table", row.suite)
-            });
+            let kind = kinds
+                .get(row.suite)
+                .unwrap_or_else(|| panic!("suite {} is not in the runner's table", row.suite));
             assert_eq!(*kind, row.suite_kind, "kind drift for {}", row.suite);
         }
         let tasks: Vec<&str> = conformance_matrix().iter().map(|r| r.task).collect();
         assert_eq!(
             tasks,
-            vec!["text-generation", "chat", "vision-qa", "embeddings", "reranking"]
+            vec![
+                "text-generation",
+                "chat",
+                "vision-qa",
+                "embeddings",
+                "reranking"
+            ]
         );
         let features = declared_features();
         assert_eq!(features.len(), 6);

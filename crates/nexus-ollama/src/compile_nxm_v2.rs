@@ -239,8 +239,13 @@ fn compile_to_nxm_v2(
         .collect();
 
     // STEP 3: assemble the 8-segment page-aligned container and compute hashes.
-    let (file_bytes, file_sha256, seg2_sha256, seg2_payload_bytes) =
-        assemble_nxm_v2(&manifest, &slots, &fidelity_entries, &executable_v1, max_bytes)?;
+    let (file_bytes, file_sha256, seg2_sha256, seg2_payload_bytes) = assemble_nxm_v2(
+        &manifest,
+        &slots,
+        &fidelity_entries,
+        &executable_v1,
+        max_bytes,
+    )?;
 
     // STEP 4: write exclusively to a sibling temp path, verify on-disk digest,
     // and atomically rename into `output` (UNX-SR-14).
@@ -758,8 +763,12 @@ pub fn assert_extension_is_nxm(output: &Path) -> Result<()> {
 /// Refuses to compile a model into a file that is the same path as the input
 /// source (`CWE-73`, input/output aliasing).
 pub fn reject_input_output_alias(source: &Path, output: &Path) -> Result<()> {
-    let src = source.canonicalize().unwrap_or_else(|_| source.to_path_buf());
-    let out = output.canonicalize().unwrap_or_else(|_| output.to_path_buf());
+    let src = source
+        .canonicalize()
+        .unwrap_or_else(|_| source.to_path_buf());
+    let out = output
+        .canonicalize()
+        .unwrap_or_else(|_| output.to_path_buf());
     if src == out {
         return Err(Error::Format(
             "input source and output path must not be the same file".into(),
