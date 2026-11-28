@@ -209,3 +209,18 @@ W8 REVIEW OF W3 RESULTS - 2026-11-28 (docs/qa/real-run/w3-merge.md, runs 2026-11
 - UNX-SEC-18: NOT marked. The consent gate with the D10 switch on and off ran (RR-W3-060..066); the
   revocation-quarantine half was not named in W3's runs.
 - Open findings carried to the bug ledger: F1 (high), F6 (medium), F7 (low), F9 (gap).
+
+W8 REVIEW OF W5 RESULTS - 2026-11-28 (docs/qa/real-run/w5-production.md in PR #253, commit 6e3f172)
+- No production, speech, image, video or audio route produces real output in this build; every one ends with
+  the honest "no reviewed production backend" refusal. Every production row that needs a backend therefore
+  has no executed acceptance, whatever its source label says.
+- Fourth Mode catalog: 15,000 of the 16,860 CAP entries are template-generated; the capabilities/execute
+  receipts run one fixed self-test per domain (261 of 1,284 sampled ids map to a different domain than their
+  catalog section) and the checklist returns a constant 100 percent. The 16,860 "checked" entries remain
+  documentary claims; of the 1,284 sampled, 418 link to a Rust test that passed, 108 have code only, 758 have
+  no resolvable symbol (w5-cap-trace.csv). They are not independently verified.
+- UNX-SEC-18 should read Partial: revoking consent quarantines nothing (RRB-018).
+- UNX-SEC-15 content refusal: not executed, child-safety rule has no content hook (RRB-020).
+- Candidates W5 proposes for marking: UNX-SEC-07, UNX-SEC-19, the D10 switch. Deferred: the evidence runs are in
+  PR #253 and not yet on main, and a row is marked only against archived runs in the repository. Review after merge.
+- Defects RRB-016 to RRB-029 are in docs/qa/real-run/bug-ledger.md.

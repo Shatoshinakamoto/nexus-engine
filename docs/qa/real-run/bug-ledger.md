@@ -31,3 +31,22 @@ Entries from W1 to W7 are added below as they report. Source: [`w3-merge.md`](w3
 | RRB-013 | runtime | W3 F6 | medium | open | none | Runtime cannot load a v2.1 composite component for inference |
 | RRB-014 | convert | W3 F7 | low | open | none | `compile` guesses architecture without `config.json` |
 | RRB-015 | qa | W3 F9 | gap | open | none | No public LoRA pinned; no perplexity or task eval of merged models |
+
+Source: W5 results page `docs/qa/real-run/w5-production.md` (PR #253; runs of commit `6e3f172`). W5 ids in brackets.
+
+| Id | Area | Found by | Severity | Status | Fixing PR | Note |
+|---|---|---|---|---|---|---|
+| RRB-016 | safeguard | W5-F1 | high | fixed | #253 | `/v1/nexus/safeguards/profile` and `/evaluate` needed no management token. Desktop apps send no token, so W6 should confirm they can still toggle |
+| RRB-017 | consent | W5-F2 | high | fixed | #253 | Voice fine-tune accepted any `consent-` string |
+| RRB-018 | consent | W5-F3 | high | open | none | Revoking consent quarantines nothing; no code registers outputs (needs a producing backend) |
+| RRB-019 | consent | W5-F4, F5 | low, medium | fixed | #253 | Impossible consent date accepted; job gate matched exact kind strings |
+| RRB-020 | safeguard | W5-F6 | high | open | none | Child-safety and intimate-content rules block nothing: no route passes content to them |
+| RRB-021 | safeguard | W5-F7 | high | fixed | #253 | Scope matcher compared text (`127.attacker.example` matched `127.0.0.1/8`) |
+| RRB-022 | fourth-mode | W5-F8 | medium | open | none | `nxguard_` receipts unkeyed, detect accident not forgery; owner decision |
+| RRB-023 | fourth-mode | W5-F9 | high | fixed | #253 | A tampered state file switched the non-disableable core off |
+| RRB-024 | tool review | W5-F10 | medium | fixed | #253 | Review with telemetry on or unpinned installer was accepted |
+| RRB-025 | tool review | W5-F11 | medium | open | none | Production jobs accepted for a tool with no recorded review |
+| RRB-026 | production | W5-F12 | info | open | none | No speech, image, video, audio or text production backend exists |
+| RRB-027 | metadata | W5-F13 | medium | open | none | Sanitiser matches exact keys; author, URL and a Windows user path survive |
+| RRB-028 | docs honesty | W5-F14 | high | open | none | Shared capability receipts and the constant 100% checklist are not evidence; 15,000 of 16,860 entries are template-generated |
+| RRB-029 | qa gate | W5-F15 | medium | open | none | `UNX-QA-10` gate trusts `passed_threshold` from the request |

@@ -179,7 +179,7 @@ UNX-SEC-14 | tests pass, acceptance needs: live service | named passed tests=1 |
 UNX-SEC-15 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-16 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-17 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=3/3
-UNX-SEC-18 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
+UNX-SEC-18 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=3/3
 UNX-SEC-19 | tests pass, acceptance needs: live service | named passed tests=1 | cited files found=2/2
 UNX-SEC-20 | tests pass, acceptance needs: real model, live service | named passed tests=2 | cited files found=2/2
 UNX-SEC-21 | tests pass, acceptance needs: live service | named passed tests=3 | cited files found=2/2
