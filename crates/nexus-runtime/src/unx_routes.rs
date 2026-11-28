@@ -2258,6 +2258,94 @@ pub async fn handle_v1_nexus_modification_record_get(
     .into_response()
 }
 
+// ----------------------------------------------------------------------------
+// `UNX-QA-10` (P9): the evaluation gate for produced models - the same
+// suite run on the base and on the output per modality, with the results
+// in the production record; no produced model reaches `available` without
+// a report, and each report states what was not measured.
+// ----------------------------------------------------------------------------
+
+/// `POST /v1/nexus/production/eval-report` body (`UNX-QA-10`).
+#[derive(Debug, Deserialize)]
+pub struct EvalReportRequest {
+    /// The produced model's output digest.
+    pub output_digest: String,
+    /// The modality.
+    pub modality: String,
+    /// The score the base got on the same suite.
+    pub base_score: f64,
+    /// The score the output got on the same suite.
+    pub output_score: f64,
+    /// Whether the output passed the threshold.
+    pub passed_threshold: bool,
+    /// Whether a below-threshold output was explicitly accepted.
+    #[serde(default)]
+    pub user_accepted_below_threshold: Option<bool>,
+    /// What was not measured (the honest disclosure).
+    #[serde(default)]
+    pub not_measured: Vec<String>,
+}
+
+/// `POST /v1/nexus/production/eval-report` (`UNX-QA-10`): record the
+/// evaluation report for one produced model - the same suite run on the
+/// base and on the output. The report states what was not measured.
+pub async fn handle_v1_nexus_eval_report_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<EvalReportRequest>,
+) -> Response {
+    let modality = match req.modality.as_str() {
+        "text" => crate::qa_eval_gate::Modality::Text,
+        "image" => crate::qa_eval_gate::Modality::Image,
+        "video" => crate::qa_eval_gate::Modality::Video,
+        "speech" => crate::qa_eval_gate::Modality::Speech,
+        other => {
+            return Json(serde_json::json!({
+                "ok": false,
+                "refused": format!("modality-unknown:{other}")
+            }))
+            .into_response()
+        }
+    };
+    let report = match crate::qa_eval_gate::build_report(
+        modality,
+        req.base_score,
+        req.output_score,
+        req.passed_threshold,
+        req.user_accepted_below_threshold,
+        req.not_measured,
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()
+        }
+    };
+    let mut gate = state.qa_eval_gate.write().await;
+    match gate.record(&req.output_digest, report) {
+        Ok(()) => Json(serde_json::json!({ "ok": true })).into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
+/// `GET /v1/nexus/production/eval-report/:output_digest` (`UNX-QA-10`):
+/// the availability gate for one produced model - `available` only with
+/// an authorizing report, `blocked` without one.
+pub async fn handle_v1_nexus_eval_report_availability(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(output_digest): Path<String>,
+) -> Response {
+    let gate = state.qa_eval_gate.read().await;
+    match gate.availability(&output_digest) {
+        Ok(availability) => Json(serde_json::json!({
+            "ok": true,
+            "output_digest": output_digest,
+            "availability": availability.as_str(),
+            "report": gate.report_for(&output_digest),
+        }))
+        .into_response(),
+        Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+    }
+}
+
 /// `POST /v1/nexus/media/generation-record/verify` body (`UNX-SEC-08`).
 #[derive(Debug, Deserialize)]
 pub struct VerifyGenerationRecordRequest {
