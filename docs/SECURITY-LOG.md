@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Windows: services end with the app; installer stops services safely (W6, F12, F13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-404, CWE-283, CWE-78, CWE-427, CWE-391
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/spawn.rs`, `claude-rust/src-tauri/windows/installer-hooks.nsh`, `claude-rust/scripts/package.mjs`, `windows-sys =0.61.2` features
+- **What changed:** children join the app's Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`); Windows `proc_identity` (path + creation time) and `pid_alive`; the NSIS hook stops programs inside `$INSTDIR\bin` only, by path and not by name, passing the folder through an environment variable, and fails loudly.
+- **Why it is secure now:** no orphaned services holding ports and files after a crash; the identity check keeps a reused PID from being adopted or stopped; the installer cannot be steered by a folder name or kill an unrelated program.
+- **Verification:** Linux unit tests and the hook's static tests pass; the Windows module compiles for windows-gnu on its own; behaviour is checked by W7 on the PC. A small known gap: a service that starts a grandchild before it joins the job (a few milliseconds) is not in the job.
+
 ## 2026-11-28 — Desktop: expired approval dialogs close on Windows (W6, F8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-636, CWE-400
