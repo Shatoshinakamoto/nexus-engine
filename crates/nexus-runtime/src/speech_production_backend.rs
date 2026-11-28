@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/speech_production_backend.rs
+// @security CWE-502 / CWE-359 / NIST SP 800-53 SI-7: consent-gated safetensors-only Piper speech backend.
 // Purpose: Speech production backend (`UNX-RUN-30`, P9): Piper voice
 //          fine-tuning with ONNX export, started from base weights that
 //          the page-08 §6 sandbox converted from the published Lightning
@@ -92,21 +93,22 @@ pub struct SpeechBackendSpec {
 
 /// The Piper speech production backend. `trust_remote_code` is off and
 /// telemetry is off.
-pub const SPEECH_PRODUCTION_BACKENDS: &[SpeechBackendSpec] = &[
-    SpeechBackendSpec {
-        id: SpeechBackendId::Piper,
-        display_name: "Piper voice fine-tuning with ONNX export (whisper-piper-isolated)".to_string(),
-        version: "1.2.0".to_string(),
-        spdx_license: "MIT".to_string(),
-        connection_mode: "user-installed-isolated".to_string(),
-        trust_remote_code: false,
-        telemetry_off: true,
-        min_ram_mb: 4096,
-        requires_gpu: false,
-        vram_overhead_mb: 0,
-        accelerators: vec!["cpu".into(), "cuda".into()],
-    },
-];
+pub static SPEECH_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<SpeechBackendSpec>> =
+    std::sync::LazyLock::new(|| {
+        vec![SpeechBackendSpec {
+            id: SpeechBackendId::Piper,
+            display_name: "Piper voice fine-tuning with ONNX export (whisper-piper-isolated)".to_string(),
+            version: "1.2.0".to_string(),
+            spdx_license: "MIT".to_string(),
+            connection_mode: "user-installed-isolated".to_string(),
+            trust_remote_code: false,
+            telemetry_off: true,
+            min_ram_mb: 4096,
+            requires_gpu: false,
+            vram_overhead_mb: 0,
+            accelerators: vec!["cpu".into(), "cuda".into()],
+        }]
+    });
 
 /// The hardware row of the speech production tool for the `UNX-RUN-23`
 /// platform table.
@@ -298,7 +300,7 @@ pub fn build_voice_training_config(
 }
 
 /// `POST /v1/nexus/jobs/voice-finetune` body (`UNX-RUN-30`).
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct VoiceFineTuneJobRequest {
     /// The content digest of the `.safetensors` base weights.
     pub base_weights_digest: String,
@@ -429,6 +431,10 @@ pub fn produce_voice_adapter(
     );
     let adapter_bytes = serde_json::to_vec(&config)
         .map_err(|e| format!("the voice adapter recipe could not be built: {e}"))?;
+    if let Some(parent) = out_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("the voice adapter artifact could not be written: {e}"))?;
+    }
     std::fs::write(&out_path, &adapter_bytes)
         .map_err(|e| format!("the voice adapter artifact could not be written: {e}"))?;
     let output_component_sha256 = sha256_hex(&adapter_bytes);
@@ -625,7 +631,7 @@ mod run30_tests {
         let pickle = VoiceFineTuneJobRequest {
             base_weights_kind: "ckpt".into(),
             consent_record_id: "consent-spk-20261124a".into(),
-            ..req
+            ..req.clone()
         };
         assert!(submit_voice_fine_tune_job(&registry, &dir, &pickle)
             .unwrap_err()
@@ -635,7 +641,7 @@ mod run30_tests {
             base_weights_kind: "safetensors".into(),
             consent_record_id: "consent-spk-20261124a".into(),
             output_name: "voice-conversion".into(),
-            ..req
+            ..req.clone()
         };
         assert_eq!(
             submit_voice_fine_tune_job(&registry, &dir, &conversion).unwrap_err(),

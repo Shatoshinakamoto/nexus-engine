@@ -383,8 +383,52 @@ def lora(f):
     return None
 
 
+def textual_inversion(f):
+    if not f["tensors"] or len(f["tensors"]) > 2:
+        return None
+    width = None
+    for k in names(f):
+        t = f["tensors"][k]
+        if "lora_" in k or "hada_" in k or "lokr_" in k:
+            return None
+        if len(t["shape"]) > 2:
+            return None
+        if t["shape"]:
+            r = t["shape"][0]
+            if r > 128:
+                return None
+            if len(t["shape"]) == 2:
+                w = t["shape"][1]
+                if w == 0 or w > 4096:
+                    return None
+                if width is None:
+                    width = w
+                elif width != w:
+                    return None
+    if width is None:
+        return None
+    return Hit("image.textual-inversion", "image", 0.8).role("textual-inversion")
+
+
+def upscaler(f):
+    groups = set()
+    rdb_keys = 0
+    for k in names(f):
+        if k.startswith("upconv") and k.endswith(".weight"):
+            continue
+        if not (k.startswith("model.") or k.startswith("RRDB_trunk.")):
+            continue
+        idx = k.find(".RDB")
+        if idx != -1 and ".conv" in k[idx:] and k.endswith(".weight"):
+            groups.add(k[:idx])
+            rdb_keys += 1
+    if len(groups) < 4 or rdb_keys < 12:
+        return None
+    return Hit("image.upscaler", "image", 0.85).role("upscaler")
+
+
 def fingerprint(f):
-    hits = [h for h in (fn(f) for fn in (gguf_decoder, transformers_decoder, mamba, encoder, whisper, clip, clip_text, unet, vae, controlnet, lora)) if h is not None]
+    hits = [h for h in (fn(f) for fn in (gguf_decoder, transformers_decoder, mamba, encoder, whisper, clip, clip_text, unet, vae, controlnet, lora, textual_inversion, upscaler)) if h is not None]
     has = lambda hid: any(h.id == hid for h in hits)  # noqa: E731
     if has("image.denoiser.unet") and (has("image.vae") or has("text.encoder.clip-text")):
         hits.append(Hit("bundle.checkpoint", "image", 0.9).role("checkpoint-bundle"))
@@ -574,6 +618,8 @@ EXPECT = [
     ("smolvlm-256m-mmproj-gguf", "vision", None, ["mm-projector", "vision-encoder"], ["image"], [], None),
     ("t5-v1_1-xxl-encoder-gguf", "image", None, ["text-encoder"], ["text"], [], None),
     ("sd3.5-medium-bundle", "image", None, ["checkpoint-bundle", "denoiser-dit", "text-encoder", "vae"], ["text"], ["image"], None),
+    ("textual-inversion-embedding", "adapter", None, ["textual-inversion"], [], [], None),
+    ("upscaler-esrgan-legacy", "image", None, ["upscaler"], [], [], None),
 ]
 
 

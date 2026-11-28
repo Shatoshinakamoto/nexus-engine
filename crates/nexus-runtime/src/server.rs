@@ -644,7 +644,7 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
         // These reads are state-bearing and require the management token
         // (and refuse cross-origin calls) exactly like the mutating routes.
         return MANAGEMENT_READ_PREFIXES.iter().any(|p| path.starts_with(p))
-            || MANAGEMENT_READ_EXACT.iter().any(|p| path == p);
+            || MANAGEMENT_READ_EXACT.iter().any(|p| path == *p);
     }
     false
 }
@@ -687,6 +687,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/nexus/models/convert",
     "/v1/nexus/media/",
     "/v1/nexus/memory/",
+    "/v1/nexus/adapters/",
+    "/v1/nexus/tools/",
+    "/v1/nexus/metadata/",
 ];
 
 /// `UNX-API-14`: per-route body limits from the declared surface. A
@@ -3684,7 +3687,7 @@ fn default_cpu_device() -> String {
 async fn handle_jobs_production_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ProductionJobStartRequest>,
-) -> std::result::Result<impl IntoResponse, ApiError> {
+) -> Response {
     let submit = crate::production_job::ProductionJobSubmitRequest {
         job_kind: req.job_kind,
         tool: req.tool,
@@ -3696,22 +3699,31 @@ async fn handle_jobs_production_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = crate::production_job::submit_production_job(
+    let record = match crate::production_job::submit_production_job(
         &state.jobs,
         &state.models_dir,
         &submit,
-    )
-    .map_err(|reason| {
-        ApiError(RuntimeError::InvalidInput(format!(
-            "the production job was refused: {reason}"
-        )))
-    })?;
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "error": format!("the production job was refused: {reason}"),
+                })),
+            )
+                .into_response();
+        }
+    };
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "a production job runs under the supervisor with the UNX-SR-24 isolation and bounds; poll GET /v1/nexus/jobs/:job_id for progress",
-    })))
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "a production job runs under the supervisor with the UNX-SR-24 isolation and bounds; poll GET /v1/nexus/jobs/:job_id for progress",
+        })),
     )
+        .into_response()
 }
 
 /// `POST /v1/nexus/jobs/text-adapter` body (`UNX-RUN-28`).
@@ -3737,7 +3749,7 @@ struct TextAdapterJobStartRequest {
 async fn handle_jobs_text_adapter_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<TextAdapterJobStartRequest>,
-) -> std::result::Result<impl IntoResponse, ApiError> {
+) -> Response {
     let submit = crate::text_production_backend::TextAdapterJobRequest {
         backend: req.backend,
         base_model_digest: req.base_model_digest,
@@ -3748,22 +3760,31 @@ async fn handle_jobs_text_adapter_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = crate::text_production_backend::submit_text_adapter_job(
+    let record = match crate::text_production_backend::submit_text_adapter_job(
         &state.jobs,
         &state.models_dir,
         &submit,
-    )
-    .map_err(|reason| {
-        ApiError(RuntimeError::InvalidInput(format!(
-            "the text adapter job was refused: {reason}"
-        )))
-    })?;
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "error": format!("the text adapter job was refused: {reason}"),
+                })),
+            )
+                .into_response();
+        }
+    };
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "a text adapter job runs under the supervisor with trust_remote_code off and telemetry off; poll GET /v1/nexus/jobs/:job_id for progress",
-    })))
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "a text adapter job runs under the supervisor with trust_remote_code off and telemetry off; poll GET /v1/nexus/jobs/:job_id for progress",
+        })),
     )
+        .into_response()
 }
 
 /// `POST /v1/nexus/jobs/media-adapter` body (`UNX-RUN-29`).
@@ -3790,7 +3811,7 @@ struct MediaAdapterJobStartRequest {
 async fn handle_jobs_media_adapter_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<MediaAdapterJobStartRequest>,
-) -> std::result::Result<impl IntoResponse, ApiError> {
+) -> Response {
     let submit = crate::image_video_production_backend::MediaAdapterJobRequest {
         backend: req.backend,
         base_model_digest: req.base_model_digest,
@@ -3802,22 +3823,31 @@ async fn handle_jobs_media_adapter_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = crate::image_video_production_backend::submit_media_adapter_job(
+    let record = match crate::image_video_production_backend::submit_media_adapter_job(
         &state.jobs,
         &state.models_dir,
         &submit,
-    )
-    .map_err(|reason| {
-        ApiError(RuntimeError::InvalidInput(format!(
-            "the media adapter job was refused: {reason}"
-        )))
-    })?;
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "error": format!("the media adapter job was refused: {reason}"),
+                })),
+            )
+                .into_response();
+        }
+    };
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "a media adapter job runs under the supervisor with trust_remote_code off, telemetry off and output forced to safetensors; poll GET /v1/nexus/jobs/:job_id for progress",
-    })))
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "a media adapter job runs under the supervisor with trust_remote_code off, telemetry off and output forced to safetensors; poll GET /v1/nexus/jobs/:job_id for progress",
+        })),
     )
+        .into_response()
 }
 
 /// `POST /v1/nexus/jobs/voice-finetune` body (`UNX-RUN-30`).
@@ -3844,7 +3874,7 @@ struct VoiceFineTuneJobStartRequest {
 async fn handle_jobs_voice_finetune_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<VoiceFineTuneJobStartRequest>,
-) -> std::result::Result<impl IntoResponse, ApiError> {
+) -> Response {
     let submit = crate::speech_production_backend::VoiceFineTuneJobRequest {
         base_weights_digest: req.base_weights_digest,
         base_weights_kind: req.base_weights_kind,
@@ -3855,22 +3885,31 @@ async fn handle_jobs_voice_finetune_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = crate::speech_production_backend::submit_voice_fine_tune_job(
+    let record = match crate::speech_production_backend::submit_voice_fine_tune_job(
         &state.jobs,
         &state.models_dir,
         &submit,
-    )
-    .map_err(|reason| {
-        ApiError(RuntimeError::InvalidInput(format!(
-            "the voice fine-tune job was refused: {reason}"
-        )))
-    })?;
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "error": format!("the voice fine-tune job was refused: {reason}"),
+                })),
+            )
+                .into_response();
+        }
+    };
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "a Piper voice fine-tune job runs under the supervisor with ONNX export, safetensors base weights and no pickle; poll GET /v1/nexus/jobs/:job_id for progress",
-    })))
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "a Piper voice fine-tune job runs under the supervisor with ONNX export, safetensors base weights and no pickle; poll GET /v1/nexus/jobs/:job_id for progress",
+        })),
     )
+        .into_response()
 }
 
 /// `POST /v1/nexus/jobs/merge` body (`UNX-RUN-31`).
@@ -3896,7 +3935,7 @@ struct MergeJobStartRequest {
 async fn handle_jobs_merge_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<MergeJobStartRequest>,
-) -> std::result::Result<impl IntoResponse, ApiError> {
+) -> Response {
     let submit = crate::merge_backend::MergeJobRequest {
         backend: req.backend,
         method: req.method,
@@ -3907,18 +3946,27 @@ async fn handle_jobs_merge_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = crate::merge_backend::submit_merge_job(&state.jobs, &state.models_dir, &submit)
-        .map_err(|reason| {
-            ApiError(RuntimeError::InvalidInput(format!(
-                "the merge job was refused: {reason}"
-            )))
-        })?;
+    let record = match crate::merge_backend::submit_merge_job(&state.jobs, &state.models_dir, &submit) {
+        Ok(r) => r,
+        Err(reason) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "error": format!("the merge job was refused: {reason}"),
+                })),
+            )
+                .into_response();
+        }
+    };
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "a merge runs offline with absolute local paths and a digest-only production record; poll GET /v1/nexus/jobs/:job_id for progress",
-    })))
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "a merge runs offline with absolute local paths and a digest-only production record; poll GET /v1/nexus/jobs/:job_id for progress",
+        })),
     )
+        .into_response()
 }
 
 /// `POST /v1/nexus/jobs/quant-convert` body (`UNX-RUN-32`).
@@ -3954,7 +4002,7 @@ struct QuantConvertJobStartRequest {
 async fn handle_jobs_quant_convert_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<QuantConvertJobStartRequest>,
-) -> std::result::Result<impl IntoResponse, ApiError> {
+) -> Response {
     let submit = crate::quant_convert_backend::QuantConvertJobRequest {
         backend: req.backend,
         kind: req.kind,
@@ -3969,19 +4017,31 @@ async fn handle_jobs_quant_convert_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record =
-        crate::quant_convert_backend::submit_quant_convert_job(&state.jobs, &state.models_dir, &submit)
-            .map_err(|reason| {
-                ApiError(RuntimeError::InvalidInput(format!(
-                    "the quantise/convert job was refused: {reason}"
-                )))
-            })?;
+    let record = match crate::quant_convert_backend::submit_quant_convert_job(
+        &state.jobs,
+        &state.models_dir,
+        &submit,
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "error": format!("the quantise/convert job was refused: {reason}"),
+                })),
+            )
+                .into_response();
+        }
+    };
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "a quantise/convert job runs offline with a fidelity report and a production record naming the calibration data; poll GET /v1/nexus/jobs/:job_id for progress",
-    })))
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "a quantise/convert job runs offline with a fidelity report and a production record naming the calibration data; poll GET /v1/nexus/jobs/:job_id for progress",
+        })),
     )
+        .into_response()
 }
 
 /// `POST /v1/nexus/jobs/:job_id/limits/check` body (`UNX-RUN-33`).
@@ -4044,7 +4104,7 @@ async fn handle_jobs_limits_check_post(
                 "job_id": job_id,
                 "stopped": true,
                 "stop": stop,
-            })))
+            }))))
         }
     }
 }
@@ -4069,10 +4129,6 @@ struct ConnectorJobStartRequest {
     pub confirmed: bool,
 }
 
-fn default_cpu_device() -> String {
-    "cpu".to_string()
-}
-
 /// `POST /v1/nexus/jobs/connector` (`UNX-RUN-34`): start a connector
 /// training job - a projector or adapter that joins an existing encoder to
 /// an existing language model, produced by a connector-training backend
@@ -4082,7 +4138,7 @@ fn default_cpu_device() -> String {
 async fn handle_jobs_connector_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ConnectorJobStartRequest>,
-) -> std::result::Result<impl IntoResponse, ApiError> {
+) -> Response {
     let submit = crate::connector_training::ConnectorTrainingRequest {
         backend: req.backend,
         encoder_digest: req.encoder_digest,
@@ -4094,21 +4150,31 @@ async fn handle_jobs_connector_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    let record = crate::connector_training::submit_connector_job(
+    let record = match crate::connector_training::submit_connector_job(
         &state.jobs,
         &state.models_dir,
         &submit,
-    )
-    .map_err(|reason| {
-        ApiError(RuntimeError::InvalidInput(format!(
-            "the connector training job was refused: {reason}"
-        )))
-    })?;
+    ) {
+        Ok(r) => r,
+        Err(reason) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(serde_json::json!({
+                    "error": format!("the connector training job was refused: {reason}"),
+                })),
+            )
+                .into_response();
+        }
+    };
     spawn_job_runner(&state, &record.id);
-    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({
-        "job": record,
-        "note": "a connector training job runs under the supervisor with trust_remote_code off and telemetry off; the connector is bound to the encoder and the language model by digest; poll GET /v1/nexus/jobs/:job_id for progress",
-    })))
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "note": "a connector training job runs under the supervisor with trust_remote_code off and telemetry off; the connector is bound to the encoder and the language model by digest; poll GET /v1/nexus/jobs/:job_id for progress",
+        })),
+    )
+        .into_response()
 }
 
 /// `POST /v1/nexus/jobs/download` body (`UNX-RUN-20`).
@@ -10609,7 +10675,7 @@ mod tests {
         // 1. A permissive output registers with its own digest, local-production
         //    provenance, no inherited trust or signature, and export permitted.
         let r = register(serde_json::json!({
-            "record": record(vec!["commercial-allowed"]),
+            "record": record(vec!["commercial-allowed".to_string()]),
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-ok",
         })).await.unwrap();
@@ -10623,7 +10689,7 @@ mod tests {
 
         // 2. A LoRA on a non-commercial base stays non-commercial.
         let r = register(serde_json::json!({
-            "record": record(vec!["non-commercial", "attribution-required"]),
+            "record": record(vec!["non-commercial".to_string(), "attribution-required".to_string()]),
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-nc",
         })).await.unwrap();
@@ -10635,7 +10701,7 @@ mod tests {
 
         // 3. An unknown dataset licence blocks export.
         let r = register(serde_json::json!({
-            "record": record(vec!["unknown-license"]),
+            "record": record(vec!["unknown-license".to_string()]),
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-unknown",
         })).await.unwrap();
@@ -10646,7 +10712,7 @@ mod tests {
 
         // 4. Conflicting licences block export.
         let r = register(serde_json::json!({
-            "record": record(vec!["commercial-allowed", "non-commercial"]),
+            "record": record(vec!["commercial-allowed".to_string(), "non-commercial".to_string()]),
             "output_path": out_path.to_string_lossy(),
             "component_id": "comp-conflict",
         })).await.unwrap();
@@ -10669,7 +10735,7 @@ mod tests {
         assert_eq!(body["export_allowed"], true);
 
         // 6. A digest mismatch is refused.
-        let mut bad_record = record(vec!["commercial-allowed"]);
+        let mut bad_record = record(vec!["commercial-allowed".to_string()]);
         bad_record.output_component_sha256 = "f".repeat(64);
         let r = register(serde_json::json!({
             "record": bad_record,
@@ -10904,6 +10970,8 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let done = wait_job_terminal(&client, &base_url, &job_id).await;
+        assert!(done["state"] == "cancelled" || done["state"] == "failed", "{done}");
 
         // 5. Resume the cancelled job and finish it.
         let r = post(&format!("/v1/nexus/jobs/{job_id}/resume"), serde_json::json!({}))
@@ -11450,7 +11518,7 @@ mod tests {
         let r = post(&format!("/v1/nexus/jobs/{job2}/limits/check"), serde_json::json!({
             "disk_mb": 100, "memory_mb": 100, "gpu_memory_mb": 100,
             "gpu_temp_c": 60, "wall_secs_elapsed": 10,
-            "compressed_bytes": 1024, "inflated_bytes": 4 * 1024 * 1024 * 1024,
+            "compressed_bytes": 1024, "inflated_bytes": 4u64 * 1024 * 1024 * 1024,
         })).await.unwrap();
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["stopped"], serde_json::json!(true));
@@ -11558,9 +11626,10 @@ mod tests {
         let _ = fs::remove_dir_all(&base_dir);
         fs::create_dir_all(&base_dir).unwrap();
 
-        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let mut state = RuntimeAppState::new(&base_dir, Some(2048));
         // A management token is configured, so the guard enforces it.
         state.management_token = Some("test-token".to_string());
+        let state = Arc::new(state);
         let app = build_router(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
@@ -11594,7 +11663,7 @@ mod tests {
                 req = req.header(reqwest::header::ORIGIN, o);
             }
             if with_body {
-                req.json(&serde_json::json!({}))
+                req.json(&serde_json::json!({})).send()
             } else {
                 req.send()
             }
@@ -11858,7 +11927,8 @@ mod tests {
             .send()
             .await
             .unwrap();
-        assert_eq!(r.json().await.unwrap()["ok"], serde_json::json!(true));
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true));
         let r = client
             .get(format!("{base_url}/v1/nexus/tools/review"))
             .send()

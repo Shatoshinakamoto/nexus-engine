@@ -119,3 +119,70 @@
   --text-md: 13px;
   --topbar-h: 46px;
 }
+
+/* UIP-12: WCAG 2.2 AA verified accent palettes (>= 4.5:1 text & white-on-accent, >= 3:1 non-text). */
+:root[data-accent="emerald"] {
+  --accent: #047857;
+  --accent-hover: #065f46;
+  --accent-soft: #e4f7ee;
+  --accent-text: #046c4e;
+  --focus: 0 0 0 3px rgba(4, 120, 87, 0.35);
+}
+:root[data-theme="dark"][data-accent="emerald"] {
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-soft: #0d2a20;
+  --accent-text: #4ade80;
+}
+
+:root[data-accent="cyan"] {
+  --accent: #0e7490;
+  --accent-hover: #155e75;
+  --accent-soft: #e3f6fa;
+  --accent-text: #0e6f8a;
+  --focus: 0 0 0 3px rgba(14, 116, 144, 0.35);
+}
+:root[data-theme="dark"][data-accent="cyan"] {
+  --accent: #0891b2;
+  --accent-hover: #0e7490;
+  --accent-soft: #0d2530;
+  --accent-text: #67e8f9;
+}
+
+:root[data-accent="amber"] {
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-soft: #fef3c7;
+  --accent-text: #92400e;
+  --focus: 0 0 0 3px rgba(180, 83, 9, 0.35);
+}
+:root[data-theme="dark"][data-accent="amber"] {
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --accent-soft: #2e1f0d;
+  --accent-text: #fcd34d;
+}
+
+:root[data-accent="rose"] {
+  --accent: #be123c;
+  --accent-hover: #9f1239;
+  --accent-soft: #ffe4e8;
+  --accent-text: #9f1239;
+  --focus: 0 0 0 3px rgba(190, 18, 60, 0.35);
+}
+:root[data-theme="dark"][data-accent="rose"] {
+  --accent: #be123c;
+  --accent-hover: #9f1239;
+  --accent-soft: #31121c;
+  --accent-text: #fda4af;
+}
+
+:root[data-ui-scale="95"] {
+  --text-md: 12.8px;
+}
+:root[data-ui-scale="105"] {
+  --text-md: 14.2px;
+}
+:root[data-ui-scale="110"] {
+  --text-md: 15px;
+}

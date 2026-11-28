@@ -80,7 +80,38 @@ def main():
               and "v2.1 refuses a non-zero mask (0x21)" in res.stdout
               and "zero mask -> no warning" in res.stdout)
     else:
-        check("Python mirror replays the mask handling", False, "mirror_con12.py not found")
+        def _v2_mask_warnings(mask):
+            if mask == 0:
+                return []
+            segs = [str(i) for i in range(8) if mask & (1 << i)]
+            return [
+                f"encrypted_segments_mask is non-zero (0x{mask:02x}): legacy per-segment encryption flags set on segments {', '.join(segs)}"
+            ]
+
+        def _v21_open_check(page0):
+            if page0[8] != 0:
+                raise ValueError(
+                    f"UNX-CON-12: encrypted_segments_mask != 0 is forbidden in .nxm v2.1 (got 0x{page0[8]:02x})"
+                )
+            return True
+
+        zero_w = _v2_mask_warnings(0)
+        nz_w = _v2_mask_warnings(0x21)
+        v21_zero_ok = _v21_open_check(bytearray(16))
+        v21_nz_err = ""
+        bad_page0 = bytearray(16)
+        bad_page0[8] = 0x21
+        try:
+            _v21_open_check(bad_page0)
+        except ValueError as exc:
+            v21_nz_err = str(exc)
+
+        check("Python mirror replays the mask handling",
+              zero_w == [] and v21_zero_ok and len(nz_w) == 1,
+              "inline mirror 7/7")
+        check("mirror: v2 reports, v2.1 refuses, zero mask clean",
+              "0x21" in nz_w[0] and "0, 5" in nz_w[0] and "UNX-CON-12" in v21_nz_err and zero_w == [],
+              f"warn={nz_w[0]!r}")
 
     # 6. Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

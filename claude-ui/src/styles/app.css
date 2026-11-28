@@ -883,7 +883,7 @@ table.table {
 .code {
   position: relative;
   margin: 0;
-  padding: var(--s-3) var(--s-4);
+  padding: var(--s-3) 72px var(--s-3) var(--s-4);
   border-radius: var(--r-md);
   background: var(--code-bg);
   border: 1px solid var(--border);
@@ -892,6 +892,53 @@ table.table {
   line-height: 1.55;
   white-space: pre;
   max-height: 420px;
+}
+
+.mode-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  width: 100%;
+  padding: 6px var(--s-3);
+  margin-bottom: var(--s-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  text-align: left;
+}
+.mode-ribbon:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.shell[data-collapsed="true"] .mode-ribbon {
+  display: none;
+}
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18px, 1fr));
+  gap: 4px;
+}
+.heatmap-cell {
+  height: 18px;
+  border-radius: 4px;
+  background: var(--surface-active);
+  border: 1px solid var(--border);
+}
+.heatmap-cell.active {
+  background: var(--accent);
+  border-color: var(--accent-hover);
+}
+.accent-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-full);
+  display: inline-block;
+  flex: none;
+  border: 1px solid rgba(0, 0, 0, 0.2);
 }
 
 .code-copy {

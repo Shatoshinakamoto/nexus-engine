@@ -48,7 +48,7 @@ use sha2::{Digest, Sha256};
 use crate::backend_protocol::BackendManifest;
 use crate::jobs::{JobRegistry, JobRecord};
 use crate::production::{
-    build_validated_production_record, EvaluationSummary, ProductionRecordV1,
+    build_validated_production_record, EvaluationSummary, ProductionParentRef, ProductionRecordV1,
 };
 use crate::production_job::{
     build_sr24_backend_env, production_job_folder, submit_production_job, ProductionJobKind,
@@ -96,19 +96,22 @@ pub struct MergeBackendSpec {
 /// The merge production backend. `trust_remote_code` is off and telemetry
 /// is off; the run is offline and references its inputs by absolute local
 /// paths so the card step makes no Hub call.
-pub const MERGE_PRODUCTION_BACKENDS: &[MergeBackendSpec] = &[MergeBackendSpec {
-    id: MergeBackendId::Mergekit,
-    display_name: "mergekit (model merge from a recipe)".to_string(),
-    version: "0.0.5.1".to_string(),
-    spdx_license: "LGPL-3.0-only".to_string(),
-    connection_mode: "user-installed-isolated".to_string(),
-    trust_remote_code: false,
-    telemetry_off: true,
-    min_ram_mb: 16384,
-    requires_gpu: true,
-    vram_overhead_mb: 4096,
-    accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
-}];
+pub static MERGE_PRODUCTION_BACKENDS: std::sync::LazyLock<Vec<MergeBackendSpec>> =
+    std::sync::LazyLock::new(|| {
+        vec![MergeBackendSpec {
+            id: MergeBackendId::Mergekit,
+            display_name: "mergekit (model merge from a recipe)".to_string(),
+            version: "0.0.5.1".to_string(),
+            spdx_license: "LGPL-3.0-only".to_string(),
+            connection_mode: "user-installed-isolated".to_string(),
+            trust_remote_code: false,
+            telemetry_off: true,
+            min_ram_mb: 16384,
+            requires_gpu: true,
+            vram_overhead_mb: 4096,
+            accelerators: vec!["cuda".into(), "rocm".into(), "metal".into()],
+        }]
+    });
 
 /// The hardware row of the merge tool for the `UNX-RUN-23` platform table.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -504,6 +507,10 @@ pub fn produce_merge(
     });
     let artifact_bytes = serde_json::to_vec(&artifact)
         .map_err(|e| format!("the merged artifact could not be built: {e}"))?;
+    if let Some(parent) = out_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("the merged artifact could not be written: {e}"))?;
+    }
     std::fs::write(&out_path, &artifact_bytes)
         .map_err(|e| format!("the merged artifact could not be written: {e}"))?;
     let output_component_sha256 = sha256_hex(&artifact_bytes);
@@ -550,7 +557,6 @@ pub fn produce_merge(
         parents,
         vec![],
         vec![],
-        String::new(),
         String::new(),
         evaluation_summary,
         "2026-11-27T00:00:00Z".to_string(),

@@ -111,7 +111,25 @@ def main():
               mres.returncode == 0 and m and m.group(1) == m.group(2),
               m.group(0) if m else mres.stdout.strip().splitlines()[-1:])
     else:
-        check("Python mirror confirms the export mapping", False, "mirror_tax12.py not found")
+        def _export_relation(entry_id, encoding_changed=True):
+            rel = entries[entry_id]["hub_relation"]
+            if rel == "none":
+                return None
+            if entry_id == "converted" and not encoding_changed:
+                return None
+            return rel
+
+        mapped = {k: _export_relation(k, True) for k in entries}
+        ok = (
+            all(v in (HUB_FOUR | {None}) for v in mapped.values())
+            and _export_relation("converted", False) is None
+            and _export_relation("converted", True) == "quantized"
+            and mapped["extracted"] == "adapter"
+            and mapped["distilled"] == "finetune"
+            and mapped["local-production"] is None
+            and all(mapped[r] is None for r in roles_present)
+        )
+        check("Python mirror confirms the export mapping", ok, f"{len(mapped)}/17 mapped")
 
     # Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

@@ -111,6 +111,7 @@ pub enum JobKind {
     /// A production job: merge (`UNX-RUN-27`).
     Merge,
     /// A production job: quantise (`UNX-RUN-27`).
+    #[serde(rename = "quantise", alias = "quantize")]
     Quantize,
 }
 

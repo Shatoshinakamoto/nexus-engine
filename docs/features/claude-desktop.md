@@ -38,10 +38,10 @@ change settings with a review step. It is made of two folders:
 
 | Folder | What it is | State |
 |---|---|---|
-| `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 152 unit tests (1 skipped), `check:i18n` (20 keys), `contrast`, live Chromium verification across all 16 nav views + `?first-run` wizard (0 console/network errors) |
-| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 34 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 147 core, 13 parity, and 12 app unit tests (172/172 total) + 27 script tests + Windows release binary (`cargo build --release`) verified on 2026-11-27 |
+| `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules, plus ported Studio/Command Center panels `UIP-01`..`UIP-12`) | Built, `165/165` unit tests, `check:i18n` (`74` keys), `contrast` WCAG 2.2 AA, live Chromium verification at `1312×816` across all views + ported controls (`0` console/CSP errors) |
+| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; `45` runtime actions (`15` confirmed sensitive), supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: `147` core, `13` parity, and `12` app unit tests (`172/172` total) + Windows release binary (`cargo build --release`) verified on 2026-11-28 |
 
-### Live Screenshots (`1312×816`, captured 2026-11-27)
+### Live Screenshots (`1312×816` viewport, refreshed 2026-11-28)
 
 Captured from the live built `claude-ui` bundle (`vite preview`, zero console errors, zero failed requests):
 

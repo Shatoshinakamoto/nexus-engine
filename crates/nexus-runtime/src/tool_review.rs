@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/tool_review.rs
+// @security CWE-494 / CWE-1395 / NIST SP 800-53 SA-12 / CM-7: pinned tool supply-chain and licence review gate.
 // Purpose: Review of each production tool under `UNX-SEC-06` (`UNX-SEC-19`,
 //          P9): the licence table, advisories, pins with hashes, telemetry,
 //          the installer, and the copyleft separation; one recorded review
@@ -45,14 +46,19 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ToolLicence {
     /// `unsloth_zoo`: LGPL 3.0 or later.
+    #[serde(rename = "LGPL-3.0-or-later", alias = "Lgpl30OrLater")]
     Lgpl30OrLater,
     /// `Unsloth Studio`, `OneTrainer`: AGPL 3.0.
+    #[serde(rename = "AGPL-3.0", alias = "Agpl30")]
     Agpl30,
     /// `SimpleTuner`: AGPL 3.0 or later.
+    #[serde(rename = "AGPL-3.0-or-later", alias = "Agpl30OrLater")]
     Agpl30OrLater,
     /// `Piper`: GPL 3.0 or later.
+    #[serde(rename = "GPL-3.0-or-later", alias = "Gpl30OrLater")]
     Gpl30OrLater,
     /// `mergekit`: LGPL 3.0 only.
+    #[serde(rename = "LGPL-3.0-only", alias = "Lgpl30Only")]
     Lgpl30Only,
 }
 
@@ -105,6 +111,26 @@ impl AdvisoryStatus {
     }
 }
 
+fn deserialize_advisories<'de, D>(deserializer: D) -> Result<Vec<(String, AdvisoryStatus)>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum AdvisoryEntry {
+        Tuple((String, AdvisoryStatus)),
+        Map { id: String, status: AdvisoryStatus },
+    }
+    let items: Vec<AdvisoryEntry> = Vec::deserialize(deserializer)?;
+    Ok(items
+        .into_iter()
+        .map(|item| match item {
+            AdvisoryEntry::Tuple(pair) => pair,
+            AdvisoryEntry::Map { id, status } => (id, status),
+        })
+        .collect())
+}
+
 /// One recorded review of one production tool (`UNX-SEC-19`). A tool is
 /// offered only after one of these exists.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -125,6 +151,7 @@ pub struct ToolReview {
     /// as `user-installed-isolated` (never bundled).
     pub connection_mode: String,
     /// The advisory ids reviewed, with their status.
+    #[serde(deserialize_with = "deserialize_advisories")]
     pub advisories: Vec<(String, AdvisoryStatus)>,
     /// The lockfile hashes the pin is checked against (`UNX-SR-15`);
     /// at least one is required for a pin.

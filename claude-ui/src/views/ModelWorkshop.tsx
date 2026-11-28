@@ -32,11 +32,15 @@ function useLocalModels() {
 }
 
 function Convert({ models }: { models: LocalModel[] }) {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
   const [path, setPath] = useState("");
   const [target, setTarget] = useState<ModelFormat | "">("");
   const [calibrate, setCalibrate] = useState(true);
   const [sparsity, setSparsity] = useState(false);
   const [out, setOut] = useState("./compiled");
+  const [jobBusy, setJobBusy] = useState(false);
+  const [jobReceipt, setJobReceipt] = useState<Record<string, unknown> | null>(null);
   const model = models.find((m) => m.path === path);
   const targets = model ? conversionTargets(model.format) : [];
   const chosen = targets.find((t) => t.target === target);
@@ -49,10 +53,29 @@ function Convert({ models }: { models: LocalModel[] }) {
       err = e instanceof Error ? e.message : String(e);
     }
   }
+  const runLiveConvert = async () => {
+    if (!model || !chosen) return;
+    setJobBusy(true);
+    const outName = `${model.name.replace(/\.[^.]+$/, "")}-${chosen.target}`;
+    const r = await bridge.runtime.call<Record<string, unknown>>("modelsConvert", {
+      source: model.name,
+      output_name: outName,
+      policy: chosen.target === "nexus-ternary" ? "ternary-hybrid" : "nxm-v2",
+      format: chosen.target,
+      verify_digest: true,
+    });
+    setJobBusy(false);
+    if (r.ok) {
+      setJobReceipt(r.data);
+      toast("ok", `Conversion job queued for ${outName}`);
+    } else if (!r.declined) {
+      toast("danger", "Conversion job failed", r.error);
+    }
+  };
   return (
     <Card title="Convert" subtitle="Detected model → target format">
       <Field label="Detected model" htmlFor="ws-model">
-        <Select id="ws-model" value={path} onChange={(e) => { setPath(e.target.value); setTarget(""); }} options={[{ value: "", label: models.length ? "Choose a model…" : "No local models found" }, ...models.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
+        <Select id="ws-model" value={path} onChange={(e) => { setPath(e.target.value); setTarget(""); setJobReceipt(null); }} options={[{ value: "", label: models.length ? "Choose a model…" : "No local models found" }, ...models.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
       </Field>
       {model ? (
         <Field label="Convert to" htmlFor="ws-target">
@@ -72,10 +95,18 @@ function Convert({ models }: { models: LocalModel[] }) {
       ) : null}
       {err ? <Callout tone="danger">{err}</Callout> : null}
       {result ? (
-        <>
-          <Badge tone={result.status === "available" ? "ok" : "warn"}>{result.status === "available" ? "Tool available" : "Planned – backend not shipped"}</Badge>
+        <div className="stack">
+          <div className="row" style={{ gap: 8 }}>
+            <Badge tone={result.status === "available" ? "ok" : "warn"}>{result.status === "available" ? "Tool available" : "Planned – backend not shipped"}</Badge>
+            {runtimeUp && result.status === "available" ? (
+              <Button size="sm" variant="primary" icon="play" busy={jobBusy} onClick={() => void runLiveConvert()}>
+                Run live conversion job
+              </Button>
+            ) : null}
+          </div>
           <CodeBlock code={result.command} label="Conversion command" />
-        </>
+          {jobReceipt ? <CodeBlock code={JSON.stringify(jobReceipt, null, 2)} label="Conversion job receipt" /> : null}
+        </div>
       ) : null}
     </Card>
   );
@@ -210,6 +241,11 @@ function Compose({ models }: { models: LocalModel[] }) {
 
 function Provenance() {
   const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const records = useAsync(
+    () => (runtimeUp ? (bridge.runtime.call<{ records?: Record<string, unknown>[] }>("productionRecordsList").then((r) => (r.ok ? { ok: true as const, data: r.data.records ?? [] } : { ok: false as const, error: r.error }))) : Promise.resolve({ ok: true as const, data: [] as Record<string, unknown>[] })),
+    [runtimeUp],
+  );
   const [modality, setModality] = useState<"text" | "image" | "video" | "speech">("text");
   const [jobKind, setJobKind] = useState<"adapter" | "fine-tune" | "quantize" | "merge">("adapter");
   const [parentSha, setParentSha] = useState("a".repeat(64));
@@ -292,6 +328,12 @@ function Provenance() {
           </div>
         )}
         {saved ? <CodeBlock code={JSON.stringify(saved, null, 2)} label="Validated ProductionRecordV1" /> : null}
+        {(records.data?.length ?? 0) > 0 ? (
+          <div className="stack">
+            <strong className="small">Recorded production provenance ({records.data?.length})</strong>
+            <CodeBlock code={JSON.stringify(records.data, null, 2)} label="Recorded production provenance" />
+          </div>
+        ) : null}
       </div>
     </Card>
   );

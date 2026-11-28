@@ -242,8 +242,15 @@ mod cmp12_tests {
         let store = ComponentStore::open(dir.join(".store")).unwrap();
         let rec = record(&sha, vec!["commercial-allowed".to_string()]);
         let mut registry = ProducedComponentRegistry::new();
-        let comp = register_produced_component(&mut registry, &store, &rec, &out, "comp-1", 4096)
-            .unwrap();
+        let comp = register_produced_component(
+            &mut registry,
+            &store,
+            &rec,
+            &out,
+            "comp-1",
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap();
 
         assert_eq!(comp.blob_sha256, sha);
         assert_eq!(comp.provenance, PRODUCED_COMPONENT_PROVENANCE);
@@ -272,8 +279,15 @@ mod cmp12_tests {
             ],
         );
         let mut registry = ProducedComponentRegistry::new();
-        let comp = register_produced_component(&mut registry, &store, &rec, &out, "comp-nc", 4096)
-            .unwrap();
+        let comp = register_produced_component(
+            &mut registry,
+            &store,
+            &rec,
+            &out,
+            "comp-nc",
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap();
         // Stays non-commercial: the flag is present and commercial-allowed is not.
         assert!(comp
             .inherited_license_flags
@@ -297,8 +311,15 @@ mod cmp12_tests {
         let store = ComponentStore::open(dir.join(".store")).unwrap();
         let rec = record(&sha, vec!["unknown-license".to_string()]);
         let mut registry = ProducedComponentRegistry::new();
-        let comp = register_produced_component(&mut registry, &store, &rec, &out, "comp-u", 4096)
-            .unwrap();
+        let comp = register_produced_component(
+            &mut registry,
+            &store,
+            &rec,
+            &out,
+            "comp-u",
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap();
         assert_eq!(export_block_reason(&comp), Some("unknown-licence"));
         assert!(!export_allowed(&comp));
         // Recording the operator decision unblocks export.
@@ -326,8 +347,15 @@ mod cmp12_tests {
             ],
         );
         let mut registry = ProducedComponentRegistry::new();
-        let comp = register_produced_component(&mut registry, &store, &rec, &out, "comp-cf", 4096)
-            .unwrap();
+        let comp = register_produced_component(
+            &mut registry,
+            &store,
+            &rec,
+            &out,
+            "comp-cf",
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap();
         assert_eq!(export_block_reason(&comp), Some("licence-conflict"));
         assert!(!export_allowed(&comp));
         let _ = std::fs::remove_dir_all(&dir);
@@ -344,8 +372,15 @@ mod cmp12_tests {
         // Declared digest does not match the ingested blob.
         let rec = record(&"f".repeat(64), vec!["commercial-allowed".to_string()]);
         let mut registry = ProducedComponentRegistry::new();
-        let err = register_produced_component(&mut registry, &store, &rec, &out, "comp-m", 4096)
-            .unwrap_err();
+        let err = register_produced_component(
+            &mut registry,
+            &store,
+            &rec,
+            &out,
+            "comp-m",
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap_err();
         assert_eq!(err.reason, "output-digest-mismatch");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -361,9 +396,24 @@ mod cmp12_tests {
         let store = ComponentStore::open(dir.join(".store")).unwrap();
         let rec = record(&sha, vec!["commercial-allowed".to_string()]);
         let mut registry = ProducedComponentRegistry::new();
-        register_produced_component(&mut registry, &store, &rec, &out, "dup", 4096).unwrap();
-        let err = register_produced_component(&mut registry, &store, &rec, &out, "dup", 4096)
-            .unwrap_err();
+        register_produced_component(
+            &mut registry,
+            &store,
+            &rec,
+            &out,
+            "dup",
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap();
+        let err = register_produced_component(
+            &mut registry,
+            &store,
+            &rec,
+            &out,
+            "dup",
+            nexus_ollama::composite_v21::DEFAULT_CHUNK_SIZE_BYTES,
+        )
+        .unwrap_err();
         assert_eq!(err.reason, "component-exists");
         let _ = std::fs::remove_dir_all(&dir);
     }

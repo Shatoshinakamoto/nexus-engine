@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/modification_record.rs
+// @security CWE-200 / NIST SP 800-53 AU-10 / AU-11: EU AI Act modification provenance record (facts only).
 // Purpose: Modification record on every export of a produced model
 //          (`UNX-SEC-21`, P9, `UNX-D16`): what changed, from which base,
 //          with which data, and the Commission's indicative one-third

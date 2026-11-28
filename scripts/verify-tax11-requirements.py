@@ -78,7 +78,26 @@ def main():
               "every section 9.2 capability is in the registry table" in mres.stdout
               and "19/19" in mres.stdout)
     else:
-        check("Python mirror confirms section 9.2 coverage", False, "mirror_tax11.py not found")
+        tax_lines = read("docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md").splitlines()
+        start = next(i for i, l in enumerate(tax_lines) if l.startswith("### 9.2"))
+        end = next(i for i in range(start + 1, len(tax_lines)) if tax_lines[i].startswith("### 9.3"))
+        sec92_caps = set()
+        for line in tax_lines[start:end]:
+            if not line.startswith("|") or line.startswith("| Capability") or line.startswith("|---"):
+                continue
+            first_cell = line.split("|")[1].strip()
+            ticks = re.findall(r"`([^`]+)`", first_cell)
+            if ticks:
+                sec92_caps.update(ticks)
+            else:
+                sec92_caps.add(first_cell.lower().replace(" ", "-"))
+        reg_caps = {c["capability"] for c in caps}
+        check("Python mirror confirms section 9.2 coverage",
+              sec92_caps == reg_caps and len(reg_caps) == 19,
+              f"{len(sec92_caps & reg_caps)}/{len(sec92_caps)} matched")
+        check("mirror: every section 9.2 capability in the table",
+              sec92_caps.issubset(reg_caps) and len(caps) == 19,
+              f"{len(reg_caps)}/19")
 
     # 6. The router role contract (never any-to-any from a router).
     check("router role contract referenced (orchestrated, not any-to-any)",

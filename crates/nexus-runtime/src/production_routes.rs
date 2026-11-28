@@ -108,7 +108,7 @@ pub fn is_production_route(method: &Method, path: &str) -> bool {
 /// True when `path` falls in a route's family (a `:job_id` parameterised
 /// path matches any single segment in that position).
 fn is_route_family(route: &ProductionRoute, path: &str) -> bool {
-    let segments: Vec<&str> = route.sample_path.split('/').collect();
+    let segments: Vec<&str> = route.path.split('/').collect();
     let target: Vec<&str> = path.split('/').collect();
     if segments.len() != target.len() {
         return false;

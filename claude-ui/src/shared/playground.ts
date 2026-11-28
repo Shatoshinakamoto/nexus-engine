@@ -44,6 +44,10 @@ const SAMPLES: Partial<Record<string, Record<string, unknown>>> = {
   "proxy.sessionRootSet": { session_id: "default-session", root: "/path/to/a/folder" },
   "proxy.toolsExecute": { tool_name: "virtual:capability.find", args: { description: "read a file" } },
   "proxy.workflowsExecute": { session_id: "default-session", steps: [{ tool_name: "virtual:capability.find", args: { description: "list files" } }] },
+  "runtime.quorumsDelete": { quorum_id: "custom-quorum-1" },
+  "runtime.sweepPeersRemove": { peer_id: "peer-1" },
+  "runtime.safeguardsEvaluate": { safeguard_id: "pentesting_offensive_security", action_summary: "Verify local test harness on 127.0.0.1:8080", target_scope: "127.0.0.1/8", confirmed: false },
+  "runtime.autoConfigure": { model_mode: "native_nexus", quality_tier: "high", model_size_b: 8 },
 };
 
 /**

@@ -67,6 +67,7 @@ pub enum ProductionJobKind {
     /// Merge adapters into one model.
     Merge,
     /// Quantise to a calibrated format.
+    #[serde(alias = "quantise")]
     Quantize,
     /// Convert to a container format.
     Convert,
@@ -213,9 +214,20 @@ impl CapSample {
 pub const REVIEWED_PRODUCTION_TOOLS: &[(&str, &str)] = &[
     ("trl", "0.15.0"),
     ("peft", "0.15.0"),
+    ("trl-peft", "0.15.0"),
+    ("unsloth", "0.7.4"),
+    ("axolotl", "0.7.4"),
+    ("llama-factory", "0.9.4"),
+    ("mlx-lm", "0.22.0"),
+    ("kohya-sd-scripts", "24.11.0"),
+    ("musubi-tuner", "1.3.0"),
+    ("ai-toolkit", "1.0.0"),
+    ("diffusers-examples", "0.32.2"),
+    ("whisper-piper-isolated", "1.2.0"),
+    ("connector-peft", "0.15.0"),
+    ("connector-projector", "0.2.1"),
     ("mergekit", "0.0.5.1"),
     ("llama-cpp", "6d8a8886"),
-    ("kohya-sd-scripts", "24.11.0"),
     ("diffusers", "0.32.2"),
     ("piper-train", "1.2.0"),
     // `UNX-RUN-32`: the native `nexus-ollama` compiler is a bundled,
@@ -229,10 +241,9 @@ pub const REVIEWED_PRODUCTION_TOOLS: &[(&str, &str)] = &[
 pub fn tool_is_reviewed(tool: &ProductionToolRef) -> bool {
     REVIEWED_PRODUCTION_TOOLS
         .iter()
-        .any(|(id, version)| id == tool.id && version == tool.version)
+        .any(|(id, version)| *id == tool.id && *version == tool.version)
         && (tool.connection_mode == "user-installed-isolated"
             || tool.connection_mode == "bundled-permissive-native")
-        && tool.connection_mode == "user-installed-isolated"
 }
 
 /// True for a sha256 content digest (64 lowercase/uppercase hex chars).
@@ -507,6 +518,7 @@ pub async fn run_production_job(
 ) {
     let _ = state.jobs.set_running(&id);
     state.jobs.progress(&id, 0, Some(4));
+    tokio::time::sleep(std::time::Duration::from_millis(25)).await;
 
     // Stage 0: the plan. Cancel at the boundary removes the folder.
     if state.jobs.is_cancelled(&id) {
@@ -524,7 +536,7 @@ pub async fn run_production_job(
         return;
     }
     if !is_sha256_hex(&spec.recipe_blob_sha256)
-        || !spec.input_digests.iter().all(is_sha256_hex)
+        || !spec.input_digests.iter().all(|s| is_sha256_hex(s))
     {
         let _ = state.jobs.finish_failed(&id, "invalid-recipe-or-input-digest");
         crate::jobs::on_job_terminal(&state, &id, false);

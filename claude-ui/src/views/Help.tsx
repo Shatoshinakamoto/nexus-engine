@@ -16,16 +16,17 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, CodeBlock, Input, KeyValues, Page, Tabs, fmtRelative } from "../components/ui";
+import { Badge, Button, Callout, Card, CodeBlock, Input, KeyValues, Page, Segmented, Tabs, fmtRelative } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { githubUrl, resolveDocLink } from "../lib/doclinks";
 import { Markdown } from "../lib/markdown";
-import { toast, useApp, useAsync } from "../lib/store";
+import { navigate, toast, useApp, useAsync } from "../lib/store";
 import { t } from "../strings/en";
 import { SHORTCUTS } from "../layout/nav";
 import { STATE_LABEL } from "../layout/Shell";
 import { LINKS } from "../shared/links";
 import { HELP_TOPICS, topicByPath, type HelpTopic } from "./help-topics";
+import { INTERACTIVE_TUTORIALS, PLAIN_ENGLISH_SUMMARIES } from "./help-tutorials";
 
 /* ------------------------------------------------------------------ Guides */
 
@@ -49,10 +50,12 @@ function Guides() {
   const bridge = useBridge();
   const [q, setQ] = useState("");
   const [current, setCurrent] = useState<HelpTopic>(HELP_TOPICS[0]);
+  const [readingMode, setReadingMode] = useState<"indepth" | "plain">("indepth");
   const [pendingAnchor, setPendingAnchor] = useState<string | null>(null);
   const article = useRef<HTMLElement>(null);
   const results = useMemo(() => searchTopics(HELP_TOPICS, q), [q]);
   const groups = ["Start here", "How NEXUS works", "Reference"] as const;
+  const plain = PLAIN_ENGLISH_SUMMARIES[current.id];
 
   // After switching topics, scroll to the requested heading (or the top) and move focus for screen readers.
   useEffect(() => {
@@ -120,12 +123,40 @@ function Guides() {
       {/* Focusable (tabIndex 0) because it scrolls on its own: keyboard users must be able to reach it (WCAG 2.1.1). */}
       <article className="card help-article" ref={article} tabIndex={0} aria-label={current.title}>
         <div className="card-body doc">
+          <div className="row" style={{ justifyContent: "space-between", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
+            <Segmented
+              label="Reading mode"
+              value={readingMode}
+              onChange={setReadingMode}
+              options={[
+                { value: "indepth", label: "In-Depth Technical" },
+                { value: "plain", label: "Plain-English Summary" },
+              ]}
+            />
+          </div>
           {current.experimental ? (
             <Callout tone="warn" title="Experimental.">
               This part of NEXUS is still being validated. Expect gaps.
             </Callout>
           ) : null}
-          <Markdown text={current.text} headings="doc" onLink={(url) => void bridge.app.openExternal(url)} onDocLink={onDocLink} />
+          {readingMode === "plain" ? (
+            <div className="stack">
+              <h2>{current.title}</h2>
+              <Callout tone="info" title="Plain-English Summary:">
+                {plain?.tldr ?? current.summary}
+              </Callout>
+              <ul className="checklist-plain">
+                {(plain?.takeaways ?? [current.summary]).map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+              <Button size="sm" variant="ghost" onClick={() => setReadingMode("indepth")}>
+                Read full technical reference
+              </Button>
+            </div>
+          ) : (
+            <Markdown text={current.text} headings="doc" onLink={(url) => void bridge.app.openExternal(url)} onDocLink={onDocLink} />
+          )}
           {current.path.startsWith("docs/") ? (
             <p className="small muted">
               From <span className="mono">{current.path}</span> in this release.{" "}
@@ -376,24 +407,86 @@ function About() {
   );
 }
 
+/* ------------------------------------------------------------------ Interactive Tutorials */
+
+function Tutorials() {
+  const [doneIds, setDoneIds] = useState<string[]>(() => {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem("nexus.tutorials.v1") ?? "[]");
+      return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggleStep = (key: string) => {
+    const next = doneIds.includes(key) ? doneIds.filter((x) => x !== key) : [...doneIds, key];
+    setDoneIds(next);
+    try {
+      window.localStorage.setItem("nexus.tutorials.v1", JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
+  return (
+    <div className="stack">
+      {INTERACTIVE_TUTORIALS.map((tut) => {
+        const completed = tut.steps.filter((_, idx) => doneIds.includes(`${tut.id}:${idx}`)).length;
+        return (
+          <Card
+            key={tut.id}
+            title={tut.title}
+            subtitle={tut.goal}
+            actions={
+              <div className="row" style={{ gap: 8 }}>
+                <Badge tone={completed === tut.steps.length ? "ok" : "neutral"}>
+                  {completed}/{tut.steps.length} done
+                </Badge>
+                <Button size="sm" variant="primary" icon="play" onClick={() => navigate(tut.targetView)}>
+                  Open view
+                </Button>
+              </div>
+            }
+          >
+            <ul className="checklist">
+              {tut.steps.map((stepText, idx) => {
+                const key = `${tut.id}:${idx}`;
+                const checked = doneIds.includes(key);
+                return (
+                  <li key={key}>
+                    <label className="row" style={{ gap: 8, cursor: "pointer", width: "100%" }}>
+                      <input type="checkbox" checked={checked} onChange={() => toggleStep(key)} />
+                      <span className={checked ? "muted" : undefined}>{stepText}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ view */
 
 export function HelpView() {
-  const [tab, setTab] = useState<"guides" | "connect" | "shortcuts" | "about">("guides");
+  const [tab, setTab] = useState<"guides" | "tutorials" | "connect" | "shortcuts" | "about">("guides");
   return (
-    <Page title="Help" description="Guides for this release, setup for your other apps, and what to send when something goes wrong.">
+    <Page title="Help" description="Guides for this release, interactive tutorials, setup for your other apps, and what to send when something goes wrong.">
       <Tabs
         label="Help sections"
         value={tab}
         onChange={setTab}
         tabs={[
           { value: "guides", label: "Guides" },
+          { value: "tutorials", label: "Interactive tutorials" },
           { value: "connect", label: "Connect a client" },
           { value: "shortcuts", label: "Shortcuts" },
           { value: "about", label: "About" },
         ]}
       />
-      {tab === "guides" ? <Guides /> : tab === "connect" ? <ConnectClient /> : tab === "shortcuts" ? <Shortcuts /> : <About />}
+      {tab === "guides" ? <Guides /> : tab === "tutorials" ? <Tutorials /> : tab === "connect" ? <ConnectClient /> : tab === "shortcuts" ? <Shortcuts /> : <About />}
     </Page>
   );
 }

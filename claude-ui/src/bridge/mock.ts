@@ -712,8 +712,9 @@ export function createMockBridge(): Bridge {
       case "backendsGet":
         return ok({
           backends: [
-            { id: "nexus-native-nxm", display_name: "NEXUS Native Runtime", spdx_license: "Apache-2.0", connection_mode: "bundled-permissive-native", status: "ready" },
-            { id: "llama-cpp-isolated", display_name: "llama.cpp Isolated Worker", spdx_license: "MIT", connection_mode: "user-installed-isolated", status: "isolated-protocol-ready" },
+            { id: "nexus-native-nxm", display_name: "NEXUS Native Runtime (.nxm / .nexus)", spdx_license: "Apache-2.0", connection_mode: "bundled-permissive-native", status: "ready", unlocks: ["text-generation", "tool-calling", "mamba-ssm", "fourth-mode-slicing"] },
+            { id: "llama-cpp-isolated", display_name: "llama.cpp Isolated Worker (GGUF)", spdx_license: "MIT", connection_mode: "user-installed-isolated", status: "isolated-protocol-ready", unlocks: ["text-generation", "embeddings", "vision-mmproj"] },
+            { id: "onnx-runtime-isolated", display_name: "ONNX Runtime CPU/DirectML Worker", spdx_license: "MIT", connection_mode: "user-installed-isolated", status: "declared-not-installed", unlocks: ["embeddings", "rerank", "speech-asr"] },
           ],
         });
       case "compositeCreate":
@@ -721,7 +722,22 @@ export function createMockBridge(): Bridge {
       case "compositeVerify":
         return ok({ report: { valid: true, generation: 1, active_slot: "A", signature_verified: false, verified_blobs: 1, license_summary: "Apache-2.0", license_flags: ["commercial-allowed"] } });
       case "productionRecordsList":
-        return ok({ records: [] });
+        return ok({
+          records: [
+            {
+              schema_version: 1,
+              record_id: "prod_demo_01",
+              modality: "text",
+              job_kind: "adapter",
+              tool_id: "nexus-lora-trainer",
+              parent_sha256: "a".repeat(64),
+              output_sha256: "b".repeat(64),
+              inherited_license: "Apache-2.0",
+              consent_record_id: null,
+              created_at: new Date(NOW - 3_600_000).toISOString(),
+            },
+          ],
+        });
       case "productionRecordCreate":
         return ok({ ok: true, record: body ?? {} });
       case "p2pFlowValidate":
@@ -742,6 +758,165 @@ export function createMockBridge(): Bridge {
                 { stage_id: "verdict", role: "arbiter", copies: ["universal"], peer_node_id: "local-node", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 390, prompt_tokens: 510, completion_tokens: 45, tool_calls_emitted: [] },
               ],
             },
+          ],
+        });
+      case "safeguardsEvaluate": {
+        const sgId = String(b.safeguard_id ?? "pentesting_offensive_security");
+        const sg = rt.safeguards.safeguards.find((x) => x.id === sgId);
+        const summary = String(b.action_summary ?? "");
+        const scope = typeof b.target_scope === "string" && b.target_scope.trim() ? b.target_scope.trim() : null;
+        const allowed = !sg?.enabled || (scope !== null && (sg.scope_allowlist as string[]).includes(scope)) || (!sg.require_confirmation && !/rm -rf|drop table|exploit/i.test(summary));
+        return ok({
+          permitted: allowed,
+          status: allowed ? "permitted" : "blocked",
+          safeguard_id: sgId,
+          requires_confirmation: Boolean(sg?.enabled && sg?.require_confirmation && !b.confirmed),
+          explanation: allowed ? "Permitted under active safeguard posture and scope rules." : `Blocked by active safeguard '${sg?.title ?? sgId}'.`,
+          audit_receipt: `nxguard_${hex(12)}`,
+          matched_scope: scope,
+        });
+      }
+      case "autoConfigure":
+      case "autoConfigureApply": {
+        const mode = String(b.model_mode ?? "native_nexus");
+        const tier = String(b.quality_tier ?? "medium");
+        const sizeB = Number(b.model_size_b ?? 7);
+        const apply = action === "autoConfigureApply";
+        const row = (rt.runtimeConfig.auto_matrix as { model_mode?: string; mode?: string; quality_tier?: string; tier?: string }[]).find((x) => (x.model_mode ?? x.mode) === mode && (x.quality_tier ?? x.tier) === tier)
+          ?? (rt.runtimeConfig.auto_matrix as Record<string, unknown>[])[0];
+        if (apply && row) {
+          Object.assign(rt.runtimeConfig.runtime_config, { active_mode: mode, quality_tier: tier, model_size_b_hint: sizeB });
+        }
+        return ok({
+          ok: true,
+          applied: apply,
+          persisted: apply,
+          hardware: rt.runtimeConfig.hardware,
+          recommended: { ...row, model_mode: mode, quality_tier: tier, model_size_b: sizeB },
+          runtime_config: rt.runtimeConfig.runtime_config,
+          matrix: rt.runtimeConfig.auto_matrix,
+        });
+      }
+      case "modelsConvert": {
+        const outName = String(b.output_name ?? "converted-model").replace(/[^A-Za-z0-9._-]/g, "-");
+        return ok({
+          job: {
+            id: `job_conv_${hex(6)}`,
+            kind: "convert",
+            status: "completed",
+            target: outName,
+            policy: String(b.policy ?? "ternary-hybrid"),
+            format: String(b.format ?? "nxm"),
+            fidelity_report: {
+              compression_ratio: 1.84,
+              mean_cosine_similarity: 0.964,
+              gate_verdict: "passed",
+            },
+          },
+          note: "Demo conversion job finished cleanly with ternary hybrid fidelity gate.",
+        });
+      }
+      case "sweepsStart": {
+        const sweepId = String(b.sweep_id ?? `sweep-${hex(4)}`);
+        const cfg = (b.config ?? { total_model_b: 600, core_trunk_b: 0.5, slice_size_b: 1, concurrency_m: 4, quorum_mode: "red_blue_verifier_judge" }) as Record<string, number | string>;
+        const total = Math.max(1, Math.round(Number(cfg.total_model_b ?? 600) / Math.max(Number(cfg.slice_size_b ?? 1), 0.1)));
+        const m = Math.max(1, Math.round(Number(cfg.concurrency_m ?? 4)));
+        const mounted = Array.from({ length: Math.min(total, m) }, (_, i) => i);
+        return ok({
+          sweep_id: sweepId,
+          policy: String(b.policy ?? "incremental_turns"),
+          mounted_slices: mounted,
+          coverage_ratio: Number((mounted.length / total).toFixed(4)),
+          proof_of_coverage_certificate: mounted.length >= total ? `nxcert_${hex(12)}` : null,
+          certificate_details: {
+            certificate_id: `nxcert_${hex(12)}`,
+            coverage_ratio: mounted.length / total,
+            steps_for_full_cycle: Math.ceil(total / m),
+            total_slices: total,
+          },
+          checkpoint: { sweep_id: sweepId, workspace_id: String(b.workspace_id ?? "default"), total_slices: total, visited_count: mounted.length },
+        });
+      }
+      case "sweepsStep": {
+        const sweepId = String(b.sweep_id ?? "sweep-demo");
+        const steps = Math.min(4096, Math.max(1, Number(b.steps ?? 1)));
+        const exhaust = Boolean(b.exhaust);
+        const total = Math.max(4, Number(rt.governor.governor_config.total_model_b ?? 24));
+        const m = Math.max(1, Number(rt.governor.governor_config.base_concurrency_m ?? 4));
+        const visited = exhaust ? total : Math.min(total, steps * m);
+        const mounted = Array.from({ length: Math.min(total, m) }, (_, i) => ((steps * m + i) % total));
+        const cov = Number((visited / total).toFixed(4));
+        const certId = `nxcert_${hex(12)}`;
+        return ok({
+          sweep_id: sweepId,
+          policy: "incremental_turns",
+          steps_executed: exhaust ? Math.ceil(total / m) : steps,
+          mounted_slices: mounted,
+          stepped_batches: [mounted],
+          coverage_ratio: cov,
+          proof_of_coverage_certificate: cov >= 1 ? certId : null,
+          certificate_details: {
+            certificate_id: certId,
+            coverage_ratio: cov,
+            steps_for_full_cycle: Math.ceil(total / m),
+            total_slices: total,
+          },
+        });
+      }
+      case "quorumsSave": {
+        const def = (b ?? {}) as { id?: string; name?: string; description?: string; voting_rule?: string; quorum_threshold?: number; tags?: string[]; seats?: unknown[] };
+        const id = String(def.id ?? `custom-${hex(3)}`);
+        const existingIdx = rt.quorums.quorums.findIndex((q) => q.id === id);
+        const entry = {
+          id,
+          name: def.name ?? id,
+          description: def.description ?? "Custom user quorum policy",
+          voting_rule: def.voting_rule ?? "weighted_consensus",
+          quorum_threshold: Number(def.quorum_threshold ?? 0.67),
+          is_builtin: false,
+          is_community: false,
+          tags: Array.isArray(def.tags) ? def.tags : ["custom"],
+          seats: Array.isArray(def.seats) && def.seats.length > 0 ? def.seats : [{ seat_id: "architect", role: "Architect", weight: 1, veto_power: false, min_confidence: 0.6 }],
+        };
+        if (existingIdx >= 0) (rt.quorums.quorums as unknown[])[existingIdx] = entry;
+        else (rt.quorums.quorums as unknown[]).push(entry);
+        return ok({ ok: true, persisted: true, count: rt.quorums.quorums.length, quorum: entry });
+      }
+      case "quorumsDelete": {
+        const id = String(b.quorum_id ?? "");
+        const idx = rt.quorums.quorums.findIndex((q) => q.id === id);
+        if (idx < 0) return err(`Quorum '${id}' not found`, "E_BAD_REQUEST", 404);
+        if (rt.quorums.quorums[idx].is_builtin) return err("Built-in system quorums cannot be deleted", "E_BAD_REQUEST", 400);
+        rt.quorums.quorums.splice(idx, 1);
+        return ok({ ok: true, deleted: true, quorum_id: id, persisted: true, count: rt.quorums.quorums.length });
+      }
+      case "stateDiff": {
+        const a = String(b.commit_a ?? rt.commits.commits?.[0]?.commit_id ?? "c_0");
+        const c = String(b.commit_b ?? rt.commits.commits?.[1]?.commit_id ?? "c_1");
+        return ok({ commit_a: a, commit_b: c, l2_norm_delta: 0.0412, binding_changes: [{ key: "active_branch", before: "main", after: "experiment" }], identical: a === c });
+      }
+      case "stateFork": {
+        const branch = String(b.branch_name ?? "experiment");
+        const commitId = `c_${hex(6)}`;
+        if (Array.isArray(rt.commits.commits)) {
+          rt.commits.commits.unshift({ commit_id: commitId, branch_name: branch, parent_commit_id: rt.commits.commits[0]?.commit_id ?? null, created_at_ms: Date.now(), bindings_count: 1, delta_dim: 64 } as never);
+          rt.commits.commit_count = rt.commits.commits.length;
+        }
+        return ok({ commit_id: commitId, branch_name: branch });
+      }
+      case "apiSurface":
+        return ok({
+          version: "v2.9.0",
+          loopback_only: true,
+          routes: [
+            { method: "GET", path: "/health", modality: "core", max_body_bytes: 0, streaming: false },
+            { method: "POST", path: "/v1/chat/completions", modality: "text+vision+audio", max_body_bytes: 4_194_304, streaming: true },
+            { method: "POST", path: "/v1/nexus/jobs/convert", modality: "production", max_body_bytes: 262_144, streaming: false },
+            { method: "POST", path: "/v1/nexus/production/records", modality: "provenance", max_body_bytes: 262_144, streaming: false },
+            { method: "POST", path: "/v1/nexus/safeguards/evaluate", modality: "safety", max_body_bytes: 65_536, streaming: false },
+            { method: "POST", path: "/v1/nexus/quorums", modality: "governance", max_body_bytes: 131_072, streaming: false },
+            { method: "POST", path: "/v1/nexus/auto-configure", modality: "tuning", max_body_bytes: 65_536, streaming: false },
+            { method: "POST", path: "/v1/nexus/sweeps/step", modality: "fourth-mode", max_body_bytes: 65_536, streaming: false },
           ],
         });
       default:

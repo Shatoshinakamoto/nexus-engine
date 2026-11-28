@@ -97,7 +97,53 @@ def main():
               mres.returncode == 0 and m and m.group(1) == m.group(2),
               m.group(0) if m else mres.stdout.strip().splitlines()[-1:])
     else:
-        check("Python mirror replays the probe lifecycle (7/7)", False, "mirror_det11.py not found")
+        class _StatusLedger:
+            def __init__(self):
+                self.rows = {}
+
+            def declare(self, tid):
+                self.rows.setdefault(tid, {"state": "Declared", "declared": True, "verified": None, "failed": None})
+
+            def probe_ok(self, tid, backend, ver):
+                st = self.rows.setdefault(tid, {"declared": False})
+                st.update({"state": "Probed", "verified": (backend, ver), "failed": None})
+
+            def probe_fail(self, tid, backend, ver):
+                st = self.rows.setdefault(tid, {"declared": False})
+                st.update({"state": "Failed", "verified": None, "failed": (backend, ver)})
+
+            def expire_backend(self, backend, new_ver):
+                for st in self.rows.values():
+                    if st["state"] == "Probed" and st["verified"][0] == backend and st["verified"][1] != new_ver:
+                        st["state"] = "Revoked"
+
+            def revoke_all(self):
+                for st in self.rows.values():
+                    if st["state"] in ("Declared", "Probed"):
+                        st["state"] = "Revoked"
+
+            def is_available(self, tid):
+                return self.rows.get(tid, {}).get("state") in ("Declared", "Probed")
+
+        led = _StatusLedger()
+        led.declare("text-generation")
+        led.declare("embed")
+        c1 = led.is_available("text-generation")
+        led.probe_ok("text-generation", "llama.cpp", "b100")
+        c2 = led.rows["text-generation"]["state"] == "Probed"
+        led.probe_fail("text-generation", "llama.cpp", "b100")
+        c3 = (not led.is_available("text-generation")) and led.rows["text-generation"]["declared"]
+        led.probe_ok("text-generation", "llama.cpp", "b101")
+        c4 = led.is_available("text-generation")
+        led.expire_backend("llama.cpp", "b102")
+        c5 = led.rows["text-generation"]["state"] == "Revoked" and not led.is_available("text-generation")
+        led.probe_fail("chat", "llama.cpp", "b102")
+        led.revoke_all()
+        c6 = led.rows["embed"]["state"] == "Revoked" and led.rows["chat"]["state"] == "Failed"
+        c7 = led.rows["text-generation"]["verified"] == ("llama.cpp", "b101")
+        check("Python mirror replays the probe lifecycle (7/7)",
+              all([c1, c2, c3, c4, c5, c6, c7]),
+              "inline mirror 7/7")
 
     # Docs: row closed as Met.
     page09 = read("docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md")

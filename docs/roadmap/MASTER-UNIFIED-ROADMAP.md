@@ -213,6 +213,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
+- [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)
 - [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)
 - [01. Current state and gaps](universal-nxm/01-current-state-and-gaps.md)
 - [02. Model format landscape and support plan](universal-nxm/02-model-format-landscape.md)
