@@ -302,6 +302,11 @@ impl<R: Runtime> DialogPort for NativeDialog<R> {
             platform::ask(&handle, spec).await.unwrap_or(false)
         })
     }
+
+    /// The GTK dialog closes when its future is dropped (CloseOnDrop); the rfd ones on macOS and Windows do not.
+    fn closes_when_dropped(&self) -> bool {
+        cfg!(not(any(target_os = "macos", target_os = "windows")))
+    }
 }
 
 /// Shows an information or error message with one OK button, without waiting for it.

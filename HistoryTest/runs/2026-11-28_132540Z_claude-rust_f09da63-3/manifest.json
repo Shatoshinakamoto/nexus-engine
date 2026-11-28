@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "34135cb883a5493c5c820d6400e5dc466f7e3180dbca973f42c5307a11a54d3d",
+   "size": 1723
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6056caa7d186b48ffb2551812d12cdfcadeb0232eaeda520626434cc420689fe",
+   "size": 132
+  },
+  "logs/cargo-test.log": {
+   "sha256": "db0da4ac47b05dca728180dd0e3dfa750d0a5427f37381b4bee07f37b1b19db0",
+   "size": 13378
+  },
+  "logs/package-scripts.log": {
+   "sha256": "a983be52bb33e86e7ca4b7b2a4efe53a8b4998db0eec43525bfa019811928bd5",
+   "size": 5601
+  },
+  "results/summary.txt": {
+   "sha256": "6831609f37aa20f09bb02d0c49e22c572e7fa0b718c11d11e910041bea91a283",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df48df5ed445dafce06ce61e67fc1b5a91c62b183ac37a2616a32464614177f1",
+  "run_id": "2026-11-28_132540Z_claude-ui_f09da63-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4k41l7",
+  "collected_utc": "2026-11-28T13:25:40Z",
+  "commit": "f09da63f196dab6b1ec96bf9b240d0d88e78e801",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:25:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_132540Z_claude-rust_f09da63-3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 216,
+  "record": "imported",
+  "redactions": {
+   "logs/cargo-test.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "W6 desktop real-run thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust cargo tests and packaging script tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

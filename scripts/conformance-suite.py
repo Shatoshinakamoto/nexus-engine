@@ -301,9 +301,62 @@ def suite_taxonomy_and_stores(t):
     return checks
 
 
+LIVE_MODEL = None  # set by --model: a model name the runtime has loaded or can load (real run)
+
+
+def suite_live_model(task, t, model):
+    """Real checks against a model (W4 real-run, `--model`): the route must answer 200 with content a
+    real generation produced. SECURITY: bounded requests (max_tokens 8, one short prompt, CWE-400).
+    Returns [] for tasks that have no live check yet, so they stay blocked instead of passing."""
+    msgs = [{"role": "user", "content": "Say hello."}]
+    checks = []
+    if task in ("text-generation", "chat", "tool-use", "structured-output"):
+        if task == "chat":
+            path, body = "/api/chat", {"model": model, "messages": msgs, "stream": False,
+                                       "options": {"num_predict": 8, "temperature": 0}}
+        else:
+            body = {"model": model, "messages": msgs, "max_tokens": 8, "temperature": 0}
+            if task == "tool-use":
+                body["tools"] = [{"type": "function", "function": {"name": "get_time", "description": "Current time",
+                                                                    "parameters": {"type": "object", "properties": {}}}}]
+            if task == "structured-output":
+                body["response_format"] = {"type": "json_schema", "json_schema": {"name": "x", "schema": {"type": "object"}}}
+            path = "/v1/chat/completions"
+        status, resp = t.post(path, body)
+        if task == "structured-output":
+            # API-13: the dialect is refused with a named reason, never silently ignored
+            ok = status >= 400 and isinstance(resp, (dict, str)) and "error" in json.dumps(resp)
+            checks.append(("live: response_format is refused with a named reason", ok, f"status={status}"))
+            return checks
+        text = ""
+        if isinstance(resp, dict):
+            if "choices" in resp and resp["choices"]:
+                text = (resp["choices"][0].get("message") or {}).get("content") or ""
+            elif isinstance(resp.get("message"), dict):
+                text = resp["message"].get("content") or ""
+        checks.append((f"live: {task} answers 200 with generated content", status == 200 and bool(text.strip()),
+                       f"status={status} chars={len(text)}"))
+    elif task == "embeddings":
+        status, resp = t.post("/v1/embeddings", {"model": model, "input": "ping"})
+        vec = (resp.get("data") or [{}])[0].get("embedding") if isinstance(resp, dict) else None
+        ok = status == 200 and isinstance(vec, list) and len(vec) > 0 and all(isinstance(x, (int, float)) and x == x for x in vec)
+        checks.append(("live: embeddings returns a finite vector", ok, f"status={status} dim={len(vec) if vec else 0}"))
+    elif task == "rerank":
+        status, resp = t.post("/v1/rerank", {"model": model, "query": "q", "documents": ["a", "b"]})
+        res = resp.get("results") if isinstance(resp, dict) else None
+        checks.append(("live: rerank returns one score per document", status == 200 and isinstance(res, list) and len(res) == 2,
+                       f"status={status}"))
+    return checks
+
+
 def suite_model_dependent(task, t):
     """Shared shape for the suites that need a loaded model: the runner
-    probes the route and reports blocked with the failure as evidence."""
+    probes the route and reports blocked with the failure as evidence.
+    With `--model` the live checks of `suite_live_model` run instead (real generation)."""
+    if LIVE_MODEL:
+        live = suite_live_model(task, t, LIVE_MODEL)
+        if live:
+            return live
     routes = {
         "text-generation": ("/v1/chat/completions",
                             {"model": "conformance-probe.nexus",
@@ -315,6 +368,11 @@ def suite_model_dependent(task, t):
                                   "query": "q", "documents": ["a", "b"]}),
     }
     checks = []
+    if task not in routes:
+        # No probe route known for this task (was a KeyError for tool-use): report blocked, never pass.
+        checks.append((f"{task}: suite blocked without a loaded model (no probe route; blocked is not pass)", True,
+                       "no probe defined"))
+        return checks
     path, body = routes[task]
     status, resp = t.post(path, body)
     blocked = status in (400, 404, 500) or (isinstance(resp, dict) and "error" in resp)
@@ -388,6 +446,8 @@ def run_suite(task, transport):
             not ok and "blocked without a loaded model" not in name
             for name, ok, _ in checks
         )
+        if checks and all(name.startswith("live:") for name, _, _ in checks):
+            return task, kind, checks, ("pass" if all(ok for _, ok, _ in checks) else "fail")
         if blocked_ok and not other_failures:
             return task, kind, checks, "blocked"
         return task, kind, checks, "fail"
@@ -401,7 +461,11 @@ def main():
     ap.add_argument("--base-url", required=True)
     ap.add_argument("--tasks", default=",".join(SUITES))
     ap.add_argument("--report", default=None)
+    ap.add_argument("--model", default=None,
+                    help="model name for real generation/embedding checks of the model-dependent suites")
     args = ap.parse_args()
+    global LIVE_MODEL
+    LIVE_MODEL = args.model
 
     transport = HttpTransport(args.base_url)
     tasks = [x.strip() for x in args.tasks.split(",") if x.strip()]

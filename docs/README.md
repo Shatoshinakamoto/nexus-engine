@@ -131,8 +131,13 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). This is the default desktop app. |
 
 ---
+- [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md) - W1 real-run results: runtime with real models, parity with `transformers`, server runs, findings and not-run list.
+- [`commands/fetch-models.md`](commands/fetch-models.md) - pinned downloader for the real-run test models.
+- [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md) - W4 real-run results: proxy, MCP gateway, CLI, P2P profile, benchmarks and the E2E suite on real models.
 - [`qa/real-run/w2-formats.md`](qa/real-run/w2-formats.md) - W2 real-run results: format detection, conversion round trips, TQ bridge, hostile files, sandbox, fuzz, live Hub lookup.
 - [`qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md) - W3 real-run results: merge, fuse, quantize and training tests, findings and how to reproduce.
+- [`qa/real-run/w5-production.md`](qa/real-run/w5-production.md) - W5 real-run results: production jobs, media safeguards and consent, Fourth Mode profiles, capability trace, findings.
+- [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.
 
 ## 4. Command Documentation (`docs/commands/`)
 
@@ -142,6 +147,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
 | [`docs/commands/benchmark-native.md`](./commands/benchmark-native.md) | Repeated native CPU measurements, rotated variant order and evidence limits. |
+| [`docs/commands/fetch-models.md`](./commands/fetch-models.md) | Pinned, digest-checked downloader for the real-run test models (`scripts/real/fetch_models.py`). |
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |

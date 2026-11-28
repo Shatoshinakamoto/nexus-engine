@@ -1,6 +1,6 @@
 # 01. Current state and gaps
 
-**Status:** plan (docs only), 2026-11-23. This page describes what exists at commit `9143454`. It changes nothing.
+**Status:** plan (docs only), 2026-11-23 *(historical statement; code for the plan has since been merged, see [`../../qa/real-run/README.md`](../../qa/real-run/README.md) for the verified state as of 2026-11-28)*. This page describes what exists at commit `9143454`. It changes nothing.
 
 Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]**, **[P]** are explained there.
 

@@ -452,6 +452,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_122717Z_docs-tests_0f7a1fd,2026-11-28T12:27:17Z,docs-tests,0f7a1fd,,cloud container,fail,,,,docs checks for the real-run test plan
 2026-11-28_122727Z_docs-tests_0f7a1fd,2026-11-28T12:27:27Z,docs-tests,0f7a1fd,,cloud container,pass,,,,docs checks for the real-run test plan (after inventory regenerated)
 2026-11-28_122844Z_workspace_2e230d0,2026-11-28T12:28:44Z,workspace,2e230d0,,cloud container,pass,955,0,14,Full Rust workspace run for the UNX-D10 locked-set change
+2026-11-28_123135Z_unx-cmp-06_0f7a1fd,2026-11-28T12:31:35Z,unx-cmp-06,0f7a1fd,,cloud container,pass,10,0,0,unx-cmp-06
 2026-11-28_123900Z_w2-fuzz_2b59392,2026-11-28T12:39:00Z,w2-fuzz,2b59392,,cloud container,pass,,,,"W2 fuzz budget: 9 nexus-detect targets, 90 s each"
 2026-11-28_124932Z_w3-quantize_ad975ec,2026-11-28T12:49:32Z,w3-quantize,ad975ec,claude/project-thread-evso16,cloud container,pass,7,0,0,"RR-W3-010..040 real quantize, LoRA equivalence, gate (SmolLM2-135M-Instruct)"
 2026-11-28_125057Z_w3-merge_ad975ec,2026-11-28T12:50:57Z,w3-merge,ad975ec,claude/project-thread-evso16,cloud container,pass,16,0,,"RR-W3-100..131 reference merges of SmolLM2 base+instruct, compile, generate"
@@ -461,11 +462,30 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_131214Z_w2-detect-ollama_2b59392,2026-11-28T13:12:14Z,w2-detect-ollama,2b59392,,cloud container,pass,271,0,9,W2 detect + ollama tests with real models and real TQ blocks
 2026-11-28_131348Z_w2-sandbox-hub_2b59392,2026-11-28T13:13:48Z,w2-sandbox-hub,2b59392,,cloud container,pass,20,0,1,W2 sandbox escape attempts and live Hub lookup
 2026-11-28_131527Z_w2-roundtrip_2b59392,2026-11-28T13:15:27Z,w2-roundtrip,2b59392,,cloud container,pass,,,,"W2 real-model conversion round trips, load-and-run, tamper and hostile files"
+2026-11-28_132210Z_w5-production_6e3f172,2026-11-28T13:22:10Z,w5-production,6e3f172,claude/project-thread-f10rc0,cloud container,pass,,,,W5 production job and media routes (live server)
+2026-11-28_132212Z_w5-fourth-mode_6e3f172,2026-11-28T13:22:12Z,w5-fourth-mode,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 Fourth Mode safeguard profiles and locked core
+2026-11-28_132212Z_w5-media-consent_6e3f172,2026-11-28T13:22:12Z,w5-media-consent,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 media safeguards and consent (D10)
+2026-11-28_132213Z_w5-real-models_6e3f172,2026-11-28T13:22:13Z,w5-real-models,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 real small-model runs and production records
+2026-11-28_132214Z_w5-cap-trace_6e3f172,2026-11-28T13:22:14Z,w5-cap-trace,6e3f172,claude/project-thread-f10rc0,cloud container,partial,,,,W5 risk-sampled capability trace
+2026-11-28_132309Z_w5-workspace_6e3f172,2026-11-28T13:23:09Z,w5-workspace,6e3f172,,cloud container,pass,969,0,5,Full workspace cargo test after the W5 fixes
+2026-11-28_132540Z_claude-rust_4b6ffa4,2026-11-28T13:25:40Z,claude-rust,4b6ffa4,claude/project-thread-4k41l7,cloud container,fail,33,3,,Tauri window friction suite BEFORE the expiry fix
+2026-11-28_132540Z_claude-rust_f09da63,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,36,0,,Tauri window on Xvfb: smoke plus safeguard-friction suite (source build)
+2026-11-28_132540Z_claude-rust_f09da63-2,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,36,0,,Tauri window smoke plus friction suite against the installed .deb
+2026-11-28_132540Z_claude-rust_f09da63-3,2026-11-28T13:25:40Z,claude-rust,f09da63,claude/project-thread-4k41l7,cloud container,pass,216,0,,claude-rust cargo tests and packaging script tests
+2026-11-28_132540Z_claude-ui_f09da63,2026-11-28T13:25:40Z,claude-ui,f09da63,claude/project-thread-4k41l7,cloud container,pass,177,0,,"claude-ui unit tests, i18n and contrast after the W6 fixes"
+2026-11-28_132540Z_claude-ui_f09da63-2,2026-11-28T13:25:40Z,claude-ui,f09da63,claude/project-thread-4k41l7,cloud container,pass,304,0,,claude-ui ui-smoke and tab tour in a real Chromium
 2026-11-28_132800Z_w2-followup-workspace_44f63f3,2026-11-28T13:28:00Z,w2-followup-workspace,44f63f3,,cloud container,pass,982,0,14,"W2 follow-up: workspace tests after payload digest, trailing-byte refusal, loadable compile-nxm, metadata import"
 2026-11-28_133245Z_w2-roundtrip_f74ecca,2026-11-28T13:32:45Z,w2-roundtrip,f74ecca,,cloud container,pass,,,,W2 round trips re-run after the follow-up fixes
+2026-11-28_133316Z_claude-rust_1a42391,2026-11-28T13:33:16Z,claude-rust,1a42391,claude/project-thread-4k41l7,cloud container,pass,37,0,,Tauri window friction suite with first-run Offline Mode download check
+2026-11-28_134041Z_claude-rust_b1242c2,2026-11-28T13:40:41Z,claude-rust,b1242c2,w6-chat,cloud container,pass,31,0,,Tauri window chat with a real model (smollm2-135m via real runtime and proxy)
+2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17,2026-11-28T13:48:56Z,w4-proxy-gateway-cli,3534a17,claude/project-thread-lxmm9h,cloud container,partial,52,0,0,"W4 real runtime, gateway, CLI and P2P suite (54 tests)"
+2026-11-28_134857Z_w4-benchmarks_3534a17,2026-11-28T13:48:57Z,w4-benchmarks,3534a17,claude/project-thread-lxmm9h,cloud container,pass,3,0,,"Runtime vs proxy HTTP benchmark, native q8_0 vs q4_0, conformance with a real model"
+2026-11-28_134857Z_w4-e2e-4tier_3534a17,2026-11-28T13:48:57Z,w4-e2e-4tier,3534a17,claude/project-thread-lxmm9h,cloud container,pass,234,0,0,4-tier Python E2E suite on a release build
+2026-11-28_134857Z_w4-unit_3534a17,2026-11-28T13:48:57Z,w4-unit,3534a17,claude/project-thread-lxmm9h,cloud container,partial,291,1,4,"Unit tests of proxy, airlock, p2p-profile, npm workspaces, python tests"
 2026-11-28_141304Z_w1-runtime-greedy_9d2f42e,2026-11-28T14:13:04Z,w1-runtime-greedy,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,1,"RR-W1 real greedy and chat parity vs transformers (SmolLM2 inst/base, Qwen2.5-0.5B)"
 2026-11-28_141819Z_w1-runtime-server_9d2f42e,2026-11-28T14:18:19Z,w1-runtime-server,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,11,0,0,RR-W1 real server L2 suite with SmolLM2-135M-Instruct Q8_0
 2026-11-28_141857Z_w1-runtime-integrity_9d2f42e,2026-11-28T14:18:57Z,w1-runtime-integrity,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 weight verification at load on a real compiled model
 2026-11-28_141901Z_w1-fetch-models_9d2f42e,2026-11-28T14:19:01Z,w1-fetch-models,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,8,0,0,RR-W1 offline checks of the model downloader
 2026-11-28_141902Z_w1-runtime-cargo_9d2f42e,2026-11-28T14:19:02Z,w1-runtime-cargo,9d2f42e,claude/project-thread-vkwi0g,cloud container,pass,675,0,5,cargo test nexus-runtime nexus-ollama nexus-ternary-kernels (release)
 2026-11-28_142624Z_w1-runtime-gguf_60f2cd9,2026-11-28T14:26:24Z,w1-runtime-gguf,60f2cd9,claude/project-thread-vkwi0g,cloud container,pass,3,0,0,RR-W1 real GGUF (SmolLM2 F16/Q8_0/Q4_K_M) through compile and runtime
+2026-11-28_143230Z_w1-runtime-tools_7bf0152,2026-11-28T14:32:30Z,w1-runtime-tools,7bf0152,claude/project-thread-vkwi0g,cloud container,pass,2,0,0,RR-W1 tool calls with real Qwen2.5-0.5B over HTTP

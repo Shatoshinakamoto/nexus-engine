@@ -2,6 +2,40 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Real-run W1: weights verified at load, wrong-model output fixed
+- **Type:** patch / hardening
+- **CVE / CWE / advisory:** none; CWE-345 (unverified weights), CWE-754 (dropped tensors, wrong BOS policy), CWE-74 (chat control tokens)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `engine.rs`, `tokenizer.rs`, `server.rs`, `nexus-ollama/src/{arch,safetensors,gguf,nexus_format}.rs`, `nexus-ternary-kernels/src/{simd,ops}.rs`
+- **What changed:** the engine verifies the `.nexus` payload SHA-256 before first use (fail closed; `NEXUS_VERIFY_WEIGHTS=0` is the INSECURE opt-out); Qwen2 attention biases are no longer silently dropped; BOS follows the source tokenizer; the ChatML renderer inserts control ids only from code, so user text can not forge `<|im_end|>`; the Q4_0 AVX2 kernel is bounds-validated before the unsafe call.
+- **Why it is secure now:** a flipped weight byte stops the load (NIST SI-7); a compile that would change a model's meaning is no longer silent for the biases found (SI-10); chat turns can not be spoofed by message text (ASVS V5).
+- **Verification:** `HistoryTest/runs/*_w1-runtime-*` (integrity, greedy, server, gguf, tools, cargo); results in `docs/qa/real-run/w1-runtime.md`. **Still open:** unknown tensors are still dropped without a warning by `compile` (W2 area); tool-call arguments are not schema-validated.
+
+## 2026-11-28 — Real-run W4: bounded, configurable proxy upstream timeout
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 (bounded resource use), CWE-20 (input validation)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `crates/nexus-proxy/src/server.rs`
+- **What changed:** the upstream request timeout was a constant 30 s. It is now read from `NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30, allowed 1 to 3600; anything else stops the proxy at start instead of falling back silently.
+- **Why it is secure now:** the timeout stays bounded (NIST SC-5), and a misconfiguration fails closed (SI-10).
+- **Verification:** `tests/e2e/real_w4` (`test_invalid_upstream_timeout_stops_start`, chat through a real runtime taking over 30 s); run `HistoryTest/runs/2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17`.
+- **Open findings from the same work (no fix yet):** the gateway and bind rule held under test; see the results page for RRB-W4-01 to -10.
+## 2026-11-28 — Desktop: model downloads follow Offline Mode; expired approval dialogs close (W6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636 (fail closed), CWE-451 (stale dialog), NIST SC-7
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/bridge.rs` (`pull`), `core/src/approvals.rs`, `src-tauri/src/dialog.rs`
+- **What changed:** the shell now reads the runtime's `/v1/nexus/offline` before a download. Offline Mode off: the usual native question. On, or the runtime not running yet (its default is on): the question says "Offline Mode is on. Download anyway, once?" (Cancel default, Offline Mode stays on), so the first-run wizard is not a dead end. The runtime running but unreadable: refused (fail closed). The 2026-11-26 DR-28 entry said the shells refused downloads; only the demo bridge did, and the real gate is now this question. On GTK an expired or declined approval dialog is closed by dropping its future instead of staying on screen.
+- **Why it is secure now:** a download under Offline Mode needs the person's explicit one-time answer in a native dialog the window cannot answer, and an unreadable state refuses; a dialog that was refused cannot be clicked later (CWE-451).
+- **Verification:** `cargo test --workspace` (new tests `a_download_is_refused_while_offline_mode_is_on_or_unreadable`, `an_expired_question_is_closed_where_dropping_closes_it`); Tauri window friction run, see `HistoryTest/runs/2026-11-28_132540Z_claude-rust_f09da63`.
+## 2026-11-28 — Real-run W5: safeguard scope, locked core on load, consent id, tool review
+- **Type:** patch (and open risks listed on the results page)
+- **CVE / CWE / advisory:** none; CWE-183 and CWE-20 (scope matching), CWE-345 and CWE-284 (state file vs locked core), CWE-639 (consent id), CWE-178 (job kind), CWE-306 (unguarded safeguard routes), CWE-1357 (tool review)
+- **Severity:** not scored; KEV listed: no
+- **Affected:** `fourth_mode_safeguards.rs`, `media_safeguards.rs`, `speech_production_backend.rs`, `tool_review.rs`, `server.rs`
+- **What changed:** see the changelog entry of the same date. Open: no content hook for the child-safety and intimate-content rules (W5-F6), consent revocation quarantines nothing (W5-F3), receipts are unkeyed (W5-F8), production jobs ignore the tool-review registry (W5-F11), the evaluation gate trusts the caller's verdict (W5-F15).
+- **Why it is secure now:** the locked core and the scope allow-list are decided by code, not by text or file contents (NIST AC-3, CM-5, SI-7); a consent must exist and be unrevoked before a voice job starts (AC-3, PL-4).
+- **Verification:** `cargo test --release --workspace` (969 passed), `tests/real/production/*.py`; runs under `HistoryTest/runs/2026-11-28_13*_w5-*_6e3f172`.
 ## 2026-11-28 — Real-run W2: converter hang, BitNet garbage output, parser panic, path leaks
 - **Type:** patch (and two open risks)
 - **CVE / CWE / advisory:** none; CWE-400 (idle converter hung the runtime), CWE-248/CWE-129 (config.json slice panic), CWE-754 (BitNet and head-count guesses), CWE-200 (absolute paths in errors)

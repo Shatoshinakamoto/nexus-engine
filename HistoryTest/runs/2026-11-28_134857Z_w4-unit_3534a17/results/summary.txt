@@ -1,0 +1,11 @@
+id: 2026-11-28_134857Z_w4-unit_3534a17
+verdict: partial
+verdict_reason: one pre-existing failure outside W4
+passed: 291
+failed: 1
+skipped: 4
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3534a176552db75ff696193fcfe923031f14b03f
+machine: cloud

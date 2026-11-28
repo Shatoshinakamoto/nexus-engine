@@ -470,8 +470,8 @@ function OllamaStep({ ollama, onCheck, draft, saved, onReplies }: { ollama: Olla
   );
 }
 
-function ModelsStep(props: { ollama: OllamaState; onCheck: () => void; draft: DesktopConfig; onModel: (name: string) => void; pullId: string | null; onPull: () => void; pulling: boolean }) {
-  const { ollama, onCheck, draft, onModel, pullId, onPull, pulling } = props;
+function ModelsStep(props: { ollama: OllamaState; onCheck: () => void; draft: DesktopConfig; onModel: (name: string) => void; pullId: string | null; onPull: () => void; pulling: boolean; offlineBlocked: boolean }) {
+  const { ollama, onCheck, draft, onModel, pullId, onPull, pulling, offlineBlocked } = props;
   const progress = useApp((s) => (pullId ? s.pulls[pullId] : undefined));
   const info = ollama.info;
   const models = info?.running ? info.models : [];
@@ -534,6 +534,12 @@ function ModelsStep(props: { ollama: OllamaState; onCheck: () => void; draft: De
               Download {SUGGESTED_MODEL}
             </Button>
           )}
+          {/* Offline Mode starts on, so the first download is refused. Say why and where to change it, instead of a dead end (friction F1 of the W6 desktop run); the safeguard itself is not switched off here. */}
+          {offlineBlocked ? (
+            <Callout tone="warn" title="Offline Mode is on, so nothing was downloaded.">
+              That is the private default. You can go on without a model and download one later: after setup, open Models and turn Offline Mode off with the switch at the top, then choose Get models.
+            </Callout>
+          ) : null}
         </Card>
       ) : null}
     </div>
@@ -640,6 +646,7 @@ export default function SetupWizard() {
   const modelTouched = useRef(false);
   const [pullId, setPullId] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
+  const [offlineBlocked, setOfflineBlocked] = useState(false);
   const [openChat, setOpenChat] = useState(true);
   const [saving, setSaving] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -736,9 +743,11 @@ export default function SetupWizard() {
   const pull = async () => {
     setPulling(true);
     try {
+      setOfflineBlocked(false);
       const r = await bridge.models.pull(SUGGESTED_MODEL);
       if (r.ok) setPullId(r.pullId);
       else if (r.declined) toast("info", "Not downloaded", "You declined the confirmation.");
+      else if (/Offline Mode is on/.test(r.error)) setOfflineBlocked(true);
       else toast("danger", "Could not start the download", r.error);
     } catch (e) {
       toast("danger", "Could not start the download", msg(e));
@@ -878,6 +887,7 @@ export default function SetupWizard() {
           pullId={pullId}
           onPull={() => void pull()}
           pulling={pulling}
+          offlineBlocked={offlineBlocked}
         />
       );
       break;

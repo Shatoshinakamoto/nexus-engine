@@ -1,0 +1,11 @@
+id: 2026-11-28_132309Z_w5-workspace_6e3f172
+verdict: pass
+verdict_reason: not recorded
+passed: 969
+failed: 0
+skipped: 5
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6e3f172
+machine: cloud

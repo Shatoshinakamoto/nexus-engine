@@ -1,0 +1,522 @@
+{
+  "startedAt": "2026-11-28T13:22:50.041Z",
+  "durationMs": 150380,
+  "app": "/usr/bin/nexus-desktop",
+  "tools": {
+    "WebKitWebDriver": "present (its WebKitGTK version is the app's, see versions.webview)",
+    "xdotool": "xdotool version 3.20160805.1",
+    "xprop": "xprop 1.2.6",
+    "import": "Version: ImageMagick 6.9.12-98 Q16 x86_64 18038 https://legacy.imagemagick.org",
+    "python3": "Python 3.13.18",
+    "session": {
+      "browserName": "wry",
+      "browserVersion": "0.57.3"
+    }
+  },
+  "ports": {
+    "proxy": 20605,
+    "runtime": 25235,
+    "gateway": 21765,
+    "ollama": 20035
+  },
+  "passed": 36,
+  "failed": 0,
+  "checks": [
+    {
+      "n": 1,
+      "name": "the window shows the shared UI from tauri://localhost",
+      "ok": true,
+      "ms": 2395,
+      "detail": {
+        "url": "tauri://localhost",
+        "title": "NEXUS Desktop",
+        "xWindow": "2097166"
+      }
+    },
+    {
+      "n": 2,
+      "name": "the page has no Tauri API, no Node.js and frozen prototypes",
+      "ok": true,
+      "ms": 4,
+      "detail": {
+        "process": "undefined",
+        "module": "undefined",
+        "tauri": "undefined",
+        "objectFrozen": true,
+        "require": "undefined",
+        "tamper": "ignored",
+        "Buffer": "undefined",
+        "internals": "object"
+      }
+    },
+    {
+      "n": 3,
+      "name": "tauri:// responses carry the strict CSP and the security headers",
+      "ok": true,
+      "ms": 4,
+      "detail": {
+        "connectSrc": [
+          "'self'",
+          "ipc:"
+        ],
+        "scriptHashes": 28,
+        "permissionsPolicy": "camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()"
+      }
+    },
+    {
+      "n": 4,
+      "name": "the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges)",
+      "ok": true,
+      "ms": 28,
+      "detail": {
+        "webProcesses": [
+          {
+            "pid": 10173,
+            "seccomp": "2",
+            "noNewPrivs": "1",
+            "ownPidNs": true,
+            "ownNetNs": false
+          }
+        ],
+        "versions": {
+          "tauri": "2.12.7",
+          "webview": "2.52.6",
+          "rust": "1.97.0 (2d8144b78 2026-07-07)",
+          "app": "0.1.0",
+          "webviewSandbox": "on (bubblewrap and seccomp)"
+        },
+        "bundleMode": "600"
+      }
+    },
+    {
+      "n": 5,
+      "name": "the app starts nexus-proxy on its own port and reports it running",
+      "ok": true,
+      "ms": 6,
+      "detail": {
+        "port": 20605,
+        "pid": 10227,
+        "version": "0.1.0"
+      }
+    },
+    {
+      "n": 6,
+      "name": "the bundled single-executable MCP gateway runs without any Node.js on PATH and answers on loopback",
+      "ok": true,
+      "ms": 16,
+      "detail": {
+        "port": 21765,
+        "pid": 10203,
+        "exe": "/usr/lib/NEXUS Desktop/gateway/nexus-gateway",
+        "unauthenticatedTools": 401
+      }
+    },
+    {
+      "n": 7,
+      "name": "a proxy call goes through the bridge to the running proxy",
+      "ok": true,
+      "ms": 3,
+      "detail": {
+        "data": {
+          "service": "nexus-proxy",
+          "status": "ok",
+          "version": "0.1.0",
+          "api_version": 1,
+          "build": "unknown"
+        }
+      }
+    },
+    {
+      "n": 8,
+      "name": "a chat reply streams from the real proxy (mock upstream) as meta, deltas and done",
+      "ok": true,
+      "ms": 9,
+      "detail": {
+        "types": [
+          "meta",
+          "delta",
+          "done"
+        ],
+        "deltas": 2,
+        "text": "NEXUS I have processed your query using the NEXUS Engine reverse proxy with prompt packing."
+      }
+    },
+    {
+      "n": 9,
+      "name": "every view opens from the sidebar",
+      "ok": true,
+      "ms": 5881,
+      "detail": {
+        "views": [
+          "Home",
+          "Chat",
+          "Models",
+          "Tools",
+          "Workflows",
+          "Memory",
+          "Runtime",
+          "Activity",
+          "Help",
+          "Settings"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "name": "the settings export is saved in Downloads under its name, owner-only, without replacing a file",
+      "ok": true,
+      "ms": 1002,
+      "detail": {
+        "saved": [
+          {
+            "name": "nexus-desktop-settings.json",
+            "mode": "600",
+            "bytes": 1339
+          },
+          {
+            "name": "nexus-desktop-settings (1).json",
+            "mode": "600",
+            "bytes": 1339
+          }
+        ]
+      }
+    },
+    {
+      "n": 11,
+      "name": "a sensitive action asks over the window; Return and Escape both decline it",
+      "ok": true,
+      "ms": 1155,
+      "detail": {
+        "question": "NEXUS Desktop",
+        "transient": "WM_TRANSIENT_FOR(WINDOW): window id # 0x20000e",
+        "modal": true
+      }
+    },
+    {
+      "n": 12,
+      "name": "moving to the allow button and pressing Return runs the action once; all decisions are audited",
+      "ok": true,
+      "ms": 918,
+      "detail": {
+        "decisions": [
+          "allowed",
+          "declined",
+          "declined"
+        ],
+        "proxyOk": true,
+        "entries": 7
+      }
+    },
+    {
+      "n": 13,
+      "name": "friction: a burst of 7 requests shows one dialog at a time, refuses only the overflow, and the queue is not wedged afterwards",
+      "ok": true,
+      "ms": 2182,
+      "detail": {
+        "declined": 5,
+        "refusedBusy": 2,
+        "answered": 5,
+        "maxDialogs": 1
+      }
+    },
+    {
+      "n": 14,
+      "name": "friction: a connection can be added and removed with one dialog each; declining changes nothing",
+      "ok": true,
+      "ms": 1585,
+      "detail": {
+        "title": "NEXUS Desktop"
+      }
+    },
+    {
+      "n": 15,
+      "name": "friction: a file in an attached folder can be reviewed and saved with one dialog; declining leaves the file alone",
+      "ok": true,
+      "ms": 2219,
+      "detail": {
+        "saved": true
+      }
+    },
+    {
+      "n": 16,
+      "name": "friction: a settings change that allows a new tool asks once, declining keeps the old settings, approving applies them; an ordinary change does not ask",
+      "ok": true,
+      "ms": 1439,
+      "detail": {
+        "sensitiveAsks": true
+      }
+    },
+    {
+      "n": 17,
+      "name": "friction: a question nobody answers expires after 120 s, closes itself, and the next question works",
+      "ok": true,
+      "ms": 120682,
+      "detail": {
+        "seconds": 119.815,
+        "closedAfter": 0.011
+      }
+    },
+    {
+      "n": 18,
+      "name": "friction: the services answer on 127.0.0.1 and on localhost; a plain-http connection address on this computer is refused by design with a reason",
+      "ok": true,
+      "ms": 43,
+      "detail": {
+        "127.0.0.1": "answers",
+        "localhost": "answers",
+        "[::1]": "no answer (the services bind 127.0.0.1 only)",
+        "connectionToThisComputer": "Only https addresses are allowed, so the key is never sent in the clear."
+      }
+    },
+    {
+      "n": 19,
+      "name": "no errors, rejections or CSP violations during normal use",
+      "ok": true,
+      "ms": 0,
+      "detail": null
+    },
+    {
+      "n": 20,
+      "name": "unknown and prototype method names are refused",
+      "ok": true,
+      "ms": 69,
+      "detail": null
+    },
+    {
+      "n": 21,
+      "name": "payloads are capped per method and malformed calls are refused",
+      "ok": true,
+      "ms": 18,
+      "detail": {
+        "big": "The request is larger than 4 KiB.",
+        "wrongType": "invalid args `method` for command `bridge_call`: invalid type: integer `42`, expected a string",
+        "missing": "invalid args `method` for command `bridge_call`: command bridge_call missing required key method"
+      }
+    },
+    {
+      "n": 22,
+      "name": "commands outside the app's capability are refused",
+      "ok": true,
+      "ms": 47,
+      "detail": {
+        "plugin:event|emit": "Command plugin:event|emit not allowed by ACL",
+        "plugin:event|emit_to": "Command plugin:event|emit_to not allowed by ACL",
+        "plugin:window|set_title": "Command plugin:window|set_title not allowed by ACL",
+        "plugin:webview|create_webview_window": "Command plugin:webview|create_webview_window not allowed by ACL",
+        "plugin:app|version": "Command plugin:app|version not allowed by ACL",
+        "plugin:path|resolve_directory": "Command plugin:path|resolve_directory not allowed by ACL",
+        "plugin:resources|close": "Command plugin:resources|close not allowed by ACL",
+        "plugin:global-shortcut|register": "Command plugin:global-shortcut|register not allowed by ACL",
+        "plugin:menu|new": "Command plugin:menu|new not allowed by ACL"
+      }
+    },
+    {
+      "n": 23,
+      "name": "catalog search is refused while the privacy switch is off",
+      "ok": true,
+      "ms": 4,
+      "detail": null
+    },
+    {
+      "n": 24,
+      "name": "eval and injected inline scripts are blocked",
+      "ok": true,
+      "ms": 5,
+      "detail": {
+        "evalResult": "EvalError",
+        "inline": "blocked"
+      }
+    },
+    {
+      "n": 25,
+      "name": "the page cannot reach the internet, the local services, Tauri's Windows IPC origin or files outside the app",
+      "ok": true,
+      "ms": 23,
+      "detail": {
+        "proxy": "blocked",
+        "img": "blocked",
+        "ipcHttp": "blocked",
+        "https": "blocked",
+        "outside": [
+          {
+            "u": "../../../../etc/passwd",
+            "status": 200,
+            "sameAsIndex": true,
+            "leaked": false
+          },
+          {
+            "u": "/..%2f..%2f..%2fetc%2fpasswd",
+            "status": 200,
+            "sameAsIndex": true,
+            "leaked": false
+          },
+          {
+            "u": "/%2e%2e/%2e%2e/etc/passwd",
+            "status": 200,
+            "sameAsIndex": true,
+            "leaked": false
+          },
+          {
+            "u": "/etc/passwd",
+            "status": 200,
+            "sameAsIndex": true,
+            "leaked": false
+          },
+          {
+            "u": "/Cargo.toml",
+            "status": 200,
+            "sameAsIndex": true,
+            "leaked": false
+          },
+          {
+            "u": "/../src-tauri/tauri.conf.json",
+            "status": 200,
+            "sameAsIndex": true,
+            "leaked": false
+          }
+        ],
+        "ws": "blocked"
+      }
+    },
+    {
+      "n": 26,
+      "name": "navigation, new windows and frames to other sites are blocked",
+      "ok": true,
+      "ms": 2459,
+      "detail": {
+        "url": "tauri://localhost",
+        "handles": 1
+      }
+    },
+    {
+      "n": 27,
+      "name": "web permissions are denied (notifications, location, clipboard read, camera)",
+      "ok": true,
+      "ms": 89,
+      "detail": {
+        "location": "error 1",
+        "clipboard": "refused NotAllowedError",
+        "camera": "refused OverconstrainedError",
+        "notification": "denied"
+      }
+    },
+    {
+      "n": 28,
+      "name": "a second launch hands over to the running app and exits",
+      "ok": true,
+      "ms": 62,
+      "detail": {
+        "exitCode": 0
+      }
+    },
+    {
+      "n": 29,
+      "name": "the data folder and everything in it is owner-only",
+      "ok": true,
+      "ms": 1,
+      "detail": {
+        "entries": 38,
+        "root": "700",
+        "webview": "700"
+      }
+    },
+    {
+      "n": 30,
+      "name": "closing the window quits the app and stops the services it started",
+      "ok": true,
+      "ms": 226,
+      "detail": {
+        "pid": 10227,
+        "gatewayPid": 10203,
+        "exitCode": 0,
+        "gracefulStops": 1
+      }
+    },
+    {
+      "n": 31,
+      "name": "started without automation, the page also runs without network access (own network namespace)",
+      "ok": true,
+      "ms": 1210,
+      "detail": {
+        "webProcesses": [
+          {
+            "pid": 10636,
+            "seccomp": "2",
+            "noNewPrivs": "1",
+            "ownPidNs": true,
+            "ownNetNs": true
+          }
+        ]
+      }
+    },
+    {
+      "n": 32,
+      "name": "SIGTERM quits through the same stop sequence",
+      "ok": true,
+      "ms": 1024,
+      "detail": {
+        "pid": 10686,
+        "gatewayPid": 10638,
+        "exitCode": 0,
+        "quitMs": 23,
+        "gracefulStops": 2
+      }
+    },
+    {
+      "n": 33,
+      "name": "a fresh install opens the setup wizard and starts nothing by itself",
+      "ok": true,
+      "ms": 3171,
+      "detail": {
+        "proxy": "stopped",
+        "gateway": "stopped"
+      }
+    },
+    {
+      "n": 34,
+      "name": "skipping the setup saves only that it is done, then starts the proxy and the gateway",
+      "ok": true,
+      "ms": 1965,
+      "detail": {
+        "proxyPid": 10827,
+        "gatewayPid": 10813
+      }
+    },
+    {
+      "n": 35,
+      "name": "closing the window after the setup stops what it started, with no page errors",
+      "ok": true,
+      "ms": 250,
+      "detail": {
+        "exitCode": 0,
+        "stopped": [
+          10827,
+          10813
+        ]
+      }
+    },
+    {
+      "n": 36,
+      "name": "nothing was sent to an outside host or the environment's proxy, and nothing listened outside loopback",
+      "ok": true,
+      "ms": 3,
+      "detail": {
+        "socketsSeen": 35,
+        "processes": [
+          "WebKitNetworkPr",
+          "WebKitWebDriver",
+          "WebKitWebProces",
+          "bwrap",
+          "gst-plugin-scan",
+          "launch-app.sh",
+          "nexus-desktop",
+          "nexus-gateway",
+          "nexus-proxy",
+          "node",
+          "xdg-dbus-proxy"
+        ]
+      }
+    }
+  ],
+  "canaryHits": []
+}
