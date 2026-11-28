@@ -29,6 +29,9 @@ Only `https://huggingface.co` is contacted with TLS verification on (NIST SC-8);
 export NEXUS_REAL_MODELS=/tmp/nexus-real-models
 python3 -I scripts/real/fetch_models.py fetch --set smoke --set chat
 python3 -I scripts/real/fetch_models.py verify tiny-llama-260k
+# Media models (2026-11-28): whisper-tiny (transcription), piper-ljspeech-medium (speech voice),
+# distilbert-nsfw-text (text safety layer), vit-nsfw-image (image safety layer, pinned for the image backend).
+python3 -I scripts/real/fetch_models.py fetch whisper-tiny piper-ljspeech-medium distilbert-nsfw-text
 python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 ```
 

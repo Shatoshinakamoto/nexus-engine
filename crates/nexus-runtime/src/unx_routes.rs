@@ -1634,8 +1634,9 @@ async fn read_audio_body(request: axum::extract::Request) -> Result<Vec<u8>, Res
 }
 
 async fn run_audio_transcription(
+    state: Arc<RuntimeAppState>,
     request: axum::extract::Request,
-    _mode: &str,
+    mode: &str,
 ) -> Response {
     let content_type = request
         .headers()
@@ -1650,6 +1651,7 @@ async fn run_audio_transcription(
     let lower = content_type.to_ascii_lowercase();
     // The two accepted shapes: OpenAI multipart (file + model + fields)
     // and the whisper.cpp raw audio body (model defaults, noted).
+    let mut audio_bytes: Vec<u8> = Vec::new();
     let (model, language, response_format, format, duration, received, raw_body) =
         if lower.starts_with("multipart/form-data") {
             match crate::speech::parse_multipart_audio(&content_type, &body) {
@@ -1660,7 +1662,10 @@ async fn run_audio_transcription(
                         } else {
                             None
                         };
-                        (m, l, r, upload.format.to_string(), duration, upload.bytes.len(), false)
+                        let n = upload.bytes.len();
+                        let fmt = upload.format.to_string();
+                        audio_bytes = upload.bytes;
+                        (m, l, r, fmt, duration, n, false)
                     }
                     Err(reason) => {
                         return (
@@ -1686,6 +1691,7 @@ async fn run_audio_transcription(
                     } else {
                         None
                     };
+                    audio_bytes = body.clone();
                     (
                         "default-worker-model".to_string(),
                         "auto".to_string(),
@@ -1714,9 +1720,17 @@ async fn run_audio_transcription(
             )
                 .into_response();
         };
-    // The decode refuses honestly until an isolated STT worker serves it
-    // (`UNX-D6`); the refusal is in the client's envelope with the audio
-    // facts so a conformant client can render it.
+    // Real transcription (W5-F12): a WAV upload is transcribed by the native
+    // Whisper backend when a Whisper folder is installed. Other formats and the
+    // translation task keep the honest refusal below until they are built.
+    if mode == "transcriptions" && format == "wav" {
+        if let Some(resp) = crate::speech_transcribe::transcribe_wav(&state, &model, &language, &response_format, std::mem::take(&mut audio_bytes)).await {
+            return resp;
+        }
+    }
+    // The decode refuses honestly when no backend serves it (`UNX-D6`); the
+    // refusal is in the client's envelope with the audio facts so a conformant
+    // client can render it.
     let mut audio_facts = json!({
         "format": format,
         "received_bytes": received,
@@ -1747,17 +1761,19 @@ async fn run_audio_transcription(
 /// `POST /v1/audio/transcriptions` (`UNX-API-07`, `UNX-RUN-06`): the
 /// OpenAI transcription shape existing clients already send.
 pub async fn handle_v1_audio_transcriptions(
+    State(state): State<Arc<RuntimeAppState>>,
     request: axum::extract::Request,
 ) -> Response {
-    run_audio_transcription(request, "transcriptions").await
+    run_audio_transcription(state, request, "transcriptions").await
 }
 
 /// `POST /v1/audio/translations` (`UNX-API-07`, `UNX-RUN-06`): the same
 /// shape; the translation to English is the worker's job.
 pub async fn handle_v1_audio_translations(
+    State(state): State<Arc<RuntimeAppState>>,
     request: axum::extract::Request,
 ) -> Response {
-    run_audio_transcription(request, "translations").await
+    run_audio_transcription(state, request, "translations").await
 }
 
 /// `POST /v1/audio/speech` (`UNX-API-07`, `UNX-RUN-06`): the OpenAI
@@ -1767,9 +1783,15 @@ pub async fn handle_v1_audio_speech(
     State(state): State<Arc<RuntimeAppState>>,
     Json(body): Json<serde_json::Value>,
 ) -> Response {
-    let _ = state;
     match crate::speech::validate_speech_request(&body) {
-        Ok((model, input, voice, speed)) => (
+        Ok((model, input, voice, speed)) => {
+            // Real synthesis (W5-F12) when a Piper worker and a voice are installed;
+            // otherwise the honest refusal below.
+            let wants = body.get("response_format").and_then(|v| v.as_str()).unwrap_or("mp3").to_ascii_lowercase();
+            if let Some(resp) = crate::speech_synthesize::synthesize_speech(&state, &model, &input, &voice, speed, &wants).await {
+                return resp;
+            }
+            (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(serde_json::json!({
                 "error": {
@@ -1788,7 +1810,8 @@ pub async fn handle_v1_audio_speech(
                 },
             })),
         )
-            .into_response(),
+            .into_response()
+        }
         Err(reason) => {
             let code = if reason.starts_with("response-format-unsupported")
                 || reason.starts_with("speed-unsupported")

@@ -96,13 +96,11 @@ with H.Server(BIN, 18755, models_dir=models) as S:
     raw, hdr = multipart({"model": "whisper-1"}, "tone.wav", "audio/wav", wav)
     s, j = S.call("POST", "/v1/audio/transcriptions", raw=raw, headers=hdr)
     body_s = json.dumps(j)
-    invented = isinstance(j, dict) and isinstance(j.get("text"), str) and j["text"].strip() != ""
-    H.check("RR-W5-510", s != 200 and not invented, {"real 1 s WAV, whisper-tiny present: "
-            + ("copied" if os.path.isdir(whisper_dir) else "NOT present"): s, "body": body_s[:240]})
-    if s != 200:
-        H.finding("W5-F12", "info", "speech-to-text is not implemented: the route validates the upload (type, size, duration) and "
-                  "then answers a backend-unavailable refusal even with whisper-tiny weights present; no real transcription "
-                  "(or synthesis, voice clone, image, video) is produced by any W5 route in this build", {"status": s})
+    # Real transcription (W5-F12 fixed for WAV): the route answers 200 with a `text` field and the provenance facts. A pure
+    # sine tone is not speech; whisper-tiny may print a short filler for it ("You"), which is the model's behaviour, not a
+    # crash. The speech round trip with a WER is in live_media_speech.py.
+    H.check("RR-W5-510", s == 200 and isinstance(j.get("text"), str) and j.get("nexus_audio", {}).get("backend") == "candle-whisper",
+            {"real 1 s WAV, whisper-tiny present: " + ("copied" if os.path.isdir(whisper_dir) else "NOT present"): s, "body": body_s[:240]})
     for tid, data, ctype, name in [("RR-W5-511", wav[:20], "audio/wav", "cut.wav"), ("RR-W5-512", b"\x00" * 64, "audio/wav", "zeros.wav"),
                                     ("RR-W5-513", b"MZ\x90\x00" + b"\x00" * 200, "audio/wav", "evil.wav"), ("RR-W5-514", b"", "audio/wav", "empty.wav")]:
         raw, hdr = multipart({"model": "whisper-1"}, name, ctype, data)

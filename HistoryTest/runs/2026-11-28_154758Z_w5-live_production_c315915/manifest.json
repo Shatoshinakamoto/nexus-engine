@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "38945e687003ce69cf19e0e11d0b0f961dd353fb222b02a8d0fc03db8a27642a",
+   "size": 1417
+  },
+  "command.txt": {
+   "sha256": "180c0a32bb71cc15b7afa767538201b1e6b3f0bebe030cf7e27194925e4dc373",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "93ac746fc83e37503588b1f0969d8afb30c93c5a2b65665e86dcc22e322730b1",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "05ce726d86ffb2716325c188c54d306a91a3061852fe812299ad7285669f126e",
+   "size": 7462
+  },
+  "results/summary.txt": {
+   "sha256": "f13c30bc31f72ed82ae9f2a1aff137eaad3e0ec4e58bbda5d4577a5e255065ed",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2d2e0a01bc635d846cfcebdb1690847de2a3bf62ea4bc8bdc298301a6054c70c",
+  "run_id": "2026-11-28_154756Z_w5-live_real_models_c315915"
+ },
+ "run": {
+  "area": "w5-live_production",
+  "branch_or_pr": "claude/project-thread-imx9qx",
+  "collected_utc": "",
+  "commit": "c3159151904d208fb5fefb44cf509347fec34131",
+  "count_unit": "",
+  "date_utc": "2026-11-28T15:47:58Z",
+  "dirty": true,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_154758Z_w5-live_production_c315915",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Live: live_production (real models)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
