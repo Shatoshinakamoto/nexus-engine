@@ -1,0 +1,11 @@
+id: 2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3
+verdict: pass
+verdict_reason: all pass
+passed: 54
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d033fc307c2e4683976f329c65d7c836edbbb7ae
+machine: cloud

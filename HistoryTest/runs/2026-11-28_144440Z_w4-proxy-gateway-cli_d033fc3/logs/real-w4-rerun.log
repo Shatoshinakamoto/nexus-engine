@@ -1,0 +1,11 @@
+..................................
+[W4-METRIC] failure statuses 502 200 200 failures=1
+.......
+[W4-METRIC] POST /nexus/offline with an unknown field -> HTTP 200 (docs say 'exactly' the two fields; RRB-W4-03)
+..
+[W4-METRIC] original_tokens=2 packed_tokens=586
+...........
+----------------------------------------------------------------------
+Ran 54 tests in 181.229s
+
+OK
