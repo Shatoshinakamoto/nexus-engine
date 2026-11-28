@@ -42,15 +42,21 @@ test("package.mjs hands the hook to the NSIS bundle", () => {
 
 const wxs = readFileSync(join(root, "src-tauri", "windows", "msi-install-dir.wxs"), "utf8");
 
-test("F17: a fresh per-machine MSI install goes to Program Files and never reads the per-user NSIS value", () => {
-  assert.match(wxs, /<SetDirectory Id="INSTALLDIR" Value="\[ProgramFiles64Folder\]NEXUS Desktop"[^>]*Condition="NOT Installed AND/);
+test("F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder", () => {
   const code = wxs.replace(/<!--[\s\S]*?-->/g, "");
   assert.doesNotMatch(code, /LocalAppData|LOCALAPPDATA/i);
-  // The per-user key is only read into a separate property, to recognise where INSTALLDIR came from.
-  assert.match(code, /<Property Id="NEXUS_USER_INSTALLDIR">\s*<RegistrySearch[^>]*Root="HKCU"/);
-  // A command-line INSTALLDIR is kept: the override needs INSTALLDIR to equal the per-user value.
-  assert.match(code, /Condition="NOT Installed AND NEXUS_USER_INSTALLDIR AND \(INSTALLDIR = NEXUS_USER_INSTALLDIR\)"/);
-  assert.match(wxs, /<Component Id="NexusMsiInstallDirMarker"/);
+  // Both places NSIS records its folder are read into separate properties, only to recognise where INSTALLDIR came from.
+  assert.match(code, /<Property Id="NEXUS_USER_INSTALLDIR">\s*<RegistrySearch[^>]*Root="HKCU"[^>]*Name="InstallDir"/);
+  assert.match(code, /<Property Id="NEXUS_NSIS_INSTALLDIR">\s*<RegistrySearch(?![^>]*Name=)[^>]*Root="HKCU"/, "the key's default value has no Name");
+  // WiX 3 drops a Condition attribute on SetDirectory: the condition must be the element text.
+  assert.doesNotMatch(code, /<SetDirectory[^>]*Condition=/);
+  const m = code.match(/<SetDirectory Id="INSTALLDIR" Value="\[ProgramFiles64Folder\]NEXUS Desktop"[^>]*>([^<]+)<\/SetDirectory>/);
+  assert.ok(m, "SetDirectory with its condition as element text");
+  const cond = m[1].trim();
+  assert.match(cond, /^NOT Installed AND NOT WIX_UPGRADE_DETECTED AND /);
+  assert.match(cond, /NEXUS_USER_INSTALLDIR AND \(INSTALLDIR = NEXUS_USER_INSTALLDIR\)/);
+  assert.match(cond, /NEXUS_NSIS_INSTALLDIR AND \(INSTALLDIR = NEXUS_NSIS_INSTALLDIR\)/);
+  assert.match(code, /<Component Id="NexusMsiInstallDirMarker"/);
   // The fragment is only linked when something references it, so package.mjs must name both the file and the component.
   assert.match(pack, /fragmentPaths: \[join\(here, "src-tauri", "windows", "msi-install-dir\.wxs"\)\]/);
   assert.match(pack, /componentRefs: \["NexusMsiInstallDirMarker"\]/);
