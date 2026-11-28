@@ -11,6 +11,32 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded work per call and no out-of-range indexing (SI-10, SC-5); output is bit-identical to the serial path, so batching cannot change or mix up answers between requests (tested with two interleaved sequences).
 - **Verification:** [`2026-11-28_163428Z_runtime-batched-forward_7b864ac`](../HistoryTest/runs/2026-11-28_163428Z_runtime-batched-forward_7b864ac/RUN.md) 646 passed, 0 failed; [`2026-11-28_163144Z_w1-batched-forward_7b864ac`](../HistoryTest/runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md) real models; [`2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac`](../HistoryTest/runs/2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac/RUN.md) 25 passed.
 
+## 2026-11-28 — Streamed and Ollama-route output gating, dedicated minor detector
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-693, CWE-176, CWE-1333, CWE-532
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`media_stream_gate.rs`, `media_minor_detector.rs`, `server.rs`, `media_content_gate.rs`, `media_safety_models.rs`)
+- **What changed:** streamed text is checked in windows before it is sent and the whole text is checked before the tail is released; `/api/chat` and `/api/generate` were completely ungated and now pass the prompt and output gates; the locked child-safety rule gained a dedicated detector that raises the finding for any minor signal plus any sexual signal anywhere in the text, with folding for spacing, leet, zero-width characters and diacritics and vocabularies in six languages.
+- **Why it is secure now:** no route returns model text that skipped the gate (NIST SI-10, SC-24); fail closed on classifier errors; linear-time regex only (CWE-1333). Residual risk: window granularity for streams and the vocabulary nature of the detector (see the feature page).
+- **Verification:** unit tests (`media_stream_gate` 5, `media_minor_detector` 7, route tests); `live_media_production.py` 43/43 with the real stories260K model, including streamed chat, streamed and non-streamed Ollama routes and the multilingual detector.
+## 2026-11-28 — Real connector training with a measured gate; cargo audit
+- **Type:** hardening, accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2024-0436 (accepted); CWE-345, CWE-20, CWE-400, CWE-369, CWE-755
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`connector_native.rs`, `native_work.rs`, `connector_training.rs`, `server.rs`)
+- **What changed:** connector training is a real backend; the connector route can take a native work order. The unreachable `produce_connector` scaffold stays labelled.
+- **Why it is secure now:** dataset rows, dimensions, size and values are bounded and zero-length targets are refused (SI-10, CWE-369); the compute budget is capped before the first step (SC-5); the verdict is measured held-out cosine against a constant baseline and a floor a caller can only raise (CWE-345); both parents are digest-checked and parsed as safetensors; non-finite weights fail the job (CWE-755).
+- **Accepted risk:** `cargo audit` reports `paste` 1.0.15 as unmaintained (RUSTSEC-2024-0436). It is a transitive dependency with no fixed version; no vulnerability is reported. Revisit when a dependent crate drops it.
+- **Verification:** [`2026-11-28_162114Z_native-backends_f1cd8bb`](../HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md) 19 passed; [`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md) `cargo audit` live, 0 vulnerabilities. No new dependency.
+
+## 2026-11-28 — Real image generation and image safety layer
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-119, CWE-400, CWE-502, CWE-532, CWE-636
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`image_diffusion_candle.rs`, `image_produce.rs`, `media_safety_models.rs`, `media_content_gate.rs`, `server.rs`), `scripts/real/fetch_models.py`
+- **What changed:** image generation is real. Weights are read with `VarBuilder::from_buffered_safetensors` (no `unsafe`, no memory map); every weight file is size-capped; size, steps and prompt are range-checked before any tensor is built; one generation runs at a time. The prompt passes the gate before the model runs and the pixels pass the ViT classifier afterwards; without the classifier generation is refused. An intimate finding on the pixels plus a minor in the prompt is the locked child-safety rule, so the rule holds even with the switchable rule off. Outputs are marked, stored and linked to the consent. `fetch_models.py` gained an explicit per-model licence opt-in; the default allow-list is unchanged.
+- **Why it is secure now:** fail closed (NIST SC-24), locked rule independent of the switch (UNX-D10), no code execution from weights (CWE-502), bounded resources (CWE-400), no prompt text in logs (CWE-532), mark on every output (EU AI Act Art. 50).
+- **Verification:** no new Rust dependency; OSV.dev re-queried 2026-11-28 for the candle pins: no advisory returned. `live_media_image.py` 43/43, workspace 1057 passed, 0 failed (HistoryTest `2026-11-28_161645Z_w5-live_media_image_28cad9f`, `2026-11-28_160638Z_media-production_28cad9f`). `cargo audit` was not installed here.
 ## 2026-11-28 — Serving: supervised helper routes (directory allow-list, management guard)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-78, CWE-426, CWE-59, CWE-732, CWE-400

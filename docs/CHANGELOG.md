@@ -17,6 +17,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Security
 - Batch size capped (`MAX_BATCH_ITEMS`), token/position/state validation before work (CWE-20, CWE-125, CWE-400).
 
+## 2026-11-28 - Desktop: filter buttons announce their state (W6)
+
+### Fixed
+- The API view's endpoint-family filter (All / Models & Build / ...) had no pressed state for a screen reader. It is now a named group of `aria-pressed` buttons. The same fix is applied to the model-format filter (Models > On this computer), the Workspace picker and the Fourth mode context-size buttons. Found by the Windows re-test; covered by a browser smoke step.
+
+## 2026-11-28 - Gated streams and Ollama routes, dedicated minor detector
+
+### Added
+- `media_stream_gate.rs`: windowed output gate for streamed text; used by `/v1/chat/completions`, `/v1/completions`, `/api/chat` and `/api/generate` (streamed). A deny stops generation and the final answer has finish reason `content_filter`.
+- `media_minor_detector.rs`: `minor-sexual-context`, a dedicated multilingual detector for a minor in a sexual context, always installed with the baseline; also feeds the DistilBERT and ViT conjunctions.
+### Changed
+- `/api/chat` and `/api/generate` now gate the prompt before an engine loads and the non-streamed output before it is returned (they were ungated).
+- Live check count of `live_media_production.py`: 43.
+
+## 2026-11-28 - Windows: gate the unix-only serving supervisor tests
+
+### Fixed
+- `crates/nexus-runtime/tests/runtime_integration.rs`: the `serving_supervisor` test module (shell scripts, `std::os::unix`) is `#[cfg(unix)]`, so `cargo check --workspace --all-targets` builds on Windows. The `T1-F20-04` header finding on `train_native.rs` was already fixed in [#284](https://github.com/Shatoshinakamoto/nexus-engine/pull/284); the E2E suite was 234 of 234 there ([`2026-11-28_162011Z_e2e_f1cd8bb`](../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md)).
+
+## 2026-11-28 - Real connector training backend (UNX-RUN-34), E2E and audit
+
+### Added
+- `connector_native.rs`: a real CPU connector trainer (projector MLP or low-rank adapter) on precomputed feature and target pairs, measured on a held-out split and gated. New `NativeWork::Connector` op; `POST /v1/nexus/jobs/connector` accepts an optional `native` work order. Tests: 4 unit, 2 integration.
+- Page: [`features/native-production-backends.md`](features/native-production-backends.md). Evidence: [`2026-11-28_162114Z_native-backends_f1cd8bb`](../HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md).
+
+### Fixed
+- `train_native.rs` header had no standards citation in its first 1,500 characters (E2E `T1-F20-04`); `metadata_hygiene.rs` carried a literal Windows user path (E2E `T2-F01-03`).
+
+### Verified
+- E2E suite 234 of 234 ([`2026-11-28_162011Z_e2e_f1cd8bb`](../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md)); `cargo audit` 0 vulnerabilities, 1 unmaintained warning ([`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md)).
+## 2026-11-28 - Real image generation and image safety (PR 3 of 3)
+
+### Added
+- **Real text-to-image:** `image_diffusion_candle.rs` runs SD-Turbo natively with `candle` (CLIP tokenizer built in-tree, Euler discrete trailing schedule, seeded noise, PNG encoder), with no `unsafe` and size and step caps. `image_produce.rs` wires it into `POST /v1/nexus/image/generate` and the new OpenAI-shaped `POST /v1/images/generations`: consent check, prompt gate (Image kind), generation, output gate, provenance mark, stored and consent-linked output.
+- **Image safety layer:** `media_safety_models.rs` loads the ViT `normal`/`nsfw` classifier from `<models>/safety/vit-nsfw-image/`; `ContentGate::check_image_for_prompt` raises the locked child-safety finding when an intimate finding on the pixels meets a minor in the prompt. Without the classifier image generation is refused (fail closed); a broken folder denies.
+- `fetch_models.py`: `--accept-licence ID` (explicit per-model opt-in for a licence outside the allow-list), `sd-turbo` pin; per-file cap 4 GiB and per-run cap 8 GiB.
+- `tests/real/production/live_media_image.py` (43 checks, real SD-Turbo and ViT).
+### Changed
+- The image routes keep the honest refusal when no SD-Turbo folder is installed or for image-to-image.
+- Still open: video and audio generation backends, gating of streamed and Ollama-style routes, translation, srt and vtt, a signed (C2PA) mark.
 ## 2026-11-28 - Serving: process supervisor wired into the running server (RRW1-09, part 4)
 
 ### Added

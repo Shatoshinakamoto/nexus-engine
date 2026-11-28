@@ -150,6 +150,31 @@ pub enum NativeWork {
         #[serde(default)]
         seed: u64,
     },
+    /// Train a connector (projector or adapter) that joins an encoder to a
+    /// language model, from precomputed feature/target pairs. The encoder and
+    /// the language model are bound by digest and checked to be safetensors.
+    Connector {
+        connector_kind: String,
+        encoder_path: String,
+        language_model_path: String,
+        dataset_path: String,
+        #[serde(default = "dflt_hidden")]
+        hidden: usize,
+        #[serde(default = "dflt_rank")]
+        rank: usize,
+        #[serde(default = "dflt_alpha")]
+        alpha: f32,
+        #[serde(default = "dflt_epochs")]
+        epochs: usize,
+        #[serde(default = "dflt_lr")]
+        lr: f32,
+        #[serde(default = "dflt_batch")]
+        batch: usize,
+        #[serde(default)]
+        seed: u64,
+        #[serde(default)]
+        min_cosine: Option<f64>,
+    },
     /// LoRA fine-tune of a frozen native MLP.
     FineTune {
         base_path: String,
@@ -187,6 +212,7 @@ impl NativeWork {
             NativeWork::Quantize { .. } => "quantise",
             NativeWork::Train { .. } => "train",
             NativeWork::FineTune { .. } => "fine-tune",
+            NativeWork::Connector { .. } => "connector",
         }
     }
 
@@ -197,7 +223,7 @@ impl NativeWork {
             NativeWork::Merge { .. } | NativeWork::LoraMerge { .. } => K::Merge,
             NativeWork::Quantize { .. } => K::Quantize,
             NativeWork::Train { .. } => K::Train,
-            NativeWork::FineTune { .. } => K::FineTune,
+            NativeWork::FineTune { .. } | NativeWork::Connector { .. } => K::FineTune,
         }
     }
 
@@ -216,6 +242,11 @@ impl NativeWork {
             NativeWork::FineTune { base_path, dataset_path, .. } => {
                 vec![(base_path.as_str(), "safetensors"), (dataset_path.as_str(), "jsonl")]
             }
+            NativeWork::Connector { encoder_path, language_model_path, dataset_path, .. } => vec![
+                (encoder_path.as_str(), "safetensors"),
+                (language_model_path.as_str(), "safetensors"),
+                (dataset_path.as_str(), "jsonl"),
+            ],
         }
     }
 
@@ -267,6 +298,18 @@ impl NativeWork {
             NativeWork::FineTune { rank, alpha, epochs, lr, batch, seed, .. } => {
                 TrainParams { hidden: 1, rank: *rank, alpha: *alpha, epochs: *epochs, lr: *lr, batch: *batch, seed: *seed }
                     .validate()?;
+            }
+            NativeWork::Connector { connector_kind, hidden, rank, alpha, epochs, lr, batch, seed, min_cosine, .. } => {
+                let kind = crate::connector_native::Kind::parse(connector_kind).ok_or("unknown-connector-kind")?;
+                crate::connector_native::ConnectorParams {
+                    kind, hidden: *hidden, rank: *rank, alpha: *alpha, epochs: *epochs, lr: *lr, batch: *batch, seed: *seed,
+                }
+                .validate()?;
+                if let Some(c) = min_cosine {
+                    if !(0.0..=1.0).contains(c) {
+                        return Err("min-cosine-out-of-range");
+                    }
+                }
             }
         }
         Ok(())
@@ -473,6 +516,59 @@ fn execute(
             let rep = crate::train_native::run_finetune(&inputs[0], &inputs[1], &params, out, max_bytes, stop)?;
             Ok(train_outcome(&rep, true))
         }
+        NativeWork::Connector { connector_kind, hidden, rank, alpha, epochs, lr, batch, seed, min_cosine, .. } => {
+            // SECURITY: the encoder and the language model are only bound by
+            // digest; confirm both are real safetensors so a connector cannot
+            // claim parents that are not models (CWE-345, UNX-D18).
+            drop_probe(crate::native_io::StSource::open(&inputs[0]).map_err(|_| "encoder is not a safetensors file".to_string())?);
+            drop_probe(crate::native_io::StSource::open(&inputs[1]).map_err(|_| "language model is not a safetensors file".to_string())?);
+            let kind = crate::connector_native::Kind::parse(connector_kind).ok_or("unknown-connector-kind")?;
+            let params = crate::connector_native::ConnectorParams {
+                kind, hidden: *hidden, rank: *rank, alpha: *alpha, epochs: *epochs, lr: *lr, batch: *batch, seed: *seed,
+            };
+            let rep = crate::connector_native::run_connector(&inputs[2], &params, out, max_bytes, stop)?;
+            Ok(connector_outcome(&rep, *min_cosine))
+        }
+    }
+}
+
+/// The connector gate: held-out mean cosine must clear the floor (a caller can
+/// only raise it), improve on the untrained start and beat the constant
+/// mean-target baseline by a margin.
+fn connector_outcome(rep: &crate::connector_native::ConnectorReport, min_cosine: Option<f64>) -> Outcome {
+    use crate::connector_native::{BASELINE_MARGIN, MIN_CONNECTOR_COSINE};
+    let floor = MIN_CONNECTOR_COSINE.max(min_cosine.unwrap_or(0.0));
+    let after = finite(rep.cosine_after);
+    let pass = after.map_or(false, |a| a >= floor && a > rep.cosine_before && a > rep.baseline_cosine + BASELINE_MARGIN);
+    let reason = if pass {
+        None
+    } else {
+        Some(format!(
+            "the held-out check failed: mean cosine {:.4} -> {:.4}, constant baseline {:.4}, required at least {:.2}",
+            rep.cosine_before, rep.cosine_after, rep.baseline_cosine, floor
+        ))
+    };
+    Outcome {
+        report: serde_json::json!({
+            "op": "connector", "connector_kind": rep.kind, "rows_train": rep.rows_train, "rows_val": rep.rows_val,
+            "dim_in": rep.dim_in, "dim_out": rep.dim_out, "parameters_trained": rep.parameters_trained,
+            "epochs": rep.epochs, "cosine_before": rep.cosine_before, "cosine_after": after,
+            "baseline_cosine": rep.baseline_cosine, "gate_floor": floor,
+        }),
+        verdict: if pass { "pass".into() } else { "hold".into() },
+        reason,
+        base_score: rep.baseline_cosine,
+        output_score: after.unwrap_or(0.0),
+        weight_cosine: None,
+        metric: "connector-held-out-mean-cosine",
+        not_measured: vec![
+            "end-to-end-model-quality-with-the-real-encoder".into(),
+            "out-of-distribution-behaviour".into(),
+            "adversarial-robustness".into(),
+        ],
+        output_sha256: rep.output_sha256.clone(),
+        accepted_below: false,
+        dataset_inputs: vec![2],
     }
 }
 
@@ -689,6 +785,9 @@ pub async fn run_native_job(state: Arc<RuntimeAppState>, id: String, spec: Produ
                 NativeWork::Merge { .. } | NativeWork::LoraMerge { .. } => "merge",
                 NativeWork::Quantize { .. } => "quantized",
                 NativeWork::FineTune { .. } => "adapter",
+                NativeWork::Connector { .. } => {
+                    if i == 0 { "extracted" } else { "adapter" }
+                }
                 NativeWork::Train { .. } => "finetune",
             };
             parents.push((
@@ -714,6 +813,7 @@ pub async fn run_native_job(state: Arc<RuntimeAppState>, id: String, spec: Produ
         NativeWork::Quantize { policy, .. } => format!("quantise:{policy}"),
         NativeWork::Train { .. } => "train".to_string(),
         NativeWork::FineTune { .. } => "fine-tune".to_string(),
+        NativeWork::Connector { connector_kind, .. } => format!("connector:{connector_kind}"),
     };
     let summary = EvaluationSummary {
         suite_id: "native-measured-v1".to_string(),

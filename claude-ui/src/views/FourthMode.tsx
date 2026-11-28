@@ -165,7 +165,7 @@ export function FourthModeView() {
         <div className="row" style={{ gap: 6, flexWrap: "wrap", marginTop: 8 }}>
           <span className="small muted">Context presets:</span>
           {[131072, 10_000_000, 100_000_000, 1_000_000_000].map((tok) => (
-            <Button key={tok} size="sm" variant={cfg.project_context_tokens === tok ? "primary" : "ghost"} onClick={() => patch({ project_context_tokens: tok })}>
+            <Button key={tok} size="sm" aria-pressed={cfg.project_context_tokens === tok} variant={cfg.project_context_tokens === tok ? "primary" : "ghost"} onClick={() => patch({ project_context_tokens: tok })}>
               {tok >= 1_000_000 ? `${tok / 1_000_000}M` : "128K"}
             </Button>
           ))}

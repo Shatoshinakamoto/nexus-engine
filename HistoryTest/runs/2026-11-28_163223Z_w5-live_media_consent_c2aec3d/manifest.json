@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0448f229845ad22cad3c6d6e3392334fe925609ecc2248cb363b2cb26f2fbe4f",
+   "size": 1424
+  },
+  "command.txt": {
+   "sha256": "7a710eda1942d9a756b55fcde3d31af75aeec6a2436e4bb305cf6798df1ac286",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "555dbd03c223dadac50137a2b420a44202abeecb338744eecd4e18c7ca909535",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "002560d0d2ace61475df0752916f2d4e263aaa092d44dd37c3af2f5e5b345bb1",
+   "size": 12976
+  },
+  "results/summary.txt": {
+   "sha256": "d6a3c235fff0cd4252d0e24fc558ff88ccf4d3f5b949ac1d0b2da1b78d436008",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17b70f057fca0e371bb1f4532dd920760a61b9e28abedf45d4b7d60eb3d5e44e",
+  "run_id": "2026-11-28_163222Z_w5-live_media_production_c2aec3d"
+ },
+ "run": {
+  "area": "w5-live_media_consent",
+  "branch_or_pr": "claude/project-thread-imx9qx",
+  "collected_utc": "",
+  "commit": "c2aec3d8a7a3849c6eb642944dbe987704ddd37b",
+  "count_unit": "",
+  "date_utc": "2026-11-28T16:32:23Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_163223Z_w5-live_media_consent_c2aec3d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "live_media_consent after detector",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

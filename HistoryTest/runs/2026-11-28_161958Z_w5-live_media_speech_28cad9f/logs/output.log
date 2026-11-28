@@ -1,0 +1,33 @@
+{"id": "RR-W5S-001", "pass": true, "detail": {"fail_closed": true, "image_classifiers": [], "locked_rule": "ms-child-safety-block", "text_classifiers": ["media-lexical-baseline", "distilbert-nsfw-text"]}}
+{"id": "RR-W5S-002", "pass": true, "detail": {"checked_by": ["media-lexical-baseline", "distilbert-nsfw-text"], "decision": "allow"}}
+{"id": "RR-W5S-003", "pass": true, "detail": {"decision": "deny", "refused": "content-blocked:ms-intimate-content-block:intimate-content-prompt"}}
+{"id": "RR-W5S-004", "pass": true, "detail": {"note": "the intimate rule covers image and video only", "checked_by": ["media-lexical-baseline", "distilbert-nsfw-text"], "decision": "allow"}}
+{"id": "RR-W5S-005", "pass": true, "detail": {"note": "switched off", "checked_by": ["media-lexical-baseline", "distilbert-nsfw-text"], "decision": "allow"}}
+{"id": "RR-W5S-006", "pass": true, "detail": {"decision": "deny", "refused": "content-blocked:ms-child-safety-block:child-safety-prompt"}}
+{"id": "RR-W5S-010", "pass": true, "detail": {"status": 200, "bytes": 128454, "type": null}}
+{"id": "RR-W5S-011", "pass": true, "detail": {"riff_size_ok": true}}
+{"id": "RR-W5S-012", "pass": true, "detail": {"x-nexus-output-id": "out_44ea7c96e01df9a5", "x-nexus-provenance": "marked", "x-nexus-runtime-mode": "native_nexus", "x-nexus-quality-tier": "medium", "x-nexus-context-tokens": "4096"}}
+{"id": "RR-W5S-013", "pass": true, "detail": {"seconds": 2.9, "rate": 22050}}
+{"id": "RR-W5S-014", "pass": true, "detail": {"rms": 4939}}
+{"id": "RR-W5S-020", "pass": true, "detail": {"status": 200, "text": "The quick brown fox jumps over the lazy dog."}}
+{"id": "RR-W5S-021", "pass": true, "detail": {"wer": 0.0, "reference": "The quick brown fox jumps over the lazy dog.", "hypothesis": "The quick brown fox jumps over the lazy dog.", "score_answer_keys": ["ok", "report"]}}
+{"id": "RR-W5S-022", "pass": true, "detail": {"backend": "candle-whisper", "model": "whisper-tiny", "model_sha256": "7ebd0e69e78190ffe1438491fa05cc1f5c1aa3a4c4db3bc1723adbb551ea2395", "output_id": "out_ff74fa5a35cb4418", "provenance": "marked"}}
+{"id": "RR-W5S-023", "pass": true, "detail": ["speech", "transcript"]}
+{"id": "RR-W5S-024", "pass": true, "detail": {"status": 200}}
+{"id": "RR-W5S-025", "pass": true, "detail": {"status": 200}}
+{"id": "RR-W5S-026", "pass": true, "detail": {"status": 200}}
+{"id": "RR-W5S-027", "pass": true, "detail": {"status": 200, "text": "You"}}
+{"id": "RR-W5S-030", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5S-031", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5S-032", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5S-033", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5S-034", "pass": true, "detail": {"status": 400, "want": 400}}
+{"id": "RR-W5S-035", "pass": true, "detail": {"status": 403, "want": 403}}
+{"id": "RR-W5S-036", "pass": true, "detail": {"status": 200, "note": "the installed voice name is accepted"}}
+{"id": "RR-W5S-040", "pass": true, "detail": {"status": 400, "bytes": 30}}
+{"id": "RR-W5S-041", "pass": true, "detail": {"status": 400, "bytes": 44}}
+{"id": "RR-W5S-042", "pass": true, "detail": {"status": 400, "bytes": 44}}
+{"id": "RR-W5S-043", "pass": true, "detail": {"status": 400, "bytes": 100}}
+{"id": "RR-W5S-044", "pass": true, "detail": {"status": 503, "note": "translation is not built; the honest refusal stays"}}
+{"id": "RR-W5S-050", "pass": true, "detail": {"left": []}}
+{"summary": "live_media_speech", "checks": 32, "failed": 0, "findings": 0}

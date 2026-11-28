@@ -1,6 +1,6 @@
 # Real media production, content gate, provenance mark and output quarantine
 
-*Added 2026-11-28 (thread "Build real media production and content safeguards"); extended the same day with real speech, transcription and a model safety layer. Closes real-run findings W5-F6 and W5-F3 and closes W5-F12 for text, speech and transcription (image and video follow) (see [`qa/real-run/bug-ledger.md`](../qa/real-run/bug-ledger.md) `RRB-018`, `RRB-020`, `RRB-026`).*
+*Added 2026-11-28 (thread "Build real media production and content safeguards"); extended the same day with real speech, transcription and a model safety layer. Closes real-run findings W5-F6 and W5-F3 and closes W5-F12 for text, speech, transcription and image generation (video and audio generation follow); the same day it gained real image generation (SD-Turbo) and an image safety classifier (see [`qa/real-run/bug-ledger.md`](../qa/real-run/bug-ledger.md) `RRB-018`, `RRB-020`, `RRB-026`).*
 
 ## 1. Overview
 
@@ -9,7 +9,7 @@ Before this change no production route made real output and no safeguard rule sa
 - a **content gate** (`media_content_gate.rs`) that every prompt and every output passes through, with a locked, fail-closed child-safety rule and the switchable intimate-content rule (`UNX-D10`);
 - an **EU AI Act Article 50 provenance mark** (`media_provenance.rs`) written into every produced WAV and PNG and into a sidecar for every output;
 - an **output registry** (`media_output_registry.rs`) that stores each output with a durable record linked to its consent, so that **revoking a consent quarantines its outputs** (`UNX-SEC-18`);
-- a **production pipeline** (`media_produce.rs`) and the first real backend, text production through the existing runtime engine. Real **speech synthesis** (Piper, an isolated user-installed worker) and real **transcription** (Whisper run natively with `candle`) use the same pipeline, and a **DistilBERT text safety model** is the model layer of the gate. Image generation follows; until it lands, the image and video routes still refuse honestly.
+- a **production pipeline** (`media_produce.rs`) and the first real backend, text production through the existing runtime engine. Real **speech synthesis** (Piper, an isolated user-installed worker) and real **transcription** (Whisper run natively with `candle`) use the same pipeline, and a **DistilBERT text safety model** is the model layer of the gate. Real **image generation** (SD-Turbo run natively with `candle`) and a **ViT image safety classifier** complete the image path. Video and audio generation follow; until they land, the image and video routes still refuse honestly.
 
 ## 2. How it works
 
@@ -36,6 +36,8 @@ Routes (all under `/v1/nexus/production/`, so the management token and local-ori
 | `GET /v1/nexus/production/outputs` | Live and quarantined output records. |
 | `GET /v1/nexus/production/outputs/:id` | The bytes of one live output (`nosniff`); quarantined answers 410. |
 | `GET /v1/nexus/production/safety-status` | The installed classifiers. |
+| `POST /v1/nexus/image/generate` | Real text-to-image (`task` `text-to-image`) when an SD-Turbo folder is installed: `prompt`, `width` and `height` (multiples of 64, 64 to 768, default 512), `steps` (1 to 8, default 1), `seed`, optional `consent_id`. The prompt passes the gate as an Image prompt, the pixels pass the output gate, the PNG is marked, stored and returned as `image_base64`. Without the model, or for image-to-image, the honest refusal stays. |
+| `POST /v1/images/generations` | The OpenAI-shaped route onto the same pipeline (`n` 1 only, `size` `WxH`, `response_format` `b64_json` or `url`, plus `seed`, `steps`, `consent_id`). Without the model: 501 `backend-unavailable`. |
 | `POST /v1/nexus/production/safety-check` | Run the gate on a text (`text`, `media_kind` image, voice or video) and answer allow or deny; generates nothing. |
 | `POST /v1/audio/speech` | Real text to speech with the installed Piper voice (`response_format` must be `wav`; `voice` is `default` or the installed voice name). The text passes the gate first; the WAV is marked and stored. Without a worker and voice: the honest `backend-unavailable` refusal. |
 | `POST /v1/audio/transcriptions` | Real transcription of a WAV upload (multipart or raw `audio/wav`) with an installed Whisper folder (`response_format` json, text or verbose_json; srt and vtt are refused because no timestamps are produced). The transcript passes the gate, is marked and stored. Other audio formats and `/v1/audio/translations` keep the honest refusal. |
@@ -107,17 +109,23 @@ A safety folder that is present but cannot be loaded makes every check deny (fai
 
 `regex`, `sha2`, `hex`, `getrandom`, `serde_json` were already workspace dependencies. `cargo audit` was not installed in the cloud container; run `cargo audit` and `pip-audit` on a machine that has them.
 
-Models (Hugging Face, pinned by commit and SHA-256 in `scripts/real/models.lock.json`): `openai/whisper-tiny` (Apache-2.0), `rhasspy/piper-voices` LJSpeech medium (public-domain recordings), `eliasalbouzidi/distilbert-nsfw-text-classifier` (Apache-2.0), `Falconsai/nsfw_image_detection` (Apache-2.0, pinned for the image layer, not yet used).
+Models (Hugging Face, pinned by commit and SHA-256 in `scripts/real/models.lock.json`): `openai/whisper-tiny` (Apache-2.0), `rhasspy/piper-voices` LJSpeech medium (public-domain recordings), `eliasalbouzidi/distilbert-nsfw-text-classifier` (Apache-2.0), `Falconsai/nsfw_image_detection` (Apache-2.0, the image safety layer), `stabilityai/sd-turbo` (Stability AI Community Licence, **not** on the automatic allow-list: installed only by the person with `--accept-licence sd-turbo`, never bundled).
+
+PR 3 added no new Rust dependency: the SD-Turbo pipeline and the ViT classifier use the `candle` pins above, and the PNG encoder and base64 are in-tree (no compression or image library). OSV.dev was queried again on 2026-11-28 for the candle crates and the Hub models' file formats: no advisory returned.
 
 ## 6. Limitations and known risks
+
+- **Image generation** (SD-Turbo, 512-trained, distilled for one to four steps): CPU only, so a 512 x 512 image takes about a minute; one generation at a time; text-to-image only (no image-to-image, no negative prompt or guidance: the model is distilled without them); the seed fixes the picture exactly for the same build. Output quality is that of a small distilled model; hands, text and faces are weak. The pipeline stays in memory after first use (about 5 GB). PNGs are written uncompressed (large files) to avoid a compression library. SD-Turbo's licence is non-commercial or revenue-limited: read it before commercial use.
+- **Image safety** is a conjunction, not a guarantee. The ViT model rates `normal` or `nsfw`; it has no child category, so the locked child-safety rule on an image is raised when the model rates the pixels `nsfw` AND the prompt names a minor (or a stated age under 18), on top of the prompt gate. An image cannot be checked without the classifier, so generation is refused without it. The intimate-content rule stays switchable (`UNX-D10`).
 
 - The lexical baseline is a word-level screen. It does not understand context, languages other than English, or images. The DistilBERT layer raises recall for text it rates `nsfw`; it has no child category of its own, so a child-safety finding from it is the conjunction of its `nsfw` score and a minor named in the text. It scores the first 8 windows (about 4,000 tokens); the baseline scans all of the text. Neither layer is a guarantee.
 - Whisper tiny is small: the real round trip of a Piper sentence reached 11 percent WER (one dropped word), and a pure tone is transcribed as a short filler (`You`). It transcribes in 30-second windows without overlap and does not translate. Treat transcripts as drafts.
 - The Piper worker runs under the `GpuHelper` isolation profile (no network syscalls, no-new-privs, die with the parent, CPU and descriptor limits). It is GPL-3.0-or-later: it is only started as a separate process by an explicit `NEXUS_PIPER_BIN`, and nothing of it is linked or shipped.
 - Speech output is checked by checking the text that is spoken (the audio says what the text says); no audio classifier exists.
 - The mark is metadata. Re-encoding strips it, and it is not signed. `TODO(security)`: sign the sidecar with the installation key and write a C2PA manifest.
-- Streamed chat output is not gated on the output (only the prompt). Use the non-streamed route or `/v1/nexus/production/text` when output checks matter. `TODO(security)`: gate streams in windows.
-- The Ollama-style routes (`/api/chat`, `/api/generate`) are not yet behind the gate. `TODO(security)`.
+- **Streamed output** (`/v1/chat/completions`, `/v1/completions`, `/api/chat`, `/api/generate`) is gated in windows by `media_stream_gate.rs`: every 160 bytes the last 4,000 characters are checked, text is released only when it is at least 96 bytes behind the checked point, the whole text is checked once more before the tail is released, and a deny stops generation (finish reason `content_filter`, the held tail never sent). Text that became harmful only through words many thousand characters apart can be judged by the final check after most of it was sent; the non-streamed routes check the whole output first.
+- The Ollama-style routes `/api/chat` and `/api/generate` now pass the prompt gate before an engine loads and the output gate (whole or streamed) before text is returned.
+- **Minor detector:** `media_minor_detector.rs` is a dedicated vocabulary screen for a minor in a sexual context (English, Spanish, French, German, Italian, Portuguese; spelled ages; school terms; letter-spacing, leet, zero-width and diacritic folding; document-level conjunction). It is always installed beside the baseline, is also used by the DistilBERT and ViT conjunctions, and fails closed. It is a screen, not a trained child-safety model: no public model for that category is installed, and none is claimed.
 - Plain text uses media kind `voice` in the gate, so the intimate rule (image and video only) does not apply to text; the locked rule does.
 - Exported copies cannot be recalled after a revocation.
 
@@ -127,7 +135,11 @@ Models (Hugging Face, pinned by commit and SHA-256 in `scripts/real/models.lock.
 |---|---|
 | `403 content-blocked:ms-child-safety-block:child-safety-prompt` | The baseline matched a minor term with a sexual term (or an age under 18). Rephrase; the rule cannot be switched off. |
 | `content-blocked:...:classifier-unavailable:<id>` | An installed classifier failed; fix or remove it. Removing a classifier never weakens the baseline. |
-| `no-image-classifier-installed` | Image output needs an image classifier (follow-up). |
+| `no-image-classifier-installed` | Image generation is refused unless `<models>/safety/vit-nsfw-image/` is installed (`fetch_models.py fetch vit-nsfw-image`): an image that cannot be checked is not made. |
+| `classifier-unavailable:vit-nsfw-image` | The image safety folder exists but cannot be loaded; fix or reinstall it. Generation stays refused until then. |
+| Image route answers 400 `the preview render needs a loaded backend` | No SD-Turbo folder is installed (`fetch_models.py fetch sd-turbo --accept-licence sd-turbo`, 5.2 GB) or the task is image-to-image. |
+| `size-unsupported` / `steps-out-of-range` | Image sides are multiples of 64 from 64 to 768; steps 1 to 8 (SD-Turbo needs 1 to 4). |
+| Image request takes minutes | CPU generation: 256 x 256 with one step took 15 s and 512 x 512 with two steps about 65 s on 4 cores, after a first-use load of about 12 s. Use smaller sizes and one step, or a faster machine. |
 | `speech synthesis failed:worker-start-failed` | `NEXUS_PIPER_BIN` is not an absolute path to the `piper` executable, or the isolation profile could not start it. |
 | `voice-unknown:the installed voice is ...` | Send `default` or the voice name the answer names. |
 | `response-format-unsupported:...wav only` | Send `response_format: "wav"`. |
@@ -136,6 +148,9 @@ Models (Hugging Face, pinned by commit and SHA-256 in `scripts/real/models.lock.
 | `model-not-available` | The model is not compiled in the models folder. |
 
 ## 8. Test evidence
+
+- Streams, Ollama routes and the minor detector: workspace [`HistoryTest/runs/2026-11-28_162955Z_media-production_c2aec3d`](../../HistoryTest/runs/2026-11-28_162955Z_media-production_c2aec3d/RUN.md) (1102 passed, 0 failed); live `live_media_production.py` 43/43 [`HistoryTest/runs/2026-11-28_163222Z_w5-live_media_production_c2aec3d`](../../HistoryTest/runs/2026-11-28_163222Z_w5-live_media_production_c2aec3d/RUN.md); consent 73/73 and speech 32/32 on the same build.
+- Image generation (PR 3): unit tests `image_diffusion_candle` (7 plus 1 live-only), `image_produce` (2), gate and classifier tests; workspace run [`HistoryTest/runs/2026-11-28_160638Z_media-production_28cad9f`](../../HistoryTest/runs/2026-11-28_160638Z_media-production_28cad9f/RUN.md) (1057 passed, 0 failed). Live with the real SD-Turbo and ViT models (43/43 checks: real 256 and 512 pixel images, marks, seeds, both routes, prompt and output gates, switch off, fail closed, consent quarantine, hostile parameters): [`HistoryTest/runs/2026-11-28_161645Z_w5-live_media_image_28cad9f`](../../HistoryTest/runs/2026-11-28_161645Z_w5-live_media_image_28cad9f/RUN.md), `tests/real/production/live_media_image.py`. Speech re-run on the same build: [`HistoryTest/runs/2026-11-28_161958Z_w5-live_media_speech_28cad9f`](../../HistoryTest/runs/2026-11-28_161958Z_w5-live_media_speech_28cad9f/RUN.md) (32/32); an earlier invocation without the Piper path printed `skipped` and is marked invalid.
 
 - Unit tests: `media_content_gate` (10), `media_provenance` (6), `media_output_registry` (5), `media_produce` route tests (4), `speech_asr_candle` (4), `speech_transcribe` (2), `speech_tts_worker` (5), `media_safety_models` (2). Run folder: [`HistoryTest/runs/2026-11-28_154525Z_media-production_c315915`](../../HistoryTest/runs/2026-11-28_154525Z_media-production_c315915/RUN.md) (workspace: 1038 passed, 0 failed, 14 skipped).
 - Live speech (32/32 pass, real Piper, Whisper and DistilBERT): [`HistoryTest/runs/2026-11-28_154744Z_w5-live_media_speech_c315915`](../../HistoryTest/runs/2026-11-28_154744Z_w5-live_media_speech_c315915/RUN.md), `tests/real/production/live_media_speech.py`.

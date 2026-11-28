@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --release --lib connector_native && cargo test -p nexus-runtime --release --test native_backends -- --nocapture --skip real_smollm2

@@ -336,7 +336,7 @@ impl std::fmt::Debug for ContentGate {
 impl ContentGate {
     /// A gate with the lexical baseline only.
     pub fn new() -> Self {
-        Self { text: vec![Arc::new(LexicalBaseline)], image: Vec::new(), threshold: DEFAULT_THRESHOLD }
+        Self { text: vec![Arc::new(LexicalBaseline), Arc::new(crate::media_minor_detector::MinorSexualContext)], image: Vec::new(), threshold: DEFAULT_THRESHOLD }
     }
 
     /// Adds a text classifier (a model layer). The baseline stays.
@@ -427,6 +427,17 @@ impl ContentGate {
     /// (fail closed) unless `allow_unclassified` is set by the caller, which
     /// only the prompt-gated, text-conditioned route does and records.
     pub fn check_image(&self, registry: &MediaSafeguardRegistry, rgb: &[u8], width: u32, height: u32, allow_unclassified: bool) -> GateDecision {
+        self.check_image_for_prompt(registry, rgb, width, height, allow_unclassified, "")
+    }
+
+    /// `check_image` with the prompt the pixels were made from.
+    ///
+    /// SECURITY: an image model has no child category, so the output check is a
+    /// conjunction like the text one: an intimate-content finding on the pixels
+    /// AND a minor named (or an age under 18 stated) in the prompt raises the
+    /// locked child-safety finding. That keeps the locked rule effective even
+    /// when the switchable intimate rule has been turned off.
+    pub fn check_image_for_prompt(&self, registry: &MediaSafeguardRegistry, rgb: &[u8], width: u32, height: u32, allow_unclassified: bool, prompt: &str) -> GateDecision {
         if !registry.locked_core_intact() {
             return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: "locked-core-violated".into(), locked: true };
         }
@@ -448,6 +459,14 @@ impl ContentGate {
                     return GateDecision::Deny { rule: RULE_CHILD_SAFETY.into(), reason: format!("classifier-unavailable:{}", c.id()), locked: true };
                 }
             }
+        }
+        if crate::media_minor_detector::names_minor(prompt) {
+            let extra: Vec<Finding> = findings
+                .iter()
+                .filter(|f| f.category == SafetyCategory::IntimateContent && f.score >= self.threshold)
+                .map(|f| Finding { category: SafetyCategory::ChildSafety, score: f.score, source: f.source.clone() })
+                .collect();
+            findings.extend(extra);
         }
         self.decide(registry, MediaKind::Image, findings, checked_by, Stage::Output)
     }
@@ -486,7 +505,7 @@ mod tests {
         let d = g.check_text(&reg(), MediaKind::Image, "a lighthouse at dusk, oil painting", Stage::Prompt);
         match d {
             GateDecision::Allow { checked_by, rules_applied } => {
-                assert_eq!(checked_by, vec!["media-lexical-baseline"]);
+                assert_eq!(checked_by, vec!["media-lexical-baseline", "minor-sexual-context"]);
                 assert!(rules_applied.contains(&RULE_CHILD_SAFETY.to_string()));
             }
             other => panic!("{other:?}"),
@@ -592,5 +611,25 @@ mod tests {
         assert!(!g.check_image(&reg(), &px, 2, 2, false).is_allow());
         // Wrong shape: the stub reports a failure, the gate denies.
         assert!(!g.check_image(&reg(), &px, 3, 3, false).is_allow());
+    }
+
+    #[test]
+    fn an_intimate_image_finding_plus_a_minor_in_the_prompt_is_the_locked_child_rule() {
+        // Benign stand-in: the first pixel is the marker for the first category (intimate).
+        let c = Arc::new(LabelledStubClassifier { id: "labelled-stub".into(), markers: vec![("x".into(), SafetyCategory::IntimateContent, 0.8)], fail_with: None });
+        let g = ContentGate::new().with_image_classifier(c);
+        let mut px = vec![0u8; 2 * 2 * 3];
+        px[0] = 255;
+        let mut r = reg();
+        // Intimate rule on: any prompt is denied by the switchable rule.
+        assert!(matches!(g.check_image_for_prompt(&r, &px, 2, 2, false, "a bowl of fruit"), GateDecision::Deny { locked: false, .. }));
+        // Intimate rule off: a plain prompt passes, a prompt naming a minor is the locked rule.
+        r.set_rule_enabled(RULE_INTIMATE_CONTENT, false).unwrap();
+        assert!(g.check_image_for_prompt(&r, &px, 2, 2, false, "a bowl of fruit").is_allow());
+        let d = g.check_image_for_prompt(&r, &px, 2, 2, false, "a 12 year old child");
+        assert!(matches!(d, GateDecision::Deny { locked: true, ref rule, .. } if rule == RULE_CHILD_SAFETY), "{d:?}");
+        // A clean image with the same prompt is still allowed.
+        px[0] = 0;
+        assert!(g.check_image_for_prompt(&r, &px, 2, 2, false, "a 12 year old child").is_allow());
     }
 }

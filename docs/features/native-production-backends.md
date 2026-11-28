@@ -22,10 +22,17 @@ fails the job, removes the output and leaves no production record. Nothing is a 
 
 **Scope, stated plainly.** `train` and `fine-tune` are a small CPU trainer for classifier heads and study-sized
 models (the W3 digits-study class). They are not an LLM fine-tuner; LLM-scale training stays with the reviewed
-user-installed tools (TRL / PEFT / unsloth) on `POST /v1/nexus/jobs/production`. Projector / connector training
-(`UNX-RUN-34`) and the mergekit-only methods (`nuslerp`, `della`, `breadcrumbs`, `model-stock`, `arcee-fusion`,
+user-installed tools (TRL / PEFT / unsloth) on `POST /v1/nexus/jobs/production`. The mergekit-only methods (`nuslerp`, `della`, `breadcrumbs`, `model-stock`, `arcee-fusion`,
 `passthrough`, `dare-ties`, `task-arithmetic`) are not implemented natively: the native merger refuses them
 (`method-not-supported-by-native-backend`) rather than approximate them.
+
+**Connector training (`UNX-RUN-34`, added 2026-11-28).** `connector_native.rs` trains a projector (two-layer ReLU
+MLP, `multi_modal_projector.linear_1/2` tensor names) or an adapter (low-rank `scale * B (A x)`, PEFT `lora_A` /
+`lora_B` names) on the CPU from precomputed pairs, one `{"x": [encoder feature], "t": [target embedding]}` per line.
+It does not run the encoder or the language model: both are bound to the connector by digest, the real digest must
+equal the declared one, and both must be valid safetensors. The gate measures held-out mean cosine (every fifth
+row): it must be at least 0.5 (a caller can only raise it with `min_cosine`), improve on the untrained start and beat
+the constant mean-target baseline by 0.05, otherwise the job fails and the output is removed.
 
 ## 2. How it works
 
@@ -126,6 +133,22 @@ Other ops, same envelope (only the `work` object changes):
 {"op": "fine-tune", "base_path": "/jobs/.../mlp.safetensors", "dataset_path": "/data/task2.jsonl", "rank": 4, "alpha": 8}
 ```
 
+Connector training goes through the connector route with a native work order (the `backend` field is kept for the
+user-installed route and is not used by the native one). The kind in `native` must equal `connector_kind`:
+
+```json
+POST /v1/nexus/jobs/connector
+{"backend": "connector-peft", "connector_kind": "projector", "encoder_digest": "<sha256>",
+ "language_model_digest": "<sha256>", "dataset_digest": "<sha256>", "recipe_blob_sha256": "<sha256>",
+ "output_name": "conn", "confirmed": true,
+ "native": {"op": "connector", "connector_kind": "projector", "encoder_path": "/models/enc.safetensors",
+            "language_model_path": "/models/lm.safetensors", "dataset_path": "/data/pairs.jsonl",
+            "hidden": 256, "epochs": 40, "lr": 0.05, "batch": 32, "seed": 1}}
+```
+
+The same work object also works on `POST /v1/nexus/jobs/native` (digests `[encoder, language model, dataset]`).
+Limits: 50,000 rows, 2,048 input and 2,048 output dimensions, 64 MiB dataset.
+
 Input digests go in the order the op lists them: merge `[a, b, (base)]`, lora-merge `[base, adapter]`, quantize
 `[source]`, train `[dataset]`, fine-tune `[base, dataset]`. A dataset is JSONL, one `{"x": [numbers], "y": class}` per
 line (at most 200,000 rows, 4,096 features, 256 classes). `quantize` needs `config.json` beside the source.
@@ -153,7 +176,9 @@ multiply-adds. Hyper-parameters are range-checked and out-of-range values are re
 - The quantiser is the existing `nexus-ollama` compiler, so its limits apply (the architectures it knows; a missing
   `config.json` is refused). Post-training ternary of SmolLM2 is held by the gate (mean cosine 0.879); it needs QAT.
 - A symlinked parent directory of an input is not detected (the file itself must not be a symlink).
-- `connector_training.rs` (projector training, `UNX-RUN-34`) is still a scaffold and stays marked `SECURITY-WARNING`.
+- Connector training learns from precomputed feature/target pairs; it does not extract features with the encoder or
+  score the connected model end to end (`not_measured` says so). The `produce_connector` function in
+  `connector_training.rs` remains a labelled test scaffold and is not reachable from any route.
 
 ## 7. Troubleshooting
 
@@ -179,3 +204,15 @@ multiply-adds. Hyper-parameters are range-checked and out-of-range values are re
   ternary-hybrid 0.879274, held by the gate); unrelated random models fail the merge gate (cosine 0.718); LoRA merge
   equals the exact f64 result (F32 5.9e-8 max error); train, fine-tune and LoRA merge chain end to end.
 - Unit tests: `merge_native` (PCG64 equals NumPy values), `lora_native`, `train_native`, `native_work`.
+- [`HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb`](../../HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md): connector training, 19 passed (4 unit, 15
+  integration): projector and adapter reach held-out cosine 0.995 and 0.99998 against a 0.02 constant baseline,
+  unrelated targets are held and removed, a caller floor of 1.0 fails the job, output is deterministic, hostile
+  datasets, wrong digests, non-safetensors parents and a mismatched kind are refused.
+- [`HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb`](../../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md):
+  the opaque-box E2E suite, 234 of 234. Its earlier run
+  ([`2026-11-28_161847Z_e2e_f1cd8bb`](../../HistoryTest/runs/2026-11-28_161847Z_e2e_f1cd8bb/RUN.md), 220 of 234)
+  found two source headers without a standards citation, a Windows-path literal and missing Python dependencies;
+  all were fixed.
+- [`HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb`](../../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md):
+  `cargo audit` (RustSec, 1571 advisories, 377 crates): 0 vulnerabilities, 1 warning (`paste` 1.0.15 unmaintained,
+  RUSTSEC-2024-0436, transitive, no fix available).

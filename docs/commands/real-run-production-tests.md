@@ -20,6 +20,7 @@ python3 -I tests/real/production/cap_trace.py <nexus-runtime-binary|""> <cargo-t
 | `live_fourth_mode_safeguards.py` | The four Fourth Mode profiles, all 12 configurable safeguards off and on, all 13 safeguards evaluated under every profile against an independent oracle, the locked core through every route, the scope allow-list with hostile targets, the `nxguard_` receipts recomputed, restart persistence and a tampered state file. | 18753, 18754 |
 | `live_real_models.py` | Text generation with a real tiny model bound to a generation record, a real WAV file to the transcription route, WER and CER on hand-computed pairs, the tool-review gate, metadata hygiene, the modification record and the evaluation gate. | 18755 |
 | `live_media_production.py` | Real text production with the compiled `stories260K` model: the stored output, record, sidecar mark and digest; hostile requests; the content gate on the production and chat routes (detection-term stand-ins only, never prohibited content); every switchable rule off with the locked rule still blocking; the provenance switch; consent link, revocation, quarantine (410, folder moved) and refusal of a revoked consent. | 18757 |
+| `live_media_image.py` | Real image generation: SD-Turbo text-to-image on both image routes, the PNG and its mark, seeds, the prompt and output gates with the ViT classifier, switch off, fail closed without or with a broken classifier, consent quarantine, hostile parameters. Needs `sd-turbo`, `vit-nsfw-image`, `distilbert-nsfw-text` (several minutes on CPU); skips otherwise. Optional `NEXUS_IMAGE_OUT` keeps the PNGs. | 18759 |
 | `live_media_speech.py` | Real speech: Piper text to speech, the provenance mark in the WAV, native Whisper transcription of that WAV, WER from the product's own score route, the DistilBERT safety layer (allow, deny, off, locked rule), hostile audio and text. Needs `NEXUS_PIPER_BIN` and the three models; skips otherwise. | 18758 |
 | `cap_trace.py` | Risk-sampled trace of the 16,860 capability entries to code and tests, plus the shared receipt check measured separately. | 18756 |
 | `_harness.py` | Shared helpers (server start and stop, HTTP calls, check and finding output). Not run by itself. | - |
@@ -44,7 +45,7 @@ Exit codes: `0` every check passed (and, with `--strict`, no open finding); `1` 
 # Build once, fetch the two small real models, then run everything and archive it.
 cargo build --release -p nexus-runtime -p nexus-ollama
 python3 -I scripts/real/fetch_models.py fetch tiny-llama-260k whisper-tiny
-for s in live_production live_media_consent live_fourth_mode_safeguards live_real_models live_media_production live_media_speech; do
+for s in live_production live_media_consent live_fourth_mode_safeguards live_real_models live_media_production live_media_speech live_media_image; do
   python3 scripts/history_test.py run --area "w5-$s" --kind e2e --title "W5 $s" -- \
     python3 -I tests/real/production/$s.py target/release/nexus-runtime
 done

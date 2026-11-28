@@ -355,11 +355,11 @@ function OnDisk() {
       >
         <div className="stack" style={{ marginBottom: 12 }}>
           <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-            <Button size="sm" variant={format === "all" ? "primary" : "default"} onClick={() => setFormat("all")}>
+            <Button size="sm" aria-pressed={format === "all"} variant={format === "all" ? "primary" : "default"} onClick={() => setFormat("all")}>
               All {data.models.length}
             </Button>
             {Object.entries(counts).map(([f, n]) => (
-              <Button key={f} size="sm" variant={format === f ? "primary" : "default"} onClick={() => setFormat(f as ModelFormat)}>
+              <Button key={f} size="sm" aria-pressed={format === f} variant={format === f ? "primary" : "default"} onClick={() => setFormat(f as ModelFormat)}>
                 {FORMAT_LABEL[f as ModelFormat] ?? f} {n}
               </Button>
             ))}
