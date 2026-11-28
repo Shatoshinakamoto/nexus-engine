@@ -484,7 +484,7 @@ fn removing_a_required_name_stops_each_fingerprint() {
         ),
         (
             "tinyllama-1.1b-chat",
-            "lm_head.weight",
+            "model.layers.0.self_attn.q_proj.weight",
             "text.decoder.transformers",
         ),
         (
@@ -521,6 +521,21 @@ fn removing_a_required_name_stops_each_fingerprint() {
             "{fp} without {remove}"
         );
     }
+    // RRB-W2-01: tied embeddings store no head. The decoder is still found, with
+    // lower confidence, because the final norm, MLP and output projection show it.
+    let mut t = load("tinyllama-1.1b-chat");
+    let with_head = fingerprint(&t)
+        .iter()
+        .find(|h| h.id == "text.decoder.transformers")
+        .map(|h| h.confidence)
+        .expect("decoder with head");
+    assert!(t.tensors.remove("lm_head.weight").is_some());
+    let tied = fingerprint(&t)
+        .iter()
+        .find(|h| h.id == "text.decoder.transformers")
+        .map(|h| h.confidence)
+        .expect("decoder without head");
+    assert!(tied < with_head);
     // A UNet whose up blocks are gone looks like a ControlNet trunk: not a denoiser.
     let mut u = load("sd15-unet");
     u.tensors.retain(|k, _| !k.starts_with("up_blocks."));

@@ -691,7 +691,8 @@ impl NexusFile {
         let actual_digest: [u8; 32] = Sha256::digest(manifest_bytes).into();
         if actual_digest != header.manifest_sha256 {
             return Err(Error::Digest {
-                what: format!("{}:manifest", path_buf.display()),
+                // SECURITY: file name only; an absolute path leaks the host layout (CWE-200, RRB-W2-07).
+                what: format!("{}:manifest", path_buf.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
                 expected: hex::encode(header.manifest_sha256),
                 actual: hex::encode(actual_digest),
             });

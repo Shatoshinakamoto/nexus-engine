@@ -384,7 +384,8 @@ fn open_nxm_v2_from_handle(
             let actual_root = compute_nxm_segments_root(&digests, encrypted_segments_mask);
             if actual_root != global_merkle_root {
                 return Err(Error::Digest {
-                    what: format!("{}:global_merkle_root", path_buf.display()),
+                    // SECURITY: file name only (CWE-200, RRB-W2-07).
+                    what: format!("{}:global_merkle_root", path_buf.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
                     expected: hex::encode(global_merkle_root),
                     actual: hex::encode(actual_root),
                 });

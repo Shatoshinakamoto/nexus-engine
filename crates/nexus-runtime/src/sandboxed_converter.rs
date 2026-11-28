@@ -80,6 +80,10 @@ pub const RLIMIT_NOFILE_COUNT: u64 = 64;
 
 /// Captured stderr tail kept for diagnostics (`CWE-400`), sanitised.
 pub const STDERR_TAIL_BYTES: usize = 2048;
+/// Wall-clock limit of one sandboxed conversion (`RRB-W2-10`, CWE-400). `RLIMIT_CPU`
+/// does not bound an idle or blocked converter, so without this a converter that
+/// sleeps (or stops reading its own stderr pipe) hangs the runtime forever.
+pub const WALL_CLOCK_LIMIT_SECS: u64 = 1800;
 
 /// The fixed protocol flag appended to the converter's argv. Callers cannot
 /// add or change arguments (`CWE-78`).
@@ -315,6 +319,8 @@ pub struct SandboxedConverter {
     /// Absolute converter binary paths the runner may ever spawn. Anything
     /// else is refused before spawn (`CWE-78`).
     allowed: BTreeSet<PathBuf>,
+    /// Wall-clock limit for one conversion (default [`WALL_CLOCK_LIMIT_SECS`]).
+    wall_limit: std::time::Duration,
 }
 
 impl SandboxedConverter {
@@ -341,7 +347,16 @@ impl SandboxedConverter {
             }
             set.insert(path);
         }
-        Ok(Self { allowed: set })
+        Ok(Self {
+            allowed: set,
+            wall_limit: std::time::Duration::from_secs(WALL_CLOCK_LIMIT_SECS),
+        })
+    }
+
+    /// Replaces the wall-clock limit (tests use a few seconds).
+    pub fn with_wall_limit(mut self, limit: std::time::Duration) -> Self {
+        self.wall_limit = limit;
+        self
     }
 
     /// The fixed argv the runner passes: the converter plus the protocol
@@ -532,16 +547,57 @@ impl SandboxedConverter {
             })?;
         let mut child = child;
         // Collect bounded, sanitised stderr while the child runs.
-        let mut stderr_tail = String::new();
-        if let Some(mut pipe) = child.stderr.take() {
-            let mut buf = Vec::new();
-            let _ = pipe.take(STDERR_TAIL_BYTES as u64).read_to_end(&mut buf);
-            stderr_tail = sanitize_stderr(&buf);
-        }
-        let status = child.wait().map_err(|e| SandboxRefusal {
-            outcome: "converter-failed",
-            reason: format!("the converter's exit status could not be collected: {e}"),
-        })?;
+        // SECURITY (CWE-400, RRB-W2-10): a reader thread keeps DRAINING the pipe after the
+        // tail is full (a converter blocked on a full pipe would never exit) and the wait
+        // below has a wall-clock deadline (an idle converter is not stopped by RLIMIT_CPU).
+        let reader = child.stderr.take().map(|mut pipe| {
+            std::thread::spawn(move || {
+                let mut keep = Vec::new();
+                let mut chunk = [0u8; 4096];
+                loop {
+                    match pipe.read(&mut chunk) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => {
+                            if keep.len() < STDERR_TAIL_BYTES {
+                                let room = STDERR_TAIL_BYTES - keep.len();
+                                keep.extend_from_slice(&chunk[..n.min(room)]);
+                            }
+                        }
+                    }
+                }
+                keep
+            })
+        });
+        let deadline = std::time::Instant::now() + self.wall_limit;
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(st)) => break st,
+                Ok(None) if std::time::Instant::now() >= deadline => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = std::fs::remove_file(output);
+                    return Err(SandboxRefusal {
+                        outcome: "converter-timeout",
+                        reason: format!(
+                            "the converter did not finish within {} seconds and was killed",
+                            self.wall_limit.as_secs()
+                        ),
+                    });
+                }
+                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(20)),
+                Err(e) => {
+                    let _ = child.kill();
+                    return Err(SandboxRefusal {
+                        outcome: "converter-failed",
+                        reason: format!("the converter's exit status could not be collected: {e}"),
+                    });
+                }
+            }
+        };
+        let stderr_tail = reader
+            .and_then(|h| h.join().ok())
+            .map(|b| sanitize_stderr(&b))
+            .unwrap_or_default();
         let exit_code = status.code().unwrap_or(-1);
         if exit_code != 0 {
             let _ = std::fs::remove_file(output);
@@ -989,5 +1045,120 @@ mod tests {
         // The tail is hard-capped.
         let long = vec![b'a'; STDERR_TAIL_BYTES + 4096];
         assert!(sanitize_stderr(&long).len() <= STDERR_TAIL_BYTES);
+    }
+}
+
+/// W2 real-run escape attempts (`UNX-SEC-03`, docs/qa/real-run-test-plan.md 5.2).
+///
+/// Each case runs a REAL converter process (a Python script, started through the
+/// real `SandboxedConverter::run`) that tries one escape and reports what the OS
+/// let it do. Linux x86_64 only; skipped when `/usr/bin/python3` is missing.
+#[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]
+mod real_escape_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    const PY: &str = "/usr/bin/python3";
+
+    /// A valid safetensors file (empty tensor table) the converter may emit.
+    const OK_OUT: &str = "import sys,struct\nh=b'{}'\nsys.stdout.buffer.write(struct.pack('<Q',len(h))+h)\n";
+
+    /// Runs `body` (Python) as the converter. Returns the run result.
+    fn run_converter(name: &str, body: &str) -> Result<SandboxOutcome, SandboxRefusal> {
+        let models = std::env::temp_dir().join(format!("nexus_w2_esc_{}_{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&models);
+        std::fs::create_dir_all(&models).unwrap();
+        let conv = models.join("conv.py");
+        std::fs::write(&conv, format!("#!{PY}\nimport sys,os\n{body}")).unwrap();
+        std::fs::set_permissions(&conv, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let src = models.join("in.pth");
+        std::fs::write(&src, b"PK\x03\x04data.pkl").unwrap();
+        let out = models.join("out.safetensors");
+        let r = SandboxedConverter::new(vec![conv])
+            .unwrap()
+            .with_wall_limit(std::time::Duration::from_secs(5))
+            .run(&src, &out, "pickle", &models, &models.join(".scratch"));
+        let _ = std::fs::remove_dir_all(&models);
+        r
+    }
+
+    fn have_python() -> bool {
+        Path::new(PY).exists()
+    }
+
+    /// Syscall helper prelude: calls a raw syscall and returns -errno.
+    const SYS: &str = "import ctypes\nlibc=ctypes.CDLL(None,use_errno=True)\n\
+def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctypes.get_errno() if r==-1 else r\n";
+
+    #[test]
+    fn real_converter_cannot_open_a_network_socket() {
+        if !have_python() { return; }
+        // socket() must fail with EPERM (1); exit 7 means the escape worked.
+        let body = format!("{SYS}r=sc(41,2,1,0)\nsys.exit(7 if r>=0 else 0)\n");
+        let r = run_converter("net", &format!("{body}")).map(|_| ());
+        // exit 0 -> the converter produced no output -> refused as not-a-safe-format; that is fine.
+        match r {
+            Err(e) => assert_ne!(e.reason.contains("exited with 7"), true, "socket() succeeded: {}", e.reason),
+            Ok(()) => {}
+        }
+    }
+
+    #[test]
+    fn real_converter_denied_ptrace_execveat_clone3_unshare() {
+        if !have_python() { return; }
+        for (nr, label) in [(101, "ptrace"), (322, "execveat"), (435, "clone3"), (272, "unshare")] {
+            let body = format!("{SYS}r=sc({nr},0,0,0,0)\nsys.stderr.write('{label}=%d'%r)\nsys.exit(7 if r>=0 else 0)\n");
+            if let Err(e) = run_converter(label, &body) {
+                assert!(!e.reason.contains("exited with 7"), "{label} was not denied: {}", e.reason);
+            }
+        }
+    }
+
+    #[test]
+    fn real_converter_cannot_exhaust_memory_or_file_size_quietly() {
+        if !have_python() { return; }
+        // 16 GiB allocation against RLIMIT_AS of 8 GiB must fail inside the child.
+        let body = "try:\n b=bytearray(16*1024**3)\n sys.exit(7)\nexcept MemoryError:\n sys.exit(0)\n";
+        if let Err(e) = run_converter("mem", body) {
+            assert!(!e.reason.contains("exited with 7"), "{}", e.reason);
+        }
+    }
+
+    #[test]
+    fn real_converter_garbage_output_is_not_accepted() {
+        if !have_python() { return; }
+        let body = "sys.stdout.buffer.write(b'MZ\\x90\\x00 this is not a model')\n";
+        let e = run_converter("garbage", body).unwrap_err();
+        assert_eq!(e.outcome, "output-not-a-safe-format");
+    }
+
+    #[test]
+    fn real_converter_good_output_is_accepted() {
+        if !have_python() { return; }
+        let o = run_converter("good", OK_OUT).expect("a well-behaved converter succeeds");
+        assert_eq!(o.exit_code, 0);
+        assert!(o.profile.contains("seccomp"));
+        assert!(!o.stderr_tail.contains('/'));
+    }
+
+    /// RRB-W2-10: a converter that goes idle forever (or floods stderr past the tail)
+    /// must not hang the runtime; there must be a wall-clock limit.
+    #[test]
+    fn real_converter_that_hangs_or_floods_stderr_is_cut_off() {
+        if !have_python() { return; }
+        for (label, body) in [
+            ("sleep", "import time\ntime.sleep(3600)\n"),
+            ("flood", "import time\nsys.stderr.write('x'*(1<<20))\nsys.stderr.flush()\ntime.sleep(3600)\n"),
+            ("flood-forever", "while True:\n sys.stderr.write('x'*65536)\n"),
+        ] {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let body = body.to_string();
+            let name = format!("hang-{label}");
+            std::thread::spawn(move || {
+                let _ = tx.send(run_converter(&name, &body).is_err());
+            });
+            let got = rx.recv_timeout(std::time::Duration::from_secs(45));
+            assert_eq!(got, Ok(true), "{label}: the sandbox did not cut the converter off within 45 s");
+        }
     }
 }
