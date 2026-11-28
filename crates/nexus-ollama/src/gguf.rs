@@ -424,6 +424,7 @@ impl GgufFile {
         Some(NexusTokenizer {
             kind,
             pre_tokenizer,
+            add_bos: None,
             add_space_prefix,
             vocab,
             scores,

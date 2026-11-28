@@ -842,6 +842,7 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
     NexusTokenizer {
         kind: "byte".to_string(),
         pre_tokenizer: None,
+        add_bos: None,
         add_space_prefix: None,
         vocab,
         scores: Vec::new(),

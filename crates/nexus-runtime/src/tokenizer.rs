@@ -119,6 +119,8 @@ pub struct RuntimeTokenizer {
     uses_codestral_template: bool,
     uses_scored_spm: bool,
     add_space_prefix: bool,
+    /// Whether plain-text encoding prepends BOS (`None` in the manifest means the legacy default: yes).
+    add_bos: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -346,6 +348,7 @@ impl RuntimeTokenizer {
                 && !spec.vocab.is_empty()
                 && spec.scores.len() == spec.vocab.len()
                 && spec.merges.is_empty(),
+            add_bos: spec.add_bos.unwrap_or(true),
             add_space_prefix: spec.kind.eq_ignore_ascii_case("llama")
                 && spec.add_space_prefix == Some(true),
             bos_token_id,
@@ -387,7 +390,7 @@ impl RuntimeTokenizer {
     /// Every returned token ID is guaranteed `< self.vocab_size()` (`CWE-125`).
     pub fn encode(&self, text: &str, add_bos: bool) -> Vec<u32> {
         let mut out = Vec::new();
-        if add_bos {
+        if add_bos && self.add_bos {
             if let Some(bos) = self.bos_token_id {
                 out.push(bos);
             }
@@ -1305,6 +1308,7 @@ mod tests {
         let spec = NexusTokenizer {
             kind: "bpe".into(),
             pre_tokenizer: None,
+            add_bos: None,
             add_space_prefix: None,
             vocab,
             scores: Vec::new(),
@@ -1333,6 +1337,7 @@ mod tests {
         let spec = NexusTokenizer {
             kind: "gpt2".into(),
             pre_tokenizer: None,
+            add_bos: None,
             add_space_prefix: None,
             vocab,
             scores: Vec::new(),
@@ -1414,6 +1419,7 @@ mod tests {
         let spec = NexusTokenizer {
             kind: "gpt2".into(),
             pre_tokenizer: None,
+            add_bos: None,
             add_space_prefix: None,
             vocab,
             scores: vec![],
@@ -1468,6 +1474,7 @@ mod tests {
             &NexusTokenizer {
                 kind: "gpt2".into(),
                 pre_tokenizer: Some("llama-bpe".into()),
+                add_bos: None,
                 add_space_prefix: None,
                 vocab,
                 scores: Vec::new(),
@@ -1613,6 +1620,7 @@ mod tests {
             &NexusTokenizer {
                 kind: "gpt2".into(),
                 pre_tokenizer: Some("qwen2".into()),
+                add_bos: None,
                 add_space_prefix: None,
                 vocab,
                 scores: Vec::new(),
@@ -1748,6 +1756,7 @@ mod tests {
             &NexusTokenizer {
                 kind: "llama".into(),
                 pre_tokenizer: Some("default".into()),
+                add_bos: None,
                 add_space_prefix: Some(true),
                 vocab,
                 scores: Vec::new(),
@@ -1780,6 +1789,7 @@ mod tests {
         let spec = NexusTokenizer {
             kind: "llama".into(),
             pre_tokenizer: Some("default".into()),
+            add_bos: None,
             add_space_prefix: Some(true),
             vocab,
             scores,
@@ -1888,6 +1898,7 @@ mod tests {
             &NexusTokenizer {
                 kind: "llama".into(),
                 pre_tokenizer: Some("default".into()),
+                add_bos: None,
                 add_space_prefix: Some(true),
                 vocab,
                 scores,
@@ -2009,6 +2020,7 @@ mod tests {
         let mut spec = NexusTokenizer {
             kind: "llama".into(),
             pre_tokenizer: None,
+            add_bos: None,
             add_space_prefix: None,
             vocab: tok.vocab.clone(),
             scores: Vec::new(),
@@ -2061,6 +2073,7 @@ mod tests {
         let spec = NexusTokenizer {
             kind: "llama".into(),
             pre_tokenizer: None,
+            add_bos: None,
             add_space_prefix: None,
             vocab: vec![
                 "<unk>".into(),
@@ -2101,6 +2114,7 @@ mod tests {
         let spec = NexusTokenizer {
             kind: "llama".into(),
             pre_tokenizer: None,
+            add_bos: None,
             add_space_prefix: None,
             vocab: vec!["<unk>".into(), "<s>".into(), "</s>".into(), "a".into()],
             scores: vec![0.0; 4],

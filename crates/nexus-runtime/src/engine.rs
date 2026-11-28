@@ -347,7 +347,9 @@ impl NexusEngine {
 
         let mut ssm_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
-            for role in ["attn_norm", "ffn_norm", "ssm_norm", "q_norm", "k_norm"] {
+            for role in [
+                "attn_norm", "ffn_norm", "ssm_norm", "q_norm", "k_norm", "q_bias", "k_bias", "v_bias",
+            ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
                         norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
@@ -663,6 +665,26 @@ impl NexusEngine {
         self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
         self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
         self.linear(require_role(layer, "v_proj")?, norm_buf, &mut v, state)?;
+
+        // Qwen2/Qwen2.5-style attention adds a learned bias to the Q/K/V projections. Without it the
+        // model produces fluent-looking garbage, so a bias present in the file is always applied and a
+        // bias of the wrong length is refused (fail closed, CWE-20).
+        for (role, buf) in [("q_bias", &mut q), ("k_bias", &mut k), ("v_bias", &mut v)] {
+            if let Some(name) = layer.tensors.get(role) {
+                let bias = self.get_norm(name)?;
+                if bias.len() != buf.len() {
+                    return Err(RuntimeError::Format(format!(
+                        "{role} length {} does not match projection width {} in layer {}",
+                        bias.len(),
+                        buf.len(),
+                        layer.index
+                    )));
+                }
+                for (o, b) in buf.iter_mut().zip(bias) {
+                    *o += *b;
+                }
+            }
+        }
 
         // Some architectures (including Qwen3-MoE) apply RMSNorm independently
         // to each query/key head before rotary position encoding.

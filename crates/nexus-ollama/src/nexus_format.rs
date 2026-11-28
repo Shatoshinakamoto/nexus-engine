@@ -194,6 +194,10 @@ pub struct NexusTokenizer {
     /// Source-declared pre-tokenizer identifier, if available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pre_tokenizer: Option<String>,
+    /// Whether the tokenizer prepends the BOS token to plain text. `None` (old files, GGUF) keeps the legacy
+    /// behaviour of always prepending it; safetensors compiles record the source `add_bos_token`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub add_bos: Option<bool>,
     /// Whether SentencePiece text fragments receive a leading space.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub add_space_prefix: Option<bool>,

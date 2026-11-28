@@ -227,8 +227,11 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "attn_q_norm.weight" => Some((format!("layers.{idx}.attn.q_norm.weight"), "q_norm".into())),
         "attn_k_norm.weight" => Some((format!("layers.{idx}.attn.k_norm.weight"), "k_norm".into())),
         "attn_q.weight" => Some((format!("layers.{idx}.attn.q_proj.weight"), "q_proj".into())),
+        "attn_q.bias" => Some((format!("layers.{idx}.attn.q_proj.bias"), "q_bias".into())),
         "attn_k.weight" => Some((format!("layers.{idx}.attn.k_proj.weight"), "k_proj".into())),
+        "attn_k.bias" => Some((format!("layers.{idx}.attn.k_proj.bias"), "k_bias".into())),
         "attn_v.weight" => Some((format!("layers.{idx}.attn.v_proj.weight"), "v_proj".into())),
+        "attn_v.bias" => Some((format!("layers.{idx}.attn.v_proj.bias"), "v_bias".into())),
         "attn_output.weight" => Some((format!("layers.{idx}.attn.o_proj.weight"), "o_proj".into())),
         "ffn_norm.weight" => Some((format!("layers.{idx}.ffn_norm.weight"), "ffn_norm".into())),
         "ffn_gate.weight" => Some((
@@ -308,11 +311,20 @@ fn map_hf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "self_attn.q_proj.weight" | "attn.q_proj.weight" => {
             Some((format!("layers.{idx}.attn.q_proj.weight"), "q_proj".into()))
         }
+        "self_attn.q_proj.bias" | "attn.q_proj.bias" => {
+            Some((format!("layers.{idx}.attn.q_proj.bias"), "q_bias".into()))
+        }
         "self_attn.k_proj.weight" | "attn.k_proj.weight" => {
             Some((format!("layers.{idx}.attn.k_proj.weight"), "k_proj".into()))
         }
+        "self_attn.k_proj.bias" | "attn.k_proj.bias" => {
+            Some((format!("layers.{idx}.attn.k_proj.bias"), "k_bias".into()))
+        }
         "self_attn.v_proj.weight" | "attn.v_proj.weight" => {
             Some((format!("layers.{idx}.attn.v_proj.weight"), "v_proj".into()))
+        }
+        "self_attn.v_proj.bias" | "attn.v_proj.bias" => {
+            Some((format!("layers.{idx}.attn.v_proj.bias"), "v_bias".into()))
         }
         "self_attn.o_proj.weight" | "attn.o_proj.weight" => {
             Some((format!("layers.{idx}.attn.o_proj.weight"), "o_proj".into()))
