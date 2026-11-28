@@ -121,3 +121,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - **`AirlockError::NotFound(id)`**: No artifact with `id` exists in `nexus-store`. Verify the `artifact_id` from the `[AIRLOCK artifact_id=...]` Concept Map.
 - **`AirlockError::Expired(id)`**: The artifact existed in SQLite, but its configured `ttl` has elapsed at `now_ms`. Re-run the producing tool to refresh the artifact.
 - **`AirlockError::InvalidQuery(...)`**: Check that the query begins with `lines:`, `jsonpath:`, `$.`, `section:`, or `regex:`, that line ranges are 1-indexed (`lines:1-20`), and that regex patterns do not exceed `1024` bytes or `256 KiB` compiled DFA size.
+
+## 8. Test evidence
+
+- The airlock crate's unit tests (14 `#[test]` cases in `crates/nexus-airlock/src/`) plus its integration test pin the output interceptor: the `> 250`-token interception threshold, the lossless raw payload archive, the `~30`-token structural Concept Map (`artifact_id`, JSON keys, line counts, section headers), the `artifact.query` structural extraction (line slicing, JSONPath, section headers, ReDoS-safe regex) and the provenance citations (F-05, `M1`).
+- Run with `cargo test -p nexus-airlock`; the full workspace suite is the release gate.

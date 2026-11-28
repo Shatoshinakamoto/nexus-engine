@@ -169,3 +169,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - **`StoreError::Validation("invalid episodic_memories.entry_type ...")`**: Ensure `entry_type` is one of `'fact'`, `'observation'`, `'summary'`, `'decision'`, or `'artifact'`.
 - **`StoreError::Sqlite(FOREIGN KEY constraint failed)`**: Ensure referenced `source_artifact_id` exists in `artifacts` before inserting an `EpisodicMemory`, and both `source_id` and `target_id` exist in `task_nodes` before calling `insert_task_edge`.
 - **`StoreError::InvalidEmbedding`**: Ensure any manually supplied `embedding` byte buffer has length divisible by 4 and contains only finite IEEE-754 `f32` values.
+
+## 8. Test evidence
+
+- The store crate's unit tests (19 `#[test]` cases in `crates/nexus-store/src/`) pin the transactional SQLite state DB: the `artifacts`, `episodic_memories`, `task_nodes`, `task_edges` and `tool_cards` tables, parameterized queries (`CWE-89`), FTS5 BM25 + float32 vector cosine ranking, the hybrid tool router and the `memory.recall` virtual tool (F-03/F-09/F-12, `M1`).
+- Run with `cargo test -p nexus-store`; the full workspace suite is the release gate.

@@ -69,3 +69,8 @@ nexus-ir route model.nexus-ir.json --domain coding
   - Verify that the target file is a valid GGUF v2/v3 or Safetensors format.
 - **Error: `Offset out of bounds`**:
   - The model file may be truncated or corrupted during download.
+
+## 8. Test evidence
+
+- The IR crate's unit tests in `crates/nexus-ir/src/lib.rs` (7 `#[test]` cases) pin the zero-copy `memmap2` parser: GGUF v2/v3 and `.safetensors` header reading, layer/tensor offset records, Attention Topology, sparsity masks and the paged concept blocks, plus the CPU Lookahead Router ($L_0$ - $L_3$) (F-17, `M3`).
+- The `.nexus-ir` manifests the parser emits are the input the compiler and the runtime consume; the differential reader tests in `nexus-detect` cross-check the GGUF and safetensors reads agree with the `nexus-ollama` readers on synthetic files.
