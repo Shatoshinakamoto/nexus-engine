@@ -24,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- W4 real-run suite no longer expects failures for `/api/embed` and `/api/ps` (W1 added both to the runtime); 54 of 54 pass. Evidence: the `w4-proxy-gateway-cli` run of 2026-11-28 on `claude/w4-followup`.
+
 ### Added (2026-11-28)
 
 - `docs/qa/real-run-test-plan.md`: plan for real-model, conversion, merge, runtime and desktop safeguard-friction testing, split into eight workstreams. Docs only; nothing in it has been executed yet.
