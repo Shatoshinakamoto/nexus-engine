@@ -39,10 +39,10 @@ The tab tour (`tests/real/desktop/tab-tour.mjs`) clicks every tab of every view.
 
 ## Open observations for the owner/coordinator
 
-- Resolved on the coordinator's instruction: the shell now refuses `models.pull` while the runtime's Offline Mode is
-  on or unreadable (`E_OFFLINE`, fail closed), so the DR-28 security-log claim is true. Because the runtime is not
-  running before setup, the first-run download is refused with the guidance shown in the wizard (F1). Unit tests
-  cover on, unreadable and stopped-runtime; a real-window check with the live runtime is still to do.
+- Resolved (owner-directed option C): the shell reads the runtime's Offline Mode before `models.pull`. Off: the usual
+  question. On or runtime not running yet: the question reads "Offline Mode is on. Download anyway, once?" (Cancel
+  default, Offline Mode stays on). Runtime running but unreadable: refused. Real window check on the first-run state
+  (runtime stopped, a stand-in Ollama): decline downloads nothing, allow starts the download (37/37 run).
 - Ollama is reached on `127.0.0.1` only; an Ollama bound only to `[::1]` is not found.
 
 ## Not run

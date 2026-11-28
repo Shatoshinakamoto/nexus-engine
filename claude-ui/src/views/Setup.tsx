@@ -747,7 +747,7 @@ export default function SetupWizard() {
       const r = await bridge.models.pull(SUGGESTED_MODEL);
       if (r.ok) setPullId(r.pullId);
       else if (r.declined) toast("info", "Not downloaded", "You declined the confirmation.");
-      else if (/Offline Mode/.test(r.error)) setOfflineBlocked(true);
+      else if (/Offline Mode is on/.test(r.error)) setOfflineBlocked(true);
       else toast("danger", "Could not start the download", r.error);
     } catch (e) {
       toast("danger", "Could not start the download", msg(e));

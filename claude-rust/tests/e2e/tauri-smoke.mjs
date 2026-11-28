@@ -1056,6 +1056,29 @@ if (process.argv.includes("--friction")) {
     return { sensitiveAsks: true };
   });
 
+  await check("friction: first-run download with Offline Mode on (runtime not running) asks a one-time-exception question; declining downloads nothing, allowing starts the download", async () => {
+    // A stand-in for Ollama on its configured port, so the shell sees it as running (state "external").
+    const fake = http.createServer((req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(req.url?.startsWith("/api/pull") ? '{"status":"success"}\n' : '{"version":"0.13.0","models":[]}');
+    });
+    await new Promise((ok) => fake.listen(ports.ollama, "127.0.0.1", ok));
+    try {
+      await waitFor(async () => (await call("services.list")).value?.find?.((x) => x.id === "ollama")?.state === "external", 30_000, "Ollama was not seen as running");
+      const runtime = (await call("services.list")).value.find((x) => x.id === "runtime");
+      expect(!["running", "unhealthy"].includes(runtime.state), `the runtime is ${runtime.state}; this check needs it stopped`);
+      const declinedRun = await askAndAnswer("models.pull", { model: "llama3.2:1b" }, ANSWER_DECLINE);
+      expect(declinedRun.answer.declined === true, `decline: ${JSON.stringify(declinedRun.answer).slice(0, 300)}`);
+      const allowRun = await askAndAnswer("models.pull", { model: "llama3.2:1b" }, ANSWER_ALLOW);
+      expect(allowRun.answer.ok === true && typeof allowRun.answer.pullId === "string", `allow: ${JSON.stringify(allowRun.answer).slice(0, 300)}`);
+      const audit = (await call("audit.list", { limit: 50 })).value ?? [];
+      expect(audit.some((e) => e.action === "models.pull" && e.decision === "declined"), "the declined download is not in the activity log");
+      return { question: allowRun.title };
+    } finally {
+      fake.close();
+    }
+  });
+
   await check("friction: a question nobody answers expires after 120 s, closes itself, and the next question works", async () => {
     const before = new Set(visibleWindows().map((w) => w.id));
     await startPending("proxy.call", { action: "statePrune", body: {} });

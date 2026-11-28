@@ -743,20 +743,31 @@ pub fn describe_secret_remove(name: &str) -> ApprovalRequest {
 
 /// The confirmation for downloading a model with Ollama. The size is shown when the app knows it (the model the
 /// wizard suggests, plan section 5.5).
-pub fn describe_pull(model: &str) -> ApprovalRequest {
+/// `offline` is true when Offline Mode is on (or the runtime that holds it is not running, so it is on by default):
+/// the question then says so and asks for a one-time exception, with Cancel as the default like every question.
+pub fn describe_pull(model: &str, offline: bool) -> ApprovalRequest {
     let size = match download_bytes(model) {
         Some(bytes) => format!("About {} to download.", approx_size(bytes as f64)),
         None => "Large models can be many gigabytes.".into(),
     };
+    let mut detail = vec![
+        "Ollama downloads the model from its registry into its own models folder.".into(),
+        size,
+    ];
+    if offline {
+        // SECURITY: the exception is the person's, made in this native question the window cannot answer (CWE-451).
+        detail.insert(0, "Offline Mode is on. Allowing this download is a one-time exception; Offline Mode stays on.".into());
+    }
     ApprovalRequest {
         action: "models.pull".into(),
         target: model.to_string(),
-        title: format!("Download {} with Ollama?", quote(model, FULL)),
-        detail: vec![
-            "Ollama downloads the model from its registry into its own models folder.".into(),
-            size,
-        ],
-        body: json!({ "model": model }),
+        title: if offline {
+            format!("Offline Mode is on. Download {} anyway, once?", quote(model, FULL))
+        } else {
+            format!("Download {} with Ollama?", quote(model, FULL))
+        },
+        detail,
+        body: if offline { json!({ "model": model, "offlineException": true }) } else { json!({ "model": model }) },
         allow_label: Some("Download".into()),
     }
 }

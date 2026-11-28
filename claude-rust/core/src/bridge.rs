@@ -86,6 +86,13 @@ use crate::setup::{
 };
 use crate::setup_host::{ollama_info, SetupHost};
 use crate::stream::filter_nexus_headers;
+
+/// What the runtime says about Offline Mode (see `Bridge::offline_state`).
+enum OfflineState {
+    Off,
+    On,
+    Unreadable,
+}
 use crate::supervisor::{ServiceId, ServiceStatus, Supervisor};
 use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
@@ -854,25 +861,26 @@ impl Bridge {
         }
     }
 
-    /// True only when the running runtime answers `GET /v1/nexus/offline` with `offline_mode: false`.
-    /// Security: every other outcome (not running, timeout, error status, missing or non-boolean field) is "on".
-    async fn offline_mode_is_off(&self) -> bool {
+    /// The runtime's Offline Mode: `On` when it says so or is not running (its default is on), `Off` only when it
+    /// answers `offline_mode: false`, `Unreadable` when it runs but does not give a usable answer.
+    async fn offline_state(&self) -> OfflineState {
         let svc = self.service(ServiceId::Runtime);
         if !svc.state.is_up() {
-            return false;
+            return OfflineState::On;
         }
         let mut req = HttpRequest::new(svc.port, "GET", "/v1/nexus/offline", None);
         req.timeout = Duration::from_millis(5_000);
         let Ok(reply) = self.deps.http.request(req).await else {
-            return false;
+            return OfflineState::Unreadable;
         };
         if !(200..300).contains(&reply.status) {
-            return false;
+            return OfflineState::Unreadable;
         }
-        matches!(
-            reply_data(&reply).ok().and_then(|d| d.get("offline_mode").and_then(Value::as_bool)),
-            Some(false)
-        )
+        match reply_data(&reply).ok().and_then(|d| d.get("offline_mode").and_then(Value::as_bool)) {
+            Some(false) => OfflineState::Off,
+            Some(true) => OfflineState::On,
+            None => OfflineState::Unreadable,
+        }
     }
 
     async fn pull(&self, model: Option<&Value>) -> Result<Value, BridgeError> {
@@ -886,24 +894,29 @@ impl Bridge {
             );
         }
         // SECURITY: a download leaves this computer, so it follows the runtime's Offline Mode (DR-28, NIST SC-7).
-        // Fail closed: when the state cannot be read (runtime not running, no answer, odd answer) it counts as
-        // on, the runtime's own default, and the message says how to turn it off (CWE-636).
-        if !self.offline_mode_is_off().await {
-            self.audit(NewAuditEntry {
-                action: "models.pull".into(),
-                target: utf16_prefix(&model, 120),
-                decision: "declined".into(),
-                detail: "Blocked by Offline Mode (DR-28)".into(),
-                digest: NO_DIGEST.into(),
-            })
-            .await;
-            return Ok(json!({
-                "ok": false,
-                "error": "Offline Mode is on, so model downloads are refused. To download, start the Runtime on Home, open Models and turn Offline Mode off with the switch at the top, then try again.",
-                "code": "E_OFFLINE"
-            }));
-        }
-        let answer = self.deps.approvals.request(&describe_pull(&model)).await?;
+        // Off: the usual question. On, or the runtime that holds the setting is not running yet (its default is on):
+        // the question says so and asks for a one-time exception, so the first-run wizard is not a dead end. The
+        // runtime is running but its answer cannot be read: refuse, fail closed (CWE-636).
+        let offline = match self.offline_state().await {
+            OfflineState::Off => false,
+            OfflineState::On => true,
+            OfflineState::Unreadable => {
+                self.audit(NewAuditEntry {
+                    action: "models.pull".into(),
+                    target: utf16_prefix(&model, 120),
+                    decision: "declined".into(),
+                    detail: "Refused: the runtime's Offline Mode could not be read".into(),
+                    digest: NO_DIGEST.into(),
+                })
+                .await;
+                return Ok(json!({
+                    "ok": false,
+                    "error": "The runtime did not say whether Offline Mode is on, so nothing was downloaded. Restart the Runtime on Home and try again.",
+                    "code": "E_UNAVAILABLE"
+                }));
+            }
+        };
+        let answer = self.deps.approvals.request(&describe_pull(&model, offline)).await?;
         if answer.decision != Decision::Allowed {
             return Ok(declined(answer.decision, "Nothing was downloaded."));
         }
@@ -2569,8 +2582,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_download_is_refused_while_offline_mode_is_on_or_unreadable() {
-        // Offline Mode on, then an unreadable answer, then a stopped runtime: all refuse, none asks (DR-28).
+    async fn offline_mode_makes_a_download_a_one_time_exception_and_unreadable_state_refuses() {
         let s = setup(
             "bridge-offline-pull",
             vec![
@@ -2578,16 +2590,21 @@ mod tests {
                 (200, "application/json", "{\"nothing\":1}", vec![]),
             ],
         );
-        s.answers(Some(true));
-        for _ in 0..2 {
-            let r = s.ok("models.pull", json!({"model": "llama3.2"})).await;
-            assert_eq!(code(&r), "E_OFFLINE", "{r}");
-            assert!(r["error"].as_str().unwrap().contains("turn Offline Mode off"));
-        }
-        s.services.list.lock().unwrap()[1].state = ServiceState::Stopped;
+        s.answers(Some(false));
+        // Offline Mode on: the question names the exception, and declining downloads nothing.
         let r = s.ok("models.pull", json!({"model": "llama3.2"})).await;
-        assert_eq!(code(&r), "E_OFFLINE", "{r}");
-        assert_eq!(s.asked(), 0);
+        assert_eq!(code(&r), "E_DECLINED", "{r}");
+        assert!(s.dialog.asked.lock().unwrap()[0].message.contains("Offline Mode is on"));
+        // The runtime runs but gives no usable answer: refused, no question.
+        let r = s.ok("models.pull", json!({"model": "llama3.2"})).await;
+        assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
+        assert_eq!(s.asked(), 1);
+        // The runtime is not running (first run): the same exception question is asked and an Allow downloads.
+        s.services.list.lock().unwrap()[1].state = ServiceState::Stopped;
+        s.answers(Some(true));
+        let r = s.ok("models.pull", json!({"model": "llama3.2"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert!(s.dialog.asked.lock().unwrap()[1].message.contains("Offline Mode is on"));
     }
 
     #[tokio::test]
