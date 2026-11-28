@@ -86,3 +86,8 @@ with a `weights` / `matrix` key. Input/output vectors are JSON arrays.
   - Verify that the packed weight columns match input vector length ($K$).
 - **Error: `WGPU adapter not found`**:
   - Use `--backend cpu` or `--backend simd` on headless environments without GPU hardware.
+
+## 8. Test evidence
+
+- The kernel unit tests across `crates/nexus-ternary-kernels/src/` (26 `#[test]` cases in `ops.rs`, `grouped.rs`, `simd.rs`, `ssm.rs`, `gpu_q8.rs` and `lib.rs`) pin the 2-bit packed ternary (`-1, 0, +1`) zero-skipping integer matrix kernels: CPU SIMD (AVX2/NEON) and the `wgpu` compute pipeline with automatic CPU fallback, the grouped ternary/SSM kernels and the Q8 global-scale path (F-19, `M3`).
+- The `--backend cpu` / `--backend simd` / `--backend gpu` dispatch is exercised by the tests, with the GPU path falling back to CPU on headless environments; the WGPU path is validated against the CPU reference rather than a separate oracle.

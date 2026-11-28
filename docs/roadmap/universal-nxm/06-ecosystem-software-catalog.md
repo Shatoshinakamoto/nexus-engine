@@ -1,12 +1,14 @@
 # 06. Reference catalog of popular AI software
 
-**Status:** reference snapshot (docs only), taken 2026-11-23. It describes other people's software as found on that day. It will go stale; section 9 says how to refresh it.
+**Status:** reference snapshot (docs only), taken 2026-11-24 and refreshed 2026-11-28 (`UNX-DOC-06`). It describes other people's software as found on that day. It will go stale; section 9 says how to refresh it.
+
+**Refresh note (2026-11-28, `UNX-DOC-06`):** the snapshot date was corrected from 2026-11-23 to 2026-11-24, the day every **[L]** entry was actually read (section 9 records the 2026-11-24 review part F coverage). No tool row was added or removed by this refresh; the changes noted are the date correction, the owner's 2026-11-24 in-scope decision on model production (`UNX-RSH-08`, section 6.4) recorded against the production tools, and the re-check of the `memmap2` advisory on page 08, section 9. The **[K]** entries in sections 2.7, 4.6 and 5 stay as they were and remain candidates for promotion to **[L]**.
 
 Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]**, **[P]** are explained there.
 
 This page is the plain-text record the owner asked for: what the tools people actually use can do, which model formats they take, and how they expose it. Page 07 turns it into requirements for NEXUS.
 
-**How much to trust each entry.** Entries marked **[L]** were read from the project's own README, documentation or release notes on 2026-11-23. Several of those pages were long and could only be read in part; where that happened the entry says "partly read", and the items from the unread part are marked "summary". Entries marked **[K]** were written from general knowledge and were not re-checked. A feature that is not listed for a tool means "not stated in what was read", not "the tool cannot do it".
+**How much to trust each entry.** Entries marked **[L]** were read from the project's own README, documentation or release notes on 2026-11-24. Several of those pages were long and could only be read in part; where that happened the entry says "partly read", and the items from the unread part are marked "summary". Entries marked **[K]** were written from general knowledge and were not re-checked. A feature that is not listed for a tool means "not stated in what was read", not "the tool cannot do it".
 
 ---
 

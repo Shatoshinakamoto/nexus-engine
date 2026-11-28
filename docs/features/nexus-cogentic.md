@@ -76,3 +76,8 @@ The **Research** view walks the same loop with badges for session state, round, 
 - **"session is closed"** — the session accepted a draft or exhausted its budget; inspect it and start a new session.
 - **The Research view shows "Budget exhausted"** — raise `max_rounds` when creating the next session; the count is honest, not an error.
 - **A lemma appears twice in my own notes but not in the ledger** — promotion deduplicates by normalised statement; the first isolated-verified instance wins, and its receipt names the source attempt.
+
+## Test evidence
+
+- The kernel's unit tests in `crates/nexus-runtime/src/cogentic.rs` (7 `#[test]` cases) pin the deterministic orchestration: the plan-then-attempt round structure, the adversarial dual verification, the receipted verified ledger, the bounded budget and the per-round verdict accounting (the `CG-01` proof-discovery harness).
+- The bounded `POST /v1/nexus/cogentic` route (83 cataloged endpoints) and the desktop Research view are the surfaces the tests drive; the kernel orchestrates and verifies, it does not itself prove a theorem - the receipt records what was verified and by which draft.

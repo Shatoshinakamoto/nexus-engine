@@ -135,3 +135,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - **`PackerError::MissingProvenance(subgoal_id)`**: `task.update` with `status == "completed"` or `scrub_subgoal` was called with an empty `provenance_id`. Supply a valid `artifact_id` or `memory_id`.
 - **`PackerError::InvalidTaskStatus(status)`**: `status` must be one of `"active"`, `"completed"`, `"pruned"`, or `"failed"`.
 - **`PackerError::UnknownVirtualTool(name)`**: Only `"capability.find"`, `"artifact.query"`, `"memory.recall"`, and `"task.update"` are handled by `execute_virtual_tool`.
+
+## 8. Test evidence
+
+- The packer crate's unit tests (11 `#[test]` cases in `crates/nexus-packer/src/`) pin the token-budgeted context packer and KV-prefix stabilizer: the ~500-word active Working Memory budget, the deterministic prefix order (`System Instructions -> Goal/Constraints -> Stable Task Graph Slice -> Episodic Concepts -> Top-k Tool Cards -> Working Memory`), the `capability.find` virtual tool and the `task.update` working-memory scrubber (F-06/F-07/F-10, `M1`).
+- Run with `cargo test -p nexus-packer`; the full workspace suite is the release gate.

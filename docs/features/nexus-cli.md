@@ -100,3 +100,8 @@ node packages/nexus-cli/dist/index.js benchmark --mode mock --output mock-report
   - Verify the path to `--file <path>` exists and is readable.
 - **Error: `SQLITE_BUSY: database is locked`**:
   - Ensure other processes are using SQLite WAL mode (`PRAGMA journal_mode=WAL`).
+
+## 8. Test evidence
+
+- The CLI suite `packages/nexus-cli/tests/nexus-cli.test.ts` (9 cases) pins the developer-facing surface: `status`, `tools register`, `tools route`, `graph inspect`, `airlock query` and `benchmark`, against the SQLite state and the tool-card index (F-16, `M4`).
+- The commands run over the same `nexus-store` / `nexus-proxy` / `nexus-airlock` crates the runtime uses, so the CLI exercises the production read paths end to end rather than a parallel implementation.

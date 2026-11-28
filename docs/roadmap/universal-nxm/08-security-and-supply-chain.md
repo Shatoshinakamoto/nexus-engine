@@ -1,6 +1,8 @@
 # 08. Security and supply chain
 
-**Status:** plan (docs only), 2026-11-23. No control described here is implemented by this change. This page sets the rules before anything is built.
+**Status:** plan (docs only), 2026-11-23, refreshed 2026-11-28 (`UNX-DOC-06`). No control described here is implemented by this change. This page sets the rules before anything is built.
+
+**Refresh note (2026-11-28, `UNX-DOC-06`):** the advisory tables in section 4 and the live dependency check in section 9 were re-dated to the 2026-11-24 re-check (the `memmap2` RUSTSEC-2026-0186 advisory was re-checked against OSV on 2026-11-24 and the pinned 0.9.12 is not affected). The newest PyPI releases noted in section 4.5 (LLaMA-Factory 0.9.5, Datasets 5.2.0) and the OSV query results are dated 2026-11-24. No rule was added or removed by this refresh; the changes noted are the date correction and the confirmation that the advisory queries and the `memmap2` re-check are current as of 2026-11-24.
 
 Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]**, **[P]** are explained there.
 

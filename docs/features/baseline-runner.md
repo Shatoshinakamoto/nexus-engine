@@ -119,3 +119,9 @@ planned tuning workflow or validate quality. See [HTTP benchmark](../commands/be
   - Check `verifications` in the generated JSON report to identify which invariant (schema reduction, airlock reduction, cache hit, or loop prevention) was violated.
 - **Error: `ENOENT: no such file or directory`**:
   - Ensure the parent directory for `--output <file>` exists before running the command.
+
+## 10. Test evidence
+
+- The runner suite `benchmarks/baseline-runner/tests/baseline-runner.test.ts` (6 cases) pins the comparative-baseline invariants: the vanilla Ollama `/api/chat` measurement, the 20 MCP tool-schema surface, the JSON/MD/HTML report shapes and the deadline/catalog checks (F-02, `M4`/`M9`).
+- `scripts/benchmark-http.py` and `scripts/benchmark-native.py` are the two measurement front ends the runner drives; `scripts/benchmark-native.py` provides the opt-in repeated CPU measurement and target-rate check for a fixed prompt and configuration, and the `nexus-runtime gpu-test` / `gpu-q8-model-test` diagnostics compare small ternary and Q8_0 WGPU fixtures against a CPU reference.
+- Real-model comparisons on target GPU hardware and the multi-round hardware trials remain open under `M9`; the analytic device preflight (`evaluate_device_tune`) is implemented and evaluated against host roofline bounds, with the live multi-host sweeps the only open gate.

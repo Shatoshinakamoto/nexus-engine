@@ -193,3 +193,8 @@ refusals ride to the agent as `isError` content - the honest refusal text, never
 media routes, and the test asserts the policy levels on the tool list, the 422 schema refusal, the
 queued-job answer, progress and cancel through the tools, the ride-through of a runtime refusal as
 `isError`, the contract tool, and the stdio loopback refusal. Python mirror 32/32.
+
+## Test evidence
+
+- The gateway suite under `packages/mcp-gateway/tests/` (10 suites: `mcp-gateway.test.ts` 18 cases, `gateway-http.test.ts` 9, `sse-event-limit.test.ts` 10, `paginated-discovery.test.ts` 7, `schema-preflight.test.ts` 7, `tool-argument-validator.test.ts` 5, `schema-pins.test.ts` 4, `approvals.test.ts` 6, `request-admission.test.ts` 3, `sse-post-limit.test.ts` 3) pins the TypeScript MCP host pool and tool-card compiler: stdio/SSE server connection, `zod` schema validation, permissions/rate-limits/secret redaction, ToolCard compilation, paginated discovery, SSE event/post limits and the approval flow (F-11, `M4`).
+- `tests/version.test.ts` checks the route constant against `package.json`; the Rust bridge lifecycle is exercised by the live HTTP tests. The authenticated loopback MCP HTTP bridge passes `96/96` Gateway (`15` Tier 5 suites) tests and `run_gateway_proxy_integration.mjs`.

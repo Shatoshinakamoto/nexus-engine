@@ -94,3 +94,8 @@ In **NEXUS Desktop**, open **Swarm & Graph** to inspect **P2P-AI Multi-Copy Flow
 
 - **`400 Bad Request` on `POST /v1/chat/completions` with `tools`**: Check that every entry has `"type": "function"`, a valid `"function.name"` (`1..=128` ASCII `[A-Za-z0-9._:-]`), and that any pinned `tool_choice` function name appears in `tools[]`.
 - **`CycleDetected` in `POST /v1/nexus/p2p/flows/validate`**: `P2P-AI` flow graphs must be strict DAGs; remove back-edges so `FlowGraph::topological_order` can establish a deterministic stage schedule.
+
+## 8. Test evidence
+
+- The P2P flow and tool-calling work is exercised through the proxy's flow executor and the gateway's tool-calling surface: the declarative multi-step workflow executor (`crates/nexus-proxy`), the tool-call cache/deduplication/failure memory, the task-state graph edges and provenance enforcement, and the `p2p-ai-profile` join-file helper.
+- Run `cargo test` inside the Linux sandbox (the documented command on this page) plus the full workspace suite; the flow executor pauses on errors, ambiguity and `write`/`destructive` side-effect boundaries, and the tool-call cache is strict for `readonly` tools with TTL/ETag and idempotency keys for `write`/`destructive` tools.
