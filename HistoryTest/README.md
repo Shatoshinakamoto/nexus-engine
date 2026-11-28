@@ -158,7 +158,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-28 15:49:19 | claude-ui | `9a37959` | pass | [UI unit tests and browser smoke after F11 fix](runs/2026-11-28_154919Z_claude-ui_9a37959/RUN.md) |
+| 2026-11-28 15:47:54 | w1-ram-probe | `48a8747` | pass | [w1-ram-probe](runs/2026-11-28_154754Z_w1-ram-probe_48a8747/RUN.md) |
 | 2026-11-28 15:42:06 | runtime-spec-real | `92cf28b` | pass | [Real-model speculative decoding equals plain greedy](runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md) |
+| 2026-11-28 15:41:55 | w1-real-portability | `92cf28b` | pass | [w1-real-portability](runs/2026-11-28_154155Z_w1-real-portability_92cf28b/RUN.md) |
 | 2026-11-28 15:40:08 | runtime-paged-greedy | `92cf28b` | pass | [Real-model HF greedy parity with paged KV](runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md) |
 | 2026-11-28 15:38:18 | runtime-paged-spec | `92cf28b` | pass | [nexus-runtime + ternary-kernels cargo suites with paged KV and speculative sessions](runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md) |
 | 2026-11-28 15:30:11 | w5-media-production | `7787623` | pass | [Live: real text production, content gate, provenance, consent quarantine](runs/2026-11-28_153011Z_w5-media-production_7787623/RUN.md) |
