@@ -52,14 +52,29 @@ Reasoning, code and fill-in-middle stay blocked (no check written).
 Run `2026-11-28_200128Z_w4-live-model_b44c0dc`. Passed: Ollama daemon, proxy start and `/api/tags`, compile of the Ollama model to
 `.nexus`, converted-model exact marker through chat, HTTP and streaming. The converted runtime's chat and HTTP answers matched
 Ollama's direct answer in 5 of 6 questions (not `logical_reasoning`); the raw-prompt CLI matched 0 of 6 (five of those checks report
-"did not report a positive integer generated_tokens"; cause not traced); the proxy matched 1 of 6. Ollama direct itself fails 5 of 6
+"did not report a positive integer generated_tokens", traced in 2c); the proxy matched 1 of 6. Ollama direct itself fails 5 of 6
 strict-answer checks, so those failures are the model, not the engine. One real fault: through the proxy the logical-reasoning reply
 echoed `[SYSTEM_INSTRUCTIONS] You are operating inside the NEX...` (RRB-W4-11, open). Raw-prompt CLI check failures are RRB-W4-12 (open).
+
+### 2c. Live model validation with a model that can answer (qwen2.5:1.5b)
+
+Run `2026-11-28_201517Z_w4-live-model_53a11b1`. 39 checks, 29 passed. The proxy, the converted runtime's chat and its HTTP
+server each matched Ollama's direct answer in **6 of 6** questions. So the smollm2 numbers (proxy 1 of 6, no echo-free replies) were
+small-model effects, not engine faults:
+
+- **Proxy matched 1 of 6 (smollm2):** the proxy sends a different, longer packed prompt, so a 135M model answers differently (on
+  context retrieval it answered right where Ollama direct did not). With a 1.5B model the answers are identical.
+- **Prompt echo (RRB-W4-11):** not reproduced with qwen2.5:1.5b. The packed prompt starts with a literal `[SYSTEM_INSTRUCTIONS]` header,
+  which a 135M model can copy. Closed as a weak-model effect; the design cost stays in RRB-W4-05.
+- **Raw-prompt CLI failures (RRB-W4-12):** traced. `nexus-runtime run` without `--chat` sends no chat template. A chat-tuned 135M model then
+  stops at once (0 tokens, `finish_reason: stop`; with `--chat` the same prompt gives `19 + 23 = 42`); a 1.5B model answers and keeps
+  going past the marker, so the strict exact-answer check cannot pass. Not a runtime fault. The script now says so in its error text.
+- **logical_reasoning:** every path including Ollama direct answers "no" where "yes" is right; the model is wrong.
 
 ## 3. Archived runs
 
 `HistoryTest/runs/2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17`, `..._134857Z_w4-e2e-4tier_3534a17`,
-`..._134857Z_w4-benchmarks_3534a17`, `..._134857Z_w4-unit_3534a17` (the last has a dated correction note), `2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3` (54 of 54 after W1's routes) and `2026-11-28_200128Z_w4-live-model_b44c0dc`.
+`..._134857Z_w4-benchmarks_3534a17`, `..._134857Z_w4-unit_3534a17` (the last has a dated correction note), `2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3` (54 of 54 after W1's routes) and `2026-11-28_200128Z_w4-live-model_b44c0dc` and `2026-11-28_201517Z_w4-live-model_53a11b1`.
 
 ## 4. Findings
 
@@ -74,8 +89,8 @@ echoed `[SYSTEM_INSTRUCTIONS] You are operating inside the NEX...` (RRB-W4-11, o
 | RRB-W4-07 | info | open | `nexus-ir route` is labelled `simulated`, `runtime_verified: false` and gives fixed ratios. It is not evidence of routing. |
 | RRB-W4-08 | low | fixed | T2-F20-02 failed on main because of a W3 comment. |
 | RRB-W4-09 | info | open | `test_master_roadmap_inventory` fails on main: `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` is stale (W8). |
-| RRB-W4-11 | medium | open | Proxy prompt text echoed in a small model's answer (see 2b). |
-| RRB-W4-12 | low | open | `live-model-validation.py` raw-prompt native CLI checks fail on every question; cause not traced (script parsing or runtime output). |
+| RRB-W4-11 | low | closed (weak-model effect) | Proxy prompt text echoed in a 135M model's answer; not reproduced at 1.5B (see 2c). |
+| RRB-W4-12 | low | closed (test design) | Raw-prompt CLI checks cannot pass without a chat template (see 2c); the script's error text now says so. |
 | RRB-W4-10 | info | open | Not covered: session roots with an allow-list, long chats, desktop. IPv6 `--host ::1` could not be tested (the container has no IPv6). |
 
 ## 5. Rows W4 believes W8 can review

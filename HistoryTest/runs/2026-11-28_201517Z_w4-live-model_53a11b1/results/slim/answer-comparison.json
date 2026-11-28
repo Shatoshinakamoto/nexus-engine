@@ -1,0 +1,539 @@
+{
+  "note": "Strict-answer smoke tests, not a standardized benchmark or proof of parity: middleware adds packed system and reference-context messages, and templates, token IDs, context and effective settings may differ. Reported token counts are not token-ID parity. A marker in non-exact output is not proof of a correct answer; matching a wrong baseline is not correctness. Latencies are unpaired wall times with varying load/warmup.",
+  "tests": [
+    {
+      "name": "exact_marker",
+      "prompt": "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319",
+      "expected": "NEXUS_LIVE_OK_7319",
+      "paths": {
+        "ollama_direct": {
+          "status": "passed",
+          "response": "NEXUS_LIVE_OK_7319",
+          "elapsed_seconds": 3.031,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 48,
+            "prompt_eval_cached_count": 0,
+            "eval_count": 12,
+            "done_reason": "stop"
+          }
+        },
+        "middleware": {
+          "status": "passed",
+          "response": "NEXUS_LIVE_OK_7319",
+          "elapsed_seconds": 2.186,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 320,
+            "prompt_eval_cached_count": 3,
+            "eval_count": 12,
+            "done_reason": "stop"
+          }
+        },
+        "converted_raw_cli": {
+          "status": "failed",
+          "response": "\n\nNEXUS_LIVE_OK_7319\n\nThis text is already exactly as requested, so no further",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-exact_marker.log",
+          "exact_response_match": false,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 19,
+            "generated_tokens": 24,
+            "finish_reason": "length",
+            "cpu_matvecs": 8274,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_chat_cli": {
+          "status": "passed",
+          "response": "NEXUS_LIVE_OK_7319",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-chat-exact_marker.log",
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 48,
+            "generated_tokens": 11,
+            "finish_reason": "stop",
+            "cpu_matvecs": 11623,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_http": {
+          "status": "passed",
+          "response": "NEXUS_LIVE_OK_7319",
+          "elapsed_seconds": 38.812,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 48,
+            "eval_count": 11,
+            "done_reason": "stop"
+          }
+        }
+      },
+      "matches_direct_response": {
+        "middleware": true,
+        "converted_raw_cli": false,
+        "converted_chat_cli": true,
+        "converted_http": true
+      }
+    },
+    {
+      "name": "simple_arithmetic",
+      "prompt": "What is 19 + 23? Reply with the result only.",
+      "expected": "42",
+      "paths": {
+        "ollama_direct": {
+          "status": "passed",
+          "response": "42",
+          "elapsed_seconds": 0.259,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 45,
+            "prompt_eval_cached_count": 24,
+            "eval_count": 3,
+            "done_reason": "stop"
+          }
+        },
+        "middleware": {
+          "status": "passed",
+          "response": "42",
+          "elapsed_seconds": 0.273,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 317,
+            "prompt_eval_cached_count": 296,
+            "eval_count": 3,
+            "done_reason": "stop"
+          }
+        },
+        "converted_raw_cli": {
+          "status": "failed",
+          "response": " 42\n\nSolve the following math problem: If a car travels at a constant speed of 60 miles",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-simple_arithmetic.log",
+          "exact_response_match": false,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 16,
+            "generated_tokens": 24,
+            "finish_reason": "length",
+            "cpu_matvecs": 7683,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_chat_cli": {
+          "status": "passed",
+          "response": "42",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-chat-simple_arithmetic.log",
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 45,
+            "generated_tokens": 2,
+            "finish_reason": "stop",
+            "cpu_matvecs": 9259,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_http": {
+          "status": "passed",
+          "response": "42",
+          "elapsed_seconds": 30.309,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 45,
+            "eval_count": 2,
+            "done_reason": "stop"
+          }
+        }
+      },
+      "matches_direct_response": {
+        "middleware": true,
+        "converted_raw_cli": false,
+        "converted_chat_cli": true,
+        "converted_http": true
+      }
+    },
+    {
+      "name": "python_code_reasoning",
+      "prompt": "What does this Python expression evaluate to? Reply with the integer only: sum(x * x for x in [1, 2, 3])",
+      "expected": "14",
+      "paths": {
+        "ollama_direct": {
+          "status": "passed",
+          "response": "14",
+          "elapsed_seconds": 0.382,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 59,
+            "prompt_eval_cached_count": 25,
+            "eval_count": 3,
+            "done_reason": "stop"
+          }
+        },
+        "middleware": {
+          "status": "passed",
+          "response": "14",
+          "elapsed_seconds": 0.418,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 331,
+            "prompt_eval_cached_count": 297,
+            "eval_count": 3,
+            "done_reason": "stop"
+          }
+        },
+        "converted_raw_cli": {
+          "status": "failed",
+          "response": " The expression evaluates to 14. \n\nHere's how it works: \n- First, it squares each number in",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-python_code_reasoning.log",
+          "exact_response_match": false,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 30,
+            "generated_tokens": 24,
+            "finish_reason": "length",
+            "cpu_matvecs": 10441,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_chat_cli": {
+          "status": "passed",
+          "response": "14",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-chat-python_code_reasoning.log",
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 59,
+            "generated_tokens": 2,
+            "finish_reason": "stop",
+            "cpu_matvecs": 12017,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_http": {
+          "status": "passed",
+          "response": "14",
+          "elapsed_seconds": 37.833,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 59,
+            "eval_count": 2,
+            "done_reason": "stop"
+          }
+        }
+      },
+      "matches_direct_response": {
+        "middleware": true,
+        "converted_raw_cli": false,
+        "converted_chat_cli": true,
+        "converted_http": true
+      }
+    },
+    {
+      "name": "context_retrieval",
+      "prompt": "The red box contains a key. The blue box contains a coin. What is in the blue box? Reply with one lowercase word only.",
+      "expected": "coin",
+      "paths": {
+        "ollama_direct": {
+          "status": "passed",
+          "response": "coin",
+          "elapsed_seconds": 0.305,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 57,
+            "prompt_eval_cached_count": 24,
+            "eval_count": 2,
+            "done_reason": "stop"
+          }
+        },
+        "middleware": {
+          "status": "passed",
+          "response": "coin",
+          "elapsed_seconds": 0.322,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 329,
+            "prompt_eval_cached_count": 296,
+            "eval_count": 2,
+            "done_reason": "stop"
+          }
+        },
+        "converted_raw_cli": {
+          "status": "failed",
+          "response": " A coin.Human: Write a multi-choice question for the following reasoning problem, then provide your answer: \nA",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-context_retrieval.log",
+          "exact_response_match": false,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 28,
+            "generated_tokens": 24,
+            "finish_reason": "length",
+            "cpu_matvecs": 10047,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_chat_cli": {
+          "status": "passed",
+          "response": "coin",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-chat-context_retrieval.log",
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 57,
+            "generated_tokens": 1,
+            "finish_reason": "stop",
+            "cpu_matvecs": 11426,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_http": {
+          "status": "passed",
+          "response": "coin",
+          "elapsed_seconds": 35.872,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 57,
+            "eval_count": 1,
+            "done_reason": "stop"
+          }
+        }
+      },
+      "matches_direct_response": {
+        "middleware": true,
+        "converted_raw_cli": false,
+        "converted_chat_cli": true,
+        "converted_http": true
+      }
+    },
+    {
+      "name": "logical_reasoning",
+      "prompt": "All daxes are fens. All fens are lums. Is every dax a lum? Reply yes or no only, in lowercase.",
+      "expected": "yes",
+      "paths": {
+        "ollama_direct": {
+          "status": "failed",
+          "response": "no",
+          "elapsed_seconds": 0.408,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": false,
+          "expected_marker_found": false,
+          "response_evidence": {
+            "prompt_eval_count": 59,
+            "prompt_eval_cached_count": 24,
+            "eval_count": 2,
+            "done_reason": "stop"
+          }
+        },
+        "middleware": {
+          "status": "failed",
+          "response": "no",
+          "elapsed_seconds": 0.315,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": false,
+          "expected_marker_found": false,
+          "response_evidence": {
+            "prompt_eval_count": 331,
+            "prompt_eval_cached_count": 296,
+            "eval_count": 2,
+            "done_reason": "stop"
+          }
+        },
+        "converted_raw_cli": {
+          "status": "failed",
+          "response": " Yes. \n\nThis is a logical reasoning problem where we need to determine if every dax is a lum based on the",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-logical_reasoning.log",
+          "exact_response_match": false,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 30,
+            "generated_tokens": 24,
+            "finish_reason": "length",
+            "cpu_matvecs": 10441,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_chat_cli": {
+          "status": "failed",
+          "response": "no",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-chat-logical_reasoning.log",
+          "exact_response_match": false,
+          "expected_marker_found": false,
+          "response_evidence": {
+            "prompt_tokens": 59,
+            "generated_tokens": 1,
+            "finish_reason": "stop",
+            "cpu_matvecs": 11820,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_http": {
+          "status": "failed",
+          "response": "no",
+          "elapsed_seconds": 37.437,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": false,
+          "expected_marker_found": false,
+          "response_evidence": {
+            "prompt_eval_count": 59,
+            "eval_count": 1,
+            "done_reason": "stop"
+          }
+        }
+      },
+      "matches_direct_response": {
+        "middleware": true,
+        "converted_raw_cli": false,
+        "converted_chat_cli": true,
+        "converted_http": true
+      }
+    },
+    {
+      "name": "code_string_result",
+      "prompt": "What does this Python expression evaluate to? Reply with the resulting lowercase string only: 'abc'[::-1]",
+      "expected": "cba",
+      "paths": {
+        "ollama_direct": {
+          "status": "passed",
+          "response": "cba",
+          "elapsed_seconds": 0.198,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 51,
+            "prompt_eval_cached_count": 35,
+            "eval_count": 2,
+            "done_reason": "stop"
+          }
+        },
+        "middleware": {
+          "status": "passed",
+          "response": "cba",
+          "elapsed_seconds": 0.243,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 323,
+            "prompt_eval_cached_count": 296,
+            "eval_count": 2,
+            "done_reason": "stop"
+          }
+        },
+        "converted_raw_cli": {
+          "status": "failed",
+          "response": " + '123'[::-1]\nThe resulting lowercase string is: '321cba'Human:",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-code_string_result.log",
+          "exact_response_match": false,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 22,
+            "generated_tokens": 24,
+            "finish_reason": "length",
+            "cpu_matvecs": 8865,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_chat_cli": {
+          "status": "passed",
+          "response": "cba",
+          "elapsed_seconds": null,
+          "error": null,
+          "command_log": "nexus-runtime-chat-code_string_result.log",
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_tokens": 51,
+            "generated_tokens": 1,
+            "finish_reason": "stop",
+            "cpu_matvecs": 10244,
+            "gpu_q8_matvecs": 0
+          }
+        },
+        "converted_http": {
+          "status": "passed",
+          "response": "cba",
+          "elapsed_seconds": 32.368,
+          "error": null,
+          "command_log": null,
+          "exact_response_match": true,
+          "expected_marker_found": true,
+          "response_evidence": {
+            "prompt_eval_count": 51,
+            "eval_count": 1,
+            "done_reason": "stop"
+          }
+        }
+      },
+      "matches_direct_response": {
+        "middleware": true,
+        "converted_raw_cli": false,
+        "converted_chat_cli": true,
+        "converted_http": true
+      }
+    }
+  ]
+}
