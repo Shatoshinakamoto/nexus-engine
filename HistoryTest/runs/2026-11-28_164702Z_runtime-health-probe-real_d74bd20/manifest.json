@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5da690a9f39eeeea1a7ccb1f4d51cec2b5a2d8ab565904955c7289d977a7aa6d",
+   "size": 1544
+  },
+  "command.txt": {
+   "sha256": "6ee8d73d7e959d593f41a197452d586774b8cd7e65375a48dd8120eeeba12e30",
+   "size": 178
+  },
+  "environment.md": {
+   "sha256": "44bed53cfc39d696e9f688e063b9bb8a1da457dbd2cc4990ce9d5c8be27c3fee",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "ec2419a77793b5a37ab416706da94b42bec45c2e217291ebfd3891d2bd022b94",
+   "size": 2228
+  },
+  "results/summary.txt": {
+   "sha256": "a119c3999b527a4cbf3c3f8b5f743c344f9a03cecce1a370b521be58c3a4b8b0",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e52f9b0bcfeadbdd5562db754b7178c5701e9cb35d79aae1df1675de458bd0a",
+  "run_id": "2026-11-28_164451Z_runtime-health-probe_d74bd20"
+ },
+ "run": {
+  "area": "runtime-health-probe-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d74bd2037d47f2991a4724d7d74c26ea8953d499",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:47:02Z",
+  "dirty": true,
+  "duration_s": 44.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_164702Z_runtime-health-probe-real_d74bd20",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real server: supervisor health probe",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

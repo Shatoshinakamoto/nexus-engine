@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7758e500638be6c596546f8088992bf306b35276f998867d7b8fd4fed50e648e",
+   "size": 1481
+  },
+  "command.txt": {
+   "sha256": "0fd4b7dd258e6d869c0b740491a818a8f0117eee2ab192daab529b93c3b26f56",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "d79c0b4779bf0b7b7eeaaa6eb8a53b4278d3aeb16388c6513594103f4ec9e3c9",
+   "size": 220
+  },
+  "logs/output.log": {
+   "sha256": "081f7bf0d53f0bce9c5f23229010c7a488834ebb00a04922e342e92f1c618d9f",
+   "size": 2179
+  },
+  "results/summary.txt": {
+   "sha256": "89ac16c604858f1c6664731f6cb240b2069f340b12c7b9b3fd964b70f99606b2",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12f40afff1a3d78e71d8d2e9c544686f4d56c574ad07e5232ae1d2c80f17abe8",
+  "run_id": "2026-11-28_164944Z_runtime-health-probe-final_7d830c4"
+ },
+ "run": {
+  "area": "runtime-health-probe-real-final",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7d830c44a7efae0a48d8ac32a60185f83b602f0a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:51:54Z",
+  "dirty": true,
+  "duration_s": 136.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_165154Z_runtime-health-probe-real-final_7d830c4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real server suites with health probe",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

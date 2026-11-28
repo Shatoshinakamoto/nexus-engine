@@ -1,0 +1,11 @@
+id: 2026-11-28_164944Z_runtime-health-probe-final_7d830c4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 679
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 130.0
+commit: 7d830c44a7efae0a48d8ac32a60185f83b602f0a
+machine: cloud

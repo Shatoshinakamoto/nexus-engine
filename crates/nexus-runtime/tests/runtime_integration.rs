@@ -5873,6 +5873,53 @@ mod serving_supervisor {
         panic!("condition not reached: {}", sup.list());
     }
 
+    /// A helper that answers `backend.ping` stays up; a helper that never answers is killed and restarted by the normal
+    /// restart path; probe settings without `health_probe` or out of range are refused (CWE-20, NIST SI-13).
+    #[tokio::test]
+    async fn health_probe_keeps_a_healthy_helper_and_restarts_a_silent_one() {
+        let scratch = ScratchDir::new("sup_health");
+        let dir = fs::canonicalize(scratch.path()).unwrap();
+        // Answers a pong frame once per complete request (a request ends in "}}").
+        fs::write(dir.join("good.sh"), "#!/bin/bash\nprev=\"\"\nwhile IFS= read -r -n1 -d '' c; do\n  if [ \"$c\" = \"}\" ] && [ \"$prev\" = \"}\" ]; then printf '\\x00\\x00\\x00\\x2f{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"pong\":true}}'; fi\n  prev=\"$c\"\ndone\n").unwrap();
+        fs::set_permissions(dir.join("good.sh"), fs::Permissions::from_mode(0o755)).unwrap();
+        script(&dir, "mute.sh", "exec sleep 600", 0o755);
+        let sup = ServiceSupervisor::with_dir(Some(dir.clone()));
+        let mk = |name: &str, prog: &str| -> StartRequest {
+            serde_json::from_value(serde_json::json!({
+                "name": name, "program": prog, "max_restarts": 5, "backoff_initial_ms": 20, "backoff_max_ms": 40,
+                "health_probe": true, "health_interval_secs": 1, "health_timeout_ms": 150, "health_failures": 2
+            }))
+            .unwrap()
+        };
+        let good_pid = sup.start(&mk("good", "good.sh")).unwrap()["pid"].as_u64().unwrap();
+        let mute_pid = sup.start(&mk("mute", "mute.sh")).unwrap()["pid"].as_u64().unwrap();
+        let find = |v: &serde_json::Value, n: &str| v["helpers"].as_array().unwrap().iter().find(|h| h["name"] == n).unwrap().clone();
+        let v = wait_for(&sup, |v| {
+            let m = find(v, "mute");
+            m["health"]["killed_unhealthy"].as_u64().unwrap_or(0) >= 1 && m["restarts"].as_u64().unwrap_or(0) >= 1
+        })
+        .await;
+        let m = find(&v, "mute");
+        assert_ne!(m["pid"].as_u64().unwrap(), mute_pid, "silent helper must have been replaced");
+        let g = find(&v, "good");
+        assert!(g["health"]["probes"].as_u64().unwrap() >= 1, "{g}");
+        assert_eq!(g["health"]["last_ok"], true, "{g}");
+        assert_eq!(g["pid"].as_u64().unwrap(), good_pid, "healthy helper must not be restarted");
+        assert_eq!(g["health"]["killed_unhealthy"], 0);
+        sup.stop("good").unwrap();
+        sup.stop("mute").unwrap();
+        // Settings without the opt-in, or out of range, are refused.
+        let bad = |extra: serde_json::Value| -> StartRequest {
+            let mut b = serde_json::json!({"name": "x", "program": "mute.sh"});
+            b.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            serde_json::from_value(b).unwrap()
+        };
+        assert!(sup.start(&bad(serde_json::json!({"health_interval_secs": 5}))).is_err());
+        assert!(sup.start(&bad(serde_json::json!({"health_probe": true, "health_interval_secs": 0}))).is_err());
+        assert!(sup.start(&bad(serde_json::json!({"health_probe": true, "health_timeout_ms": 5}))).is_err());
+        assert!(sup.start(&bad(serde_json::json!({"health_probe": true, "health_failures": 99}))).is_err());
+    }
+
     #[tokio::test]
     async fn crashed_helper_is_restarted_with_a_new_pid_then_budget_stops_it() {
         let scratch = ScratchDir::new("sup_restart");

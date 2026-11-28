@@ -563,8 +563,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_163428Z_runtime-batched-forward_7b864ac,2026-11-28T16:34:28Z,runtime-batched-forward,7b864ac,,cloud container,pass,646,0,4,cargo test nexus-runtime (batched forward wired in)
 2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac,2026-11-28T16:36:42Z,runtime-serving-real-after-bf,7b864ac,,cloud container,pass,25,0,0,"Real serving, batching and supervisor suites after the batched pass"
 2026-11-28_164207Z_media-production_464b453,2026-11-28T16:42:07Z,media-production,464b453,claude/project-thread-imx9qx,cloud container,fail,1108,1,15,Translation and subtitles: cargo test --workspace
+2026-11-28_164451Z_runtime-health-probe_d74bd20,2026-11-28T16:44:51Z,runtime-health-probe,d74bd20,,cloud container,pass,677,0,5,cargo test nexus-runtime (supervisor health probe)
 2026-11-28_164538Z_media-production_464b453,2026-11-28T16:45:38Z,media-production,464b453,claude/project-thread-imx9qx,cloud container,pass,1,0,0,Re-run of the one failed test (serving_batching::batched_requests_equal_serial_runs)
 2026-11-28_164544Z_w5-live_media_speech_464b453,2026-11-28T16:45:44Z,w5-live_media_speech,464b453,claude/project-thread-imx9qx,cloud container,pass,,,,Translation and subtitles: live_media_speech
+2026-11-28_164702Z_runtime-health-probe-real_d74bd20,2026-11-28T16:47:02Z,runtime-health-probe-real,d74bd20,,cloud container,pass,16,0,0,Real server: supervisor health probe
+2026-11-28_164944Z_runtime-health-probe-final_7d830c4,2026-11-28T16:49:44Z,runtime-health-probe-final,7d830c4,,cloud container,pass,679,0,5,"cargo test nexus-runtime (health probe + finished-counter fix, on top of batched forward)"
+2026-11-28_165154Z_runtime-health-probe-real-final_7d830c4,2026-11-28T16:51:54Z,runtime-health-probe-real-final,7d830c4,,cloud container,pass,15,0,0,Real server suites with health probe
 2026-11-28_165251Z_w5-live_media_image_e7d57a4,2026-11-28T16:52:51Z,w5-live_media_image,e7d57a4,claude/project-thread-imx9qx,cloud container,pass,,,,Signed marks: live_media_image
 2026-11-28_165558Z_media-production_e7d57a4,2026-11-28T16:55:58Z,media-production,e7d57a4,claude/project-thread-imx9qx,cloud container,pass,1114,0,15,Signed marks: cargo test --workspace
 2026-11-28_165824Z_w5-live_media_production_e7d57a4,2026-11-28T16:58:24Z,w5-live_media_production,e7d57a4,claude/project-thread-imx9qx,cloud container,pass,,,,Signed marks: live_media_production
