@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "852dc2ad1739472fae3b92749efe5d8026ddd8a68a5606a6c550bd06c83d8e31",
+   "size": 1442
+  },
+  "command.txt": {
+   "sha256": "a5d6ff4c15983a50a159b31525c16fbaeb71e4360de3b00b3a0111f32e7a6b9a",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "7f64f290c73719c3397750b0f277322d4c0f52c09aae69ba8348dd2ce402a166",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "ce050889b5c526f68c9c4e1f68598688d6008560f943c6482d8de2f683abddd6",
+   "size": 5426
+  },
+  "results/summary.txt": {
+   "sha256": "6485ac2531f927837cc3fef359cb407de4d8c0848810020ab299446543e7f592",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a6bc19f25f79273f452cdebccc6ae8e4c3634f1dc3f8e844ac29ec761ad30ae",
+  "run_id": "2026-11-28_132800Z_w2-followup-workspace_44f63f3"
+ },
+ "run": {
+  "area": "w2-roundtrip",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f74ecca73fc1f9b91c8c5e3c93f4bd24ca7b134e",
+  "count_unit": "",
+  "date_utc": "2026-11-28T13:32:45Z",
+  "dirty": false,
+  "duration_s": 26.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_133245Z_w2-roundtrip_f74ecca",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W2-formats-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W2 round trips re-run after the follow-up fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

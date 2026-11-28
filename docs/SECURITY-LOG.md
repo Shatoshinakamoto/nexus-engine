@@ -9,7 +9,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `sandboxed_converter.rs`, `nexus-detect/src/folders.rs` and `fingerprint.rs`, `nexus-ollama/src/{arch,compiler,nexus_format,universal}.rs`
 - **What changed:** wall-clock limit (1800 s) and a draining stderr reader for the sandboxed converter; panic-free top-level key tracking; BitNet sub-norm GGUFs and head-less safetensors refused; file names instead of paths in errors.
 - **Why it is secure now:** a hostile converter can no longer stall the runtime (NIST SC-5); a hostile config.json cannot panic the scanner (SI-10); the converter fails closed instead of emitting a model that computes the wrong thing (SI-10, SI-7).
-- **Open (accepted until decided):** `.nexus` v1 weights are not digest-checked at load (RRB-W2-08), trailing bytes accepted (RRB-W2-09); `compile-nxm` output does not load (RRB-W2-04).
+- **Follow-up 2026-11-28:** manifest `payload_sha256` plus `NexusFile::verify_payload_digest` (CWE-345, NIST SI-7), trailing bytes refused (RRB-W2-09), `compile-nxm` output loadable with its executable inside the Merkle root (RRB-W2-04). **Still open:** the runtime does not call the payload check yet (W1), so a flipped weight byte still loads and runs until then (RRB-W2-08).
 - **Verification:** `HistoryTest/runs/2026-11-28_13*Z_w2-*_2b59392` and `2026-11-28_123900Z_w2-fuzz_2b59392`; page `qa/real-run/w2-formats.md`.
 
 ## 2026-11-28 — Real-run W3: consent gate vs D10 switch, composite-verify exit code and rollback store
