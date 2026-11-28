@@ -1,0 +1,11 @@
+id: 2026-11-28_163144Z_w1-batched-forward_7b864ac
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 155.4
+commit: 7b864acf1fc2b1aff43480f0c1706b2d6737caab
+machine: cloud

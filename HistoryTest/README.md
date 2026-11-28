@@ -160,9 +160,13 @@ runs.
 | 2026-11-28 16:45:44 | w5-live_media_speech | `464b453` | pass | [Translation and subtitles: live_media_speech](runs/2026-11-28_164544Z_w5-live_media_speech_464b453/RUN.md) |
 | 2026-11-28 16:45:38 | media-production | `464b453` | pass | [Re-run of the one failed test (serving_batching::batched_requests_equal_serial_runs)](runs/2026-11-28_164538Z_media-production_464b453/RUN.md) |
 | 2026-11-28 16:42:07 | media-production | `464b453` | fail | [Translation and subtitles: cargo test --workspace](runs/2026-11-28_164207Z_media-production_464b453/RUN.md) |
+| 2026-11-28 16:36:42 | runtime-serving-real-after-bf | `7b864ac` | pass | [Real serving, batching and supervisor suites after the batched pass](runs/2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac/RUN.md) |
+| 2026-11-28 16:34:28 | runtime-batched-forward | `7b864ac` | pass | [cargo test nexus-runtime (batched forward wired in)](runs/2026-11-28_163428Z_runtime-batched-forward_7b864ac/RUN.md) |
+| 2026-11-28 16:33:35 | claude-ui | `eb44e40` | pass | [UI tests and smoke after aria-pressed filters](runs/2026-11-28_163335Z_claude-ui_eb44e40/RUN.md) |
 | 2026-11-28 16:32:23 | w5-live_media_speech | `c2aec3d` | pass | [live_media_speech after detector](runs/2026-11-28_163223Z_w5-live_media_speech_c2aec3d/RUN.md) |
 | 2026-11-28 16:32:23 | w5-live_media_consent | `c2aec3d` | pass | [live_media_consent after detector](runs/2026-11-28_163223Z_w5-live_media_consent_c2aec3d/RUN.md) |
 | 2026-11-28 16:32:22 | w5-live_media_production | `c2aec3d` | pass | [Streams, Ollama routes, minor detector: live_media_production](runs/2026-11-28_163222Z_w5-live_media_production_c2aec3d/RUN.md) |
+| 2026-11-28 16:31:44 | w1-batched-forward | `7b864ac` | pass | [Batched multi-sequence weight pass: identical output and speed-up on real models](runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md) |
 | 2026-11-28 16:29:55 | media-production | `c2aec3d` | pass | [Gated streams, Ollama routes, minor detector: cargo test --workspace](runs/2026-11-28_162955Z_media-production_c2aec3d/RUN.md) |
 | 2026-11-28 16:21:14 | native-backends | `f1cd8bb` | pass | [Connector training backend tests](runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md) |
 | 2026-11-28 16:20:52 | security-scan | `f1cd8bb` | pass | [cargo audit](runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md) |

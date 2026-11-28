@@ -13,6 +13,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `POST /v1/audio/translations` translates speech to English with Whisper (`<|translate|>` task); an unset language is detected; `verbose_json` carries `segments` and the language; `response_format` `srt` and `vtt` return subtitle files built from Whisper timestamp tokens (pair, monotonic and first-timestamp rules).
 - `scripts/real/fetch_models.py`: `piper-thorsten-de-low` (CC0 German voice, used only to make non-English test audio).
 - `live_media_speech.py` is now 40 checks, including real German speech detected and translated.
+## 2026-11-28 - Serving: batched multi-sequence weight pass (RRW1-09, part 5)
+
+### Added
+- `NexusEngine::forward_batch`, `forward_chain`, `matvec_tensor_batch`, `BatchToken`, `StepPlan`, `GenSession::begin_step/complete_step/state_mut`: layer-by-layer forward over many tokens so each weight matrix is read once per layer for the whole batch; results are bit-identical to `forward_token`. `NEXUS_BATCHED_FORWARD=0` turns it off.
+- `tests/real/runtime/test_batched_forward_real.py` (real SmolLM2-135M and Qwen2.5-0.5B, A/B against the old path).
+### Changed
+- Chunked prefill, speculative verification and the batching scheduler tick now use the batched pass. Measured on real models: prefill x3.3, speculation x2.9-3.0, 8 concurrent requests x1.4-1.9, identical output. See `docs/features/serving-runtime.md` section 6.
+### Security
+- Batch size capped (`MAX_BATCH_ITEMS`), token/position/state validation before work (CWE-20, CWE-125, CWE-400).
+
+## 2026-11-28 - Desktop: filter buttons announce their state (W6)
+
+### Fixed
+- The API view's endpoint-family filter (All / Models & Build / ...) had no pressed state for a screen reader. It is now a named group of `aria-pressed` buttons. The same fix is applied to the model-format filter (Models > On this computer), the Workspace picker and the Fourth mode context-size buttons. Found by the Windows re-test; covered by a browser smoke step.
 
 ## 2026-11-28 - Gated streams and Ollama routes, dedicated minor detector
 

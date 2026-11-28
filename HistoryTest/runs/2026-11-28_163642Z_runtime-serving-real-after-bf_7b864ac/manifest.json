@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6dd2e9407e35023ecbe59a811253e6e3d2de5722284c736c50bf5bef64037eed",
+   "size": 1586
+  },
+  "command.txt": {
+   "sha256": "f4f53bcca328611387262fb9c5ac0ec83d73f0a2c82a90b9d800d86deea4c989",
+   "size": 287
+  },
+  "environment.md": {
+   "sha256": "1777386cae8fe28b22b803d2c8d68b4d76bd52743a747cebfe187052430acebc",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "e10e7edb2bb2812f8db55832edd4a2473f4e9754bd6695d9eb28e0f837dd5ee1",
+   "size": 3535
+  },
+  "results/summary.txt": {
+   "sha256": "f002644b92756a59d6a86d8b9fe9f635c2d98f266077952d3d165b9f8683f362",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17f897f33e56ad8362ec5b3afb96acbca537940c903a527add46f51240824a0d",
+  "run_id": "2026-11-28_163428Z_runtime-batched-forward_7b864ac"
+ },
+ "run": {
+  "area": "runtime-serving-real-after-bf",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7b864acf1fc2b1aff43480f0c1706b2d6737caab",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:36:42Z",
+  "dirty": true,
+  "duration_s": 143.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 25,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real serving, batching and supervisor suites after the batched pass",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

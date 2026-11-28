@@ -162,6 +162,16 @@ async function run(theme) {
   await page.getByRole("button", { name: "Run", exact: true }).click();
   check(`[${theme}] API playground runs a request`, await page.getByText(/"saved_tokens": 78100/).first().waitFor({ timeout: 4000 }).then(() => true, () => false));
   check(`[${theme}] API playground shows a loopback curl command`, await page.getByText(/curl -s 'http:\/\/127\.0\.0\.1:11435\/nexus\/metrics\/tokens/).first().waitFor({ timeout: 2000 }).then(() => true, () => false));
+  {
+    // The endpoint-family filter announces which family is chosen (Windows re-test finding).
+    const g = page.getByRole("group", { name: "Endpoint family" });
+    check(`[${theme}] API filter: 5 toggle buttons, "All" pressed`, (await g.locator("button[aria-pressed]").count()) === 5 && (await g.getByRole("button", { name: "All", pressed: true }).count()) === 1);
+    await g.getByRole("button", { name: "Models & Build" }).click();
+    check(`[${theme}] API filter: choosing a family moves the pressed state`, (await g.getByRole("button", { name: "Models & Build", pressed: true }).count()) === 1 && (await g.getByRole("button", { name: "All", pressed: true }).count()) === 0);
+    await g.getByRole("button", { name: "All" }).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(400); // let the hover colour transition finish before the contrast scan
+  }
   await axe(page, `[${theme}] API`);
 
   // Tools › Share: the tool-share connector is shown as planned and cannot be switched on.

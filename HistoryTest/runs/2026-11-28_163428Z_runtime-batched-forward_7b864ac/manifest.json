@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21e51e9e2298e970e0c90a6d2bfefe71e154e886ce6e8af0f7582617a675dc08",
+   "size": 1545
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "158983b0b20f12750fad449ce615dcd69aad91b6b15a284edea9487b0498a72e",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "0a299614517745d66b63a274eb387551a5ba25000494eef207fb6c115de23168",
+   "size": 65417
+  },
+  "results/summary.txt": {
+   "sha256": "093426bf491a2c2dd6b1c2b60e6de5e7a83e17e74590747a7fa573b9933bb72e",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5073962e8b752768b942d064dbd6c500be6634b195a6926e499cd6af2ff62826",
+  "run_id": "2026-11-28_163144Z_w1-batched-forward_7b864ac"
+ },
+ "run": {
+  "area": "runtime-batched-forward",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7b864acf1fc2b1aff43480f0c1706b2d6737caab",
+  "count_unit": "tests",
+  "date_utc": "2026-11-28T16:34:28Z",
+  "dirty": true,
+  "duration_s": 134.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-28_163428Z_runtime-batched-forward_7b864ac",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 646,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo test nexus-runtime (batched forward wired in)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

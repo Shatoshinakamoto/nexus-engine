@@ -105,9 +105,9 @@ export function ApiView() {
               ]}
             />
           </Field>
-          <div className="row" style={{ gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+          <div className="row" role="group" aria-label="Endpoint family" style={{ gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
             {(["all", "models", "tools", "safety", "state"] as FamilyFilter[]).map((fam) => (
-              <Button key={fam} size="sm" variant={family === fam ? "primary" : "ghost"} onClick={() => setFamily(fam)}>
+              <Button key={fam} size="sm" aria-pressed={family === fam} variant={family === fam ? "primary" : "ghost"} onClick={() => setFamily(fam)}>
                 {fam === "all" ? "All" : fam === "models" ? "Models & Build" : fam === "tools" ? "Tools & Flow" : fam === "safety" ? "Safety & P2P" : "State & Config"}
               </Button>
             ))}

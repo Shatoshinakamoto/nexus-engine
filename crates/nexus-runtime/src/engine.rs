@@ -40,6 +40,25 @@ use std::time::Instant;
 /// Maximum UTF-8 prompt size accepted by `NexusEngine::generate` (`128 KiB`, `CWE-400`).
 pub const MAX_PROMPT_BYTES: usize = 128 * 1024;
 
+/// One token of a batched forward pass: which sequence state it extends, the token, its position, and whether the
+/// caller needs its logits (prefill needs only the last token's).
+#[derive(Debug, Clone, Copy)]
+pub struct BatchToken {
+    pub state: usize,
+    pub token: u32,
+    pub pos: usize,
+    pub want_logits: bool,
+}
+
+/// Prompt tokens per batched prefill pass inside `GenSession::prefill`.
+const PREFILL_SUBCHUNK: usize = 64;
+
+/// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
+pub fn batched_forward_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("0") | Ok("off") | Ok("false")))
+}
+
 /// Tokens per KV page. A page is the unit of allocation, truncation and (in the batching scheduler) accounting.
 pub const KV_PAGE_TOKENS: usize = 16;
 
@@ -710,37 +729,218 @@ impl NexusEngine {
         Ok(logits)
     }
 
-    /// Executes the GQA self-attention block with RoPE and KV-cache update + residual.
+    /// Runs consecutive tokens of ONE sequence starting at `start_pos` through the model and returns logits for the
+    /// last token (`all_logits = false`) or for every token (`true`). Uses the batched weight pass unless it is
+    /// disabled with `NEXUS_BATCHED_FORWARD=0` or the model does not support it; results are identical either way.
+    ///
+    /// # Security
+    /// Chunk size is bounded by [`crate::MAX_BATCH_ITEMS`] (`CWE-400`); all inputs are validated by `forward_batch`.
+    pub fn forward_chain(
+        &self,
+        tokens: &[u32],
+        start_pos: usize,
+        state: &mut InferenceState,
+        all_logits: bool,
+    ) -> Result<Vec<Vec<f32>>> {
+        let mut out: Vec<Vec<f32>> = Vec::with_capacity(if all_logits { tokens.len() } else { 1 });
+        let batched = batched_forward_enabled() && self.batched_forward_supported();
+        let mut done = 0usize;
+        while done < tokens.len() {
+            let end = if batched { (done + crate::MAX_BATCH_ITEMS).min(tokens.len()) } else { done + 1 };
+            let items: Vec<BatchToken> = (done..end)
+                .map(|i| BatchToken { state: 0, token: tokens[i], pos: start_pos + i, want_logits: all_logits || i + 1 == tokens.len() })
+                .collect();
+            let res = if batched {
+                self.forward_batch(&mut [&mut *state], &items)?
+            } else {
+                vec![Some(self.forward_token(items[0].token, items[0].pos, state)?)]
+            };
+            out.extend(res.into_iter().flatten());
+            done = end;
+        }
+        Ok(out)
+    }
+
+    /// True when [`Self::forward_batch`] can run this model: every layer is a dense attention layer and no GPU
+    /// tensor is selected. Other models (MoE, SSM, GPU offload) fall back to one `forward_token` per item.
+    pub fn batched_forward_supported(&self) -> bool {
+        self.gpu_q8.is_none()
+            && self.file.manifest().layers.iter().all(|l| l.kind == LayerKind::AttentionMlp)
+    }
+
+    /// `outs[i] = W * xs[i]` for a named projection through the weight-sharing batched kernel; counts one CPU
+    /// matvec per input on its state, exactly like `linear`.
+    fn linear_batch(&self, name: &str, xs: &[&[f32]]) -> Result<Vec<Vec<f32>>> {
+        let rows = self.tensor_out_rows(name)?;
+        let mut outs: Vec<Vec<f32>> = (0..xs.len()).map(|_| vec![0.0f32; rows]).collect();
+        let big = xs.first().map_or(false, |x| x.len().saturating_mul(rows) >= crate::MATVEC_PARALLEL_MIN_ELEMS);
+        matvec_tensor_batch(&self.file, name, xs, &mut outs, if big { crate::matvec_threads() } else { 1 })?;
+        Ok(outs)
+    }
+
+    /// Batched forward pass: runs every item through the model layer by layer, so each weight matrix is read once
+    /// per layer for the whole batch instead of once per token (the CPU form of continuous batching, parallel
+    /// prefill and speculative verification). Items of the same sequence must appear in position order; they
+    /// share that sequence's KV cache, so a chunk of consecutive prompt tokens or a speculative draft chain is one
+    /// call. Results are bit-identical to calling [`Self::forward_token`] on each item in order.
+    ///
+    /// Returns `Some(logits)` for items with `want_logits` and `None` otherwise (prefill needs only the last).
+    ///
+    /// # Security
+    /// Validates batch size, token ids, positions and state indices before computing anything (`CWE-20`,
+    /// `CWE-400`, `CWE-125`). Unsupported models run the items one by one through `forward_token`.
+    pub fn forward_batch(
+        &self,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+    ) -> Result<Vec<Option<Vec<f32>>>> {
+        let manifest = self.file.manifest();
+        let arch = &manifest.architecture;
+        if items.is_empty() || items.len() > crate::MAX_BATCH_ITEMS {
+            return Err(RuntimeError::InvalidInput(format!("batch must hold 1..={} items", crate::MAX_BATCH_ITEMS)));
+        }
+        for it in items {
+            if it.state >= states.len() {
+                return Err(RuntimeError::InvalidInput("batch item names an unknown state".into()));
+            }
+            if (it.token as usize) >= arch.vocab_size {
+                return Err(RuntimeError::InvalidInput(format!("token_id {} out of range for vocab_size {}", it.token, arch.vocab_size)));
+            }
+            if it.pos >= arch.max_seq_len {
+                return Err(RuntimeError::InvalidInput(format!("sequence position {} exceeds max_seq_len {}", it.pos, arch.max_seq_len)));
+            }
+        }
+        for st in states.iter() {
+            if st.kv_caches.len() != manifest.layers.len() || st.ssm_states.len() != manifest.layers.len() {
+                return Err(RuntimeError::InvalidInput("InferenceState layer count does not match model manifest".into()));
+            }
+        }
+        if !self.batched_forward_supported() || items.len() == 1 {
+            let mut out = Vec::with_capacity(items.len());
+            for it in items {
+                let logits = self.forward_token(it.token, it.pos, states[it.state])?;
+                out.push(it.want_logits.then_some(logits));
+            }
+            return Ok(out);
+        }
+        let n = items.len();
+        let hs = arch.hidden_size;
+        let mut hidden: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for it in items {
+            let mut h = vec![0.0f32; hs];
+            embed_lookup(&self.file, it.token, &mut h)?;
+            hidden.push(h);
+        }
+        let count_matvecs = |states: &mut [&mut InferenceState], k: u64| {
+            for it in items {
+                states[it.state].cpu_matvecs = states[it.state].cpu_matvecs.saturating_add(k);
+            }
+        };
+        for (layer_pos, layer) in manifest.layers.iter().enumerate() {
+            // --- attention block ---
+            let attn_norm = self.get_norm(require_role(layer, "attn_norm")?)?;
+            let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for h in &hidden {
+                let mut nb = vec![0.0f32; hs];
+                rmsnorm(h, attn_norm, arch.rms_norm_eps, &mut nb)?;
+                norms.push(nb);
+            }
+            let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs)?;
+            let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs)?;
+            let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs)?;
+            count_matvecs(states, 3);
+            let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
+                // Items of one sequence run here in order: append, then attend over the prefix.
+                attn_outs.push(self.attn_post_qkv(layer, layer_pos, it.pos, q, k, v, states[it.state])?);
+            }
+            let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
+            let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs)?;
+            count_matvecs(states, 1);
+            for (h, p) in hidden.iter_mut().zip(&proj) {
+                for (a, b) in h.iter_mut().zip(p) {
+                    *a += *b;
+                }
+            }
+            // --- dense MLP block ---
+            let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
+            let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for h in &hidden {
+                let mut nb = vec![0.0f32; hs];
+                rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
+                norms.push(nb);
+            }
+            let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+            let gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs)?;
+            let ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs)?;
+            let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for (g, u) in gates.iter().zip(&ups) {
+                let mut a = vec![0.0f32; g.len()];
+                swiglu_elementwise(g, u, &mut a)?;
+                acts.push(a);
+            }
+            let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
+            let downs = self.linear_batch(require_role(layer, "down_proj")?, &arefs)?;
+            count_matvecs(states, 3);
+            for (h, p) in hidden.iter_mut().zip(&downs) {
+                for (a, b) in h.iter_mut().zip(p) {
+                    *a += *b;
+                }
+            }
+        }
+        // Final norm and LM head, only for items that need logits.
+        let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
+            RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
+        })?;
+        let want: Vec<usize> = (0..n).filter(|&i| items[i].want_logits).collect();
+        let mut result: Vec<Option<Vec<f32>>> = vec![None; n];
+        if !want.is_empty() {
+            let mut norms: Vec<Vec<f32>> = Vec::with_capacity(want.len());
+            for &i in &want {
+                let mut nb = vec![0.0f32; hs];
+                rmsnorm(&hidden[i], out_norm, arch.rms_norm_eps, &mut nb)?;
+                norms.push(nb);
+            }
+            let lm_head_name =
+                if !arch.tie_word_embeddings && self.file.tensor_entry("output.weight").is_some() {
+                    "output.weight"
+                } else {
+                    "token_embd.weight"
+                };
+            let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+            let logits = self.linear_batch(lm_head_name, &nrefs)?;
+            for (&i, l) in want.iter().zip(logits) {
+                states[items[i].state].cpu_matvecs = states[items[i].state].cpu_matvecs.saturating_add(1);
+                result[i] = Some(l);
+            }
+        }
+        for it in items {
+            states[it.state].tokens_processed += 1;
+        }
+        Ok(result)
+    }
+
+    /// Everything between the Q/K/V projections and the output projection for ONE token: projection biases, per-head
+    /// norms, RoPE, KV-cache append and attention over the paged cache. Shared by `run_attention_block` and the
+    /// batched forward pass so both execute the identical arithmetic.
     #[allow(clippy::too_many_arguments)]
-    fn run_attention_block(
+    fn attn_post_qkv(
         &self,
         layer: &LayerDescriptor,
         layer_pos: usize,
         pos: usize,
-        hidden: &mut [f32],
-        norm_buf: &mut [f32],
-        proj_buf: &mut [f32],
+        mut q: Vec<f32>,
+        mut k: Vec<f32>,
+        v: Vec<f32>,
         state: &mut InferenceState,
-    ) -> Result<()> {
+    ) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
         let n_q = arch.num_attention_heads;
         let n_kv = arch.num_kv_heads;
         let head_dim = arch.head_dim;
         let q_dim = n_q * head_dim;
-        let kv_dim = n_kv * head_dim;
-
-        let attn_norm_name = require_role(layer, "attn_norm")?;
-        let attn_norm = self.get_norm(attn_norm_name)?;
-        rmsnorm(hidden, attn_norm, arch.rms_norm_eps, norm_buf)?;
-
-        let mut q = vec![0.0f32; q_dim];
-        let mut k = vec![0.0f32; kv_dim];
-        let mut v = vec![0.0f32; kv_dim];
-
-        self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
-        self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
-        self.linear(require_role(layer, "v_proj")?, norm_buf, &mut v, state)?;
-
+        let mut v = v;
         // Qwen2/Qwen2.5-style attention adds a learned bias to the Q/K/V projections. Without it the
         // model produces fluent-looking garbage, so a bias present in the file is always applied and a
         // bias of the wrong length is refused (fail closed, CWE-20).
@@ -819,6 +1019,42 @@ impl NexusEngine {
             head_dim,
             &mut attn_out,
         )?;
+
+        Ok(attn_out)
+    }
+
+    /// Executes the GQA self-attention block with RoPE and KV-cache update + residual.
+    #[allow(clippy::too_many_arguments)]
+    fn run_attention_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        pos: usize,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let n_q = arch.num_attention_heads;
+        let n_kv = arch.num_kv_heads;
+        let head_dim = arch.head_dim;
+        let q_dim = n_q * head_dim;
+        let kv_dim = n_kv * head_dim;
+
+        let attn_norm_name = require_role(layer, "attn_norm")?;
+        let attn_norm = self.get_norm(attn_norm_name)?;
+        rmsnorm(hidden, attn_norm, arch.rms_norm_eps, norm_buf)?;
+
+        let mut q = vec![0.0f32; q_dim];
+        let mut k = vec![0.0f32; kv_dim];
+        let mut v = vec![0.0f32; kv_dim];
+
+        self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
+        self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
+        self.linear(require_role(layer, "v_proj")?, norm_buf, &mut v, state)?;
+
+        let attn_out = self.attn_post_qkv(layer, layer_pos, pos, q, k, v, state)?;
 
         self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
@@ -1190,6 +1426,14 @@ pub struct SpecReport {
     pub rolled_back: u64,
 }
 
+/// What one decode step still needs from the model: `tokens[0]` is the sampled token, the rest are speculative
+/// drafts; they occupy positions `pos..pos + tokens.len()` of the sequence.
+#[derive(Debug, Clone)]
+pub struct StepPlan {
+    pub tokens: Vec<u32>,
+    pub pos: usize,
+}
+
 /// One in-flight generation, advanced by [`GenSession::prefill`] and [`GenSession::step`].
 ///
 /// Holds the per-request state (KV pages, sampler, output buffer) so a scheduler can interleave many sessions
@@ -1257,9 +1501,13 @@ impl<'e> GenSession<'e> {
     pub fn prefill(&mut self, max_tokens: usize) -> Result<bool> {
         let end = self.prefill_pos.saturating_add(max_tokens).min(self.prompt_ids.len());
         while self.prefill_pos < end {
-            let tok = self.prompt_ids[self.prefill_pos];
-            self.last_logits = self.engine.forward_token(tok, self.prefill_pos, &mut self.state)?;
-            self.prefill_pos += 1;
+            // Batched prefill: a sub-chunk of prompt tokens is one weight pass; only the last token's logits are
+            // needed (the rest only fill the KV cache).
+            let stop = end.min(self.prefill_pos + PREFILL_SUBCHUNK);
+            let toks = self.prompt_ids[self.prefill_pos..stop].to_vec();
+            let mut logits = self.engine.forward_chain(&toks, self.prefill_pos, &mut self.state, false)?;
+            self.last_logits = logits.pop().ok_or_else(|| RuntimeError::InvalidInput("empty prefill chunk".into()))?;
+            self.prefill_pos = stop;
         }
         if self.max_gen == 0 && !self.needs_prefill() {
             self.done = true;
@@ -1301,8 +1549,19 @@ impl<'e> GenSession<'e> {
     /// Generates one token (plus, with speculation on, any draft tokens the model confirms in the same round).
     /// Prefill must be complete.
     pub fn step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<()> {
+        let Some(plan) = self.begin_step(on_token)? else { return Ok(()) };
+        let chain = self.engine.forward_chain(&plan.tokens, plan.pos, &mut self.state, true)?;
+        self.complete_step(plan, chain, on_token)
+    }
+
+    /// First half of [`Self::step`]: samples and emits the next token and proposes drafts. Returns the tokens that
+    /// still have to go through the model (`tok` then the drafts, starting at `plan.pos`), or `None` when the
+    /// session ended or nothing needs a forward pass. A scheduler gathers the plans of many sessions, runs them in
+    /// one [`NexusEngine::forward_batch`] over [`Self::state_mut`], and hands each its logits to
+    /// [`Self::complete_step`]. The pair is exactly `step`, so batched and serial runs cannot diverge.
+    pub fn begin_step<F: FnMut(u32, &str) -> bool>(&mut self, on_token: &mut F) -> Result<Option<StepPlan>> {
         if self.done {
-            return Ok(());
+            return Ok(None);
         }
         if self.needs_prefill() {
             return Err(RuntimeError::InvalidInput("step called before prefill finished".into()));
@@ -1312,29 +1571,41 @@ impl<'e> GenSession<'e> {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
         }
         if !self.emit(tok, on_token) {
-            return Ok(());
+            return Ok(None);
         }
         let pos = self.prompt_ids.len() + self.step - 1;
         let remaining = self.max_gen - self.step;
-        let drafts = match &self.drafter {
-            Some(d) => {
-                let mut v = d.draft(&self.history);
-                v.truncate(remaining);
-                v
-            }
-            None => Vec::new(),
-        };
+        let mut tokens = vec![tok];
+        if let Some(d) = &self.drafter {
+            let mut v = d.draft(&self.history);
+            v.truncate(remaining);
+            tokens.extend_from_slice(&v);
+        }
+        Ok(Some(StepPlan { tokens, pos }))
+    }
+
+    /// The sequence state a scheduler passes to `forward_batch` for this session's [`StepPlan`].
+    pub fn state_mut(&mut self) -> &mut InferenceState {
+        &mut self.state
+    }
+
+    /// Second half of [`Self::step`]: `chain[i]` is the logits after `plan.tokens[i]`. Verifies drafts, rolls back
+    /// the KV entries of rejected ones and emits the accepted ones.
+    pub fn complete_step<F: FnMut(u32, &str) -> bool>(
+        &mut self,
+        plan: StepPlan,
+        mut chain: Vec<Vec<f32>>,
+        on_token: &mut F,
+    ) -> Result<()> {
+        if chain.len() != plan.tokens.len() {
+            return Err(RuntimeError::InvalidInput("step logits do not match the planned tokens".into()));
+        }
+        let drafts = &plan.tokens[1..];
         if drafts.is_empty() {
-            self.last_logits = self.engine.forward_token(tok, pos, &mut self.state)?;
+            self.last_logits = chain.swap_remove(0);
             return Ok(());
         }
-        // Verification chain: logits after `tok`, then after each draft token. Sequential forwards (no batched
-        // weight pass yet), so this gives correctness and rollback, not a speed-up.
-        let mut chain: Vec<Vec<f32>> = Vec::with_capacity(drafts.len() + 1);
-        chain.push(self.engine.forward_token(tok, pos, &mut self.state)?);
-        for (i, &d) in drafts.iter().enumerate() {
-            chain.push(self.engine.forward_token(d, pos + 1 + i, &mut self.state)?);
-        }
+        let pos = plan.pos;
         let draft_usize: Vec<usize> = drafts.iter().map(|&d| d as usize).collect();
         let accepted = crate::speculative::verify_greedy_speculative_step(&draft_usize, &chain)
             .map(|o| o.accepted_draft_count)
@@ -1640,6 +1911,142 @@ fn matvec_sharded(
     }
     SHARDED_MATVECS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     Ok(Some(()))
+}
+
+/// Weight-sharing batched matvec: `outs[i] = W * xs[i]` for every input, reading each block of weight rows from
+/// memory once and reusing it for all inputs while it is cache-resident (the CPU form of a batched matmul).
+///
+/// Rows are processed in cache-sized chunks; per chunk every input runs the *same per-row kernel* as the
+/// single-vector path, so each result is bit-identical to `matvec_tensor` of that input. Chunks are spread over
+/// `threads` scoped threads (disjoint row ranges and disjoint output slices, `CWE-362`).
+///
+/// # Security
+/// Shapes, byte lengths and the shard plan are validated before any slicing (`CWE-125`, `CWE-190`); the batch size
+/// is bounded by the caller (`MAX_BATCH_ITEMS`, `CWE-400`).
+pub fn matvec_tensor_batch(
+    nf: &NexusFile,
+    tensor_name: &str,
+    xs: &[&[f32]],
+    outs: &mut [Vec<f32>],
+    threads: usize,
+) -> Result<()> {
+    let entry = nf.tensor_entry(tensor_name).ok_or_else(|| {
+        RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file"))
+    })?;
+    if entry.shape.len() != 2 {
+        return Err(RuntimeError::Format(format!("batched matvec tensor '{tensor_name}' must be 2D")));
+    }
+    let (rows, cols) = (entry.shape[0], entry.shape[1]);
+    if xs.len() != outs.len() || xs.is_empty() || xs.len() > crate::MAX_BATCH_ITEMS {
+        return Err(RuntimeError::InvalidInput("batched matvec: bad batch size".into()));
+    }
+    for (x, o) in xs.iter().zip(outs.iter()) {
+        if x.len() != cols || o.len() != rows {
+            return Err(RuntimeError::Format(format!(
+                "batched matvec shape mismatch for '{tensor_name}': W=[{rows},{cols}], x={}, out={}",
+                x.len(),
+                o.len()
+            )));
+        }
+    }
+    let dtype = entry.dtype;
+    // Per-row byte strides (scales stride only for ternary).
+    let (data, scales, group_size): (&[u8], &[u8], usize) = match dtype {
+        NexusTensorDtype::Ternary2BitGrouped => {
+            let (s, p, g) = nf.tensor_ternary_slices(entry)?;
+            (p, s, g)
+        }
+        _ => (nf.tensor_bytes(entry)?, &[][..], 0),
+    };
+    let data_stride = match dtype {
+        NexusTensorDtype::Ternary2BitGrouped => cols.div_ceil(4),
+        NexusTensorDtype::F32 => cols * 4,
+        NexusTensorDtype::F16 => cols * 2,
+        NexusTensorDtype::Q8_0 => {
+            if cols % 32 != 0 {
+                return matvec_batch_serial_fallback(nf, tensor_name, xs, outs);
+            }
+            cols / 32 * 34
+        }
+        NexusTensorDtype::Q4_0 => {
+            if cols % 32 != 0 {
+                return matvec_batch_serial_fallback(nf, tensor_name, xs, outs);
+            }
+            cols / 32 * 18
+        }
+    };
+    let scale_stride = if dtype == NexusTensorDtype::Ternary2BitGrouped { cols.div_ceil(group_size.max(1)) * 4 } else { 0 };
+    if data.len() != rows * data_stride || (scale_stride != 0 && scales.len() != rows * scale_stride) {
+        return matvec_batch_serial_fallback(nf, tensor_name, xs, outs);
+    }
+    if dtype == NexusTensorDtype::F32 && bytemuck::try_cast_slice::<u8, f32>(data).is_err() {
+        return matvec_batch_serial_fallback(nf, tensor_name, xs, outs);
+    }
+    // Rows per cache chunk: about 256 KiB of weights, at least 4 rows.
+    let chunk_rows = (256 * 1024 / data_stride.max(1)).clamp(4, 1024);
+    let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS).min(rows.div_ceil(chunk_rows).max(1));
+    let rows_per_thread = rows.div_ceil(threads);
+
+    // Split every output into one slice per thread.
+    let mut per_thread: Vec<Vec<&mut [f32]>> = (0..threads).map(|_| Vec::new()).collect();
+    for o in outs.iter_mut() {
+        let mut rest: &mut [f32] = o.as_mut_slice();
+        for slot in per_thread.iter_mut() {
+            let n = rows_per_thread.min(rest.len());
+            let (head, tail) = rest.split_at_mut(n);
+            slot.push(head);
+            rest = tail;
+        }
+    }
+    let mut results: Vec<Result<()>> = Vec::new();
+    std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for (t, mut outs_t) in per_thread.into_iter().enumerate() {
+            let row0 = t * rows_per_thread;
+            let row1 = (row0 + rows_per_thread).min(rows);
+            if row0 >= row1 {
+                continue;
+            }
+            handles.push(scope.spawn(move || -> Result<()> {
+                let mut r = row0;
+                while r < row1 {
+                    let n = chunk_rows.min(row1 - r);
+                    let d = &data[r * data_stride..(r + n) * data_stride];
+                    let sc = if scale_stride != 0 { &scales[r * scale_stride..(r + n) * scale_stride] } else { &[][..] };
+                    for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
+                        let dst = &mut o[r - row0..r - row0 + n];
+                        match dtype {
+                            NexusTensorDtype::Ternary2BitGrouped => matmul_packed_bytes(n, cols, group_size, sc, d, x, dst)?,
+                            NexusTensorDtype::F32 => {
+                                let w = bytemuck::try_cast_slice::<u8, f32>(d)
+                                    .map_err(|_| RuntimeError::Format("misaligned F32 chunk".into()))?;
+                                matvec_f32(n, cols, w, x, dst)?
+                            }
+                            NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
+                            NexusTensorDtype::Q8_0 => matvec_q8_0(n, cols, d, x, dst)?,
+                            NexusTensorDtype::Q4_0 => matvec_q4_0(n, cols, d, x, dst)?,
+                        }
+                    }
+                    r += n;
+                }
+                Ok(())
+            }));
+        }
+        for h in handles {
+            results.push(h.join().unwrap_or_else(|_| Err(RuntimeError::Format("batched matvec thread panicked".into()))));
+        }
+    });
+    for r in results {
+        r?;
+    }
+    Ok(())
+}
+
+fn matvec_batch_serial_fallback(nf: &NexusFile, name: &str, xs: &[&[f32]], outs: &mut [Vec<f32>]) -> Result<()> {
+    for (x, o) in xs.iter().zip(outs.iter_mut()) {
+        matvec_tensor_threads(nf, name, x, o, 1)?;
+    }
+    Ok(())
 }
 
 /// Zero-copy single-row embedding lookup from `token_embd.weight`, supporting

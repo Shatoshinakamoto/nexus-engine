@@ -5622,6 +5622,45 @@ mod serving_session {
         o
     }
 
+    /// SECURITY: the batched pass must be bit-identical to the serial one (no divergence an attacker could use to
+    /// make batched and unbatched answers differ, ASVS V5) and must refuse out-of-range inputs (CWE-20/125).
+    #[test]
+    fn forward_batch_is_bit_identical_to_forward_token() {
+        use nexus_runtime::BatchToken;
+        let scratch = ScratchDir::new("fwd_batch");
+        let eng = engine(&scratch);
+        let a: Vec<u32> = (0..9).map(|i| 4 + (i % 5)).collect();
+        let b: Vec<u32> = (0..6).map(|i| 7 + (i % 3)).collect();
+        // Serial reference: logits for every token of both sequences.
+        let mut sa = eng.new_state().unwrap();
+        let mut sb = eng.new_state().unwrap();
+        let ref_a: Vec<Vec<f32>> = a.iter().enumerate().map(|(p, &t)| eng.forward_token(t, p, &mut sa).unwrap()).collect();
+        let ref_b: Vec<Vec<f32>> = b.iter().enumerate().map(|(p, &t)| eng.forward_token(t, p, &mut sb).unwrap()).collect();
+        // Batched: both sequences' chunks interleaved in one call, same-sequence items in position order.
+        let mut ba = eng.new_state().unwrap();
+        let mut bb = eng.new_state().unwrap();
+        let mut items = Vec::new();
+        for p in 0..a.len() { items.push(BatchToken { state: 0, token: a[p], pos: p, want_logits: true }); }
+        for p in 0..b.len() { items.push(BatchToken { state: 1, token: b[p], pos: p, want_logits: p % 2 == 0 }); }
+        let out = eng.forward_batch(&mut [&mut ba, &mut bb], &items).unwrap();
+        for p in 0..a.len() { assert_eq!(out[p].as_ref().unwrap(), &ref_a[p], "seq a pos {p}"); }
+        for p in 0..b.len() {
+            let o = &out[a.len() + p];
+            if p % 2 == 0 { assert_eq!(o.as_ref().unwrap(), &ref_b[p], "seq b pos {p}"); } else { assert!(o.is_none()); }
+        }
+        // The KV state left behind continues identically.
+        let na = eng.forward_token(11, a.len(), &mut sa).unwrap();
+        let nb = eng.forward_token(11, a.len(), &mut ba).unwrap();
+        assert_eq!(na, nb);
+        assert_eq!(sa.tokens_processed, ba.tokens_processed);
+        // Hostile input fails closed.
+        let mut s = eng.new_state().unwrap();
+        assert!(eng.forward_batch(&mut [&mut s], &[]).is_err());
+        assert!(eng.forward_batch(&mut [&mut s], &[BatchToken { state: 3, token: 1, pos: 0, want_logits: true }]).is_err());
+        assert!(eng.forward_batch(&mut [&mut s], &[BatchToken { state: 0, token: u32::MAX, pos: 0, want_logits: true }]).is_err());
+        assert!(eng.forward_batch(&mut [&mut s], &[BatchToken { state: 0, token: 1, pos: 1_000_000, want_logits: true }]).is_err());
+    }
+
     #[test]
     fn speculative_greedy_output_equals_plain_and_rolls_back_kv() {
         let scratch = ScratchDir::new("spec_equal");

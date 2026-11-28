@@ -10,6 +10,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** translation and timestamped output added to the existing bounded transcription path; subtitle cue text is stripped of control characters, blank lines and `-->` so model output cannot add cues or timing lines; unknown `response_format` is a named 400; translation on an English-only model is a named 400. All text still passes the content gate before it is stored or returned.
 - **Why it is secure now:** no new dependency, no new process, same 600 s audio cap; output encoding for the subtitle formats (ASVS V5.3).
 - **Verification:** unit test for subtitle shape and injection; `live_media_speech.py` 40/40.
+## 2026-11-28 — Serving: batched weight pass input validation and bounds
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `nexus-runtime` (`engine.rs` `forward_batch`, `matvec_tensor_batch`, `serving.rs` tick)
+- **What changed:** the batched forward pass validates batch size (at most 128 items), token ids, positions and state indices before computing; the scheduler groups decode steps so no call exceeds the cap.
+- **Why it is secure now:** bounded work per call and no out-of-range indexing (SI-10, SC-5); output is bit-identical to the serial path, so batching cannot change or mix up answers between requests (tested with two interleaved sequences).
+- **Verification:** [`2026-11-28_163428Z_runtime-batched-forward_7b864ac`](../HistoryTest/runs/2026-11-28_163428Z_runtime-batched-forward_7b864ac/RUN.md) 646 passed, 0 failed; [`2026-11-28_163144Z_w1-batched-forward_7b864ac`](../HistoryTest/runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md) real models; [`2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac`](../HistoryTest/runs/2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac/RUN.md) 25 passed.
 
 ## 2026-11-28 — Streamed and Ollama-route output gating, dedicated minor detector
 - **Type:** hardening
