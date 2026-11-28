@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-28 — Windows: per-machine MSI never takes its folder from a per-user registry value (W6, F17)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-732, CWE-427
+- **Severity:** not scored (local privilege escalation by replacing programs that an administrator or SYSTEM later runs); KEV no
+- **Affected:** `claude-rust/src-tauri/windows/msi-install-dir.wxs`, `claude-rust/src-tauri/windows/installer-hooks.nsh`, `claude-rust/scripts/package.mjs`
+- **What changed:** the MSI fragment sets INSTALLDIR to `[ProgramFiles64Folder]NEXUS Desktop` on a first install, right after the registry search that reads `HKCU\...\InstallDir`; the NSIS uninstaller deletes that per-user value.
+- **Why it is secure now:** a per-machine install can only land in the protected Program Files folder, so a standard user cannot swap its programs (ASVS V14, NIST CM-6/AC-6).
+- **Verification:** static tests (`tests/scripts/installer-hooks.test.mjs`) pass; the fragment parses as XML. The MSI itself must be built and run on Windows (W7); WiX is not available in the cloud.
+
 ## 2026-11-28 — Scripts fail closed on unexpected arguments; mirror path no longer hard-coded
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-209, CWE-427
