@@ -1,0 +1,11 @@
+id: 2026-11-29_122118Z_grow_a7a823f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.1
+commit: a7a823f3c5e665633cedc0872a25fe29a6143e21
+machine: cloud

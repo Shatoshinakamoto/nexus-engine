@@ -1,0 +1,1 @@
+{"method":"moe","base":"models/SmolLM2-135M.Q8_0.gguf","experts":["models/SmolLM2-135M.Q8_0.gguf","models/SmolLM2-135M-Instruct-Q8_0.gguf"]}

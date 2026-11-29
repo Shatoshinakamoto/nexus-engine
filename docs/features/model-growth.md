@@ -195,4 +195,10 @@ using it.
   | Qwen2.5 moe-rep (relabelled llama MoE) | 1.57B | 4.480 |
   | Qwen2.5 depth | 0.85B | 14.430 |
 
-- Owner PC runs (Ollama and LM Studio models, A: drive) are listed here when archived.
+- Owner PC, phase 1 (build, tests, scan, small mixed MoE on A:): [`2026-11-29_100915Z_grow_269d251`](../../HistoryTest/runs/2026-11-29_100915Z_grow_269d251/RUN.md) (partial).
+- Owner PC, phase 2 (14B Qwen2.5 Coder/Instruct mixes, answer probe): [`2026-11-29_122147Z_grow_b2856d6`](../../HistoryTest/runs/2026-11-29_122147Z_grow_b2856d6/RUN.md).
+  Parents answered 8/8 and 7/8; every mix 0/8. This led to the kinship check.
+- Kinship check: synthetic tests 8 passed ([`2026-11-29_122118Z_grow_a7a823f`](../../HistoryTest/runs/2026-11-29_122118Z_grow_a7a823f/RUN.md));
+  real models ([`2026-11-29_122136Z_grow_a7a823f`](../../HistoryTest/runs/2026-11-29_122136Z_grow_a7a823f/RUN.md)):
+  Coder + Instruct refused at cosine 0.52, SmolLM2 base + instruct accepted at 0.996, one model at Q8_0 + Q4_K_M at 0.999.
+- The ~603B Coder-32B x22 MoE on the PC is listed here when archived.

@@ -1,0 +1,31 @@
+{
+  "architecture": "llama",
+  "base_parameters": 630167424,
+  "experts": 2,
+  "experts_per_token": 2,
+  "feed_forward_length": 4864,
+  "function_preserving": false,
+  "kinship": [
+    {
+      "cosine": 0.5222,
+      "source": "qwen2.5-0.5b-instruct-q8_0.gguf",
+      "tensors": 16
+    }
+  ],
+  "layers": 24,
+  "method": "moe",
+  "notes": [
+    "Experts are the FFNs of different same-shape models with an initialised (untrained) router; attention and embeddings come from the base. Quality is usually below the best parent until the router is trained. Measure it.",
+    "allow_unrelated was set and at least one source is unrelated to the base: expect an unusable model until it is trained."
+  ],
+  "output_bytes": 1009283584,
+  "output_parameters": 943996800,
+  "output_sha256": "115de593d5993fd55ec012dca1fe9af3bfc8dd57376a678226a9ef6b1829c43c",
+  "passthrough_tensors": 291,
+  "reencoded_detail": [],
+  "reencoded_tensors": 24,
+  "scaled_tensors": 0,
+  "seconds": 5.526823785,
+  "sources": 2,
+  "tensors": 315
+}
