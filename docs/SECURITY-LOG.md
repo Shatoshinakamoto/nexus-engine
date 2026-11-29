@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Sandboxed PyTorch converter ships; S2 sandbox restrictions narrowed, not removed
+- **Type:** hardening (new parser of untrusted data inside the existing sandbox) + patch (argv bug)
+- **CVE / CWE / advisory:** none; CWE-502, CWE-125, CWE-190, CWE-400, CWE-787, CWE-20, CWE-22, CWE-59
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/torch_convert.rs` (new), `main.rs`, `sandboxed_converter.rs`, `unx_routes.rs`; `crates/nexus-ollama/src/spm.rs` (new), `safetensors.rs`; `scripts/real/fetch_models.py`
+- **What changed:**
+  - The converter runs only as the sandboxed child (fixed argv, checked before any async runtime or thread exists; seccomp, NO_NEW_PRIVS, rlimits unchanged). Pickles are read by candle-core's data-only unpickler: nothing is imported or called; only `torch._utils._rebuild_tensor_v2` (and its parameter / subclass wrappers) is recognised as a tensor. Every storage count, offset and stride is checked against the file length and the storage size with checked arithmetic before a byte is read; big-endian files, control characters in names, duplicate names and more than 200 000 tensors are refused; the safetensors header is written with serde_json.
+  - Narrowed restrictions (each was blocking legitimate local use; the protection stays): (1) the converter no longer has to be configured; the default is the runtime's own binary, pinned by its canonical path and file stem, so still no unpinned program runs. (2) The converter path may contain plain spaces (Windows `Program Files`); control characters and other whitespace are still refused. (3) Sources may be in a sub-folder of the models folder: relative path, plain components only, at most 8, no symlink in any component, canonical path inside the root, regular file.
+  - Fixed: the runner passed argv[0] twice, so the child missed the protocol flag.
+  - SentencePiece reader: a bounds-checked protobuf subset (no recursion, at most 1 048 576 pieces of 1 KiB, file at most 64 MiB, UTF-8 and finite scores required, special ids must name a real piece).
+  - The fetcher downloads pickle checkpoints only with `--allow-pickle-for-sandbox` and never opens them.
+- **Why it is secure now:** NIST SP 800-53 SC-39 (process isolation), SI-10 (input validation), SI-7; OWASP ASVS V5.5 (deserialisation), V12.3; CISA Secure by Design (secure default instead of a refusal that pushes people to unsafe tools).
+- **Accepted risk:** candle's unpickler clones memo entries, so a crafted pickle can use a lot of memory or CPU; this is bounded by the sandbox's RLIMIT_AS and RLIMIT_CPU and the wall-clock kill. The S2 sandbox is still Linux x86_64 only; other platforms are refused (`unsupported-platform`).
+- **Verification:** [`2026-11-29_060856Z_s2-converter_5194e00`](../HistoryTest/runs/2026-11-29_060856Z_s2-converter_5194e00/RUN.md), [`2026-11-29_061008Z_s2-converter-real_5194e00`](../HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md): real checkpoints bit-exact; `os.system` REDUCE never runs; out-of-bounds, truncated, control-character, big-endian, non-PyTorch, symlinked and traversal inputs refused; SentencePiece unit tests include every truncation of a valid model.
+
 ## 2026-11-29 — Detection of native containers reads only verified manifests through the confined handle
 - **Type:** hardening (new detection path with controls)
 - **CVE / CWE / advisory:** none; CWE-367, CWE-345, CWE-400, CWE-116

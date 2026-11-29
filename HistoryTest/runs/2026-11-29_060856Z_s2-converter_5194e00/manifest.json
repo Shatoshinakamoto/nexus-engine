@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c539a944977cd0674773123dfe22fe4d0aeb30ed5a6126806d30fc5d89209859",
+   "size": 1565
+  },
+  "command.txt": {
+   "sha256": "cc33d2468819e801575abb74de8d8e031fd3300c9a799dfc9cbf7fd82c4b03f2",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "b9bdc3c2218be5f7f150abf232e892048eec06e54d839b8513b40d07133a2cbb",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "2bf20c4ba39e99c8c1bab3239e6380a722fe93ad4c947aea2668b8514dcbf9cf",
+   "size": 339
+  },
+  "results/summary.txt": {
+   "sha256": "42141d848c5af6d3dcb82f79518e26300162d889eafd8cff0b0ef29afb4cfb2b",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87d8ffd2abc510a26224c2093ed1d11d2a15b3e7a4aabc566dcb0eb2726def35",
+  "run_id": "2026-11-29_054344Z_workshop-real_8c88734"
+ },
+ "run": {
+  "area": "s2-converter",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "5194e00f1e4bbbeec00c8db91605c4e7da793dd1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T06:08:56Z",
+  "dirty": false,
+  "duration_s": 64.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_060856Z_s2-converter_5194e00",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 687,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S2 converter, SentencePiece reader: unit and integration suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

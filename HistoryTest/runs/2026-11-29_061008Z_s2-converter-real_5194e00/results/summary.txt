@@ -1,0 +1,11 @@
+id: 2026-11-29_061008Z_s2-converter-real_5194e00
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 3.8
+commit: 5194e00f1e4bbbeec00c8db91605c4e7da793dd1
+machine: cloud
