@@ -1,0 +1,22 @@
+PC run 3, 2026-11-29T06:50:38Z..06:55:17Z, commit 2673d17d618e259b67ec0a24a95a25a27cc628e3 (detached worktree under %TEMP%), no code changes
+cargo build --release -p nexus-runtime: 0 errors, 0 warnings (2m39s)
+cargo test --release -p nexus-runtime --lib sandboxed: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 612 filtered out
+live_torch_convert_real.py target\release\nexus-runtime.exe (NEXUS_REAL_MODELS=%USERPROFILE%\.cache\nexus-real-models): EXIT 0
+RR-S2-001 pass: bundled, completed, input 9269994 B sha256 ae959aaff509d66f9dd85c53f16481463286950a21e0349c7793f8412fc4a094 -> output 9251688 B sha256 fe569e4c6f37e49fc21445f52620de3c48ed239e4bbbc3d7f9b87f021a6116b3; profile "windows: appcontainer(no capabilities: no network, scratch-only files) + job(kill-on-close, 1 process, memory/cpu limits, ui restrictions) + handle-list(stdin/stdout/stderr) + child-process-restricted + output-size watch"; stderr "converted 83 tensors to safetensors"
+RR-S2-002 pass: official 83, converted 83, mismatched [], extra []; source_layout zip
+RR-S2-003 pass: output-exists (never overwrites)
+RR-S2-010 pass: input 548118077 B sha256 7c5d3f4b8b76583b422fcb9189ad6c89d5d97a094541ce8932dce3ecabde1421 -> 548105312 B sha256 0176df5b91b0ceb1cc13705666d08b5df963da410f6cb8edf4f6f6b2c99afb17 in 6.1 s; 160 tensors
+RR-S2-011 pass: official 160, converted 160, mismatched [], extra []
+RR-S2-012 pass: source_layout legacy
+RR-S2-020a/b/c pass: converted TinyLLama compiled to .nxm: " girl named Lily. She loved to play with her toy car. One day, she saw a big box in her room"
+RR-S2-021a/b/c pass: official safetensors compiled the same way: same text
+RR-S2-022 pass: converted == official
+RR-S2-030 pass: w [0..5], tail [8,9], h [0.5,-2.0]
+RR-S2-031 pass: legacy incl. transposed wt [0,3,1,4,2,5]
+RR-S2-032 pass: training checkpoint under state_dict
+RR-S2-040 pass: two shards + model.safetensors.index.json
+RR-S2-050 pass: os.system REDUCE ignored, marker_exists false
+RR-S2-051..056 pass: refused with exit 2 (no tensors / past storage / storage past EOF / bad name / big-endian / not PyTorch)
+RR-S2-057 pass: symlink refused 400; RR-S2-058 pass: traversal refused 400
+{"summary": "live_torch_convert_real", "checks": 26, "failed": 0, "findings": 0}
+git worktree remove --force: exit 0

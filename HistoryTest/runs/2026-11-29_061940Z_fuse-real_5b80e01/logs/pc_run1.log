@@ -1,0 +1,36 @@
+PC run 1, start 2026-11-29T06:19:40Z, commit 5b80e014c37bcd4f36bfdf1ce81d261cdea90c89 (detached worktree under %TEMP%)
+rustc 1.99.1 (58cf8f9c3 2026-10-13); Python 3.14.10; Windows 10.0.26300.9974. No admin/UAC prompt.
+cargo build --release -p nexus-runtime: OK, no errors or warnings (3m 15s)
+cargo test --release -p nexus-runtime --lib sandboxed: test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 612 filtered out
+fetch_models.py fetch --allow-pickle-for-sandbox tinyllama-v0-pt gpt2-pt; fetch --set chat --set merge: exit 0, 31 files ok
+
+== live_torch_convert_real.py: EXIT 1 ==
+{"id": "RR-S2-001", "pass": false, "detail": {"status": 200, "body": {"outcome": "converter-failed", "reason": "the converter could not be spawned under the sandbox profile (spawn: CreateProcessW: The system could not find the environment option that was entered. (os error 203))", "_seconds": 0.09}}}
+Traceback at compare_official("RR-S2-002") -> read_st: struct.error: unpack requires a buffer of 8 bytes (script bug: empty output not handled)
+Diagnosis in the temp worktree: adding USERPROFILE/LOCALAPPDATA/APPDATA (= scratch) removes error 203; the child then exits -1073741502 (0xC0000142 STATUS_DLL_INIT_FAILED): nexus-runtime.exe imports USER32/GDI32/OPENGL32. Rerun with that change: 6/22 pass (non-sandboxed compile/chat and the symlink/traversal refusals), every converter case fails with exit -1073741502.
+
+== live_fuse_real.py: EXIT 0 ==
+RR-FUSE-001a pass (202, convert job queued, subject smol-instruct-ref)
+{"id": "RR-FUSE-001b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 9.1}}
+{"id": "RR-FUSE-002", "pass": true, "detail": {"status": 200, "model": "smol-instruct-ref", "text": "The capital of France is Paris.", "expect": "Paris", "body": null}}
+RR-FUSE-010a pass (202, merge job queued; caps disk_mb 1577, gpu_memory_mb 16384, gpu_temp_c 95, memory_mb 8192, wall_secs 86400)
+{"id": "RR-FUSE-010b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 4.2, "report": {"density": 0.5, "drop": 0.3, "family": "gguf", "gate_threshold": 0.9, "mean_cosine_to_parents": [0.9997499840134102, 0.9997495547381638], "method": "linear", "models": 2, "non_finite": 0, "op": "fuse", "output_bytes": 270886304, "parameters": 134515008, "seed": 0, "tensors": 272, "weights": [0.5, 0.5], "worst_cosine": 0.9990407570530832}, "published": {"how": "hard-link", "name": "smol-q8q4.gguf", "ok": true}}}
+{"id": "RR-FUSE-011", "pass": true, "detail": {"mean_cosine_to_parents": [0.9997499840134102, 0.9997495547381638]}}
+{"id": "RR-FUSE-012", "pass": true, "detail": {"how": "hard-link", "name": "smol-q8q4.gguf", "ok": true}}
+RR-FUSE-013a pass (202, convert queued, smol-q8q4)
+{"id": "RR-FUSE-013b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 3.9}}
+{"id": "RR-FUSE-014", "pass": true, "detail": {"status": 200, "model": "smol-q8q4", "text": "The capital of France is Paris.", "expect": "Paris", "body": null}}
+RR-FUSE-020a pass (202, merge queued; caps disk_mb 1281)
+{"id": "RR-FUSE-020b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 3.5, "report": {"family": "safetensors", "mean_cosine_to_parents": [0.9990958217454302, 0.9990840271245852], "method": "linear", "non_finite": 0, "output_bytes": 269060576, "tensors": 272, "weights": [0.5, 0.5], "worst_cosine": 0.9867691598449918}, "published": {"folder": "smol-ib-linear", "how": "hard-link", "name": "smol-ib-linear/model.safetensors", "ok": true, "sidecars": ["config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "merges.txt"]}}}
+RR-FUSE-021 pass
+RR-FUSE-022a pass (202, convert queued, smol-ib-linear)
+{"id": "RR-FUSE-022b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 5.9}}
+{"id": "RR-FUSE-023", "pass": true, "detail": {"status": 200, "model": "smol-ib-linear", "text": "The capital of France is Paris.\n\nIs it a city or a country?\n\nThe capital of France is", "expect": null, "body": null}}
+RR-FUSE-030a pass (202, merge queued, caps disk_mb 1281)
+{"id": "RR-FUSE-030b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 3.6, "report": {"family": "safetensors", "mean_cosine_to_parents": [0.9996746186655536, 0.9982125709635076], "method": "slerp", "non_finite": 0, "output_bytes": 269060568, "tensors": 272, "weights": [0.7, 0.3], "worst_cosine": 0.9746020504097898}, "published": {"folder": "smol-ib-slerp", "how": "hard-link", "name": "smol-ib-slerp/model.safetensors", "ok": true}}}
+RR-FUSE-031 pass
+RR-FUSE-032a pass (202, convert queued, smol-ib-slerp)
+{"id": "RR-FUSE-032b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 4.7}}
+{"id": "RR-FUSE-033", "pass": true, "detail": {"status": 200, "model": "smol-ib-slerp", "text": "The capital of France is Paris. It is a city located in the northern part of the country. It is known for", "expect": null, "body": null}}
+{"summary": "live_fuse_real", "checks": 22, "failed": 0, "findings": 0}
+git worktree remove --force: exit 0

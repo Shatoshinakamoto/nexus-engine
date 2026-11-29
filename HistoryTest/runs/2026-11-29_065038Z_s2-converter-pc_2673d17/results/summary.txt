@@ -1,0 +1,11 @@
+id: 2026-11-29_065038Z_s2-converter-pc_2673d17
+verdict: pass
+verdict_reason: not recorded
+passed: 34
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2673d17d618e259b67ec0a24a95a25a27cc628e3
+machine: pc

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f5e4844d6a0d2009126edcf9e6d9f9fba9cead062b985429bd91077ee9bda42",
+   "size": 2015
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ed10d88678f11b3bf57c463a81469e986f0d3bbed13ce8cb4d650589247e6845",
+   "size": 130
+  },
+  "logs/pc_run1.log": {
+   "sha256": "690ab7b4d62aa0ec165222d100b433d6bc98ca24bc9bcd71ac9a5f9f008a8c8b",
+   "size": 5070
+  },
+  "results/summary.txt": {
+   "sha256": "e4397ce56897d0478999ed670b48f349b3df265d16edec4d7caef935cdf11148",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4789a27a1deb2618fe0db6062d04f0624f436c3018f522d29c5cef1c2e949093",
+  "run_id": "2026-11-29_061008Z_s2-converter-real_5194e00"
+ },
+ "run": {
+  "area": "fuse-real",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "2026-11-29T06:41:27Z",
+  "commit": "5b80e014c37bcd4f36bfdf1ce81d261cdea90c89",
+  "count_unit": "",
+  "date_utc": "2026-11-29T06:19:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_061940Z_fuse-real_5b80e01",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 22,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC: real fuse (GGUF and safetensors) and first S2 converter run",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
