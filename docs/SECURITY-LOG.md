@@ -9,7 +9,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.{md,txt}`, `docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md`, `scripts/verify-fourth-mode-checklist.py`, desktop config default (`claude-ui/src/shared/config.ts`, `claude-rust/core/src/config.rs`)
 - **What changed:** 16,860 unearned capability ticks reset; the CI verifier now fails on any tick without an archived run instead of requiring all ticks; the desktop no longer defaults to canned demo replies.
 - **Why it is secure now:** status claims are bound to evidence (NIST SP 800-53 SA-11, SI-7; NIST SSDF PW.8), and the default behaviour is the real one (CISA Secure by Design). No access-control, isolation or content-safety control changed; D10 untouched.
-- **Verification:** `python3 scripts/verify-fourth-mode-checklist.py` (PASS, 0 ticked); claude-ui `npm test` and `cargo test -p claude-rust-core` (see the HistoryTest run linked in the PR).
+- **Verification:** [`2026-11-29_044956Z_mock-audit_6e2bac5`](../HistoryTest/runs/2026-11-29_044956Z_mock-audit_6e2bac5/RUN.md): honesty gate PASS (0 ticked), roadmap and docs checks PASS, parity fixtures up to date, claude-ui 178 pass / 0 fail, claude-rust-core 176 pass / 0 fail.
 
 ## 2026-11-29 — Defender false-positive report submitted
 - **Type:** accepted risk (open)
