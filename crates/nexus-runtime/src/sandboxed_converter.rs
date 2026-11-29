@@ -575,7 +575,10 @@ impl SandboxedConverter {
         })?;
 
         let mut cmd = Command::new(&converter);
-        cmd.args(Self::argv_for(&converter))
+        // `argv_for` lists argv[0] (the converter) first; `Command::new` already
+        // sets argv[0], so only the rest is passed. Passing all of it made the
+        // child see `[bin, bin, flag]` and miss the protocol flag (MA-10 real run).
+        cmd.args(Self::argv_for(&converter).into_iter().skip(1))
             .env_clear()
             .envs(Self::child_env(&scratch))
             .stdin(Stdio::from(input_file))
