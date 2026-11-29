@@ -122,6 +122,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Converter sandbox escape review (`UNX-SEC-03`)](../qa/unx-sec03-escape-review.md)
 - [Real-run verification: status vocabulary, evidence rules and feature registration (W8)](../qa/real-run/README.md)
 - [Real-run bug ledger (`RRB-nnn`)](../qa/real-run/bug-ledger.md)
+- [Mock and placeholder audit, 2026-11-29: fabricated values and unearned ticks, with fix status](../qa/mock-audit-2026-11-29.md)
 - [Real media production, content gate, provenance mark and output quarantine](../features/real-media-production.md)
 - [Native production backends: merge, LoRA merge, quantise, CPU train](../features/native-production-backends.md)
 - [Serving runtime: paged KV cache, stepwise sessions, speculative decoding](../features/serving-runtime.md)

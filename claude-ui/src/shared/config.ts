@@ -33,7 +33,10 @@ export function defaultConfig(): DesktopConfig {
       gateway: { enabled: false, autoStart: false, binary: "node", port: 11437, args: [] },
       ollama: { port: 11434 },
     },
-    mockUpstream: true,
+    // Real replies by default (audit 2026-11-29, docs/qa/mock-audit-2026-11-29.md): a fresh install talks to the
+    // local Ollama, and when Ollama is not running the chat says so instead of answering with canned demo text.
+    // "Offline demo replies" stays an explicit opt-in switch in Settings and in the first-run wizard.
+    mockUpstream: false,
     engineStatePath: null,
     setupDone: false,
     modelRoots: [],
