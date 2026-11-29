@@ -386,8 +386,19 @@ impl SandboxedConverter {
                     path.display()
                 ));
             }
-            if path.to_string_lossy().contains(char::is_whitespace) {
-                return Err("converter paths must not contain whitespace (no shell)".to_string());
+            // The path goes into an argv vector (`Command::new`), never a
+            // shell, so a plain space is harmless; it was refused before,
+            // which blocked `C:\Program Files\...` installs (mock audit
+            // MA-10). Control characters and other whitespace stay refused.
+            if path
+                .to_string_lossy()
+                .chars()
+                .any(|c| c.is_control() || (c.is_whitespace() && c != ' '))
+            {
+                return Err(
+                    "converter paths must not contain control characters or tabs/newlines"
+                        .to_string(),
+                );
             }
             if !path.exists() {
                 return Err(format!("converter '{}' does not exist", path.display()));

@@ -3784,81 +3784,218 @@ pub async fn handle_v1_nexus_router_state(
 
 #[derive(Debug, Deserialize)]
 pub struct SandboxedConvertRequest {
-    /// The S2 source inside the approved models folder.
+    /// The S2 source inside the approved models folder: a file name or a
+    /// relative path in a sub-folder (`my-model/pytorch_model.bin`), or a
+    /// sharded checkpoint's `pytorch_model.bin.index.json`.
     pub source: String,
-    /// The output name (validated like every model name; the output is a
-    /// fresh `.safetensors` file inside the models folder).
+    /// The output name (validated like every model name). The output is a
+    /// fresh `<name>.safetensors` next to the source, so the model folder's
+    /// `config.json` and tokenizer stay beside it; a sharded source gives
+    /// `<name>-0000k-of-0000n.safetensors` plus `<name>.safetensors.index.json`.
     pub output_name: String,
     /// The S2 format label (`pickle`, `pytorch-bin`, `torchscript`, `keras-h5`).
     pub format: String,
 }
 
-/// The converter binary is pinned at startup with
-/// `NEXUS_SANDBOXED_CONVERTER_BIN` (one absolute path). Without it the route
-/// refuses honestly: no unpinned binary is ever spawned.
+/// Most shards one sharded checkpoint may list (`CWE-400`).
+const MAX_S2_SHARDS: usize = 512;
+
+/// Resolves the S2 source inside `models_dir` (mock audit MA-10: the route
+/// accepted only a bare file name at the top of the folder, so the usual
+/// `<model>/pytorch_model.bin` next to its `config.json` was refused).
+///
+/// # Security
+/// Normal components only (no `..`, root, prefix, NUL, backslash or `:`), at
+/// most 8 of them; no component may be a symlink; the canonical result must
+/// stay inside the canonical models folder; the target must be a regular
+/// file (CWE-22, CWE-59).
+fn resolve_s2_source(models_dir: &Path, raw: &str) -> Result<PathBuf, (StatusCode, String)> {
+    let bad = || (StatusCode::BAD_REQUEST, "invalid source (must be a relative path inside models_dir)".to_string());
+    let raw = raw.trim();
+    if raw.is_empty() || raw.len() > 1024 || raw.contains('\0') || raw.contains('\\') || raw.contains(':') {
+        return Err(bad());
+    }
+    let rel = Path::new(raw);
+    let comps: Vec<_> = rel.components().collect();
+    if comps.is_empty() || comps.len() > 8 || !comps.iter().all(|c| matches!(c, Component::Normal(_))) {
+        return Err(bad());
+    }
+    let mut cur = models_dir.to_path_buf();
+    for c in &comps {
+        cur.push(c.as_os_str());
+        match std::fs::symlink_metadata(&cur) {
+            Ok(m) if m.file_type().is_symlink() => {
+                return Err((StatusCode::BAD_REQUEST, "source must not go through a symlink".into()))
+            }
+            Ok(_) => {}
+            Err(_) => return Err((StatusCode::NOT_FOUND, format!("source '{raw}' not found in models_dir"))),
+        }
+    }
+    let root = models_dir.canonicalize().map_err(|_| bad())?;
+    let canon = cur.canonicalize().map_err(|_| bad())?;
+    if !canon.starts_with(&root) {
+        return Err(bad());
+    }
+    match std::fs::symlink_metadata(&canon) {
+        Ok(m) if m.file_type().is_file() => Ok(canon),
+        _ => Err((StatusCode::BAD_REQUEST, "source must be a regular file (no symlinks)".into())),
+    }
+}
+
+/// The converter binary to pin: `NEXUS_SANDBOXED_CONVERTER_BIN` when set, else
+/// this runtime binary itself, which carries the PyTorch converter behind
+/// `--sandboxed-converter-v1` (mock audit MA-10: no converter shipped before).
+/// The self-pin is used only when the running program is `nexus-runtime`
+/// (an embedding host or a test harness never pins itself).
+fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
+    if let Some(v) = std::env::var_os("NEXUS_SANDBOXED_CONVERTER_BIN").filter(|v| !v.is_empty()) {
+        return Some((PathBuf::from(v), "pinned"));
+    }
+    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let stem = exe.file_stem()?.to_str()?;
+    (stem == "nexus-runtime").then_some((exe, "bundled"))
+}
+
+/// Reads a sharded checkpoint index (`pytorch_model.bin.index.json`) and
+/// returns its shard file names in first-use order plus the weight map.
+///
+/// # Security
+/// The index is JSON (S0), capped at 16 MiB; every shard must be a plain file
+/// name (no separators, no `..`) in the index's own folder (CWE-22, CWE-400).
+fn read_s2_index(index: &Path) -> Result<(Vec<String>, serde_json::Map<String, Value>), String> {
+    let meta = std::fs::metadata(index).map_err(|_| "the index is unreadable".to_string())?;
+    if meta.len() > 16 * 1024 * 1024 {
+        return Err("the index is larger than 16 MiB".into());
+    }
+    let v: Value = serde_json::from_slice(&std::fs::read(index).map_err(|_| "the index is unreadable".to_string())?)
+        .map_err(|_| "the index is not valid JSON".to_string())?;
+    let map = v.get("weight_map").and_then(Value::as_object).cloned().ok_or("the index has no weight_map")?;
+    let mut shards: Vec<String> = Vec::new();
+    for f in map.values() {
+        let f = f.as_str().ok_or("a weight_map entry is not a file name")?;
+        if f.is_empty() || f.contains('/') || f.contains('\\') || f.contains("..") || f.contains('\0') {
+            return Err("a shard name is not a plain file name".into());
+        }
+        if !shards.iter().any(|s| s == f) {
+            shards.push(f.to_string());
+        }
+    }
+    if shards.is_empty() || shards.len() > MAX_S2_SHARDS {
+        return Err(format!("the index must list 1..={MAX_S2_SHARDS} shards"));
+    }
+    Ok((shards, map))
+}
+
+/// `POST /v1/nexus/converter/sandboxed` (`UNX-SEC-03`, mock audit MA-10).
+/// The converter is pinned with `NEXUS_SANDBOXED_CONVERTER_BIN` (one absolute
+/// path) or, by default, is the runtime binary's own sandboxed PyTorch
+/// converter. Without either the route refuses honestly: no unpinned binary is
+/// ever spawned.
 pub async fn handle_v1_nexus_converter_sandboxed(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<SandboxedConvertRequest>,
 ) -> Response {
     use crate::sandboxed_converter::{SandboxRefusal, SandboxedConverter};
-    // SECURITY (`CWE-22`, `CWE-59`): S2 source must be a single regular filename
-    // inside `models_dir` (no path separators, traversal, NULs, or symlinks).
-    let raw_src = req.source.trim();
-    if raw_src.is_empty()
-        || raw_src.contains('/')
-        || raw_src.contains('\\')
-        || raw_src.contains("..")
-        || raw_src.contains('\0')
-    {
-        return err_resp(
-            StatusCode::BAD_REQUEST,
-            "invalid source filename (must stay inside models_dir)",
-        );
-    }
-    let source = state.models_dir.join(raw_src);
-    match std::fs::symlink_metadata(&source) {
-        Ok(meta) if meta.file_type().is_file() => {}
-        Ok(_) => {
-            return err_resp(
-                StatusCode::BAD_REQUEST,
-                "source must be a regular file (no symlinks)",
-            )
-        }
-        Err(_) => {
-            return err_resp(
-                StatusCode::NOT_FOUND,
-                format!("source '{raw_src}' not found in models_dir"),
-            )
-        }
-    }
+    let source = match resolve_s2_source(&state.models_dir, &req.source) {
+        Ok(p) => p,
+        Err((code, msg)) => return err_resp(code, msg),
+    };
     let clean_out = match validate_model_name(&req.output_name) {
         Ok(v) => v,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
     };
-    let output = state.models_dir.join(format!("{clean_out}.safetensors"));
+    let folder = source.parent().map(Path::to_path_buf).unwrap_or_else(|| state.models_dir.clone());
     let scratch = state.models_dir.join(".nexus-scratch");
 
-    let converter = std::env::var_os("NEXUS_SANDBOXED_CONVERTER_BIN")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from);
-    let runner = match converter {
-        Some(bin) => match SandboxedConverter::new(vec![bin]) {
-            Ok(r) => r,
+    let (runner, converter_kind) = match pinned_s2_converter() {
+        Some((bin, kind)) => match SandboxedConverter::new(vec![bin]) {
+            Ok(r) => (r, kind),
             Err(reason) => return err_resp(StatusCode::BAD_REQUEST, reason),
         },
         None => {
             return err_resp(
                 StatusCode::BAD_REQUEST,
-                "no converter binary is pinned; set NEXUS_SANDBOXED_CONVERTER_BIN to one                  absolute path to enable the sandboxed S2 converter",
+                "no converter binary is pinned; set NEXUS_SANDBOXED_CONVERTER_BIN to one \
+                 absolute path to enable the sandboxed S2 converter",
             );
         }
     };
+
+    // A sharded checkpoint: one sandboxed run per shard, then a safetensors index.
+    let is_index = source
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.ends_with(".index.json"));
+    let plan: Result<Vec<(PathBuf, PathBuf)>, String> = if is_index {
+        read_s2_index(&source).map(|(shards, _)| {
+            let n = shards.len();
+            shards
+                .iter()
+                .enumerate()
+                .map(|(i, s)| (folder.join(s), folder.join(format!("{clean_out}-{:05}-of-{n:05}.safetensors", i + 1))))
+                .collect()
+        })
+    } else {
+        Ok(vec![(source.clone(), folder.join(format!("{clean_out}.safetensors")))])
+    };
+    let plan = match plan {
+        Ok(p) => p,
+        Err(reason) => return Json(json!({ "outcome": "index-refused", "reason": reason })).into_response(),
+    };
+    let index_out = is_index.then(|| folder.join(format!("{clean_out}.safetensors.index.json")));
+    if index_out.as_ref().is_some_and(|p| p.exists()) {
+        return Json(json!({ "outcome": "output-exists", "reason": "the output index already exists; the sandboxed converter never overwrites" })).into_response();
+    }
+
     let models_dir = state.models_dir.clone();
+    let format = req.format.clone();
+    let index_src = source.clone();
     let outcome = tokio::task::spawn_blocking(move || {
-        runner
-            .run(&source, &output, &req.format, &models_dir, &scratch)
-            .map(|o| serde_json::to_value(&o).unwrap_or_default())
-            .map_err(|r: SandboxRefusal| serde_json::to_value(&r).unwrap_or_default())
+        let mut results = Vec::new();
+        for (src, out) in &plan {
+            match runner.run(src, out, &format, &models_dir, &scratch) {
+                Ok(o) => results.push(serde_json::to_value(&o).unwrap_or_default()),
+                Err(r) => {
+                    // All or nothing: shards written so far are removed.
+                    for (_, done) in plan.iter().take(results.len()) {
+                        let _ = std::fs::remove_file(done);
+                    }
+                    return Err(serde_json::to_value::<&SandboxRefusal>(&r).unwrap_or_default());
+                }
+            }
+        }
+        let Some(index_out) = index_out else {
+            return Ok(results.pop().unwrap_or_default());
+        };
+        // The safetensors index maps every tensor to the converted shard that
+        // replaced its PyTorch shard (same order, same tensor names).
+        let (shards, map) = read_s2_index(&index_src).map_err(|e| json!({ "outcome": "index-refused", "reason": e }))?;
+        let rename: BTreeMap<&str, String> = shards
+            .iter()
+            .zip(plan.iter())
+            .map(|(s, (_, out))| (s.as_str(), out.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_string()))
+            .collect();
+        let weight_map: serde_json::Map<String, Value> = map
+            .iter()
+            .map(|(k, v)| (k.clone(), json!(rename.get(v.as_str().unwrap_or_default()).cloned().unwrap_or_default())))
+            .collect();
+        let total: u64 = plan.iter().filter_map(|(_, o)| std::fs::metadata(o).ok()).map(|m| m.len()).sum();
+        let body = json!({ "metadata": { "total_size": total, "converted_by": "nexus-runtime sandboxed converter" }, "weight_map": weight_map });
+        let written = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&index_out)
+            .and_then(|mut f| std::io::Write::write_all(&mut f, &serde_json::to_vec_pretty(&body).unwrap_or_default()));
+        if written.is_err() {
+            for (_, done) in &plan {
+                let _ = std::fs::remove_file(done);
+            }
+            return Err(json!({ "outcome": "output-exists", "reason": "the safetensors index could not be written fresh" }));
+        }
+        Ok(json!({
+            "shards": results,
+            "index": index_out.file_name().and_then(|n| n.to_str()).unwrap_or_default(),
+        }))
     })
     .await
     .unwrap_or_else(|e| {
@@ -3883,7 +4020,7 @@ pub async fn handle_v1_nexus_converter_sandboxed(
         },
     );
     match outcome {
-        Ok(v) => Json(json!({ "outcome": "completed", "result": v })).into_response(),
+        Ok(v) => Json(json!({ "outcome": "completed", "converter": converter_kind, "result": v })).into_response(),
         Err(r) => Json(json!({ "outcome": r["outcome"], "reason": r["reason"] })).into_response(),
     }
 }
