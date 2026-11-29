@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Voice-activity detection (UNX-RUN-06)
+
+### Added
+- `speech_vad.rs`, a native voice-activity detector (spectral energy and flatness, no model), and `POST /v1/nexus/audio/vad` (WAV in, speech segments out, `server_vad` setting names).
+- `crates/nexus-runtime/tests/vad_real_speech.rs`: measured on real LibriSpeech speech when `NEXUS_VAD_CORPUS` is set.
+
 ## 2026-11-29 - Supervisor: isolation profiles and a pid-safe orphan sweep in the server (UNX-RUN-02)
 
 ### Added

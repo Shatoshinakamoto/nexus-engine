@@ -1162,6 +1162,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::unx_routes::handle_v1_audio_transcriptions),
         )
         .route(
+            "/v1/nexus/audio/vad",
+            post(crate::unx_routes::handle_v1_nexus_audio_vad),
+        )
+        .route(
             "/v1/audio/translations",
             post(crate::unx_routes::handle_v1_audio_translations),
         )

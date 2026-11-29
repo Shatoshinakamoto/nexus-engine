@@ -855,6 +855,16 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     // ---- Audio compat (`UNX-API-07`, `UNX-RUN-06`): the OpenAI shapes ----
     RoutePolicy {
         method: "POST",
+        path: "/v1/nexus/audio/vad",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Media,
+        body_limit_bytes: Some(LIMIT_MEDIA_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    RoutePolicy {
+        method: "POST",
         path: "/v1/audio/transcriptions",
         placement: RoutePlacement::Runtime,
         modality: RouteModality::Media,
