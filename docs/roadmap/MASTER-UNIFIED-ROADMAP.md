@@ -220,6 +220,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Real-run production tests: commands and arguments (2026-11-28)](../commands/real-run-production-tests.md)
 - [Real-run results W7: Windows installers, hardware, isolation measurement and findings (2026-11-28)](../qa/real-run/w7-windows.md)
 - [Windows real-run test commands in scripts/win (2026-11-28)](../commands/win-real-run.md)
+- [Voice-cloning worker scripts: conversion and worker (2026-11-29)](../commands/voice-clone-worker.md)
 - [Comprehensive remediation plan and further source review](../reports/20261120-comprehensive-remediation-plan.md)
 - [Deep source follow-up: additional reliability, privacy and compatibility findings](../reports/20261120-deep-source-followup.md)
 - [Full validation, failure, GPU and model-format review](../reports/20261120-full-log-gpu-format-review.md)

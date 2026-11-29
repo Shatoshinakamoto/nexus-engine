@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Voice cloning: consent-gated route and an isolated, pickle-free worker
+- **Type:** hardening (new feature with controls)
+- **CVE / CWE / advisory:** CWE-306, CWE-502, CWE-20, CWE-400, CWE-22, CWE-78, CWE-377, CWE-532, CWE-636, CWE-367; CVE-2026-24747 / GHSA-63cw-57p8-fm3p avoided (see below)
+- **Severity:** none (no vulnerability fixed). The torch advisory avoided is CVSS 3.1 8.8 (AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H); KEV listed: no (CISA KEV catalogue 2026.11.27, checked 2026-11-29)
+- **Affected:** `crates/nexus-runtime/src/speech_voice_clone.rs`, `voice_clone_worker.rs`, `server.rs` (route and management prefix), `api_surface.rs`; `scripts/workers/voice_clone/`
+- **What changed:**
+  - The new route checks the text with the content gate (locked child-safety rule) before anything runs.
+  - It requires a voice-cloning consent while `ms-voice-cloning-consent` is on, and always checks an offered id.
+  - It checks the consent again after the conversion and after the store. A revocation that races the request quarantines the new clone (CWE-367).
+  - It stores every clone under its consent, so revocation quarantines it.
+  - It is a management route.
+  - It decodes the reference with the bounded decoder and re-encodes it before the worker sees it.
+  - The worker runs under the `GpuHelper` profile with a cleared environment, a fixed argument vector and a 300 s limit, and is refused where the profile cannot be enforced.
+  - The scratch copy of the reference voice is deleted after each request.
+  - A live OSV.dev check found that torch 2.9.1, the version first installed for the worker, is affected by CVE-2026-24747 (memory corruption in the `weights_only` unpickler, fixed in 2.10.0), CVE-2025-3000 and CVE-2025-3001. The worker now pins torch 2.15.0 (no advisory). Because torchaudio has no build for that torch, torchaudio was dropped. `convert_knnvc.py` refuses torch older than 2.10 and checks the pinned checkpoint digests before opening them, and the worker reads safetensors only.
+- **Why it is secure now:** consent is checked before and after the work, and the output is bound to the consent (UNX-SEC-07, UNX-SEC-18, EU AI Act Art. 50 mark). The child-safety lock cannot be switched off (UNX-D10). Least privilege for the worker follows NIST SP 800-53 AC-6 and SC-39. No untrusted deserialisation happens at run time (CWE-502).
+- **Verification:** `cargo test -p nexus-runtime` with the real workers and recorded speech; run folder [`2026-11-29_020712Z_runtime-voiceclone_c7a5ae9`](../HistoryTest/runs/2026-11-29_020712Z_runtime-voiceclone_c7a5ae9/RUN.md) (714 passed, 0 failed, 6 skipped). The run before it, `2026-11-29_015827Z_runtime-voiceclone_56bffc2`, carries a note: its voice-clone measurement is not attributed, because the worker changed during that run.
+
 ## 2026-11-29 — New audio input route: voice-activity detection
 - **Type:** hardening (new attack surface, bounded)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-190, CWE-200

@@ -46,6 +46,7 @@ Routes (all under `/v1/nexus/production/`, so the management token and local-ori
 | `POST /v1/audio/speech` | Real text to speech with the installed Piper voice (`response_format` must be `wav`; `voice` is `default` or the installed voice name). The text passes the gate first; the WAV is marked and stored. Without a worker and voice: the honest `backend-unavailable` refusal. |
 | `POST /v1/audio/transcriptions` | Real transcription of a WAV upload (multipart or raw `audio/wav`) with an installed Whisper folder. `response_format` is `json`, `text`, `verbose_json` (with `segments` and the detected `language`), `srt` or `vtt`; an unset or `auto` language is detected on the first window. The transcript passes the gate, is marked and stored as a `.txt` output. Subtitle cue text cannot inject structure (`-->`, blank lines and control characters are removed). |
 | `POST /v1/nexus/audio/vad` | Voice-activity detection (added 2026-11-29): a raw WAV body (`audio/wav`) or multipart with a `file` part; optional query `threshold` (0.05 to 0.95, default 0.5), `prefix_padding_ms` (0 to 2000, default 300), `silence_duration_ms` (50 to 5000, default 500), `min_speech_ms` (0 to 5000, default 120), the realtime `server_vad` names. Answers `report.segments` (`start_ms`, `end_ms`, `mean_probability`), `speech_ratio`, `noise_floor_db`. Nothing is stored. See section 6a. |
+| `POST /v1/nexus/audio/voice-clone` | Voice cloning (added 2026-11-29, management token): multipart with a `file` part (the reference WAV, 3 to 60 s) and the fields `input` (text, required), `consent_id` and `speed` (0.25 to 4); any other field is a named 400. The text passes the gate (locked child-safety rule), a valid voice-cloning consent is required while `ms-voice-cloning-consent` is on, Piper speaks the text and the isolated kNN-VC worker re-voices it in the reference speaker's voice. The WAV (16 kHz mono) is marked, stored under the consent and returned with `x-nexus-output-id`, `x-nexus-provenance` and `x-nexus-consent-id`. Without both workers: 503 `backend-unavailable`. See section 6b. |
 | `POST /v1/audio/translations` | The same with the task `translate`: speech in any language Whisper knows is translated to English (multilingual model required, otherwise a named 400). |
 | `POST /v1/nexus/media/consent/revoke`, `POST /v1/nexus/production/consent/quarantine` | Revoke a consent; both now quarantine the outputs of that consent and answer `quarantined_outputs`, and (since 2026-11-29) also stop and quarantine the training jobs trained under it and answer `quarantined_training_jobs`. |
 
@@ -121,6 +122,11 @@ A safety folder that is present but cannot be loaded makes every check deny (fai
 | `onig` (via tokenizers), `safetensors` | 6.5.3, 0.8.0 | regex engine of the tokenizer, weight format | no advisory returned |
 | `piper-tts` (user-installed worker, not linked) | 1.8.0 | text to speech, GPL-3.0-or-later, isolated process only | no advisory returned |
 | `onnxruntime` (worker's dependency) | 1.32.0 | runs the Piper voice | no advisory returned |
+| kNN-VC code (user-installed worker, not linked) | commit c616845c4e309e24d5927f15adbdf277a3d65358 | voice conversion model classes, MIT | no advisory returned (OSV.dev and GitHub advisories, 2026-11-29; not a published package) |
+| kNN-VC weights v0.1 (WavLM-Large, prematched HiFi-GAN) | SHA-256 6fb4b3c3... and f924c763... (pinned in `convert_knnvc.py`) | voice conversion, MIT | not a package; converted to safetensors |
+| `torch` (voice-clone worker venv only) | 2.15.0 CPU | runs the voice-cloning worker and the one-time conversion | no advisory returned for 2.15.0 (OSV.dev 2026-11-29). 2.9.1 was tried first and is affected by CVE-2026-24747 (GHSA-63cw-57p8-fm3p, CVSS 3.1 8.8, fixed in 2.10.0: memory corruption in the `weights_only` unpickler), CVE-2025-3000 and CVE-2025-3001; `convert_knnvc.py` refuses torch older than 2.10 |
+| `safetensors`, `packaging`, `numpy` (worker venv only) | 0.7.0, 26.4, 2.5.5 | weight format of the converted checkpoints; its version helper; WavLM's array helper | no advisory returned (OSV.dev 2026-11-29) |
+| `torchaudio` | not used | the last release (2.11.1) does not follow torch 2.15, so the worker reimplements the two pieces it used (k-nearest-neighbour matching and a windowed-sinc resampler, checked against `torchaudio.functional.resample` to within 7e-5) | not installed |
 
 `regex`, `sha2`, `hex`, `getrandom`, `serde_json` were already workspace dependencies. `cargo audit` was not installed in the cloud container; run `cargo audit` and `pip-audit` on a machine that has them.
 
@@ -155,6 +161,65 @@ Measured on real recorded speech (12 LibriSpeech dev-clean utterances, 149 s wit
 
 Limits: it is a signal-processing detector, not a trained model. Other people talking, music and loud tonal noise are detected as speech (they are harmonic too); the noise floor is taken from the whole recording, so a recording that is speech from end to end has a floor that is too high and loses quiet words; white noise was the only noise tested. It is not yet used to skip silence inside `/v1/audio/transcriptions` or in the realtime channel (which still refuses without an audio transport).
 
+## 6b. Voice cloning (added 2026-11-29)
+
+`POST /v1/nexus/audio/voice-clone` is the backend of the `voice-cloning` task (`UNX-RUN-06`). It is a two-stage pipeline of two user-installed, isolated worker processes:
+
+```mermaid
+flowchart LR
+  A[multipart request] --> B[field allow-list, text length]
+  B --> C[content gate: locked child-safety rule]
+  C --> D[consent gate: voice-cloning scope]
+  D --> E[bounded WAV decode, 3-60 s, clean PCM16 re-encode]
+  E --> F[Piper worker: text to speech]
+  F --> G[kNN-VC worker: WavLM features matched to the reference, HiFi-GAN vocoder]
+  G --> H[consent re-check]
+  H --> I[finish_output: signed mark, stored under the consent]
+  I --> J[consent re-check; a raced revocation quarantines it]
+```
+
+The voice converter is kNN-VC (Baas, van Niekerk and Kamper 2023, code and weights MIT, github.com/bshall/knn-vc). It needs no training per speaker: every 20 ms frame of the Piper speech is replaced by the mean of its 4 nearest WavLM-Large layer-6 frames from the reference, and a HiFi-GAN trained on such "prematched" features turns them back into sound. A longer reference (30 s to a minute) gives a closer voice.
+
+**How it is secure.**
+
+- The locked child-safety rule runs on the text before either worker starts. A consent is required in the `voice-cloning` scope while `ms-voice-cloning-consent` is on, the default (`UNX-D10`: the owner made this rule switchable with a warning; an offered id is still checked when it is off). The consent is checked again after the conversion and after the store, so a revocation that races a request quarantines the new clone instead of leaving it live (`UNX-SEC-18`).
+- The output is stored under the consent, so revoking the consent quarantines every clone made with it (`quarantined_outputs` in the revoke answer). Copies a person already exported cannot be recalled (`UNX-SR-25`).
+- The route is a management route (token plus local Origin, CWE-306), because a clone speaks in a real person's voice.
+- The uploaded reference is decoded by the bounded in-tree WAV decoder and re-encoded as plain PCM16, so the worker never parses client bytes (CWE-20, CWE-400). Every path on the worker's command line is one the runtime made (CWE-22, CWE-78).
+- The worker runs under the `GpuHelper` isolation profile (no network syscalls, no-new-privs, die with the parent, CPU 600 s and 256 descriptors), with a cleared environment and a 300 s wall-clock limit. It is refused before any spawn where the profile cannot be enforced, so it is unavailable on Windows (fail closed, CWE-636).
+- No pickle is read at run time (CWE-502). The two upstream PyTorch checkpoints are converted once by `convert_knnvc.py`. It checks their pinned SHA-256 first, opens them with the restricted unpickler (`weights_only=True`) and writes safetensors plus a manifest. The worker checks the manifest digests before it loads anything.
+- The scratch folder that holds the reference voice is removed after each request (CWE-377). Logs and refusals never carry the text or the audio (CWE-532).
+
+**Install** (on the machine that runs the runtime; see [`commands/voice-clone-worker.md`](../commands/voice-clone-worker.md)):
+
+```bash
+git clone https://github.com/bshall/knn-vc ~/knn-vc && git -C ~/knn-vc checkout c616845c4e309e24d5927f15adbdf277a3d65358
+python3 -m venv ~/vc-venv && ~/vc-venv/bin/pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+~/vc-venv/bin/pip install safetensors==0.7.0 packaging==26.4 numpy==2.5.5
+# Download WavLM-Large.pt and prematch_g_02500000.pt from the knn-vc v0.1 release into ~/vc-src, then:
+~/vc-venv/bin/python -I scripts/workers/voice_clone/convert_knnvc.py --src ~/vc-src --code ~/knn-vc --out "$MODELS/voice-clone-knnvc"
+# A wrapper the runtime starts (absolute path, executable):
+printf '#!/bin/sh\nexec %s -I %s --code %s "$@"\n' ~/vc-venv/bin/python "$PWD/scripts/workers/voice_clone/knnvc_worker.py" ~/knn-vc > ~/vc-worker.sh && chmod 755 ~/vc-worker.sh
+export NEXUS_VOICE_CLONE_BIN=$HOME/vc-worker.sh      # plus NEXUS_PIPER_BIN for the speech stage
+```
+
+**Use.**
+
+```bash
+# 1. Record the speaker's written consent.
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
+  -d '{"id":"consent-<32 hex>","subject":"Speaker","purpose":"read my blog posts aloud","scope":"voice-cloning","granted_date":"2026-11-29","written":true}' \
+  http://127.0.0.1:11436/v1/nexus/media/consent
+# 2. Clone.
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -F file=@speaker.wav -F input="Hello from my cloned voice." \
+  -F consent_id=consent-<32 hex> -o clone.wav http://127.0.0.1:11436/v1/nexus/audio/voice-clone
+# 3. Revoking the consent quarantines every clone made with it.
+```
+
+**Measured on real speech** (reference: a 29.4 s LibriSpeech dev-clean utterance of a male speaker, median pitch 120 Hz; source: the female LJSpeech Piper voice; four everyday sentences): on every sentence the median pitch moved from 178-205 Hz (plain Piper) to 124-131 Hz, so the clone takes the reference speaker's pitch range (4 of 4). Intelligibility drops: Whisper tiny's mean word error rate was 0.23 on the clones against 0.06 on plain Piper (per sentence 0.54, 0.00, 0.38 and 0.00 in the archived run; Whisper tiny itself is rough, and the per-sentence numbers moved between runs). One request took about 9 s on 4 CPU cores in a release build, model load included. See section 8 for the run folder.
+
+**Limits.** Pitch and intelligibility were measured, but the likeness to the speaker was not measured with a speaker-verification model and was not judged by ear. kNN-VC copies the timbre of the voice, not its accent or rhythm, because those come from the Piper voice. A short or noisy reference gives a rougher voice. The consent and the `likeness` of a reference are the caller's statement: the runtime cannot tell whose voice a recording is, or whether the speaker is an adult. No audio age classifier exists, so the child-safety check covers the text only. The words are less clear than plain Piper's (see the measurement), more so with a short reference. The weights load again for each request (about 1.3 GB, a few seconds). A reference that is not 16 kHz is resampled by the runtime's linear resampler before the worker sees it, which loses some quality; send 16 kHz. The worker is Linux-only because of the isolation profile.
+
 ## 7. Troubleshooting
 
 | Symptom | Cause and fix |
@@ -167,6 +232,10 @@ Limits: it is a signal-processing detector, not a trained model. Other people ta
 | `size-unsupported` / `steps-out-of-range` | Image sides are multiples of 64 from 64 to 768; steps 1 to 8 (SD-Turbo needs 1 to 4). |
 | Image request takes minutes | CPU generation: 256 x 256 with one step took 15 s and 512 x 512 with two steps about 65 s on 4 cores, after a first-use load of about 12 s. Use smaller sizes and one step, or a faster machine. |
 | `speech synthesis failed:worker-start-failed` | `NEXUS_PIPER_BIN` is not an absolute path to the `piper` executable, or the isolation profile could not start it. |
+| Voice clone answers 503 `backend-unavailable:install voice-clone-knnvc ...` | `<models>/voice-clone-knnvc/` lacks one of its five files (or one is a symlink), or `NEXUS_VOICE_CLONE_BIN` is not an absolute path to an executable. |
+| Voice clone `403 consent-required:voice-cloning` / `consent-invalid-or-revoked` | Record a written voice-cloning consent and send its id; a revoked id stays refused. |
+| Voice clone `500 clone-failed:worker-failed` | The worker exited with an error: run the wrapper by hand with the same arguments to see why (most often a manifest digest mismatch after the weights changed; run `convert_knnvc.py` again). |
+| Voice clone `reference-duration-out-of-range` | Send a WAV reference of 3 to 60 seconds. |
 | `voice-unknown:the installed voice is ...` | Send `default` or the voice name the answer names. |
 | `response-format-unsupported:...wav only` | Send `response_format: "wav"`. |
 | Transcription answers 503 `backend-unavailable` | No Whisper folder is installed or the upload is not WAV. |
@@ -176,6 +245,8 @@ Limits: it is a signal-processing detector, not a trained model. Other people ta
 
 ## 8. Test evidence
 
+- Voice cloning (2026-11-29): `nexus-runtime` suite with the real workers [`HistoryTest/runs/2026-11-29_020712Z_runtime-voiceclone_c7a5ae9`](../../HistoryTest/runs/2026-11-29_020712Z_runtime-voiceclone_c7a5ae9/RUN.md) (714 passed, 0 failed, 6 skipped); the `VOICECLONE` line in its log is the measurement (`crates/nexus-runtime/tests/voice_clone_real.rs`). The earlier run `2026-11-29_015827Z_runtime-voiceclone_56bffc2` carries a note: its voice-clone number is not attributed, because the worker changed while it ran.
+- Voice-activity detection (2026-11-29): [`HistoryTest/runs/2026-11-29_014308Z_runtime-vad_6731a8d`](../../HistoryTest/runs/2026-11-29_014308Z_runtime-vad_6731a8d/RUN.md) (708 passed, 0 failed).
 - Training-output consent link (2026-11-29): `nexus-runtime` package suite [`HistoryTest/runs/2026-11-29_012430Z_runtime_9a86c10`](../../HistoryTest/runs/2026-11-29_012430Z_runtime_9a86c10/RUN.md) (700 passed, 0 failed, 6 skipped), including the real-route tests `revoking_a_consent_quarantines_what_was_trained_under_it` and `revoking_a_consent_stops_a_running_training_job` in `crates/nexus-runtime/tests/native_backends.rs` (real training runs, then a revocation).
 - Signed marks: workspace [`HistoryTest/runs/2026-11-28_165558Z_media-production_e7d57a4`](../../HistoryTest/runs/2026-11-28_165558Z_media-production_e7d57a4/RUN.md) (1114 passed, 0 failed); live image 49/49 (including forged-mark detection) [`HistoryTest/runs/2026-11-28_165251Z_w5-live_media_image_e7d57a4`](../../HistoryTest/runs/2026-11-28_165251Z_w5-live_media_image_e7d57a4/RUN.md); live production 47/47 [`HistoryTest/runs/2026-11-28_165824Z_w5-live_media_production_e7d57a4`](../../HistoryTest/runs/2026-11-28_165824Z_w5-live_media_production_e7d57a4/RUN.md).
 - Translation, language detection and srt/vtt: `live_media_speech.py` 40/40 with real Piper (English and German voices), Whisper and DistilBERT; run folder [`HistoryTest/runs/2026-11-28_164544Z_w5-live_media_speech_464b453`](../../HistoryTest/runs/2026-11-28_164544Z_w5-live_media_speech_464b453/RUN.md); workspace [`HistoryTest/runs/2026-11-28_164207Z_media-production_464b453`](../../HistoryTest/runs/2026-11-28_164207Z_media-production_464b453/RUN.md) (one unrelated batching test failed under load, passed in the [re-run](../../HistoryTest/runs/2026-11-28_164538Z_media-production_464b453/RUN.md)).

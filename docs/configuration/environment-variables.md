@@ -60,3 +60,10 @@ variables in this version.
 |---|---|---|---|---|
 | `NEXUS_SUPERVISOR_DIR` | nexus-runtime server | unset (supervisor off) | absolute folder holding the helper executables the supervisor may start | operator-owned, not writable by group or others; programs are bare names inside it |
 | `NEXUS_SUPERVISOR_SWEEP` | nexus-runtime server | `1` (on) | `0` turns off the start-up sweep of helpers a previous run left behind | the sweep kills only processes whose start tick and machine boot match the record, so leaving it on is the safe default |
+
+## Added 2026-11-29 (voice cloning)
+
+| Variable | Read by | Default | Meaning | Security note |
+|---|---|---|---|---|
+| `NEXUS_PIPER_BIN` | nexus-runtime speech routes | unset (speech refuses honestly) | absolute path to the user-installed Piper executable (GPL-3.0-or-later, run as a separate isolated process) | must be an absolute regular file (CWE-426); started with a cleared environment under the `GpuHelper` profile |
+| `NEXUS_VOICE_CLONE_BIN` | nexus-runtime `POST /v1/nexus/audio/voice-clone` | unset (route answers 503 `backend-unavailable`) | absolute path to the wrapper that starts `knnvc_worker.py` ([`commands/voice-clone-worker.md`](../commands/voice-clone-worker.md)) | absolute regular file, owned by the operator and not writable by others; started with a cleared environment, no shell, the `GpuHelper` isolation profile (no network) and a 300 s limit; Linux only (fail closed elsewhere) |
