@@ -637,3 +637,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_085124Z_grow_f24b639,2026-11-29T08:51:24Z,grow,f24b639,claude/project-thread-jh4n8n,cloud container,pass,7,0,0,Model growth: unit and integration tests
 2026-11-29_085135Z_grow_f24b639,2026-11-29T08:51:35Z,grow,f24b639,claude/project-thread-jh4n8n,cloud container,pass,7,0,0,Model growth: unit tests (lib)
 2026-11-29_085332Z_grow_f24b639,2026-11-29T08:53:32Z,grow,f24b639,claude/project-thread-jh4n8n,cloud container,pass,,,,Model growth on real GGUF models with llama.cpp perplexity
+2026-11-29_085655Z_grow_9e09eb1,2026-11-29T08:56:55Z,grow,9e09eb1,claude/project-thread-jh4n8n,cloud container,pass,1186,0,16,Workspace test suite with model growth
