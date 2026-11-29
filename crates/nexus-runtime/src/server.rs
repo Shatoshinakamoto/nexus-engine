@@ -10061,10 +10061,9 @@ mod tests {
         assert_eq!(resume.status(), reqwest::StatusCode::ACCEPTED);
         let resumed = wait_job_terminal(&client, &base_url2, old_id).await;
         assert_eq!(resumed["state"], "failed", "{resumed}");
-        assert_eq!(
-            resumed["error"],
-            "the conversion failed; no output was kept"
-        );
+        let err = resumed["error"].as_str().unwrap();
+        assert!(err.starts_with("the conversion failed (") && err.ends_with("); no output was kept"), "{err}");
+        assert!(!err.contains(base_dir.to_str().unwrap()), "no host path in the job error: {err}");
         assert!(
             !base_dir.join("lost-out.nexus").exists(),
             "no output kept on failure"

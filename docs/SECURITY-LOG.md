@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Convert-job errors carry a sanitised cause
+- **Type:** hardening / patch (information-disclosure control kept, usability fixed)
+- **CVE / CWE / advisory:** none; CWE-209, CWE-200, CWE-117
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/jobs.rs`, `sandboxed_converter.rs` (`display_safe_reason`, `looks_like_path`)
+- **What changed:** the job error used to be a fixed string, which hid the cause of every failure. It now includes the internal error, passed through the sanitiser: printable ASCII only; anything that looks like a path (`/x`, `~/x`, `C:\x`, `C:/x`, UNC, backslashes, two or more `/`) becomes `<path>`; at most 400 characters. The S2 stderr sanitiser uses the same, broader path detection, which before caught only `/`-paths.
+- **Why it is secure now:** OWASP ASVS V7.4.1 (generic message without internals or paths); NIST SP 800-53 SI-11 (error handling).
+- **Accepted risk:** tensor names and type ids from the model file appear in the message. They are display-safe and bounded, and they come from the person's own file.
+- **Verification:** unit test `display_safe_reason_keeps_the_cause_and_drops_paths`; the job-resume test asserts no host path appears in the error; runtime library 627 passed. The run that found it: [`2026-11-29_070047Z_local-models-pc_5ac7259`](../HistoryTest/runs/2026-11-29_070047Z_local-models-pc_5ac7259/RUN.md).
+
 ## 2026-11-29 — Windows isolation profile for the S2 sandboxed converter
 - **Type:** hardening (new platform profile; replaces a fail-closed refusal)
 - **CVE / CWE / advisory:** none; CWE-502, CWE-400, CWE-403, CWE-427, CWE-78, CWE-200, CWE-693

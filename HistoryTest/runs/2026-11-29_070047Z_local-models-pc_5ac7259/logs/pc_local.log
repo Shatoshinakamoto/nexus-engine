@@ -1,0 +1,16 @@
+PC local-models run, 2026-11-29T07:00:47Z..07:54Z, commit 5ac725988bcb747bb2223f88388322be7ff75e58 (detached worktree under %TEMP%); release build OK 2m40s
+Script ran 07:04:24..07:52:03; --tmp on C: (same drive as the Ollama/LM Studio blobs); all inputs hard-linked, nothing copied, originals untouched
+Models (GiB): llama3.2-1b 1.23, qwen2.5-3b 1.8, granite4-3b 1.96, Phi-4-mini-reasoning-Q4_K_M 2.32, gemma-3-4b-it-Q4_K_M 2.32, Qwen3-4B-Hivemind-Q4 2.33, gemma4-12b 6.87, gpt-oss-20b 12.85, goonsai-qwen2.5-3b-f16 5.75, llama3.1-8b 4.58, hermes3-8b 4.34, gemma4-uncensored-12b 6.87
+RR-LOCAL-C01 llama3.2-1b: convert completed 41.5 s; chat "Paris." PASS
+RR-LOCAL-C02 qwen2.5-3b: convert 126.8 s; chat "Paris" PASS
+RR-LOCAL-C03 granite4-3b: convert 145.8 s PASS; chat FAIL 500 "Kernel error: Input vector length mismatch: expected 2560 elements, found 512"
+RR-LOCAL-C04 Phi-4-mini (phi3): convert FAIL "the conversion failed; no output was kept" (real reason via compile_auto_format: layer tensors the native graph does not implement, e.g. blk.N.attn_qkv.weight)
+RR-LOCAL-C05 gemma-3-4b (gemma3): convert FAIL (real reason: blk.N.post_attention_norm.weight, blk.N.post_ffw_norm.weight not implemented)
+RR-LOCAL-C06 Qwen3-4B Hivemind (qwen3): convert 169.1 s; chat "Paris" PASS
+RR-LOCAL-C07 gemma4-12b: convert FAIL (real reason: blk.N.layer_output_scale.weight, post_attention_norm, post_ffw_norm not implemented)
+RR-LOCAL-C08 gpt-oss-20b: convert FAIL (real reason: unsupported: unknown ggml type id 39 = MXFP4)
+RR-LOCAL-F01 qwen2.5-3b Q4_K_M + goonsai qwen2.5-3b F16, linear: fuse 327.1 s, 434 tensors, cosine [0.99937, 0.99937]; .nxm 112.4 s; chat "Paris" PASS
+RR-LOCAL-F02 llama3.1-8b + hermes3-8b, linear: fuse 491.8 s, 292 tensors, cosine [0.99816, 0.99818]; .nxm; chat "Paris." PASS
+RR-LOCAL-F03 gemma4-12b + gemma4-uncensored-12b, linear: fuse 942.7 s, 667 tensors, cosine [0.99870, 0.99663] PASS; .nxm convert FAIL (gemma4 graph gap)
+{"summary": "live_local_models", "checks": 34, "failed": 6, "findings": 0}  EXIT 1
+No security limit caused a failure; NEXUS_ALLOW_UNMAPPED_TENSORS was not set. Cleanup verified.

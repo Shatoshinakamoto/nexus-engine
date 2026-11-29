@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Conversion errors say why; real run on the owner's installed models
+
+### Changed
+- A failed convert job now reports the cause, for example the unsupported tensor or quantisation type, instead of only "the conversion failed; no output was kept". Paths are replaced by `<path>` and the text is capped at 400 characters ([audit](qa/mock-audit-2026-11-29.md) MA-21). The stderr sanitiser of the S2 sandbox also recognises Windows paths now.
+
+### Added
+- `tests/real/production/live_local_models.py`: converts and fuses the models installed on a machine through hard links (originals untouched, nothing copied).
+
+### Evidence
+- On the owner's PC, 28 of 34 checks passed ([`2026-11-29_070047Z_local-models-pc_5ac7259`](../HistoryTest/runs/2026-11-29_070047Z_local-models-pc_5ac7259/RUN.md)). Llama 3.2, Qwen 2.5 and Qwen 3 convert to `.nxm` and chat. Three fuses completed: Qwen 2.5 3B, Llama 3.1 8B + Hermes 3 8B, and Gemma 4 12B, with cosine to parents of 0.9966 or more.
+
+### Known gaps (MA-22 to MA-25)
+- Phi-3/4 (fused `attn_qkv`, partial rotary, LongRoPE), Gemma 3/4 (post-attention / post-FFN norms, layer output scale), gpt-oss (MXFP4 type 39 and its attention and MoE details) and Granite 4 hybrid (per-layer KV heads, SSM layers, embedding, residual and logit scales) are not run by the native graph. The first three are refused at conversion. Granite converts but fails at chat.
+
 ## 2026-11-29 - PyTorch conversion works on Windows; fuse proven on the owner's PC
 
 ### Added
