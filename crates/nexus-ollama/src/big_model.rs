@@ -1182,7 +1182,91 @@ pub struct FuseReport {
     pub mean_cos_out_a: f64,
     pub mean_cos_out_b: f64,
     pub all_finite: bool,
+    /// Tensors of A whose B values were rebuilt by a layout adapter (MLA kv_b split).
+    pub adapted_tensors: usize,
     pub per_tensor: Vec<FusedTensor>,
+}
+
+/// Where B's values for one tensor come from.
+enum BSrc<'a> {
+    /// B's own tensor bytes.
+    Raw(GgmlType, &'a [u8]),
+    /// Rebuilt by a layout adapter, already dense f32 in A's row-major layout.
+    Dense(Vec<f32>),
+}
+
+/// Most elements an adapter may materialise for one tensor (`CWE-400`; 1 GiB of f32).
+const MAX_ADAPTED_ELEMENTS: usize = 256 << 20;
+
+/// For a DeepSeek MLA `blk.N.attn_kv_b.weight`, the names of the split form
+/// (`attn_k_b`, `attn_v_b`) that newer llama.cpp converters write instead.
+fn mla_split_names(name: &str) -> Option<(String, String)> {
+    let prefix = name.strip_suffix("attn_kv_b.weight")?;
+    Some((format!("{prefix}attn_k_b.weight"), format!("{prefix}attn_v_b.weight")))
+}
+
+/// Checks that B's split tensors rebuild A's `attn_kv_b` exactly and returns
+/// (heads, kv_lora, nope, v_dim).
+///
+/// Layouts (row-major): `kv_b` is `[H*(Dn+Dv), C]` (per head, Dn key rows then
+/// Dv value rows); `k_b` is `[H, C, Dn]` (transposed key part); `v_b` is
+/// `[H, Dv, C]`. This matches the split done by llama.cpp `convert_hf_to_gguf.py`
+/// for `DeepseekV2Model`.
+fn mla_split_geometry(
+    a_info: &crate::gguf::GgufTensorInfo,
+    b: &ShardSet,
+    k: &str,
+    v: &str,
+) -> Result<(usize, usize, usize, usize)> {
+    let miss = |n: &str| Error::Format(format!("architecture-mismatch: '{n}' missing in b"));
+    let kb = b.info(b.find(k).ok_or_else(|| miss(k))?);
+    let vb = b.info(b.find(v).ok_or_else(|| miss(v))?);
+    let (ks, vs, aa) = (&kb.row_major_shape, &vb.row_major_shape, &a_info.row_major_shape);
+    if ks.len() != 3 || vs.len() != 3 || aa.len() != 2 {
+        return fmt_err(format!("architecture-mismatch: '{}' MLA split has unexpected rank", a_info.name));
+    }
+    let (h, c, dn) = (ks[0], ks[1], ks[2]);
+    let dv = vs[1];
+    if vs[0] != h || vs[2] != c || aa[1] != c || aa[0] != h * (dn + dv) {
+        return fmt_err(format!(
+            "architecture-mismatch: '{}' {:?} cannot be rebuilt from k_b {:?} and v_b {:?}",
+            a_info.name, aa, ks, vs
+        ));
+    }
+    if a_info.num_elements > MAX_ADAPTED_ELEMENTS {
+        return fmt_err(format!("'{}' is too large to adapt", a_info.name));
+    }
+    Ok((h, c, dn, dv))
+}
+
+/// Rebuilds A-layout `attn_kv_b` values from B's `attn_k_b` / `attn_v_b`.
+fn mla_kv_b_from_split(
+    a_info: &crate::gguf::GgufTensorInfo,
+    b: &ShardSet,
+    k: &str,
+    v: &str,
+) -> Result<Vec<f32>> {
+    let (h, c, dn, dv) = mla_split_geometry(a_info, b, k, v)?;
+    let rk = b.find(k).ok_or_else(|| Error::Format("k_b vanished".into()))?;
+    let rv = b.find(v).ok_or_else(|| Error::Format("v_b vanished".into()))?;
+    let kvals = b.shards[rk.shard].read_tensor_f32_by_info(b.info(rk))?;
+    let vvals = b.shards[rv.shard].read_tensor_f32_by_info(b.info(rv))?;
+    let rows = h * (dn + dv);
+    let mut out = vec![0f32; rows * c];
+    for hh in 0..h {
+        for d in 0..dn {
+            let row = hh * (dn + dv) + d;
+            for cc in 0..c {
+                out[row * c + cc] = kvals[(hh * c + cc) * dn + d];
+            }
+        }
+        for vv in 0..dv {
+            let row = hh * (dn + dv) + dn + vv;
+            let src = (hh * dv + vv) * c;
+            out[row * c..row * c + c].copy_from_slice(&vvals[src..src + c]);
+        }
+    }
+    Ok(out)
 }
 
 /// Output type for one fused tensor.
@@ -1284,21 +1368,42 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
         return fmt_err("out_type must be Q8_0, Q4_0 or F16");
     }
     // ---- architecture match ----
-    if a.order.len() != b.order.len() {
+    // Every tensor of A must exist in B with the same dimensions, or be
+    // rebuildable from B by a known layout adapter (`mla_split_names`); every
+    // tensor of B must be used. Anything else is a different architecture.
+    let mut used_b: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut adapted = 0usize;
+    for r in &a.order {
+        let ia = a.info(r);
+        match b.find(&ia.name) {
+            Some(rb) => {
+                if b.info(rb).ggml_dims != ia.ggml_dims {
+                    return fmt_err(format!("architecture-mismatch: '{}' dims differ", ia.name));
+                }
+                used_b.insert(ia.name.clone());
+            }
+            None => {
+                let (k, v) = mla_split_names(&ia.name).ok_or_else(|| {
+                    Error::Format(format!("architecture-mismatch: '{}' missing in b", ia.name))
+                })?;
+                mla_split_geometry(ia, b, &k, &v)?;
+                used_b.insert(k);
+                used_b.insert(v);
+                adapted += 1;
+            }
+        }
+    }
+    let unused_b = b
+        .order
+        .iter()
+        .filter(|r| !used_b.contains(&b.info(r).name))
+        .count();
+    if unused_b > 0 {
         return fmt_err(format!(
-            "architecture-mismatch: {} vs {} tensors",
+            "architecture-mismatch: {unused_b} tensors of b have no counterpart in a ({} vs {} tensors)",
             a.order.len(),
             b.order.len()
         ));
-    }
-    for r in &a.order {
-        let ia = a.info(r);
-        let rb = b
-            .find(&ia.name)
-            .ok_or_else(|| Error::Format(format!("architecture-mismatch: '{}' missing in b", ia.name)))?;
-        if b.info(rb).ggml_dims != ia.ggml_dims {
-            return fmt_err(format!("architecture-mismatch: '{}' dims differ", ia.name));
-        }
     }
     if out_dir.exists() {
         return fmt_err(format!("output directory {} already exists", out_dir.display()));
@@ -1382,15 +1487,29 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                 emit(&mut w, &z, &mut hasher)?;
                 written = target;
             }
-            let rb = b.find(&ti.name).ok_or_else(|| Error::Format("tensor vanished".into()))?;
-            let tb = b.info(rb);
             let bytes_a = shard.tensor_bytes(ti)?;
-            let bytes_b = b.shards[rb.shard].tensor_bytes(tb)?;
             let ty_a = ti.ggml_type()?;
-            let ty_b = tb.ggml_type()?;
+            // B's side: its own tensor, or a dense f32 rebuild through the MLA adapter.
+            let (b_src, b_type_name) = match b.find(&ti.name) {
+                Some(rb) => {
+                    let tb = b.info(rb);
+                    let ty_b = tb.ggml_type()?;
+                    (BSrc::Raw(ty_b, b.shards[rb.shard].tensor_bytes(tb)?), tb.dtype_name.clone())
+                }
+                None => {
+                    let (k, v) = mla_split_names(&ti.name)
+                        .ok_or_else(|| Error::Format("tensor vanished".into()))?;
+                    (BSrc::Dense(mla_kv_b_from_split(ti, b, &k, &v)?), "mla-k_b+v_b".to_string())
+                }
+            };
+            let ty_b = match &b_src {
+                BSrc::Raw(t, _) => *t,
+                BSrc::Dense(_) => GgmlType::F32,
+            };
             if !ty_a.can_dequantize() || !ty_b.can_dequantize() {
                 return Err(Error::Unsupported(format!("'{}' type cannot be decoded", ti.name)));
             }
+            let b_src = &b_src;
             let ne0 = *ti.ggml_dims.first().unwrap_or(&1);
             let rows = ti.num_elements / ne0.max(1);
             let block_lcm = {
@@ -1412,6 +1531,15 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                 let b1 = ty.byte_size(r1 * ne0)?;
                 dequantize(ty, &src[b0..b1], (r1 - r0) * ne0)
             };
+            let decode_b = move |r0: usize, r1: usize| -> Result<Vec<f32>> {
+                match b_src {
+                    BSrc::Raw(ty, src) => decode(*ty, src, r0, r1),
+                    BSrc::Dense(v) => v
+                        .get(r0 * ne0..r1 * ne0)
+                        .map(<[f32]>::to_vec)
+                        .ok_or_else(|| Error::Format("adapted tensor shorter than its rows".into())),
+                }
+            };
             // Pass 1 (SLERP only): global dot and norms.
             let coeffs = match opts.method {
                 FuseMethod::Linear { t } => ((1.0 - t) as f64, t as f64),
@@ -1424,7 +1552,7 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                                 .map(|&(r0, r1)| {
                                     sc.spawn(move || -> Result<Acc> {
                                         let x = decode(ty_a, bytes_a, r0, r1)?;
-                                        let y = decode(ty_b, bytes_b, r0, r1)?;
+                                        let y = decode_b(r0, r1)?;
                                         let mut c = Acc { finite: true, ..Default::default() };
                                         for (p, q) in x.iter().zip(y.iter()) {
                                             c.ab += (*p as f64) * (*q as f64);
@@ -1464,7 +1592,7 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                         .map(|&(r0, r1)| {
                             sc.spawn(move || -> Result<(Vec<u8>, Acc)> {
                                 let x = decode(ty_a, bytes_a, r0, r1)?;
-                                let y = decode(ty_b, bytes_b, r0, r1)?;
+                                let y = decode_b(r0, r1)?;
                                 let m: Vec<f32> = x
                                     .iter()
                                     .zip(y.iter())
@@ -1513,7 +1641,7 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
             written += tensor_written;
             per_tensor.push(FusedTensor {
                 name: ti.name.clone(),
-                in_types: (ti.dtype_name.clone(), tb.dtype_name.clone()),
+                in_types: (ti.dtype_name.clone(), b_type_name.clone()),
                 out_type: ty_out.name().to_string(),
                 elements: ti.num_elements as u64,
                 cos_parents: cos(acc.ab, acc.aa, acc.bb),
@@ -1548,6 +1676,7 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
         mean_cos_out_a: per_tensor.iter().map(|p| p.cos_out_a).sum::<f64>() / n,
         mean_cos_out_b: per_tensor.iter().map(|p| p.cos_out_b).sum::<f64>() / n,
         all_finite: true,
+        adapted_tensors: adapted,
         per_tensor,
     })
 }
@@ -1770,6 +1899,99 @@ mod tests {
         let kind = |r: &str| bad.iter().find(|u| u.full_ref == r).map(|u| u.kind.clone());
         assert_eq!(kind("cloudm:latest").as_deref(), Some("cloud-or-remote"));
         assert_eq!(kind("halfm:latest").as_deref(), Some("incomplete-pull"));
+    }
+
+    /// Writes a minimal GGUF v3 with F32 tensors (`ggml_dims` order) for tests.
+    fn write_f32_gguf(path: &Path, tensors: &[(&str, Vec<usize>, Vec<f32>)]) {
+        let mut h = Vec::new();
+        h.extend_from_slice(b"GGUF");
+        h.extend_from_slice(&3u32.to_le_bytes());
+        h.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+        h.extend_from_slice(&1u64.to_le_bytes());
+        gguf_str(&mut h, "general.architecture");
+        h.extend_from_slice(&8u32.to_le_bytes());
+        gguf_str(&mut h, "deepseek2");
+        let mut rel = 0u64;
+        for (n, dims, v) in tensors {
+            gguf_str(&mut h, n);
+            h.extend_from_slice(&(dims.len() as u32).to_le_bytes());
+            for d in dims {
+                h.extend_from_slice(&(*d as u64).to_le_bytes());
+            }
+            h.extend_from_slice(&GgmlType::F32.id().to_le_bytes());
+            h.extend_from_slice(&rel.to_le_bytes());
+            rel = (rel + 4 * v.len() as u64).div_ceil(32) * 32;
+        }
+        while h.len() % 32 != 0 {
+            h.push(0);
+        }
+        let start = h.len();
+        for (_, _, v) in tensors {
+            while (h.len() - start) % 32 != 0 {
+                h.push(0);
+            }
+            for x in v {
+                h.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        std::fs::write(path, h).unwrap();
+    }
+
+    #[test]
+    fn mla_split_layout_is_rebuilt_exactly() {
+        // H=2 heads, C=32 (kv_lora), Dn=3, Dv=2: kv_b row-major [H*(Dn+Dv)=10, C=32].
+        let (h, c, dn, dv) = (2usize, 32usize, 3usize, 2usize);
+        let kv: Vec<f32> = (0..h * (dn + dv) * c).map(|i| i as f32 * 0.01 - 1.0).collect();
+        let mut kb = vec![0f32; h * c * dn];
+        let mut vb = vec![0f32; h * dv * c];
+        for hh in 0..h {
+            for d in 0..dn {
+                for cc in 0..c {
+                    kb[(hh * c + cc) * dn + d] = kv[(hh * (dn + dv) + d) * c + cc];
+                }
+            }
+            for v in 0..dv {
+                for cc in 0..c {
+                    vb[(hh * dv + v) * c + cc] = kv[(hh * (dn + dv) + dn + v) * c + cc];
+                }
+            }
+        }
+        let d = tmp("mla");
+        let other = vec![0.5f32; 32];
+        write_f32_gguf(
+            &d.join("a.gguf"),
+            &[("blk.0.attn_kv_b.weight", vec![c, h * (dn + dv)], kv.clone()), ("blk.0.attn_norm.weight", vec![32], other.clone())],
+        );
+        write_f32_gguf(
+            &d.join("b.gguf"),
+            &[
+                ("blk.0.attn_k_b.weight", vec![dn, c, h], kb),
+                ("blk.0.attn_v_b.weight", vec![c, dv, h], vb),
+                ("blk.0.attn_norm.weight", vec![32], other),
+            ],
+        );
+        let a = ShardSet::open(&d.join("a.gguf")).unwrap();
+        let b = ShardSet::open(&d.join("b.gguf")).unwrap();
+        let ia = a.info(a.find("blk.0.attn_kv_b.weight").unwrap()).clone();
+        let rebuilt =
+            mla_kv_b_from_split(&ia, &b, "blk.0.attn_k_b.weight", "blk.0.attn_v_b.weight").unwrap();
+        assert_eq!(rebuilt, kv, "rebuilt kv_b equals the original exactly");
+        // Fusing A with B (t = 1 picks B) reproduces A's values through the adapter.
+        let rep = fuse_shard_sets(
+            &a,
+            &b,
+            &d.join("out"),
+            &FuseOptions {
+                method: FuseMethod::Linear { t: 1.0 },
+                out_type: GgmlType::F16,
+                workers: 1,
+                chunk_elements: 4096,
+                limit_tensors: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(rep.adapted_tensors, 1);
+        assert!(rep.per_tensor.iter().all(|t| t.cos_out_a > 0.9999));
     }
 
     #[test]
