@@ -11,7 +11,7 @@ Main moved during the day; each row names the commit it ran on. A fix "confirmed
 
 | Item | State |
 |---|---|
-| **Windows Defender quarantined an unsigned build** (`d74bd203`) as `Trojan:Win32/Bearfoos.A!ml`. With newer definitions (1.463.512.0) the same bytes are not detected by a scan, a reinstall or repeated launches. No exclusion was added. The owner has the text for the Microsoft false-positive report. | **open** until Microsoft answers; section 8 |
+| **Windows Defender quarantined an unsigned build** (`d74bd203`) as `Trojan:Win32/Bearfoos.A!ml`. With newer definitions (1.463.512.0) the same bytes are not detected by a scan, a reinstall or repeated launches. No exclusion was added. Submitted to Microsoft as a false positive on 2026-11-28 (local time), submission `717e1270-ad74-4d7d-9a9f-baacc13d3b47`; status Submitted, determination pending. | **open** until Microsoft answers; section 8 |
 | MSI install folder (F17) | re-tested and passing on 2026-11-29 (`b2e98de4`), section 9 |
 | The speech TTS (Piper) worker is unavailable on Windows: it is refused with `isolation-unavailable` because no Windows isolation profile exists | open, by design (fails closed) |
 
