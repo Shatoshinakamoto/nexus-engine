@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6f52c1e7180d5825d28ea061d2ce7f66a36ce3d7a616cd64505baad0e43b3b66",
+   "size": 2263
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "25ba1fb684a2ad7bd3ef866304618ac2ed4a7789ccf43131c3f392e64efb9fdc",
+   "size": 125
+  },
+  "results/summary.txt": {
+   "sha256": "a378ef0dea42b3125fefb49e689a6ff765a37e4acd7b7462014c409a0449c21f",
+   "size": 223
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e64f0869b61531486ea8c5627eedfc52dbbfedf332318797e0c54f4b5a1f2352",
+  "run_id": "2026-11-29_142851Z_grow_b2856d6"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "collected_utc": "2026-11-29T14:47:12Z",
+  "commit": "b2856d6",
+  "count_unit": "",
+  "date_utc": "2026-11-29T14:47:12Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_144712Z_grow_b2856d6",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "grow-nxm-models thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC: 603B grown MoE answers correctly with --no-repack (mmap from A:)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

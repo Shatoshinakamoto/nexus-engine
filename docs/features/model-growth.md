@@ -205,4 +205,7 @@ using it.
 - Owner PC, ~603B MoE (22 copies of Qwen2.5-Coder-32B Q4_K_M, linked into `family.nxm` as generation 1):
   [`2026-11-29_142851Z_grow_b2856d6`](../../HistoryTest/runs/2026-11-29_142851Z_grow_b2856d6/RUN.md) (partial).
   603.5B parameters, 365.5 GB, built in 2h11m. llama-server on CPU could not load it: its weight repack buffer needs
-  282 GB of RAM (the PC has 96 GB). No answer score yet; the parent scored 8/8.
+  282 GB of RAM (the PC has 96 GB). The parent scored 8/8.
+- Same 603B model with `llama-server --no-repack` (weights memory-mapped from A:):
+  [`2026-11-29_144712Z_grow_b2856d6`](../../HistoryTest/runs/2026-11-29_144712Z_grow_b2856d6/RUN.md) (pass).
+  Loaded in 131 s and answered 2 of 2 correctly at 0.07 tokens/s on CPU; peak private memory 1.4 GiB.
