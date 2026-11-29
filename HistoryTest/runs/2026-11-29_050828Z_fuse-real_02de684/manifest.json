@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10aeb0d96af11066eed61456bf80a31049daeee637ec6b3008722f654fa8cc23",
+   "size": 1869
+  },
+  "command.txt": {
+   "sha256": "de13dca9e6445ed2d2bc29b840ee6ef434f1cb2931759426d87c7c57f246abc1",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "0044ac8ad01a73c78be734d88d559d76939e448baa9a43cdfe517d375b2245e7",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "1bf78cef571cd4b4f4b7a0e59dbe5e82faa2fbd1130545808b413937f5c25be2",
+   "size": 8014
+  },
+  "results/summary.txt": {
+   "sha256": "0eaf95cb1bbf46548f3268f68409a6ed2263f7cfbea968d7752ca331ab393081",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95a9d718229890835133db264e57df7265d5ecfe3b4ea680187b1e4d6d5329c8",
+  "run_id": "2026-11-29_050711Z_fuse_02de684"
+ },
+ "run": {
+  "area": "fuse-real",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "02de6845a5f26deb31cd8c299b8b4a180b715382",
+  "count_unit": "",
+  "date_utc": "2026-11-29T05:08:28Z",
+  "dirty": false,
+  "duration_s": 20.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_050828Z_fuse-real_02de684",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real-model fuse: SmolLM2 GGUF Q8_0+Q4_K_M and instruct+base safetensors fused, converted to .nxm, chatted",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Fuse route: confined model references, every shard digest-bound
+- **Type:** hardening (new feature with controls)
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-345, CWE-20, CWE-400, CWE-502
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/fuse_native.rs`, `native_work.rs` (`fuse` op), `server.rs` (`POST /v1/nexus/jobs/fuse`), `nexus-ollama` `safetensors.rs`
+- **What changed:** a new management route fuses local models. Bare names must resolve inside the models folder; absolute paths must be regular non-symlinked files with an allowed suffix (or an Ollama GGUF blob). A sharded model's digest covers the index and every shard. Publishing never overwrites (`create_dir`, `create_new`, `hard_link`). The default caps are sized from the models; the bounds of `ProductionCaps` (1 TiB, 24 h) and the memory pre-check still apply, so the change narrows a limit that refused legitimate local merges without removing it.
+- **Why it is secure now:** NIST SP 800-53 AC-3, SI-7, SI-10; OWASP ASVS V5.1, V12.3. Model bytes are only read by the bounds-checked readers; nothing is executed.
+- **Verification:** [`2026-11-29_050711Z_fuse_02de684`](../HistoryTest/runs/2026-11-29_050711Z_fuse_02de684/RUN.md) (refusal tests for traversal, symlink, bad weights, missing base, unconfirmed, unlike architectures; no overwrite on publish) and [`2026-11-29_050828Z_fuse-real_02de684`](../HistoryTest/runs/2026-11-29_050828Z_fuse-real_02de684/RUN.md) (22/22 on real models).
+
 ## 2026-11-29 — Mock audit: fabricated completion claims removed, honest default
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity), CWE-1188 (insecure default)
