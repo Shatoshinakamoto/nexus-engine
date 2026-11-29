@@ -712,6 +712,10 @@ pub struct RunOptions {
     pub max_slice_bytes: Option<u64>,
     /// Stop each sweep after this many slices (quick checks).
     pub limit_slices: Option<usize>,
+    /// How long a worker waits for free RAM to come back when its slice is
+    /// already at the smallest useful size ([`MIN_SLICE_BYTES`]) and nothing
+    /// is in flight, before the run fails closed.
+    pub pressure_wait: Duration,
 }
 
 /// Measured result for one loaded slice.
@@ -919,6 +923,8 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                             return;
                         };
                         // ---- admission under the dynamic budget ----
+                        let mut wait_started: Option<Instant> = None;
+                        let mut logged_wait = false;
                         let admitted = loop {
                             let m = mem_sample();
                             if let Ok(mut ma) = min_avail.lock() {
@@ -934,6 +940,39 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                             }
                             if g.inflight == 0 {
                                 drop(g);
+                                // Already at the smallest useful size: shredding further only
+                                // adds overhead, so wait (bounded) for memory to come back.
+                                // Found by the 2026-11-29 size-ladder run, where a slice was
+                                // split down to 2 KiB before the run failed.
+                                if slice.bytes <= MIN_SLICE_BYTES || split_slice(&slice).is_none() {
+                                    let waited =
+                                        wait_started.get_or_insert_with(Instant::now).elapsed();
+                                    if waited < opts.pressure_wait {
+                                        if !logged_wait {
+                                            logged_wait = true;
+                                            if let Ok(mut ev) = events.lock() {
+                                                ev.push(DynamicEvent {
+                                                    at_ms: t0.elapsed().as_secs_f64() * 1e3,
+                                                    kind: "pressure-wait".into(),
+                                                    detail: format!(
+                                                        "{} ({} B) waits: free RAM is below the floor",
+                                                        slice.group, slice.bytes
+                                                    ),
+                                                    avail_phys: m.avail_phys,
+                                                });
+                                            }
+                                        }
+                                        std::thread::sleep(Duration::from_millis(100));
+                                        continue;
+                                    }
+                                    if let Ok(mut f) = failure.lock() {
+                                        *f = Some(format!(
+                                            "slice {} ({} B) did not fit the effective budget {} B within {:?} and cannot be split further",
+                                            slice.group, slice.bytes, effective, opts.pressure_wait
+                                        ));
+                                    }
+                                    return;
+                                }
                                 // Nothing to wait for: re-slice (dynamic slicing).
                                 match split_slice(&slice) {
                                     Some((a, b)) => {
@@ -1592,6 +1631,7 @@ mod tests {
                 spot_elements: None,
                 max_slice_bytes: Some(MIN_SLICE_BYTES),
                 limit_slices: None,
+                pressure_wait: Duration::from_secs(1),
             },
         )
         .unwrap();
@@ -1620,11 +1660,12 @@ mod tests {
                 spot_elements: Some(64),
                 max_slice_bytes: Some(MIN_SLICE_BYTES),
                 limit_slices: Some(1),
+                pressure_wait: Duration::from_millis(300),
             },
         )
         .unwrap_err()
         .to_string();
-        assert!(err.contains("cannot be split"), "{err}");
+        assert!(err.contains("cannot be split further"), "{err}");
     }
 
     #[test]

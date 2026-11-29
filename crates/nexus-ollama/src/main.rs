@@ -180,6 +180,9 @@ enum Commands {
         /// Stop each sweep after N slices (quick checks)
         #[arg(long)]
         limit_slices: Option<usize>,
+        /// Seconds to wait for free RAM when a slice is already at its smallest size
+        #[arg(long, default_value_t = 30)]
+        pressure_wait_s: u64,
         /// Component store root for a `.nxm` (default: its directory)
         #[arg(long)]
         store: Option<PathBuf>,
@@ -695,10 +698,20 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 verify_digest: false,
             };
             let cap = max_bytes.unwrap_or(nexus_ollama::DEFAULT_MAX_NXM_V2_BYTES);
+            // The input kind comes from the file's magic bytes too, not only its name:
+            // Ollama stores GGUF models as extension-less `sha256-...` blobs, which the
+            // extension test sent to the safetensors parser (real run 2026-11-29).
             let is_gguf = source
                 .extension()
                 .and_then(|e| e.to_str())
-                .is_some_and(|e| e.eq_ignore_ascii_case("gguf"));
+                .is_some_and(|e| e.eq_ignore_ascii_case("gguf"))
+                || (source.is_file() && {
+                    let mut magic = [0u8; 4];
+                    std::fs::File::open(&source)
+                        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
+                        .is_ok()
+                        && &magic == b"GGUF"
+                });
             let report = if is_gguf {
                 nexus_ollama::compile_gguf_to_nxm_v2(&source, &output, &opts, cap)?
             } else {
@@ -834,6 +847,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             spot_elements,
             max_slice_mib,
             limit_slices,
+            pressure_wait_s,
             store,
             component,
             roots,
@@ -865,6 +879,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     },
                     max_slice_bytes: max_slice_mib.map(|m| m.saturating_mul(1 << 20)),
                     limit_slices,
+                    pressure_wait: std::time::Duration::from_secs(pressure_wait_s.min(3600)),
                 },
             )?;
             if let Some(o) = &out {
