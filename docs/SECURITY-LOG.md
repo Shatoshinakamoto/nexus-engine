@@ -9,7 +9,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `crates/nexus-runtime/src/training_consent_link.rs` (new), `server.rs` (voice-finetune, media-adapter, native job routes, job result route), `unx_routes.rs` (both revoke routes), `media_produce.rs`, `native_work.rs`
 - **What changed:** training jobs that name a consent are checked against the consent records before they exist and linked to them before they run; revocation cancels the jobs and moves their folders into quarantine; the result route answers 410. Likeness adapters need a face-identity consent while the rule is on.
 - **Why it is secure now:** consent withdrawal reaches trained weights, not only produced media (UNX-SR-25, NIST AC-3, AU-10). The link holds ids only (CWE-200), the job id is re-validated and a planted or symlinked entry is not followed (CWE-22, CWE-59), and a link that cannot be written stops the job (fail closed). Exported copies cannot be recalled (stated in the answer and the feature page).
-- **Verification:** `cargo test -p nexus-runtime --test native_backends consent` (2 real-route tests with real training runs), the four module tests, and `test_run29`/`test_run30`; run folder linked in the PR.
+- **Verification:** `cargo test -p nexus-runtime --test native_backends consent` (2 real-route tests with real training runs), the four module tests, and `test_run29`/`test_run30`; full `nexus-runtime` suite 700 passed, 0 failed, 6 skipped: [`2026-11-29_012430Z_runtime_9a86c10`](../HistoryTest/runs/2026-11-29_012430Z_runtime_9a86c10/RUN.md).
 
 ## 2026-11-28 — Windows installers: scoped folder override and embedded WebView2 bootstrapper (W6)
 - **Type:** hardening
