@@ -284,21 +284,26 @@ impl ShardSet {
         })
     }
 
-    /// Opens the GGUF file-set (or single GGUF) of the first `llm` component of
+    /// Opens the GGUF file-set (or single GGUF) of a `backbone` component (the
+    /// first one, or the one whose id is `component`) of
     /// a `.nxm` v2.1 composite whose blob is stored in `linked` mode.
     ///
     /// Security: member paths resolve only through the store's approved roots
     /// (`CWE-22`); each member's on-disk length must equal the length the
     /// signed/digested directory declares (`CWE-345`). Full digests are left to
     /// `composite-verify --verify-linked`, which streams every byte.
-    pub fn open_from_composite(nxm: &Path, store: &ComponentStore) -> Result<Self> {
+    pub fn open_from_composite(nxm: &Path, store: &ComponentStore, component: Option<&str>) -> Result<Self> {
         let opened = open_composite(nxm)?;
         let ident = &opened.directory.identity;
         let comp = ident
             .components
             .iter()
-            .find(|c| c.role == "llm" && c.format.eq_ignore_ascii_case("gguf"))
-            .ok_or_else(|| Error::NotFound("composite has no llm/gguf component".into()))?;
+            .find(|c| {
+                matches!(c.role.as_str(), "backbone" | "llm")
+                    && c.format.eq_ignore_ascii_case("gguf")
+                    && component.is_none_or(|id| c.id == id)
+            })
+            .ok_or_else(|| Error::NotFound("composite has no backbone/gguf component".into()))?;
         let blob = ident
             .blobs
             .iter()
@@ -1141,10 +1146,19 @@ pub struct FuseReport {
     pub per_tensor: Vec<FusedTensor>,
 }
 
+/// Output type for one fused tensor.
+///
+/// Full-precision tensors keep full precision: runtimes such as llama.cpp
+/// require some 2-D F32 tensors (MoE expert biases, routers) to stay F32 and
+/// assert otherwise (found by the 2026-11-29 real run: a fused 36.6B MoE
+/// crashed in `ggml-cpu/ops.cpp` until this rule was added).
 fn choose_out_type(info: &crate::gguf::GgufTensorInfo, want: GgmlType) -> GgmlType {
     let ne0 = *info.ggml_dims.first().unwrap_or(&0);
-    if info.ggml_dims.len() < 2 {
+    let src = info.ggml_type().unwrap_or(GgmlType::F32);
+    if info.ggml_dims.len() < 2 || src == GgmlType::F32 || info.name.ends_with(".bias") {
         GgmlType::F32
+    } else if matches!(src, GgmlType::F16 | GgmlType::BF16) {
+        GgmlType::F16
     } else if ne0 % 32 != 0 {
         GgmlType::F16
     } else {
@@ -1657,6 +1671,28 @@ mod tests {
             )
             .is_err());
         }
+    }
+
+    #[test]
+    fn full_precision_tensors_keep_full_precision() {
+        let mk = |name: &str, dims: Vec<usize>, ty: GgmlType| crate::gguf::GgufTensorInfo {
+            name: name.into(),
+            row_major_shape: dims.iter().rev().copied().collect(),
+            num_elements: dims.iter().product(),
+            ggml_dims: dims,
+            dtype_name: ty.name().into(),
+            ggml_type_id: ty.id(),
+            rel_offset: 0,
+            abs_offset: 0,
+            byte_len: 0,
+        };
+        let want = GgmlType::Q4_0;
+        assert_eq!(choose_out_type(&mk("blk.0.ffn_gate_exps.bias", vec![64, 8], GgmlType::F32), want), GgmlType::F32);
+        assert_eq!(choose_out_type(&mk("blk.0.ffn_gate_inp.weight", vec![64, 8], GgmlType::F32), want), GgmlType::F32);
+        assert_eq!(choose_out_type(&mk("token_embd.weight", vec![64, 8], GgmlType::BF16), want), GgmlType::F16);
+        assert_eq!(choose_out_type(&mk("blk.0.attn_q.weight", vec![64, 8], GgmlType::Q4_K), want), GgmlType::Q4_0);
+        assert_eq!(choose_out_type(&mk("blk.0.attn_q.weight", vec![48, 8], GgmlType::Q8_0), want), GgmlType::F16);
+        assert_eq!(choose_out_type(&mk("blk.0.attn_norm.weight", vec![64], GgmlType::F32), want), GgmlType::F32);
     }
 
     #[test]

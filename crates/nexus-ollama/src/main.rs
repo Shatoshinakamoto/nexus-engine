@@ -140,6 +140,9 @@ enum Commands {
         /// Component store root for a `.nxm` (default: its directory)
         #[arg(long)]
         store: Option<PathBuf>,
+        /// Component id inside a `.nxm` composite (default: the first GGUF backbone)
+        #[arg(long)]
+        component: Option<String>,
         /// Approved root for the composite's linked files, `alias=DIR` (repeatable)
         #[arg(long = "root", value_name = "ALIAS=DIR")]
         roots: Vec<String>,
@@ -180,6 +183,9 @@ enum Commands {
         /// Component store root for a `.nxm` (default: its directory)
         #[arg(long)]
         store: Option<PathBuf>,
+        /// Component id inside a `.nxm` composite (default: the first GGUF backbone)
+        #[arg(long)]
+        component: Option<String>,
         /// Approved root for the composite's linked files, `alias=DIR` (repeatable)
         #[arg(long = "root", value_name = "ALIAS=DIR")]
         roots: Vec<String>,
@@ -784,10 +790,11 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             model,
             max_slice_mib,
             store,
+            component,
             roots,
             out,
         } => {
-            let set = open_big_model(&model, store.as_deref(), &roots)?;
+            let set = open_big_model(&model, store.as_deref(), component.as_deref(), &roots)?;
             let plan =
                 nexus_ollama::big_model::plan_slices(&set, max_slice_mib.saturating_mul(1 << 20))?;
             if let Some(o) = &out {
@@ -828,10 +835,11 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             max_slice_mib,
             limit_slices,
             store,
+            component,
             roots,
             out,
         } => {
-            let set = open_big_model(&model, store.as_deref(), &roots)?;
+            let set = open_big_model(&model, store.as_deref(), component.as_deref(), &roots)?;
             let budget = if budget.eq_ignore_ascii_case("auto") {
                 nexus_ollama::big_model::BudgetMode::Auto {
                     fraction: auto_fraction,
@@ -1413,6 +1421,7 @@ fn open_store_with_roots(
 fn open_big_model(
     model: &Path,
     store: Option<&Path>,
+    component: Option<&str>,
     roots: &[String],
 ) -> nexus_ollama::Result<nexus_ollama::big_model::ShardSet> {
     let is_nxm = model
@@ -1425,7 +1434,7 @@ fn open_big_model(
             .or_else(|| model.parent().map(Path::to_path_buf))
             .unwrap_or_else(|| PathBuf::from("."));
         let st = open_store_with_roots(&root, roots)?;
-        nexus_ollama::big_model::ShardSet::open_from_composite(model, &st)
+        nexus_ollama::big_model::ShardSet::open_from_composite(model, &st, component)
     } else {
         nexus_ollama::big_model::ShardSet::open(model)
     }
