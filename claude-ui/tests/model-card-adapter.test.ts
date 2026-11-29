@@ -1,0 +1,55 @@
+/**
+ * File: claude-ui/tests/model-card-adapter.test.ts
+ * Purpose: the Model Card adapter maps a REAL `GET /nexus/models/explain` answer (captured 2026-11-29 from the release
+ *          nexus-runtime for SmolLM2-135M-Instruct Q8_0, tests/fixtures/explain-smollm2-q8.json) to the card's fields
+ *          (mock audit MA-17), and passes the demo bridge's shape through.
+ * Security: hostile / malformed payloads must not throw or produce non-string display values (CWE-20).
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { adaptExplained, adaptFit, fitBadgeTone } from "../src/lib/unxModels";
+
+const real = JSON.parse(readFileSync(new URL("./fixtures/explain-smollm2-q8.json", import.meta.url), "utf8"));
+
+test("real explain answer fills the card", () => {
+  const c = adaptExplained(real)!;
+  assert.equal(c.record?.primary_kind, "llm");
+  assert.equal(c.record?.format?.primary, "gguf");
+  assert.equal(c.record?.format?.trust, "derived");
+  assert.equal(c.record?.format?.safety_class, "S0");
+  assert.equal(c.record?.license, "apache-2.0");
+  assert.deepEqual(c.record?.capabilities?.map((x) => [x.id, x.status]), [["text-generation", "derived"]]);
+  assert.equal(c.store?.badge, "Plain folder");
+  assert.equal(c.local_support?.status, "supported_now");
+  assert.equal(c.local_support?.badge, "Runs locally now");
+  assert.equal(c.fit?.level, "fits_in_memory");
+  assert.equal(c.fit?.badge, "Fits in memory");
+  assert.equal(fitBadgeTone(c.fit?.level), "ok");
+  assert.equal(c.refusal, null);
+  assert.equal(c.user_label, null);
+});
+
+test("refusal, not-ready status and a note map across", () => {
+  const c = adaptExplained({
+    ...real,
+    refusal_guidance: { format_id: "pickle", safety_class: "S3", headline: "Blocked", explanation: "Pickle can run code", safe_next_step: "Convert in the sandbox" },
+    local_status: [{ task: "text-generation", intrinsic_completeness: "complete", local_state: "hardware-insufficient", reason: "Needs 40 GiB" }],
+    user_label: { subject_id: "m.gguf", tasks: [], roles: [], note: "mine", updated_at: "x" },
+  })!;
+  assert.deepEqual(c.refusal, { code: "pickle", headline: "Blocked", detail: "Pickle can run code", remediation: "Convert in the sandbox" });
+  assert.equal(c.local_support?.status, "hardware-insufficient");
+  assert.equal(c.local_support?.badge, "Not enough memory");
+  assert.equal(c.user_label?.notes, "mine");
+});
+
+test("demo shape passes through; junk does not throw", () => {
+  const demo = { local_support: { status: "supported_now", badge: "x" }, record: { primary_kind: "llm" } };
+  assert.equal(adaptExplained(demo), demo);
+  assert.equal(adaptExplained(null), undefined);
+  assert.equal(adaptExplained([1, 2]), undefined);
+  const junk = adaptExplained({ record: { roles: "x", tasks: [null, 5, { id: 7 }], format: 3 }, local_status: "no", fit: [] })!;
+  assert.deepEqual(junk.record?.capabilities, []);
+  assert.equal(junk.fit, undefined);
+  assert.equal(adaptFit({ verdict: "too_large", badge_label: "Too large", reason: "r", total_estimated_bytes: 5 })?.level, "too_large");
+});
