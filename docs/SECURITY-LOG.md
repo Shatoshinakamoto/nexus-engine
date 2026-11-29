@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Supervisor isolation reachable from the server; orphan sweep no longer kills reused pids (UNX-RUN-02)
+- **Type:** patch and hardening
+- **CVE / CWE / advisory:** none; CWE-283, CWE-367, CWE-636, CWE-20, CWE-732
+- **Severity:** not scored (a start-up sweep could terminate an unrelated process that got a recorded pid after a crash; helpers could not be started sandboxed through the server); KEV no
+- **Affected:** `crates/nexus-runtime/src/supervisor.rs`, `supervised_service.rs`, `helper_lifetime.rs`, `server.rs`
+- **What changed:** `isolation` on the start route applies the `UNX-RUN-03` profile or refuses; helpers are recorded with start tick and machine boot; the sweep kills only on an exact identity match and prunes everything else untouched; `helper_lifetime.rs` sweep does the same (it used `kill`/`taskkill /F` on any recorded pid).
+- **Why it is secure now:** a process is identified by pid plus start time within one boot, so a reused pid cannot match (CWE-283); unenforceable isolation fails closed (CWE-636, NIST SC-39); the state file has no paths and is owner-only (CWE-200, CWE-732).
+- **Verification:** real-process tests in `runtime_integration.rs` `serving_supervisor` (6 passed, kernel read-back of NoNewPrivs and Seccomp, real orphan killed, real bystander survives); run folder below.
+
 ## 2026-11-29 — Training outputs follow a consent revocation (UNX-SEC-18, RRB-018 residual)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-285, CWE-639, CWE-22, CWE-59, CWE-367, CWE-400

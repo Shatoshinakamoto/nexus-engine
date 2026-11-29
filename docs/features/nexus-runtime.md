@@ -297,6 +297,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/supervisor` | Supervised helpers with pid, state, restarts, last exit code and health-probe counters; `enabled:false` without `NEXUS_SUPERVISOR_DIR`. Management route. See [serving-runtime.md](./serving-runtime.md). |
 | `POST` | `/v1/nexus/supervisor/start` | Starts a helper by bare file name from the operator directory `NEXUS_SUPERVISOR_DIR` with a bounded restart policy and optional `health_probe`; 403 when disabled. Management route. |
 | `POST` | `/v1/nexus/supervisor/stop` | Body `{"name":...}`: kills and forgets a supervised helper. Management route. |
+| `POST` | `/v1/nexus/supervisor/sweep` | Kills helpers a previous run left behind, only when the live process still has the recorded identity (start tick and machine boot); answers `swept: {killed, pruned_dead, skipped_unverified}`. Also runs at start. Management route. See [serving-runtime.md](./serving-runtime.md) section 9. |
 | `POST` | `/v1/nexus/composites/operate` | composites operate |
 | `POST` | `/v1/nexus/composites/prompt-help/plan` | v1 nexus composites prompt help post |
 | `POST` | `/v1/nexus/composites/create` | v1 nexus composites create |

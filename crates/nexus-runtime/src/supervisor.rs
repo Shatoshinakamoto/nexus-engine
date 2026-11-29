@@ -447,6 +447,55 @@ struct SweepRecord {
     pid: u32,
     boot_id: u64,
     recorded_at_utc: String,
+    /// The process identity at record time (`ProcessIdentity`). A record
+    /// without one (written by an older build) is pruned, never killed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    identity: Option<ProcessIdentity>,
+}
+
+/// Who a pid really is: its start time after machine boot (clock ticks) and
+/// the machine boot it belongs to. A pid is reused by the system after its
+/// process ends, but two processes of one machine boot never share both a
+/// pid and a start tick, so these tell the recorded helper from a newer,
+/// unrelated process that got the same number.
+///
+/// SECURITY (CWE-283, CWE-367): the orphan sweep kills only when the
+/// identity matches exactly, so a pid that was handed to another program is
+/// never touched. No path is kept (CWE-200).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProcessIdentity {
+    /// Field 22 of `/proc/<pid>/stat` (start time after boot, in ticks).
+    pub start_ticks: u64,
+    /// The boot of the machine (`/proc/sys/kernel/random/boot_id`), so a
+    /// start time from an earlier machine boot cannot match by chance.
+    pub machine_boot: String,
+}
+
+/// Reads the identity of a live process. Linux only; other platforms answer
+/// `None`, so the sweep there prunes records without killing (fail safe).
+pub fn process_identity(pid: u32) -> Option<ProcessIdentity> {
+    #[cfg(target_os = "linux")]
+    {
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        // The command name (field 2) is in parentheses and may contain spaces
+        // or ')' itself, so the fields are counted after the LAST ')'.
+        let rest = &stat[stat.rfind(')')? + 1..];
+        // After ')': field 3 (state) is index 0, so field 22 is index 19.
+        let start_ticks: u64 = rest.split_whitespace().nth(19)?.parse().ok()?;
+        let machine_boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
+            .ok()?
+            .trim()
+            .to_string();
+        Some(ProcessIdentity {
+            start_ticks,
+            machine_boot,
+        })
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = pid;
+        None
+    }
 }
 
 /// The supervisor's state file next to the models dir (`UNX-RUN-24`).
@@ -460,6 +509,116 @@ struct SupervisorStateFile {
     helpers: Vec<SweepRecord>,
 }
 
+/// What one orphan sweep did.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct SweepReport {
+    /// Recorded helpers of a previous run that were still alive and verified
+    /// to be the same process: terminated.
+    pub killed: usize,
+    /// Recorded helpers whose process had ended: pruned.
+    pub pruned_dead: usize,
+    /// Recorded pids now held by a different process (pid reuse), or records
+    /// without an identity: pruned and NOT touched.
+    pub skipped_unverified: usize,
+}
+
+/// Writes the state file through a temporary file and a rename, so a crash
+/// cannot leave half a file (`CWE-367`); owner-only on unix (`CWE-732`).
+fn write_state(path: &Path, state: &SupervisorStateFile) {
+    let Ok(bytes) = serde_json::to_vec(state) else {
+        return;
+    };
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, bytes).is_err() {
+        return;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+    }
+    let _ = std::fs::rename(&tmp, path);
+}
+
+fn terminate(pid: u32) -> bool {
+    #[cfg(unix)]
+    {
+        Command::new("kill")
+            .arg(pid.to_string())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    }
+    #[cfg(not(unix))]
+    {
+        // Never reached: without an identity there is nothing verified to kill.
+        let _ = pid;
+        false
+    }
+}
+
+/// Sweeps orphans left by a previous run (`UNX-RUN-24`): entries recorded
+/// under a different `boot_id` are terminated only when the live process
+/// still has the recorded identity (start time and machine boot);
+/// dead entries and entries whose pid now belongs to another process are
+/// pruned without touching anything. The current run's own children and
+/// this process are never touched. A missing state file is a clean no-op; a
+/// malformed one is replaced.
+pub fn sweep_orphans_verified(models_dir: &Path, current_boot_id: u64) -> SweepReport {
+    let path = state_path(models_dir);
+    let mut report = SweepReport::default();
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        return report;
+    };
+    let Ok(mut state) = serde_json::from_str::<SupervisorStateFile>(&raw) else {
+        write_state(
+            &path,
+            &SupervisorStateFile {
+                boot_id: current_boot_id,
+                helpers: Vec::new(),
+            },
+        );
+        return report;
+    };
+    state.helpers.retain(|rec| {
+        if rec.boot_id == current_boot_id || rec.pid == std::process::id() {
+            return true; // our own run or our own process: never touch
+        }
+        if !pid_alive(rec.pid) {
+            report.pruned_dead += 1;
+            return false;
+        }
+        let live = process_identity(rec.pid);
+        match (&rec.identity, live) {
+            (Some(want), Some(have)) if *want == have => {
+                if terminate(rec.pid) {
+                    report.killed += 1;
+                } else {
+                    report.skipped_unverified += 1;
+                }
+            }
+            // SECURITY: the pid was reused or cannot be verified: leave it alone.
+            _ => report.skipped_unverified += 1,
+        }
+        false
+    });
+    write_state(
+        &path,
+        &SupervisorStateFile {
+            boot_id: current_boot_id,
+            helpers: state.helpers,
+        },
+    );
+    report
+}
+
+/// `sweep_orphans_verified`, answering only how many processes it killed.
+pub fn sweep_orphans(models_dir: &Path, current_boot_id: u64) -> usize {
+    sweep_orphans_verified(models_dir, current_boot_id).killed
+}
+
 fn pid_alive(pid: u32) -> bool {
     #[cfg(target_os = "linux")]
     {
@@ -467,80 +626,52 @@ fn pid_alive(pid: u32) -> bool {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        // Best effort on non-Linux: a recorded pid from another boot is swept
-        // regardless, because we cannot probe liveness portably here.
+        // No portable liveness probe: treat as dead, so the record is pruned
+        // and nothing is killed (fail safe).
         let _ = pid;
         false
     }
 }
 
-/// Sweeps orphans left by a previous boot (`UNX-RUN-24`): entries recorded
-/// under a different `boot_id` are killed (via `kill` on unix) when alive and
-/// pruned when dead; the current boot's own children are never touched. A
-/// missing state file is a clean no-op; a malformed one is replaced.
-pub fn sweep_orphans(models_dir: &Path, current_boot_id: u64) -> usize {
-    let path = state_path(models_dir);
-    let Ok(raw) = std::fs::read_to_string(&path) else {
-        return 0;
-    };
-    let Ok(mut state) = serde_json::from_str::<SupervisorStateFile>(&raw) else {
-        let _ = std::fs::write(
-            &path,
-            serde_json::to_vec(&SupervisorStateFile {
-                boot_id: current_boot_id,
-                helpers: Vec::new(),
-            })
-            .unwrap_or_default(),
-        );
-        return 0;
-    };
-    let mut swept = 0usize;
-    state.helpers.retain(|rec| {
-        if rec.boot_id == current_boot_id || rec.pid == std::process::id() {
-            return true; // our own boot or our own process: never touch
-        }
-        if pid_alive(rec.pid) {
-            swept += 1;
-            #[cfg(unix)]
-            {
-                let _ = Command::new("kill")
-                    .arg(rec.pid.to_string())
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status();
-            }
-        }
-        false // prune: either swept or already dead
-    });
-    let _ = std::fs::write(
-        &path,
-        serde_json::to_vec(&SupervisorStateFile {
-            boot_id: current_boot_id,
-            helpers: state.helpers,
-        })
-        .unwrap_or_default(),
-    );
-    swept
-}
-
-/// Records a running helper in the state file (`UNX-RUN-24`).
+/// Records a running helper in the state file (`UNX-RUN-24`) with its
+/// process identity, so a later run's sweep can tell it from a reused pid.
 pub fn record_helper(models_dir: &Path, boot_id: u64, name: &str, pid: u32) {
     let path = state_path(models_dir);
     let mut state = std::fs::read_to_string(&path)
         .ok()
         .and_then(|raw| serde_json::from_str::<SupervisorStateFile>(&raw).ok())
-        .unwrap_or_else(|| SupervisorStateFile {
+        .unwrap_or(SupervisorStateFile {
             boot_id,
             helpers: Vec::new(),
         });
-    state.helpers.retain(|h| !(h.name == name && h.pid == pid));
+    state.boot_id = boot_id;
+    // One live record per helper name in this run: a respawn replaces it.
+    state
+        .helpers
+        .retain(|h| !(h.boot_id == boot_id && h.name == name) && !(h.name == name && h.pid == pid));
     state.helpers.push(SweepRecord {
         name: name.to_string(),
         pid,
         boot_id,
         recorded_at_utc: nexus_detect::record::utc_timestamp(SystemTime::now()),
+        identity: process_identity(pid),
     });
-    let _ = std::fs::write(&path, serde_json::to_vec(&state).unwrap_or_default());
+    write_state(&path, &state);
+}
+
+/// Removes this run's record of a helper (it was stopped or given up).
+pub fn forget_helper(models_dir: &Path, boot_id: u64, name: &str) {
+    let path = state_path(models_dir);
+    let Some(mut state) = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<SupervisorStateFile>(&raw).ok())
+    else {
+        return;
+    };
+    state
+        .helpers
+        .retain(|h| !(h.boot_id == boot_id && h.name == name));
+    write_state(&path, &state);
 }
 
 #[cfg(test)]

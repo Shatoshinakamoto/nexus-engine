@@ -6614,6 +6614,283 @@ mod serving_supervisor {
         assert!(sup.stop("flaky").is_err());
     }
 
+    /// Reads one `Key:` line of `/proc/<pid>/status`.
+    #[cfg(target_os = "linux")]
+    fn proc_status(pid: u64, key: &str) -> Option<String> {
+        fs::read_to_string(format!("/proc/{pid}/status"))
+            .ok()?
+            .lines()
+            .find(|l| l.starts_with(key))
+            .map(|l| l[key.len()..].trim().to_string())
+    }
+
+    /// True once the pid is gone or a zombie (it ran no more).
+    #[cfg(target_os = "linux")]
+    fn ended(pid: u32) -> bool {
+        match fs::read_to_string(format!("/proc/{pid}/stat")) {
+            Err(_) => true,
+            Ok(st) => st[st.rfind(')').unwrap() + 1..]
+                .trim_start()
+                .starts_with('Z'),
+        }
+    }
+
+    /// `UNX-RUN-02` isolate: a helper started through the supervisor with an
+    /// isolation profile really runs with it (read back from the kernel), an
+    /// unknown profile is refused, and the list reports the profile.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[tokio::test]
+    async fn isolation_profile_is_applied_to_the_real_helper_process() {
+        let scratch = ScratchDir::new("sup_iso");
+        let dir = fs::canonicalize(scratch.path()).unwrap();
+        script(&dir, "idle.sh", "exec sleep 600", 0o755);
+        let sup = ServiceSupervisor::with_dir(Some(dir.clone()));
+        let mk = |name: &str, iso: Option<&str>| -> StartRequest {
+            serde_json::from_value(
+                serde_json::json!({"name": name, "program": "idle.sh", "isolation": iso}),
+            )
+            .unwrap()
+        };
+        let plain = sup.start(&mk("plain", None)).unwrap()["pid"]
+            .as_u64()
+            .unwrap();
+        let gpu = sup.start(&mk("gpu", Some("gpu-helper"))).unwrap();
+        assert_eq!(gpu["isolation"], "gpu-helper");
+        let gpu = gpu["pid"].as_u64().unwrap();
+        let cpu = sup.start(&mk("cpu", Some("cpu-parser"))).unwrap()["pid"]
+            .as_u64()
+            .unwrap();
+        // Give exec a moment so /proc shows the helper itself.
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        let report: Vec<_> = [("plain", plain), ("gpu", gpu), ("cpu", cpu)]
+            .iter()
+            .map(|(n, p)| {
+                serde_json::json!({"helper": n, "NoNewPrivs": proc_status(*p, "NoNewPrivs:"), "Seccomp": proc_status(*p, "Seccomp:")})
+            })
+            .collect();
+        println!(
+            "SUPERVISOR {}",
+            serde_json::json!({"test": "isolation", "proc_status": report})
+        );
+        assert_eq!(proc_status(plain, "NoNewPrivs:").as_deref(), Some("0"));
+        assert_eq!(proc_status(gpu, "NoNewPrivs:").as_deref(), Some("1"));
+        assert_eq!(
+            proc_status(gpu, "Seccomp:").as_deref(),
+            Some("2"),
+            "seccomp filter mode"
+        );
+        assert_eq!(proc_status(cpu, "NoNewPrivs:").as_deref(), Some("1"));
+        let listed = sup.list();
+        let iso: Vec<_> = listed["helpers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|h| h["isolation"].clone())
+            .collect();
+        assert!(
+            iso.contains(&serde_json::json!("cpu-parser"))
+                && iso.contains(&serde_json::Value::Null)
+        );
+        assert_eq!(listed["isolation_enforced_here"], true);
+        assert!(
+            sup.start(&mk("bad", Some("none"))).is_err(),
+            "unknown profile refused"
+        );
+        for n in ["plain", "gpu", "cpu"] {
+            sup.stop(n).unwrap();
+        }
+    }
+
+    /// `UNX-RUN-24` leg of `UNX-RUN-02`: a helper left running by a run that
+    /// died (its supervisor never stopped it) is killed by the next run's
+    /// start-up sweep, while an unrelated live process whose pid sits in the
+    /// state file with another identity (pid reuse) or with no identity is
+    /// left alone.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn orphan_sweep_kills_a_previous_runs_helper_but_never_a_reused_pid() {
+        let scratch = ScratchDir::new("sup_sweep");
+        let dir = fs::canonicalize(scratch.path()).unwrap();
+        let state = dir.join("models");
+        fs::create_dir_all(&state).unwrap();
+        script(&dir, "idle.sh", "exec sleep 600", 0o755);
+
+        // Run A starts a helper, then "dies" without stopping it: the
+        // supervisor is leaked, so its kill-on-drop never runs.
+        let run_a =
+            ServiceSupervisor::with_dir_and_state(Some(dir.clone()), Some(state.clone()), false);
+        let req: StartRequest = serde_json::from_value(serde_json::json!({
+            "name": "orphan", "program": "idle.sh", "max_restarts": 0
+        }))
+        .unwrap();
+        let orphan = run_a.start(&req).unwrap()["pid"].as_u64().unwrap() as u32;
+        let recorded: serde_json::Value = serde_json::from_slice(
+            &fs::read(nexus_runtime::supervisor::state_path(&state)).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(recorded["helpers"][0]["pid"], orphan);
+        assert!(
+            recorded["helpers"][0]["identity"]["start_ticks"]
+                .as_u64()
+                .is_some(),
+            "{recorded}"
+        );
+        assert!(
+            !recorded.to_string().contains(dir.to_str().unwrap()),
+            "no path in the state file"
+        );
+        std::mem::forget(run_a);
+
+        // An unrelated live process; two forged records point at its pid.
+        let mut bystander = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let bpid = bystander.id();
+        let real = nexus_runtime::supervisor::process_identity(bpid).unwrap();
+        let mut file: serde_json::Value = serde_json::from_slice(
+            &fs::read(nexus_runtime::supervisor::state_path(&state)).unwrap(),
+        )
+        .unwrap();
+        let boot = file["helpers"][0]["boot_id"].clone();
+        file["helpers"].as_array_mut().unwrap().push(serde_json::json!({
+            "name": "reused", "pid": bpid, "boot_id": boot, "recorded_at_utc": "2026-11-29T00:00:00Z",
+            "identity": {"start_ticks": real.start_ticks + 1, "machine_boot": real.machine_boot}
+        }));
+        file["helpers"].as_array_mut().unwrap().push(serde_json::json!({
+            "name": "old-format", "pid": bpid, "boot_id": boot, "recorded_at_utc": "2026-11-29T00:00:00Z"
+        }));
+        fs::write(
+            nexus_runtime::supervisor::state_path(&state),
+            file.to_string(),
+        )
+        .unwrap();
+
+        // Run B starts: its sweep kills the orphan only.
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let run_b =
+            ServiceSupervisor::with_dir_and_state(Some(dir.clone()), Some(state.clone()), true);
+        let report = run_b.list()["orphan_sweep_at_start"].clone();
+        println!(
+            "SUPERVISOR {}",
+            serde_json::json!({"test": "orphan-sweep", "report": report})
+        );
+        assert_eq!(report["killed"], 1, "{report}");
+        assert_eq!(report["skipped_unverified"], 2, "{report}");
+        let mut gone = false;
+        for _ in 0..100 {
+            if ended(orphan) {
+                gone = true;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        assert!(gone, "the orphan helper was terminated");
+        assert!(
+            bystander.try_wait().unwrap().is_none(),
+            "the bystander still runs"
+        );
+        let _ = bystander.kill();
+        let _ = bystander.wait();
+        // The state file now belongs to run B and holds no stale record.
+        let after: serde_json::Value = serde_json::from_slice(
+            &fs::read(nexus_runtime::supervisor::state_path(&state)).unwrap(),
+        )
+        .unwrap();
+        assert!(after["helpers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|h| h["name"] != "orphan"));
+        // Run B's own helper is recorded and forgotten on stop; a second sweep
+        // never touches it.
+        let mine = run_b
+            .start(
+                &serde_json::from_value(serde_json::json!({"name": "mine", "program": "idle.sh"}))
+                    .unwrap(),
+            )
+            .unwrap()["pid"]
+            .as_u64()
+            .unwrap();
+        assert_eq!(run_b.sweep_orphans().unwrap().killed, 0);
+        assert!(!ended(mine as u32));
+        run_b.stop("mine").unwrap();
+        let after: serde_json::Value = serde_json::from_slice(
+            &fs::read(nexus_runtime::supervisor::state_path(&state)).unwrap(),
+        )
+        .unwrap();
+        assert!(after["helpers"].as_array().unwrap().is_empty(), "{after}");
+    }
+
+    /// The routes: a server whose supervisor keeps state answers the sweep
+    /// route and lists isolation and the start-up sweep.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[tokio::test]
+    async fn supervisor_routes_start_an_isolated_helper_and_sweep() {
+        let scratch = ScratchDir::new("sup_http");
+        let dir = fs::canonicalize(scratch.path()).unwrap();
+        let models = dir.join("models");
+        fs::create_dir_all(&models).unwrap();
+        script(&dir, "idle.sh", "exec sleep 600", 0o755);
+        let mut st = nexus_runtime::RuntimeAppState::new(&models, Some(512));
+        st.supervised =
+            ServiceSupervisor::with_dir_and_state(Some(dir.clone()), Some(models.clone()), true);
+        let app = nexus_runtime::build_router(Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let c = reqwest::Client::new();
+        let r = c
+            .post(format!("{base}/v1/nexus/supervisor/start"))
+            .json(&serde_json::json!({"name": "iso", "program": "idle.sh", "isolation": "gpu-helper"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status().as_u16(), 201);
+        let v: serde_json::Value = r.json().await.unwrap();
+        let pid = v["pid"].as_u64().unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        assert_eq!(proc_status(pid, "NoNewPrivs:").as_deref(), Some("1"));
+        let r = c
+            .post(format!("{base}/v1/nexus/supervisor/sweep"))
+            .json(&serde_json::json!({}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status().as_u16(), 200);
+        let v: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(
+            v["swept"]["killed"], 0,
+            "this run's helper is never swept: {v}"
+        );
+        let list: serde_json::Value = c
+            .get(format!("{base}/v1/nexus/supervisor"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(list["helpers"][0]["isolation"], "gpu-helper");
+        assert_eq!(list["state_recorded"], true);
+        assert!(list["orphan_sweep_at_start"].is_object(), "{list}");
+        let r = c
+            .post(format!("{base}/v1/nexus/supervisor/start"))
+            .json(&serde_json::json!({"name": "bad", "program": "idle.sh", "isolation": "root"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status().as_u16(), 400);
+        let r = c
+            .post(format!("{base}/v1/nexus/supervisor/stop"))
+            .json(&serde_json::json!({"name": "iso"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status().as_u16(), 200);
+        server.abort();
+    }
+
     #[tokio::test]
     async fn unsafe_programs_and_disabled_supervisor_are_refused() {
         let scratch = ScratchDir::new("sup_refuse");

@@ -409,7 +409,9 @@ impl RuntimeAppState {
             remote_records: crate::remote_records::RemoteRecordStore::new(),
             jobs: crate::jobs::JobRegistry::new(Some(jobs_snapshot)),
             offline_policy: RwLock::new(crate::backend_protocol::OfflinePolicyState::default()),
-            supervised: crate::supervised_service::ServiceSupervisor::from_env(),
+            supervised: crate::supervised_service::ServiceSupervisor::from_env_with_state(
+                &models_dir_pb,
+            ),
             backend_memory_arbiter: RwLock::new(crate::backend_protocol::MemoryArbiter::new(
                 arbiter_ceiling_bytes,
             )),
@@ -1481,6 +1483,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/supervisor/stop",
             post(crate::supervised_service::handle_stop),
+        )
+        .route(
+            "/v1/nexus/supervisor/sweep",
+            post(crate::supervised_service::handle_sweep),
         )
         // `.nxm` v2.1 Composite Lifecycle (`UNX-P2`)
         .route(

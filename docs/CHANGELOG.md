@@ -7,6 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Supervisor: isolation profiles and a pid-safe orphan sweep in the server (UNX-RUN-02)
+
+### Added
+- `POST /v1/nexus/supervisor/start` takes `isolation` (`cpu-parser`, `gpu-helper`); `POST /v1/nexus/supervisor/sweep`; `GET /v1/nexus/supervisor` shows isolation and the start-up sweep report.
+- `NEXUS_SUPERVISOR_SWEEP` (default on).
+
+### Changed
+- Running helpers are recorded with their process identity (start tick, machine boot) and swept at the next start only on an exact match.
+
+### Fixed
+- The orphan sweeps of `supervisor.rs` and `helper_lifetime.rs` could kill an unrelated process that reused a recorded pid; they now verify identity first and never kill without it.
+
 ## 2026-11-29 - Revoking a consent quarantines training outputs too (UNX-SEC-18)
 
 ### Added
