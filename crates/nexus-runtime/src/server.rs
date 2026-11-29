@@ -729,6 +729,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/runtime/config",
     // SECURITY: the loopback shutdown route needs the management token and a local Origin (W1 / Windows graceful stop, CWE-306).
     "/v1/nexus/shutdown",
+    // SECURITY: voice cloning speaks in a real person's voice; the owner's app only (UNX-SEC-18, CWE-306).
+    "/v1/nexus/audio/voice-clone",
     // SECURITY: the whole safeguard POST family (toggle, profile, evaluate) needs the management token (W5-F1).
     "/v1/nexus/safeguards/",
     "/v1/nexus/speculative/preview",
@@ -1164,6 +1166,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/audio/vad",
             post(crate::unx_routes::handle_v1_nexus_audio_vad),
+        )
+        .route(
+            "/v1/nexus/audio/voice-clone",
+            post(crate::speech_voice_clone::handle_voice_clone),
         )
         .route(
             "/v1/audio/translations",
@@ -8621,6 +8627,7 @@ mod tests {
             "/v1/nexus/jobs/quant-convert",
             "/v1/nexus/jobs/native",
             "/v1/nexus/jobs/connector",
+            "/v1/nexus/audio/voice-clone",
             "/v1/nexus/jobs/job_1/limits/check",
             "/v1/nexus/jobs/x/cancel",
             "/v1/nexus/production/datasets/import",

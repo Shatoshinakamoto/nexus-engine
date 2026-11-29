@@ -115,6 +115,7 @@ pub mod speech_synthesize;
 pub mod speech_transcribe;
 pub mod speech_tts_worker;
 pub mod speech_vad;
+pub mod speech_voice_clone;
 mod stream;
 pub mod structured_ffn;
 pub mod supervised_service;
@@ -132,6 +133,7 @@ pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod vision;
 pub mod voice_cascade;
+pub mod voice_clone_worker;
 
 pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,

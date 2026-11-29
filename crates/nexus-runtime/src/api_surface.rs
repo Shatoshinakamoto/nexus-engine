@@ -863,6 +863,17 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // Voice cloning (`UNX-RUN-06`): consent-gated, management token.
+    RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/audio/voice-clone",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Media,
+        body_limit_bytes: Some(LIMIT_MEDIA_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::FileHandle,
+        media_passthrough: false,
+    },
     RoutePolicy {
         method: "POST",
         path: "/v1/audio/transcriptions",
