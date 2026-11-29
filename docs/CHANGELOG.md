@@ -7,7 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
-<<<<<<< HEAD
+## 2026-11-29 - Grow: kinship check, re-encode detail, answer probe
+
+### Added
+- Kinship check: every grow compares each non-base source's weights with the base (mean cosine of `attn_output` and `ffn_down`, up to 8 layers) and refuses below 0.8. The plan field `allow_unrelated` skips it for experiments; the report gains `kinship` per source ([feature](features/model-growth.md#6-limitations-and-known-risks)).
+- Report field `reencoded_detail`: which concatenated tensors were re-encoded and from which source types.
+- `tests/real/production/live_grow_probe.py`: an 8-question greedy answer probe through `llama-server`, for machines without llama-perplexity.
+
+### Changed
+- `grow-scan` lists unreadable files under `skipped` with a reason instead of failing.
+
+### Fixed
+- Leftover merge-conflict markers in `docs/CHANGELOG.md` and `docs/SECURITY-LOG.md` from an earlier merge. Both entries are kept.
+
+### Why
+- On the owner's PC, every 14B mix of Qwen2.5-Coder and Qwen2.5-Instruct (MoE k1 and k2, widen) answered 0 of 8 probe questions, while each parent answered 7 or 8. A 0.5B cloud repro showed the cause: the two models' weights are unrelated (cosine 0.45), while real fine-tunes score 0.99 or more. Quantisation re-encoding was ruled out (a Q4_K_M + Q8_0 MoE of one model scored 4.49 against the parent's 4.64).
+
 ## 2026-11-29 - Grow models: depth up-scaling, FFN widening and MoE up-cycling, into .nxm
 
 ### Added
@@ -29,7 +44,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - 11 grows of SmolLM2-135M, Qwen3-0.6B and Qwen2.5-0.5B, all of which load.
   - Function-preserving grows stay within 1% of their parent's perplexity, for example Qwen2.5-0.5B 4.467 and its 1.57B MoE 4.480.
   - Depth stacking is worse until trained (SmolLM2 8.26 to 14.44).
-=======
+
 ## 2026-11-29 - gpt-oss converts and chats
 
 ### Added
@@ -40,7 +55,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - MA-24: gpt-oss models were refused at conversion. The real gpt-oss-20b now converts and answers correctly ([run](../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md)).
->>>>>>> 05f2397 (gpt-oss real run: --allow-large fetch, pinned gpt-oss-20b, docs and HistoryTest evidence (MA-24 fixed))
 
 ## 2026-11-29 - Phi-3/4 and Gemma 3 convert and chat; cloud and LM Studio models are found
 

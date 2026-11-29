@@ -43,10 +43,11 @@ mistake.
 | `router_tokens` | list of token-id lists | moe with `tokens` | One list per expert, 1 to 4096 ids each. |
 | `seed` | integer, 7 | moe | Random router seed. |
 | `name` | string | all | Output `general.name`, 1 to 96 printable characters. |
+| `allow_unrelated` | boolean, `false` | all | Skips the kinship refusal. Without it, a source whose mean weight cosine with the base is below 0.8 is refused, because mixing separately trained models gives garbage. For experiments only. |
 
 **Output** is JSON on stdout: the `GrowReport` fields (method, architecture, base and output parameters, layers,
 feed-forward length, experts, tensor counts by how they were written, `function_preserving`, sources, output sha256 and
-bytes, notes), plus `seconds`, and `nxm_generation` and `nxm_component_id` with `--into`.
+bytes, notes, and `kinship`: one `{source, cosine, tensors}` entry per non-base source, by file name), plus `seconds`, and `nxm_generation` and `nxm_component_id` with `--into`.
 
 **Exit codes.** 0 on success; 1 when the grow or the `.nxm` update is refused (a message on stderr, no host paths);
 2 on bad arguments.

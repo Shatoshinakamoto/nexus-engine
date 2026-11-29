@@ -143,6 +143,14 @@ using it.
   Router or expert training is future work, and the CPU trainer in `train_native.rs` is far too small for this.
 - **`moe` architectures.** Only `llama`, `qwen2` and `qwen3` bases are supported. Gemma, Phi-3, Granite and gpt-oss
   are refused for `moe`. MoE bases cannot be grown again as MoE: `expert_count` must be 0.
+- **Related weights only (kinship check).** Mixing the weights of models that were trained separately gives an
+  unusable model, even when the shapes, tokenizer and family name match. Measured 2026-11-29: Qwen2.5-Instruct and
+  Qwen2.5-Coder share a tokenizer, but their weight cosine is only 0.45, and every mix of them (MoE k1 and k2, widen)
+  answered 0 of 8 probe questions; the 0.5B repro had perplexity 148 to 164,000 against the parents' 4.5 and 12.5.
+  Real fine-tunes of one parent score 0.99 or more (SmolLM2 base vs instruct 0.997; one model at Q4_K vs Q8_0 0.999).
+  So every grow compares each non-base source with the base: the mean cosine of `attn_output` and `ffn_down` over up
+  to 8 evenly spaced layers (256 sampled rows each). Below 0.8 the grow is refused, unless the plan sets
+  `"allow_unrelated": true` for an experiment. The report lists `kinship` per source file name.
 - **Attention.** In `widen` and `moe`, attention, embeddings and the output head come from the base only. Fine-tunes
   whose attention differs a lot lose that part.
 - **Depth with alternating layer patterns.** Gemma 2/3 sliding windows and gpt-oss alternate per layer index, so
@@ -160,6 +168,7 @@ using it.
 | `moe growth supports llama-family ... and qwen3 bases` | The architecture has no MoE layout here. Use `depth` or `widen`. |
 | `the FFN is not a plain up/down pair` | The model uses a fused gate/up tensor (Phi-3) or per-layer FFN widths. |
 | `output would exceed the disk cap` | Raise `--max-output-gib`, or use fewer experts. |
+| `a source is unrelated to the base (weight cosine ...)` | The source was trained separately (for example a Coder model next to an Instruct model of the same family). Grow from fine-tunes of the same parent, or use copies of the base (`moe` with repeated experts is function-preserving). `allow_unrelated` only skips the check; the result will still be poor. |
 | `the output file already exists` | Choose a new `--out`. Growth never overwrites. |
 | `a linked component's bytes do not match` | The linked file changed after it was added to the `.nxm`. Re-add it or restore it. |
 | `the linked component is outside the approved roots` | Pass `--root ALIAS=DIR` with the alias the container recorded. |

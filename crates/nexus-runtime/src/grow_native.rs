@@ -184,6 +184,11 @@ pub struct GrowPlan {
     /// Optional `general.name` for the output (1..=96 printable chars).
     #[serde(default)]
     pub name: Option<String>,
+    /// Skips the kinship refusal for sources whose weights are unrelated to
+    /// the base (see [`kinship`]). Off by default: such mixes produce
+    /// unusable models (measured 2026-11-29), so this is for experiments only.
+    #[serde(default)]
+    pub allow_unrelated: bool,
 }
 
 fn default_k() -> usize {
@@ -319,6 +324,90 @@ pub struct GrowReport {
     pub output_bytes: u64,
     /// Plain-language notes (what was done, what still needs training).
     pub notes: Vec<String>,
+    /// Weight kinship of each distinct non-base source with the base.
+    /// Absent in reports written before 2026-11-29.
+    #[serde(default)]
+    pub kinship: Vec<Kinship>,
+}
+
+/// How closely one source's weights match the base's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Kinship {
+    /// Source file name only (no folders, `CWE-200`).
+    pub source: String,
+    /// Mean cosine of the sampled tensors; 1.0 means identical weights.
+    pub cosine: f64,
+    /// Number of tensors compared.
+    pub tensors: usize,
+}
+
+/// Below this mean weight cosine a source is treated as unrelated to the base.
+/// Measured 2026-11-29: base vs instruct fine-tune 0.997 (SmolLM2), the same
+/// model at Q4_K vs Q8_0 0.999, but Qwen2.5-Instruct vs Qwen2.5-Coder 0.45,
+/// and that mix scored 0/8 on the answer probe.
+pub const KINSHIP_MIN: f64 = 0.8;
+const KINSHIP_LAYERS: usize = 8;
+const KINSHIP_ROWS: usize = 256;
+
+/// Dequantises up to [`KINSHIP_ROWS`] evenly spaced rows of `name`.
+/// `None` when the tensor is missing, unreadable, or its type is unknown.
+fn sample_rows(g: &GgufFile, name: &str) -> Option<(Vec<usize>, Vec<f32>)> {
+    let i = g.tensor_info(name)?;
+    let ty = i.ggml_type().ok()?;
+    let row = *i.ggml_dims.first()?;
+    if row == 0 || i.num_elements % row != 0 {
+        return None;
+    }
+    let rows = i.num_elements / row;
+    let raw = g.tensor_bytes(i).ok()?;
+    if rows == 0 || raw.len() % rows != 0 {
+        return None;
+    }
+    let rb = raw.len() / rows;
+    let take = rows.min(KINSHIP_ROWS);
+    let mut out = Vec::with_capacity(take * row);
+    for k in 0..take {
+        let r = k * rows / take;
+        out.extend(dequantize(ty, &raw[r * rb..(r + 1) * rb], row).ok()?);
+    }
+    Some((i.ggml_dims.clone(), out))
+}
+
+/// Mean weight cosine of `other` against `base` over `attn_output` and
+/// `ffn_down` of up to eight evenly spaced shared layers (only tensors with
+/// the same shape). Fine-tunes of one parent score above 0.99; separately
+/// trained models score far lower, and mixing those gives garbage.
+///
+/// # Security
+/// Bounded work and memory (`CWE-400`): at most 16 tensors x 256 rows.
+pub fn kinship(base: &GgufFile, other: &GgufFile, layers: usize) -> (f64, usize) {
+    let n = layers.min(KINSHIP_LAYERS).max(1);
+    let (mut sum, mut cnt) = (0f64, 0usize);
+    for k in 0..n {
+        let l = if n == 1 {
+            0
+        } else {
+            k * (layers - 1) / (n - 1)
+        };
+        for t in ["attn_output.weight", "ffn_down.weight"] {
+            let name = format!("blk.{l}.{t}");
+            if let (Some((da, a)), Some((db, b))) =
+                (sample_rows(base, &name), sample_rows(other, &name))
+            {
+                if da == db && a.len() == b.len() {
+                    let c = crate::native_io::cosine(&a, &b);
+                    // NaN (non-finite weights) counts as 0: fail closed.
+                    sum += if c.is_finite() { c } else { 0.0 };
+                    cnt += 1;
+                }
+            }
+        }
+    }
+    if cnt == 0 {
+        (0.0, 0)
+    } else {
+        (sum / cnt as f64, cnt)
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -1551,6 +1640,32 @@ pub fn run_grow(
     if profs[0].expert_count != 0 {
         return Err("the base is already an MoE model; grow a dense base".into());
     }
+    // Kinship: mixing weights of separately trained models gives garbage, so
+    // refuse sources unrelated to the base unless the plan opts in (`CWE-20`:
+    // validate that the inputs make sense together, not only their shapes).
+    let mut kin = Vec::new();
+    for (p, &i) in &idx {
+        if i == 0 {
+            continue;
+        }
+        let layers = profs[0].n_layer.min(profs[i].n_layer);
+        let (cosine, tensors) = kinship(&srcs[0], &srcs[i], layers);
+        // SECURITY: report the file name only, never the host path (CWE-200).
+        let source = Path::new(p)
+            .file_name()
+            .map(|f| f.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if !plan.allow_unrelated && (tensors == 0 || cosine < KINSHIP_MIN) {
+            return Err(format!(
+                "a source is unrelated to the base (weight cosine {cosine:.2} over {tensors} tensors, need {KINSHIP_MIN}): grow only from fine-tunes of the same parent, or set allow_unrelated for an experiment"
+            ));
+        }
+        kin.push(Kinship {
+            source,
+            cosine: (cosine * 10000.0).round() / 10000.0,
+            tensors,
+        });
+    }
 
     let mut meta: Meta = srcs[0].metadata.clone();
     let mut arch = profs[0].arch.clone();
@@ -1648,6 +1763,9 @@ pub fn run_grow(
             "Experts are the FFNs of different same-shape models with an initialised (untrained) router; attention and embeddings come from the base. Quality is usually below the best parent until the router is trained. Measure it.".into(),
         ),
     }
+    if kin.iter().any(|k| k.cosine < KINSHIP_MIN) {
+        notes.push("allow_unrelated was set and at least one source is unrelated to the base: expect an unusable model until it is trained.".into());
+    }
     Ok(GrowReport {
         method: plan.method.as_str(),
         architecture: arch,
@@ -1675,6 +1793,7 @@ pub fn run_grow(
         output_sha256: sha,
         output_bytes: bytes,
         notes,
+        kinship: kin,
     })
 }
 
@@ -1916,6 +2035,7 @@ mod tests {
             router_tokens: vec![],
             seed: 1,
             name: None,
+            allow_unrelated: false,
         }
     }
 

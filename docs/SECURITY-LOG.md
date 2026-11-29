@@ -2,7 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
-<<<<<<< HEAD
+## 2026-11-29 — Growth refuses sources whose weights are unrelated to the base
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (inputs validated for meaning, not only shape), CWE-400, CWE-200
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/grow_native.rs` (`kinship`, `run_grow`, plan field `allow_unrelated`, report field `kinship`)
+- **What changed:** before writing anything, each distinct non-base source is compared with the base: mean cosine of `attn_output` and `ffn_down` over up to 8 layers and 256 sampled rows each. Below 0.8 the grow is refused unless the plan sets `allow_unrelated`. The refusal names no host path, and the report lists kinship by file name only. Work is bounded to 16 tensors x 256 rows. Non-finite weights count as cosine 0 (fail closed).
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation): a plan that would produce a broken model (measured: Qwen2.5-Coder with Qwen2.5-Instruct, cosine 0.45, 0 of 8 answers) is refused instead of silently writing hundreds of GB of unusable weights.
+- **Verification:** `cargo test --release -p nexus-runtime --test grow_native` 8 passed, including `unrelated_sources_are_refused_unless_allowed` (run folder linked in the CHANGELOG entry).
+
 ## 2026-11-29 — Model growth reads untrusted models safely and never overwrites
 - **Type:** hardening (new feature built with controls), plus one patch found before release
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-367, CWE-125, CWE-190, CWE-400, CWE-345, CWE-494, CWE-209
@@ -18,7 +26,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-7 (integrity of linked components), SC-5 (resource limits); OWASP ASVS V5.1 (allow-list validation), V12.3 (file handling: no overwrite, confined paths).
 - **Accepted risk:** the random router uses SplitMix64. It is model initialisation, not a secret (CWE-338 does not apply). `llama-cpp-python==0.3.16` is used only by test scripts and was not checked against an advisory database in this change; run `pip-audit` before use.
 - **Verification:** `cargo test --release -p nexus-runtime --test grow_native` 7 passed ([run](../HistoryTest/runs/2026-11-29_085124Z_grow_f24b639/RUN.md)). Tamper refusal, overwrite refusal, disk cap and stop are covered there. Unit tests 7 passed ([run](../HistoryTest/runs/2026-11-29_085135Z_grow_f24b639/RUN.md)).
-=======
+
 ## 2026-11-29 — gpt-oss tensors and large downloads are bounded
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-125, CWE-190, CWE-754, CWE-74, CWE-400
@@ -28,7 +36,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SC-5 / CWE-400 (resource limits on downloads); OWASP ASVS V5.1; CISA Secure by Design (fail closed, no silently wrong model).
 - **Accepted risk:** none new.
 - **Verification:** unit tests `mxfp4_tests`, `gpt_oss_expert_biases_and_sinks_are_mapped`, `attention_sinks_join_the_softmax_without_a_value`, `yarn_rope_blends_like_llama_cpp`, `harmony_turns_open_the_final_channel`; real run [`2026-11-29_090313Z_gpt-oss_7ff5395`](../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md).
->>>>>>> 05f2397 (gpt-oss real run: --allow-large fetch, pinned gpt-oss-20b, docs and HistoryTest evidence (MA-24 fixed))
 
 ## 2026-11-29 — New model families fail closed; model discovery stays read-only
 - **Type:** hardening
