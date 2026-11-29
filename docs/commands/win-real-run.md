@@ -50,6 +50,19 @@ pwsh -File scripts/win/msi-test.ps1 -Phase Uninstall -Work C:\t\msi1
 **Dangerous:** runs elevated. Install refuses when NEXUS Desktop is already installed, and deletes the per-user key
 `HKCU:\Software\NEXUS Engine\NEXUS Desktop` first. Results are in the report, not the exit code (2 means refused).
 
+## `msi-installdir-test.ps1` (needs elevation)
+
+Purpose: where the MSI installs (F17): both leftover per-user values, a command-line `INSTALLDIR`, and a major
+upgrade of that install. Removes every install and the per-user key afterwards.
+
+```powershell
+pwsh -File scripts/win/msi-installdir-test.ps1 -Current a.msi -Newer b.msi -Report C:\t\f17\report.txt
+```
+
+`-Current` (MSI under test), `-Newer` (same code, higher version) and `-Report` (new report file; logs go beside it)
+are required. Results are the PASS and FAIL lines of the report. Exit 2 when NEXUS Desktop is already installed.
+**Dangerous:** runs elevated and writes `HKCU:\Software\NEXUS Engine\NEXUS Desktop`, which it deletes at the end.
+
 ## `narrator-pass.ps1`
 
 Purpose: record what Narrator says while Tab moves through the app. Run only with the person's agreement: it speaks,

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c3629622674d6bbf4b7d78a3b63620ded2ffef9633b862385a65fb4201cd68ca",
+   "size": 1292
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e919f976f68b3e587142aee74dac6eba60eb6a1f821087a5e7ff7299563df905",
+   "size": 127
+  },
+  "logs/report.txt": {
+   "sha256": "e4cd46ea7abe7332544da07cf92bb77f7dfe2b4c1d5dd036d929cb1752c4a4e2",
+   "size": 1503
+  },
+  "results/summary.txt": {
+   "sha256": "a1558820dd0e6ccc749e111341bee097d4fe439d4a0f603a121b6f1a42ac283a",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c70d1b097ef4c0e8e1aa039ad1882483284266d60a3cd29e780711c6eacd6876",
+  "run_id": "2026-11-29_035157Z_w7-msi_1a3a285"
+ },
+ "run": {
+  "area": "w7-msi",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-29T03:51:57Z",
+  "commit": "b2e98de4",
+  "count_unit": "",
+  "date_utc": "2026-11-29T03:51:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_035157Z_w7-msi_b2e98de",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MSI install folder with #308: all four cases pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,24 @@
+msi nexus-desktop_0.1.0_x64_en-US.msi sha256=B95B1C6CE0AE26634EAEA3EB8409DF651ADA753404F1F73ED58131403CF50BBD
+msi nexus-desktop_0.1.1_x64_en-US.msi sha256=27B929769F034B4628B0E7C14D1978727503B1F1F1225759EF1C840FE06B75BA
+PASS case1 (NSIS default value) install exit 0
+PASS case1 program is in the expected folder C:\Program Files\NEXUS Desktop (entry: 0.1.0 C:\Program Files\NEXUS Desktop\)
+PASS case1 one installed entry 1
+PASS case1 uninstall exit 0
+PASS case1 folder removed C:\Program Files\NEXUS Desktop
+PASS case1 folder removed C:\Program Files\NEXUS Custom
+PASS case2 (named InstallDir value) install exit 0
+PASS case2 program is in the expected folder C:\Program Files\NEXUS Desktop (entry: 0.1.0 C:\Program Files\NEXUS Desktop\)
+PASS case2 one installed entry 1
+PASS case2 uninstall exit 0
+PASS case2 folder removed C:\Program Files\NEXUS Desktop
+PASS case2 folder removed C:\Program Files\NEXUS Custom
+PASS case3 (command-line INSTALLDIR) install exit 0
+PASS case3 program is in the expected folder C:\Program Files\NEXUS Custom (entry: 0.1.0 C:\Program Files\NEXUS Custom\)
+PASS case3 one installed entry 1
+PASS case4 (major upgrade) install exit 0
+PASS case4 program is in the expected folder C:\Program Files\NEXUS Custom (entry: 0.1.1 C:\Program Files\NEXUS Custom\)
+PASS case4 one installed entry 1
+PASS case4 uninstall exit 0
+PASS case4 folder removed C:\Program Files\NEXUS Desktop
+PASS case4 folder removed C:\Program Files\NEXUS Custom
+left installed: 0; done
