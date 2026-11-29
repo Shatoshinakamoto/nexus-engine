@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "083b3bee7dd82068e3d03fd0f023327b08cd039259c5c0904d668ab98b86e055",
+   "size": 1925
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2b965f8a110908cfb434acad666dbfcde8bde1480d6c6dd49d89f60c9bfdc352",
+   "size": 136
+  },
+  "logs/pc_local.log": {
+   "sha256": "72423bb498d72423109fe22ff452832d5235544ea6d9b27e01f61e70f384d50a",
+   "size": 2122
+  },
+  "results/summary.txt": {
+   "sha256": "473f6f39cb224f2886072c9877a55d81b478660f3eedc75c4c791e42007c1efb",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a32743f31246a71b7c3f4084fac3102659762fb07db693f9be5b9a3ed09b90f9",
+  "run_id": "2026-11-29_065038Z_s2-converter-pc_2673d17"
+ },
+ "run": {
+  "area": "local-models-pc",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "2026-11-29T07:56:05Z",
+  "commit": "5ac725988bcb747bb2223f88388322be7ff75e58",
+  "count_unit": "",
+  "date_utc": "2026-11-29T07:00:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 6,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_070047Z_local-models-pc_5ac7259",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 28,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC: convert and fuse the owner's installed Ollama / LM Studio models",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

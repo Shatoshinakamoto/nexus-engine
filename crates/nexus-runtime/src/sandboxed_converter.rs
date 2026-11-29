@@ -913,17 +913,59 @@ fn flush_word(out: &mut String, word: &[u8]) {
     if !out.is_empty() {
         out.push(' ');
     }
-    if word.starts_with('/') {
+    if looks_like_path(&word) {
         out.push_str("<path>");
     } else {
         out.push_str(&word);
     }
 }
 
+/// True for a word that looks like a file-system path on any platform:
+/// `/abs`, `~/x`, `C:\x` / `C:/x`, `\\server\share`, or anything with a
+/// backslash or two or more `/` separators. Leading quotes and brackets are
+/// ignored. Tensor names (`blk.0.attn_q.weight`) never match (`CWE-200`).
+fn looks_like_path(word: &str) -> bool {
+    let w = word.trim_start_matches(['\'', '"', '(', '[', '`', '<']);
+    let b = w.as_bytes();
+    w.starts_with('/')
+        || w.starts_with('~')
+        || w.contains('\\')
+        || (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/'))
+        || w.matches('/').count() >= 2
+}
+
+/// A display-safe version of an internal error message for a job's `error`
+/// field (`CWE-209`, `CWE-200`, `CWE-117`): printable ASCII, paths replaced by
+/// `<path>`, at most `cap` characters. Used so a failed conversion says WHY
+/// (an unsupported tensor, an unknown quantisation type) without leaking the
+/// host's folder layout (mock audit MA-21).
+pub fn display_safe_reason(msg: &str, cap: usize) -> String {
+    let mut s = sanitize_stderr(msg.as_bytes());
+    if s.len() > cap {
+        s.truncate(cap);
+        s.push_str("...");
+    }
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn display_safe_reason_keeps_the_cause_and_drops_paths() {
+        let r = display_safe_reason(
+            "unsupported: source has layer tensors the native graph does not implement (e.g. blk.N.attn_qkv.weight) in '/home/u/models/x.gguf'",
+            300,
+        );
+        assert!(r.contains("blk.N.attn_qkv.weight"), "{r}");
+        assert!(!r.contains("/home"), "{r}");
+        let w = display_safe_reason("open C:\\Users\\pat\\x.gguf failed; also \"D:/m/a.gguf\" and ~/x and \\\\srv\\s", 300);
+        assert!(!w.contains("Users") && !w.contains("D:/") && !w.contains("~/") && !w.contains("srv"), "{w}");
+        assert!(display_safe_reason("bad\u{1b}[31m type id 39\n", 300).contains("type id 39"));
+        assert!(display_safe_reason(&"x".repeat(1000), 50).len() <= 53);
+    }
 
     fn scratch(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("sandbox_{}_{}", name, std::process::id()));

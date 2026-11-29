@@ -1,0 +1,11 @@
+id: 2026-11-29_070047Z_local-models-pc_5ac7259
+verdict: partial
+verdict_reason: not recorded
+passed: 28
+failed: 6
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5ac725988bcb747bb2223f88388322be7ff75e58
+machine: pc
