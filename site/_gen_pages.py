@@ -25,6 +25,7 @@ NAV = """<header class="nav" id="top">
       <a href="api.html">API</a>
       <a href="wiki.html">Wiki</a>
       <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="status.html">Status</a>
       <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
@@ -121,15 +122,16 @@ index_body = """
     <section id="explore" class="section">
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">THE DOCUMENTATION</p><h2>Explore every part of the project</h2>
-          <p>Seven sections, from the research whitepaper to the live status ledger. Pick the depth you need.</p></div>
+          <p>Eight sections, from the research whitepaper to the interactive example. Pick the depth you need.</p></div>
         <div class="grid three">
           <a class="doc-card" href="whitepaper.html"><span>01 / WHITEPAPER</span><strong>Research whitepaper</strong><small>The full scope, capabilities and research done across both tracks and the unified roadmap →</small></a>
           <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the desktop apps and the security model →</small></a>
           <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 228 HTTP routes, the CLI, the MCP gateway and the desktop bridge →</small></a>
           <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, capability index, formats and terms, big and small →</small></a>
           <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>Step-by-step: proxy, MCP tools, model conversion, desktop, benchmarking →</small></a>
-          <a class="doc-card" href="screenshots.html"><span>06 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
-          <a class="doc-card" href="status.html"><span>07 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
+          <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>A runnable web client that connects to the engine and uses its API →</small></a>
+          <a class="doc-card" href="screenshots.html"><span>07 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
+          <a class="doc-card" href="status.html"><span>08 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
         </div>
       </div>
     </section>
@@ -250,7 +252,8 @@ python research/weight-compiler/compile_weights.py \\
           <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>Every route, CLI and bridge →</small></a>
           <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary and capability index →</small></a>
           <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>Step-by-step guides →</small></a>
-          <a class="doc-card" href="status.html"><span>06 / STATUS</span><strong>Project status</strong><small>Evidence and next priorities →</small></a>
+          <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>Runnable web client + source →</small></a>
+          <a class="doc-card" href="status.html"><span>07 / STATUS</span><strong>Project status</strong><small>Evidence and next priorities →</small></a>
           <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/PROJECT.md" rel="noopener"><span>07 / REPO</span><strong>Feature ledger</strong><small>F-01..F-31 in the repository →</small></a>
           <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-UNIFIED-ROADMAP.md" rel="noopener"><span>08 / MAP</span><strong>Master unified roadmap</strong><small>Every planning document, indexed →</small></a>
           <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/ROADMAP_STATUS.md" rel="noopener"><span>09 / LEDGER</span><strong>Roadmap status</strong><small>Verified builds and open items →</small></a>
@@ -514,6 +517,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
         <aside class="docs-toc" aria-label="Wiki contents"><h4>Contents</h4><ul>
           <li><a href="#components">Components</a></li>
           <li><a href="#capabilities">Capability index</a></li>
+          <li><a href="#matrix">Full-stack capability matrix</a></li>
           <li><a href="#formats">Formats &amp; containers</a></li>
           <li><a href="#phases">Roadmap phases</a></li>
           <li><a href="#desktop">Desktop concepts</a></li>
@@ -555,6 +559,48 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <div class="mini"><h4>Device tuning</h4><p>N9/M9 analytic roofline preflight, 16-candidate evaluation, honest infeasibility verdicts.</p></div>
             <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
           </div>
+
+          <h2 id="matrix">Full-stack capability matrix</h2>
+          <p>Every documented feature (<code>F-01</code>–<code>F-31</code>) in the project ledger, with where it
+          lives and its maturity. <strong>Implemented</strong> = source code in the tree;
+          <strong>Contract</strong> = declared and gated, awaiting an isolated backend;
+          <strong>Plan</strong> = planning or long-horizon. This is source-level status, not a measured result.</p>
+          <table class="matrix"><thead><tr><th>Feature</th><th>What it does</th><th>Where</th><th>Status</th></tr></thead><tbody>
+            <tr><td>F-01 Monorepo layout</td><td>Unified Cargo + Node + Python workspace with docs mirror.</td><td><code>crates/*</code>, <code>packages/*</code>, <code>research/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-02 Baseline runner &amp; benchmarks</td><td>Vanilla Ollama <code>/api/chat</code> comparison; M9 analytic device preflight over 16 candidates.</td><td><code>benchmarks/baseline-runner</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-03 SQLite state DB</td><td>Transactional store: artifacts, memories, task graph, tool cards (FTS5 + vectors).</td><td><code>crates/nexus-store</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-04 Ollama/OpenAI proxy</td><td>Reverse proxy with middleware: 34 routes, live tuning, mock upstream.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-05 Data Airlock</td><td>Intercepts outputs &gt; 250 tokens, archives losslessly, returns ~30-token concept map.</td><td><code>crates/nexus-airlock</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-06 Context packer</td><td>~500-word working memory, deterministic six-section prefix.</td><td><code>crates/nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-07 capability.find</td><td>Virtual tool: dynamically mounts full tool schemas on demand.</td><td><code>nexus-packer</code>, <code>nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-08 artifact.query</td><td>Virtual tool: structural extraction (lines, JSONPath, sections, regex) from archived payloads.</td><td><code>nexus-airlock</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-09 memory.recall</td><td>Virtual tool: hybrid search over episodic memories.</td><td><code>nexus-store</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-10 task.update</td><td>Virtual tool: updates task nodes, scrubs working memory into verified facts.</td><td><code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-11 MCP host pool &amp; compiler</td><td>Connects stdio/SSE MCP servers, validates schemas, compiles ToolCards.</td><td><code>packages/mcp-gateway</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-12 Hybrid tool router</td><td>FTS5 BM25 + vector cosine; injects top 1–5 ToolCards (~90% token reduction).</td><td><code>nexus-store</code>, <code>nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-13 Cache &amp; failure memory</td><td>Exact + semantic cache for readonly tools; idempotency for writes; failure blocking.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-14 Task graph &amp; provenance</td><td>Validates calls, links graph edges, rejects unproven facts.</td><td><code>nexus-proxy</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-15 Workflow executor</td><td>Declarative multi-step tool workflows in one turn.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-16 Developer CLI</td><td>Inspect state, manage tools, query airlock, benchmark.</td><td><code>packages/nexus-cli</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-17 IR inspector</td><td>Zero-copy GGUF/SafeTensors parser, paged block streamer, lookahead router.</td><td><code>crates/nexus-ir</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-18 Ternary quantisation</td><td>SVD analysis + Absmean 1.58-bit ternary pipeline.</td><td><code>research/weight-compiler</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-19 Ternary kernels</td><td>2-bit packed ternary zero-skipping kernels (AVX2/NEON + WGPU).</td><td><code>crates/nexus-ternary-kernels</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-20 Security controls &amp; docs</td><td>NIST/OWASP/CWE headers, security comments, CVE audit, docs suite.</td><td><code>CLAUDE.md</code>, <code>docs/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-21 Store ingestion &amp; classifier</td><td>Ollama/GGUF/SafeTensors readers; Dense/MoE/SSM classification.</td><td><code>nexus-ollama</code>, <code>nexus-ir</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-22 .nexus container &amp; compiler</td><td>64B-aligned memmap2 container, grouped ternary/SSM kernels, streaming compiler.</td><td><code>nexus-ollama</code>, <code>nexus-ternary-kernels</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-23 Native inference runtime</td><td>Zero-copy forward passes, generation, tier planner, OpenAI/Ollama server.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-24 Middleware parity &amp; vision</td><td>Live forwarding, multimodal messages, image extraction, CORS.</td><td><code>nexus-proxy</code>, <code>nexus-airlock</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-25 SQLite efficiency &amp; gateway bridge</td><td>Cached queries, streamed slicing, authenticated MCP HTTP bridge (96/96).</td><td><code>nexus-store</code>, <code>mcp-gateway</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-26 Reproducible benchmarks</td><td>Viewable comparative benchmarks with JSON/MD/HTML reports.</td><td><code>benchmarks/</code>, <code>nexus-cli</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-27 Desktop foundation</td><td>Loopback Studio UI, 8 views, command palette, Tauri (deprecated).</td><td><code>deprecated/nexus-desktop</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-28 Roadmap &amp; runbook docs</td><td>Verified builds, E2E results, open items, living docs sync.</td><td><code>docs/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-29 Electron Command Center</td><td>Sandboxed Electron control surface, IPC, auto-configurator (deprecated).</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-30 Model discovery &amp; catalog</td><td>Bounded read-only scans of local model roots, catalog search.</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-31 Swarm topology editor</td><td>Editable graph editor with validation and cycle rejection.</td><td><code>deprecated/desktop-electron</code>, <code>nexus-runtime</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+          </tbody></table>
+          <p class="section-note">The shipped NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) is the
+          current replacement for the deprecated F-27/F-29/F-30/F-31 surfaces — it ports their capabilities into a
+          single 16-view Tauri 2 + React app. See the <a class="link" href="screenshots.html">screenshot gallery</a>.</p>
 
           <h2 id="formats">Formats &amp; containers</h2>
           <dl class="glossary">
@@ -615,101 +661,425 @@ wiki_body = hero("Wiki", "Wiki & concepts",
 # TUTORIALS
 # =====================================================================
 tut_body = hero("Tutorials", "Tutorials",
-    "Step-by-step guides for the common paths: running the proxy, wiring MCP tools, inspecting and converting models, using the desktop, and measuring performance. Each tutorial states what is proven and what still needs a real backend or hardware.",
-    [("5 guides", ""), ("mock-friendly", "subtle"), ("honest limits", "subtle")]) + """
+    "Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.",
+    [("9 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
     <section class="section">
-      <div class="wrap">
-        <div class="section-head"><p class="eyebrow">GET STARTED</p><h2>Choose a path</h2>
-          <p>Start with the proxy if you want agent middleware; go to model tooling if you want conversion and the runtime.</p></div>
-        <div class="grid three">
-          <a class="doc-card" href="#proxy"><span>01 / MIDDLEWARE</span><strong>Run the proxy</strong><small>Start the mock or real upstream and exercise the middleware →</small></a>
-          <a class="doc-card" href="#mcp"><span>02 / TOOLS</span><strong>Wire MCP tools</strong><small>Register tools, route them, query the airlock →</small></a>
-          <a class="doc-card" href="#models"><span>03 / MODELS</span><strong>Inspect &amp; convert</strong><small>Read a model, quantise, compile to <code>.nexus</code>/<code>.nxm</code> →</small></a>
-          <a class="doc-card" href="#desktop"><span>04 / DESKTOP</span><strong>Use NEXUS Desktop</strong><small>First run, chat, models, tools and the approvals inbox →</small></a>
-          <a class="doc-card" href="#measure"><span>05 / MEASURE</span><strong>Benchmark</strong><small>HTTP and native measurement with honest limits →</small></a>
+      <div class="wrap" data-tutorial="nexus-tutorials">
+        <div class="tut-progress">
+          <div class="tp-label"><span>Your progress</span><span class="tp-count">0 / 0</span></div>
+          <div class="tp-bar"><div class="tp-fill"></div></div>
         </div>
-      </div>
-    </section>
 
-    <section class="section alt">
-      <div class="wrap"><div class="prose">
-        <h2 id="proxy">Tutorial 01 — Run the proxy</h2>
+        <div class="section-head"><p class="eyebrow">GET STARTED</p><h2>Choose a path</h2>
+          <p>Work top to bottom for full-stack coverage, or jump to the surface you need. Every step has a checkbox; tick the ones you complete to track progress. Interactive panels replay real response shapes — click <strong>Run</strong> to see them.</p></div>
+        <div class="grid three">
+          <a class="doc-card" href="#t-proxy"><span>01 / MIDDLEWARE</span><strong>Run the proxy</strong><small>Start the mock or real upstream and exercise the middleware →</small></a>
+          <a class="doc-card" href="#t-connect"><span>02 / WEB</span><strong>Connect from a web app</strong><small>Build a browser client against the engine API →</small></a>
+          <a class="doc-card" href="#t-mcp"><span>03 / TOOLS</span><strong>Wire MCP tools</strong><small>Register tools, route them, query the airlock →</small></a>
+          <a class="doc-card" href="#t-airlock"><span>04 / AIRLOCK</span><strong>Use the Data Airlock</strong><small>Archive large outputs and query them →</small></a>
+          <a class="doc-card" href="#t-models"><span>05 / MODELS</span><strong>Inspect &amp; convert</strong><small>Read a model, quantise, compile to <code>.nexus</code>/<code>.nxm</code> →</small></a>
+          <a class="doc-card" href="#t-desktop"><span>06 / DESKTOP</span><strong>Use NEXUS Desktop</strong><small>First run, chat, models, tools and approvals →</small></a>
+          <a class="doc-card" href="#t-jobs"><span>07 / JOBS</span><strong>Jobs &amp; async work</strong><small>Track, cancel and resume long-running jobs →</small></a>
+          <a class="doc-card" href="#t-measure"><span>08 / MEASURE</span><strong>Benchmark</strong><small>HTTP and native measurement with honest limits →</small></a>
+          <a class="doc-card" href="#t-safeguards"><span>09 / SAFEGUARDS</span><strong>Safeguards &amp; provenance</strong><small>Consent, records and production provenance →</small></a>
+        </div>
+
+        <div class="prose">
+        <h2 id="t-proxy">Tutorial 01 — Run the proxy</h2>
         <p>The proxy is the entry point for agent middleware. The fastest path uses a deterministic mock upstream so
-        you can exercise every middleware route without a model.</p>
-        <div class="steps">
-          <div class="step"><div><h3>Start the mock proxy</h3><p>Build and run the proxy with a mock upstream on <code>127.0.0.1:11435</code>.</p>
+        you can exercise every middleware route without a model. Mark each step as you go.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Start the mock proxy</h3><p>Build and run the proxy with a mock upstream on <code>127.0.0.1:11435</code>.</p>
             <pre><code>cargo build --release --workspace
 make mock-proxy
 # or, with Docker:
-# docker compose up --build</code></pre></div></div>
-          <div class="step"><div><h3>Check health</h3><p>Confirm the proxy and its middleware are up.</p>
+# docker compose up --build</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Proxy is running</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Check health</h3><p>Confirm the proxy and its middleware are up. Try the interactive panel — it replays the exact response shape.</p>
             <pre><code>curl -s localhost:11435/health
-# {"status":"ok","service":"nexus-proxy"}</code></pre></div></div>
-          <div class="step"><div><h3>Send a chat request</h3><p>The Ollama-shaped <code>/api/chat</code> route is forwarded. In mock mode the OpenAI-shaped route returns a synthetic fixture.</p>
-            <pre><code>curl -s localhost:11435/api/chat -d '{"model":"m","messages":[{"role":"user","content":"hi"}]}'</code></pre></div></div>
-          <div class="step"><div><h3>Use a real upstream</h3><p>Point the proxy at a real Ollama by running <code>make proxy</code> (or the <code>ollama</code> Docker profile). Live forwarding to an external daemon is hardware-dependent.</p></div></div>
+# {"status":"ok","service":"nexus-proxy"}</code></pre>
+            <div class="tryit" data-tryit="health">
+              <div class="tryit-head"><span class="ti-label">GET /health · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Health verified</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Send a chat request</h3><p>The Ollama-shaped <code>/api/chat</code> route is forwarded. In mock mode the OpenAI-shaped route returns a synthetic fixture.</p>
+            <pre><code>curl -s localhost:11435/api/chat -d '{"model":"m","messages":[{"role":"user","content":"hi"}]}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Chat request succeeded</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Use a real upstream</h3><p>Point the proxy at a real Ollama by running <code>make proxy</code> (or the <code>ollama</code> Docker profile). Live forwarding to an external daemon is hardware-dependent.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Real upstream configured</span></label></div>
+          </div></div>
         </div>
-        <p class="section-note">For the full route list and request shapes, see the <a class="link" href="api.html">developer API reference</a>.</p>
+        <p class="section-note">For the full route list and request shapes, see the <a class="link" href="api.html">developer API reference</a>. Continue to <a class="link" href="#t-connect">connect from a web app →</a></p>
 
-        <h2 id="mcp">Tutorial 02 — Wire MCP tools</h2>
+        <h2 id="t-connect">Tutorial 02 — Connect from a web app</h2>
+        <p>NEXUS Engine is a plain HTTP API on the loopback. Any web page can call it with <code>fetch</code>. This is the
+        pattern behind the <a class="link" href="examples.html">interactive example client</a>. The try-it below simulates a
+        state-summary call so you can see the request and response without a running engine.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Call a GET route</h3><p>Build a <code>fetch</code> against the proxy and parse JSON. Errors are caught so the UI never crashes on a network failure.</p>
+            <div class="codetabs lang-tabs">
+              <div class="ctablist" role="tablist"><button class="ctab active" type="button" role="tab" aria-selected="true" aria-controls="c-js" id="ct-js">JavaScript</button><button class="ctab" type="button" role="tab" aria-selected="false" aria-controls="c-curl" id="ct-curl">curl</button></div>
+              <div class="cpanel active" role="tabpanel" id="c-js" aria-labelledby="ct-js"><pre><code>async function getState(base = 'http://127.0.0.1:11435') {
+  try {
+    const r = await fetch(base + '/nexus/state/summary');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } catch (err) {
+    console.warn('engine unreachable, using fallback', err);
+    return fallbackState(); // demo data
+  }
+}</code></pre></div>
+              <div class="cpanel" role="tabpanel" id="c-curl" aria-labelledby="ct-curl" hidden><pre><code>curl -s http://127.0.0.1:11435/nexus/state/summary | jq</code></pre></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Send a POST with a body</h3><p>POST routes take a JSON body and <code>Content-Type: application/json</code>. The chat route returns a streamed or complete response.</p>
+            <pre><code>await fetch(base + '/api/chat', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'hi' }] })
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Try it — state summary</h3><p>Click Run to see the simulated <code>GET /nexus/state/summary</code> request and response.</p>
+            <div class="tryit" data-tryit="state">
+              <div class="tryit-head"><span class="ti-label">GET /nexus/state/summary · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Web client pattern works</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Handle loopback limits</h3><p>The engine binds <code>127.0.0.1</code>. A page served from the same machine reaches it; a hosted page cannot. For server-side apps, put an authenticated backend in front. See <a class="link" href="examples.html#patterns">the connection patterns</a>.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Loopback constraint understood</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-mcp">Tutorial 03 — Wire MCP tools</h2>
         <p>The MCP gateway connects external tool servers and compiles their tools into compact ToolCards that the
-        proxy routes.</p>
-        <div class="steps">
-          <div class="step"><div><h3>Register tools</h3><p>Load tool definitions from a JSON file into the <code>tool_cards</code> table.</p>
-            <pre><code>nexus-cli tools register --file my-tools.json</code></pre></div></div>
-          <div class="step"><div><h3>Route a query</h3><p>Hybrid search (FTS5 BM25 + vector cosine) returns the top matching ToolCards.</p>
-            <pre><code>nexus-cli tools route --query "read a pdf" --top-k 5</code></pre></div></div>
-          <div class="step"><div><h3>Browse the public catalog</h3><p>Inspect the public multi-runtime registry of npx/uvx/npm/python/docker/binary toolkits.</p>
+        proxy routes. Schemas are validated and pinned; calls are allow-listed and permission-checked.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Register tools</h3><p>Load tool definitions from a JSON file into the <code>tool_cards</code> table.</p>
+            <pre><code>nexus-cli tools register --file my-tools.json</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Route a query (try it)</h3><p>Hybrid search fuses FTS5 BM25 and vector cosine over capability tags. Type a query and Run to see the top ToolCards.</p>
+            <div class="tryit" data-tryit="route">
+              <div class="tryit-head"><span class="ti-label">GET /nexus/tools/route · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body">
+                <input type="text" data-ti-input value="read a pdf" placeholder="natural-language query">
+                <div class="ti-out" data-tryit-out>Response will appear here.</div>
+              </div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Tools routed</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Browse &amp; add the public catalog</h3><p>Inspect the multi-runtime registry (npx/uvx/npm/python/docker/binary) and add a preset.</p>
             <pre><code>nexus-cli tools catalog
-nexus-cli tools add --preset &lt;name&gt;</code></pre></div></div>
-          <div class="step"><div><h3>Query the airlock</h3><p>Extract a structural excerpt from an archived large output.</p>
-            <pre><code>nexus-cli airlock query --artifact &lt;id&gt; --slice lines:1-40</code></pre></div></div>
+nexus-cli tools add --preset fetch-uvx --register-sqlite</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Execute a tool</h3><p>Routed tools are executed through the middleware with side-effect gating. <code>readonly</code> tools pass freely; <code>write</code> and <code>destructive</code> levels are gated.</p>
+            <pre><code>curl -s localhost:11435/nexus/tools/execute \\
+  -d '{"tool":"fs:read_file","args":{"path":"notes.txt"}}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>MCP tools wired</span></label></div>
+          </div></div>
         </div>
         <p class="section-note">Tool schemas are validated and pinned; calls are allow-listed and permission-checked. See <a class="link" href="architecture.html#security">the security model</a>.</p>
 
-        <h2 id="models">Tutorial 03 — Inspect &amp; convert a model</h2>
-        <p>Track 2 reads model files, classifies their architecture and can compile them into project containers.</p>
-        <div class="steps">
-          <div class="step"><div><h3>Inspect a model</h3><p>Read a model's metadata and architecture without loading the tensors.</p>
-            <pre><code>./target/release/nexus-ir inspect model.safetensors --output model.nexus-ir.json</code></pre></div></div>
-          <div class="step"><div><h3>Quantise (research path)</h3><p>The Python weight-compiler runs report-only SVD and Absmean 1.58-bit ternary quantisation.</p>
-            <pre><code>python research/weight-compiler/compile_weights.py \\
-  --input model.safetensors --output compiled/ --calibrate</code></pre></div></div>
-          <div class="step"><div><h3>Compile to a container</h3><p>Convert into the <code>.nexus</code>/<code>.nxm</code> format and verify integrity.</p>
-            <pre><code>curl -s localhost:11436/nexus/models/convert \\
-  -d '{"input":"model.safetensors","target":".nxm"}'</code></pre></div></div>
-          <div class="step"><div><h3>Check fit</h3><p>Evaluate whether a model fits a device profile before committing to a run.</p>
-            <pre><code>curl -s localhost:11436/nexus/models/fit -d '{"model":".nxm","profile":"local"}'</code></pre></div></div>
+        <h2 id="t-airlock">Tutorial 04 — Use the Data Airlock</h2>
+        <p>The Data Airlock intercepts tool outputs over 250 tokens, archives them losslessly, and returns a compact
+        ~30-token structural concept map so the context stays small. The raw payload stays queryable.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Ingest a large output</h3><p>Archive a large tool output. The route stores a SHA-256 artifact and returns its id plus the concept map.</p>
+            <div class="tryit" data-tryit="airlock">
+              <div class="tryit-head"><span class="ti-label">POST /nexus/airlock/ingest · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Output ingested</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Query the archived artifact</h3><p>Extract a structural excerpt using <code>lines:A-B</code>, <code>jsonpath:$.path</code>, <code>section:hdr</code> or <code>regex:pat</code>.</p>
+            <pre><code>curl -s localhost:11435/nexus/airlock/query \\
+  -d '{"artifact_id":"sha256:…","query":"lines:1-40"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>List archived artifacts</h3><p>Browse what has been archived, with metadata, without pulling the raw payload into context.</p>
+            <pre><code>curl -s "localhost:11435/nexus/artifacts?limit=10" | jq</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Airlock queried</span></label></div>
+          </div></div>
         </div>
-        <p class="section-note">Conversion fidelity is reported honestly (measured or not-measured). A file transformation alone does not create a faithful MoE or SSM — see the <a class="link" href="whitepaper.html#research">research scope</a>.</p>
 
-        <h2 id="desktop">Tutorial 04 — Use NEXUS Desktop</h2>
-        <p>NEXUS Desktop is the shipped Tauri 2 + React app. It starts and watches the loopback services for you.</p>
-        <div class="steps">
-          <div class="step"><div><h3>First run</h3><p>The setup wizard imports an existing NEXUS Studio, finds a local Ollama, and lets you pull models. Nothing starts before setup is finished or skipped.</p></div></div>
-          <div class="step"><div><h3>Chat</h3><p>The Chat view streams turns through the proxy. Conversations persist locally.</p></div></div>
-          <div class="step"><div><h3>Models &amp; tools</h3><p>The Models view manages installs, links and conversion; the Tools view shows allow-once tools, the MCP gateway and the approvals inbox.</p></div></div>
-          <div class="step"><div><h3>Approve sensitive actions</h3><p>The 15 sensitive actions show a native allow-once dialog whose digest binds the decision to the exact call. The approvals inbox lists what is waiting.</p></div></div>
+        <h2 id="t-models">Tutorial 05 — Inspect &amp; convert a model</h2>
+        <p>Track 2 reads model files, classifies their architecture and can compile them into project containers.
+        Conversion fidelity is reported honestly — measured or not-measured.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Inspect a model</h3><p>Read a model's metadata and architecture without loading the tensors.</p>
+            <pre><code>./target/release/nexus-ir inspect model.safetensors --output model.nexus-ir.json</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Quantise (research path)</h3><p>The Python weight-compiler runs report-only SVD and Absmean 1.58-bit ternary quantisation.</p>
+            <pre><code>python research/weight-compiler/compile_weights.py \\
+  --input model.safetensors --output compiled/ --calibrate</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Compile to a container (try it)</h3><p>Convert into the <code>.nexus</code>/<code>.nxm</code> format and verify integrity. The try-it replays the response shape.</p>
+            <div class="tryit" data-tryit="convert">
+              <div class="tryit-head"><span class="ti-label">POST /nexus/models/convert · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Model converted</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Check fit before running</h3><p>Evaluate whether a model fits a device profile before committing to a run.</p>
+            <pre><code>curl -s localhost:11436/nexus/models/fit -d '{"model":".nxm","profile":"local"}'</code></pre>
+            <p class="note">A file transformation alone does not create a faithful MoE or SSM — see the <a class="link" href="whitepaper.html#research">research scope</a>.</p>
+          </div></div>
+        </div>
+
+        <h2 id="t-desktop">Tutorial 06 — Use NEXUS Desktop</h2>
+        <p>NEXUS Desktop is the shipped Tauri 2 + React app. It starts and watches the loopback services for you, so
+        you do not run them manually.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>First run</h3><p>The setup wizard imports an existing NEXUS Studio, finds a local Ollama, and lets you pull models. Nothing starts before setup is finished or skipped.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>First-run wizard done</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Chat</h3><p>The Chat view streams turns through the proxy. Conversations persist locally in the encrypted vault.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Chat used</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Models &amp; tools</h3><p>The Models view manages installs, links and conversion; the Tools view shows allow-once tools, the MCP gateway and the approvals inbox.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Models &amp; tools explored</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Approve sensitive actions</h3><p>The 23 sensitive actions (8 proxy + 15 runtime) show a native allow-once dialog whose digest binds the decision to the exact call. The approvals inbox lists what is waiting.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Approvals flow understood</span></label></div>
+          </div></div>
         </div>
         <p class="section-note">See the <a class="link" href="screenshots.html">screenshot gallery</a> for the 16 views, and <a class="link" href="architecture.html#desktop">the architecture</a> for the bridge model.</p>
 
-        <h2 id="measure">Tutorial 05 — Benchmark</h2>
+        <h2 id="t-jobs">Tutorial 07 — Jobs &amp; async work</h2>
+        <p>Long-running work — scans, conversions, downloads, generations — is tracked as job records with progress
+        events, cancellation and resume after restart. Jobs are bounded and in-memory, with a bounded event ring.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>List jobs</h3><p>Inspect the job registry and their states.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/jobs | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Watch progress events</h3><p>Jobs emit a bounded event ring you can stream.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/jobs/events | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Cancel a running job</h3><p>Cancellation is cooperative — the job stops at its next checkpoint.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/jobs/&lt;job_id&gt;/cancel</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Jobs API used</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Resume after restart</h3><p>Job records persist a snapshot so interrupted work can resume. Bounded, in-memory registry — restart-safety depends on the configured persistence path.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Resume understood</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-measure">Tutorial 08 — Benchmark</h2>
         <p>Two opt-in measurement paths exist. Both separate an analytic bound from a measured result.</p>
-        <div class="steps">
-          <div class="step"><div><h3>HTTP benchmark</h3><p>Measure a local inference endpoint with real requests and checks.</p>
-            <pre><code>python scripts/benchmark-http.py --url http://127.0.0.1:11436/v1/chat/completions</code></pre></div></div>
-          <div class="step"><div><h3>Native benchmark</h3><p>Run repeated CPU trials with input-integrity checks.</p>
-            <pre><code>python scripts/benchmark-native.py --model compiled/model.nexus --rounds 5</code></pre></div></div>
-          <div class="step"><div><h3>Device preflight</h3><p>The N9/M9 roofline estimator evaluates all 16 (mode, tier) candidates and rejects oversized targets honestly.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>HTTP benchmark</h3><p>Measure a local inference endpoint with real requests and checks.</p>
+            <pre><code>python scripts/benchmark-http.py --url http://127.0.0.1:11436/v1/chat/completions</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Native benchmark</h3><p>Run repeated CPU trials with input-integrity checks.</p>
+            <pre><code>python scripts/benchmark-native.py --model compiled/model.nexus --rounds 5</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Device preflight</h3><p>The N9/M9 roofline estimator evaluates all 16 (mode, tier) candidates and rejects oversized targets honestly with <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.</p>
             <pre><code>curl -s localhost:11436/v1/nexus/tune-for-device \\
-  -d '{"target_tokens":100,"mode":"ternary-hybrid"}'</code></pre></div></div>
+  -d '{"target_tokens":100,"mode":"ternary-hybrid"}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Benchmark run</span></label></div>
+          </div></div>
         </div>
         <p class="section-note">Measured repeated multi-round live-checkpoint tok/s calibration across real GPU/edge devices remains an open hardware gate. <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> is a current result, not a permanent conclusion.</p>
-      </div></div>
+
+        <h2 id="t-safeguards">Tutorial 09 — Safeguards &amp; provenance</h2>
+        <p>Production media and model outputs are governed by a locked safeguard core: written consent records,
+        provenance marks, modification records and evaluation gates. The locked core cannot be switched off.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the safeguard registry</h3><p>Inspect the media-safeguard profiles. The locked immutable core is always present.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/media/safeguards | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Record written consent</h3><p>Voice cloning and identifiable-face work require a written, per-person, per-purpose, dated consent record.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/media/consent \\
+  -d '{"subject":"person","purpose":"voice","scope":"…","date":"2026-11-26"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Write a modification record</h3><p>Every export of a produced model carries an EU AI Act–aligned modification record (one per output digest).</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/production/modification-record \\
+  -d '{"output_digest":"sha256:…","changes":["…"]}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Quarantine on revoked consent</h3><p>If consent is revoked, the tied outputs are quarantined automatically.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/production/consent/quarantine \\
+  -d '{"consent_id":"…"}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Safeguards &amp; provenance understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">These routes are implemented in source and gated in CI. Verified behaviour on real production outputs depends on the production-provenance phase exit gate. See the <a class="link" href="status.html">status ledger</a>.</p>
+
+        <div class="callout info"><div><h3>You finished the tutorials</h3>
+          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement and safeguards. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+        </div>
+      </div>
     </section>
 """
 (OUT / "tutorials.html").write_text(page("Tutorials", "Step-by-step guides for the proxy, MCP tools, model conversion, the desktop and benchmarking.",
-    "Tutorials", tut_body, prev=("wiki.html", "Wiki"), nxt=("screenshots.html", "Screenshots")))
+    "Tutorials", tut_body, prev=("wiki.html", "Wiki"), nxt=("examples.html", "Examples")))
+
+# =====================================================================
+# EXAMPLES — interactive, runnable example web client
+# =====================================================================
+# The full source is shown here inline so users can read & copy it. The same
+# files also live in site/example/ and run as a standalone web app (embedded
+# below via an iframe). The client connects to a running NEXUS Engine over
+# its loopback HTTP API, with a demo-mode fallback for the embedded preview.
+import re as _re
+EX_INDEX = open(OUT / "example" / "index.html", encoding="utf-8").read()
+EX_APP = open(OUT / "example" / "app.js", encoding="utf-8").read()
+
+# Strip the leading block comment from the embedded index source for a clean viewer.
+EX_INDEX_CLEAN = _re.sub(r"\s*<!--.*?-->\s*", "\n", EX_INDEX, count=1, flags=_re.S)
+_html_esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+examples_body = hero("Examples", "Interactive example: a web client for NEXUS Engine",
+    "A complete, dependency-free web page and JavaScript client that connects to a running NEXUS Engine and exercises its HTTP API — health checks, model listing, chat completion, proxy state, the tool registry and config. Run it locally against your engine, or try the live embedded preview below (which falls back to demo mode). The full source for both files is shown inline.",
+    [("runnable", ""), ("zero dependencies", "subtle"), ("demo-mode preview", "subtle")]) + """
+    <section class="section">
+      <div class="wrap docs-layout">
+        <aside class="docs-toc" aria-label="Examples contents"><h4>Contents</h4><ul>
+          <li><a href="#preview">Live preview</a></li>
+          <li><a href="#run">Run it locally</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#source">Full source</a></li>
+          <li><a href="#patterns">Connect from your site</a></li>
+        </ul></aside>
+        <div class="prose">
+          <h2 id="preview">Live preview</h2>
+          <p>The client below is the real <code>example/index.html</code> + <code>example/app.js</code>, embedded in an iframe.
+          It tries to reach a NEXUS Engine on <code>127.0.0.1:11435</code> (proxy) and <code>11436</code> (runtime).
+          From this hosted page it cannot reach your local loopback, so it automatically falls back to
+          <strong>demo mode</strong> — replaying realistic sample responses so you can see the exact request and
+          response shapes. Click <strong>Force demo mode</strong> to be sure, or <strong>Check services</strong>
+          to see the detection logic.</p>
+          <div class="embed-frame">
+            <div class="embed-bar">
+              <span class="eb-title">example/index.html · live preview</span>
+              <a href="example/index.html" target="_blank" rel="noopener">Open full page ↗</a>
+            </div>
+            <iframe src="example/index.html" title="NEXUS Engine example web client — live preview" loading="lazy"></iframe>
+          </div>
+          <p class="embed-note">The iframe loads the static files; the client's demo mode is what you see here.
+          To talk to a real engine, run the files locally (below) so the browser shares the loopback with the engine.</p>
+
+          <h2 id="run">Run it locally</h2>
+          <p>The example is two files with no build step. Serve the <code>example/</code> folder next to a running engine.</p>
+          <div class="steps">
+            <div class="step"><div><h3>Start the engine</h3><p>Run the proxy with a mock upstream (or Docker) so the example has something to talk to.</p>
+              <pre><code>cargo build --release --workspace
+make mock-proxy
+# or: docker compose up --build</code></pre></div></div>
+            <div class="step"><div><h3>Serve the example</h3><p>From the <code>site/</code> directory, serve static files. Any static server works.</p>
+              <pre><code>python3 -m http.server 8137 --directory site
+# then open http://127.0.0.1:8137/example/index.html</code></pre></div></div>
+            <div class="step"><div><h3>Open the client</h3><p>The client auto-detects the engine on the default loopback ports. If it finds the engine, the badge reads <strong>LIVE</strong>; otherwise it runs in demo mode.</p>
+              <pre><code># in the client, click "Check services"
+# LIVE = connected · DEMO MODE = sample data</code></pre></div></div>
+            <div class="step"><div><h3>Try the buttons</h3><p><strong>Load models</strong> calls <code>GET /v1/models</code>, <strong>Proxy state</strong> calls <code>GET /nexus/state/summary</code>, <strong>Tools registry</strong> calls <code>GET /nexus/tools</code>, and <strong>Send chat</strong> calls <code>POST /api/chat</code> — exactly the routes documented in the API reference.</p></div></div>
+          </div>
+
+          <h2 id="how">How it works</h2>
+          <p>The client is a thin, honest HTTP wrapper around the engine's loopback API. The pattern is the same one
+          you would use to connect NEXUS Engine from any web app:</p>
+          <ul>
+            <li><strong>Base URL + path.</strong> Each call builds a <code>fetch(baseUrl + path)</code> against the proxy (<code>:11435</code>) or runtime (<code>:11436</code>).</li>
+            <li><strong>JSON in, JSON out.</strong> Requests send <code>Content-Type: application/json</code>; responses are parsed and rendered. Non-2xx or network errors become structured results, never unhandled exceptions.</li>
+            <li><strong>Demo-mode fallback.</strong> When the engine is unreachable (CORS, loopback mismatch, or no engine running), the client replays sample responses so the UI is always demonstrable. This mirrors the project's mock-upstream approach.</li>
+            <li><strong>Loopback-only.</strong> The engine binds <code>127.0.0.1</code>. A browser page served from the same machine can reach it; a hosted page (like this preview) cannot, which is why demo mode exists.</li>
+          </ul>
+          <div class="callout info"><div><h3>Why not call the engine directly from this page?</h3>
+            <p>The engine is loopback-only and the hosted preview runs on Vercel's network, not your machine. A real integration must run where the engine runs — see <a class="link" href="#patterns">Connect from your site</a> for the patterns that make this safe.</p></div></div>
+
+          <h2 id="source">Full source</h2>
+          <p>Two files, shown in full. Copy them into a new folder (or the <code>example/</code> directory) and open <code>index.html</code>.</p>
+
+          <div class="codetabs">
+            <div class="ctablist" role="tablist" aria-label="Example source files">
+              <button class="ctab active" type="button" role="tab" aria-selected="true" aria-controls="cp-index" id="ct-index">index.html</button>
+              <button class="ctab" type="button" role="tab" aria-selected="false" aria-controls="cp-app" id="ct-app">app.js</button>
+            </div>
+            <div class="cpanel active" role="tabpanel" id="cp-index" aria-labelledby="ct-index"><span class="clabel">HTML · self-contained</span><pre><code>""" + _html_esc(EX_INDEX_CLEAN) + """</code></pre></div>
+            <div class="cpanel" role="tabpanel" id="cp-app" aria-labelledby="ct-app" hidden><span class="clabel">JavaScript · fetch API</span><pre><code>""" + _html_esc(EX_APP) + """</code></pre></div>
+          </div>
+          <p class="section-note">Use the tabs to switch between the two files. The copy button on each panel copies the active file's source.</p>
+
+          <h2 id="patterns">Connect from your site</h2>
+          <p>The example uses the simplest pattern — same-origin, loopback, browser <code>fetch</code>. For production
+          web apps, pick the pattern that matches where your engine runs and who your users are:</p>
+          <div class="grid two">
+            <div class="card accent-teal"><h3>Same-machine (desktop tools)</h3>
+              <p>Your web app runs on the same machine as the engine. Call the loopback URLs directly with <code>fetch</code>. The browser reaches <code>127.0.0.1:11435</code> because it is local.</p>
+              <pre><code>fetch('http://127.0.0.1:11435/nexus/state/summary')
+  .then(r => r.json())
+  .then(state => render(state));</code></pre>
+              <p class="note">This is the pattern the example client uses. Safe because the engine is loopback-only.</p></div>
+            <div class="card accent-violet"><h3>Through a backend proxy</h3>
+              <p>Your web app runs on a server and the engine runs elsewhere. Put a small authenticated backend in front of the engine so the browser never holds the engine address or token. The backend validates, rate-limits, and forwards.</p>
+              <pre><code>// your backend (Node/Python/etc.)
+app.get('/api/nexus/state', async (req, res) => {
+  if (!authorized(req)) return res.status(401).end();
+  const r = await fetch(`${ENGINE}/nexus/state/summary`);
+  res.json(await r.json());
+});</code></pre>
+              <p class="note">Keeps the engine loopback-only; your server is the only client that reaches it.</p></div>
+          </div>
+          <div class="grid two">
+            <div class="card accent-teal"><h3>CLI &amp; scripts (no browser)</h3>
+              <p>For automation, pipelines and scripts, use <code>curl</code> or the <code>nexus-cli</code> directly against the loopback API — no browser involved.</p>
+              <pre><code>curl -s localhost:11435/nexus/state/summary | jq
+nexus-cli status --proxy-url localhost:11435
+nexus-cli tools route -q "read a pdf" -k 5</code></pre></div>
+            <div class="card accent-violet"><h3>Desktop app (Tauri bridge)</h3>
+              <p>NEXUS Desktop never calls the services directly. It forwards a validated <code>(method, path, body)</code> through a single Tauri <code>bridge_call</code> command; sensitive actions require a native allow-once confirmation. Reuse this pattern for any desktop integration.</p>
+              <pre><code>// Tauri renderer
+const { data } = await invoke('bridge_call', {
+  table: 'proxy', method: 'GET',
+  path: '/nexus/state/summary'
+});</code></pre></div>
+          </div>
+          <div class="callout"><div><h3>Security reminder</h3>
+            <p>The engine is loopback-only and carries strict headers. Never expose the loopback ports to the public internet without an authenticated proxy in front. The MCP gateway enforces server/tool allow-lists, schema pins, rate limits and secret redaction — see <a class="link" href="architecture.html#security">the security model</a>.</p></div>
+            <div class="callout-code"><pre>// loopback-only · never public</pre></div></div>
+        </div>
+      </div>
+    </section>
+"""
+(OUT / "examples.html").write_text(page("Example: a web client for NEXUS Engine",
+    "A complete, runnable example web client and JavaScript that connects to a NEXUS Engine and exercises its HTTP API, with a live embedded preview and full source code.",
+    "Examples", examples_body, prev=("tutorials.html", "Tutorials"), nxt=("screenshots.html", "Screenshots")))
 
 # =====================================================================
 # SCREENSHOTS
@@ -802,7 +1172,7 @@ shots_body = hero("Screenshots", "Screenshot gallery",
     </section>
 """
 (OUT / "screenshots.html").write_text(page("Screenshot gallery", "Design-accurate captures of the shipped NEXUS Desktop and the deprecated Studio and Electron Command Center surfaces.",
-    "Screenshots", shots_body, prev=("tutorials.html", "Tutorials"), nxt=("status.html", "Status")))
+    "Screenshots", shots_body, prev=("examples.html", "Examples"), nxt=("status.html", "Status")))
 
 # =====================================================================
 # STATUS

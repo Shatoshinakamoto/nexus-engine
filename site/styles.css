@@ -551,3 +551,158 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--teal); outline-
 
 /* nav active state */
 .links a.active { color: var(--teal); }
+
+/* ============================================================
+   Interactive layer: code-tab viewers, try-it panels,
+   API playground, tutorial progress, example embeds.
+   ============================================================ */
+
+/* ---------- code tabs (multi-file source viewer) ---------- */
+.codetabs { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: rgba(11,17,30,0.85); margin: 0.5rem 0 1.2rem; }
+.codetabs .ctablist { display: flex; gap: 0; border-bottom: 1px solid var(--line); background: rgba(6,10,19,0.6); overflow-x: auto; }
+.codetabs .ctab {
+  padding: 0.7rem 1rem; background: none; border: 0; color: var(--muted);
+  font: 600 0.82rem var(--mono); cursor: pointer; white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.codetabs .ctab:hover { color: var(--text); }
+.codetabs .ctab.active { color: var(--teal); border-bottom-color: var(--teal); background: rgba(45,212,191,0.05); }
+.codetabs .cpanel { position: relative; padding: 0; }
+.codetabs .cpanel[hidden] { display: none; }
+.codetabs pre { border: 0; border-radius: 0; margin: 0; }
+.codetabs .clabel { position: absolute; top: 0.6rem; right: 0.7rem; font: 600 0.7rem var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* ---------- try-it panel (interactive) ---------- */
+.tryit {
+  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  background: rgba(11,17,30,0.85); margin: 1rem 0;
+}
+.tryit-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.7rem 1rem; border-bottom: 1px solid var(--line);
+  background: rgba(6,10,19,0.6); font-size: 0.82rem;
+}
+.tryit-head .ti-label { font: 600 0.72rem var(--mono); color: var(--teal); letter-spacing: 0.06em; text-transform: uppercase; }
+.tryit-head .ti-status { font: 600 0.78rem var(--mono); color: var(--dim); }
+.tryit-head .ti-status.ok { color: var(--ok); }
+.tryit-head .ti-status.err { color: var(--err); }
+.tryit-body { padding: 1rem; display: grid; gap: 1rem; }
+.tryit input[type="text"], .tryit textarea, .tryit select {
+  width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 0.7rem 0.85rem; font: 14px/1.5 var(--mono);
+}
+.tryit .ti-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+@media (max-width: 720px) { .tryit .ti-row { grid-template-columns: 1fr; } }
+.tryit .ti-out {
+  background: #060a13; border: 1px solid var(--line); border-radius: 10px;
+  padding: 0.85rem 1rem; font: 13px/1.55 var(--mono); white-space: pre-wrap;
+  word-break: break-word; color: var(--muted); min-height: 64px; max-height: 320px; overflow: auto;
+}
+.tryit .ti-out .k { color: var(--teal); } .tryit .ti-out .s { color: var(--ok); } .tryit .ti-out .e { color: var(--err); }
+.tryit button { align-self: start; }
+
+/* ---------- API playground ---------- */
+.playground { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: rgba(11,17,30,0.85); }
+.pg-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1.1rem; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(16,26,48,0.7), rgba(6,10,19,0.4)); }
+.pg-head h3 { margin: 0; font-size: 1rem; }
+.pg-head p { margin: 0.15rem 0 0; color: var(--dim); font-size: 0.8rem; }
+.pg-body { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0; }
+@media (max-width: 860px) { .pg-body { grid-template-columns: 1fr; } }
+.pg-col { padding: 1.1rem; display: grid; gap: 0.85rem; align-content: start; }
+.pg-col + .pg-col { border-left: 1px solid var(--line); }
+@media (max-width: 860px) { .pg-col + .pg-col { border-left: 0; border-top: 1px solid var(--line); } }
+.pg-field { display: flex; flex-direction: column; gap: 0.3rem; }
+.pg-field > label { font-size: 0.74rem; color: var(--dim); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.pg-field select, .pg-field input, .pg-field textarea {
+  width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 0.65rem 0.8rem; font: 13px/1.5 var(--mono);
+}
+.pg-route { font-family: var(--mono); color: var(--teal); font-weight: 700; }
+.pg-out {
+  background: #060a13; border: 1px solid var(--line); border-radius: 10px;
+  padding: 0.9rem 1rem; font: 13px/1.55 var(--mono); white-space: pre-wrap;
+  word-break: break-word; min-height: 180px; max-height: 420px; overflow: auto; color: var(--muted);
+}
+.pg-out .ok { color: var(--ok); } .pg-out .err { color: var(--err); } .pg-out .k { color: var(--teal); }
+.pg-req {
+  background: #060a13; border: 1px solid var(--line); border-radius: 10px;
+  padding: 0.8rem 1rem; font: 12.5px/1.5 var(--mono); white-space: pre-wrap;
+  word-break: break-word; color: var(--muted); max-height: 160px; overflow: auto;
+}
+
+/* ---------- tutorial progress ---------- */
+.tut-progress {
+  position: sticky; top: 84px; z-index: 40;
+  border: 1px solid var(--line); border-radius: 12px; background: rgba(11,17,30,0.92);
+  padding: 0.85rem 1rem; margin-bottom: 2rem; backdrop-filter: blur(8px);
+}
+.tut-progress .tp-label { font-size: 0.72rem; color: var(--dim); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.5rem; display: flex; justify-content: space-between; }
+.tut-progress .tp-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.tut-progress .tp-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--violet)); width: 0; transition: width 0.4s ease; border-radius: 999px; }
+.tut-steps { display: grid; gap: 0; }
+.tut-step {
+  display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 1.1rem;
+  padding: 1.5rem 1.6rem; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--bg-2); margin-bottom: 1rem; scroll-margin-top: 150px;
+}
+.tut-step .ts-mark {
+  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+  font-family: var(--mono); font-weight: 700; color: var(--teal); font-size: 0.85rem;
+  background: rgba(45,212,191,0.12); border: 1px solid rgba(45,212,191,0.3);
+}
+.tut-step.done .ts-mark { color: var(--ok); background: rgba(52,211,153,0.14); border-color: rgba(52,211,153,0.4); }
+.tut-step.done .ts-mark::after { content: "✓"; }
+.tut-step.done .ts-mark span { display: none; }
+.tut-step h3 { margin: 0.1rem 0 0.5rem; font-size: 1.08rem; }
+.tut-step > .ts-body { display: grid; gap: 0.7rem; }
+.tut-step p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+.tut-step .ts-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+.tut-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--muted); cursor: pointer; user-select: none; }
+.tut-check input { accent-color: var(--teal); width: 15px; height: 15px; }
+
+/* ---------- example embed ---------- */
+.embed-frame { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-2); margin: 1rem 0; }
+.embed-frame iframe { display: block; width: 100%; height: 720px; border: 0; background: var(--bg); }
+.embed-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--line); background: rgba(6,10,19,0.6); }
+.embed-bar .eb-title { font: 600 0.82rem var(--mono); color: var(--muted); }
+.embed-bar a { font-size: 0.82rem; color: var(--teal); text-decoration: none; }
+.embed-note { color: var(--dim); font-size: 0.84rem; margin: 0.6rem 0 0; }
+
+/* ---------- code output / result list ---------- */
+.result-list { display: grid; gap: 0.5rem; }
+.result-row { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 0.7rem; align-items: center; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); font-size: 0.86rem; }
+.result-row .rr-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.result-row .rr-dot.warn { background: var(--amber); }
+.result-row .rr-dot.err { background: var(--err); }
+.result-row code { font-size: 0.82rem; }
+.result-row span { color: var(--dim); font-size: 0.8rem; }
+
+/* callout variants */
+.callout.info { background: linear-gradient(135deg, rgba(45,212,191,0.1), rgba(125,211,252,0.06)); }
+.callout.warn { background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(251,191,36,0.05)); border-color: rgba(245,158,11,0.35); }
+.callout.warn h3 { color: var(--amber); }
+
+/* ---------- capability matrix ---------- */
+.matrix { width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-size: 0.84rem; }
+.matrix th { text-align: left; color: var(--dim); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); }
+.matrix td { padding: 0.6rem 0.7rem; border-bottom: 1px solid rgba(29,42,69,0.55); vertical-align: top; }
+.matrix td:first-child { color: var(--text); font-weight: 600; }
+.matrix .pill-sm { font: 600 0.68rem var(--mono); padding: 0.12rem 0.45rem; border-radius: 5px; border: 1px solid var(--line-2); color: var(--muted); white-space: nowrap; }
+.matrix .pill-sm.impl { color: var(--ok); border-color: rgba(52,211,153,0.4); }
+.matrix .pill-sm.contract { color: var(--amber); border-color: rgba(245,158,11,0.4); }
+.matrix .pill-sm.plan { color: var(--dim); }
+
+/* ---------- feature grid (full-stack coverage) ---------- */
+.feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.9rem; }
+.feat-tile { padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); display: grid; gap: 0.4rem; }
+.feat-tile .ft-num { font: 600 0.7rem var(--mono); color: var(--violet); letter-spacing: 0.06em; }
+.feat-tile h4 { margin: 0; font-size: 0.98rem; }
+.feat-tile p { margin: 0; color: var(--dim); font-size: 0.83rem; }
+
+/* tabs reused for tutorial language switcher */
+.lang-tabs .tab { flex: 0 0 auto; padding: 0.55rem 0.9rem; font-family: var(--mono); font-size: 0.8rem; }
+
+@media (max-width: 720px) {
+  .tut-step { grid-template-columns: 32px minmax(0,1fr); gap: 0.8rem; padding: 1.2rem; }
+  .embed-frame iframe { height: 560px; }
+}

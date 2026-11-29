@@ -2,6 +2,126 @@
 (() => {
   'use strict';
 
+  // --- Simulated responders for interactive try-it panels & playground ----
+  // These replay realistic response shapes for the documented routes so users
+  // can see exactly what a request and response look like — without a live
+  // engine. Values are illustrative; a running engine returns real data.
+  const escHtml = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const jstr = (o, indent = 2) => escHtml(JSON.stringify(o, null, indent));
+
+  window.__nexusTryit = {
+    // Health check — GET /health
+    health: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">status</span>: <span class="s">"ok"</span>\n' +
+          '<span class="k">service</span>: <span class="s">"nexus-proxy"</span>',
+      };
+    },
+    // State summary — GET /nexus/state/summary
+    state: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">session</span>: <span class="s">"sess_demo"</span>\n' +
+          '<span class="k">active</span>: <span class="s">3</span>\n' +
+          '<span class="k">completed</span>: <span class="s">12</span>\n' +
+          '<span class="k">failed</span>: <span class="s">1</span>\n' +
+          '<span class="k">nodes</span>: <span class="s">15</span>  <span class="k">edges</span>: <span class="s">18</span>\n' +
+          '<span class="k">memory_words</span>: <span class="s">480</span>',
+      };
+    },
+    // Chat completion — POST /api/chat
+    chat: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">model</span>: <span class="s">"nexus-demo-7b"</span>\n' +
+          '<span class="k">message</span>: { <span class="k">role</span>: <span class="s">"assistant"</span>, <span class="k">content</span>: <span class="s">"I am NEXUS Engine — local-first AI infrastructure (simulated response)."</span> }\n' +
+          '<span class="k">done</span>: <span class="s">true</span>',
+      };
+    },
+    // Tool routing — GET /nexus/tools/route?q=…
+    route: (panel) => {
+      const q = (panel.querySelector('[data-ti-input]') || {}).value || 'search';
+      return {
+        ok: true,
+        body:
+          '<span class="k">query</span>: <span class="s">' + escHtml(q) + '</span>\n' +
+          '<span class="k">count</span>: <span class="s">3</span>\n' +
+          '<span class="k">results</span>:\n' +
+          '  [ <span class="k">id</span>: <span class="s">"fs:read_file"</span>, <span class="k">score</span>: <span class="s">0.91</span> ]\n' +
+          '  [ <span class="k">id</span>: <span class="s">"web:fetch"</span>, <span class="k">score</span>: <span class="s">0.84</span> ]\n' +
+          '  [ <span class="k">id</span>: <span class="s">"db:query"</span>, <span class="k">score</span>: <span class="s">0.77</span> ]',
+      };
+    },
+    // Airlock ingest — POST /nexus/airlock/ingest
+    airlock: (panel) => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">ok</span>: <span class="s">true</span>\n' +
+          '<span class="k">artifact_id</span>: <span class="s">"sha256:9f2c…e41a"</span>\n' +
+          '<span class="k">tokens_saved</span>: <span class="s">2471</span>\n' +
+          '<span class="k">concept_map</span>: <span class="s">"(~30-token structural map)"</span>',
+      };
+    },
+    // Model convert — POST /nexus/models/convert
+    convert: (panel) => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">ok</span>: <span class="s">true</span>\n' +
+          '<span class="k">input</span>: <span class="s">"model.safetensors"</span>\n' +
+          '<span class="k">target</span>: <span class="s">".nxm"</span>\n' +
+          '<span class="k">digest</span>: <span class="s">"sha256:7b1e…a90c"</span>\n' +
+          '<span class="k">verified</span>: <span class="s">true</span>',
+      };
+    },
+  };
+
+  window.__nexusPlayground = (method, route, body) => {
+    // Simulated responses keyed by route shape, replaying the documented shapes.
+    const lower = route.toLowerCase();
+    if (lower.includes('/health')) {
+      return { status: 200, body: jstr({ status: 'ok', service: 'nexus-proxy', mode: 'mock' }) };
+    }
+    if (lower.includes('/v1/models')) {
+      return { status: 200, body: jstr({ object: 'list', data: [
+        { id: 'nexus-demo-7b', object: 'model', owned_by: 'nexus-runtime' },
+        { id: 'nexus-demo-13b', object: 'model', owned_by: 'nexus-runtime' },
+      ]}) };
+    }
+    if (lower.includes('/nexus/state/summary')) {
+      return { status: 200, body: jstr({ session: 'sess_demo', active: 3, completed: 12, failed: 1, nodes: 15, edges: 18, memory_words: 480 }) };
+    }
+    if (lower.includes('/nexus/tools')) {
+      return { status: 200, body: jstr({ count: 3, tools: [
+        { id: 'fs:read_file', capability_tags: 'filesystem,read', one_line_purpose: 'Read a file from disk' },
+        { id: 'web:fetch', capability_tags: 'web,http', one_line_purpose: 'Fetch a URL over HTTP' },
+        { id: 'db:query', capability_tags: 'database,sql', one_line_purpose: 'Run a read-only SQL query' },
+      ]}) };
+    }
+    if (lower.includes('/nexus/config')) {
+      return { status: 200, body: jstr({ mode: 'mock', upstream: '127.0.0.1:11434', top_k: 5, cache_read: true, failure_memory: true, airlock_tokens: 250 }) };
+    }
+    if (lower.includes('/api/chat') || lower.includes('/v1/chat')) {
+      return { status: 200, body: jstr({ model: 'nexus-demo-7b', message: { role: 'assistant', content: 'This is a simulated NEXUS Engine response to your chat request.' }, done: true }) };
+    }
+    if (lower.includes('/nexus/models/fit')) {
+      return { status: 200, body: jstr({ feasible: true, profile: 'local', note: 'Analytic preflight — not a measured run.' }) };
+    }
+    if (lower.includes('/v1/nexus/jobs')) {
+      return { status: 200, body: jstr({ count: 2, jobs: [
+        { id: 'job_a1', type: 'convert', state: 'completed' },
+        { id: 'job_b2', type: 'scan', state: 'running' },
+      ]}) };
+    }
+    // Unknown route: honest 404 with the route echoed back.
+    return { status: 404, body: jstr({ error: 'No simulated response for ' + method + ' ' + route + '. See the API reference for the real shape.' }) };
+  };
+
   // --- Active nav link (per page) ---------------------------------------
   const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   document.querySelectorAll('.links a[href]').forEach((a) => {
@@ -162,6 +282,143 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && lb.classList.contains('open')) closeLightbox();
   });
+
+  // --- Multi-file code tab viewer (source viewers on examples/tutorials) ----
+  document.querySelectorAll('.codetabs').forEach((group) => {
+    const ctabs = Array.from(group.querySelectorAll('.ctab'));
+    const cpanels = Array.from(group.querySelectorAll('.cpanel'));
+    function activateC(tab) {
+      const id = tab.getAttribute('aria-controls');
+      ctabs.forEach((t) => {
+        const sel = t === tab;
+        t.classList.toggle('active', sel);
+        t.setAttribute('aria-selected', String(sel));
+      });
+      cpanels.forEach((p) => {
+        const show = p.id === id;
+        p.classList.toggle('active', show);
+        p.hidden = !show;
+      });
+    }
+    const init = ctabs.find((t) => t.getAttribute('aria-selected') === 'true');
+    if (init) activateC(init);
+    ctabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => activateC(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+          e.preventDefault();
+          let n = i;
+          if (e.key === 'ArrowRight') n = (i + 1) % ctabs.length;
+          if (e.key === 'ArrowLeft') n = (i - 1 + ctabs.length) % ctabs.length;
+          if (e.key === 'Home') n = 0;
+          if (e.key === 'End') n = ctabs.length - 1;
+          ctabs[n].focus(); activateC(ctabs[n]);
+        }
+      });
+    });
+  });
+
+  // --- Try-it panels (simulated interactive requests) -------------------
+  document.querySelectorAll('[data-tryit]').forEach((panel) => {
+    const btn = panel.querySelector('[data-tryit-run]');
+    const out = panel.querySelector('[data-tryit-out]');
+    const status = panel.querySelector('[data-tryit-status]');
+    if (!btn || !out) return;
+    const run = panel.getAttribute('data-tryit');
+    const fn = window.__nexusTryit && window.__nexusTryit[run];
+    btn.addEventListener('click', () => {
+      if (status) { status.textContent = 'Running…'; status.className = 'ti-status'; }
+      out.innerHTML = '<span class="e">// running request…</span>';
+      // Simulate latency for a realistic feel.
+      window.setTimeout(() => {
+        try {
+          const result = fn ? fn(panel) : { ok: false, body: 'No handler for this try-it.' };
+          if (status) {
+            if (result.ok) { status.textContent = '200 OK · simulated'; status.className = 'ti-status ok'; }
+            else { status.textContent = 'Error · simulated'; status.className = 'ti-status err'; }
+          }
+          out.innerHTML = result.body;
+        } catch (err) {
+          if (status) { status.textContent = 'Error'; status.className = 'ti-status err'; }
+          out.innerHTML = '<span class="e">' + (err.message || String(err)) + '</span>';
+        }
+      }, 420);
+    });
+  });
+
+  // --- API playground (interactive request builder + simulated response) ---
+  document.querySelectorAll('[data-playground]').forEach((pg) => {
+    const methodSel = pg.querySelector('[data-pg-method]');
+    const routeSel = pg.querySelector('[data-pg-route]');
+    const bodyTa = pg.querySelector('[data-pg-body]');
+    const runBtn = pg.querySelector('[data-pg-run]');
+    const out = pg.querySelector('[data-pg-out]');
+    const reqOut = pg.querySelector('[data-pg-req]');
+    if (!runBtn || !out) return;
+    const responder = window.__nexusPlayground;
+    function buildRequest() {
+      const method = methodSel ? methodSel.value : 'GET';
+      const route = routeSel ? routeSel.value : '/health';
+      const body = bodyTa ? bodyTa.value : '';
+      return { method, route, body };
+    }
+    function render() {
+      const { method, route, body } = buildRequest();
+      if (reqOut) {
+        reqOut.textContent =
+          method + ' ' + route + '\n' +
+          (body ? 'Content-Type: application/json\n\n' + body : '');
+      }
+    }
+    [methodSel, routeSel, bodyTa].forEach((el) => el && el.addEventListener('input', render));
+    render();
+    runBtn.addEventListener('click', () => {
+      const { method, route, body } = buildRequest();
+      out.innerHTML = '<span class="e">// sending ' + method + ' ' + route + '…</span>';
+      window.setTimeout(() => {
+        try {
+          const result = responder ? responder(method, route, body) : { status: 200, body: '{}' };
+          const statusCls = result.status >= 400 ? 'err' : 'ok';
+          out.innerHTML =
+            '<span class="' + statusCls + '">HTTP ' + result.status + '</span>\n\n' + result.body;
+        } catch (err) {
+          out.innerHTML = '<span class="err">' + (err.message || String(err)) + '</span>';
+        }
+      }, 500);
+    });
+  });
+
+  // --- Tutorial progress tracking (checkboxes persist in localStorage) ------
+  const tutGroup = document.querySelector('[data-tutorial]');
+  if (tutGroup) {
+    const tutorialId = tutGroup.getAttribute('data-tutorial');
+    const boxes = Array.from(tutGroup.querySelectorAll('.tut-check input[type="checkbox"]'));
+    const steps = Array.from(tutGroup.querySelectorAll('.tut-step'));
+    const fill = document.querySelector('.tp-fill');
+    const countLabel = document.querySelector('.tp-count');
+    const STORE = 'nexus-tut-' + tutorialId;
+    let done = new Set();
+    try { done = new Set(JSON.parse(localStorage.getItem(STORE) || '[]')); } catch {}
+    function apply() {
+      let n = 0;
+      steps.forEach((step, i) => {
+        const isDone = done.has(i);
+        step.classList.toggle('done', isDone);
+        if (isDone) n++;
+      });
+      if (fill) fill.style.width = (steps.length ? (n / steps.length) * 100 : 0) + '%';
+      if (countLabel) countLabel.textContent = n + ' / ' + steps.length;
+    }
+    boxes.forEach((box, i) => {
+      box.checked = done.has(i);
+      box.addEventListener('change', () => {
+        if (box.checked) done.add(i); else done.delete(i);
+        try { localStorage.setItem(STORE, JSON.stringify([...done])); } catch {}
+        apply();
+      });
+    });
+    apply();
+  }
 
   // --- Smooth-scroll offset for sticky nav on in-page anchors ------------
   document.querySelectorAll('a[href^="#"]').forEach((a) => {

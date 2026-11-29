@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Example: a web client for NEXUS Engine — NEXUS Engine</title>
+  <meta name="description" content="A complete, runnable example web client and JavaScript that connects to a NEXUS Engine and exercises its HTTP API, with a live embedded preview and full source code." />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html" aria-label="NEXUS Engine home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" role="presentation"><path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks"><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <nav class="links" id="navLinks" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="api.html">API</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="status.html">Status</a>
+      <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Examples</span></nav>
+        <h1>Interactive example: a web client for NEXUS Engine</h1>
+        <p class="lede">A complete, dependency-free web page and JavaScript client that connects to a running NEXUS Engine and exercises its HTTP API — health checks, model listing, chat completion, proxy state, the tool registry and config. Run it locally against your engine, or try the live embedded preview below (which falls back to demo mode). The full source for both files is shown inline.</p>
+        <div class="tagline-row"><span class="tag ">runnable</span><span class="tag subtle">zero dependencies</span><span class="tag subtle">demo-mode preview</span></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap docs-layout">
+        <aside class="docs-toc" aria-label="Examples contents"><h4>Contents</h4><ul>
+          <li><a href="#preview">Live preview</a></li>
+          <li><a href="#run">Run it locally</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#source">Full source</a></li>
+          <li><a href="#patterns">Connect from your site</a></li>
+        </ul></aside>
+        <div class="prose">
+          <h2 id="preview">Live preview</h2>
+          <p>The client below is the real <code>example/index.html</code> + <code>example/app.js</code>, embedded in an iframe.
+          It tries to reach a NEXUS Engine on <code>127.0.0.1:11435</code> (proxy) and <code>11436</code> (runtime).
+          From this hosted page it cannot reach your local loopback, so it automatically falls back to
+          <strong>demo mode</strong> — replaying realistic sample responses so you can see the exact request and
+          response shapes. Click <strong>Force demo mode</strong> to be sure, or <strong>Check services</strong>
+          to see the detection logic.</p>
+          <div class="embed-frame">
+            <div class="embed-bar">
+              <span class="eb-title">example/index.html · live preview</span>
+              <a href="example/index.html" target="_blank" rel="noopener">Open full page ↗</a>
+            </div>
+            <iframe src="example/index.html" title="NEXUS Engine example web client — live preview" loading="lazy"></iframe>
+          </div>
+          <p class="embed-note">The iframe loads the static files; the client's demo mode is what you see here.
+          To talk to a real engine, run the files locally (below) so the browser shares the loopback with the engine.</p>
+
+          <h2 id="run">Run it locally</h2>
+          <p>The example is two files with no build step. Serve the <code>example/</code> folder next to a running engine.</p>
+          <div class="steps">
+            <div class="step"><div><h3>Start the engine</h3><p>Run the proxy with a mock upstream (or Docker) so the example has something to talk to.</p>
+              <pre><code>cargo build --release --workspace
+make mock-proxy
+# or: docker compose up --build</code></pre></div></div>
+            <div class="step"><div><h3>Serve the example</h3><p>From the <code>site/</code> directory, serve static files. Any static server works.</p>
+              <pre><code>python3 -m http.server 8137 --directory site
+# then open http://127.0.0.1:8137/example/index.html</code></pre></div></div>
+            <div class="step"><div><h3>Open the client</h3><p>The client auto-detects the engine on the default loopback ports. If it finds the engine, the badge reads <strong>LIVE</strong>; otherwise it runs in demo mode.</p>
+              <pre><code># in the client, click "Check services"
+# LIVE = connected · DEMO MODE = sample data</code></pre></div></div>
+            <div class="step"><div><h3>Try the buttons</h3><p><strong>Load models</strong> calls <code>GET /v1/models</code>, <strong>Proxy state</strong> calls <code>GET /nexus/state/summary</code>, <strong>Tools registry</strong> calls <code>GET /nexus/tools</code>, and <strong>Send chat</strong> calls <code>POST /api/chat</code> — exactly the routes documented in the API reference.</p></div></div>
+          </div>
+
+          <h2 id="how">How it works</h2>
+          <p>The client is a thin, honest HTTP wrapper around the engine's loopback API. The pattern is the same one
+          you would use to connect NEXUS Engine from any web app:</p>
+          <ul>
+            <li><strong>Base URL + path.</strong> Each call builds a <code>fetch(baseUrl + path)</code> against the proxy (<code>:11435</code>) or runtime (<code>:11436</code>).</li>
+            <li><strong>JSON in, JSON out.</strong> Requests send <code>Content-Type: application/json</code>; responses are parsed and rendered. Non-2xx or network errors become structured results, never unhandled exceptions.</li>
+            <li><strong>Demo-mode fallback.</strong> When the engine is unreachable (CORS, loopback mismatch, or no engine running), the client replays sample responses so the UI is always demonstrable. This mirrors the project's mock-upstream approach.</li>
+            <li><strong>Loopback-only.</strong> The engine binds <code>127.0.0.1</code>. A browser page served from the same machine can reach it; a hosted page (like this preview) cannot, which is why demo mode exists.</li>
+          </ul>
+          <div class="callout info"><div><h3>Why not call the engine directly from this page?</h3>
+            <p>The engine is loopback-only and the hosted preview runs on Vercel's network, not your machine. A real integration must run where the engine runs — see <a class="link" href="#patterns">Connect from your site</a> for the patterns that make this safe.</p></div></div>
+
+          <h2 id="source">Full source</h2>
+          <p>Two files, shown in full. Copy them into a new folder (or the <code>example/</code> directory) and open <code>index.html</code>.</p>
+
+          <div class="codetabs">
+            <div class="ctablist" role="tablist" aria-label="Example source files">
+              <button class="ctab active" type="button" role="tab" aria-selected="true" aria-controls="cp-index" id="ct-index">index.html</button>
+              <button class="ctab" type="button" role="tab" aria-selected="false" aria-controls="cp-app" id="ct-app">app.js</button>
+            </div>
+            <div class="cpanel active" role="tabpanel" id="cp-index" aria-labelledby="ct-index"><span class="clabel">HTML · self-contained</span><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8" /&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1" /&gt;
+  &lt;title&gt;NEXUS Engine · Example Web Client&lt;/title&gt;
+&lt;style&gt;
+    :root {
+      --bg: #0b1020; --bg-2: #111a33; --line: #23314f; --text: #e6edf7;
+      --muted: #8a97b8; --teal: #2dd4bf; --violet: #a78bfa; --ok: #34d399;
+      --warn: #fbbf24; --err: #f87171; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 15px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    header {
+      padding: 16px 22px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: linear-gradient(180deg, var(--bg-2), var(--bg));
+    }
+    .brand { font-weight: 700; letter-spacing: .02em; }
+    .brand .dim { color: var(--muted); font-weight: 500; }
+    .mode {
+      font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line);
+    }
+    .mode.live { color: var(--ok); border-color: rgba(52,211,153,.4); }
+    .mode.demo { color: var(--warn); border-color: rgba(251,191,36,.4); }
+    main { max-width: 1120px; margin: 0 auto; padding: 22px; display: grid; gap: 22px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    @media (max-width: 820px) { .row { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    h2 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 12px; color: var(--muted); }
+    input, textarea, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 9px 11px; font: 14px/1.4 var(--mono);
+    }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--teal); outline-offset: -1px; }
+    button {
+      background: var(--teal); color: #05201c; border: 0; border-radius: 8px;
+      padding: 10px 16px; font: 600 14px system-ui; cursor: pointer; transition: filter .15s;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+    .status { font: 13px/1.5 var(--mono); }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    .dot.on { background: var(--ok); } .dot.off { background: var(--err); } .dot.demo { background: var(--warn); }
+    #chatLog {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+      padding: 12px; min-height: 220px; max-height: 320px; overflow: auto;
+      font: 14px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word;
+    }
+    .msg { margin-bottom: 10px; }
+    .msg .who { color: var(--teal); font-weight: 700; margin-right: 6px; }
+    .msg .who.me { color: var(--violet); }
+    .msg.sys { color: var(--muted); font-style: italic; }
+    .msg.err { color: var(--err); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    .pill { font: 600 10px/1 var(--mono); padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+    .pill.ok { color: var(--ok); border-color: rgba(52,211,153,.4); }
+    footer { max-width: 1120px; margin: 0 auto; padding: 0 22px 40px; color: var(--muted); font-size: 12px; }
+    code { font-family: var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header&gt;
+    &lt;span class="brand"&gt;NEXUS &lt;span class="dim"&gt;Engine · Example Web Client&lt;/span&gt;&lt;/span&gt;
+    &lt;span class="mode" id="modeBadge"&gt;checking…&lt;/span&gt;
+  &lt;/header&gt;
+
+  &lt;main&gt;
+    &lt;section class="card"&gt;
+      &lt;h2&gt;Connection&lt;/h2&gt;
+      &lt;div class="row"&gt;
+        &lt;div class="field"&gt;
+          &lt;label for="proxyUrl"&gt;Proxy URL (agent middleware, :11435)&lt;/label&gt;
+          &lt;input id="proxyUrl" value="http://127.0.0.1:11435" spellcheck="false" /&gt;
+        &lt;/div&gt;
+        &lt;div class="field"&gt;
+          &lt;label for="runtimeUrl"&gt;Runtime URL (model surface, :11436)&lt;/label&gt;
+          &lt;input id="runtimeUrl" value="http://127.0.0.1:11436" spellcheck="false" /&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div style="display:flex; gap:10px; flex-wrap:wrap;"&gt;
+        &lt;button id="checkBtn"&gt;Check services&lt;/button&gt;
+        &lt;button id="demoBtn" class="ghost"&gt;Force demo mode&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div class="status" id="connStatus"&gt;Idle.&lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;div class="row"&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Models&lt;/h2&gt;
+        &lt;button id="loadModels" class="ghost"&gt;Load models&lt;/button&gt;
+        &lt;div class="status" id="modelsBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Proxy state&lt;/h2&gt;
+        &lt;button id="loadState" class="ghost"&gt;Read /nexus/state/summary&lt;/button&gt;
+        &lt;div class="status" id="stateBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;div class="row"&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Tools registry&lt;/h2&gt;
+        &lt;button id="loadTools" class="ghost"&gt;List /nexus/tools&lt;/button&gt;
+        &lt;div class="status" id="toolsBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Proxy config&lt;/h2&gt;
+        &lt;button id="loadConfig" class="ghost"&gt;Read /nexus/config&lt;/button&gt;
+        &lt;div class="status" id="configBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;section class="card"&gt;
+      &lt;h2&gt;Chat completion&lt;/h2&gt;
+      &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+        Sends an Ollama-shaped &lt;code&gt;POST /api/chat&lt;/code&gt; to the proxy. In mock mode the proxy returns a
+        synthetic fixture; with a real upstream it forwards to Ollama.
+      &lt;/p&gt;
+      &lt;textarea id="prompt" rows="2"&gt;Hello NEXUS, give me one short sentence about what you are.&lt;/textarea&gt;
+      &lt;div style="display:flex; gap:10px; flex-wrap:wrap;"&gt;
+        &lt;button id="sendBtn"&gt;Send chat&lt;/button&gt;
+        &lt;button id="clearBtn" class="ghost"&gt;Clear&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div id="chatLog"&gt;&lt;/div&gt;
+    &lt;/section&gt;
+  &lt;/main&gt;
+
+  &lt;footer&gt;
+    This client is a runnable example from the NEXUS Engine documentation. It talks to the
+    engine's &lt;code&gt;127.0.0.1&lt;/code&gt; HTTP surface. Demo mode replays sample data so the UI and
+    request/response shapes are visible without a backend.
+  &lt;/footer&gt;
+
+  &lt;script src="app.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre></div>
+            <div class="cpanel" role="tabpanel" id="cp-app" aria-labelledby="ct-app" hidden><span class="clabel">JavaScript · fetch API</span><pre><code>// NEXUS Engine — Example Web Client (app.js)
+// A complete, dependency-free client for the NEXUS Engine HTTP API.
+// Talks to the loopback proxy (:11435) and native runtime (:11436).
+// Falls back to DEMO MODE (replayed sample data) when no engine is reachable,
+// so the UI and exact request/response shapes are always demonstrable.
+
+(() =&gt; {
+  'use strict';
+
+  // ---- DOM ----------------------------------------------------------------
+  const $ = (id) =&gt; document.getElementById(id);
+  const proxyUrl = $('proxyUrl');
+  const runtimeUrl = $('runtimeUrl');
+  const modeBadge = $('modeBadge');
+  const connStatus = $('connStatus');
+  const modelsBox = $('modelsBox');
+  const stateBox = $('stateBox');
+  const toolsBox = $('toolsBox');
+  const configBox = $('configBox');
+  const chatLog = $('chatLog');
+  const prompt = $('prompt');
+
+  // State. demoMode is true when we cannot reach a live engine.
+  let demoMode = false;
+
+  // ---- core request helper ------------------------------------------------
+  // Calls the engine; returns { ok, status, data }. Never throws — a network
+  // failure or non-2xx becomes a structured result so the UI stays responsive.
+  async function call(base, path, options = {}) {
+    if (demoMode) return demoResponse(path, options);
+    try {
+      const res = await fetch(base.replace(/\/$/, '') + path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options,
+      });
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+      return { ok: res.ok, status: res.status, data };
+    } catch (err) {
+      // CORS / unreachable / mixed-content: surface it, then let demo mode take over.
+      return { ok: false, status: 0, error: String(err), data: null };
+    }
+  }
+
+  // ---- demo fixtures (accurate shapes, illustrative values) ---------------
+  function demoResponse(path, options) {
+    const demo = {
+      '/health': { status: 'ok', service: 'nexus-proxy', mode: 'demo' },
+      '/v1/models': { object: 'list', data: [
+        { id: 'nexus-demo-7b', object: 'model', owned_by: 'nexus-runtime' },
+        { id: 'nexus-demo-13b', object: 'model', owned_by: 'nexus-runtime' },
+      ]},
+      '/api/tags': { models: [
+        { name: 'nexus-demo-7b', size: '4.1 GB', digest: 'sha256:demo7b…' },
+        { name: 'nexus-demo-13b', size: '7.6 GB', digest: 'sha256:demo13b…' },
+      ]},
+      '/nexus/state/summary': { session: 'sess_demo', active: 3, completed: 12, failed: 1,
+        nodes: 15, edges: 18, memory_words: 480 },
+      '/nexus/tools': { count: 3, tools: [
+        { id: 'fs:read_file', capability_tags: 'filesystem,read', one_line_purpose: 'Read a file from disk' },
+        { id: 'web:fetch', capability_tags: 'web,http', one_line_purpose: 'Fetch a URL over HTTP' },
+        { id: 'db:query', capability_tags: 'database,sql', one_line_purpose: 'Run a read-only SQL query' },
+      ]},
+      '/nexus/config': { mode: 'mock', upstream: '127.0.0.1:11434', top_k: 5,
+        cache_read: true, failure_memory: true, airlock_tokens: 250 },
+    };
+    // /api/chat is POST — synthesise a reply.
+    if (path === '/api/chat') {
+      return { ok: true, status: 200, data: {
+        model: 'nexus-demo-7b',
+        message: { role: 'assistant', content: 'I am NEXUS Engine — local-first AI infrastructure and model research (demo response).' },
+        done: true,
+      }};
+    }
+    const hit = demo[path];
+    return hit ? { ok: true, status: 200, data: hit }
+              : { ok: false, status: 404, data: { error: 'no demo fixture for ' + path } };
+  }
+
+  // ---- rendering helpers --------------------------------------------------
+  function esc(s) {
+    return String(s).replace(/[&amp;&lt;&gt;"]/g, (c) =&gt; ({ '&amp;': '&amp;amp;', '&lt;': '&amp;lt;', '&gt;': '&amp;gt;', '"': '&amp;quot;' }[c]));
+  }
+  function setMode(live) {
+    demoMode = !live;
+    modeBadge.textContent = live ? 'LIVE' : 'DEMO MODE';
+    modeBadge.className = 'mode ' + (live ? 'live' : 'demo');
+  }
+  function logMsg(kind, text) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + kind;
+    if (kind === 'user') div.innerHTML = '&lt;span class="who me"&gt;you&lt;/span&gt;' + esc(text);
+    else if (kind === 'assistant') div.innerHTML = '&lt;span class="who"&gt;nexus&lt;/span&gt;' + esc(text);
+    else div.textContent = text;
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  // ---- actions ------------------------------------------------------------
+  async function checkServices() {
+    const [p, r] = await Promise.all([
+      call(proxyUrl.value, '/health'),
+      call(runtimeUrl.value, '/health'),
+    ]);
+    const live = (p.ok &amp;&amp; r.ok) || (p.status === 0 &amp;&amp; r.status === 0 &amp;&amp; false);
+    // If both failed to connect at all, switch to demo mode.
+    if (p.status === 0 &amp;&amp; r.status === 0) setMode(false);
+    else setMode((p.ok || r.ok));
+    connStatus.innerHTML =
+      '&lt;span class="dot ' + (p.ok ? 'on' : 'off') + '"&gt;&lt;/span&gt;proxy ' +
+      esc(proxyUrl.value) + ' · ' + (p.ok ? 'ok' : (p.status === 0 ? 'unreachable' : 'HTTP ' + p.status)) +
+      '&lt;br&gt;&lt;span class="dot ' + (r.ok ? 'on' : 'off') + '"&gt;&lt;/span&gt;runtime ' +
+      esc(runtimeUrl.value) + ' · ' + (r.ok ? 'ok' : (r.status === 0 ? 'unreachable' : 'HTTP ' + r.status));
+    if (demoMode) connStatus.innerHTML += '&lt;br&gt;&lt;span class="dot demo"&gt;&lt;/span&gt;Using demo data (no live engine detected).';
+  }
+
+  async function loadModels() {
+    const res = await call(runtimeUrl.value, '/v1/models');
+    const box = modelsBox;
+    if (!res.ok || !res.data?.data) { box.textContent = 'No models returned.'; return; }
+    box.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Model&lt;/th&gt;&lt;th&gt;Owner&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
+      res.data.data.map((m) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(m.id)}&lt;/td&gt;&lt;td&gt;${esc(m.owned_by || '—')}&lt;/td&gt;&lt;/tr&gt;`).join('') +
+      '&lt;/tbody&gt;&lt;/table&gt;';
+  }
+
+  async function loadState() {
+    const res = await call(proxyUrl.value, '/nexus/state/summary');
+    if (!res.ok || !res.data) { stateBox.textContent = 'No state returned.'; return; }
+    const d = res.data;
+    stateBox.innerHTML = `&lt;table&gt;&lt;tbody&gt;
+      &lt;tr&gt;&lt;th&gt;Session&lt;/th&gt;&lt;td&gt;${esc(d.session || '—')}&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th&gt;Active tasks&lt;/th&gt;&lt;td&gt;${esc(d.active ?? '—')}&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th&gt;Completed&lt;/th&gt;&lt;td&gt;${esc(d.completed ?? '—')}&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th&gt;Failed&lt;/th&gt;&lt;td&gt;${esc(d.failed ?? '—')}&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th&gt;Graph nodes / edges&lt;/th&gt;&lt;td&gt;${esc(d.nodes ?? '—')} / ${esc(d.edges ?? '—')}&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;th&gt;Working-memory words&lt;/th&gt;&lt;td&gt;${esc(d.memory_words ?? '—')}&lt;/td&gt;&lt;/tr&gt;
+      &lt;/tbody&gt;&lt;/table&gt;`;
+  }
+
+  async function loadTools() {
+    const res = await call(proxyUrl.value, '/nexus/tools');
+    if (!res.ok || !res.data?.tools) { toolsBox.textContent = 'No tools returned.'; return; }
+    toolsBox.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;ToolCard&lt;/th&gt;&lt;th&gt;Capabilities&lt;/th&gt;&lt;th&gt;Purpose&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
+      res.data.tools.map((t) =&gt; `&lt;tr&gt;&lt;td&gt;&lt;code&gt;${esc(t.id)}&lt;/code&gt;&lt;/td&gt;&lt;td&gt;${esc(t.capability_tags)}&lt;/td&gt;&lt;td&gt;${esc(t.one_line_purpose)}&lt;/td&gt;&lt;/tr&gt;`).join('') +
+      '&lt;/tbody&gt;&lt;/table&gt;';
+  }
+
+  async function loadConfig() {
+    const res = await call(proxyUrl.value, '/nexus/config');
+    if (!res.ok || !res.data) { configBox.textContent = 'No config returned.'; return; }
+    configBox.innerHTML = `&lt;pre style="margin:0;white-space:pre-wrap;"&gt;${esc(JSON.stringify(res.data, null, 2))}&lt;/pre&gt;`;
+  }
+
+  async function sendChat() {
+    const text = prompt.value.trim();
+    if (!text) return;
+    logMsg('user', text);
+    const body = { model: 'nexus-demo-7b', messages: [{ role: 'user', content: text }] };
+    const res = await call(proxyUrl.value, '/api/chat', { method: 'POST', body: JSON.stringify(body) });
+    if (res.ok &amp;&amp; res.data?.message?.content) {
+      logMsg('assistant', res.data.message.content);
+    } else {
+      logMsg('err', 'Error ' + res.status + ': ' + JSON.stringify(res.data || res.error));
+    }
+  }
+
+  // ---- wiring -------------------------------------------------------------
+  $('checkBtn').addEventListener('click', checkServices);
+  $('demoBtn').addEventListener('click', () =&gt; { setMode(false); checkServices(); });
+  $('loadModels').addEventListener('click', loadModels);
+  $('loadState').addEventListener('click', loadState);
+  $('loadTools').addEventListener('click', loadTools);
+  $('loadConfig').addEventListener('click', loadConfig);
+  $('sendBtn').addEventListener('click', sendChat);
+  $('clearBtn').addEventListener('click', () =&gt; { chatLog.innerHTML = ''; });
+
+  // Auto-detect on load: try the proxy; if unreachable, enter demo mode.
+  checkServices();
+})();
+</code></pre></div>
+          </div>
+          <p class="section-note">Use the tabs to switch between the two files. The copy button on each panel copies the active file's source.</p>
+
+          <h2 id="patterns">Connect from your site</h2>
+          <p>The example uses the simplest pattern — same-origin, loopback, browser <code>fetch</code>. For production
+          web apps, pick the pattern that matches where your engine runs and who your users are:</p>
+          <div class="grid two">
+            <div class="card accent-teal"><h3>Same-machine (desktop tools)</h3>
+              <p>Your web app runs on the same machine as the engine. Call the loopback URLs directly with <code>fetch</code>. The browser reaches <code>127.0.0.1:11435</code> because it is local.</p>
+              <pre><code>fetch('http://127.0.0.1:11435/nexus/state/summary')
+  .then(r => r.json())
+  .then(state => render(state));</code></pre>
+              <p class="note">This is the pattern the example client uses. Safe because the engine is loopback-only.</p></div>
+            <div class="card accent-violet"><h3>Through a backend proxy</h3>
+              <p>Your web app runs on a server and the engine runs elsewhere. Put a small authenticated backend in front of the engine so the browser never holds the engine address or token. The backend validates, rate-limits, and forwards.</p>
+              <pre><code>// your backend (Node/Python/etc.)
+app.get('/api/nexus/state', async (req, res) => {
+  if (!authorized(req)) return res.status(401).end();
+  const r = await fetch(`${ENGINE}/nexus/state/summary`);
+  res.json(await r.json());
+});</code></pre>
+              <p class="note">Keeps the engine loopback-only; your server is the only client that reaches it.</p></div>
+          </div>
+          <div class="grid two">
+            <div class="card accent-teal"><h3>CLI &amp; scripts (no browser)</h3>
+              <p>For automation, pipelines and scripts, use <code>curl</code> or the <code>nexus-cli</code> directly against the loopback API — no browser involved.</p>
+              <pre><code>curl -s localhost:11435/nexus/state/summary | jq
+nexus-cli status --proxy-url localhost:11435
+nexus-cli tools route -q "read a pdf" -k 5</code></pre></div>
+            <div class="card accent-violet"><h3>Desktop app (Tauri bridge)</h3>
+              <p>NEXUS Desktop never calls the services directly. It forwards a validated <code>(method, path, body)</code> through a single Tauri <code>bridge_call</code> command; sensitive actions require a native allow-once confirmation. Reuse this pattern for any desktop integration.</p>
+              <pre><code>// Tauri renderer
+const { data } = await invoke('bridge_call', {
+  table: 'proxy', method: 'GET',
+  path: '/nexus/state/summary'
+});</code></pre></div>
+          </div>
+          <div class="callout"><div><h3>Security reminder</h3>
+            <p>The engine is loopback-only and carries strict headers. Never expose the loopback ports to the public internet without an authenticated proxy in front. The MCP gateway enforces server/tool allow-lists, schema pins, rate limits and secret redaction — see <a class="link" href="architecture.html#security">the security model</a>.</p></div>
+            <div class="callout-code"><pre>// loopback-only · never public</pre></div></div>
+        </div>
+      </div>
+    </section>
+
+<section class="section alt"><div class="wrap"><nav class="page-nav"><a href="tutorials.html"><span>← Previous</span><strong>Tutorials</strong></a><a class="next" href="screenshots.html"><span>Next →</span><strong>Screenshots</strong></a></nav></div></section>
+  </main>
+  <footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand"><span class="brand-text">NEXUS <span class="dim">Engine</span></span><p>Local-first AI infrastructure &amp; model research.</p></div>
+    <div class="footer-links">
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
+    </div>
+    <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+  </div>
+</footer>
+  <script src="main.js" defer></script>
+</body>
+</html>

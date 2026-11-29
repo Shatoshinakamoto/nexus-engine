@@ -351,6 +351,7 @@ nav = """<header class="nav" id="top">
       <a href="api.html">API</a>
       <a href="wiki.html">Wiki</a>
       <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="status.html">Status</a>
       <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
@@ -409,6 +410,7 @@ html = f"""<!DOCTYPE html>
           <h4>Contents</h4>
           <ul>
             <li><a href="#overview">Overview</a></li>
+            <li><a href="#playground">Interactive playground</a></li>
             <li><a href="#proxy">Proxy routes</a></li>
             <li><a href="#runtime">Runtime routes</a></li>
             <li><a href="#cli">Developer CLI</a></li>
@@ -430,6 +432,58 @@ html = f"""<!DOCTYPE html>
           Routes that depend on an external service (a real Ollama daemon, an isolated helper backend, a model
           download) declare that dependency honestly and refuse the request with a named reason rather than
           pretending to serve it.</p>
+
+          <h2 id="playground">Interactive playground</h2>
+          <p>Try any route below. The playground builds the request exactly as a real client would and replays a
+          realistic response shape for that route — so you can see the request/response contract without a running
+          engine. Pick a method and route, edit the JSON body, then send. Responses are simulated; a live engine
+          returns real data.</p>
+          <div class="playground" data-playground>
+            <div class="pg-head">
+              <div><h3>Build &amp; send a request</h3><p>Simulated responses — see the exact contract.</p></div>
+            </div>
+            <div class="pg-body">
+              <div class="pg-col">
+                <div class="pg-field">
+                  <label for="pg-method">Method</label>
+                  <select data-pg-method>
+                    <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
+                  </select>
+                </div>
+                <div class="pg-field">
+                  <label for="pg-route">Route</label>
+                  <select data-pg-route>
+                    <option>/health</option>
+                    <option>/v1/models</option>
+                    <option>/nexus/state/summary</option>
+                    <option>/nexus/tools</option>
+                    <option>/nexus/config</option>
+                    <option>/api/chat</option>
+                    <option>/nexus/models/fit</option>
+                    <option>/v1/nexus/jobs</option>
+                  </select>
+                </div>
+                <div class="pg-field">
+                  <label for="pg-body">Request body (JSON)</label>
+                  <textarea data-pg-body rows="5">{{&nbsp;&nbsp;}}</textarea>
+                </div>
+                <button class="btn primary" data-pg-run>Send request</button>
+              </div>
+              <div class="pg-col">
+                <div class="pg-field">
+                  <label>Request</label>
+                  <div class="pg-req" data-pg-req>—</div>
+                </div>
+                <div class="pg-field">
+                  <label>Response</label>
+                  <div class="pg-out" data-pg-out>Send a request to see the response.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="section-note">The playground replays the documented response shapes. For the real, live
+          behaviour of each route — including honest refusals for backend-dependent contracts — run the engine
+          and call it as shown in the <a class="link" href="tutorials.html">tutorials</a>.</p>
 
           <h2 id="proxy">Proxy routes — <code>nexus-proxy</code> :11435</h2>
           <p class="group-note">Ollama/OpenAI-compatible routes are forwarded to the upstream (real or mock).

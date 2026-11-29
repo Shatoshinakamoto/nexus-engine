@@ -25,6 +25,7 @@
       <a href="api.html">API</a>
       <a href="wiki.html">Wiki</a>
       <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
       <a href="screenshots.html">Screenshots</a>
       <a href="status.html">Status</a>
       <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
@@ -45,6 +46,7 @@
         <aside class="docs-toc" aria-label="Wiki contents"><h4>Contents</h4><ul>
           <li><a href="#components">Components</a></li>
           <li><a href="#capabilities">Capability index</a></li>
+          <li><a href="#matrix">Full-stack capability matrix</a></li>
           <li><a href="#formats">Formats &amp; containers</a></li>
           <li><a href="#phases">Roadmap phases</a></li>
           <li><a href="#desktop">Desktop concepts</a></li>
@@ -86,6 +88,48 @@
             <div class="mini"><h4>Device tuning</h4><p>N9/M9 analytic roofline preflight, 16-candidate evaluation, honest infeasibility verdicts.</p></div>
             <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
           </div>
+
+          <h2 id="matrix">Full-stack capability matrix</h2>
+          <p>Every documented feature (<code>F-01</code>–<code>F-31</code>) in the project ledger, with where it
+          lives and its maturity. <strong>Implemented</strong> = source code in the tree;
+          <strong>Contract</strong> = declared and gated, awaiting an isolated backend;
+          <strong>Plan</strong> = planning or long-horizon. This is source-level status, not a measured result.</p>
+          <table class="matrix"><thead><tr><th>Feature</th><th>What it does</th><th>Where</th><th>Status</th></tr></thead><tbody>
+            <tr><td>F-01 Monorepo layout</td><td>Unified Cargo + Node + Python workspace with docs mirror.</td><td><code>crates/*</code>, <code>packages/*</code>, <code>research/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-02 Baseline runner &amp; benchmarks</td><td>Vanilla Ollama <code>/api/chat</code> comparison; M9 analytic device preflight over 16 candidates.</td><td><code>benchmarks/baseline-runner</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-03 SQLite state DB</td><td>Transactional store: artifacts, memories, task graph, tool cards (FTS5 + vectors).</td><td><code>crates/nexus-store</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-04 Ollama/OpenAI proxy</td><td>Reverse proxy with middleware: 34 routes, live tuning, mock upstream.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-05 Data Airlock</td><td>Intercepts outputs &gt; 250 tokens, archives losslessly, returns ~30-token concept map.</td><td><code>crates/nexus-airlock</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-06 Context packer</td><td>~500-word working memory, deterministic six-section prefix.</td><td><code>crates/nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-07 capability.find</td><td>Virtual tool: dynamically mounts full tool schemas on demand.</td><td><code>nexus-packer</code>, <code>nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-08 artifact.query</td><td>Virtual tool: structural extraction (lines, JSONPath, sections, regex) from archived payloads.</td><td><code>nexus-airlock</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-09 memory.recall</td><td>Virtual tool: hybrid search over episodic memories.</td><td><code>nexus-store</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-10 task.update</td><td>Virtual tool: updates task nodes, scrubs working memory into verified facts.</td><td><code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-11 MCP host pool &amp; compiler</td><td>Connects stdio/SSE MCP servers, validates schemas, compiles ToolCards.</td><td><code>packages/mcp-gateway</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-12 Hybrid tool router</td><td>FTS5 BM25 + vector cosine; injects top 1–5 ToolCards (~90% token reduction).</td><td><code>nexus-store</code>, <code>nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-13 Cache &amp; failure memory</td><td>Exact + semantic cache for readonly tools; idempotency for writes; failure blocking.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-14 Task graph &amp; provenance</td><td>Validates calls, links graph edges, rejects unproven facts.</td><td><code>nexus-proxy</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-15 Workflow executor</td><td>Declarative multi-step tool workflows in one turn.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-16 Developer CLI</td><td>Inspect state, manage tools, query airlock, benchmark.</td><td><code>packages/nexus-cli</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-17 IR inspector</td><td>Zero-copy GGUF/SafeTensors parser, paged block streamer, lookahead router.</td><td><code>crates/nexus-ir</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-18 Ternary quantisation</td><td>SVD analysis + Absmean 1.58-bit ternary pipeline.</td><td><code>research/weight-compiler</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-19 Ternary kernels</td><td>2-bit packed ternary zero-skipping kernels (AVX2/NEON + WGPU).</td><td><code>crates/nexus-ternary-kernels</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-20 Security controls &amp; docs</td><td>NIST/OWASP/CWE headers, security comments, CVE audit, docs suite.</td><td><code>CLAUDE.md</code>, <code>docs/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-21 Store ingestion &amp; classifier</td><td>Ollama/GGUF/SafeTensors readers; Dense/MoE/SSM classification.</td><td><code>nexus-ollama</code>, <code>nexus-ir</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-22 .nexus container &amp; compiler</td><td>64B-aligned memmap2 container, grouped ternary/SSM kernels, streaming compiler.</td><td><code>nexus-ollama</code>, <code>nexus-ternary-kernels</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-23 Native inference runtime</td><td>Zero-copy forward passes, generation, tier planner, OpenAI/Ollama server.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-24 Middleware parity &amp; vision</td><td>Live forwarding, multimodal messages, image extraction, CORS.</td><td><code>nexus-proxy</code>, <code>nexus-airlock</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-25 SQLite efficiency &amp; gateway bridge</td><td>Cached queries, streamed slicing, authenticated MCP HTTP bridge (96/96).</td><td><code>nexus-store</code>, <code>mcp-gateway</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-26 Reproducible benchmarks</td><td>Viewable comparative benchmarks with JSON/MD/HTML reports.</td><td><code>benchmarks/</code>, <code>nexus-cli</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-27 Desktop foundation</td><td>Loopback Studio UI, 8 views, command palette, Tauri (deprecated).</td><td><code>deprecated/nexus-desktop</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-28 Roadmap &amp; runbook docs</td><td>Verified builds, E2E results, open items, living docs sync.</td><td><code>docs/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-29 Electron Command Center</td><td>Sandboxed Electron control surface, IPC, auto-configurator (deprecated).</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-30 Model discovery &amp; catalog</td><td>Bounded read-only scans of local model roots, catalog search.</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-31 Swarm topology editor</td><td>Editable graph editor with validation and cycle rejection.</td><td><code>deprecated/desktop-electron</code>, <code>nexus-runtime</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+          </tbody></table>
+          <p class="section-note">The shipped NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) is the
+          current replacement for the deprecated F-27/F-29/F-30/F-31 surfaces — it ports their capabilities into a
+          single 16-view Tauri 2 + React app. See the <a class="link" href="screenshots.html">screenshot gallery</a>.</p>
 
           <h2 id="formats">Formats &amp; containers</h2>
           <dl class="glossary">
