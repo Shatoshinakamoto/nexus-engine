@@ -115,17 +115,31 @@ with H.Server(BIN, 18794, token=TOKEN, models_dir=models) as S:
         compare_official("RR-S2-011", out, os.path.join(G2, "model.safetensors"))
         H.check("RR-S2-012", tensor_digests(out)[1].get("source_layout") == "legacy", tensor_digests(out)[1])
 
-    # The converted TinyLLama goes through the normal .nxm compile and generates text.
-    st, jj = S.call("POST", "/v1/nexus/jobs/convert", {"source": "tinyllama/model.safetensors", "output_name": "tinyllama-s2.nxm",
-                                                      "policy": "q8_0", "format": "nxm-v2", "verify_digest": True}, timeout=600)
-    if H.check("RR-S2-020", st == 202, {"status": st, "body": jj}):
+    # The converted TinyLLama goes through the normal .nxm compile and generates real text: the same tokens as the
+    # publisher's own safetensors compiled the same way, decoded by its SentencePiece tokenizer.model (MA-20; before,
+    # a folder with only tokenizer.model got a placeholder byte tokenizer and printed <tok_N>).
+    def compile_and_complete(tid, source, name):
+        st, jj = S.call("POST", "/v1/nexus/jobs/convert", {"source": source, "output_name": name + ".nxm", "policy": "q8_0",
+                                                          "format": "nxm-v2", "verify_digest": True}, timeout=600)
+        if not H.check(tid + "a", st == 202, {"status": st, "body": jj}):
+            return None
         rec = S.wait_job(jj["job"]["id"], secs=900)
-        if H.check("RR-S2-021", rec.get("state") == "completed", {"state": rec.get("state"), "error": rec.get("error")}):
-            body = {"model": "tinyllama-s2", "prompt": "Once upon a time, there was a little", "max_tokens": 24,
-                    "temperature": 0, "seed": 1}
-            sc, cj = S.call("POST", "/v1/completions", body, token=False, timeout=600)
-            text = ((cj.get("choices") or [{}])[0].get("text") or "") if sc == 200 else ""
-            H.check("RR-S2-022", sc == 200 and len(text.strip()) > 0, {"status": sc, "text": text, "body": None if sc == 200 else cj})
+        if not H.check(tid + "b", rec.get("state") == "completed", {"state": rec.get("state"), "error": rec.get("error")}):
+            return None
+        body = {"model": name, "prompt": "Once upon a time, there was a little", "max_tokens": 24, "temperature": 0, "seed": 1}
+        sc, cj = S.call("POST", "/v1/completions", body, token=False, timeout=600)
+        text = ((cj.get("choices") or [{}])[0].get("text") or "") if sc == 200 else ""
+        H.check(tid + "c", sc == 200 and len(text.split()) >= 5 and "<tok_" not in text,
+                {"status": sc, "text": text, "body": None if sc == 200 else cj})
+        return text
+
+    ref_dir = os.path.join(models, "tinyllama-ref")
+    os.makedirs(ref_dir)
+    for f in ("config.json", "model.safetensors", "tokenizer.model", "tokenizer_config.json", "special_tokens_map.json"):
+        shutil.copyfile(os.path.join(TL, f), os.path.join(ref_dir, f))
+    ours = compile_and_complete("RR-S2-020", "tinyllama/model.safetensors", "tinyllama-s2")
+    ref = compile_and_complete("RR-S2-021", "tinyllama-ref/model.safetensors", "tinyllama-ref")
+    H.check("RR-S2-022", ours is not None and ours == ref, {"converted": ours, "official": ref})
 
     # ---- Synthetic checkpoints with known values ----
     syn = os.path.join(models, "syn")

@@ -37,6 +37,7 @@ pub mod ollama;
 pub mod quant;
 pub mod safetensors;
 pub mod safetensors_nx;
+pub mod spm;
 pub mod synth;
 pub mod universal;
 

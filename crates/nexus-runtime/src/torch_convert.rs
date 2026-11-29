@@ -461,7 +461,7 @@ fn copy_strided<W: Write>(
     let stride = layout.stride();
     let elem = st.elem;
     let start = layout.start_offset() as u64; // bytes (candle multiplies by the element size)
-    if start % elem != 0 {
+    if !start.is_multiple_of(elem) {
         return Err("the storage offset is not aligned to the element size".into());
     }
     let first = start / elem;

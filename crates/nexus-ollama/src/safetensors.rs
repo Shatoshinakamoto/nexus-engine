@@ -64,6 +64,9 @@ pub struct SafetensorsModel {
     pub tokenizer_json: Option<serde_json::Value>,
     /// Parsed sibling `tokenizer_config.json`, if present (only `add_bos_token` is used).
     pub tokenizer_config_json: Option<serde_json::Value>,
+    /// Raw sibling SentencePiece `tokenizer.model`, read only when there is no
+    /// `tokenizer.json` (mock audit MA-20); parsed as data by [`crate::spm`].
+    pub tokenizer_model: Option<Vec<u8>>,
     /// Ordered tensor descriptors across all shards.
     pub tensors: Vec<SafetensorsTensorInfo>,
     /// Total size of all mapped shard files in bytes.
@@ -87,6 +90,17 @@ impl SafetensorsModel {
         let tokenizer_json = read_optional_json(&base_dir.join("tokenizer.json"))?;
         // SECURITY: size-capped like the other sidecars (CWE-400); parsed as data only.
         let tokenizer_config_json = read_optional_json(&base_dir.join("tokenizer_config.json"))?;
+        // SECURITY: size-capped (CWE-400) and only read when tokenizer.json is absent; it is
+        // parsed by the bounds-checked protobuf reader in spm.rs, never executed.
+        let tokenizer_model = if tokenizer_json.is_none() {
+            let spm = base_dir.join("tokenizer.model");
+            match fs::metadata(&spm) {
+                Ok(m) if m.is_file() && m.len() <= crate::spm::MAX_SPM_BYTES => Some(fs::read(&spm)?),
+                _ => None,
+            }
+        } else {
+            None
+        };
 
         let mut metadata = BTreeMap::new();
         let mut tensors = Vec::new();
@@ -249,6 +263,7 @@ impl SafetensorsModel {
             config_json,
             tokenizer_json,
             tokenizer_config_json,
+            tokenizer_model,
             tensors,
             total_file_bytes,
             tensor_index,
@@ -353,9 +368,15 @@ impl SafetensorsModel {
         Ok(out)
     }
 
-    /// Extracts an embedded [`NexusTokenizer`] from sibling `tokenizer.json` and `config.json`, if present.
+    /// Extracts an embedded [`NexusTokenizer`] from sibling `tokenizer.json` and `config.json`, if present,
+    /// or else from a SentencePiece `tokenizer.model` (MA-20).
     pub fn extract_tokenizer(&self) -> Option<NexusTokenizer> {
-        let tok_json = self.tokenizer_json.as_ref()?;
+        let Some(tok_json) = self.tokenizer_json.as_ref() else {
+            // No tokenizer.json: a SentencePiece tokenizer.model is the other public layout.
+            return self.tokenizer_model.as_deref().and_then(|b| {
+                crate::spm::tokenizer_from_spm(b, self.config_json.as_ref(), self.tokenizer_config_json.as_ref())
+            });
+        };
         let model = tok_json.get("model")?;
         let kind = model
             .get("type")
