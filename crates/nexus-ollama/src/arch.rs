@@ -139,6 +139,21 @@ pub struct ArchVariant {
     /// Divisor applied to the final logits (Granite: `logit_scale`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logit_scale: Option<f32>,
+    /// YaRN context-extension factor (gpt-oss: 32). With it the engine applies YaRN RoPE (llama.cpp `rope_yarn`):
+    /// interpolation by `1 / factor` blended with extrapolation by the correction ramp, and the attention factor
+    /// `1 + 0.1 ln(factor)`; `rope_original_ctx` is the original training context.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rope_yarn_factor: Option<f32>,
+    /// YaRN `beta_fast` / `beta_slow` (defaults 32 and 1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rope_yarn_beta: Option<(f32, f32)>,
+    /// Expert MLP activation when it is not SwiGLU. Only `"swiglu_oai"` (gpt-oss) is defined:
+    /// `g = min(gate, limit)`, `u = clamp(up, -limit, limit)`, `out = g * sigmoid(alpha * g) * (u + 1)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expert_activation: Option<String>,
+    /// `(alpha, limit)` of `swiglu_oai` (gpt-oss: 1.702, 7.0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expert_activation_params: Option<(f32, f32)>,
 }
 
 impl ArchVariant {
@@ -355,6 +370,10 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "attn_v.weight" => Some((format!("layers.{idx}.attn.v_proj.weight"), "v_proj".into())),
         "attn_v.bias" => Some((format!("layers.{idx}.attn.v_proj.bias"), "v_bias".into())),
         "attn_output.weight" => Some((format!("layers.{idx}.attn.o_proj.weight"), "o_proj".into())),
+        "attn_output.bias" => Some((format!("layers.{idx}.attn.o_proj.bias"), "o_bias".into())),
+        // gpt-oss attention sinks: one learned logit per head that joins the softmax (MA-24).
+        "attn_sinks.weight" => Some((format!("layers.{idx}.attn.sinks"), "attn_sinks".into())),
+        "ffn_gate_inp.bias" => Some((format!("layers.{idx}.moe.router.bias"), "router_bias".into())),
         // Fused Q/K/V (Phi-3/4): split into q/k/v_proj by the compiler, see `fused_parts`.
         "attn_qkv.weight" => Some((
             format!("layers.{idx}.attn.qkv_proj.weight"),
@@ -706,6 +725,36 @@ pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<Packed
     }))
 }
 
+/// Stacked per-expert biases (gpt-oss `blk.N.ffn_{gate,up,down}_exps.bias`, `[experts, rows]`), split into one bias
+/// per expert: `(layer, role_suffix, experts, rows)`. Malformed recognised tensors fail (MA-24).
+pub(crate) fn packed_expert_biases(raw: &str, shape: &[usize]) -> Result<Option<(usize, &'static str, usize, usize)>> {
+    let Some(rest) = raw.strip_prefix("blk.") else {
+        return Ok(None);
+    };
+    let Some((layer, tail)) = rest.split_once('.') else {
+        return Ok(None);
+    };
+    let suffix = match tail {
+        "ffn_gate_exps.bias" => "gate_bias",
+        "ffn_up_exps.bias" => "up_bias",
+        "ffn_down_exps.bias" => "down_bias",
+        _ => return Ok(None),
+    };
+    let layer = layer
+        .parse::<usize>()
+        .map_err(|_| Error::Format(format!("invalid packed expert layer in '{raw}'")))?;
+    if shape.len() != 2 || shape[0] == 0 || shape[0] > 4096 || shape[1] == 0 {
+        return fmt_err(format!("invalid packed expert bias shape for '{raw}': {shape:?}"));
+    }
+    Ok(Some((layer, suffix, shape[0], shape[1])))
+}
+
+/// Canonical name and role of expert `e`'s bias from [`packed_expert_biases`].
+pub(crate) fn expert_bias_name(layer: usize, suffix: &str, e: usize) -> (String, String) {
+    let proj = suffix.trim_end_matches("_bias");
+    (format!("layers.{layer}.moe.experts.{e}.{proj}_proj.bias"), format!("expert.{e}.{suffix}"))
+}
+
 fn gguf_rope_interleaved(family: &str) -> bool {
     !matches!(
         family,
@@ -718,6 +767,7 @@ fn gguf_rope_interleaved(family: &str) -> bool {
             | "gemma3"
             | "gemma4"
             | "phi3"
+            | "gpt-oss"
     )
 }
 
@@ -951,6 +1001,18 @@ fn gguf_variant(
                 }
             }
         }
+        "gpt-oss" => {
+            // gpt-oss (llama.cpp `build_openai_moe`): alternating 128-token sliding window starting at layer 0, YaRN
+            // RoPE, attention sinks (a tensor), biased experts with the clamped `swiglu_oai` activation.
+            v.sliding_window = window;
+            v.sliding_window_pattern = window.map(|_| 2);
+            if scaling_type.as_deref() == Some("yarn") {
+                v.rope_yarn_factor = f("rope.scaling.factor").filter(|x| *x > 1.0);
+                v.rope_original_ctx = u("rope.scaling.original_context_length").or(Some(4096));
+            }
+            v.expert_activation = Some("swiglu_oai".into());
+            v.expert_activation_params = Some((1.702, 7.0));
+        }
         "granite" | "granitemoe" => {
             // Granite 3: four scalars (llama.cpp `build_granite`): embedding times `embedding_scale`, attention score
             // scale `attention.scale`, each branch output times `residual_scale`, logits divided by `logit_scale`.
@@ -1025,6 +1087,14 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
                 "architecture '{family}' is not supported: {why}"
             )));
         }
+        if let Some((layer, suffix, experts, _rows)) = packed_expert_biases(&t.name, &t.row_major_shape)? {
+            let roles = layer_maps.entry(layer).or_default();
+            for e in 0..experts {
+                let (name, role) = expert_bias_name(layer, suffix, e);
+                roles.insert(role, name);
+            }
+            continue;
+        }
         if let Some(parts) = fused_parts(&t.name, &t.row_major_shape, geometry.as_ref())? {
             for p in parts {
                 let idx = t.name[4..]
@@ -1092,6 +1162,8 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
                 inferred_ssm_d_inner = Some(t.row_major_shape[0]);
                 inferred_ssm_dt_rank = Some(t.row_major_shape[1]);
             }
+            // gpt-oss names its pre-MoE norm `post_attention_norm` (llama.cpp feeds it to the MoE, not a sandwich norm).
+            let role = if family == "gpt-oss" && role == "post_attn_norm" { "ffn_norm".to_string() } else { role };
             let roles = layer_maps.entry(idx).or_default();
             if role.starts_with("expert.") && roles.contains_key(&role) {
                 return fmt_err(format!(
@@ -1447,6 +1519,28 @@ mod packed_expert_tests {
             .into_iter()
         )
         .is_ok());
+    }
+
+    /// MA-24: gpt-oss stacked expert biases split into one bias per expert; a bad shape is refused; the new
+    /// attention tensors are mapped so the unmapped-tensor check passes them.
+    #[test]
+    fn gpt_oss_expert_biases_and_sinks_are_mapped() {
+        use super::{expert_bias_name, packed_expert_biases};
+        assert_eq!(
+            packed_expert_biases("blk.3.ffn_up_exps.bias", &[32, 2880]).unwrap(),
+            Some((3, "up_bias", 32, 2880))
+        );
+        assert_eq!(
+            expert_bias_name(3, "down_bias", 7),
+            ("layers.3.moe.experts.7.down_proj.bias".to_string(), "expert.7.down_bias".to_string())
+        );
+        assert!(packed_expert_biases("blk.3.ffn_up_exps.bias", &[32]).is_err());
+        assert!(packed_expert_biases("blk.3.ffn_up_exps.weight", &[32, 2, 2]).unwrap().is_none());
+        assert!(check_unmapped_layer_tensors(
+            ["blk.0.attn_sinks.weight", "blk.0.attn_output.bias", "blk.0.ffn_gate_inp.bias"].into_iter()
+        )
+        .is_ok());
+        assert!(!gguf_rope_interleaved("gpt-oss"));
     }
 
     /// MA-23: the Gemma 3 local/global pattern follows llama.cpp (`i % n < n - 1` slides).

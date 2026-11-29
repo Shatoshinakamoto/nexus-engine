@@ -119,7 +119,8 @@ pub fn describe_encoding(codec: &str) -> EncodingDescriptor {
             | GgmlType::Q4_1
             | GgmlType::Q4_K
             | GgmlType::IQ4_NL
-            | GgmlType::IQ4_XS => EncodingSizeClass::Small4Bit,
+            | GgmlType::IQ4_XS
+            | GgmlType::MXFP4 => EncodingSizeClass::Small4Bit,
             GgmlType::Q5_0 | GgmlType::Q5_1 | GgmlType::Q5_K | GgmlType::Q6_K => {
                 EncodingSizeClass::Balanced5To6Bit
             }

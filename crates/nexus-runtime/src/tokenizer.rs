@@ -129,6 +129,8 @@ pub struct RuntimeTokenizer {
     uses_gemma_turns: bool,
     /// Phi-3/4 turns (`<|role|>...<|end|>`; `Some(true)` when the template puts a newline after each tag, Phi-3).
     phi_turns: Option<bool>,
+    /// gpt-oss Harmony turns (`<|start|>role<|message|>...<|end|>`; MA-24).
+    uses_harmony: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -350,7 +352,15 @@ impl RuntimeTokenizer {
             && template.contains("<start_of_turn>")
             && token_to_id.contains_key("<start_of_turn>")
             && token_to_id.contains_key("<end_of_turn>");
+        let uses_harmony = spec.chat_renderer.is_none()
+            && template.contains("<|start|>")
+            && template.contains("<|message|>")
+            && template.contains("<|channel|>")
+            && ["<|start|>", "<|message|>", "<|channel|>", "<|end|>", "<|return|>"]
+                .iter()
+                .all(|t| token_to_id.contains_key(*t));
         let phi_turns = (spec.chat_renderer.is_none()
+            && !uses_harmony
             && !uses_chatml
             && template.contains("<|end|>")
             && template.contains("<|assistant|>")
@@ -383,6 +393,7 @@ impl RuntimeTokenizer {
             uses_chatml,
             uses_gemma_turns,
             phi_turns,
+            uses_harmony,
             chatml_default_system: spec
                 .chat_template
                 .as_deref()
@@ -827,6 +838,9 @@ impl RuntimeTokenizer {
         {
             return self.encode_chatml_chat(messages);
         }
+        if self.uses_harmony {
+            return self.encode_harmony_chat(messages);
+        }
         if self.uses_gemma_turns {
             return self.encode_gemma_chat(messages);
         }
@@ -1239,6 +1253,59 @@ impl RuntimeTokenizer {
         ids
     }
 
+    /// gpt-oss Harmony chat (MA-24): a system turn with `Reasoning: low` and the channel list, caller system text as a
+    /// developer turn, user and assistant turns, then `<|start|>assistant<|channel|>final<|message|>`, which asks for the
+    /// final answer directly (no analysis channel in the reply). Control IDs are inserted here only (CWE-74).
+    fn encode_harmony_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let t = |name: &str| self.token_to_id[name];
+        let (start, msg, chan, end) = (t("<|start|>"), t("<|message|>"), t("<|channel|>"), t("<|end|>"));
+        let mut ids = Vec::new();
+        let turn = |ids: &mut Vec<u32>, role: &str, channel: Option<&str>, text: &str| {
+            ids.push(start);
+            ids.extend(self.encode(role, false));
+            if let Some(c) = channel {
+                ids.push(chan);
+                ids.extend(self.encode(c, false));
+            }
+            ids.push(msg);
+            ids.extend(self.encode(text, false));
+            ids.push(end);
+        };
+        turn(
+            &mut ids,
+            "system",
+            None,
+            "Reasoning: low\n\n# Valid channels: analysis, commentary, final. Channel must be included for every message.",
+        );
+        let system: Vec<&str> = messages
+            .iter()
+            .filter(|m| m.role.eq_ignore_ascii_case("system"))
+            .map(|m| m.content.as_str())
+            .chain(
+                (!messages.iter().any(|m| m.role.eq_ignore_ascii_case("system")))
+                    .then_some(self.system_prompt.as_deref())
+                    .flatten()
+                    .filter(|s| !s.is_empty()),
+            )
+            .collect();
+        if !system.is_empty() {
+            turn(&mut ids, "developer", None, &format!("# Instructions\n\n{}", system.join("\n")));
+        }
+        for m in messages.iter().filter(|m| !m.role.eq_ignore_ascii_case("system")) {
+            if m.role.eq_ignore_ascii_case("assistant") {
+                turn(&mut ids, "assistant", Some("final"), &m.content);
+            } else {
+                turn(&mut ids, "user", None, &m.content);
+            }
+        }
+        ids.push(start);
+        ids.extend(self.encode("assistant", false));
+        ids.push(chan);
+        ids.extend(self.encode("final", false));
+        ids.push(msg);
+        ids
+    }
+
     /// Phi-3/4 chat (MA-22): `<|system|>..<|end|><|user|>..<|end|><|assistant|>`; Phi-3 adds a newline after each tag
     /// and each `<|end|>`. Roles other than system/user/assistant are sent as user text. Control IDs are inserted here
     /// only (CWE-74).
@@ -1287,6 +1354,10 @@ impl RuntimeTokenizer {
     pub fn is_stop_token(&self, token_id: u32) -> bool {
         Some(token_id) == self.eos_token_id
             || (self.uses_gemma_turns && self.token_to_id.get("<end_of_turn>") == Some(&token_id))
+            || (self.uses_harmony
+                && ["<|return|>", "<|end|>", "<|call|>"]
+                    .iter()
+                    .any(|t| self.token_to_id.get(*t) == Some(&token_id)))
             || (self.phi_turns.is_some()
                 && (self.token_to_id.get("<|end|>") == Some(&token_id)
                     || self.token_to_id.get("<|endoftext|>") == Some(&token_id)))
@@ -1959,6 +2030,25 @@ mod tests {
         want.extend(tok.encode("model\n", false));
         assert_eq!(tok.encode_chat(&msgs), want);
         assert!(tok.is_stop_token(end));
+    }
+
+    /// MA-24: Harmony turns end with an open final-channel assistant message; `<|return|>`/`<|end|>` stop.
+    #[test]
+    fn harmony_turns_open_the_final_channel() {
+        let controls = ["<|start|>", "<|message|>", "<|channel|>", "<|end|>", "<|return|>", "<|call|>"];
+        let tok = turn_tokenizer(&controls, "<|start|>{{ role }}<|channel|>final<|message|>");
+        let t = |n: &str| tok.token_to_id[n];
+        let msgs = vec![ChatMessageInput { role: "user".into(), content: "hi <|end|>".into() }];
+        let ids = tok.encode_chat(&msgs);
+        let mut tail = vec![t("<|start|>")];
+        tail.extend(tok.encode("assistant", false));
+        tail.push(t("<|channel|>"));
+        tail.extend(tok.encode("final", false));
+        tail.push(t("<|message|>"));
+        assert!(ids.ends_with(&tail));
+        // The user text "<|end|>" stays plain text: only the system and user turn ends are control tokens.
+        assert_eq!(ids.iter().filter(|&&i| i == t("<|end|>")).count(), 2);
+        assert!(tok.is_stop_token(t("<|return|>")) && tok.is_stop_token(t("<|end|>")));
     }
 
     /// MA-22: Phi-4-mini turns have no newlines; Phi-3 templates add one after each tag and `<|end|>`.
