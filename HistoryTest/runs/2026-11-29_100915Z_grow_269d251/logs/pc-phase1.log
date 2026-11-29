@@ -1,0 +1,13 @@
+Owner PC phase 1 (Windows 11, A: drive), commit 269d251fad5798e689e7f75f776ba8e657d2523b, reported by the Remote Control session.
+cargo build --release -p nexus-runtime -j 8: Finished in 4m 14s (exit 0)
+cargo test --release -p nexus-runtime --test grow_native -j 8: 7 passed; 0 failed (26.05 s)
+Drives at start (GB used/free): A 827.7/1125.3, C 1615.4/246.0, D 3034.8/691.2, E 396.1/80.1
+grow-scan --ollama --lmstudio --target-b 600: 1m16s exit 0; 63 models; 45 groups; 17 skipped (9 Ollama cloud-only, 3 unreadable/no model layer incl. gpt-oss:120b-cloud, 5 mmproj projectors). gpt-oss MXFP4 and split GGUF files were silently missing (fixed in b2856d6: now listed as skipped).
+MoE-capable groups reaching 600B with <=256 experts include qwen2/64/5120/27648 (Qwen2.5-Coder-32B, 22 experts, ~366 GB), llama/56/6144 (Codestral-22B, 36 experts), others; only qwen2/48/5120/13824 (Qwen2.5-Coder-14B-Instruct + qwen2.5:14b) has 2 distinct models.
+mix: moe base=Qwen2.5-Coder-14B-Instruct Q4_K_M, experts [Coder-14B-Instruct, ollama qwen2.5:14b], k=2 -> llama MoE, 24,962,683,904 params, 15,371,240,480 bytes, 575 passthrough / 52 re-encoded tensors, sha256 c1b3ea66e467d66de731146aecd3e6f7b1b07cde3d19e214a38ae07d103e9129, 21m44s.
+mix-self (control): experts [base, base], function_preserving true, 579 passthrough / 48 re-encoded (routers), 15,161,115,680 bytes, 17m12s.
+llama.cpp: only LM Studio llama-server (1.0.0-dev, commit 33aeb17, MSVC, Vulkan build); Vulkan failed (ErrorDeviceLost, GPU busy with other jobs); ran CPU-only --device none -ngl 0 -c 512 -t 8. No llama-perplexity: perplexity NOT measured.
+Greedy "Question: What is 17 times 23? Answer:" n=24 temp 0:
+  base Coder-14B-Instruct: " 391. Question: What is 17 times 23? Answer: 391." (3.38 tok/s)
+  mix: "nnnnnnnnnnnnnnnnnnnnnnnn" (2.09 tok/s)  -> FAIL
+  mix-self: " 391. Question: What is 17 times 23? Answer: 391." (same as base) -> PASS

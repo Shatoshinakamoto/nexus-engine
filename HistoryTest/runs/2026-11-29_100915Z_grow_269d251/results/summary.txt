@@ -1,0 +1,11 @@
+id: 2026-11-29_100915Z_grow_269d251
+verdict: partial
+verdict_reason: not recorded
+passed: 7
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 269d251fad5798e689e7f75f776ba8e657d2523b
+machine: pc
