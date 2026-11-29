@@ -304,8 +304,12 @@ pub struct GrowReport {
     /// Tensors written with only their block scales multiplied (exact up to
     /// one f16 rounding per block).
     pub scaled_tensors: usize,
-    /// Tensors that had to be dequantised and re-encoded (Q8_0/F32).
+    /// Tensors that had to be dequantised and re-encoded (Q8_0/F32),
+    /// including the routers.
     pub reencoded_tensors: usize,
+    /// Which concatenated tensors were re-encoded because their sources
+    /// disagree on the GGML type (`name: TYPE+TYPE -> OUT`, first 64).
+    pub reencoded_detail: Vec<String>,
     /// True when the grown model computes the same function as the base
     /// (duplicated neurons / experts only), up to f16 scale rounding.
     pub function_preserving: bool,
@@ -540,6 +544,32 @@ struct Counts {
     passthrough: usize,
     scaled: usize,
     reencoded: usize,
+    /// `name: TYPE+TYPE -> OUT` for the first 64 re-encoded expert/FFN
+    /// tensors, so a mixed-type grow can be diagnosed.
+    reencoded_detail: Vec<String>,
+}
+
+impl Counts {
+    fn note_reencode(&mut self, srcs: &[GgufFile], t: &OutTensor, parts: &[(usize, String, f32)]) {
+        self.reencoded += 1;
+        if self.reencoded_detail.len() < 64 {
+            let types: Vec<String> = parts
+                .iter()
+                .map(|(s, n, _)| {
+                    srcs[*s]
+                        .tensor_info(n)
+                        .map(|i| i.dtype_name.clone())
+                        .unwrap_or_default()
+                })
+                .collect();
+            self.reencoded_detail.push(format!(
+                "{}: {} -> {}",
+                t.name,
+                types.join("+"),
+                t.ty.name()
+            ));
+        }
+    }
 }
 
 fn elems(dims: &[usize]) -> NResult<usize> {
@@ -679,7 +709,7 @@ fn produce(srcs: &[GgufFile], t: &OutTensor, counts: &mut Counts) -> NResult<Vec
                 out.extend_from_slice(&part_bytes(srcs, *s, n, *w, t.ty, reencode)?);
             }
             if reencode {
-                counts.reencoded += 1;
+                counts.note_reencode(srcs, t, parts);
             } else if scaled {
                 counts.scaled += 1;
             } else {
@@ -707,7 +737,7 @@ fn produce(srcs: &[GgufFile], t: &OutTensor, counts: &mut Counts) -> NResult<Vec
                 }
             }
             if reencode {
-                counts.reencoded += 1;
+                counts.note_reencode(srcs, t, parts);
             } else if scaled {
                 counts.scaled += 1;
             } else {
@@ -1639,6 +1669,7 @@ pub fn run_grow(
         passthrough_tensors: counts.passthrough,
         scaled_tensors: counts.scaled,
         reencoded_tensors: counts.reencoded,
+        reencoded_detail: counts.reencoded_detail,
         function_preserving: all_base,
         sources: srcs.len(),
         output_sha256: sha,
@@ -1692,17 +1723,45 @@ pub struct GrowGroup {
 
 /// Groups readable dense GGUF models by growth compatibility and computes how
 /// many experts reach `target_params` (0 = no target).
-pub fn plan_groups(files: &[PathBuf], target_params: u64) -> (Vec<ScannedModel>, Vec<GrowGroup>) {
+pub fn plan_groups(
+    files: &[PathBuf],
+    target_params: u64,
+) -> (Vec<ScannedModel>, Vec<GrowGroup>, Vec<(String, String)>) {
     let mut models = Vec::new();
     let mut groups: BTreeMap<String, GrowGroup> = BTreeMap::new();
+    // Files that could not be read are reported, never dropped silently
+    // (owner PC run 2026-11-29: MXFP4 and split GGUF files vanished).
+    let mut skipped: Vec<(String, String)> = Vec::new();
     for f in files {
+        let shown = f.to_string_lossy().into_owned();
         let Ok((pb, crate::fuse_native::Family::Gguf)) =
             crate::fuse_native::validate_model_path(&f.to_string_lossy())
         else {
+            skipped.push((shown, "not a regular GGUF file".into()));
             continue;
         };
-        let Ok(g) = GgufFile::open(&pb) else { continue };
-        let Ok(p) = profile(&g) else { continue };
+        let g = match GgufFile::open(&pb) {
+            Ok(g) => g,
+            Err(e) => {
+                let why = e.to_string();
+                let why = if why.contains("type id") || why.contains("ggml type") {
+                    "uses a tensor type this reader does not know (for example MXFP4)".to_string()
+                } else if why.contains("exceeds file size") {
+                    "incomplete or one part of a split GGUF (split files are not read)".to_string()
+                } else {
+                    "not a readable GGUF file".to_string()
+                };
+                skipped.push((shown, why));
+                continue;
+            }
+        };
+        let p = match profile(&g) {
+            Ok(p) => p,
+            Err(e) => {
+                skipped.push((shown, e));
+                continue;
+            }
+        };
         let name = g
             .get_meta("general.name")
             .and_then(|v| v.as_str())
@@ -1775,7 +1834,7 @@ pub fn plan_groups(files: &[PathBuf], target_params: u64) -> (Vec<ScannedModel>,
             e.approx_bytes_for_target = Some(((shared + ffn * need as u64) as f64 * bpp) as u64);
         }
     }
-    (models, groups.into_values().collect())
+    (models, groups.into_values().collect(), skipped)
 }
 
 #[cfg(test)]

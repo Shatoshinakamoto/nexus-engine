@@ -529,7 +529,11 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             files.sort();
             files.dedup();
             let target = if target_b.is_finite() && target_b > 0.0 { (target_b * 1e9) as u64 } else { 0 };
-            let (mut models, groups) = nexus_runtime::grow_native::plan_groups(&files, target);
+            let (mut models, groups, unread) = nexus_runtime::grow_native::plan_groups(&files, target);
+            for (path, reason) in unread {
+                let shown = names.get(&PathBuf::from(&path)).cloned().unwrap_or(path);
+                skipped.push(serde_json::json!({ "model": shown, "reason": reason }));
+            }
             for m in &mut models {
                 if let Some(n) = names.get(&PathBuf::from(&m.path)) {
                     m.source = n.clone();
