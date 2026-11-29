@@ -229,7 +229,9 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
   const saveUserNote = async () => {
     setSavingLabel(true);
     const r = await bridge.runtime.call("modelLabelSet", {
-      model_sha256: "0".repeat(64),
+      // MA-09: the note is keyed by the model's path in the models folder, the same key the explain route reads it
+      // back with (it was saved under a fixed all-zero digest, so every note collided and none was shown again).
+      path: targetName,
       display_name: targetName,
       notes: customNote.trim(),
       capabilities: [],

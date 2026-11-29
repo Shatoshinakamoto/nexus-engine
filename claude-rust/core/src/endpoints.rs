@@ -83,6 +83,10 @@ pub const GOVERNOR_SAMPLE_KEYS: [&str; 6] = [
     "connected_peer_count",
 ];
 
+/// A runtime job id (`job_` + 24..48 lowercase hex digits: a nanosecond clock and an order counter, see nexus-runtime `jobs.rs`).
+static JOB_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^job_[0-9a-f]{24,48}$").expect("static pattern"));
+
 static PEER_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").expect("static pattern"));
 
@@ -331,6 +335,17 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             EndpointCall::post("/v1/nexus/auto-configure", Value::Object(m))
         }
         "modelsConvert" => EndpointCall::post("/v1/nexus/jobs/convert", Value::Object(o)),
+        // SECURITY: the runtime validates and digests every model path; the shell confirms first (AC-3, AU-2).
+        "modelsFuse" => EndpointCall::post("/v1/nexus/jobs/fuse", Value::Object(o)),
+        "jobGet" | "jobResult" => {
+            let id = units_lossy(&param(o.get("job_id"), ""));
+            // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+            if !JOB_ID.is_match(&id) {
+                return Err("Invalid job_id".to_string());
+            }
+            let suffix = if action == "jobResult" { "/result" } else { "" };
+            EndpointCall::get(format!("/v1/nexus/jobs/{}{suffix}", enc(&utf16_units(&id))?))
+        }
         "sweepsStart" => EndpointCall::post("/v1/nexus/sweeps/start", Value::Object(o)),
         "sweepsStep" => EndpointCall::post("/v1/nexus/sweeps/step", Value::Object(o)),
         "quorumsSave" => EndpointCall::post("/v1/nexus/quorums", Value::Object(o)),

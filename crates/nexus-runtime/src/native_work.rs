@@ -1012,7 +1012,7 @@ fn train_outcome(rep: &crate::train_native::TrainReport, finetune: bool) -> Outc
 }
 
 /// UTC timestamp `YYYY-MM-DDTHH:MM:SSZ` from the system clock.
-fn utc_now() -> String {
+pub(crate) fn utc_now() -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -1393,6 +1393,10 @@ pub async fn run_native_job(
                 "bytes": output_bytes,
             });
             result_json["production_record"] = serde_json::to_value(&rec).unwrap_or_default();
+            // Mock audit MA-06: the record of a real job is listed by
+            // `GET /v1/nexus/production/records`, so the Workshop's Provenance
+            // tab shows real lineage instead of a hand-made one.
+            state.production_records.write().await.push(rec.clone());
             if let NativeWork::Fuse {
                 publish: true,
                 input_paths,

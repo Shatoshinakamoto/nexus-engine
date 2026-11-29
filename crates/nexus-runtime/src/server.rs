@@ -3424,6 +3424,9 @@ async fn handle_nexus_models_inspect(
 
 #[derive(Debug, Deserialize)]
 struct ExplainQuery {
+    /// Relative path in the models folder. `path` is accepted too: the
+    /// desktop Model Card sends `?path=` (mock audit MA-17).
+    #[serde(alias = "path")]
     file: String,
 }
 
