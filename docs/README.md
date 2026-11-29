@@ -143,6 +143,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
 - [`features/native-production-backends.md`](features/native-production-backends.md) - real in-process merge (linear, slerp, TIES, DARE), LoRA merge, quantise and CPU train backends on the production job interface; NumPy byte parity, measured gates. Evidence: [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md).
 - [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.
+- [`commands/voice-clone-worker.md`](commands/voice-clone-worker.md) - the optional voice-cloning worker scripts (kNN-VC conversion and worker): arguments, exit codes, wrapper.
 
 ## 4. Command Documentation (`docs/commands/`)
 

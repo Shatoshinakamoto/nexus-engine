@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Voice cloning behind consent and the locked child-safety rule (UNX-RUN-06)
+
+### Added
+- `POST /v1/nexus/audio/voice-clone` (management token): speaks a text with Piper, then re-voices it in a consented reference speaker's voice with the kNN-VC converter (MIT) run as an isolated worker (`voice_clone_worker.rs`, `speech_voice_clone.rs`).
+- `scripts/workers/voice_clone/convert_knnvc.py` (one-time, digest-pinned conversion of the upstream checkpoints to safetensors) and `knnvc_worker.py` (the worker; no pickle, no torchaudio, no network).
+- `NEXUS_VOICE_CLONE_BIN`; `docs/commands/voice-clone-worker.md`.
+- `crates/nexus-runtime/tests/voice_clone_real.rs`: real end-to-end test on recorded speech (pitch transfer, Whisper WER, consent, child-safety, revocation).
+
 ## 2026-11-29 - Voice-activity detection (UNX-RUN-06)
 
 ### Added

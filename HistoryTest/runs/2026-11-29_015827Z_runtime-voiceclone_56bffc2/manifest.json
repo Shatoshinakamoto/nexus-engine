@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f3ac2818873624f8a1d95dfb1e63edcb34f7d77b4990295763b3efd6c2b2377",
+   "size": 2423
+  },
+  "command.txt": {
+   "sha256": "83c0b73c5d6b2533fff8e3f2aebd182d96b06913e86d6bdf124f2806576c6bee",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "40ac963d34f54067b484094b1279055db46e805668ba0c67698a5fb598118d30",
+   "size": 736
+  },
+  "logs/output.log": {
+   "sha256": "f83bdf885c814eade74fc7a4e3aa47aafa9f55f5abeb384e53e4299a20bc3ed6",
+   "size": 70339
+  },
+  "results/summary.txt": {
+   "sha256": "bc82bdd492ad7abb54c7fe5221a508d8cf8fcd9d57f01b8bb6787593c7e81658",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82a35442b39edcf56700b2ccbce500a8d47479fad259e5294fb7bf6882ea2405",
+  "run_id": "2026-11-29_014308Z_runtime-vad_6731a8d"
+ },
+ "run": {
+  "area": "runtime-voiceclone",
+  "branch_or_pr": "claude/project-thread-3bcjl8",
+  "collected_utc": "",
+  "commit": "56bffc2a7997a012f12dca5cffa1b01cf6014b7d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T01:58:27Z",
+  "dirty": true,
+  "duration_s": 164.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_015827Z_runtime-voiceclone_56bffc2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 714,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite with the real voice-cloning test (Piper + kNN-VC, consent-gated)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

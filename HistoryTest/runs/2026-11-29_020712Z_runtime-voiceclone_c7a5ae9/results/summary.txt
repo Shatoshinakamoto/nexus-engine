@@ -1,0 +1,11 @@
+id: 2026-11-29_020712Z_runtime-voiceclone_c7a5ae9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 714
+failed: 0
+skipped: 6
+count_unit: tests
+exit_code: 0
+duration_s: 384.5
+commit: c7a5ae917c622617ab452541160fa3be20ce50bc
+machine: cloud
