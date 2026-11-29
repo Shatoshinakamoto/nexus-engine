@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Windows isolation profile for the S2 sandboxed converter
+- **Type:** hardening (new platform profile; replaces a fail-closed refusal)
+- **CVE / CWE / advisory:** none; CWE-502, CWE-400, CWE-403, CWE-427, CWE-78, CWE-200, CWE-693
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/sandbox_windows.rs` (new), `sandboxed_converter.rs`, `src/bin/nexus_s2_converter.rs` (new), `unx_routes.rs` (pin), `Cargo.toml` (windows-sys =0.61.2 features, already in the lock), `claude-rust/scripts/package.mjs`, `external-signing.mjs`
+- **What changed:** on Windows the converter is copied into a fresh per-run folder under the models folder's scratch, the AppContainer SID is granted access to that folder only, and the converter is created suspended with `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` (no capabilities), `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` (stdin, stdout, stderr pipe), `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED`, `DETACHED_PROCESS`, a fixed environment (profile and temp variables point at the scratch folder) and a fixed command line; it is assigned to a Job Object (kill-on-close, ActiveProcessLimit 1, 8 GiB process memory, 600 s CPU, die on unhandled exception, all UI restrictions) before it is resumed. Windows has no RLIMIT_FSIZE, so the runner watches the output size and kills the job past 8 GiB. The run folder is removed after every run. The default converter is the small `nexus-s2-converter` next to the runtime, resolved from the runtime's canonical folder, never from PATH (CWE-427).
+- **Why it is secure now:** NIST SP 800-53 SC-39 (process isolation), SC-7 (no network), AC-6 (least privilege: no admin, no capabilities), SI-10; CISA Secure by Design. Equivalent in effect to the Linux profile (network denied, no child processes, bounded resources, dies with the parent).
+- **Accepted risk:** an AppContainer can still read what "ALL APPLICATION PACKAGES" may read (System32), as every Store app can. The profile needs Windows 8 or later; older systems are refused.
+- **Verification:** [`2026-11-29_061940Z_fuse-real_5b80e01`](../HistoryTest/runs/2026-11-29_061940Z_fuse-real_5b80e01/RUN.md), [`2026-11-29_064122Z_s2-converter-pc_3bc0b48`](../HistoryTest/runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md), [`2026-11-29_065038Z_s2-converter-pc_2673d17`](../HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md). The first two runs failed and are kept as found; the third, at the exact commit with no changes, passed 26/26.
+
 ## 2026-11-29 — Sandboxed PyTorch converter ships; S2 sandbox restrictions narrowed, not removed
 - **Type:** hardening (new parser of untrusted data inside the existing sandbox) + patch (argv bug)
 - **CVE / CWE / advisory:** none; CWE-502, CWE-125, CWE-190, CWE-400, CWE-787, CWE-20, CWE-22, CWE-59

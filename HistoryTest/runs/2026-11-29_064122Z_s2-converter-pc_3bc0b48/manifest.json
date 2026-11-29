@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2bd01ea81d1f51ab5267749ec31775d08369d90731b9c0d49cf44d53096efe9a",
+   "size": 1739
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c949d5e93d8ecb044549f9c673af7822d21a536746fd8ffd2d139e5996dae686",
+   "size": 136
+  },
+  "logs/pc_run2.log": {
+   "sha256": "b1d8d08f24b43e933f99270c7edd4b8cd19add052b2f744afa2df293359829ca",
+   "size": 1359
+  },
+  "results/summary.txt": {
+   "sha256": "a4346567c5b2b64cd4202e2e6ce498e6e6368128a715376bd2c8a079ae49231e",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f04579e39d40cd9626305059aa1ef22a70bfcb299731ea751e06d35126464f08",
+  "run_id": "2026-11-29_061940Z_fuse-real_5b80e01"
+ },
+ "run": {
+  "area": "s2-converter-pc",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "2026-11-29T06:50:13Z",
+  "commit": "3bc0b48ebacda0a00bd06829b666611c172a3f6a",
+  "count_unit": "",
+  "date_utc": "2026-11-29T06:41:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 16,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_064122Z_s2-converter-pc_3bc0b48",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC: S2 converter with nexus-s2-converter.exe (still failing: hidden console)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - PyTorch conversion works on Windows; fuse proven on the owner's PC
+
+### Added
+- Windows isolation profile for the S2 sandboxed converter (`crates/nexus-runtime/src/sandbox_windows.rs`): the converter runs in a capability-free AppContainer (no network, no file access outside a per-run scratch folder) inside a Job Object (kill-on-close, one process, memory and CPU limits, UI restrictions), with only stdin/stdout/stderr inherited and child processes forbidden. No administrator rights or UAC prompt are needed. Windows used to refuse every PyTorch conversion with `unsupported-platform` ([audit](qa/mock-audit-2026-11-29.md) MA-10).
+- `nexus-s2-converter[.exe]`: a 3 MB converter binary (second `[[bin]]` of nexus-runtime) with no GUI or graphics imports. The runtime pins it from its own folder; the desktop packager ships and signs it next to `nexus-runtime`.
+
+### Fixed
+- Three Windows start-up failures found on the owner's PC, in order: missing profile variables (CreateProcessW error 203), GUI/GL DLL start-up inside the AppContainer (0xC0000142), and a hidden console whose conhost child the job blocked (0xC0000142; now `DETACHED_PROCESS`).
+- `live_torch_convert_real.py` records a failed check instead of crashing when a conversion leaves no output.
+
+### Evidence
+- Windows PC, exact commit, no changes: 26/26 checks; real TinyLLama-v0 and GPT-2 checkpoints match the official safetensors bit for bit; hostile inputs refused. Fuse on the PC: 22/22, fused models answer "Paris". Runs (including the two failing ones kept as found): [`2026-11-29_061940Z_fuse-real_5b80e01`](../HistoryTest/runs/2026-11-29_061940Z_fuse-real_5b80e01/RUN.md), [`2026-11-29_064122Z_s2-converter-pc_3bc0b48`](../HistoryTest/runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md), [`2026-11-29_065038Z_s2-converter-pc_2673d17`](../HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md).
+
 ## 2026-11-29 - Real PyTorch checkpoint conversion in the S2 sandbox
 
 ### Added

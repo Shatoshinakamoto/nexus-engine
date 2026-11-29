@@ -3843,17 +3843,29 @@ fn resolve_s2_source(models_dir: &Path, raw: &str) -> Result<PathBuf, (StatusCod
 }
 
 /// The converter binary to pin: `NEXUS_SANDBOXED_CONVERTER_BIN` when set, else
-/// this runtime binary itself, which carries the PyTorch converter behind
-/// `--sandboxed-converter-v1` (mock audit MA-10: no converter shipped before).
-/// The self-pin is used only when the running program is `nexus-runtime`
-/// (an embedding host or a test harness never pins itself).
+/// the bundled `nexus-s2-converter` next to this runtime binary (a small binary
+/// with only the PyTorch converter and no GUI/GL imports, so it also starts in
+/// the Windows AppContainer profile; mock audit MA-10). On Linux, where no such
+/// imports matter, the runtime binary itself (`--sandboxed-converter-v1`) is the
+/// fallback when the sibling is missing. A self-pin is used only when the
+/// running program is `nexus-runtime` (an embedding host never pins itself).
 fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
     if let Some(v) = std::env::var_os("NEXUS_SANDBOXED_CONVERTER_BIN").filter(|v| !v.is_empty()) {
         return Some((PathBuf::from(v), "pinned"));
     }
     let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
-    let stem = exe.file_stem()?.to_str()?;
-    (stem == "nexus-runtime").then_some((exe, "bundled"))
+    if exe.file_stem()?.to_str()? != "nexus-runtime" {
+        return None;
+    }
+    // SECURITY: the sibling is resolved from this binary's own canonical folder, never
+    // from PATH or the working directory (CWE-427); it must be a regular file.
+    let sibling = exe.with_file_name(format!("nexus-s2-converter{}", std::env::consts::EXE_SUFFIX));
+    if let Ok(c) = sibling.canonicalize() {
+        if c.is_file() {
+            return Some((c, "bundled"));
+        }
+    }
+    cfg!(target_os = "linux").then_some((exe, "bundled"))
 }
 
 /// Reads a sharded checkpoint index (`pytorch_model.bin.index.json`) and

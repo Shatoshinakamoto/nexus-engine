@@ -1,0 +1,11 @@
+id: 2026-11-29_064122Z_s2-converter-pc_3bc0b48
+verdict: fail
+verdict_reason: not recorded
+passed: 6
+failed: 16
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3bc0b48ebacda0a00bd06829b666611c172a3f6a
+machine: pc
