@@ -82,7 +82,7 @@ use windows_sys::Win32::System::JobObjects::{
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::{
     CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList,
-    ResumeThread, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW, CREATE_SUSPENDED,
+    ResumeThread, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_SUSPENDED, DETACHED_PROCESS,
     CREATE_UNICODE_ENVIRONMENT, EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST,
     PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY,
     PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, STARTF_USESTDHANDLES,
@@ -442,7 +442,11 @@ pub fn spawn(converter: &Path, flag: &str, stdin: &File, stdout: &File, run_dir:
             null(),
             null(),
             1, // inherit only the handles in the HANDLE_LIST attribute
-            EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW,
+            // DETACHED_PROCESS, not CREATE_NO_WINDOW: a hidden console makes kernel32 start a
+            // conhost.exe child, which the 1-process job and the child-process policy block, so
+            // the converter died with STATUS_DLL_INIT_FAILED (0xC0000142) before main (owner's PC).
+            // Without a console, stdio is only the three inherited handles.
+            EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | DETACHED_PROCESS,
             env.as_mut_ptr() as *const c_void,
             cwd.as_ptr(),
             &si.StartupInfo,
