@@ -625,3 +625,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_052545Z_workshop-real_8c2f38b,2026-11-29T05:25:45Z,workshop-real,8c2f38b,claude/project-thread-yvsmdq,cloud container,pass,,,,"Workshop requests on real SmolLM2 weights: fuse, convert, chat, note, provenance"
 2026-11-29_053008Z_model-card_d28aa57,2026-11-29T05:30:08Z,model-card,d28aa57,claude/project-thread-yvsmdq,cloud container,pass,184,0,0,Model Card adapter + UI and core suites
 2026-11-29_053103Z_workshop-real_d28aa57,2026-11-29T05:31:03Z,workshop-real,d28aa57,claude/project-thread-yvsmdq,cloud container,pass,,,,"Workshop + Model Card on real SmolLM2 weights (11 checks, MA-19 finding)"
+2026-11-29_054239Z_detect-nxm_8c88734,2026-11-29T05:42:39Z,detect-nxm,8c88734,claude/project-thread-yvsmdq,cloud container,pass,184,0,0,Detection of .nexus/.nxm containers (MA-19) + regression suites
+2026-11-29_054344Z_workshop-real_8c88734,2026-11-29T05:43:44Z,workshop-real,8c88734,claude/project-thread-yvsmdq,cloud container,pass,,,,Workshop + detection on real SmolLM2 weights (12 checks)

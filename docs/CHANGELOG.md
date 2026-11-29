@@ -7,13 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Detection recognises models inside .nexus and .nxm files
+
+### Fixed
+- A model converted to `.nexus` v1 or `.nxm` v2 was listed with unknown tasks, architecture and encoding, because detection read headers only for GGUF, safetensors and ONNX ([audit](qa/mock-audit-2026-11-29.md) MA-19). The runtime now reads the container's verified manifest; a converted SmolLM2 shows as a Llama language model (text-generation, 30 layers, width 576, context 8192, encoding `q8_0`). Evidence [`2026-11-29_054239Z_detect-nxm_8c88734`](../HistoryTest/runs/2026-11-29_054239Z_detect-nxm_8c88734/RUN.md), [`2026-11-29_054344Z_workshop-real_8c88734`](../HistoryTest/runs/2026-11-29_054344Z_workshop-real_8c88734/RUN.md).
+
+### Added
+- `UniversalContainer::open_from_handle` and `UniversalContainer::nexus_manifest` in nexus-ollama; the `text.decoder.nexus` fingerprint in nexus-detect.
+
+### Known issue
+- The source model's licence is not yet carried into the `.nexus` manifest, so a converted model's licence shows as unknown.
+
 ## 2026-11-29 - Model Card shows real detection results
 
 ### Fixed
 - The Models view's Model Card was written against demo data and showed no kind, store, readiness, refusal or fit badge for a real runtime. `adaptExplained` / `adaptFit` (`claude-ui/src/lib/unxModels.ts`) map the runtime's real explain answer, and the card now shows the detected licence ([audit](qa/mock-audit-2026-11-29.md) MA-17; evidence [`2026-11-29_053008Z_model-card_d28aa57`](../HistoryTest/runs/2026-11-29_053008Z_model-card_d28aa57/RUN.md), [`2026-11-29_053103Z_workshop-real_d28aa57`](../HistoryTest/runs/2026-11-29_053103Z_workshop-real_d28aa57/RUN.md)).
-
-### Known issue
-- MA-19: a `.nxm` v2 file made by the convert job is still detected with unknown tasks and architecture (detection reads headers only for GGUF, safetensors and ONNX).
 
 ## 2026-11-29 - Desktop Workshop runs real jobs (fuse, convert, compose, provenance)
 

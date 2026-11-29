@@ -1,0 +1,11 @@
+id: 2026-11-29_054239Z_detect-nxm_8c88734
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 184
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 64.7
+commit: 8c88734f24e56e02dabf436fe5705ddda7273524
+machine: cloud
