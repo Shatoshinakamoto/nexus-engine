@@ -32,8 +32,9 @@
 //     runtime), die-on-unhandled-exception, all UI restrictions. Windows has
 //     no RLIMIT_FSIZE: the runner polls the output size and kills the job
 //     past the same cap (CWE-400).
-//   - Environment: a fixed allow-list block (SystemRoot, TEMP/TMP/TMPDIR =
-//     scratch, LANG, the protocol marker); nothing inherited (CWE-200).
+//   - Environment: a fixed allow-list block (SystemRoot; TEMP/TMP/TMPDIR,
+//     USERPROFILE/LOCALAPPDATA/APPDATA = scratch; LANG; the protocol marker);
+//     nothing inherited, the real profile path never reaches it (CWE-200).
 //   - Command line: the quoted converter path and the fixed protocol flag;
 //     lpApplicationName is set, so no search path is used (CWE-78, CWE-427).
 //   - Fail closed: any API failure returns an error and no child runs.
@@ -323,6 +324,11 @@ fn env_block(scratch: &Path) -> Vec<u16> {
         ("TEMP".into(), scratch.as_os_str().to_owned()),
         ("TMP".into(), scratch.as_os_str().to_owned()),
         ("TMPDIR".into(), scratch.as_os_str().to_owned()),
+        // AppContainer process creation fails with ERROR_ENVVAR_NOT_FOUND (203) unless the
+        // profile variables exist; they point at the scratch folder, never at the real profile.
+        ("USERPROFILE".into(), scratch.as_os_str().to_owned()),
+        ("LOCALAPPDATA".into(), scratch.as_os_str().to_owned()),
+        ("APPDATA".into(), scratch.as_os_str().to_owned()),
         ("LANG".into(), "C".into()),
         ("NEXUS_SANDBOXED_CONVERTER".into(), "1".into()),
     ];
@@ -342,7 +348,8 @@ fn env_block(scratch: &Path) -> Vec<u16> {
 /// Copies the pinned converter into the run's scratch folder (the only place
 /// the AppContainer may read) and returns the copy's path.
 pub fn stage_converter(converter: &Path, run_dir: &Path) -> io::Result<PathBuf> {
-    let dest = run_dir.join("converter.exe");
+    let name = converter.file_name().unwrap_or_else(|| std::ffi::OsStr::new("converter.exe"));
+    let dest = run_dir.join(name);
     std::fs::copy(converter, &dest)?;
     Ok(dest)
 }

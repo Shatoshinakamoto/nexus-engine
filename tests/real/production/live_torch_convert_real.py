@@ -88,6 +88,10 @@ def s2(S, source, out, fmt="pytorch-bin"):
 
 
 def compare_official(tid, ours, official):
+    # A failed conversion leaves no (or an empty) file: record a failed check instead of crashing.
+    if not os.path.isfile(ours) or os.path.getsize(ours) < 8:
+        H.check(tid, False, {"error": "no converted file to compare"})
+        return
     a, meta = tensor_digests(ours)
     b, _ = tensor_digests(official)
     mism = [k for k in b if a.get(k) != b[k]]
@@ -100,7 +104,8 @@ def compare_official(tid, ours, official):
 with H.Server(BIN, 18794, token=TOKEN, models_dir=models) as S:
     # ---- Real checkpoints ----
     s, j = s2(S, "tinyllama/pytorch_model.bin", "model")
-    H.check("RR-S2-001", s == 200 and j.get("outcome") == "completed" and j.get("converter") == "bundled",
+    H.check("RR-S2-001", s == 200 and j.get("outcome") == "completed" and j.get("converter") == "bundled"
+            and "unsupported" not in str(j.get("result", {}).get("profile", "")),
             {"status": s, "body": j})
     out = os.path.join(models, "tinyllama", "model.safetensors")
     if os.path.isfile(out):
@@ -113,7 +118,8 @@ with H.Server(BIN, 18794, token=TOKEN, models_dir=models) as S:
     out = os.path.join(models, "gpt2", "model.safetensors")
     if os.path.isfile(out):
         compare_official("RR-S2-011", out, os.path.join(G2, "model.safetensors"))
-        H.check("RR-S2-012", tensor_digests(out)[1].get("source_layout") == "legacy", tensor_digests(out)[1])
+        meta = tensor_digests(out)[1] if os.path.getsize(out) >= 8 else {}
+        H.check("RR-S2-012", meta.get("source_layout") == "legacy", meta)
 
     # The converted TinyLLama goes through the normal .nxm compile and generates real text: the same tokens as the
     # publisher's own safetensors compiled the same way, decoded by its SentencePiece tokenizer.model (MA-20; before,
@@ -157,7 +163,7 @@ with H.Server(BIN, 18794, token=TOKEN, models_dir=models) as S:
                             ("RR-S2-032", "train.pt", ["w"])):
         s, j = s2(S, f"syn/{src}", src.split(".")[0] + "-out")
         p = os.path.join(syn, src.split(".")[0] + "-out.safetensors")
-        got = {n: values(p, n) for n in names} if os.path.isfile(p) else {}
+        got = {n: values(p, n) for n in names} if os.path.isfile(p) and j.get("outcome") == "completed" else {}
         H.check(tid, j.get("outcome") == "completed" and got == {n: expect[n] for n in names}, {"body": j, "values": got})
 
     # Two shards + index (sharded `pytorch_model.bin.index.json`).
@@ -191,7 +197,7 @@ with H.Server(BIN, 18794, token=TOKEN, models_dir=models) as S:
         f.write(b"this is not a checkpoint at all\n")
     s, j = s2(S, "bad/evil.bin", "evil-out")
     H.check("RR-S2-050", j.get("outcome") == "completed" and not os.path.exists(marker)
-            and values(os.path.join(bad, "evil-out.safetensors"), "w") == six,
+            and values(os.path.join(bad, "evil-out.safetensors"), "w") == six if j.get("outcome") == "completed" else False,
             {"body": j, "marker_exists": os.path.exists(marker)})
     for tid, src in (("RR-S2-051", "evil-only.pt"), ("RR-S2-052", "oob.bin"), ("RR-S2-053", "trunc.bin"),
                      ("RR-S2-054", "ctrl.bin"), ("RR-S2-055", "be.bin"), ("RR-S2-056", "text.bin")):

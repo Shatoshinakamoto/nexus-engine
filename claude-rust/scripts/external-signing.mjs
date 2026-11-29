@@ -70,7 +70,7 @@ const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const PRODUCT_NAME = "NEXUS Desktop";
 
 /** Programs inside the MSI that the outside service must sign, as path endings inside the unpacked MSI. */
-export const MUST_BE_SIGNED = ["nexus-desktop.exe", "bin/nexus-proxy.exe", "bin/nexus-runtime.exe"];
+export const MUST_BE_SIGNED = ["nexus-desktop.exe", "bin/nexus-proxy.exe", "bin/nexus-runtime.exe", "bin/nexus-s2-converter.exe"];
 
 /** Programs inside the MSI that must stay exactly as built (upstream binaries; not signed with our certificate). */
 export const MUST_STAY_UNCHANGED = ["gateway/nexus-gateway.exe"];

@@ -142,7 +142,7 @@ test("only an unsigned Windows MSI build without update packages is taken", () =
 });
 
 test("each program to sign is found exactly once inside the unpacked MSI", () => {
-  const files = ["PFiles64/NEXUS Desktop/nexus-desktop.exe", "PFiles64/NEXUS Desktop/bin/nexus-proxy.exe", "PFiles64/NEXUS Desktop/bin/nexus-runtime.exe", "PFiles64/NEXUS Desktop/gateway/nexus-gateway.exe"];
+  const files = ["PFiles64/NEXUS Desktop/nexus-desktop.exe", "PFiles64/NEXUS Desktop/bin/nexus-proxy.exe", "PFiles64/NEXUS Desktop/bin/nexus-runtime.exe", "PFiles64/NEXUS Desktop/bin/nexus-s2-converter.exe", "PFiles64/NEXUS Desktop/gateway/nexus-gateway.exe"];
   const found = locate(files, MUST_BE_SIGNED);
   assert.equal(found.get("bin/nexus-proxy.exe"), files[1]);
   assert.throws(() => locate(files.slice(1), MUST_BE_SIGNED), /exactly one nexus-desktop\.exe.*found 0/);
