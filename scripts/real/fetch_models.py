@@ -19,7 +19,10 @@ Security controls:
   its CA bundle are honoured through the standard HTTPS_PROXY / SSL_CERT_FILE variables.
 - Pinned revision + digest per file; a mismatch deletes the partial file and fails closed (CWE-494, NIST SI-7).
 - File names come from the lock file only and are checked to stay inside the model folder (CWE-22, CWE-59); no archive is
-  extracted and nothing downloaded is executed or unpickled (CWE-502). `.bin` / pickle files are not in the lock.
+  extracted and nothing downloaded is executed or unpickled (CWE-502). PyTorch pickle checkpoints (`.bin`) are only in
+  the lock for the S2 sandbox converter tests (entries marked `"pickle": true`); they are skipped unless the run passes
+  --allow-pickle-for-sandbox, and they are only ever opened by `nexus-runtime --sandboxed-converter-v1` inside the
+  sandbox, never by this script or by Python (CWE-502, MA-10).
 - Destination inside a Git work tree is refused so weights can not be committed (supply-chain hygiene, repo size).
 - Licence gate: a model whose licence is not in ALLOWED_LICENCES is skipped and reported, never fetched (principle 6).
 - Size cap per file and per run (CWE-400); downloads resume via .part files and are renamed only after verification.
@@ -128,6 +131,15 @@ SPEC = {
     "vit-nsfw-image": dict(repo="Falconsai/nsfw_image_detection",
                            files=["config.json", "model.safetensors", "preprocessor_config.json", "labels.json"],
                            role="small public image safety classifier (labels normal, nsfw) used as the image layer of the content gate"),
+    # S2 sandbox converter inputs (MA-10). Each repository publishes the same weights as a PyTorch pickle
+    # (`pytorch_model.bin`, torch.save zip format) AND as the official `model.safetensors`, so a converted file can be
+    # compared tensor for tensor with the publisher's own safetensors. `pickle=True` keeps them out of every run that does
+    # not pass --allow-pickle-for-sandbox.
+    "tinyllama-v0-pt": dict(repo="Maykeye/TinyLLama-v0",
+                            files=["config.json", "pytorch_model.bin", "model.safetensors", "tokenizer.model", "tokenizer_config.json", "special_tokens_map.json"],
+                            role="tiny Llama (~5M params) as PyTorch .bin and official safetensors; S2 converter bit-exact check", pickle=True),
+    "gpt2-pt": dict(repo="openai-community/gpt2", files=["config.json", "pytorch_model.bin", "model.safetensors"],
+                    role="GPT-2 124M as PyTorch .bin and official safetensors; S2 converter check at 0.5 GB", pickle=True),
     "whisper-tiny": dict(repo="openai/whisper-tiny",
                          files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
                                 "preprocessor_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json"],
@@ -136,6 +148,7 @@ SPEC = {
 SETS = {
     "smoke": ["tiny-llama-260k", "tiny-llama-15m"],
     "chat": ["smollm2-135m-instruct", "smollm2-135m-instruct-gguf"],
+    "s2-pickle": ["tinyllama-v0-pt", "gpt2-pt"],
     "merge": ["smollm2-135m-base", "smollm2-135m-instruct", "smollm2-135m-lora-gsm8k", "smollm2-135m-lora-kurtis"],
     "all": list(SPEC),
 }
@@ -221,7 +234,8 @@ def cmd_pin(a: argparse.Namespace) -> int:
             x = by_name.get(p) or die(f"{s['repo']} has no file {p}")
             lfs = x.get("lfs") or {}
             files.append({"path": p, "size": x["size"], **({"sha256": lfs["sha256"]} if lfs else {"git_blob": x["blobId"]})})
-        models[mid] = {"repo": s["repo"], "revision": sha, "licence": (lic or "unknown"), "licence_note": lic_note, "role": s["role"], "files": files}
+        models[mid] = {"repo": s["repo"], "revision": sha, "licence": (lic or "unknown"), "licence_note": lic_note, "role": s["role"], "files": files,
+                       **({"pickle": True} if s.get("pickle") else {})}
         print(f"pinned {mid} {sha[:12]} {lic}", file=sys.stderr)
     LOCK_PATH.write_text(json.dumps({"schema": 1, "hub": HUB, "models": models}, indent=2) + "\n", encoding="utf-8")
     return 0
@@ -259,7 +273,11 @@ def check_file(path: Path, f: dict) -> bool:
     return sha256_file(path) == f["sha256"] if "sha256" in f else git_blob_sha1(path) == f["git_blob"]
 
 
-def fetch_one(mid: str, m: dict, root: Path, budget: list[int], accepted: frozenset = frozenset()) -> dict:
+def fetch_one(mid: str, m: dict, root: Path, budget: list[int], accepted: frozenset = frozenset(), allow_pickle: bool = False) -> dict:
+    # SECURITY: pickle checkpoints are fetched only on an explicit per-run opt-in and are never opened here (CWE-502).
+    if m.get("pickle") and not allow_pickle:
+        print(f"SKIP {mid}: PyTorch pickle checkpoint; pass --allow-pickle-for-sandbox to fetch it for the S2 sandbox tests", file=sys.stderr)
+        return {"id": mid, "status": "skipped-pickle"}
     # SECURITY: the licence gate stays closed by default; only a model id the user names with
     # --accept-licence ID (an explicit, per-model, per-run opt-in) may bypass it (principle 6).
     if m["licence"].lower() not in ALLOWED_LICENCES and mid not in accepted:
@@ -315,13 +333,14 @@ def cmd_fetch(a: argparse.Namespace) -> int:
     lock, root, budget, results = load_lock(), dest_root(a.dest), [0], []
     root.mkdir(parents=True, exist_ok=True)
     for mid in pick_ids(lock, a):
-        results.append(fetch_one(mid, lock["models"][mid], root, budget, frozenset(getattr(a, "accept_licence", None) or [])))
+        results.append(fetch_one(mid, lock["models"][mid], root, budget, frozenset(getattr(a, "accept_licence", None) or []),
+                                 bool(getattr(a, "allow_pickle_for_sandbox", False))))
     if a.json:
         print(json.dumps({"root": str(root), "results": results}, indent=2))
     else:
         for r in results:
             print(f"{r['status']:16} {r['id']} {r.get('path', '')}")
-    return 0 if all(r["status"] in ("ok", "skipped-licence") for r in results) else 1
+    return 0 if all(r["status"] in ("ok", "skipped-licence", "skipped-pickle") for r in results) else 1
 
 
 def cmd_verify(a: argparse.Namespace) -> int:
@@ -357,6 +376,9 @@ def main() -> int:
         s.add_argument("--accept-licence", action="append", metavar="ID", help="fetch ID although its licence is not on the allow-list (explicit opt-in; read the licence first)")
         if name == "fetch":
             s.add_argument("--json", action="store_true")
+            # SECURITY: explicit opt-in for the pickle entries; they are only ever read inside the S2 sandbox (CWE-502).
+            s.add_argument("--allow-pickle-for-sandbox", action="store_true",
+                           help="also fetch PyTorch pickle checkpoints (lock entries marked pickle) for the sandboxed converter tests")
         s.set_defaults(fn=fn)
     s = sub.add_parser("path")
     s.add_argument("id")

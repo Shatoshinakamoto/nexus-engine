@@ -386,8 +386,19 @@ impl SandboxedConverter {
                     path.display()
                 ));
             }
-            if path.to_string_lossy().contains(char::is_whitespace) {
-                return Err("converter paths must not contain whitespace (no shell)".to_string());
+            // The path goes into an argv vector (`Command::new`), never a
+            // shell, so a plain space is harmless; it was refused before,
+            // which blocked `C:\Program Files\...` installs (mock audit
+            // MA-10). Control characters and other whitespace stay refused.
+            if path
+                .to_string_lossy()
+                .chars()
+                .any(|c| c.is_control() || (c.is_whitespace() && c != ' '))
+            {
+                return Err(
+                    "converter paths must not contain control characters or tabs/newlines"
+                        .to_string(),
+                );
             }
             if !path.exists() {
                 return Err(format!("converter '{}' does not exist", path.display()));
@@ -564,7 +575,10 @@ impl SandboxedConverter {
         })?;
 
         let mut cmd = Command::new(&converter);
-        cmd.args(Self::argv_for(&converter))
+        // `argv_for` lists argv[0] (the converter) first; `Command::new` already
+        // sets argv[0], so only the rest is passed. Passing all of it made the
+        // child see `[bin, bin, flag]` and miss the protocol flag (MA-10 real run).
+        cmd.args(Self::argv_for(&converter).into_iter().skip(1))
             .env_clear()
             .envs(Self::child_env(&scratch))
             .stdin(Stdio::from(input_file))

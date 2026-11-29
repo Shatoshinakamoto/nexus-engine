@@ -212,8 +212,29 @@ enum Commands {
     },
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
+    // Mock audit MA-10: the S2 sandbox spawns this same binary as its pinned
+    // converter with exactly `--sandboxed-converter-v1` (fixed argv, no paths).
+    // SECURITY: this check runs before the async runtime exists, so the
+    // sandboxed child starts no threads (its seccomp filter denies clone3) and
+    // never reaches the server code; any other argv takes the normal path.
+    let mut args = std::env::args_os();
+    let _ = args.next();
+    if let (Some(flag), None) = (args.next(), args.next()) {
+        if flag == nexus_runtime::torch_convert::PROTOCOL_FLAG {
+            return ExitCode::from(nexus_runtime::torch_convert::run_converter_main() as u8);
+        }
+    }
+    match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
+        Ok(rt) => rt.block_on(async_main()),
+        Err(err) => {
+            eprintln!("error: the async runtime could not start: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn async_main() -> ExitCode {
     let cli = Cli::parse();
     match dispatch(cli).await {
         Ok(()) => ExitCode::SUCCESS,

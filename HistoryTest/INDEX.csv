@@ -627,3 +627,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_053103Z_workshop-real_d28aa57,2026-11-29T05:31:03Z,workshop-real,d28aa57,claude/project-thread-yvsmdq,cloud container,pass,,,,"Workshop + Model Card on real SmolLM2 weights (11 checks, MA-19 finding)"
 2026-11-29_054239Z_detect-nxm_8c88734,2026-11-29T05:42:39Z,detect-nxm,8c88734,claude/project-thread-yvsmdq,cloud container,pass,184,0,0,Detection of .nexus/.nxm containers (MA-19) + regression suites
 2026-11-29_054344Z_workshop-real_8c88734,2026-11-29T05:43:44Z,workshop-real,8c88734,claude/project-thread-yvsmdq,cloud container,pass,,,,Workshop + detection on real SmolLM2 weights (12 checks)
+2026-11-29_060856Z_s2-converter_5194e00,2026-11-29T06:08:56Z,s2-converter,5194e00,claude/project-thread-yvsmdq,cloud container,pass,687,0,6,"S2 converter, SentencePiece reader: unit and integration suites"
+2026-11-29_061008Z_s2-converter-real_5194e00,2026-11-29T06:10:08Z,s2-converter-real,5194e00,claude/project-thread-yvsmdq,cloud container,pass,,,,S2 sandboxed PyTorch converter on real TinyLLama-v0 and GPT-2 checkpoints

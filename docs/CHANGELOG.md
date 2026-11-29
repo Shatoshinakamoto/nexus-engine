@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Real PyTorch checkpoint conversion in the S2 sandbox
+
+### Added
+- The runtime ships its own sandboxed PyTorch converter: `nexus-runtime --sandboxed-converter-v1` (`crates/nexus-runtime/src/torch_convert.rs`) reads a `pytorch_model.bin` / `.pt` / `.pth` from stdin and writes safetensors to stdout. Both `torch.save` layouts are read: the zip archive (PyTorch 1.6 and later) and the older stream format that GPT-2, BERT and T5 era checkpoints use. Transposed and shared-storage views, training checkpoints (`state_dict`, `model`, `module`) and sharded checkpoints (`pytorch_model.bin.index.json`) are handled. Before this no converter shipped and every PyTorch conversion was refused ([audit](qa/mock-audit-2026-11-29.md) MA-10).
+- `POST /v1/nexus/converter/sandboxed` uses that converter by default (response `"converter": "bundled"`); `NEXUS_SANDBOXED_CONVERTER_BIN` still overrides it. Sources may sit in a sub-folder of the models folder (`my-model/pytorch_model.bin`); the output is written next to the source so `config.json` and the tokenizer stay beside it.
+- Safetensors checkpoints that ship only a SentencePiece `tokenizer.model` (no `tokenizer.json`) now compile with their real vocabulary and scores (`crates/nexus-ollama/src/spm.rs`, MA-20). Before, they got a placeholder byte tokenizer and chat printed `<tok_N>`.
+- `scripts/real/fetch_models.py`: opt-in `s2-pickle` set (`tinyllama-v0-pt`, `gpt2-pt`) fetched only with `--allow-pickle-for-sandbox`; `tests/real/production/live_torch_convert_real.py` and `_torch_writer.py`.
+
+### Fixed
+- The sandbox runner passed the converter path twice in argv, so a converter never saw its protocol flag.
+
+### Evidence
+- Real TinyLLama-v0 (zip) and GPT-2 (legacy) checkpoints convert bit for bit: every tensor matches the publisher's own `model.safetensors` (83/83 and 160/160). The converted TinyLLama, compiled to `.nxm`, writes the same story as the official weights. Hostile and damaged files are refused and the `os.system` payload never runs. 26/26 checks; suites pass with clippy 0. [`2026-11-29_060856Z_s2-converter_5194e00`](../HistoryTest/runs/2026-11-29_060856Z_s2-converter_5194e00/RUN.md), [`2026-11-29_061008Z_s2-converter-real_5194e00`](../HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md).
+
 ## 2026-11-29 - Detection recognises models inside .nexus and .nxm files
 
 ### Fixed

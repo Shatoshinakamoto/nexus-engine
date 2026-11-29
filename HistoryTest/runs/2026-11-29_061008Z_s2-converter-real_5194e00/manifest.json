@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "58eadf9a72e31b0fba94a4d8b00c58e34dff79e052f8c1c3f33872831a8b1136",
+   "size": 2037
+  },
+  "command.txt": {
+   "sha256": "91c69740f0f54c6ab91ffbda9ae4f2fa1837333c9efdb32ba366f16662cbdfc9",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "0ce15d5a7f874ccc1e3871aa260085a7820f3cabb80360c4fbfc177c622895bb",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "bd41a24e0f12cab5ccd69764e70317129f6346b67591da5ce4e90d98635df45e",
+   "size": 9926
+  },
+  "results/summary.txt": {
+   "sha256": "734cc025543b2f3fe189e3e3b726a89db99620b51facccf85bdfbcbe90dd60d0",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d054073a62fa238d709151194acd0055a16c74a6cefb2d49928356620a1280f1",
+  "run_id": "2026-11-29_060856Z_s2-converter_5194e00"
+ },
+ "run": {
+  "area": "s2-converter-real",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "5194e00f1e4bbbeec00c8db91605c4e7da793dd1",
+  "count_unit": "",
+  "date_utc": "2026-11-29T06:10:08Z",
+  "dirty": false,
+  "duration_s": 3.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_061008Z_s2-converter-real_5194e00",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S2 sandboxed PyTorch converter on real TinyLLama-v0 and GPT-2 checkpoints",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
