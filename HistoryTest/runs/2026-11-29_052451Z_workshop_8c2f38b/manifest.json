@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "570a6b56278e2d97d6d433d238e396c4b332e47faaf505b3854748c7607b0b07",
+   "size": 1686
+  },
+  "command.txt": {
+   "sha256": "e91fe744aa96f414d1bff0c5e65d829a6d059c4f54942b55f5e24382863f631e",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "7ac566168abe58f697269c84c4bbde7ed062807e10e18fe59b3c4f002c95619a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a6611e8134114ca78ed535437a55df937f59313704ae7d7f5b3896133bd58bb4",
+   "size": 733
+  },
+  "results/summary.txt": {
+   "sha256": "7220fda57100c37e786f7e6d5771eb0095441bbc4b52ac68f502f405823bfc19",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd0ea0a7850acad0f035a1df8b260c1471484b38b0728e4509f8990da7db3def",
+  "run_id": "2026-11-29_050828Z_fuse-real_02de684"
+ },
+ "run": {
+  "area": "workshop",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "8c2f38baae4626123eb424737e3013f162cbbb31",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T05:24:51Z",
+  "dirty": false,
+  "duration_s": 33.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_052451Z_workshop_8c2f38b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 181,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workshop real jobs: unit, route and parity suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

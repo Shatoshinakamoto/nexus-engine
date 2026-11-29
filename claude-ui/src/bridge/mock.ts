@@ -379,6 +379,7 @@ export function createMockBridge(): Bridge {
   // Runtime state for the demo, seeded from responses captured from a real nexus-runtime (fixtures/runtime.json).
   const rt = structuredClone(RT);
   const peers: Record<string, unknown>[] = [];
+  const demoJobs = new Map<string, string>();
   const err = (error: string, code: ErrorCode, status?: number): CallResult => ({ ok: false, error, code, status });
 
   async function runtimeCall(action: RuntimeAction, body: unknown): Promise<CallResult> {
@@ -806,7 +807,7 @@ export function createMockBridge(): Bridge {
         const outName = String(b.output_name ?? "converted-model").replace(/[^A-Za-z0-9._-]/g, "-");
         return ok({
           job: {
-            id: `job_conv_${hex(6)}`,
+            id: `job_${hex(12)}`,
             kind: "convert",
             status: "completed",
             target: outName,
@@ -819,6 +820,25 @@ export function createMockBridge(): Bridge {
             },
           },
           note: "Demo conversion job finished cleanly with ternary hybrid fidelity gate.",
+        });
+      }
+      // Demo answers in the real runtime's shapes (job record `{ id, state }`, result `{ report, published }`);
+      // the UI shows the permanent "Demo data" banner whenever this bridge is in use.
+      case "modelsFuse": {
+        const outName = String(b.output_name ?? "fused-model").replace(/[^A-Za-z0-9._-]/g, "-");
+        const id = `job_${hex(12)}`;
+        demoJobs.set(id, outName);
+        return ok({ job: { id, kind: "production", state: "queued", target: outName } });
+      }
+      case "jobGet": {
+        const id = String(b.job_id ?? "");
+        return ok({ id, state: "completed", error: null });
+      }
+      case "jobResult": {
+        const name = demoJobs.get(String(b.job_id ?? "")) ?? "fused-model";
+        return ok({
+          report: { method: "linear", mean_cosine_to_parents: [0.999, 0.999], non_finite: 0 },
+          published: { ok: true, name: `${name}.gguf`, how: "hard-link" },
         });
       }
       case "sweepsStart": {

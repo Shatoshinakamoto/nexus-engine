@@ -758,6 +758,15 @@ pub async fn handle_nexus_models_fit(
 
 #[derive(Debug, Deserialize)]
 pub struct SetUserLabelRequest {
+    /// The model's path relative to the models folder - the key
+    /// `GET /nexus/models/explain?path=` reads the label back with. Mock
+    /// audit MA-09: the desktop saved every note under `"0"*64`, and a
+    /// sha-keyed note was never shown again because explain looks labels up
+    /// by path. When `path` is given it is the key; `model_sha256` alone is
+    /// still accepted for older callers.
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
     pub model_sha256: String,
     #[serde(default)]
     pub display_name: Option<String>,
@@ -780,12 +789,28 @@ pub async fn handle_nexus_models_label(
     Json(req): Json<SetUserLabelRequest>,
 ) -> Response {
     let sha = req.model_sha256.trim().to_ascii_lowercase();
-    if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return err_resp(
-            StatusCode::BAD_REQUEST,
-            "model_sha256 must be a 64-character lowercase hex digest",
-        );
-    }
+    // SECURITY: the path key is checked by `set_user_label` ->
+    // `validate_relative` (normal components only, no "..", no NUL or
+    // control characters; CWE-22) and is only a map key - no file is opened.
+    let key = match req.path.as_deref().map(str::trim).filter(|p| !p.is_empty()) {
+        Some(p) => p.to_string(),
+        None => {
+            if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return err_resp(
+                    StatusCode::BAD_REQUEST,
+                    "give the model path, or model_sha256 as a 64-character lowercase hex digest",
+                );
+            }
+            // An all-zero digest is the old placeholder, not a model (MA-09).
+            if sha.bytes().all(|b| b == b'0') {
+                return err_resp(
+                    StatusCode::BAD_REQUEST,
+                    "model_sha256 is the all-zero placeholder; give the model path instead",
+                );
+            }
+            sha.clone()
+        }
+    };
     let mut tasks = req.tasks;
     tasks.extend(req.capabilities);
     let mut roles = req.roles;
@@ -793,13 +818,14 @@ pub async fn handle_nexus_models_label(
         roles.push(kind);
     }
     let note = req.note.or(req.notes);
-    let label = match state.tag_cache.set_user_label(&sha, tasks, roles, note) {
+    let label = match state.tag_cache.set_user_label(&key, tasks, roles, note) {
         Ok(l) => l,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.message()),
     };
     Json(json!({
         "ok": true,
-        "model_sha256": sha,
+        "model_sha256": if req.path.is_some() { serde_json::Value::Null } else { json!(sha) },
+        "path": req.path,
         "source_badge": "You said",
         "user_label": label,
     }))
@@ -3229,7 +3255,8 @@ pub async fn handle_v1_nexus_production_records_post(
         .collect();
     let ts = req
         .created_at
-        .unwrap_or_else(|| "2026-11-26T00:00:00Z".to_string());
+        // The real time, not a fixed date (mock audit MA-06).
+        .unwrap_or_else(crate::native_work::utc_now);
 
     match build_validated_production_record(
         req.output_component_sha256,

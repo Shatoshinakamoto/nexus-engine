@@ -576,6 +576,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Start conversion",
         ),
+        "modelsFuse" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("output_name"), Some(&s("fused-model"))), 80),
+            "Start a model fuse job?".into(),
+            vec![
+                "Reads the chosen local model files, fuses them and writes a new model into the runtime models folder.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Start fuse",
+        ),
         "quorumsSave" => req(
             act,
             body,

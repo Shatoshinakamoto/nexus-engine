@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Workshop: fabricated provenance and licence values removed, job ids checked
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345 (made-up hashes in provenance), CWE-330 (fixed UUID), CWE-20, CWE-22
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-ui/src/views/ModelWorkshop.tsx`, `Models.tsx`, `lib/unxModels.ts`, `shared/endpoints.ts`, `bridge/types.ts`; `claude-rust/core/src/{methods,endpoints,describe}.rs`; `crates/nexus-runtime/src/{unx_routes,native_work,server}.rs`
+- **What changed:** the Provenance tab no longer posts records with invented output/recipe/evaluation digests and scores; the Compose tab no longer claims Apache-2.0 / commercial-allowed for every component or reuses one fixed UUID; notes are no longer filed under an all-zero digest (now refused). The new `modelsFuse` action is a native-confirmed sensitive action; `jobGet` / `jobResult` put a job id into the path only when it matches the runtime's own shape (`job_` + 24..48 lowercase hex), so a body cannot steer the request to another route.
+- **Why it is secure now:** NIST SP 800-53 SI-7 (records name only real digests), AU-10, AC-3 (confirmed mutating actions); OWASP ASVS V5.1 (allow-listed policy, output name, SPDX id, job id).
+- **Verification:** [`2026-11-29_052451Z_workshop_8c2f38b`](../HistoryTest/runs/2026-11-29_052451Z_workshop_8c2f38b/RUN.md) (runtime lib 624, route tests, claude-ui 181, core 163 + 13 parity, fixtures up to date; hostile job ids refused) and [`2026-11-29_052545Z_workshop-real_8c2f38b`](../HistoryTest/runs/2026-11-29_052545Z_workshop-real_8c2f38b/RUN.md) (10/10 on real SmolLM2 weights). The first attempt of the real run, [`2026-11-29_052533Z_workshop-real_8c2f38b`](../HistoryTest/runs/2026-11-29_052533Z_workshop-real_8c2f38b/RUN.md), is marked invalid: it skipped because the models variable was not exported.
+
 ## 2026-11-29 — Fuse route: confined model references, every shard digest-bound
 - **Type:** hardening (new feature with controls)
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-345, CWE-20, CWE-400, CWE-502
