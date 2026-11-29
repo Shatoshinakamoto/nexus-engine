@@ -415,6 +415,50 @@ pub async fn quarantine_consent_outputs(
     Ok(moved.len())
 }
 
+/// Stops and quarantines the training jobs linked to a revoked consent
+/// (`UNX-SEC-18`; see `training_consent_link.rs`). Running or queued jobs get
+/// a cancel first, so they stop at their next boundary and keep nothing; then
+/// every linked job folder moves to `production-jobs/.quarantine/`. Returns
+/// `(jobs stamped, folders moved)`.
+///
+/// SECURITY: the consent id is compared with stored links only; the job ids
+/// come from the links, which were validated when they were read (`CWE-22`).
+pub async fn quarantine_consent_training(
+    state: &RuntimeAppState,
+    consent_id: &str,
+    date: &str,
+) -> Result<(usize, usize), String> {
+    let dir = state.models_dir.clone();
+    let c = consent_id.to_string();
+    let live = {
+        let (dir, c) = (dir.clone(), c.clone());
+        tokio::task::spawn_blocking(move || {
+            crate::training_consent_link::live_jobs_for_consent(&dir, &c)
+        })
+        .await
+        .map_err(|_| "quarantine-task-failed".to_string())?
+    };
+    for job in &live {
+        // A finished job answers "already terminal"; that is fine.
+        let _ = state.jobs.request_cancel(job);
+    }
+    let d = date.to_string();
+    let (stamped, moved) = tokio::task::spawn_blocking(move || {
+        crate::training_consent_link::quarantine_for_consent(&dir, &c, &d)
+    })
+    .await
+    .map_err(|_| "quarantine-task-failed".to_string())??;
+    if !stamped.is_empty() {
+        security_events::record(
+            EventKind::PolicyBlock,
+            "consent-revocation",
+            "training-outputs-quarantined",
+            &format!("{} job(s), {} folder(s) moved", stamped.len(), moved),
+        );
+    }
+    Ok((stamped.len(), moved))
+}
+
 /// What a verification found.
 fn verification_json(
     file_bytes: &[u8],

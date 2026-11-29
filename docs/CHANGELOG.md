@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Revoking a consent quarantines training outputs too (UNX-SEC-18)
+
+### Added
+- `training_consent_link.rs`: a durable link from each voice or likeness training job to its consents (`<models>/training-consent-links/<job_id>.json`).
+- `POST /v1/nexus/jobs/media-adapter`: optional `likeness` and `consent_record_id`; `POST /v1/nexus/jobs/native`: optional `job.consent_record_ids`.
+
+### Changed
+- Both consent revoke routes now also cancel the linked jobs, move their folders to `production-jobs/.quarantine/`, and answer `quarantined_training_jobs`. `GET /v1/nexus/jobs/:job_id/result` answers 410 for a quarantined job.
+- Native production records name the consents the job trained under.
+
 ## 2026-11-28 - Clippy clean on Windows with Rust 1.99.1
 
 ### Fixed

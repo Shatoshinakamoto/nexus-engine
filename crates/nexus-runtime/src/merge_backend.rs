@@ -539,6 +539,7 @@ pub fn submit_merge_job(
                 min_mean_cosine: opts.min_mean_cosine,
             },
             parent_licenses: opts.parent_licenses.clone(),
+            consent_record_ids: Vec::new(),
         });
     }
     let submit = ProductionJobSubmitRequest {

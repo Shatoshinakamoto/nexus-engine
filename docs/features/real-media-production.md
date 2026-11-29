@@ -46,9 +46,17 @@ Routes (all under `/v1/nexus/production/`, so the management token and local-ori
 | `POST /v1/audio/speech` | Real text to speech with the installed Piper voice (`response_format` must be `wav`; `voice` is `default` or the installed voice name). The text passes the gate first; the WAV is marked and stored. Without a worker and voice: the honest `backend-unavailable` refusal. |
 | `POST /v1/audio/transcriptions` | Real transcription of a WAV upload (multipart or raw `audio/wav`) with an installed Whisper folder. `response_format` is `json`, `text`, `verbose_json` (with `segments` and the detected `language`), `srt` or `vtt`; an unset or `auto` language is detected on the first window. The transcript passes the gate, is marked and stored as a `.txt` output. Subtitle cue text cannot inject structure (`-->`, blank lines and control characters are removed). |
 | `POST /v1/audio/translations` | The same with the task `translate`: speech in any language Whisper knows is translated to English (multilingual model required, otherwise a named 400). |
-| `POST /v1/nexus/media/consent/revoke`, `POST /v1/nexus/production/consent/quarantine` | Revoke a consent; both now quarantine the outputs of that consent and answer `quarantined_outputs`. |
+| `POST /v1/nexus/media/consent/revoke`, `POST /v1/nexus/production/consent/quarantine` | Revoke a consent; both now quarantine the outputs of that consent and answer `quarantined_outputs`, and (since 2026-11-29) also stop and quarantine the training jobs trained under it and answer `quarantined_training_jobs`. |
 
 The chat routes `/v1/chat/completions` and `/v1/completions` also pass the prompt through the gate before an engine loads and the non-streamed output before it is returned. A streamed answer is gated on the prompt only, because a streamed token cannot be called back (limitation, section 6).
+
+**Training outputs (added 2026-11-29, `UNX-SEC-18`).** Jobs that train on a person's voice or likeness are linked to their consent the same way (`training_consent_link.rs`):
+
+- `POST /v1/nexus/jobs/voice-finetune` links the job to its `consent_record_id`.
+- `POST /v1/nexus/jobs/media-adapter` takes two new optional fields: `likeness` (true when the dataset shows an identifiable person; then a face-identity consent is required while `ms-face-identity-consent` is on) and `consent_record_id` (checked as a face-identity record and linked).
+- `POST /v1/nexus/jobs/native` takes `job.consent_record_ids` (up to 16). Each must be a recorded, unrevoked voice-cloning or face-identity consent, otherwise the job is refused before it exists (`consent-unknown`, `consent-revoked`). The production record of the trained weights names those consents.
+
+The link is written before the job runs, so no output can exist unlinked; if it cannot be written the job is cancelled (fail closed). On revocation every linked job is cancelled (a running one stops at its next boundary and keeps nothing) and its folder `<models>/production-jobs/<job_id>/` (weights, checkpoints, `result.json`) moves to `<models>/production-jobs/.quarantine/<job_id>/`. `GET /v1/nexus/jobs/:job_id/result` then answers **410**. Links live in `<models>/training-consent-links/<job_id>.json` and hold ids only.
 
 Storage layout: `<models>/produced-outputs/<out_id>/{output.<txt|wav|png>, output.<ext>.provenance.json, record.json}`; quarantine moves the folder to `<models>/produced-outputs/.quarantine/<out_id>/`. The record on disk is the truth, so a restart does not lose the consent link.
 
@@ -135,7 +143,8 @@ PR 3 added no new Rust dependency: the SD-Turbo pipeline and the ViT classifier 
 - The Ollama-style routes `/api/chat` and `/api/generate` now pass the prompt gate before an engine loads and the output gate (whole or streamed) before text is returned.
 - **Minor detector:** `media_minor_detector.rs` is a dedicated vocabulary screen for a minor in a sexual context (English, Spanish, French, German, Italian, Portuguese; spelled ages; school terms; letter-spacing, leet, zero-width and diacritic folding; document-level conjunction). It is always installed beside the baseline, is also used by the DistilBERT and ViT conjunctions, and fails closed. It is a screen, not a trained child-safety model: no public model for that category is installed, and none is claimed.
 - Plain text uses media kind `voice` in the gate, so the intimate rule (image and video only) does not apply to text; the locked rule does.
-- Exported copies cannot be recalled after a revocation.
+- Exported copies cannot be recalled after a revocation. This includes trained weights a person copied out of the job folder, and models later built from them (a merge or fine-tune whose input was quarantined weights is not followed through the lineage yet; `TODO(security)`).
+- A training job is linked only when its route names a consent. A native job on personal data that names no consent is not linked; the `likeness` flag and the consent fields are the caller's statement, and the engine cannot tell a face dataset from another image dataset by itself.
 
 ## 7. Troubleshooting
 
