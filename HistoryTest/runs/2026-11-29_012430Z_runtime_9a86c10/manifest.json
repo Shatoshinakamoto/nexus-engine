@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54a0427b5f4767ecbae25ad1a69633b4c7ed4403f8a18b3bf6a68d14809ec8cb",
+   "size": 1838
+  },
+  "command.txt": {
+   "sha256": "00122d15f4ee8ccf0b98224b7db0586a8fba50cc3fe07718356f7665d2bdad51",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "66703cebe34ca58e64d325652143483a513ca486726ef3d96cf727a40543e139",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "7fe1d3de17629442cd5f71d52a668ad8cad5dd8216e6b92611ef4307d529491d",
+   "size": 58308
+  },
+  "results/summary.txt": {
+   "sha256": "b51b59acb5249ef9b861473151388c72a56d1fffe482417252256a575306a10e",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "efcdc45174bfe903b2cdc101b561ce22c1bc90d2f3a25e7f1df6bd184b2aed64",
+  "run_id": "2026-11-28_211129Z_w7-clippy_16813a5"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-3bcjl8",
+  "collected_utc": "",
+  "commit": "9a86c100cdd8f99f9d8658080e3c3c29fb582208",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T01:24:30Z",
+  "dirty": false,
+  "duration_s": 63.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_012430Z_runtime_9a86c10",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 700,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "thread: close remaining cloud-only gaps",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite with the training-output consent link",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

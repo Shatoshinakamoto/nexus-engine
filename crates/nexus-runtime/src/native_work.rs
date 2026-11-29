@@ -201,6 +201,14 @@ pub struct NativeJob {
     /// SPDX id per input, in input order; missing entries are `NOASSERTION`.
     #[serde(default)]
     pub parent_licenses: Vec<String>,
+    /// The consents a job on a person's voice or likeness trained under
+    /// (`UNX-SEC-18`). The route checks each against the consent records
+    /// before the job is created, links the job to them
+    /// (`training_consent_link.rs`) so that a revocation quarantines its
+    /// folder, and the production record names them. Empty for jobs on
+    /// non-personal data.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub consent_record_ids: Vec<String>,
 }
 
 impl NativeWork {
@@ -1083,12 +1091,14 @@ pub async fn run_native_job(
         4,
         &job_kind,
         "text",
-        false,
+        // SECURITY (UNX-SEC-18 / UNX-ETH-02): a job that named consents is a
+        // voice or likeness job, so the record must carry them.
+        !job.consent_record_ids.is_empty(),
         native_tool(),
         spec.recipe_blob_sha256.clone(),
         parents,
         datasets,
-        vec![],
+        job.consent_record_ids.clone(),
         report_digest,
         summary,
         utc_now(),

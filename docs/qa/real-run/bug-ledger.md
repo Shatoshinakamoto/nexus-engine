@@ -38,7 +38,7 @@ Source: W5 results page `docs/qa/real-run/w5-production.md` (PR #253; runs of co
 |---|---|---|---|---|---|---|
 | RRB-016 | safeguard | W5-F1 | high | fixed | #253 | `/v1/nexus/safeguards/profile` and `/evaluate` needed no management token. Desktop apps send no token, so W6 should confirm they can still toggle |
 | RRB-017 | consent | W5-F2 | high | fixed | #253 | Voice fine-tune accepted any `consent-` string |
-| RRB-018 | consent | W5-F3 | high | fixed (revocation quarantines outputs of text, speech, transcription and image production) | this branch | Revoking consent quarantines nothing; no code registers outputs (needs a producing backend) |
+| RRB-018 | consent | W5-F3 | high | fixed (revocation quarantines outputs of text, speech, transcription and image production; since 2026-11-29 also the training jobs linked to the consent, `training_consent_link.rs`) | #266, claude/project-thread-3bcjl8 | Revoking consent quarantines nothing; no code registers outputs (needs a producing backend) |
 | RRB-019 | consent | W5-F4, F5 | low, medium | fixed | #253 | Impossible consent date accepted; job gate matched exact kind strings |
 | RRB-020 | safeguard | W5-F6 | high | fixed for chat, completions, production text, speech, transcription and image generation (lexical baseline, DistilBERT text layer, ViT image layer, fail closed) | this branch | Child-safety and intimate-content rules block nothing: no route passes content to them |
 | RRB-021 | safeguard | W5-F7 | high | fixed | #253 | Scope matcher compared text (`127.attacker.example` matched `127.0.0.1/8`) |

@@ -1659,3 +1659,190 @@ async fn connector_inputs_are_checked() {
     let (_, rec, res) = lv.connector(body).await;
     assert_eq!(rec["state"], "failed", "{rec} {res}");
 }
+
+// ------------------------------------------- training-output consent link --
+
+/// `UNX-SEC-18`: a training job on a person's data names its consent; the
+/// route refuses an unknown or revoked consent, the trained weights carry the
+/// consent in the production record, and revoking the consent stops the job
+/// and moves its folder (weights, result) into quarantine, so the result
+/// route answers 410 and the weights are no longer where they were.
+#[tokio::test]
+async fn revoking_a_consent_quarantines_what_was_trained_under_it() {
+    let sc = scratch("consentlink");
+    let lv = live(&sc.0.join("models")).await;
+    let d1 = sc.0.join("voice-features.jsonl");
+    write_blobs(&d1, 300, 8, 3, 11, 0);
+    let cid = "consent-5555555555555555555555555555aaaa";
+    let other = "consent-6666666666666666666666666666bbbb";
+    let train = |consents: Vec<&str>| {
+        json!({"work": {"op": "train", "dataset_path": d1, "hidden": 8, "epochs": 5, "lr": 0.05, "batch": 16, "seed": 1},
+               "consent_record_ids": consents})
+    };
+    let submit = |job: Value| {
+        json!({"job": job, "recipe_blob_sha256": recipe(), "input_digests": [sha256_hex(&d1)],
+               "output_name": "voice-mlp", "confirmed": true})
+    };
+
+    // 1. An unknown consent is refused before any job exists.
+    let (s, j) = lv
+        .post("/v1/nexus/jobs/native", submit(train(vec![cid])))
+        .await;
+    assert_eq!(s, 422, "{j}");
+    assert!(
+        j["error"].as_str().unwrap().contains("consent-unknown"),
+        "{j}"
+    );
+    let (_, jobs) = lv.get("/v1/nexus/jobs").await;
+    let before = jobs["jobs"].as_array().map(|a| a.len()).unwrap_or(0);
+
+    // 2. Record two written consents; train one job under each.
+    for (id, subject) in [(cid, "Test Speaker"), (other, "Other Speaker")] {
+        let (s, j) = lv
+            .post(
+                "/v1/nexus/media/consent",
+                json!({"id": id, "subject": subject, "purpose": "train a voice feature classifier",
+                       "scope": "voice-cloning", "granted_date": "2026-11-29", "written": true}),
+            )
+            .await;
+        assert_eq!((s, j["ok"].clone()), (200, json!(true)), "{j}");
+    }
+    let mut ids = Vec::new();
+    for c in [cid, other] {
+        let (s, j) = lv
+            .post("/v1/nexus/jobs/native", submit(train(vec![c])))
+            .await;
+        assert_eq!(s, 202, "{j}");
+        let id = j["job"]["id"].as_str().unwrap().to_string();
+        let rec = lv.wait(&id).await;
+        assert_eq!(rec["state"], "completed", "{rec}");
+        let (_, res) = lv.get(&format!("/v1/nexus/jobs/{id}/result")).await;
+        assert_eq!(
+            res["production_record"]["consent_record_ids"],
+            json!([c]),
+            "{res}"
+        );
+        assert!(lv.out_file(&id, "voice-mlp", "safetensors").exists());
+        ids.push(id);
+    }
+    let (_, jobs) = lv.get("/v1/nexus/jobs").await;
+    assert_eq!(
+        jobs["jobs"].as_array().map(|a| a.len()).unwrap_or(0),
+        before + 2,
+        "the refused submit made no job"
+    );
+
+    // 3. Revoke the first consent: its job is quarantined, the other is not.
+    let (s, j) = lv
+        .post(
+            "/v1/nexus/media/consent/revoke",
+            json!({"id": cid, "date": "2026-11-29"}),
+        )
+        .await;
+    assert_eq!(s, 200);
+    assert_eq!(j["ok"], json!(true), "{j}");
+    assert_eq!(j["quarantined_training_jobs"], json!(1), "{j}");
+    println!(
+        "NATIVE {}",
+        json!({"test": "consent-link-revoke", "answer": j})
+    );
+    let r = lv
+        .client
+        .get(format!("{}/v1/nexus/jobs/{}/result", lv.base, ids[0]))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status().as_u16(), 410);
+    assert!(!lv.out_file(&ids[0], "voice-mlp", "safetensors").exists());
+    assert!(lv
+        .models
+        .join("production-jobs/.quarantine")
+        .join(&ids[0])
+        .join("voice-mlp.safetensors")
+        .exists());
+    let (s, _) = lv.get(&format!("/v1/nexus/jobs/{}/result", ids[1])).await;
+    assert_eq!(s, 200, "the other consent's job is untouched");
+    assert!(lv.out_file(&ids[1], "voice-mlp", "safetensors").exists());
+
+    // 4. A revoked consent cannot start a new job.
+    let (s, j) = lv
+        .post("/v1/nexus/jobs/native", submit(train(vec![cid])))
+        .await;
+    assert_eq!(s, 422, "{j}");
+    assert!(
+        j["error"].as_str().unwrap().contains("consent-revoked"),
+        "{j}"
+    );
+
+    // 5. The answer and the link hold ids only, no local path.
+    assert_no_paths(&j, &sc.0);
+    let link = fs::read_to_string(
+        lv.models
+            .join("training-consent-links")
+            .join(format!("{}.json", ids[0])),
+    )
+    .unwrap();
+    assert!(!link.contains(sc.0.to_str().unwrap()));
+    assert!(
+        link.contains("\"quarantined_date\": \"2026-11-29\""),
+        "{link}"
+    );
+}
+
+/// `UNX-SEC-18`: a running job is stopped by the revocation, and nothing it
+/// would have trained is left in the live store.
+#[tokio::test]
+async fn revoking_a_consent_stops_a_running_training_job() {
+    let sc = scratch("consentstop");
+    let lv = live(&sc.0.join("models")).await;
+    let d1 = sc.0.join("big.jsonl");
+    write_blobs(&d1, 4000, 32, 4, 12, 0);
+    let cid = "consent-7777777777777777777777777777cccc";
+    let (s, _) = lv
+        .post(
+            "/v1/nexus/media/consent",
+            json!({"id": cid, "subject": "Test Speaker", "purpose": "train", "scope": "voice-cloning",
+                   "granted_date": "2026-11-29", "written": true}),
+        )
+        .await;
+    assert_eq!(s, 200);
+    let (s, j) = lv
+        .post(
+            "/v1/nexus/jobs/native",
+            json!({"job": {"work": {"op": "train", "dataset_path": d1, "hidden": 64, "epochs": 400,
+                                     "lr": 0.01, "batch": 8, "seed": 2},
+                           "consent_record_ids": [cid]},
+                   "recipe_blob_sha256": recipe(), "input_digests": [sha256_hex(&d1)],
+                   "output_name": "long", "confirmed": true}),
+        )
+        .await;
+    assert_eq!(s, 202, "{j}");
+    let id = j["job"]["id"].as_str().unwrap().to_string();
+    // Wait until it runs.
+    for _ in 0..200 {
+        let (_, r) = lv.get(&format!("/v1/nexus/jobs/{id}")).await;
+        if r["state"] == "running" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    let (_, j) = lv
+        .post(
+            "/v1/nexus/media/consent/revoke",
+            json!({"id": cid, "date": "2026-11-29"}),
+        )
+        .await;
+    assert_eq!(j["quarantined_training_jobs"], json!(1), "{j}");
+    let rec = lv.wait(&id).await;
+    println!(
+        "NATIVE {}",
+        json!({"test": "consent-link-stop", "state": rec["state"]})
+    );
+    assert_eq!(rec["state"], "cancelled", "{rec}");
+    assert!(!lv
+        .models
+        .join("production-jobs")
+        .join(&id)
+        .join("long.safetensors")
+        .exists());
+}

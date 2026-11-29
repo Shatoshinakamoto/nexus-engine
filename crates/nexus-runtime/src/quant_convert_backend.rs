@@ -535,6 +535,7 @@ pub fn submit_quant_convert_job(
                 accept_low_fidelity: n.accept_low_fidelity,
             },
             parent_licenses: n.parent_licenses.clone(),
+            consent_record_ids: Vec::new(),
         };
         let submit = ProductionJobSubmitRequest {
             job_kind: crate::production_job::ProductionJobKind::Quantize,

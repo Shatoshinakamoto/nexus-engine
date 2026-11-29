@@ -126,6 +126,7 @@ pub mod tokenizer;
 pub mod tool_calls;
 pub mod tool_review;
 pub mod train_native;
+pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod vision;

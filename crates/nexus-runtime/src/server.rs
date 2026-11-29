@@ -4681,6 +4681,15 @@ struct MediaAdapterJobStartRequest {
     pub device: String,
     #[serde(default)]
     pub confirmed: bool,
+    /// True when the dataset shows an identifiable person (a likeness LoRA);
+    /// then a face-identity consent is required while the
+    /// `ms-face-identity-consent` rule is on (`UNX-SEC-18`, `UNX-D10`).
+    #[serde(default)]
+    pub likeness: bool,
+    /// The face-identity consent the job trains under; checked against the
+    /// records and linked, so revoking it quarantines the adapter.
+    #[serde(default)]
+    pub consent_record_id: Option<String>,
 }
 
 /// `POST /v1/nexus/jobs/media-adapter` (`UNX-RUN-29`): start a media adapter
@@ -4692,6 +4701,40 @@ async fn handle_jobs_media_adapter_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<MediaAdapterJobStartRequest>,
 ) -> Response {
+    // SECURITY (UNX-SEC-18): a likeness adapter needs a face-identity consent
+    // on file (while the rule is on), and any consent named must be valid.
+    let consent: Vec<String> = req
+        .consent_record_id
+        .iter()
+        .map(|c| c.trim().to_string())
+        .filter(|c| !c.is_empty())
+        .collect();
+    let face_rule_on = state
+        .media_safety
+        .read()
+        .await
+        .registry
+        .is_enabled("ms-face-identity-consent");
+    let refusal = if req.likeness && face_rule_on && consent.is_empty() {
+        Some("consent-required")
+    } else {
+        check_training_consents(
+            &state,
+            &consent,
+            Some(crate::media_safeguards::ConsentScope::FaceIdentity),
+        )
+        .await
+        .err()
+    };
+    if let Some(reason) = refusal {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({
+                "error": format!("the media adapter job was refused: {reason}"),
+            })),
+        )
+            .into_response();
+    }
     let submit = crate::image_video_production_backend::MediaAdapterJobRequest {
         backend: req.backend,
         base_model_digest: req.base_model_digest,
@@ -4719,6 +4762,9 @@ async fn handle_jobs_media_adapter_post(
                 .into_response();
         }
     };
+    if let Err(r) = link_training_job(&state, &record.id, "media-adapter", &consent) {
+        return *r;
+    }
     spawn_job_runner(&state, &record.id);
     (
         StatusCode::ACCEPTED,
@@ -4728,6 +4774,95 @@ async fn handle_jobs_media_adapter_post(
         })),
     )
         .into_response()
+}
+
+/// Most consents one training job may name (`CWE-400`).
+const MAX_TRAINING_CONSENTS: usize = crate::training_consent_link::MAX_CONSENTS_PER_JOB;
+
+/// Checks the consents a training job on a person's voice or likeness names
+/// against the consent records on this installation (`UNX-SEC-18`), before
+/// any job record is made. `scope` `None` accepts a voice-cloning or a
+/// face-identity record. Returns a fixed reason (no caller input echoed,
+/// `CWE-209`).
+///
+/// SECURITY: an unknown or revoked consent cannot authorise training
+/// (`CWE-285`, `CWE-639`; NIST AC-3).
+async fn check_training_consents(
+    state: &RuntimeAppState,
+    ids: &[String],
+    scope: Option<crate::media_safeguards::ConsentScope>,
+) -> std::result::Result<(), &'static str> {
+    use crate::media_safeguards::ConsentScope;
+    if ids.len() > MAX_TRAINING_CONSENTS {
+        return Err("too-many-consents");
+    }
+    let ms = state.media_safety.read().await;
+    for id in ids {
+        let id = id.trim();
+        let res = match scope {
+            Some(sc) => ms.consents.check(id, sc).map(|_| ()),
+            None => ms
+                .consents
+                .check(id, ConsentScope::VoiceCloning)
+                .map(|_| ())
+                .or_else(|e| {
+                    if e.starts_with("consent-scope-mismatch") {
+                        ms.consents
+                            .check(id, ConsentScope::FaceIdentity)
+                            .map(|_| ())
+                    } else {
+                        Err(e)
+                    }
+                }),
+        };
+        match res {
+            Ok(()) => {}
+            Err(e) if e.starts_with("consent-revoked") => return Err("consent-revoked"),
+            Err(e) if e.starts_with("consent-scope-mismatch") => {
+                return Err("consent-scope-mismatch")
+            }
+            Err(_) => return Err("consent-unknown"),
+        }
+    }
+    Ok(())
+}
+
+/// Links a freshly created training job to its consents
+/// (`training_consent_link.rs`) before the job runs, so no output can exist
+/// unlinked. When the link cannot be written the job is cancelled and the
+/// route refuses (fail closed, `CWE-636`).
+fn link_training_job(
+    state: &Arc<RuntimeAppState>,
+    job_id: &str,
+    source: &str,
+    ids: &[String],
+) -> std::result::Result<(), Box<Response>> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<String> = ids.iter().map(|s| s.trim().to_string()).collect();
+    match crate::training_consent_link::link_job(&state.models_dir, job_id, source, &ids) {
+        Ok(_) => Ok(()),
+        Err(reason) => {
+            let _ = state.jobs.request_cancel(job_id);
+            let _ = state.jobs.finish_cancelled(job_id);
+            crate::security_events::record(
+                crate::security_events::EventKind::Refusal,
+                "production",
+                "training-consent-link-failed",
+                &reason,
+            );
+            Err(Box::new(
+                (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({
+                    "error": format!("the job was stopped: its consent link could not be written ({reason})"),
+                })),
+            )
+                .into_response(),
+            ))
+        }
+    }
 }
 
 /// `POST /v1/nexus/jobs/voice-finetune` body (`UNX-RUN-30`).
@@ -4755,6 +4890,7 @@ async fn handle_jobs_voice_finetune_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<VoiceFineTuneJobStartRequest>,
 ) -> Response {
+    let consent_for_link = req.consent_record_id.trim().to_string();
     let submit = crate::speech_production_backend::VoiceFineTuneJobRequest {
         base_weights_digest: req.base_weights_digest,
         base_weights_kind: req.base_weights_kind,
@@ -4786,6 +4922,17 @@ async fn handle_jobs_voice_finetune_post(
                 .into_response();
         }
     };
+    // SECURITY (UNX-SEC-18): revoking the consent quarantines what this job trains.
+    if !consent_for_link.is_empty() {
+        if let Err(r) = link_training_job(
+            &state,
+            &record.id,
+            "voice-finetune",
+            std::slice::from_ref(&consent_for_link),
+        ) {
+            return *r;
+        }
+    }
     spawn_job_runner(&state, &record.id);
     (
         StatusCode::ACCEPTED,
@@ -4965,8 +5112,26 @@ struct NativeJobStartRequest {
 /// records the result (`GET /v1/nexus/jobs/:job_id/result`).
 async fn handle_jobs_native_post(
     State(state): State<Arc<RuntimeAppState>>,
-    Json(req): Json<NativeJobStartRequest>,
+    Json(mut req): Json<NativeJobStartRequest>,
 ) -> Response {
+    // SECURITY (UNX-SEC-18): consents named for a job on personal data must be
+    // on file and unrevoked; the job is linked to them below.
+    req.job.consent_record_ids = req
+        .job
+        .consent_record_ids
+        .iter()
+        .map(|c| c.trim().to_string())
+        .collect();
+    let consents = req.job.consent_record_ids.clone();
+    if let Err(reason) = check_training_consents(&state, &consents, None).await {
+        return (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({
+                "error": format!("the native job was refused: {reason}"),
+            })),
+        )
+            .into_response();
+    }
     let submit = crate::production_job::ProductionJobSubmitRequest {
         job_kind: req.job.work.job_kind(),
         tool: crate::native_work::native_tool(),
@@ -4995,6 +5160,9 @@ async fn handle_jobs_native_post(
                 .into_response();
         }
     };
+    if let Err(r) = link_training_job(&state, &record.id, "native", &consents) {
+        return *r;
+    }
     spawn_job_runner(&state, &record.id);
     (
         StatusCode::ACCEPTED,
@@ -5011,10 +5179,24 @@ async fn handle_jobs_native_post(
 async fn handle_jobs_result_get(
     State(state): State<Arc<RuntimeAppState>>,
     axum::extract::Path(job_id): axum::extract::Path<String>,
-) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    crate::native_work::read_result(&state.models_dir, &job_id)
-        .map(Json)
-        .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("no result for that job".into())))
+) -> Response {
+    // SECURITY (UNX-SEC-18): a job quarantined by a consent revocation is gone,
+    // not merely missing (410), and its files are never served.
+    if crate::training_consent_link::is_quarantined(&state.models_dir, &job_id) {
+        return (
+            StatusCode::GONE,
+            Json(serde_json::json!({
+                "error": "quarantined: this job's outputs were quarantined because its consent was revoked",
+            })),
+        )
+            .into_response();
+    }
+    match crate::native_work::read_result(&state.models_dir, &job_id) {
+        Some(v) => Json(v).into_response(),
+        None => {
+            ApiError(RuntimeError::ModelNotFound("no result for that job".into())).into_response()
+        }
+    }
 }
 
 /// `POST /v1/nexus/jobs/:job_id/limits/check` body (`UNX-RUN-33`).
@@ -13103,6 +13285,83 @@ mod tests {
         assert_eq!(body["job"]["kind"], "fine-tune");
         assert_eq!(body["job"]["state"], "queued");
 
+        // 3b. A likeness LoRA needs a face-identity consent (`UNX-SEC-18`):
+        //     without one, or with a voice consent, it is refused; with one it
+        //     is linked, and revoking it quarantines the job.
+        let likeness = |consent: Option<&str>| {
+            serde_json::json!({
+                "backend": "kohya-sd-scripts", "base_model_digest": base_sha,
+                "dataset_digest": dataset_sha, "caption_sidecar_digest": sidecar_sha,
+                "adapter_kind": "image-lora", "recipe_blob_sha256": recipe_sha,
+                "output_name": "face-lora", "device": "cpu", "confirmed": true,
+                "likeness": true, "consent_record_id": consent,
+            })
+        };
+        let r = post("/v1/nexus/jobs/media-adapter", likeness(None))
+            .await
+            .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(
+            body["error"],
+            "the media adapter job was refused: consent-required"
+        );
+        for (id, scope) in [
+            ("consent-face0000000000000000000000000001", "face-identity"),
+            ("consent-face0000000000000000000000000002", "voice-cloning"),
+        ] {
+            let r = post(
+                "/v1/nexus/media/consent",
+                serde_json::json!({
+                    "id": id, "subject": "Test Person", "purpose": "a likeness adapter test",
+                    "scope": scope, "granted_date": "2026-11-29", "written": true,
+                }),
+            )
+            .await
+            .unwrap();
+            let body: serde_json::Value = r.json().await.unwrap();
+            assert_eq!(body["ok"], serde_json::json!(true), "{body}");
+        }
+        let r = post(
+            "/v1/nexus/jobs/media-adapter",
+            likeness(Some("consent-face0000000000000000000000000002")),
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(
+            body["error"],
+            "the media adapter job was refused: consent-scope-mismatch"
+        );
+        let r = post(
+            "/v1/nexus/jobs/media-adapter",
+            likeness(Some("consent-face0000000000000000000000000001")),
+        )
+        .await
+        .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::ACCEPTED);
+        let body: serde_json::Value = r.json().await.unwrap();
+        let job_id = body["job"]["id"].as_str().unwrap().to_string();
+        assert_eq!(
+            crate::training_consent_link::link_of(&base_dir, &job_id)
+                .unwrap()
+                .source,
+            "media-adapter"
+        );
+        let r = post(
+            "/v1/nexus/production/consent/quarantine",
+            serde_json::json!({ "consent_id": "consent-face0000000000000000000000000001", "date": "2026-11-29" }),
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(body["ok"], serde_json::json!(true), "{body}");
+        assert_eq!(
+            body["quarantined_training_jobs"],
+            serde_json::json!(1),
+            "{body}"
+        );
+
         // 4. The media-adapter route is management-guarded.
         assert!(is_management_request(
             &Method::POST,
@@ -13223,6 +13482,31 @@ mod tests {
         let body: serde_json::Value = r.json().await.unwrap();
         assert_eq!(body["job"]["kind"], "fine-tune");
         assert_eq!(body["job"]["state"], "queued");
+
+        // 4b. The job is linked to its consent (`UNX-SEC-18`), and revoking
+        //     the consent quarantines it.
+        let job_id = body["job"]["id"].as_str().unwrap().to_string();
+        let link = crate::training_consent_link::link_of(&base_dir, &job_id).unwrap();
+        assert_eq!(link.source, "voice-finetune");
+        assert_eq!(
+            link.consent_ids,
+            vec!["consent-0000000000000000000000000a11ce01".to_string()]
+        );
+        let r = post(
+            "/v1/nexus/media/consent/revoke",
+            serde_json::json!({ "id": "consent-0000000000000000000000000a11ce01", "date": "2026-11-29" }),
+        )
+        .await
+        .unwrap();
+        let body: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(
+            body["quarantined_training_jobs"],
+            serde_json::json!(1),
+            "{body}"
+        );
+        assert!(crate::training_consent_link::is_quarantined(
+            &base_dir, &job_id
+        ));
 
         // 5. The voice-finetune route is management-guarded.
         assert!(is_management_request(

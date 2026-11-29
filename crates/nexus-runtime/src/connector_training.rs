@@ -451,6 +451,7 @@ pub fn submit_connector_native_job(
         Some(crate::native_work::NativeJob {
             work,
             parent_licenses: Vec::new(),
+            consent_record_ids: Vec::new(),
         }),
     )
 }

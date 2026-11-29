@@ -2114,15 +2114,22 @@ pub async fn handle_v1_nexus_media_consent_revoke(
             // SECURITY (W5-F3, UNX-SEC-18): revocation also quarantines the
             // outputs the consent authorised. Copies already exported cannot
             // be recalled (UNX-SR-25), and the answer says so.
-            match crate::media_produce::quarantine_consent_outputs(&state, &req.id, &req.date).await {
-                Ok(n) => Json(serde_json::json!({
+            // SECURITY (UNX-SEC-18): the training jobs linked to the consent
+            // are stopped and quarantined too (training_consent_link.rs).
+            let training =
+                crate::media_produce::quarantine_consent_training(&state, &req.id, &req.date).await;
+            let media =
+                crate::media_produce::quarantine_consent_outputs(&state, &req.id, &req.date).await;
+            match (media, training) {
+                (Ok(n), Ok((jobs, _moved))) => Json(serde_json::json!({
                     "ok": true,
                     "revoked": req.id,
                     "quarantined_outputs": n,
+                    "quarantined_training_jobs": jobs,
                     "note": "copies already exported cannot be recalled (UNX-SR-25)",
                 }))
                 .into_response(),
-                Err(reason) => Json(serde_json::json!({ "ok": true, "revoked": req.id, "quarantine_error": reason })).into_response(),
+                (Err(reason), _) | (_, Err(reason)) => Json(serde_json::json!({ "ok": true, "revoked": req.id, "quarantine_error": reason })).into_response(),
             }
         }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
@@ -2207,18 +2214,33 @@ pub async fn handle_v1_nexus_production_consent_quarantine(
         ms.consents.revoke(&req.consent_id, &req.date)
     };
     match revoked {
-        Ok(()) => match crate::media_produce::quarantine_consent_outputs(&state, &req.consent_id, &req.date).await {
-            Ok(n) if n > 0 => Json(serde_json::json!({
-                "ok": true,
-                "revoked": req.consent_id,
-                "quarantined_outputs": n,
-            }))
-            .into_response(),
-            // The record is already revoked; the revocation stands and the
-            // reason is named (nothing was produced under this consent).
-            Ok(_) => Json(serde_json::json!({ "ok": false, "refused": format!("no-outputs-to-quarantine:{}", req.consent_id) })).into_response(),
-            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
-        },
+        Ok(()) => {
+            let training = crate::media_produce::quarantine_consent_training(
+                &state,
+                &req.consent_id,
+                &req.date,
+            )
+            .await;
+            let media = crate::media_produce::quarantine_consent_outputs(
+                &state,
+                &req.consent_id,
+                &req.date,
+            )
+            .await;
+            match (media, training) {
+                (Ok(n), Ok((jobs, _))) if n + jobs > 0 => Json(serde_json::json!({
+                    "ok": true,
+                    "revoked": req.consent_id,
+                    "quarantined_outputs": n,
+                    "quarantined_training_jobs": jobs,
+                }))
+                .into_response(),
+                // The record is already revoked; the revocation stands and the
+                // reason is named (nothing was produced under this consent).
+                (Ok(_), Ok(_)) => Json(serde_json::json!({ "ok": false, "refused": format!("no-outputs-to-quarantine:{}", req.consent_id) })).into_response(),
+                (Err(reason), _) | (_, Err(reason)) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+            }
+        }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
