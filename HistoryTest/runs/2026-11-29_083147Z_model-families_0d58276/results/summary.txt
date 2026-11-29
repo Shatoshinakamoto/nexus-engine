@@ -1,0 +1,11 @@
+id: 2026-11-29_083147Z_model-families_0d58276
+verdict: pass
+verdict_reason: every check passed on real files
+passed: 6
+failed: 0
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0d582769436c23495c5fb9bafa9dc0b24fd3f422
+machine: cloud

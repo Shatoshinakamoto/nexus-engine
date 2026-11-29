@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — New model families fail closed; model discovery stays read-only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754, CWE-20, CWE-125, CWE-190, CWE-74, CWE-59, CWE-22, CWE-400, CWE-200
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/arch.rs` (`fused_parts`, `ArchVariant`, `gguf_variant`), `compiler.rs`, `ollama.rs`, `lmstudio.rs` (new), `crates/nexus-runtime/src/engine.rs`, `tokenizer.rs`, `crates/nexus-ternary-kernels/src/ops.rs`, `tests/real/production/live_local_models.py`
+- **What changed:** fused tensors are split only when the rows add up exactly to the declared heads; otherwise conversion stops. The engine refuses a manifest whose variant it cannot honour (unknown activation, rotary size above the head, zero window, non-finite or non-positive scale) and a position beyond the active LongRoPE factors. Gemma safetensors and Granite 4 hybrid are refused at conversion. Gemma and Phi chat control tokens are inserted by code only; message text is encoded as plain text. The LM Studio scan is two levels deep, never follows links or junctions and stops after 100 000 entries. A cloud-model error never echoes the remote host. The local-model test no longer creates hard links and opens originals read-only.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-11 (error handling without internals), AC-6 (least privilege: read-only use of the person's model files); OWASP ASVS V5.1 (allow-list validation); CISA Secure by Design (fail closed instead of producing a silently wrong model).
+- **Accepted risk:** none new. Kernel inputs stay bounds-checked (`CWE-125`, `CWE-190`).
+- **Verification:** unit tests `fused_tensors_split_by_declared_rows_or_are_refused`, `sliding_layer_pattern_matches_llama_cpp`, `rope_apply_*`, `windowed_attention_*`, `gemma_turns_*`, `phi_turns_*`, `cloud_and_missing_weight_models_are_reported_not_listed`, `finds_gguf_projectors_and_safetensors_folders`; real-model run [`2026-11-29_083147Z_model-families_0d58276`](../HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md).
+
 ## 2026-11-29 — Convert-job errors carry a sanitised cause
 - **Type:** hardening / patch (information-disclosure control kept, usability fixed)
 - **CVE / CWE / advisory:** none; CWE-209, CWE-200, CWE-117

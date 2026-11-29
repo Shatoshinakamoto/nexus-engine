@@ -71,6 +71,11 @@ OPT_IN_LICENCES = {
     "stabilityai-community": "Stability AI Community License: free for research, non-commercial use and commercial use below the revenue limit "
                              "stated in the licence (above it, or to exceed it, a paid licence is needed); attribution and the licence text must travel with copies. "
                              "Text: LICENSE.md in the model repository. Not bundled by this project.",
+    # Decision 2026-11-29 (mock audit MA-23): Gemma weights are used only as a test input for the Gemma 3 graph, fetched
+    # on the explicit per-run opt-in, never bundled or redistributed.
+    "gemma": "Gemma Terms of Use: use, modify and share allowed, with the Gemma Prohibited Use Policy passed on to every user and "
+             "the terms travelling with copies; Google may restrict use that breaks the policy. "
+             "Text: https://ai.google.dev/gemma/terms. Not bundled by this project.",
 }
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 REL_RE = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
@@ -140,6 +145,13 @@ SPEC = {
                             role="tiny Llama (~5M params) as PyTorch .bin and official safetensors; S2 converter bit-exact check", pickle=True),
     "gpt2-pt": dict(repo="openai-community/gpt2", files=["config.json", "pytorch_model.bin", "model.safetensors"],
                     role="GPT-2 124M as PyTorch .bin and official safetensors; S2 converter check at 0.5 GB", pickle=True),
+    # Architecture-family inputs (mock audit MA-22, MA-23): one real, small model per GGUF family the native graph
+    # learned in that change, so the cloud run proves the family end to end (convert, then answer a question).
+    "phi-4-mini-instruct-gguf": dict(repo="unsloth/Phi-4-mini-instruct-GGUF", files=["Phi-4-mini-instruct-Q4_K_M.gguf"],
+                                     role="Phi-4-mini 3.8B (phi3 family: fused QKV and gate/up, partial rotary, LongRoPE) as GGUF Q4_K_M"),
+    "gemma-3-270m-it-gguf": dict(repo="ggml-org/gemma-3-270m-it-GGUF", files=["gemma-3-270m-it-Q8_0.gguf"],
+                                 role="Gemma 3 270M instruct (gemma3 family: sandwich norms, GeGLU, sliding-window layers, two RoPE bases) as GGUF Q8_0",
+                                 licence_override=("gemma", "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence")),
     "whisper-tiny": dict(repo="openai/whisper-tiny",
                          files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
                                 "preprocessor_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json"],
@@ -149,6 +161,7 @@ SETS = {
     "smoke": ["tiny-llama-260k", "tiny-llama-15m"],
     "chat": ["smollm2-135m-instruct", "smollm2-135m-instruct-gguf"],
     "s2-pickle": ["tinyllama-v0-pt", "gpt2-pt"],
+    "arch-families": ["phi-4-mini-instruct-gguf", "gemma-3-270m-it-gguf"],
     "merge": ["smollm2-135m-base", "smollm2-135m-instruct", "smollm2-135m-lora-gsm8k", "smollm2-135m-lora-kurtis"],
     "all": list(SPEC),
 }

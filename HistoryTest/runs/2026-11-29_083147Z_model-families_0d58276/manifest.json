@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fcc3ba753e79c4d97e37bbbc7379e37de30f70ae259e0cae64c201f9773bcfbb",
+   "size": 3633
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f270a9543e1a744add5142a6c7165ff554e25f5f1d4a262abae60c80e4203ed8",
+   "size": 133
+  },
+  "logs/real-chat.log": {
+   "sha256": "dc1d1ff218e5b9d05da2c616d0778767e3fb5ad9ae72e48f3731a6fb59754e8d",
+   "size": 1396
+  },
+  "logs/server-local-models.log": {
+   "sha256": "469766fbf89448c5f4d7d0e3fcaa6736a24fc0b615ad45615962c371d7c83cf8",
+   "size": 1849
+  },
+  "logs/unit.log": {
+   "sha256": "936bf481e35b045b02da76a9b0622f26f16da4eec90ccd7f8c01de161d25e746",
+   "size": 2773
+  },
+  "results/summary.txt": {
+   "sha256": "1b3c1af06a705a24d53257438d546af760034d385ee4be318920948f0a5fd56a",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cad675e39d19bef064478e472e068d7cf5f63210752d1787ad7c85799cc906c1",
+  "run_id": "2026-11-29_070047Z_local-models-pc_5ac7259"
+ },
+ "run": {
+  "area": "model-families",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-29T08:38:37Z",
+  "commit": "0d582769436c23495c5fb9bafa9dc0b24fd3f422",
+  "count_unit": "",
+  "date_utc": "2026-11-29T08:31:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_083147Z_model-families_0d58276",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "mock audit thread (MA-22..28)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phi-3/4 and Gemma 3 real models convert and chat; cloud and LM Studio discovery",
+  "verdict": "pass",
+  "verdict_reason": "every check passed on real files"
+ },
+ "schema": 1
+}

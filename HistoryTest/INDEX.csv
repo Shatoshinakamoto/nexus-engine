@@ -633,3 +633,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_064122Z_s2-converter-pc_3bc0b48,2026-11-29T06:41:22Z,s2-converter-pc,3bc0b48,claude/project-thread-yvsmdq,user PC (Windows),fail,6,16,,Windows PC: S2 converter with nexus-s2-converter.exe (still failing: hidden console)
 2026-11-29_065038Z_s2-converter-pc_2673d17,2026-11-29T06:50:38Z,s2-converter-pc,2673d17,claude/project-thread-yvsmdq,user PC (Windows),pass,34,0,,"Windows PC: S2 sandboxed PyTorch converter under AppContainer + Job Object, 26/26"
 2026-11-29_070047Z_local-models-pc_5ac7259,2026-11-29T07:00:47Z,local-models-pc,5ac7259,claude/project-thread-yvsmdq,user PC (Windows),partial,28,6,,Windows PC: convert and fuse the owner's installed Ollama / LM Studio models
+2026-11-29_083147Z_model-families_0d58276,2026-11-29T08:31:47Z,model-families,0d58276,,cloud container,pass,6,0,2,Phi-3/4 and Gemma 3 real models convert and chat; cloud and LM Studio discovery

@@ -7,6 +7,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Phi-3/4 and Gemma 3 convert and chat; cloud and LM Studio models are found
+
+### Added
+- Phi-3/4 (GGUF `phi3`): fused `attn_qkv` and gate/up are split by rows; partial rotary, LongRoPE (short/long factors, attention factor), sliding window and Phi chat turns ([audit](qa/mock-audit-2026-11-29.md) MA-22).
+- Gemma 1/2/3 (GGUF): embedding scale, GeGLU, post-attention and post-FFN norms, Gemma 2 soft-caps, Gemma 2/3 local/global sliding-window layers with the local RoPE base, Gemma chat turns (MA-23).
+- Granite 3 (GGUF `granite`, `granitemoe`): embedding, attention, residual and logit scales (MA-28).
+- `architecture.variant` in the manifest carries these settings; older files have none and load unchanged.
+- Kernels: `rope_apply` (`RopeSpec`), `gqa_attention_step_paged_ext` (`AttentionOptions`: window, scale, soft-cap), `geglu_elementwise`.
+- `nexus-ollama list-lmstudio` and `list_lmstudio_models`: LM Studio GGUF files, projectors and safetensors folders (MA-27).
+- `list_unavailable_ollama_models`: Ollama cloud models and manifests with missing weights are named with a reason; `nexus-ollama list` prints them on stderr (MA-26).
+- `NEXUS_ROPE_LONG=1` selects LongRoPE long factors; `LMSTUDIO_MODELS` names the LM Studio folder ([environment variables](configuration/environment-variables.md)).
+- Pinned test inputs `phi-4-mini-instruct-gguf` (MIT) and `gemma-3-270m-it-gguf` (Gemma terms, `--accept-licence` only), set `arch-families`.
+
+### Changed
+- `tests/real/production/live_local_models.py` passes the originals by absolute path, read-only (no hard links), adds `--scan-ollama`, `--scan-lmstudio` and `--max-gib`, and keeps outputs on the `--tmp` drive.
+- Granite 4 hybrid (`granitehybrid`) is refused at conversion with the reason instead of making a file that fails at the first token (MA-25). Gemma safetensors is refused at conversion (MA-23).
+
+### Fixed
+- GGUF Gemma 1 and Granite 3 used to run without their scales and activation, a silently different model (MA-28).
+
+### Evidence
+- Cloud, commit 0d58276: kernels, nexus-ollama and runtime suites pass and clippy is clean; real Phi-4-mini Q4_K_M and Gemma 3 270M Q8_0 convert to `.nxm` and answer three prompts correctly, by the CLI and through the server convert job, with a cloud model and an LM Studio projector skipped by the scan [`2026-11-29_083147Z_model-families_0d58276`](../HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md).
+
 ## 2026-11-29 - Conversion errors say why; real run on the owner's installed models
 
 ### Changed

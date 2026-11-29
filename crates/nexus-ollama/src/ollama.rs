@@ -254,20 +254,33 @@ pub fn parse_ollama_manifest(
     // Ollama may select a built-in renderer from its config rather than the
     // template layer. Enable only the renderer we explicitly implement; do not
     // infer chat format from a model name or generic GPT-2 vocabulary.
-    let chat_renderer = if let Some(config) = &manifest.config {
-        let path = resolve_blob_path(models_dir, &config.digest)?;
-        read_small_text_blob(&path)?
-            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-            .and_then(|value| {
-                value
-                    .get("renderer")
-                    .and_then(|v| v.as_str())
-                    .map(str::to_owned)
-            })
-            .filter(|name| name == "qwen3-coder")
-    } else {
-        None
+    let config_json = match &manifest.config {
+        Some(config) => {
+            let path = resolve_blob_path(models_dir, &config.digest)?;
+            read_small_text_blob(&path)?
+                .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        }
+        None => None,
     };
+    let chat_renderer = config_json
+        .as_ref()
+        .and_then(|value| {
+            value
+                .get("renderer")
+                .and_then(|v| v.as_str())
+                .map(str::to_owned)
+        })
+        .filter(|name| name == "qwen3-coder");
+    // Ollama cloud models (`gpt-oss:120b-cloud`, `qwen3-coder:480b-cloud`, ...) are manifests whose config names a
+    // remote host and that carry no weights: the model runs on Ollama's service (MA-26).
+    let is_cloud = config_json.as_ref().is_some_and(|v| {
+        v.get("remote_host")
+            .and_then(|h| h.as_str())
+            .is_some_and(|h| !h.is_empty())
+            || v.get("remote_model")
+                .and_then(|h| h.as_str())
+                .is_some_and(|h| !h.is_empty())
+    });
 
     let mut model_blob_path: Option<PathBuf> = None;
     let mut model_digest: Option<String> = None;
@@ -312,6 +325,12 @@ pub fn parse_ollama_manifest(
         }
     }
 
+    if is_cloud && model_blob_path.is_none() {
+        // SECURITY: the remote host is not echoed (CWE-200); the reference alone tells the user which model it is.
+        return Err(Error::Unsupported(format!(
+            "'{name}:{tag}' is an Ollama cloud model: it runs on a remote service and has no weights on this computer, so there is nothing to convert or fuse"
+        )));
+    }
     let model_blob_path = model_blob_path.ok_or_else(|| {
         Error::Format(format!(
             "Ollama manifest '{}' contains no '{}' layer",
@@ -341,8 +360,73 @@ pub fn parse_ollama_manifest(
     })
 }
 
+/// Why an installed Ollama model can not be used locally (MA-26).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnavailableKind {
+    /// A cloud model: the manifest names a remote host and there are no local weights.
+    Cloud,
+    /// The manifest points at a weights blob that is not on disk (an interrupted or removed download).
+    MissingWeights,
+    /// The manifest could not be read or has no model layer.
+    Unreadable,
+}
+
+/// An installed Ollama model reference that [`list_ollama_models`] leaves out, with the reason.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnavailableOllamaModel {
+    pub full_ref: String,
+    pub kind: UnavailableKind,
+    /// Plain-language reason with no file paths (CWE-200).
+    pub reason: String,
+}
+
+/// Lists the installed Ollama references that can not be converted or fused here, so a caller can say why a model
+/// the user sees in `ollama list` is missing instead of dropping it silently (MA-26).
+pub fn list_unavailable_ollama_models(models_dir: &Path) -> Result<Vec<UnavailableOllamaModel>> {
+    let mut out = Vec::new();
+    for (path, display, tag) in ollama_manifest_paths(models_dir)? {
+        let full_ref = format!("{display}:{tag}");
+        match parse_ollama_manifest(models_dir, &path, &display, &tag) {
+            Ok(entry) if entry.model_blob_path.is_file() => {}
+            Ok(_) => out.push(UnavailableOllamaModel {
+                full_ref,
+                kind: UnavailableKind::MissingWeights,
+                reason:
+                    "the weights file this manifest names is not on disk (re-run `ollama pull`)"
+                        .into(),
+            }),
+            Err(Error::Unsupported(_)) => out.push(UnavailableOllamaModel {
+                full_ref,
+                kind: UnavailableKind::Cloud,
+                reason: "Ollama cloud model: runs on a remote service, no local weights".into(),
+            }),
+            Err(_) => out.push(UnavailableOllamaModel {
+                full_ref,
+                kind: UnavailableKind::Unreadable,
+                reason: "the manifest could not be read or has no model layer".into(),
+            }),
+        }
+    }
+    Ok(out)
+}
+
 /// Lists all valid Ollama models found under `<models_dir>/manifests/<registry>/<namespace>/<model>/<tag>`.
+/// Cloud models and manifests whose weights are missing are left out; [`list_unavailable_ollama_models`] names them.
 pub fn list_ollama_models(models_dir: &Path) -> Result<Vec<OllamaModelEntry>> {
+    let mut entries = Vec::new();
+    for (path, display, tag) in ollama_manifest_paths(models_dir)? {
+        if let Ok(entry) = parse_ollama_manifest(models_dir, &path, &display, &tag) {
+            if entry.model_blob_path.is_file() {
+                entries.push(entry);
+            }
+        }
+    }
+    Ok(entries)
+}
+
+/// Every `(manifest path, display name, tag)` under `<models_dir>/manifests`.
+fn ollama_manifest_paths(models_dir: &Path) -> Result<Vec<(PathBuf, String, String)>> {
     let manifests_root = models_dir.join("manifests");
     if !manifests_root.is_dir() {
         return Ok(Vec::new());
@@ -376,11 +460,7 @@ pub fn list_ollama_models(models_dir: &Path) -> Result<Vec<OllamaModelEntry>> {
                     } else {
                         format!("{reg_name}/{ns_name}/{model_name}")
                     };
-                    if let Ok(entry) =
-                        parse_ollama_manifest(models_dir, &tag_entry, &display_name, &tag_name)
-                    {
-                        entries.push(entry);
-                    }
+                    entries.push((tag_entry.clone(), display_name, tag_name));
                 }
             }
         }
@@ -466,4 +546,82 @@ fn file_name_str(path: &Path) -> Result<String> {
         .and_then(|n| n.to_str())
         .map(|s| s.to_string())
         .ok_or_else(|| Error::Format(format!("non-UTF-8 path segment '{}'", path.display())))
+}
+
+#[cfg(test)]
+mod cloud_tests {
+    use super::*;
+    use sha2::{Digest, Sha256};
+
+    /// Writes `bytes` as a content-addressed blob and returns its `sha256:<hex>` digest.
+    fn blob(dir: &Path, bytes: &[u8]) -> String {
+        let hex = hex::encode(Sha256::digest(bytes));
+        fs::write(dir.join("blobs").join(format!("sha256-{hex}")), bytes).unwrap();
+        format!("sha256:{hex}")
+    }
+
+    fn manifest(dir: &Path, model: &str, tag: &str, config: &str, layers: &[(&str, String)]) {
+        let config = blob(dir, config.as_bytes());
+        let layers: Vec<_> = layers
+            .iter()
+            .map(|(m, d)| serde_json::json!({"mediaType": m, "digest": d, "size": 1}))
+            .collect();
+        let m = serde_json::json!({"schemaVersion": 2, "config": {"mediaType": "x", "digest": config, "size": 1}, "layers": layers});
+        let p = dir.join("manifests/registry.ollama.ai/library").join(model);
+        fs::create_dir_all(&p).unwrap();
+        fs::write(p.join(tag), m.to_string()).unwrap();
+    }
+
+    /// MA-26: a cloud model and a manifest with missing weights are named with a reason, not dropped silently, and
+    /// the cloud reason never echoes the remote host (CWE-200).
+    #[test]
+    fn cloud_and_missing_weight_models_are_reported_not_listed() {
+        let dir = std::env::temp_dir().join(format!("nexus-cloud-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("blobs")).unwrap();
+        let weights = blob(&dir, b"GGUF-not-really");
+        manifest(
+            &dir,
+            "local",
+            "latest",
+            "{}",
+            &[(MEDIA_TYPE_MODEL, weights)],
+        );
+        manifest(
+            &dir,
+            "gpt-oss",
+            "120b-cloud",
+            r#"{"remote_host":"https://remote.example:443","remote_model":"gpt-oss:120b"}"#,
+            &[],
+        );
+        let gone = format!("sha256:{}", "ab".repeat(32));
+        manifest(&dir, "partial", "latest", "{}", &[(MEDIA_TYPE_MODEL, gone)]);
+
+        let listed: Vec<_> = list_ollama_models(&dir)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.full_ref)
+            .collect();
+        assert_eq!(listed, ["local:latest"]);
+        let missing = list_unavailable_ollama_models(&dir).unwrap();
+        let kinds: Vec<_> = missing
+            .iter()
+            .map(|m| (m.full_ref.as_str(), m.kind.clone()))
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                ("gpt-oss:120b-cloud", UnavailableKind::Cloud),
+                ("partial:latest", UnavailableKind::MissingWeights)
+            ]
+        );
+        let err = resolve_ollama_model(&dir, "gpt-oss:120b-cloud")
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("cloud model") && !err.contains("remote.example"),
+            "{err}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
