@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ed4b5450c4804f6e2a50e72ff2a72226b0f7096ebbe744da43ec1f04f393229",
+   "size": 1806
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0c3f2eb2ea91bf9f526822eeb76ffa00b87a8c647210457c97da9e14ca032e57",
+   "size": 125
+  },
+  "logs/pc-phase1.log": {
+   "sha256": "157436b0f8821eb06bd32346304cf0a86c99d39e54ada3d6f51e8a412c1f101c",
+   "size": 1904
+  },
+  "results/summary.txt": {
+   "sha256": "dbcfd0dc8afe9e8fce6279f9bef88d555ece9ae9235b1164250a05cfd0135d8d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f2e4f98ff22e2634b6479e7507e4495dade11101055fcad02a49cd1ddf6ae6d",
+  "run_id": "2026-11-29_090313Z_gpt-oss_7ff5395"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "#325",
+  "collected_utc": "2026-11-29T10:09:15Z",
+  "commit": "269d251fad5798e689e7f75f776ba8e657d2523b",
+  "count_unit": "",
+  "date_utc": "2026-11-29T10:09:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_100915Z_grow_269d251",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Grow .nxm models to 600B",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Owner PC phase 1: Windows build, model scan, 14B MoE mix",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

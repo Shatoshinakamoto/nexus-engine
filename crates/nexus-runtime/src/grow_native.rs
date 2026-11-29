@@ -184,6 +184,11 @@ pub struct GrowPlan {
     /// Optional `general.name` for the output (1..=96 printable chars).
     #[serde(default)]
     pub name: Option<String>,
+    /// Skips the kinship refusal for sources whose weights are unrelated to
+    /// the base (see [`kinship`]). Off by default: such mixes produce
+    /// unusable models (measured 2026-11-29), so this is for experiments only.
+    #[serde(default)]
+    pub allow_unrelated: bool,
 }
 
 fn default_k() -> usize {
@@ -304,8 +309,12 @@ pub struct GrowReport {
     /// Tensors written with only their block scales multiplied (exact up to
     /// one f16 rounding per block).
     pub scaled_tensors: usize,
-    /// Tensors that had to be dequantised and re-encoded (Q8_0/F32).
+    /// Tensors that had to be dequantised and re-encoded (Q8_0/F32),
+    /// including the routers.
     pub reencoded_tensors: usize,
+    /// Which concatenated tensors were re-encoded because their sources
+    /// disagree on the GGML type (`name: TYPE+TYPE -> OUT`, first 64).
+    pub reencoded_detail: Vec<String>,
     /// True when the grown model computes the same function as the base
     /// (duplicated neurons / experts only), up to f16 scale rounding.
     pub function_preserving: bool,
@@ -315,6 +324,90 @@ pub struct GrowReport {
     pub output_bytes: u64,
     /// Plain-language notes (what was done, what still needs training).
     pub notes: Vec<String>,
+    /// Weight kinship of each distinct non-base source with the base.
+    /// Absent in reports written before 2026-11-29.
+    #[serde(default)]
+    pub kinship: Vec<Kinship>,
+}
+
+/// How closely one source's weights match the base's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Kinship {
+    /// Source file name only (no folders, `CWE-200`).
+    pub source: String,
+    /// Mean cosine of the sampled tensors; 1.0 means identical weights.
+    pub cosine: f64,
+    /// Number of tensors compared.
+    pub tensors: usize,
+}
+
+/// Below this mean weight cosine a source is treated as unrelated to the base.
+/// Measured 2026-11-29: base vs instruct fine-tune 0.997 (SmolLM2), the same
+/// model at Q4_K vs Q8_0 0.999, but Qwen2.5-Instruct vs Qwen2.5-Coder 0.45,
+/// and that mix scored 0/8 on the answer probe.
+pub const KINSHIP_MIN: f64 = 0.8;
+const KINSHIP_LAYERS: usize = 8;
+const KINSHIP_ROWS: usize = 256;
+
+/// Dequantises up to [`KINSHIP_ROWS`] evenly spaced rows of `name`.
+/// `None` when the tensor is missing, unreadable, or its type is unknown.
+fn sample_rows(g: &GgufFile, name: &str) -> Option<(Vec<usize>, Vec<f32>)> {
+    let i = g.tensor_info(name)?;
+    let ty = i.ggml_type().ok()?;
+    let row = *i.ggml_dims.first()?;
+    if row == 0 || i.num_elements % row != 0 {
+        return None;
+    }
+    let rows = i.num_elements / row;
+    let raw = g.tensor_bytes(i).ok()?;
+    if rows == 0 || raw.len() % rows != 0 {
+        return None;
+    }
+    let rb = raw.len() / rows;
+    let take = rows.min(KINSHIP_ROWS);
+    let mut out = Vec::with_capacity(take * row);
+    for k in 0..take {
+        let r = k * rows / take;
+        out.extend(dequantize(ty, &raw[r * rb..(r + 1) * rb], row).ok()?);
+    }
+    Some((i.ggml_dims.clone(), out))
+}
+
+/// Mean weight cosine of `other` against `base` over `attn_output` and
+/// `ffn_down` of up to eight evenly spaced shared layers (only tensors with
+/// the same shape). Fine-tunes of one parent score above 0.99; separately
+/// trained models score far lower, and mixing those gives garbage.
+///
+/// # Security
+/// Bounded work and memory (`CWE-400`): at most 16 tensors x 256 rows.
+pub fn kinship(base: &GgufFile, other: &GgufFile, layers: usize) -> (f64, usize) {
+    let n = layers.min(KINSHIP_LAYERS).max(1);
+    let (mut sum, mut cnt) = (0f64, 0usize);
+    for k in 0..n {
+        let l = if n == 1 {
+            0
+        } else {
+            k * (layers - 1) / (n - 1)
+        };
+        for t in ["attn_output.weight", "ffn_down.weight"] {
+            let name = format!("blk.{l}.{t}");
+            if let (Some((da, a)), Some((db, b))) =
+                (sample_rows(base, &name), sample_rows(other, &name))
+            {
+                if da == db && a.len() == b.len() {
+                    let c = crate::native_io::cosine(&a, &b);
+                    // NaN (non-finite weights) counts as 0: fail closed.
+                    sum += if c.is_finite() { c } else { 0.0 };
+                    cnt += 1;
+                }
+            }
+        }
+    }
+    if cnt == 0 {
+        (0.0, 0)
+    } else {
+        (sum / cnt as f64, cnt)
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -540,6 +633,32 @@ struct Counts {
     passthrough: usize,
     scaled: usize,
     reencoded: usize,
+    /// `name: TYPE+TYPE -> OUT` for the first 64 re-encoded expert/FFN
+    /// tensors, so a mixed-type grow can be diagnosed.
+    reencoded_detail: Vec<String>,
+}
+
+impl Counts {
+    fn note_reencode(&mut self, srcs: &[GgufFile], t: &OutTensor, parts: &[(usize, String, f32)]) {
+        self.reencoded += 1;
+        if self.reencoded_detail.len() < 64 {
+            let types: Vec<String> = parts
+                .iter()
+                .map(|(s, n, _)| {
+                    srcs[*s]
+                        .tensor_info(n)
+                        .map(|i| i.dtype_name.clone())
+                        .unwrap_or_default()
+                })
+                .collect();
+            self.reencoded_detail.push(format!(
+                "{}: {} -> {}",
+                t.name,
+                types.join("+"),
+                t.ty.name()
+            ));
+        }
+    }
 }
 
 fn elems(dims: &[usize]) -> NResult<usize> {
@@ -679,7 +798,7 @@ fn produce(srcs: &[GgufFile], t: &OutTensor, counts: &mut Counts) -> NResult<Vec
                 out.extend_from_slice(&part_bytes(srcs, *s, n, *w, t.ty, reencode)?);
             }
             if reencode {
-                counts.reencoded += 1;
+                counts.note_reencode(srcs, t, parts);
             } else if scaled {
                 counts.scaled += 1;
             } else {
@@ -707,7 +826,7 @@ fn produce(srcs: &[GgufFile], t: &OutTensor, counts: &mut Counts) -> NResult<Vec
                 }
             }
             if reencode {
-                counts.reencoded += 1;
+                counts.note_reencode(srcs, t, parts);
             } else if scaled {
                 counts.scaled += 1;
             } else {
@@ -1521,6 +1640,32 @@ pub fn run_grow(
     if profs[0].expert_count != 0 {
         return Err("the base is already an MoE model; grow a dense base".into());
     }
+    // Kinship: mixing weights of separately trained models gives garbage, so
+    // refuse sources unrelated to the base unless the plan opts in (`CWE-20`:
+    // validate that the inputs make sense together, not only their shapes).
+    let mut kin = Vec::new();
+    for (p, &i) in &idx {
+        if i == 0 {
+            continue;
+        }
+        let layers = profs[0].n_layer.min(profs[i].n_layer);
+        let (cosine, tensors) = kinship(&srcs[0], &srcs[i], layers);
+        // SECURITY: report the file name only, never the host path (CWE-200).
+        let source = Path::new(p)
+            .file_name()
+            .map(|f| f.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if !plan.allow_unrelated && (tensors == 0 || cosine < KINSHIP_MIN) {
+            return Err(format!(
+                "a source is unrelated to the base (weight cosine {cosine:.2} over {tensors} tensors, need {KINSHIP_MIN}): grow only from fine-tunes of the same parent, or set allow_unrelated for an experiment"
+            ));
+        }
+        kin.push(Kinship {
+            source,
+            cosine: (cosine * 10000.0).round() / 10000.0,
+            tensors,
+        });
+    }
 
     let mut meta: Meta = srcs[0].metadata.clone();
     let mut arch = profs[0].arch.clone();
@@ -1618,6 +1763,9 @@ pub fn run_grow(
             "Experts are the FFNs of different same-shape models with an initialised (untrained) router; attention and embeddings come from the base. Quality is usually below the best parent until the router is trained. Measure it.".into(),
         ),
     }
+    if kin.iter().any(|k| k.cosine < KINSHIP_MIN) {
+        notes.push("allow_unrelated was set and at least one source is unrelated to the base: expect an unusable model until it is trained.".into());
+    }
     Ok(GrowReport {
         method: plan.method.as_str(),
         architecture: arch,
@@ -1639,11 +1787,13 @@ pub fn run_grow(
         passthrough_tensors: counts.passthrough,
         scaled_tensors: counts.scaled,
         reencoded_tensors: counts.reencoded,
+        reencoded_detail: counts.reencoded_detail,
         function_preserving: all_base,
         sources: srcs.len(),
         output_sha256: sha,
         output_bytes: bytes,
         notes,
+        kinship: kin,
     })
 }
 
@@ -1692,17 +1842,45 @@ pub struct GrowGroup {
 
 /// Groups readable dense GGUF models by growth compatibility and computes how
 /// many experts reach `target_params` (0 = no target).
-pub fn plan_groups(files: &[PathBuf], target_params: u64) -> (Vec<ScannedModel>, Vec<GrowGroup>) {
+pub fn plan_groups(
+    files: &[PathBuf],
+    target_params: u64,
+) -> (Vec<ScannedModel>, Vec<GrowGroup>, Vec<(String, String)>) {
     let mut models = Vec::new();
     let mut groups: BTreeMap<String, GrowGroup> = BTreeMap::new();
+    // Files that could not be read are reported, never dropped silently
+    // (owner PC run 2026-11-29: MXFP4 and split GGUF files vanished).
+    let mut skipped: Vec<(String, String)> = Vec::new();
     for f in files {
+        let shown = f.to_string_lossy().into_owned();
         let Ok((pb, crate::fuse_native::Family::Gguf)) =
             crate::fuse_native::validate_model_path(&f.to_string_lossy())
         else {
+            skipped.push((shown, "not a regular GGUF file".into()));
             continue;
         };
-        let Ok(g) = GgufFile::open(&pb) else { continue };
-        let Ok(p) = profile(&g) else { continue };
+        let g = match GgufFile::open(&pb) {
+            Ok(g) => g,
+            Err(e) => {
+                let why = e.to_string();
+                let why = if why.contains("type id") || why.contains("ggml type") {
+                    "uses a tensor type this reader does not know (for example MXFP4)".to_string()
+                } else if why.contains("exceeds file size") {
+                    "incomplete or one part of a split GGUF (split files are not read)".to_string()
+                } else {
+                    "not a readable GGUF file".to_string()
+                };
+                skipped.push((shown, why));
+                continue;
+            }
+        };
+        let p = match profile(&g) {
+            Ok(p) => p,
+            Err(e) => {
+                skipped.push((shown, e));
+                continue;
+            }
+        };
         let name = g
             .get_meta("general.name")
             .and_then(|v| v.as_str())
@@ -1775,7 +1953,7 @@ pub fn plan_groups(files: &[PathBuf], target_params: u64) -> (Vec<ScannedModel>,
             e.approx_bytes_for_target = Some(((shared + ffn * need as u64) as f64 * bpp) as u64);
         }
     }
-    (models, groups.into_values().collect())
+    (models, groups.into_values().collect(), skipped)
 }
 
 #[cfg(test)]
@@ -1857,6 +2035,7 @@ mod tests {
             router_tokens: vec![],
             seed: 1,
             name: None,
+            allow_unrelated: false,
         }
     }
 

@@ -46,6 +46,29 @@ fn put_str(b: &mut Vec<u8>, s: &str) {
 
 /// Writes a minimal GGUF v3 dense model of `arch` with `layers` blocks.
 fn write_model(path: &Path, arch: &str, layers: usize, seed: u64, tokens: &[&str]) {
+    write_tuned(path, arch, layers, seed, None, tokens)
+}
+
+/// Like `write_model`, but with `tune = Some(t)` every weight is the `seed`
+/// model's weight plus 15% noise from `t`: a stand-in for a fine-tune of the
+/// same parent (weight cosine about 0.99), which the kinship check accepts.
+fn write_tuned(
+    path: &Path,
+    arch: &str,
+    layers: usize,
+    seed: u64,
+    tune: Option<u64>,
+    tokens: &[&str],
+) {
+    let val = |key: u64, n: usize| {
+        let mut v = vals(key, n);
+        if let Some(t) = tune {
+            for (x, y) in v.iter_mut().zip(vals(key ^ (t << 32), n)) {
+                *x += 0.15 * y;
+            }
+        }
+        v
+    };
     let mut meta: Vec<(String, u32, Vec<u8>)> = Vec::new();
     let s = |v: &str| {
         let mut b = Vec::new();
@@ -73,7 +96,7 @@ fn write_model(path: &Path, arch: &str, layers: usize, seed: u64, tokens: &[&str
     tensors.push((
         "token_embd.weight".into(),
         vec![E, V],
-        vals(seed, E * V),
+        val(seed, E * V),
         false,
     ));
     tensors.push(("output_norm.weight".into(), vec![E], vec![1.0; E], false));
@@ -88,25 +111,25 @@ fn write_model(path: &Path, arch: &str, layers: usize, seed: u64, tokens: &[&str
         tensors.push((
             format!("blk.{l}.attn_q.weight"),
             vec![E, E],
-            vals(k + 1, E * E),
+            val(k + 1, E * E),
             false,
         ));
         tensors.push((
             format!("blk.{l}.attn_k.weight"),
             vec![E, E / 2],
-            vals(k + 2, E * E / 2),
+            val(k + 2, E * E / 2),
             false,
         ));
         tensors.push((
             format!("blk.{l}.attn_v.weight"),
             vec![E, E / 2],
-            vals(k + 3, E * E / 2),
+            val(k + 3, E * E / 2),
             false,
         ));
         tensors.push((
             format!("blk.{l}.attn_output.weight"),
             vec![E, E],
-            vals(k + 4, E * E),
+            val(k + 4, E * E),
             false,
         ));
         tensors.push((
@@ -118,26 +141,26 @@ fn write_model(path: &Path, arch: &str, layers: usize, seed: u64, tokens: &[&str
         tensors.push((
             format!("blk.{l}.ffn_gate.weight"),
             vec![E, F],
-            vals(k + 5, E * F),
+            val(k + 5, E * F),
             true,
         ));
         tensors.push((
             format!("blk.{l}.ffn_up.weight"),
             vec![E, F],
-            vals(k + 6, E * F),
+            val(k + 6, E * F),
             true,
         ));
         tensors.push((
             format!("blk.{l}.ffn_down.weight"),
             vec![F, E],
-            vals(k + 7, E * F),
+            val(k + 7, E * F),
             true,
         ));
         if arch == "qwen2" {
             tensors.push((
                 format!("blk.{l}.attn_q.bias"),
                 vec![E],
-                vals(k + 8, E),
+                val(k + 8, E),
                 false,
             ));
         }
@@ -195,6 +218,7 @@ fn plan(method: GrowMethod, base: &Path) -> GrowPlan {
         router_tokens: vec![],
         seed: 3,
         name: None,
+        allow_unrelated: false,
     }
 }
 
@@ -238,7 +262,8 @@ fn fixture(arch: &str) -> Fx {
     let a = dir.join("a.gguf");
     let b = dir.join("b.gguf");
     write_model(&a, arch, 4, 1, &TOK);
-    write_model(&b, arch, 4, 2, &TOK);
+    // b is a "fine-tune" of a, so mixes of a and b pass the kinship check.
+    write_tuned(&b, arch, 4, 1, Some(2), &TOK);
     Fx { _d: d, dir, a, b }
 }
 
@@ -538,4 +563,47 @@ fn grow_from_and_into_an_nxm_composite() {
     // 4. Duplicate ids and files outside the roots are refused.
     assert!(add_grown_to_nxm(&nxm, &store, &roots, &m, "widened", None, &r2).is_err());
     let _ = GgufValue::U8(0);
+}
+
+/// Separately trained models (unrelated weights) are refused unless the plan
+/// opts in, and the report lists each source's kinship by file name only.
+#[test]
+fn unrelated_sources_are_refused_unless_allowed() {
+    let f = fixture("llama");
+    let c = f.dir.join("unrelated.gguf");
+    write_model(&c, "llama", 4, 9, &TOK);
+    let mut pl = plan(GrowMethod::Moe, &f.a);
+    pl.experts = vec![p(&f.a), p(&c)];
+    let e = run_grow(&pl, &f.dir.join("u.gguf"), CAP, &|| None).unwrap_err();
+    assert!(e.contains("unrelated"), "{e}");
+    assert!(!e.contains(&*f.dir.to_string_lossy()), "no host path: {e}");
+    assert!(!f.dir.join("u.gguf").exists());
+    // Widen and depth go through the same check.
+    let mut pw = plan(GrowMethod::Widen, &f.a);
+    pw.ffn_sources = vec![
+        FfnSource {
+            model: p(&f.a),
+            weight: 0.5,
+        },
+        FfnSource {
+            model: p(&c),
+            weight: 0.5,
+        },
+    ];
+    assert!(run_grow(&pw, &f.dir.join("w.gguf"), CAP, &|| None)
+        .unwrap_err()
+        .contains("unrelated"));
+    // Opting in works and says so.
+    pl.allow_unrelated = true;
+    let r = run_grow(&pl, &f.dir.join("u2.gguf"), CAP, &|| None).unwrap();
+    assert_eq!(r.kinship.len(), 1);
+    assert_eq!(r.kinship[0].source, "unrelated.gguf");
+    assert!(r.kinship[0].cosine < 0.5, "{:?}", r.kinship);
+    assert!(r.notes.iter().any(|n| n.contains("allow_unrelated")));
+    // A fine-tune of the base (fixture b) passes with high kinship.
+    let mut pk = plan(GrowMethod::Moe, &f.a);
+    pk.experts = vec![p(&f.a), p(&f.b)];
+    let r = run_grow(&pk, &f.dir.join("k.gguf"), CAP, &|| None).unwrap();
+    assert!(r.kinship[0].cosine > 0.95, "{:?}", r.kinship);
+    assert_eq!(r.kinship[0].tensors, 8);
 }

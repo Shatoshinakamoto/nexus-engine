@@ -639,3 +639,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_085332Z_grow_f24b639,2026-11-29T08:53:32Z,grow,f24b639,claude/project-thread-jh4n8n,cloud container,pass,,,,Model growth on real GGUF models with llama.cpp perplexity
 2026-11-29_085655Z_grow_9e09eb1,2026-11-29T08:56:55Z,grow,9e09eb1,claude/project-thread-jh4n8n,cloud container,pass,1186,0,16,Workspace test suite with model growth
 2026-11-29_090313Z_gpt-oss_7ff5395,2026-11-29T09:03:13Z,gpt-oss,7ff5395,claude/project-thread-yvsmdq,cloud container,pass,4,0,,gpt-oss-20b (MXFP4) converts to .nexus and answers correctly
+2026-11-29_100915Z_grow_269d251,2026-11-29T10:09:15Z,grow,269d251,#325,user PC (Windows),partial,7,0,0,"Owner PC phase 1: Windows build, model scan, 14B MoE mix"
+2026-11-29_122118Z_grow_a7a823f,2026-11-29T12:21:18Z,grow,a7a823f,claude/project-thread-jh4n8n,cloud container,pass,8,0,0,Grow integration tests with the kinship check
+2026-11-29_122136Z_grow_a7a823f,2026-11-29T12:21:36Z,grow,a7a823f,claude/project-thread-jh4n8n,cloud container,pass,5,0,,"Kinship check on real models: unrelated Coder+Instruct refused, fine-tunes pass"
+2026-11-29_122147Z_grow_b2856d6,2026-11-29T12:21:47Z,grow,b2856d6,claude/project-thread-jh4n8n,user PC (Windows),fail,2,4,,PC phase 2: 14B Qwen2.5 Coder/Instruct growth answer probe

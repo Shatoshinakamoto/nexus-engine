@@ -1,0 +1,1 @@
+{"method":"widen","base":"models/qwen2.5-0.5b-instruct-q8_0.gguf","ffn_sources":[{"model":"models/qwen2.5-0.5b-instruct-q8_0.gguf","weight":0.5},{"model":"models/qwen2.5-coder-0.5b-instruct-q8_0.gguf","weight":0.5}]}

@@ -1,0 +1,1 @@
+error: Model format error: a source is unrelated to the base (weight cosine 0.52 over 16 tensors, need 0.8): grow only from fine-tunes of the same parent, or set allow_unrelated for an experiment
