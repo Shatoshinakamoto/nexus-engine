@@ -1,0 +1,11 @@
+id: 2026-11-29_053008Z_model-card_d28aa57
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 184
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 54.8
+commit: d28aa57ea8e3051554469630e482c78902db0bb3
+machine: cloud
