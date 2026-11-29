@@ -947,6 +947,8 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
     });
     let cv = Condvar::new();
     let events = Mutex::new(Vec::<DynamicEvent>::new());
+    // True while measured free RAM holds the effective budget below the configured one.
+    let shrunk = Mutex::new(false);
     let min_avail = Mutex::new(start_mem.avail_phys);
     let mut all_results = Vec::new();
     let mut sweeps = Vec::new();
@@ -964,8 +966,9 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         let ts = Instant::now();
         std::thread::scope(|sc| {
             for w in 0..opts.workers {
-                let (queue, results, seq, failure, gate, cv, events, min_avail, files) = (
+                let (queue, results, seq, failure, gate, cv, events, min_avail, files, shrunk) = (
                     &queue, &results, &seq, &failure, &gate, &cv, &events, &min_avail, &files,
+                    &shrunk,
                 );
                 sc.spawn(move || {
                     let mut buf: Vec<u8> = Vec::new();
@@ -987,6 +990,25 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                             let Ok(mut g) = gate.lock() else { return };
                             let headroom = m.avail_phys.saturating_sub(opts.min_free_bytes);
                             let effective = budget.min(g.inflight + headroom);
+                            // Record each change between the full budget and a RAM-limited one,
+                            // so throttling under pressure is visible in the report.
+                            if let Ok(mut sh) = shrunk.lock() {
+                                let now = effective < budget;
+                                if now != *sh {
+                                    *sh = now;
+                                    if let Ok(mut ev) = events.lock() {
+                                        ev.push(DynamicEvent {
+                                            at_ms: t0.elapsed().as_secs_f64() * 1e3,
+                                            kind: if now { "budget-shrink" } else { "budget-restore" }.into(),
+                                            detail: format!(
+                                                "effective budget {} B of {} B (in flight {} B)",
+                                                effective, budget, g.inflight
+                                            ),
+                                            avail_phys: m.avail_phys,
+                                        });
+                                    }
+                                }
+                            }
                             if g.inflight + slice.bytes <= effective {
                                 g.inflight += slice.bytes;
                                 g.peak = g.peak.max(g.inflight);
@@ -1894,6 +1916,7 @@ mod tests {
         assert_eq!(rep.determinism_matched, rep.planned_slices);
         assert!(rep.budget_never_exceeded);
         assert!(rep.peak_inflight_bytes <= 8 << 20);
+        assert!(rep.dynamic_events.is_empty(), "no pressure, no events");
     }
 
     #[test]
