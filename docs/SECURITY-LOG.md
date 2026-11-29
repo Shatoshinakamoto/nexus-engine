@@ -2,6 +2,7 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+<<<<<<< HEAD
 ## 2026-11-29 — Model growth reads untrusted models safely and never overwrites
 - **Type:** hardening (new feature built with controls), plus one patch found before release
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-367, CWE-125, CWE-190, CWE-400, CWE-345, CWE-494, CWE-209
@@ -17,6 +18,17 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-7 (integrity of linked components), SC-5 (resource limits); OWASP ASVS V5.1 (allow-list validation), V12.3 (file handling: no overwrite, confined paths).
 - **Accepted risk:** the random router uses SplitMix64. It is model initialisation, not a secret (CWE-338 does not apply). `llama-cpp-python==0.3.16` is used only by test scripts and was not checked against an advisory database in this change; run `pip-audit` before use.
 - **Verification:** `cargo test --release -p nexus-runtime --test grow_native` 7 passed ([run](../HistoryTest/runs/2026-11-29_085124Z_grow_f24b639/RUN.md)). Tamper refusal, overwrite refusal, disk cap and stop are covered there. Unit tests 7 passed ([run](../HistoryTest/runs/2026-11-29_085135Z_grow_f24b639/RUN.md)).
+=======
+## 2026-11-29 — gpt-oss tensors and large downloads are bounded
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-190, CWE-754, CWE-74, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/quant.rs` (MXFP4), `arch.rs` (`packed_expert_biases`), `compiler.rs`, `crates/nexus-ternary-kernels/src/ops.rs` (sinks, YaRN), `crates/nexus-runtime/src/engine.rs`, `tokenizer.rs`, `scripts/real/fetch_models.py`
+- **What changed:** MXFP4 blocks are decoded only when the byte length is an exact multiple of 17 per 32 values; packed expert biases are split only when their shape matches the declared expert count; attention sinks must be one finite value per head; an unknown expert activation is refused. Harmony control tokens are inserted by code only, message text is plain text. Large model downloads need `--allow-large` and stay under a 16 GiB per-file and 20 GiB per-run cap.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SC-5 / CWE-400 (resource limits on downloads); OWASP ASVS V5.1; CISA Secure by Design (fail closed, no silently wrong model).
+- **Accepted risk:** none new.
+- **Verification:** unit tests `mxfp4_tests`, `gpt_oss_expert_biases_and_sinks_are_mapped`, `attention_sinks_join_the_softmax_without_a_value`, `yarn_rope_blends_like_llama_cpp`, `harmony_turns_open_the_final_channel`; real run [`2026-11-29_090313Z_gpt-oss_7ff5395`](../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md).
+>>>>>>> 05f2397 (gpt-oss real run: --allow-large fetch, pinned gpt-oss-20b, docs and HistoryTest evidence (MA-24 fixed))
 
 ## 2026-11-29 — New model families fail closed; model discovery stays read-only
 - **Type:** hardening

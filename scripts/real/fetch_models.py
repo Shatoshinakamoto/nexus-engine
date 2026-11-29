@@ -58,6 +58,10 @@ HUB = "https://huggingface.co"
 USER_AGENT = "nexus-real-run-fetch/1"  # SECURITY: generic client name, no user/project details sent to the Hub
 MAX_FILE_BYTES = 4 * 1024**3          # SECURITY: CWE-400 per-file cap (the largest pinned file is the 3.5 GB SD-Turbo unet)
 MAX_RUN_BYTES = 8 * 1024**3           # SECURITY: CWE-400 per-invocation cap (SD-Turbo alone is ~5.2 GB)
+# SECURITY: CWE-400. Lock entries marked `large` (one big real model, e.g. gpt-oss-20b at 11.3 GiB) are fetched only
+# with --allow-large, and then under these higher caps; every other entry keeps the caps above. Decision 2026-11-29 (MA-24).
+LARGE_FILE_BYTES = 16 * 1024**3
+LARGE_RUN_BYTES = 20 * 1024**3
 # SECURITY: licences that permit test use of the weights; anything else is skipped and reported.
 ALLOWED_LICENCES = {"apache-2.0", "mit", "bsd-3-clause", "cc-by-4.0", "openrail++"}
 # SECURITY: licences with real restrictions. Their weights are never fetched by default or in a set; only
@@ -152,6 +156,8 @@ SPEC = {
     "gemma-3-270m-it-gguf": dict(repo="ggml-org/gemma-3-270m-it-GGUF", files=["gemma-3-270m-it-Q8_0.gguf"],
                                  role="Gemma 3 270M instruct (gemma3 family: sandwich norms, GeGLU, sliding-window layers, two RoPE bases) as GGUF Q8_0",
                                  licence_override=("gemma", "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence")),
+    "gpt-oss-20b-gguf": dict(repo="ggml-org/gpt-oss-20b-GGUF", files=["gpt-oss-20b-MXFP4.gguf"], large=True,
+                             role="gpt-oss-20b (MXFP4 experts, attention sinks, YaRN, Harmony chat) as the official GGUF; 11.3 GiB, --allow-large only"),
     "whisper-tiny": dict(repo="openai/whisper-tiny",
                          files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
                                 "preprocessor_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json"],
@@ -248,13 +254,13 @@ def cmd_pin(a: argparse.Namespace) -> int:
             lfs = x.get("lfs") or {}
             files.append({"path": p, "size": x["size"], **({"sha256": lfs["sha256"]} if lfs else {"git_blob": x["blobId"]})})
         models[mid] = {"repo": s["repo"], "revision": sha, "licence": (lic or "unknown"), "licence_note": lic_note, "role": s["role"], "files": files,
-                       **({"pickle": True} if s.get("pickle") else {})}
+                       **({"pickle": True} if s.get("pickle") else {}), **({"large": True} if s.get("large") else {})}
         print(f"pinned {mid} {sha[:12]} {lic}", file=sys.stderr)
     LOCK_PATH.write_text(json.dumps({"schema": 1, "hub": HUB, "models": models}, indent=2) + "\n", encoding="utf-8")
     return 0
 
 
-def download(url: str, part: Path, size: int) -> None:
+def download(url: str, part: Path, size: int, cap: int = MAX_FILE_BYTES) -> None:
     """Resumable download into `part` (HTTP Range). SECURITY: no redirect to non-https; digest is checked by the caller."""
     have = part.stat().st_size if part.exists() else 0
     if have > size:
@@ -275,7 +281,7 @@ def download(url: str, part: Path, size: int) -> None:
                 if not chunk:
                     break
                 got += len(chunk)
-                if got > size or got > MAX_FILE_BYTES:
+                if got > size or got > cap:
                     die("download larger than pinned size; aborting")  # SECURITY: CWE-400
                 out.write(chunk)
 
@@ -286,13 +292,18 @@ def check_file(path: Path, f: dict) -> bool:
     return sha256_file(path) == f["sha256"] if "sha256" in f else git_blob_sha1(path) == f["git_blob"]
 
 
-def fetch_one(mid: str, m: dict, root: Path, budget: list[int], accepted: frozenset = frozenset(), allow_pickle: bool = False) -> dict:
+def fetch_one(mid: str, m: dict, root: Path, budget: list[int], accepted: frozenset = frozenset(), allow_pickle: bool = False,
+              allow_large: bool = False) -> dict:
     # SECURITY: pickle checkpoints are fetched only on an explicit per-run opt-in and are never opened here (CWE-502).
     if m.get("pickle") and not allow_pickle:
         print(f"SKIP {mid}: PyTorch pickle checkpoint; pass --allow-pickle-for-sandbox to fetch it for the S2 sandbox tests", file=sys.stderr)
         return {"id": mid, "status": "skipped-pickle"}
     # SECURITY: the licence gate stays closed by default; only a model id the user names with
     # --accept-licence ID (an explicit, per-model, per-run opt-in) may bypass it (principle 6).
+    if m.get("large") and not allow_large:
+        print(f"SKIP {mid}: large model; pass --allow-large to fetch it", file=sys.stderr)
+        return {"id": mid, "status": "skipped-large"}
+    file_cap, run_cap = (LARGE_FILE_BYTES, LARGE_RUN_BYTES) if m.get("large") else (MAX_FILE_BYTES, MAX_RUN_BYTES)
     if m["licence"].lower() not in ALLOWED_LICENCES and mid not in accepted:
         print(f"SKIP {mid}: licence {m['licence']!r} is not in the allowed list", file=sys.stderr)
         return {"id": mid, "status": "skipped-licence", "licence": m["licence"]}
@@ -305,13 +316,13 @@ def fetch_one(mid: str, m: dict, root: Path, budget: list[int], accepted: frozen
         if check_file(target, f):
             continue
         budget[0] += f["size"]
-        if budget[0] > MAX_RUN_BYTES:
+        if budget[0] > run_cap or f["size"] > file_cap:
             die("run size budget exceeded")
         url = f"{HUB}/{m['repo']}/resolve/{m['revision']}/{urllib.parse.quote(f['path'])}"
         part = target.with_name(target.name + ".part")
         print(f"downloading {mid}/{f['path']} ({f['size']/1e6:.1f} MB)", file=sys.stderr)
         try:
-            download(url, part, f["size"])
+            download(url, part, f["size"], file_cap)
         except (urllib.error.URLError, OSError) as e:
             die(f"download failed for {mid}/{f['path']}: {e}")  # keeps the .part for resume
         part.replace(target)
@@ -347,13 +358,13 @@ def cmd_fetch(a: argparse.Namespace) -> int:
     root.mkdir(parents=True, exist_ok=True)
     for mid in pick_ids(lock, a):
         results.append(fetch_one(mid, lock["models"][mid], root, budget, frozenset(getattr(a, "accept_licence", None) or []),
-                                 bool(getattr(a, "allow_pickle_for_sandbox", False))))
+                                 bool(getattr(a, "allow_pickle_for_sandbox", False)), bool(getattr(a, "allow_large", False))))
     if a.json:
         print(json.dumps({"root": str(root), "results": results}, indent=2))
     else:
         for r in results:
             print(f"{r['status']:16} {r['id']} {r.get('path', '')}")
-    return 0 if all(r["status"] in ("ok", "skipped-licence", "skipped-pickle") for r in results) else 1
+    return 0 if all(r["status"] in ("ok", "skipped-licence", "skipped-pickle", "skipped-large") for r in results) else 1
 
 
 def cmd_verify(a: argparse.Namespace) -> int:
@@ -390,6 +401,8 @@ def main() -> int:
         if name == "fetch":
             s.add_argument("--json", action="store_true")
             # SECURITY: explicit opt-in for the pickle entries; they are only ever read inside the S2 sandbox (CWE-502).
+            s.add_argument("--allow-large", action="store_true",
+                           help="also fetch lock entries marked large (up to 16 GiB per file, 20 GiB per run)")
             s.add_argument("--allow-pickle-for-sandbox", action="store_true",
                            help="also fetch PyTorch pickle checkpoints (lock entries marked pickle) for the sandboxed converter tests")
         s.set_defaults(fn=fn)

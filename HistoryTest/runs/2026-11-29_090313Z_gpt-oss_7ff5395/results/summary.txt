@@ -1,0 +1,11 @@
+id: 2026-11-29_090313Z_gpt-oss_7ff5395
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 540.0
+commit: 7ff539547e08c520d87c1dfb8b445b207eeccc07
+machine: cloud

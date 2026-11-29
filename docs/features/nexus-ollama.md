@@ -38,6 +38,7 @@ block and read back unchanged.
 |---|---|
 | `phi3` (Phi-3, Phi-3.5, Phi-4, Phi-4-mini) | `attn_qkv` is split by rows into Q, K and V; the fused `ffn_up` (`2 x feed_forward_length` rows) into gate (first half) and up; partial rotary (`rope.dimension_count`, 96 of 128 on Phi-4-mini); LongRoPE: `rope_factors_short`/`rope_factors_long` and `rope.scaling.attn_factor`; `attention.sliding_window` when it is smaller than the context; `<\|role\|>...<\|end\|>` chat turns (with newlines for Phi-3 templates) |
 | `gemma`, `gemma2`, `gemma3` | embedding times `sqrt(hidden_size)`; GeGLU (tanh GELU) MLP; Gemma 2/3 post-attention and post-FFN norms; Gemma 2 attention and final logit soft-caps and 2-layer local/global pattern; Gemma 3 6-layer pattern (`i % 6 < 5` slides) with RoPE base 10 000 on local layers and the declared base and linear scaling on global ones; 27B attention scale `1/sqrt(hidden/heads)`; `<start_of_turn>`/`<end_of_turn>` chat turns |
+| `gpt-oss` (gpt-oss-20b, gpt-oss-120b) | MXFP4 expert weights (GGML type 39: 32 values per 17-byte block, E8M0 scale) are read; attention sinks join each head's softmax; YaRN RoPE (`rope.scaling.type = yarn`, factor and original context from the file, NeoX layout); every second layer uses a 128-token window; router and experts have biases (packed expert biases are split one per expert) and use swiglu_oai (`g = min(gate, 7)`, `u = clamp(up, -7, 7)`, `g * sigmoid(1.702 g) * (u + 1)`); Harmony chat (`<\|start\|>role<\|message\|>...<\|end\|>`, reply opened on the `final` channel, stops on `<\|return\|>`) |
 | `gemma4` | refused at load (per-layer geometry not implemented) |
 | Gemma from safetensors | refused at conversion (the `1 + w` norm convention is not applied on that path yet); convert the GGUF build |
 
@@ -99,6 +100,7 @@ original model, not just tensor similarity.
 
 ## Test evidence
 
+- 2026-11-29, gpt-oss: the real gpt-oss-20b MXFP4 GGUF (12.1 GB) converts to `.nexus` q4_0 in 351 s and answers "Paris", an ocean sentence and "The product of 12 and 7 is 84."; [`2026-11-29_090313Z_gpt-oss_7ff5395`](../../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md).
 - 2026-11-29, model families: real Phi-4-mini (Q4_K_M) and Gemma 3 270M (Q8_0) GGUF files convert to `.nxm` and answer correctly in the cloud; [`2026-11-29_083147Z_model-families_0d58276`](../../HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md).
 
 - The Ollama crate's unit tests (47 `#[test]` cases in `crates/nexus-ollama/src/`) and its 8 integration test files pin the store ingestion and readers: `~/.ollama/models` discovery (`manifests/` + `blobs/sha256-*` with the `CWE-22` allow-list and SHA-256 verification), GGUF v2/v3 reading with 21 GGML block dequantizers, `.safetensors`/`config.json`/sharded-index parsing, the architecture classifier (Dense Transformer, Sparse MoE, Mamba/SSM & Hybrid) and the unified `.nexus` v1 container (F-21/F-22, `M6`).

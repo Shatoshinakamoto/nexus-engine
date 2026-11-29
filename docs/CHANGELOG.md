@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+<<<<<<< HEAD
 ## 2026-11-29 - Grow models: depth up-scaling, FFN widening and MoE up-cycling, into .nxm
 
 ### Added
@@ -28,6 +29,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - 11 grows of SmolLM2-135M, Qwen3-0.6B and Qwen2.5-0.5B, all of which load.
   - Function-preserving grows stay within 1% of their parent's perplexity, for example Qwen2.5-0.5B 4.467 and its 1.57B MoE 4.480.
   - Depth stacking is worse until trained (SmolLM2 8.26 to 14.44).
+=======
+## 2026-11-29 - gpt-oss converts and chats
+
+### Added
+- GGUF reader for MXFP4 (GGML type 39) blocks.
+- gpt-oss graph: attention sinks, YaRN RoPE, alternating 128-token window, output and router biases, per-expert biases and the swiglu_oai expert activation.
+- Harmony chat format for gpt-oss (system, developer, user and assistant turns; replies open on the `final` channel).
+- `fetch_models.py --allow-large` and the pinned `gpt-oss-20b-gguf` lock entry (ggml-org, rev 41e8a94d15d6, apache-2.0).
+
+### Fixed
+- MA-24: gpt-oss models were refused at conversion. The real gpt-oss-20b now converts and answers correctly ([run](../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md)).
+>>>>>>> 05f2397 (gpt-oss real run: --allow-large fetch, pinned gpt-oss-20b, docs and HistoryTest evidence (MA-24 fixed))
 
 ## 2026-11-29 - Phi-3/4 and Gemma 3 convert and chat; cloud and LM Studio models are found
 

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8022d739ccf939148373ba7438c24bdf8b9e9e6ea282e2a51c46279b0c631e5b",
+   "size": 2455
+  },
+  "artifacts/model-verified.json": {
+   "sha256": "bff1900a38f2f1462064a501373dfb05d4aeaab450cf5126e79a4ed30b52a817",
+   "size": 335
+  },
+  "command.txt": {
+   "sha256": "d5d0d7f11b39146756ed84bc56cfeea2bc394fec2d54f77b8e10c4fe3d741958",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "bf1715dc6f9bf408b43a015326d0d9b9a1efc724905a921de47e8f4d8b57686d",
+   "size": 126
+  },
+  "logs/compile.log": {
+   "sha256": "cb9d08f82999c60110fbe11fa5e86056ad444ebbb1ff95a2dd45a104bc8dec24",
+   "size": 1355
+  },
+  "results/chat-results.jsonl": {
+   "sha256": "94073ba9b42ce530b8bd88ec4e45cc3cfadb9d74692f61fd3c2c154146110b3a",
+   "size": 550
+  },
+  "results/summary.txt": {
+   "sha256": "4baed10a81b7ed434e6cbff4eaa878afea5a6452afef80397302c373dbd7c00a",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "62f8c05a155bd38916a322ee507378efe738941c4e5839d1ad044addbfafdf62",
+  "run_id": "2026-11-29_083147Z_model-families_0d58276"
+ },
+ "run": {
+  "area": "gpt-oss",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "2026-11-29T09:03:13Z",
+  "commit": "7ff539547e08c520d87c1dfb8b445b207eeccc07",
+  "count_unit": "",
+  "date_utc": "2026-11-29T09:03:13Z",
+  "dirty": false,
+  "duration_s": 540.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_090313Z_gpt-oss_7ff5395",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/compile.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "mock audit thread (MA-24)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gpt-oss-20b (MXFP4) converts to .nexus and answers correctly",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
