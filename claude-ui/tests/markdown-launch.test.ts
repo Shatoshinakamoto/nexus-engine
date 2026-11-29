@@ -123,6 +123,10 @@ function withGateway(): DesktopConfig {
 
 test("the proxy always binds 127.0.0.1 with the app's own port, database and upstream", () => {
   const c = defaultConfig();
+  // Demo replies are an explicit opt-in since 2026-11-29; the default plan must not carry --mock-ollama.
+  assert.equal(c.mockUpstream, false);
+  assert.ok(!(buildLaunchPlan(c, "proxy", PATHS) as { plan: { args: string[] } }).plan.args.includes("--mock-ollama"));
+  c.mockUpstream = true;
   c.services.proxy.args = ["--log-json"];
   const r = buildLaunchPlan(c, "proxy", PATHS);
   assert.ok(r.ok);

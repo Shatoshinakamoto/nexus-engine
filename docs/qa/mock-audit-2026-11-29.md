@@ -1,0 +1,57 @@
+# Mock and placeholder audit, 2026-11-29
+
+**Scope.** Every tracked file outside `HistoryTest/` was searched for production-path mocks, stubs, fakes,
+placeholders, hard-coded results and roadmap ticks that are not backed by working code. Test doubles used only
+inside unit tests (for example `FakeSpawner`, `FakeHttp`) are not findings. Labelled, opt-in demo modes that tests
+depend on are listed with their status but kept. **Requested by:** the project owner on 2026-11-29 ("remove any mock
+functionalities ... make sure all features are fully capable"). **Method:** `git grep` for
+`mock|stub|fake|placeholder|scaffold|simulat|dummy|planned|not implemented|.repeat(64)` across `crates/`,
+`packages/`, `claude-ui/src`, `claude-rust/`, `scripts/` and `docs/`, then reading each hit on a production path.
+
+**Security framing.** Fabricated scores, hashes and ticks are integrity failures (CWE-345 insufficient verification
+of data authenticity; NIST SP 800-53 SI-7, SA-11; NIST SSDF PW.8). Defaults that answer with canned text violate
+CISA Secure by Design "secure and honest defaults". Fixes below replace the fake value with a measured one or
+remove the claim; none of them weakens an access-control, isolation or content-safety control. The locked
+child-safety rule (D10) is untouched.
+
+## Findings
+
+| Id | Where | What was fake | Fix | Status |
+|---|---|---|---|---|
+| MA-01 | `docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md` and `.txt` | All 16,860 capabilities ticked `[x]`; 16,691 of the ids appear nowhere in source | All ticks reset to `[ ]`; status line corrected | Fixed (this change) |
+| MA-02 | `scripts/verify-fourth-mode-checklist.py` (run in CI) | Passed only when every capability was ticked, checking nothing but the ticks and that four files exist | Rewritten as an honesty gate: a tick needs an archived `HistoryTest/runs/...` folder listed in `docs/track2/fourth-mode-cap-evidence.json` | Fixed (this change) |
+| MA-03 | `docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md`, `README.md`, `HANDOFF.md`, `TEST_READY.md` | "16,860 / 16,860 implemented and verified" banners | Corrected to 0 verified; the 114 named Rust symbols do exist (checked), which is now what a section-2 tick means | Fixed (this change) |
+| MA-04 | Desktop settings default (`claude-ui/src/shared/config.ts`, `claude-rust/core/src/config.rs`) | `mockUpstream: true` by default, so a new install that skipped the wizard chatted with canned demo replies | Default is now real replies; demo replies stay an explicit switch in Settings and the wizard | Fixed (this change) |
+| MA-05 | Desktop Model Workshop, Fuse tab (`claude-ui/src/views/ModelWorkshop.tsx`) | Only printed a JSON spec with `"status": "planned"`; never called the runtime, although a real native merger exists | Wire to the runtime fuse job | Open, next change |
+| MA-06 | Model Workshop, Provenance tab | Submitted a production record with made-up hashes (`"c"*64`, `"d"*64`, `"e"*64`, parent `"a"*64`) and invented evaluation scores 0.82 to 0.85 with `passed_threshold: true` | Remove the fabricated form; show only records written by real jobs | Open, next change |
+| MA-07 | Model Workshop, Compose tab | Hard-coded `file_uuid`, and every component declared `Apache-2.0` and `commercial-allowed` whatever its real licence | Fresh UUID per bundle; licence from the model's detected record or `NOASSERTION` | Open, next change |
+| MA-08 | Model Workshop, Convert tab | Sent `policy: "nxm-v2"` and `format: "nexus-ternary"`, which the runtime refuses; the output folder field was ignored; GGUF to safetensors and PyTorch to safetensors shown as "planned" | Send valid policy and format; offer the paths the runtime really supports | Open, next change |
+| MA-09 | Models view, "Save note" (`claude-ui/src/views/Models.tsx`) | Saved every user note under model hash `"0"*64`, so all notes collided on one fake identity | Use the model's real sha256 from the explain record; refuse when unknown | Open, next change |
+| MA-10 | `crates/nexus-runtime/src/sandboxed_converter.rs` (`POST /v1/nexus/converter/sandboxed`) | The sandbox exists but no converter binary ships, so PyTorch `.bin`/`.pt` conversion always refuses | Ship a real converter (restricted unpickler, no code execution) | Open |
+| MA-11 | Native merge (`merge_native.rs`, `native_work.rs`) | Real, but limited to two safetensors files; the desktop offered up to 8 models and GGUF inputs | N-model linear/TIES/DARE, GGUF inputs dequantised, GGUF or safetensors output | Open |
+| MA-12 | Production job default caps (`production_job.rs`) | Real limits, but the 4 GiB disk and 8 GiB memory defaults refuse ordinary 7B-class merges unless the caller passes caps | Size the caps from the inputs for fuse jobs and document it | Open |
+| MA-13 | `benchmarks/baseline-runner` | Only a synthetic "mock" comparison; live mode throws "not implemented" | Kept, labelled; `nexus-cli benchmark` defaults to real HTTP measurements | Accepted, labelled |
+| MA-14 | `nexus-proxy --mock-ollama`, `NEXUS_MOCK_TOOLS` | Canned replies and simulated write tools | Opt-in only, every reply labelled `nexus_execution_mode: "mock"`; used by headless tests | Accepted, labelled |
+| MA-15 | `crates/nexus-ir` `simulate_*`, `decode_loop.rs`, `connector_training::produce_connector` | Simulations and record-shape scaffolds | Labelled `simulated` / scaffold in the API output; real counterparts exist (`connector_native.rs`, serving path) | Accepted, labelled |
+| MA-16 | `claude-ui/src/bridge/mock.ts` | Demo data | Used only in the browser preview with a permanent "Demo data" banner | Accepted, labelled |
+
+## Capability ids that appear in source (169)
+
+These ids are referenced by code or scripts and are the first candidates for an acceptance check. None is ticked
+until its behaviour has been executed and archived:
+
+CAP-001 CAP-002 CAP-003 CAP-004 CAP-005 CAP-007 CAP-008 CAP-009 CAP-011 CAP-012 CAP-013 CAP-014 CAP-016 CAP-017 CAP-019 CAP-027 CAP-028 CAP-029 CAP-035 CAP-038 CAP-041 CAP-042 CAP-043 CAP-044 CAP-045 
+CAP-046 CAP-047 CAP-048 CAP-049 CAP-050 CAP-051 CAP-053 CAP-055 CAP-065 CAP-071 CAP-081 CAP-082 CAP-083 CAP-084 CAP-085 CAP-087 CAP-088 CAP-089 CAP-093 CAP-094 CAP-100 CAP-101 CAP-102 CAP-10710 
+CAP-10711 CAP-11710 CAP-11711 CAP-120 CAP-121 CAP-122 CAP-123 CAP-124 CAP-125 CAP-127 CAP-12710 CAP-12711 CAP-128 CAP-131 CAP-134 CAP-13710 CAP-138 CAP-139 CAP-140 CAP-147 CAP-14861 CAP-156 CAP-160 
+CAP-164 CAP-165 CAP-16860 CAP-170 CAP-1711 CAP-172 CAP-181 CAP-185 CAP-200 CAP-201 CAP-203 CAP-204 CAP-206 CAP-207 CAP-209 CAP-210 CAP-212 CAP-240 CAP-241 CAP-243 CAP-245 CAP-246 CAP-258 CAP-261 
+CAP-2710 CAP-2711 CAP-280 CAP-281 CAP-299 CAP-302 CAP-320 CAP-321 CAP-322 CAP-323 CAP-324 CAP-325 CAP-326 CAP-327 CAP-334 CAP-335 CAP-336 CAP-346 CAP-359 CAP-360 CAP-361 CAP-362 CAP-364 CAP-365 
+CAP-368 CAP-3710 CAP-3711 CAP-374 CAP-381 CAP-384 CAP-387 CAP-400 CAP-401 CAP-402 CAP-403 CAP-404 CAP-405 CAP-406 CAP-407 CAP-408 CAP-409 CAP-429 CAP-440 CAP-441 CAP-443 CAP-456 CAP-457 CAP-4710 
+CAP-4711 CAP-480 CAP-481 CAP-484 CAP-488 CAP-495 CAP-514 CAP-520 CAP-521 CAP-527 CAP-528 CAP-529 CAP-543 CAP-545 CAP-5710 CAP-5711 CAP-600 CAP-6710 CAP-6711 CAP-7710 CAP-7711 CAP-8710 CAP-8711 
+CAP-9710 CAP-9711
+
+## How to re-run this audit
+
+```bash
+git grep -n -i -E '\b(mock|stub|fake|scaffold|simulat|dummy|not implemented|planned)\b' -- crates packages claude-ui/src claude-rust/core scripts
+python3 scripts/verify-fourth-mode-checklist.py
+```

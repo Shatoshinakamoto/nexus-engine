@@ -617,3 +617,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_020712Z_runtime-voiceclone_c7a5ae9,2026-11-29T02:07:12Z,runtime-voiceclone,c7a5ae9,claude/project-thread-3bcjl8,cloud container,pass,714,0,6,"nexus-runtime full suite with the real voice-cloning test (Piper + kNN-VC on torch 2.15, consent-gated)"
 2026-11-29_035157Z_w7-msi_1a3a285,2026-11-29T03:51:57Z,w7-msi,1a3a285,,user PC (Windows),fail,,,,MSI install folder with #307: command-line INSTALLDIR overwritten by AppSearch
 2026-11-29_035157Z_w7-msi_b2e98de,2026-11-29T03:51:57Z,w7-msi,b2e98de,,user PC (Windows),pass,,,,MSI install folder with #308: all four cases pass
+2026-11-29_044956Z_mock-audit_6e2bac5,2026-11-29T04:49:56Z,mock-audit,6e2bac5,claude/project-thread-yvsmdq,cloud container,pass,178,0,1,Mock audit MA-01..MA-04: honest ticks and real-reply default

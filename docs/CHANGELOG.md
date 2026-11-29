@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Mock audit: honest roadmap ticks and real replies by default
+
+### Changed
+- The Fourth Mode capability encyclopedia (`.md` and `.txt`) no longer ticks all 16,860 capabilities: 16,691 ids were not referenced anywhere in the source and none had an archived run, so every tick was reset ([audit](qa/mock-audit-2026-11-29.md), MA-01).
+- `scripts/verify-fourth-mode-checklist.py` is now an honesty gate: a tick needs an archived `HistoryTest/runs/...` folder in `docs/track2/fourth-mode-cap-evidence.json` (MA-02). Banners in `README.md`, `HANDOFF.md`, `TEST_READY.md` and the implementation checklist corrected (MA-03).
+- The desktop app starts with real replies (`mockUpstream: false`); "Offline demo replies" is an explicit opt-in switch (MA-04). The parity fixtures keep the old value only for the frozen Electron replays.
+
+### Added
+- [`docs/qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md): every mock, placeholder and fabricated value found on a production path, with its fix status.
+
 ## 2026-11-29 - Real-run W7: MSI install folder confirmed on Windows
 
 ### Changed
