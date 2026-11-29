@@ -1,0 +1,9 @@
+nexus-detect: 181 passed, 0 failed
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+test result: ok. 624 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 15.65s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.30s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+clippy findings: 0
+# pass 184
+# fail 0

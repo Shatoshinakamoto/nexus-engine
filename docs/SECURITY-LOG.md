@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Detection of native containers reads only verified manifests through the confined handle
+- **Type:** hardening (new detection path with controls)
+- **CVE / CWE / advisory:** none; CWE-367, CWE-345, CWE-400, CWE-116
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/universal.rs` (`open_from_handle`), `crates/nexus-runtime/src/tags.rs`, `crates/nexus-detect/src/fingerprint.rs`
+- **What changed:** explain now reads `.nexus` v1 / `.nxm` v2 manifests. The file is opened from the handle detection already confined to the models folder (no second path lookup); SafeTensors-NX is refused on that path because its reader opens by path. The manifest is used only after its SHA-256 (and the `.nxm` v2 segment Merkle root) verified; a container that fails gives no facts. At most 200 000 tensors are taken; the architecture name and encoding are kept only when they are plain tokens.
+- **Why it is secure now:** NIST SP 800-53 SI-7, SI-10; OWASP ASVS V5.1, V12.3.
+- **Verification:** [`2026-11-29_054239Z_detect-nxm_8c88734`](../HistoryTest/runs/2026-11-29_054239Z_detect-nxm_8c88734/RUN.md) (fingerprint refuses other formats, missing or hostile architecture kinds; route test on `.nexus` and `.nxm` fixtures; clippy 0) and [`2026-11-29_054344Z_workshop-real_8c88734`](../HistoryTest/runs/2026-11-29_054344Z_workshop-real_8c88734/RUN.md) (12/12 on real weights).
+
 ## 2026-11-29 — Workshop: fabricated provenance and licence values removed, job ids checked
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-345 (made-up hashes in provenance), CWE-330 (fixed UUID), CWE-20, CWE-22

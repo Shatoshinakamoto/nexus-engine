@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8c387ad87362eea58a3ed56279a17328da5b05ab818767a2c44e83f229c81d34",
+   "size": 1598
+  },
+  "command.txt": {
+   "sha256": "82e7f6bd293445618fa0721f72ee7286b72fb55fb41a7a0a08969e2a00ac25c7",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "53f8e6cee8514a71c7b254be08c8202ff2fd05719109f9a6ba47794a50e70485",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "a64f0b0a84f9fe79375454c33f6e6c74fdc36d237dcb3d3c8929bbbfbad0106f",
+   "size": 549
+  },
+  "results/summary.txt": {
+   "sha256": "c8b655c4f35f8c5618d3b0e5788f66db60096d5ad4c109c90c50059a667aadf6",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0898a2e2cf8442d994f8e27081ef981017193663741b0d3637bc8b4f3371461c",
+  "run_id": "2026-11-29_053103Z_workshop-real_d28aa57"
+ },
+ "run": {
+  "area": "detect-nxm",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "8c88734f24e56e02dabf436fe5705ddda7273524",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T05:42:39Z",
+  "dirty": false,
+  "duration_s": 64.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_054239Z_detect-nxm_8c88734",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 184,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Detection of .nexus/.nxm containers (MA-19) + regression suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

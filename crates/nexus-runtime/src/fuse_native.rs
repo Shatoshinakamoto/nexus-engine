@@ -750,6 +750,9 @@ fn align_up(x: u64, a: u64) -> NResult<u64> {
     }
 }
 
+/// Yields one fused tensor: (name, element count, is-matrix) -> f32 values.
+type TensorProducer<'a> = dyn FnMut(&str, usize, bool) -> NResult<Vec<f32>> + 'a;
+
 /// Streams a GGUF v3 file: header from `src`'s metadata (with
 /// `general.file_type` set to mostly-F16 and a `nexus.fuse.method` key),
 /// tensor infos in `names` order, then each tensor's data from `produce`.
@@ -761,7 +764,7 @@ fn write_gguf(
     names: &[String],
     method: &str,
     max_bytes: u64,
-    produce: &mut dyn FnMut(&str, usize, bool) -> NResult<Vec<f32>>,
+    produce: &mut TensorProducer<'_>,
 ) -> NResult<(String, u64)> {
     let alignment = src.alignment.max(1) as u64;
     let mut meta: Vec<(String, nexus_ollama::GgufValue)> = src
