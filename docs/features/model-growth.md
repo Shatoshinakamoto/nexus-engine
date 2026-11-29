@@ -169,6 +169,7 @@ using it.
 | `the FFN is not a plain up/down pair` | The model uses a fused gate/up tensor (Phi-3) or per-layer FFN widths. |
 | `output would exceed the disk cap` | Raise `--max-output-gib`, or use fewer experts. |
 | `a source is unrelated to the base (weight cosine ...)` | The source was trained separately (for example a Coder model next to an Instruct model of the same family). Grow from fine-tunes of the same parent, or use copies of the base (`moe` with repeated experts is function-preserving). `allow_unrelated` only skips the check; the result will still be poor. |
+| llama.cpp: `unable to allocate CPU_REPACK buffer` | On CPU, llama.cpp copies quantised weights into RAM to repack them. A grown model larger than RAM cannot fit. Pass `--no-repack` to `llama-server` so weights stay memory-mapped (slow: it pages from disk), or offload layers to a GPU. |
 | `the output file already exists` | Choose a new `--out`. Growth never overwrites. |
 | `a linked component's bytes do not match` | The linked file changed after it was added to the `.nxm`. Re-add it or restore it. |
 | `the linked component is outside the approved roots` | Pass `--root ALIAS=DIR` with the alias the container recorded. |
@@ -201,4 +202,7 @@ using it.
 - Kinship check: synthetic tests 8 passed ([`2026-11-29_122118Z_grow_a7a823f`](../../HistoryTest/runs/2026-11-29_122118Z_grow_a7a823f/RUN.md));
   real models ([`2026-11-29_122136Z_grow_a7a823f`](../../HistoryTest/runs/2026-11-29_122136Z_grow_a7a823f/RUN.md)):
   Coder + Instruct refused at cosine 0.52, SmolLM2 base + instruct accepted at 0.996, one model at Q8_0 + Q4_K_M at 0.999.
-- The ~603B Coder-32B x22 MoE on the PC is listed here when archived.
+- Owner PC, ~603B MoE (22 copies of Qwen2.5-Coder-32B Q4_K_M, linked into `family.nxm` as generation 1):
+  [`2026-11-29_142851Z_grow_b2856d6`](../../HistoryTest/runs/2026-11-29_142851Z_grow_b2856d6/RUN.md) (partial).
+  603.5B parameters, 365.5 GB, built in 2h11m. llama-server on CPU could not load it: its weight repack buffer needs
+  282 GB of RAM (the PC has 96 GB). No answer score yet; the parent scored 8/8.

@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "67a5f66477459274b84767ebe4d8c5ae6b300c220268cb6fce0368e9b22a3cbe",
+   "size": 2904
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5c57e6ca21217cf1b9da43df7787e82d744032b2f204451a2ef254b7bed1b08b",
+   "size": 125
+  },
+  "results/summary.txt": {
+   "sha256": "fadecc445dc8fb9489c5b2f4659d8ba197c20f9f97de2aa908ebbb1d43fd93e2",
+   "size": 394
+  }
+ },
+ "previous": {
+  "manifest_sha256": "75214784bddd375f97dfc946ef93bea15dc943d13665e723d3f59856605d24fc",
+  "run_id": "2026-11-29_122147Z_grow_b2856d6"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "collected_utc": "2026-11-29T14:28:51Z",
+  "commit": "b2856d6",
+  "count_unit": "",
+  "date_utc": "2026-11-29T14:28:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_142851Z_grow_b2856d6",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "grow-nxm-models thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC phase 2: 603B Coder-32B x22 MoE grown into .nxm; probe could not load it",
+  "verdict": "partial",
+  "verdict_reason": "The 600B file was built and linked correctly, but the probe could not load it on CPU because llama.cpp's repack buffer needs 282 GB of RAM; no answer score for the grown model yet."
+ },
+ "schema": 1
+}
