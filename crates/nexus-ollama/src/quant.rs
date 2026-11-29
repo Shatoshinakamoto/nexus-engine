@@ -122,10 +122,12 @@ pub enum GgmlType {
     BF16,
     TQ1_0,
     TQ2_0,
+    /// OCP microscaling FP4 (`block_mxfp4`: E8M0 scale + 32 E2M1 nibbles, 17 bytes), GGUF id 39.
+    MXFP4,
 }
 
 /// All types, for iteration.
-pub const ALL_TYPES: [GgmlType; 31] = [
+pub const ALL_TYPES: [GgmlType; 32] = [
     GgmlType::F32,
     GgmlType::F16,
     GgmlType::Q4_0,
@@ -157,6 +159,7 @@ pub const ALL_TYPES: [GgmlType; 31] = [
     GgmlType::BF16,
     GgmlType::TQ1_0,
     GgmlType::TQ2_0,
+    GgmlType::MXFP4,
 ];
 
 impl GgmlType {
@@ -195,6 +198,7 @@ impl GgmlType {
             BF16 => 30,
             TQ1_0 => 34,
             TQ2_0 => 35,
+            MXFP4 => 39,
         }
     }
 
@@ -242,6 +246,7 @@ impl GgmlType {
             BF16 => "BF16",
             TQ1_0 => "TQ1_0",
             TQ2_0 => "TQ2_0",
+            MXFP4 => "MXFP4",
         }
     }
 
@@ -281,6 +286,7 @@ impl GgmlType {
             IQ1_M => (256, 56),
             TQ1_0 => (256, 54),
             TQ2_0 => (256, 66),
+            MXFP4 => (32, 17),
         }
     }
 
@@ -647,6 +653,24 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
                             }
                         }
                     }
+                    MXFP4 => {
+                        // Upstream ggml-org/llama.cpp `dequantize_row_mxfp4` (`block_mxfp4`, 17 bytes / 32
+                        // elements): e (E8M0 scale) then qs[16]; low nibbles are y[0..16], high y[16..32].
+                        // `kvalues_mxfp4` holds the E2M1 values doubled, so the scale is
+                        // `ggml_e8m0_to_fp32_half(e)` = 2^(e-128) (bit pattern copied from upstream).
+                        const KV: [i8; 16] = [0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12];
+                        let e = b[0];
+                        let bits: u32 = if e < 2 {
+                            0x0020_0000u32 << e
+                        } else {
+                            ((e as u32) - 1) << 23
+                        };
+                        let d = f32::from_bits(bits);
+                        for j in 0..16 {
+                            y[j] = KV[(b[1 + j] & 0x0f) as usize] as f32 * d;
+                            y[j + 16] = KV[(b[1 + j] >> 4) as usize] as f32 * d;
+                        }
+                    }
                     _ => unreachable!("handled by can_dequantize"),
                 }
             }
@@ -1003,5 +1027,26 @@ mod tests {
         let y2 = dequantize(GgmlType::TQ2_0, &b2, 256).unwrap();
         assert_eq!(y1, x);
         assert_eq!(y2, x);
+    }
+
+    #[test]
+    fn mxfp4_matches_upstream_layout() {
+        // e = 128 -> scale 2^0 = 1.0 on the doubled E2M1 table; e = 127 -> 0.5.
+        let mut b = vec![0u8; 34];
+        b[0] = 128;
+        for j in 0..16 {
+            b[1 + j] = (j as u8) | (((15 - j) as u8) << 4);
+        }
+        b[17] = 127;
+        b[18] = 0x77; // low 7 -> 12, high 7 -> 12
+        let y = dequantize(GgmlType::MXFP4, &b, 64).unwrap();
+        assert_eq!(y[1], 1.0);
+        assert_eq!(y[7], 12.0);
+        assert_eq!(y[9], -1.0);
+        assert_eq!(y[16], -12.0); // high nibble of qs[0] = 15
+        assert_eq!(y[32], 6.0); // 12 * 0.5
+        assert_eq!(y[48], 6.0);
+        assert_eq!(GgmlType::from_id(39).unwrap(), GgmlType::MXFP4);
+        assert_eq!(GgmlType::MXFP4.byte_size(64).unwrap(), 34);
     }
 }
