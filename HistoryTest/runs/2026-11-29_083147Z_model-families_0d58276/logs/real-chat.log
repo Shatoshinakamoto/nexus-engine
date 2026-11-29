@@ -1,0 +1,24 @@
+== compile gemma3-270m
+    "family": "gemma3",
+      "embed_scale": 25.298221588134766,
+      "ffn_activation": "gelu_tanh",
+      "sliding_window": 512,
+      "sliding_window_pattern": 6
+  "tensor_count": 236
+== gemma3-270m: What is the capital of France? Answer in one word.
+{"text": "Paris\n", "finish": "stop", "prompt_tokens": 21, "generated": 2, "tok_s": 1.83}
+== gemma3-270m: Write one sentence about the ocean.
+{"text": "The ocean is a vast and mysterious body of water teeming with life and providing essential resources for countless ecosystems.\n", "finish": "stop", "prompt_tokens": 16, "generated": 22, "tok_s": 12.49}
+== gemma3-270m: What is 12 times 7?
+{"text": "12 times 7 is 84.\n", "finish": "stop", "prompt_tokens": 18, "generated": 11, "tok_s": 7.86}
+== compile phi4-mini
+    "family": "phi3",
+      "rope_attn_factor": 1.190238118171692,
+      "rope_dim": 96,
+  "tensor_count": 292
+== phi4-mini: What is the capital of France? Answer in one word.
+{"text": "Paris", "finish": "stop", "prompt_tokens": 15, "generated": 1, "tok_s": 0.14}
+== phi4-mini: Write one sentence about the ocean.
+{"text": "The ocean's vast expanse holds countless mysteries beneath its waves.", "finish": "stop", "prompt_tokens": 10, "generated": 13, "tok_s": 1.2}
+== phi4-mini: What is 12 times 7?
+{"text": "12 times 7 equals 84.", "finish": "stop", "prompt_tokens": 11, "generated": 8, "tok_s": 0.89}
