@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5b54f101c7b2549f9c50f7ec1c12c7799e22d3e92da1d4d8f96000ab80c583d",
+   "size": 1364
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "880f72cf317c6238834c6bc343706e7920766199efea6b3058d4cfe7d580a840",
+   "size": 127
+  },
+  "logs/f17-merged-fix-report.txt": {
+   "sha256": "4edee2dfd062c691265cf112e64a08335a303e906ad88df5b99319f89181a38d",
+   "size": 1647
+  },
+  "results/summary.txt": {
+   "sha256": "10bb841e2719ddf9840e085e77965667b1d366678788c0c9dc51cd890495993a",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf90fdbdee7af152cc476c835049e464fed357ebae0acb6656d4effabc012d0a",
+  "run_id": "2026-11-29_020712Z_runtime-voiceclone_c7a5ae9"
+ },
+ "run": {
+  "area": "w7-msi",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-29T03:51:57Z",
+  "commit": "1a3a2854",
+  "count_unit": "",
+  "date_utc": "2026-11-29T03:51:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_035157Z_w7-msi_1a3a285",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "W7 Windows real-run",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MSI install folder with #307: command-line INSTALLDIR overwritten by AppSearch",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

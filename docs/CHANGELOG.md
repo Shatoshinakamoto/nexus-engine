@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Real-run W7: MSI install folder confirmed on Windows
+
+### Changed
+- The [W7 page](qa/real-run/w7-windows.md) records the final MSI re-test of F17: all four cases pass.
+
 ## 2026-11-29 - Voice cloning behind consent and the locked child-safety rule (UNX-RUN-06)
 
 ### Added

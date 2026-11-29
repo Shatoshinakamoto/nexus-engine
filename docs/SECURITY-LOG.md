@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — MSI install folder (F17) verified on Windows
+- **Type:** hardening, verification
+- **CVE / CWE / advisory:** none; CWE-732, CWE-427
+- **Severity:** not scored; KEV no
+- **Affected:** NEXUS Desktop MSI (`src-tauri/windows/msi-install-dir.wxs`)
+- **What changed:** no code in this entry; the fixes of #301 to #308 were run on a real PC.
+- **Why it is secure now:** a per-machine install no longer follows the per-user registry value into a user-writable folder. An administrator's explicit `INSTALLDIR` is honoured, so choosing a writable folder there remains their responsibility.
+- **Verification:** [`2026-11-29_035157Z_w7-msi_b2e98de`](../HistoryTest/runs/2026-11-29_035157Z_w7-msi_b2e98de/RUN.md) (all four cases pass).
+
 ## 2026-11-29 — Voice cloning: consent-gated route and an isolated, pickle-free worker
 - **Type:** hardening (new feature with controls)
 - **CVE / CWE / advisory:** CWE-306, CWE-502, CWE-20, CWE-400, CWE-22, CWE-78, CWE-377, CWE-532, CWE-636, CWE-367; CVE-2026-24747 / GHSA-63cw-57p8-fm3p avoided (see below)

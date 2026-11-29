@@ -1,0 +1,11 @@
+id: 2026-11-29_035157Z_w7-msi_b2e98de
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b2e98de4
+machine: pc

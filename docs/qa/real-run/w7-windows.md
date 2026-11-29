@@ -12,7 +12,7 @@ Main moved during the day; each row names the commit it ran on. A fix "confirmed
 | Item | State |
 |---|---|
 | **Windows Defender quarantined an unsigned build** (`d74bd203`) as `Trojan:Win32/Bearfoos.A!ml`. With newer definitions (1.463.512.0) the same bytes are not detected by a scan, a reinstall or repeated launches. No exclusion was added. The owner has the text for the Microsoft false-positive report. | **open** until Microsoft answers; section 8 |
-| MSI re-test of the F17 fix with the old per-user setting present | **not run**: needs the owner at the PC. The fixed MSI builds (candle and light accept the fragment). |
+| MSI install folder (F17) | re-tested and passing on 2026-11-29 (`b2e98de4`), section 9 |
 | The speech TTS (Piper) worker is unavailable on Windows: it is refused with `isolation-unavailable` because no Windows isolation profile exists | open, by design (fails closed) |
 
 ## 2. Results
@@ -60,7 +60,7 @@ installer is a test-only build of `ba55723` with the version changed.
 | F14 | Defender quarantine (section 1) | high | open |
 | F15 | TTS worker test expected the Linux answer; batching `finished` counter race | low | fixed (`e7d57a45`, #290), confirmed |
 | F16 | Native Windows isolation is not implemented: the sandboxed converter refuses with `unsupported-platform` and every Windows layer is reported `enforced: false` (fails closed, as documented) | gap | open |
-| F17 | After the NSIS build had been installed once, the per-machine MSI installed into the user's `%LOCALAPPDATA%` (user-writable, CWE-732) because it read the shared per-user registry value | high | fixed (#301); re-test pending |
+| F17 | After the NSIS build had been installed once, the per-machine MSI installed into the user's `%LOCALAPPDATA%` (user-writable, CWE-732) because it read the shared per-user registry value | high | fixed (#301, #305 to #308), confirmed |
 | F18 | `run-rust-validation.ps1` did not parse in Windows PowerShell 5.1, and reported passing cargo and npm steps as failed | high | fixed here |
 | F19 | `build-all.py` could not find `npm` on Windows; the `.cmd` wrappers failed when `py -3` points to a missing Python | medium | fixed here |
 | F20 | `cargo clippy -D warnings` fails on `main` (known, `RRB-071`) | low | open |
@@ -142,7 +142,24 @@ If an exclusion is ever needed for development, limit it to the single file
 `%LOCALAPPDATA%\NEXUS Desktop\nexus-desktop.exe` and remove it afterwards.
 
 **Also observed, not tested.** The MSI carries Tauri's WebView2 bootstrapper action, which downloads and runs an
-installer from `%TEMP%` during a per-machine install when WebView2 is missing. The F17 fix sets `INSTALLDIR`
-unconditionally, so a folder given on the `msiexec` command line is ignored.
+installer from `%TEMP%` during a per-machine install when WebView2 is missing. Both notes were addressed later the same day (#305 embeds the bootstrapper; section 9 covers `INSTALLDIR`).
 
 **Cleanup.** All test installs and the per-user registry key were removed. The owner's NEXUS data is unchanged.
+
+## 9. MSI install folder, final re-test (2026-11-29)
+
+The first fix (#301) did not keep a command-line `INSTALLDIR`. On this PC: #305 committed conflict markers (no
+installer could be packaged); its `Condition` attribute was silently dropped by WiX 3 and it did not read the value
+NSIS writes (fixed in #306 and #307); then Windows Installer's `AppSearch` was found to overwrite the command-line
+value (run [`2026-11-29_035157Z_w7-msi_1a3a285`](../../../HistoryTest/runs/2026-11-29_035157Z_w7-msi_1a3a285/RUN.md), fixed in #308).
+
+| Case (`scripts/win/msi-installdir-test.ps1`, `b2e98de4`) | Result |
+|---|---|
+| NSIS default value present: install | Program Files, pass |
+| Named `InstallDir` value present: install | Program Files, pass |
+| `msiexec INSTALLDIR=<custom>` with the NSIS value present | custom folder, pass |
+| Major upgrade 0.1.0 to 0.1.1 of that install | stays in the custom folder, pass |
+
+Run: [`2026-11-29_035157Z_w7-msi_b2e98de`](../../../HistoryTest/runs/2026-11-29_035157Z_w7-msi_b2e98de/RUN.md). Every case was uninstalled again and the per-user key removed. The WebView2 bootstrapper path was
+not tested, because WebView2 is already installed on this PC.
+
