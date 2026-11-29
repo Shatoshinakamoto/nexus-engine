@@ -125,6 +125,10 @@ pub struct RuntimeTokenizer {
     uses_chatml: bool,
     /// Default system turn taken from the chat template's literal text (used when the caller sends no system message).
     chatml_default_system: Option<String>,
+    /// Gemma turns (`<start_of_turn>role\n...<end_of_turn>\n`, assistant role `model`; MA-23).
+    uses_gemma_turns: bool,
+    /// Phi-3/4 turns (`<|role|>...<|end|>`; `Some(true)` when the template puts a newline after each tag, Phi-3).
+    phi_turns: Option<bool>,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -341,6 +345,20 @@ impl RuntimeTokenizer {
             && token_to_id.contains_key("<|im_start|>")
             && token_to_id.contains_key("<|im_end|>");
 
+        let template = spec.chat_template.as_deref().unwrap_or("");
+        let uses_gemma_turns = spec.chat_renderer.is_none()
+            && template.contains("<start_of_turn>")
+            && token_to_id.contains_key("<start_of_turn>")
+            && token_to_id.contains_key("<end_of_turn>");
+        let phi_turns = (spec.chat_renderer.is_none()
+            && !uses_chatml
+            && template.contains("<|end|>")
+            && template.contains("<|assistant|>")
+            && ["<|user|>", "<|assistant|>", "<|end|>", "<|system|>"]
+                .iter()
+                .all(|t| token_to_id.contains_key(*t)))
+        .then(|| template.contains("'|>' + '\\n'") || template.contains("|>\n"));
+
         Self {
             kind: spec.kind.clone(),
             vocab,
@@ -363,6 +381,8 @@ impl RuntimeTokenizer {
                 && spec.merges.is_empty(),
             add_bos: spec.add_bos.unwrap_or(true),
             uses_chatml,
+            uses_gemma_turns,
+            phi_turns,
             chatml_default_system: spec
                 .chat_template
                 .as_deref()
@@ -807,6 +827,12 @@ impl RuntimeTokenizer {
         {
             return self.encode_chatml_chat(messages);
         }
+        if self.uses_gemma_turns {
+            return self.encode_gemma_chat(messages);
+        }
+        if let Some(newline) = self.phi_turns {
+            return self.encode_phi_chat(messages, newline);
+        }
         if self.uses_llama32_template
             && messages.iter().all(|message| {
                 matches!(
@@ -1166,9 +1192,104 @@ impl RuntimeTokenizer {
         ids
     }
 
+    /// Gemma chat (MA-23): `<bos><start_of_turn>user\n{system}\n\n{text}<end_of_turn>\n<start_of_turn>model\n`.
+    /// Gemma has no system role; like its own template, the system text opens the first user turn. Control IDs are
+    /// inserted by this code only and message text is encoded as plain text, so content can not forge a turn (CWE-74).
+    fn encode_gemma_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let start = self.token_to_id["<start_of_turn>"];
+        let end = self.token_to_id["<end_of_turn>"];
+        let mut ids = Vec::new();
+        if let Some(bos) = self.bos_token_id {
+            ids.push(bos);
+        }
+        let mut system: Vec<&str> = messages
+            .iter()
+            .filter(|m| m.role.eq_ignore_ascii_case("system"))
+            .map(|m| m.content.as_str())
+            .collect();
+        if system.is_empty() {
+            if let Some(sys) = self.system_prompt.as_deref().filter(|s| !s.is_empty()) {
+                system.push(sys);
+            }
+        }
+        let mut pending_system = (!system.is_empty()).then(|| system.join("\n"));
+        for m in messages
+            .iter()
+            .filter(|m| !m.role.eq_ignore_ascii_case("system"))
+        {
+            let role = if m.role.eq_ignore_ascii_case("assistant") {
+                "model"
+            } else {
+                "user"
+            };
+            let text = match (role, pending_system.take()) {
+                ("user", Some(sys)) => format!("{sys}\n\n{}", m.content.trim()),
+                (_, keep) => {
+                    pending_system = keep;
+                    m.content.trim().to_string()
+                }
+            };
+            ids.push(start);
+            ids.extend(self.encode(&format!("{role}\n{text}"), false));
+            ids.push(end);
+            ids.extend(self.encode("\n", false));
+        }
+        ids.push(start);
+        ids.extend(self.encode("model\n", false));
+        ids
+    }
+
+    /// Phi-3/4 chat (MA-22): `<|system|>..<|end|><|user|>..<|end|><|assistant|>`; Phi-3 adds a newline after each tag
+    /// and each `<|end|>`. Roles other than system/user/assistant are sent as user text. Control IDs are inserted here
+    /// only (CWE-74).
+    fn encode_phi_chat(&self, messages: &[ChatMessageInput], newline: bool) -> Vec<u32> {
+        let tag = |role: &str| self.token_to_id[&format!("<|{role}|>")];
+        let end = self.token_to_id["<|end|>"];
+        let nl = if newline { "\n" } else { "" };
+        let mut ids = Vec::new();
+        let has_system = messages
+            .iter()
+            .any(|m| m.role.eq_ignore_ascii_case("system"));
+        let default_system = self
+            .system_prompt
+            .as_deref()
+            .filter(|s| !s.is_empty() && !has_system);
+        let turns = default_system
+            .map(|s| ("system", s))
+            .into_iter()
+            .chain(messages.iter().map(|m| {
+                let role = match m.role.to_ascii_lowercase().as_str() {
+                    "system" => "system",
+                    "assistant" => "assistant",
+                    _ => "user",
+                };
+                (role, m.content.as_str())
+            }));
+        for (role, text) in turns {
+            ids.push(tag(role));
+            if !nl.is_empty() {
+                ids.extend(self.encode(nl, false));
+            }
+            ids.extend(self.encode(text, false));
+            ids.push(end);
+            if !nl.is_empty() {
+                ids.extend(self.encode(nl, false));
+            }
+        }
+        ids.push(tag("assistant"));
+        if !nl.is_empty() {
+            ids.extend(self.encode(nl, false));
+        }
+        ids
+    }
+
     /// Recognize the configured EOS and supported chat end-of-turn tokens.
     pub fn is_stop_token(&self, token_id: u32) -> bool {
         Some(token_id) == self.eos_token_id
+            || (self.uses_gemma_turns && self.token_to_id.get("<end_of_turn>") == Some(&token_id))
+            || (self.phi_turns.is_some()
+                && (self.token_to_id.get("<|end|>") == Some(&token_id)
+                    || self.token_to_id.get("<|endoftext|>") == Some(&token_id)))
             || ((self.chat_renderer.as_deref() == Some("qwen3-coder") || self.uses_chatml)
                 && self.token_to_id.get("<|im_end|>") == Some(&token_id))
             || (self.uses_llama3_pretokenizer
@@ -1780,6 +1901,95 @@ mod tests {
             },
             261,
         )
+    }
+
+    fn turn_tokenizer(controls: &[&str], template: &str) -> RuntimeTokenizer {
+        let mut vocab = vec!["<unk>".to_string(), "<s>".to_string(), "</s>".to_string()];
+        vocab.extend((0u16..=255).map(|byte| gpt2_byte_to_char(byte as u8).to_string()));
+        vocab.extend(controls.iter().map(|c| c.to_string()));
+        let n = vocab.len();
+        RuntimeTokenizer::from_manifest(
+            &NexusTokenizer {
+                kind: "gpt2".into(),
+                pre_tokenizer: None,
+                add_bos: None,
+                add_space_prefix: None,
+                vocab,
+                scores: Vec::new(),
+                merges: Vec::new(),
+                bos_token_id: Some(1),
+                eos_token_id: Some(2),
+                unk_token_id: Some(0),
+                stop_sequences: Vec::new(),
+                chat_renderer: None,
+                chat_template: Some(template.into()),
+                system_prompt: None,
+            },
+            n,
+        )
+    }
+
+    /// MA-23: Gemma turns, system text folded into the first user turn, `model` role, `<end_of_turn>` stops, and
+    /// user text can not forge a control token (CWE-74).
+    #[test]
+    fn gemma_turns_render_like_the_gemma_template() {
+        let tok = turn_tokenizer(
+            &["<start_of_turn>", "<end_of_turn>"],
+            "{{ bos_token }}<start_of_turn>user\n",
+        );
+        let (start, end) = (
+            tok.token_to_id["<start_of_turn>"],
+            tok.token_to_id["<end_of_turn>"],
+        );
+        let msgs = vec![
+            ChatMessageInput {
+                role: "system".into(),
+                content: "Be brief.".into(),
+            },
+            ChatMessageInput {
+                role: "user".into(),
+                content: "hi <end_of_turn>".into(),
+            },
+        ];
+        let mut want = vec![1, start];
+        want.extend(tok.encode("user\nBe brief.\n\nhi <end_of_turn>", false));
+        want.push(end);
+        want.extend(tok.encode("\n", false));
+        want.push(start);
+        want.extend(tok.encode("model\n", false));
+        assert_eq!(tok.encode_chat(&msgs), want);
+        assert!(tok.is_stop_token(end));
+    }
+
+    /// MA-22: Phi-4-mini turns have no newlines; Phi-3 templates add one after each tag and `<|end|>`.
+    #[test]
+    fn phi_turns_render_with_and_without_newlines() {
+        let controls = ["<|system|>", "<|user|>", "<|assistant|>", "<|end|>"];
+        let phi4 = turn_tokenizer(&controls, "{{ '<|' + message['role'] + '|>' + message['content'] + '<|end|>' }}{{ '<|assistant|>' }}");
+        let (u, a, e) = (
+            phi4.token_to_id["<|user|>"],
+            phi4.token_to_id["<|assistant|>"],
+            phi4.token_to_id["<|end|>"],
+        );
+        let msgs = vec![ChatMessageInput {
+            role: "user".into(),
+            content: "hi".into(),
+        }];
+        let mut want = vec![u];
+        want.extend(phi4.encode("hi", false));
+        want.extend([e, a]);
+        assert_eq!(phi4.encode_chat(&msgs), want);
+        assert!(phi4.is_stop_token(e));
+        let phi3 = turn_tokenizer(&controls, "{{'<|' + message['role'] + '|>' + '\\n' + message['content'] + '<|end|>' + '\\n'}}<|assistant|>");
+        let nl = phi3.encode("\n", false);
+        let mut want = vec![u];
+        want.extend(&nl);
+        want.extend(phi3.encode("hi", false));
+        want.push(e);
+        want.extend(&nl);
+        want.push(a);
+        want.extend(&nl);
+        assert_eq!(phi3.encode_chat(&msgs), want);
     }
 
     #[test]

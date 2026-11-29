@@ -654,6 +654,34 @@
         }
       ],
       "pickle": true
+    },
+    "phi-4-mini-instruct-gguf": {
+      "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+      "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "Phi-4-mini 3.8B (phi3 family: fused QKV and gate/up, partial rotary, LongRoPE) as GGUF Q4_K_M",
+      "files": [
+        {
+          "path": "Phi-4-mini-instruct-Q4_K_M.gguf",
+          "size": 2491874272,
+          "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a"
+        }
+      ]
+    },
+    "gemma-3-270m-it-gguf": {
+      "repo": "ggml-org/gemma-3-270m-it-GGUF",
+      "revision": "e7647be17ae1108f2f605ed061ca0608b171afff",
+      "licence": "gemma",
+      "licence_note": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence",
+      "role": "Gemma 3 270M instruct (gemma3 family: sandwich norms, GeGLU, sliding-window layers, two RoPE bases) as GGUF Q8_0",
+      "files": [
+        {
+          "path": "gemma-3-270m-it-Q8_0.gguf",
+          "size": 291545600,
+          "sha256": "0ef57d2c838458a1952664260dcba38e5bdda37494f3af732f06e4add24068e3"
+        }
+      ]
     }
   }
 }

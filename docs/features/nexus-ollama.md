@@ -28,6 +28,38 @@ the model name; other renderers are not implemented by this path. Existing files
 need reconversion to acquire the new fields. Tensor fidelity metrics are not an
 inference parity test.
 
+### Model families and their semantics (mock audit MA-22, MA-23)
+
+Families that need more than the plain Llama graph carry an `architecture.variant` block in the manifest, written
+at conversion time from the GGUF metadata (the values follow llama.cpp, which defines GGUF). Older files have no
+block and read back unchanged.
+
+| Family (GGUF `general.architecture`) | What the converter and engine do |
+|---|---|
+| `phi3` (Phi-3, Phi-3.5, Phi-4, Phi-4-mini) | `attn_qkv` is split by rows into Q, K and V; the fused `ffn_up` (`2 x feed_forward_length` rows) into gate (first half) and up; partial rotary (`rope.dimension_count`, 96 of 128 on Phi-4-mini); LongRoPE: `rope_factors_short`/`rope_factors_long` and `rope.scaling.attn_factor`; `attention.sliding_window` when it is smaller than the context; `<\|role\|>...<\|end\|>` chat turns (with newlines for Phi-3 templates) |
+| `gemma`, `gemma2`, `gemma3` | embedding times `sqrt(hidden_size)`; GeGLU (tanh GELU) MLP; Gemma 2/3 post-attention and post-FFN norms; Gemma 2 attention and final logit soft-caps and 2-layer local/global pattern; Gemma 3 6-layer pattern (`i % 6 < 5` slides) with RoPE base 10 000 on local layers and the declared base and linear scaling on global ones; 27B attention scale `1/sqrt(hidden/heads)`; `<start_of_turn>`/`<end_of_turn>` chat turns |
+| `gemma4` | refused at load (per-layer geometry not implemented) |
+| Gemma from safetensors | refused at conversion (the `1 + w` norm convention is not applied on that path yet); convert the GGUF build |
+
+A split whose rows do not add up to the declared heads, an unknown activation, a rotary size larger than the head or
+a zero window is refused (fail closed, CWE-754) instead of guessed.
+
+LongRoPE uses one factor set for a whole sequence. By default the short set is used and positions stop at the
+original training context; `NEXUS_ROPE_LONG=1` selects the long set for the full declared context
+([environment variables](../configuration/environment-variables.md)).
+
+### Finding installed models (MA-26, MA-27)
+
+- `nexus-ollama list` prints the local Ollama models (stdout, JSON array). Ollama **cloud models** (manifests whose
+  config names `remote_host` / `remote_model` and that carry no weights, such as `gpt-oss:120b-cloud`) and manifests
+  whose weights blob is missing are not listed; each is named on stderr as `{"unavailable": {...}}` with its reason.
+  Converting a cloud model answers "is an Ollama cloud model: it runs on a remote service and has no weights on this
+  computer". The remote host is never echoed (CWE-200).
+- `nexus-ollama list-lmstudio [--models-dir DIR]` lists LM Studio downloads: GGUF files (`gguf`), vision projectors
+  (`projector`, not language models on their own) and Hugging Face safetensors folders (`safetensors_dir`). The folder
+  is `--models-dir`, `LMSTUDIO_MODELS`, `~/.lmstudio/models` or `~/.cache/lm-studio/models`. Any listed `path` can be
+  given to `nexus-ollama compile` or to the convert and fuse jobs as is; nothing is copied.
+
 ## How it is secure
 
 Model paths and binary sizes are validated at the ingestion boundary to reduce
@@ -66,6 +98,8 @@ output, retain the conversion report and compare actual inference with the
 original model, not just tensor similarity.
 
 ## Test evidence
+
+- 2026-11-29, model families: real Phi-4-mini (Q4_K_M) and Gemma 3 270M (Q8_0) GGUF files convert to `.nxm` and answer correctly in the cloud; see the run folder linked from the [mock audit](../qa/mock-audit-2026-11-29.md) rows MA-22, MA-23, MA-26 and MA-27.
 
 - The Ollama crate's unit tests (47 `#[test]` cases in `crates/nexus-ollama/src/`) and its 8 integration test files pin the store ingestion and readers: `~/.ollama/models` discovery (`manifests/` + `blobs/sha256-*` with the `CWE-22` allow-list and SHA-256 verification), GGUF v2/v3 reading with 21 GGML block dequantizers, `.safetensors`/`config.json`/sharded-index parsing, the architecture classifier (Dense Transformer, Sparse MoE, Mamba/SSM & Hybrid) and the unified `.nexus` v1 container (F-21/F-22, `M6`).
 - Run with `cargo test -p nexus-ollama` and the full workspace suite; the toolchain was unavailable during the branch's local validation, so the release gate is the workspace run (F-21 is M6 work in progress, not a claim that every Ollama tag or Hugging Face repository is supported).

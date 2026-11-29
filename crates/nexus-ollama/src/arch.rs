@@ -83,6 +83,78 @@ pub struct ArchitectureConfig {
     /// Mamba/SSM time-step projection rank (`dt_rank`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssm_dt_rank: Option<usize>,
+    /// Model semantics beyond the plain Llama graph (Phi-3, Gemma 1/2/3; mock audit MA-22, MA-23). Absent (all
+    /// defaults) for every family that needs none of it, so older `.nexus` files read back unchanged.
+    #[serde(default, skip_serializing_if = "ArchVariant::is_plain")]
+    pub variant: ArchVariant,
+}
+
+/// Per-family execution details read from the source metadata at conversion time and carried in the manifest, so the
+/// engine runs exactly the source model's arithmetic instead of guessing from the family name at load time.
+///
+/// Every field is optional and the default is the plain Llama behaviour. The engine refuses a value it cannot honour
+/// (fail closed, CWE-754): an unknown `ffn_activation`, a `rope_dim` larger than the head, a zero window.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ArchVariant {
+    /// Rotary dimensions per head when smaller than `head_dim` (partial rotary; Phi-4-mini rotates 96 of 128).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rope_dim: Option<usize>,
+    /// Linear position scaling for global-attention layers (`1 / rope.scaling.factor`; Gemma 3 4B+ uses 1/8).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rope_freq_scale: Option<f32>,
+    /// LongRoPE attention factor that multiplies cos and sin (Phi-3 128K, Phi-4-mini: about 1.19).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rope_attn_factor: Option<f32>,
+    /// LongRoPE original training context: the short factors are valid up to this many positions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rope_original_ctx: Option<usize>,
+    /// RoPE base of the sliding-window (local) layers when it differs from `rope_theta` (Gemma 3: 10 000).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rope_theta_local: Option<f32>,
+    /// Sliding-window size in tokens for the local layers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sliding_window: Option<usize>,
+    /// Local/global layer pattern `n`: layer `i` is a sliding-window layer when `i % n < n - 1` (llama.cpp rule;
+    /// Gemma 2 uses 2, Gemma 3 uses 6). `None` with a window means every layer slides (Phi-3, Mistral).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sliding_window_pattern: Option<usize>,
+    /// Attention score scale when it is not `1 / sqrt(head_dim)` (Gemma 2/3 27B: `1 / sqrt(hidden / heads)`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attn_scale: Option<f32>,
+    /// Attention logit soft-cap (Gemma 2: 50).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attn_softcap: Option<f32>,
+    /// Final logit soft-cap (Gemma 2: 30).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub final_softcap: Option<f32>,
+    /// Multiplier applied to the token embedding (Gemma: `sqrt(hidden_size)`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub embed_scale: Option<f32>,
+    /// MLP activation when it is not SiLU (SwiGLU). Only `"gelu_tanh"` (GeGLU, Gemma) is defined.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ffn_activation: Option<String>,
+    /// Multiplier on each attention and MLP output before the residual add (Granite: `residual_scale`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub residual_scale: Option<f32>,
+    /// Divisor applied to the final logits (Granite: `logit_scale`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logit_scale: Option<f32>,
+}
+
+impl ArchVariant {
+    /// `true` when nothing differs from the plain Llama graph.
+    pub fn is_plain(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// `true` when layer `index` uses sliding-window attention.
+    pub fn is_sliding_layer(&self, index: usize) -> bool {
+        match (self.sliding_window, self.sliding_window_pattern) {
+            (None, _) => false,
+            (Some(_), None) => true,
+            (Some(_), Some(n)) => n > 0 && index % n < n - 1,
+        }
+    }
 }
 
 /// Execution kind for a single layer in the `.nexus` heterogeneous layer graph.
@@ -153,6 +225,8 @@ pub fn is_sensitive_tensor(canonical_name: &str, role: Option<&str>) -> bool {
             r,
             "attn_norm"
                 | "ffn_norm"
+                | "post_attn_norm"
+                | "post_ffn_norm"
                 | "ssm_norm"
                 | "router"
                 | "conv1d_weight"
@@ -281,6 +355,24 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "attn_v.weight" => Some((format!("layers.{idx}.attn.v_proj.weight"), "v_proj".into())),
         "attn_v.bias" => Some((format!("layers.{idx}.attn.v_proj.bias"), "v_bias".into())),
         "attn_output.weight" => Some((format!("layers.{idx}.attn.o_proj.weight"), "o_proj".into())),
+        // Fused Q/K/V (Phi-3/4): split into q/k/v_proj by the compiler, see `fused_parts`.
+        "attn_qkv.weight" => Some((
+            format!("layers.{idx}.attn.qkv_proj.weight"),
+            "qkv_proj".into(),
+        )),
+        "attn_qkv.bias" => Some((
+            format!("layers.{idx}.attn.qkv_proj.bias"),
+            "qkv_bias".into(),
+        )),
+        // Gemma 2/3 sandwich norms, applied to the attention and MLP outputs before the residual add.
+        "post_attention_norm.weight" => Some((
+            format!("layers.{idx}.post_attn_norm.weight"),
+            "post_attn_norm".into(),
+        )),
+        "post_ffw_norm.weight" => Some((
+            format!("layers.{idx}.post_ffn_norm.weight"),
+            "post_ffn_norm".into(),
+        )),
         "ffn_norm.weight" => Some((format!("layers.{idx}.ffn_norm.weight"), "ffn_norm".into())),
         "ffn_gate.weight" => Some((
             format!("layers.{idx}.mlp.gate_proj.weight"),
@@ -647,9 +739,248 @@ fn unsupported_tensor_reason(name: &str) -> Option<&'static str> {
     None
 }
 
+/// Row geometry used to split fused source tensors (mock audit MA-22).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct FusedGeometry {
+    /// Rows of the query projection (`heads * head_dim`).
+    pub q_rows: usize,
+    /// Rows of each of the key and value projections (`kv_heads * head_dim`).
+    pub kv_rows: usize,
+    /// MLP intermediate size.
+    pub ff: usize,
+    /// The family stores gate and up as one `ffn_up` of `2 * ff` rows (Phi-3/4: gate first, then up).
+    pub split_gate_up: bool,
+}
+
+/// One output slice of a fused source tensor: rows `row_start .. row_start + rows` become `canon` with `role`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FusedPart {
+    pub canon: String,
+    pub role: String,
+    pub row_start: usize,
+    pub rows: usize,
+}
+
+/// Reads the split geometry from GGUF metadata. `None` when the heads are not declared (no fused tensor can then be
+/// split safely, and a file that has one is refused by [`fused_parts`]).
+pub(crate) fn fused_geometry_gguf(gguf: &GgufFile) -> Option<FusedGeometry> {
+    let family = gguf.architecture().unwrap_or("llama").to_lowercase();
+    let get = |suffix: &str| {
+        gguf.get_meta(&format!("{family}.{suffix}"))
+            .and_then(|v| v.as_usize())
+    };
+    let heads = get("attention.head_count").filter(|&h| h > 0)?;
+    let kv_heads = get("attention.head_count_kv").unwrap_or(heads);
+    let hidden = get("embedding_length")?;
+    let head_dim = get("attention.key_length").unwrap_or(hidden / heads);
+    let ff = get("feed_forward_length").unwrap_or(0);
+    let has_gate = gguf
+        .tensors
+        .iter()
+        .any(|t| t.name.ends_with(".ffn_gate.weight"));
+    Some(FusedGeometry {
+        q_rows: heads.checked_mul(head_dim)?,
+        kv_rows: kv_heads.checked_mul(head_dim)?,
+        ff,
+        split_gate_up: family == "phi3" && !has_gate && ff > 0,
+    })
+}
+
+/// Splits a fused GGUF tensor into the separate tensors the native graph runs (mock audit MA-22):
+///
+/// * `blk.N.attn_qkv.{weight,bias}` (Phi-3/4): rows `[q | k | v]` become `q_proj`, `k_proj`, `v_proj` (or the biases).
+/// * `blk.N.ffn_up.weight` with `2 * ff` rows when the family fuses gate and up (Phi-3/4): rows `[gate | up]` become
+///   `gate_proj` and `up_proj` (llama.cpp `ggml_swiglu` order: SiLU is applied to the first half).
+///
+/// Returns `Ok(None)` for every other tensor.
+///
+/// # Security
+/// The row counts must add up exactly to the source rows; anything else is refused instead of guessing a split that
+/// would silently change the model (CWE-20, CWE-754).
+pub(crate) fn fused_parts(
+    raw: &str,
+    shape: &[usize],
+    geometry: Option<&FusedGeometry>,
+) -> Result<Option<Vec<FusedPart>>> {
+    let Some(rest) = raw.strip_prefix("blk.") else {
+        return Ok(None);
+    };
+    let Some((idx, tail)) = rest.split_once('.') else {
+        return Ok(None);
+    };
+    let Ok(idx) = idx.parse::<usize>() else {
+        return Ok(None);
+    };
+    let rows = shape.first().copied().unwrap_or(0);
+    let part = |name: &str, role: &str, row_start: usize, rows: usize| FusedPart {
+        canon: format!("layers.{idx}.{name}"),
+        role: role.to_string(),
+        row_start,
+        rows,
+    };
+    match tail {
+        "attn_qkv.weight" | "attn_qkv.bias" => {
+            let g = geometry.ok_or_else(|| {
+                Error::Format(format!(
+                    "'{raw}' is a fused Q/K/V tensor but the head counts are not declared"
+                ))
+            })?;
+            let want = g.q_rows + 2 * g.kv_rows;
+            let dims_ok = if tail.ends_with("bias") {
+                shape.len() == 1
+            } else {
+                shape.len() == 2
+            };
+            if rows != want || !dims_ok || g.kv_rows == 0 {
+                return fmt_err(format!(
+                    "fused Q/K/V tensor '{raw}' has shape {shape:?}; the declared heads need {want} rows ({} + 2 x {})",
+                    g.q_rows, g.kv_rows
+                ));
+            }
+            let (kind, sfx) = if tail.ends_with("bias") {
+                ("bias", "_bias")
+            } else {
+                ("weight", "_proj")
+            };
+            Ok(Some(vec![
+                part(
+                    &format!("attn.q_proj.{kind}"),
+                    &format!("q{sfx}"),
+                    0,
+                    g.q_rows,
+                ),
+                part(
+                    &format!("attn.k_proj.{kind}"),
+                    &format!("k{sfx}"),
+                    g.q_rows,
+                    g.kv_rows,
+                ),
+                part(
+                    &format!("attn.v_proj.{kind}"),
+                    &format!("v{sfx}"),
+                    g.q_rows + g.kv_rows,
+                    g.kv_rows,
+                ),
+            ]))
+        }
+        "ffn_up.weight" => match geometry {
+            Some(g) if g.split_gate_up && shape.len() == 2 && rows == 2 * g.ff => Ok(Some(vec![
+                part("mlp.gate_proj.weight", "gate_proj", 0, g.ff),
+                part("mlp.up_proj.weight", "up_proj", g.ff, g.ff),
+            ])),
+            Some(g) if g.split_gate_up && rows != g.ff => fmt_err(format!(
+                "fused gate/up tensor '{raw}' has {rows} rows; feed_forward_length {} needs {}",
+                g.ff,
+                2 * g.ff
+            )),
+            _ => Ok(None),
+        },
+        _ => Ok(None),
+    }
+}
+
+/// Reads the [`ArchVariant`] of a GGUF file from its metadata (mock audit MA-22, MA-23). Values follow llama.cpp,
+/// which is where GGUF files are defined: Gemma norms are already stored as `1 + w`, so only the embedding scale,
+/// GeGLU, soft-caps, sliding windows and the second RoPE base remain.
+fn gguf_variant(
+    gguf: &GgufFile,
+    family: &str,
+    hidden: usize,
+    heads: usize,
+    head_dim: usize,
+    blocks: usize,
+    ctx: usize,
+) -> Result<ArchVariant> {
+    let key = |suffix: &str| format!("{family}.{suffix}");
+    let u = |suffix: &str| gguf.get_meta(&key(suffix)).and_then(|v| v.as_usize());
+    let f = |suffix: &str| gguf.get_meta(&key(suffix)).and_then(|v| v.as_f32());
+    let mut v = ArchVariant::default();
+    if let Some(rd) = u("rope.dimension_count") {
+        if rd == 0 || rd > head_dim || rd % 2 != 0 {
+            return fmt_err(format!(
+                "rope.dimension_count {rd} is not valid for head_dim {head_dim}"
+            ));
+        }
+        if rd < head_dim {
+            v.rope_dim = Some(rd);
+        }
+    }
+    let scaling_type = gguf
+        .get_meta(&key("rope.scaling.type"))
+        .and_then(|x| x.as_str())
+        .map(str::to_ascii_lowercase);
+    if scaling_type.as_deref() == Some("linear") {
+        if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 0.0) {
+            if (factor - 1.0).abs() > f32::EPSILON {
+                v.rope_freq_scale = Some(1.0 / factor);
+            }
+        }
+    }
+    let has_longrope = gguf
+        .tensors
+        .iter()
+        .any(|t| t.name == "rope_factors_short.weight");
+    if has_longrope {
+        v.rope_original_ctx = u("rope.scaling.original_context_length");
+        v.rope_attn_factor =
+            f("rope.scaling.attn_factor").filter(|x| (x - 1.0).abs() > f32::EPSILON);
+    }
+    let window = u("attention.sliding_window").filter(|&w| w > 0 && w < ctx);
+    let big_gemma_scale = || 1.0 / ((hidden / heads.max(1)) as f32).sqrt();
+    match family {
+        "gemma" | "gemma2" | "gemma3" => {
+            v.embed_scale = Some((hidden as f32).sqrt());
+            v.ffn_activation = Some("gelu_tanh".into());
+            if family == "gemma2" {
+                v.attn_softcap = f("attn_logit_softcapping").filter(|x| *x > 0.0);
+                v.final_softcap = f("final_logit_softcapping").filter(|x| *x > 0.0);
+                v.sliding_window = window;
+                v.sliding_window_pattern = window.map(|_| 2);
+                if blocks == 46 {
+                    v.attn_scale = Some(big_gemma_scale()); // Gemma 2 27B: query_pre_attn_scalar = hidden / heads
+                }
+            }
+            if family == "gemma3" {
+                v.final_softcap = f("final_logit_softcapping").filter(|x| *x > 0.0);
+                v.sliding_window = window;
+                v.sliding_window_pattern =
+                    window.map(|_| u("attention.sliding_window_pattern").unwrap_or(6));
+                v.rope_theta_local = window.map(|_| 10_000.0);
+                if blocks == 62 {
+                    v.attn_scale = Some(big_gemma_scale()); // Gemma 3 27B: query_pre_attn_scalar = hidden / heads
+                }
+            }
+        }
+        "granite" | "granitemoe" => {
+            // Granite 3: four scalars (llama.cpp `build_granite`): embedding times `embedding_scale`, attention score
+            // scale `attention.scale`, each branch output times `residual_scale`, logits divided by `logit_scale`.
+            v.embed_scale = f("embedding_scale").filter(|x| *x > 0.0);
+            v.attn_scale = f("attention.scale").filter(|x| *x > 0.0);
+            v.residual_scale = f("residual_scale").filter(|x| *x > 0.0);
+            v.logit_scale = f("logit_scale").filter(|x| *x > 0.0);
+            v.sliding_window = window;
+        }
+        _ => {
+            // Phi-3 / Mistral style: one window for every layer.
+            v.sliding_window = window;
+        }
+    }
+    Ok(v)
+}
+
 /// Classifies a [`GgufFile`] into a canonical [`ArchitectureConfig`] and per-layer graph.
 pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
     let family = gguf.architecture().unwrap_or("llama").to_lowercase();
+    // SECURITY: fail closed (CWE-754, mock audit MA-25). Granite 4 hybrid mixes Mamba-2 and attention layers with a
+    // different KV-head count per layer and shared experts; the graph has none of that, and a converted file used to
+    // load and then fail at the first token ("Input vector length mismatch"). It is refused at conversion instead.
+    if family == "granitehybrid" {
+        return Err(Error::Unsupported(
+            "architecture 'granitehybrid' (Granite 4 hybrid) is not supported yet: Mamba-2 layers, per-layer KV-head \
+             counts and shared experts are not implemented by the native graph"
+                .into(),
+        ));
+    }
 
     let meta_usize = |suffix: &str| -> Option<usize> {
         let exact = format!("{family}.{suffix}");
@@ -687,11 +1018,26 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let mut packed_role_count = 0usize;
     let mut packed_counts = BTreeMap::<usize, usize>::new();
 
+    let geometry = fused_geometry_gguf(gguf);
     for t in &gguf.tensors {
         if let Some(why) = unsupported_tensor_reason(&t.name) {
             return Err(Error::Unsupported(format!(
                 "architecture '{family}' is not supported: {why}"
             )));
+        }
+        if let Some(parts) = fused_parts(&t.name, &t.row_major_shape, geometry.as_ref())? {
+            for p in parts {
+                let idx = t.name[4..]
+                    .split('.')
+                    .next()
+                    .and_then(|i| i.parse::<usize>().ok())
+                    .unwrap_or(0);
+                if p.role == "gate_proj" && inferred_inter == 0 {
+                    inferred_inter = p.rows;
+                }
+                layer_maps.entry(idx).or_default().insert(p.role, p.canon);
+            }
+            continue;
         }
         if let Some(packed) = packed_experts(&t.name, &t.row_major_shape)? {
             packed_role_count = packed_role_count
@@ -812,6 +1158,15 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let rope_theta = meta_f32("rope.freq_base").unwrap_or(10_000.0);
     // GGUF Qwen2/Qwen3, Phi3 and Gemma use NeoX split-half RoPE.
     let rope_interleaved = gguf_rope_interleaved(&family);
+    let variant = gguf_variant(
+        gguf,
+        &family,
+        hidden_size,
+        num_attention_heads,
+        head_dim,
+        num_layers,
+        max_seq_len,
+    )?;
 
     let config = ArchitectureConfig {
         kind,
@@ -834,6 +1189,7 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
         ssm_d_conv,
         ssm_d_state,
         ssm_dt_rank,
+        variant,
     };
 
     Ok((config, layers))
@@ -934,6 +1290,15 @@ pub fn classify_safetensors(
             ModelArchitectureKind::MambaSsm => "mamba".to_string(),
             ModelArchitectureKind::HybridAttentionSsm => "jamba".to_string(),
         });
+    // SECURITY: fail closed (CWE-754, mock audit MA-23). Hugging Face Gemma checkpoints store RMSNorm weights as `w`
+    // (the model computes `1 + w`), scale the embedding and use GeGLU; the GGUF converter folds the `+ 1` in, the
+    // safetensors path does not yet, so a Gemma safetensors model would compile to a model that writes nonsense.
+    if family.starts_with("gemma") {
+        return Err(Error::Unsupported(format!(
+            "architecture '{family}' from safetensors is not supported yet (its norms and embedding need Gemma \
+             semantics the safetensors path does not apply); convert the GGUF build of the model instead"
+        )));
+    }
 
     let num_layers = cfg_usize(&["num_hidden_layers", "n_layer", "num_layers"])
         .unwrap_or_else(|| layers.len().max(1));
@@ -1006,6 +1371,7 @@ pub fn classify_safetensors(
         ssm_d_conv,
         ssm_d_state,
         ssm_dt_rank,
+        variant: ArchVariant::default(),
     };
 
     Ok((config, layers))
@@ -1017,6 +1383,91 @@ mod packed_expert_tests {
         canonicalize_tensor_name, check_unmapped_layer_tensors, gguf_rope_interleaved,
         is_unmapped_layer_tensor, packed_experts, unsupported_tensor_reason,
     };
+
+    /// MA-22: fused Q/K/V and gate/up rows are split exactly, and a shape that does not add up is refused.
+    #[test]
+    fn fused_tensors_split_by_declared_rows_or_are_refused() {
+        use super::{fused_parts, FusedGeometry};
+        let g = FusedGeometry {
+            q_rows: 3072,
+            kv_rows: 1024,
+            ff: 8192,
+            split_gate_up: true,
+        };
+        let qkv = fused_parts("blk.4.attn_qkv.weight", &[5120, 3072], Some(&g))
+            .unwrap()
+            .unwrap();
+        let got: Vec<_> = qkv
+            .iter()
+            .map(|p| (p.role.as_str(), p.row_start, p.rows))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("q_proj", 0, 3072),
+                ("k_proj", 3072, 1024),
+                ("v_proj", 4096, 1024)
+            ]
+        );
+        assert_eq!(qkv[1].canon, "layers.4.attn.k_proj.weight");
+        let bias = fused_parts("blk.0.attn_qkv.bias", &[5120], Some(&g))
+            .unwrap()
+            .unwrap();
+        assert_eq!(bias[2].role, "v_bias");
+        assert!(fused_parts("blk.0.attn_qkv.weight", &[5000, 3072], Some(&g)).is_err());
+        assert!(fused_parts("blk.0.attn_qkv.weight", &[5120, 3072], None).is_err());
+        let up = fused_parts("blk.1.ffn_up.weight", &[16384, 3072], Some(&g))
+            .unwrap()
+            .unwrap();
+        let got: Vec<_> = up
+            .iter()
+            .map(|p| (p.role.as_str(), p.row_start, p.rows))
+            .collect();
+        assert_eq!(got, [("gate_proj", 0, 8192), ("up_proj", 8192, 8192)]);
+        assert!(fused_parts("blk.1.ffn_up.weight", &[12000, 3072], Some(&g)).is_err());
+        let plain = FusedGeometry {
+            split_gate_up: false,
+            ..g
+        };
+        assert!(
+            fused_parts("blk.1.ffn_up.weight", &[8192, 3072], Some(&plain))
+                .unwrap()
+                .is_none()
+        );
+        assert!(fused_parts("blk.1.attn_q.weight", &[3072, 3072], Some(&g))
+            .unwrap()
+            .is_none());
+        // The fused and sandwich-norm tensors are mapped, so the unmapped-tensor check passes them.
+        assert!(check_unmapped_layer_tensors(
+            [
+                "blk.0.attn_qkv.weight",
+                "blk.0.post_attention_norm.weight",
+                "blk.0.post_ffw_norm.weight"
+            ]
+            .into_iter()
+        )
+        .is_ok());
+    }
+
+    /// MA-23: the Gemma 3 local/global pattern follows llama.cpp (`i % n < n - 1` slides).
+    #[test]
+    fn sliding_layer_pattern_matches_llama_cpp() {
+        use super::ArchVariant;
+        let v = ArchVariant {
+            sliding_window: Some(512),
+            sliding_window_pattern: Some(6),
+            ..Default::default()
+        };
+        let global: Vec<usize> = (0..18).filter(|&i| !v.is_sliding_layer(i)).collect();
+        assert_eq!(global, [5, 11, 17]);
+        let every = ArchVariant {
+            sliding_window: Some(2047),
+            ..Default::default()
+        };
+        assert!((0..4).all(|i| every.is_sliding_layer(i)));
+        assert!(!ArchVariant::default().is_sliding_layer(0));
+        assert!(ArchVariant::default().is_plain());
+    }
 
     /// RRB-W2-06: a real BitNet GGUF must be refused, not compiled into garbage.
     #[test]

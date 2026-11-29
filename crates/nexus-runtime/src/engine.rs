@@ -27,10 +27,9 @@ use crate::stream::OutputBuffer;
 use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
 use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
 use nexus_ternary_kernels::{
-    f16_to_f32, gqa_attention_step_paged, matmul_packed_bytes, matvec_f16, matvec_f32, matvec_q4_0,
-    matvec_q8_0, moe_topk_select, rmsnorm, rope_inplace, rope_inplace_interleaved,
-    rope_inplace_with_factors, ssm_step, swiglu_elementwise, SsmLayerState, SsmWeights,
-    TernaryValue,
+    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, matmul_packed_bytes, matvec_f16,
+    matvec_f32, matvec_q4_0, matvec_q8_0, moe_topk_select, rmsnorm, rope_apply, ssm_step,
+    swiglu_elementwise, AttentionOptions, RopeSpec, SsmLayerState, SsmWeights, TernaryValue,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -468,8 +467,11 @@ pub struct NexusEngine {
     tier_plan: TierPlan,
     /// Pre-loaded tiny 1D RMSNorm vectors keyed by canonical tensor name.
     norm_cache: HashMap<String, Vec<f32>>,
-    /// Optional GGUF per-frequency RoPE divisors (e.g. Llama 3.2 scaling).
+    /// Optional GGUF per-frequency RoPE divisors (Llama 3 `rope_freqs`, or the Phi-3 LongRoPE short/long set).
     rope_factors: Option<Vec<f32>>,
+    /// Highest usable position + 1 when the active RoPE factors are only valid for a shorter context than the
+    /// declared one (LongRoPE short factors: the original training context, MA-22).
+    rope_ctx_limit: Option<usize>,
     /// Pre-loaded sensitive SSM parameters indexed by layer position in `manifest.layers`.
     ssm_weights: HashMap<usize, OwnedSsmLayerWeights>,
     gpu_q8: Option<GpuQ8Offload>,
@@ -595,18 +597,76 @@ impl NexusEngine {
             );
         }
 
-        let rope_factors = if file.tensor_entry("rope_freqs.weight").is_some() {
-            let factors = file.read_tensor_f32("rope_freqs.weight")?;
-            if arch.head_dim == 0
-                || arch.head_dim & 1 != 0
-                || factors.len() != arch.head_dim / 2
+        // SECURITY: refuse model semantics this engine cannot execute instead of running something else (CWE-754).
+        let variant = &arch.variant;
+        if let Some(act) = variant.ffn_activation.as_deref() {
+            if act != "gelu_tanh" {
+                return Err(RuntimeError::Format(format!(
+                    "unsupported MLP activation '{act}' in the model manifest"
+                )));
+            }
+        }
+        if variant.sliding_window == Some(0) || variant.sliding_window_pattern == Some(0) {
+            return Err(RuntimeError::Format(
+                "invalid sliding-window settings".into(),
+            ));
+        }
+        for (name, val) in [
+            ("rope_freq_scale", variant.rope_freq_scale),
+            ("rope_attn_factor", variant.rope_attn_factor),
+            ("rope_theta_local", variant.rope_theta_local),
+            ("attn_scale", variant.attn_scale),
+            ("attn_softcap", variant.attn_softcap),
+            ("final_softcap", variant.final_softcap),
+            ("embed_scale", variant.embed_scale),
+            ("residual_scale", variant.residual_scale),
+            ("logit_scale", variant.logit_scale),
+        ] {
+            if val.is_some_and(|v| !v.is_finite() || v <= 0.0) {
+                return Err(RuntimeError::Format(format!(
+                    "invalid {name} in the model manifest"
+                )));
+            }
+        }
+        let rot_dim = variant.rope_dim.unwrap_or(arch.head_dim);
+        if arch.num_attention_heads > 0
+            && (rot_dim == 0 || rot_dim & 1 != 0 || rot_dim > arch.head_dim)
+        {
+            return Err(RuntimeError::Format(format!(
+                "invalid rotary dimension {rot_dim} for head_dim {}",
+                arch.head_dim
+            )));
+        }
+        // LongRoPE (Phi-3 128K, Phi-4-mini) ships a short factor set, valid up to the original training context, and
+        // a long one. A sequence must use ONE set for all of its positions (the cached keys were rotated with it), so
+        // the short set is used and positions are limited to the original context, unless NEXUS_ROPE_LONG=1 selects
+        // the long set for the whole declared context (better for long documents, slightly worse for short chats).
+        let long_rope = std::env::var("NEXUS_ROPE_LONG").ok().as_deref() == Some("1");
+        let (factor_name, rope_ctx_limit) =
+            if file.tensor_entry("rope_factors_short.weight").is_some() {
+                if long_rope {
+                    ("rope_factors_long.weight", None)
+                } else {
+                    ("rope_factors_short.weight", variant.rope_original_ctx)
+                }
+            } else {
+                ("rope_freqs.weight", None)
+            };
+        let rope_factors = if file.tensor_entry(factor_name).is_some() {
+            let factors = file.read_tensor_f32(factor_name)?;
+            if rot_dim == 0
+                || factors.len() != rot_dim / 2
                 || factors.iter().any(|v| !v.is_finite() || *v <= 0.0)
             {
-                return Err(RuntimeError::Format(
-                    "invalid rope_freqs.weight tensor".into(),
-                ));
+                return Err(RuntimeError::Format(format!(
+                    "invalid {factor_name} tensor"
+                )));
             }
             Some(factors)
+        } else if factor_name != "rope_freqs.weight" {
+            return Err(RuntimeError::Format(format!(
+                "missing {factor_name} tensor"
+            )));
         } else {
             None
         };
@@ -616,6 +676,8 @@ impl NexusEngine {
             for role in [
                 "attn_norm",
                 "ffn_norm",
+                "post_attn_norm",
+                "post_ffn_norm",
                 "ssm_norm",
                 "q_norm",
                 "k_norm",
@@ -642,6 +704,7 @@ impl NexusEngine {
             tier_plan,
             norm_cache,
             rope_factors,
+            rope_ctx_limit,
             ssm_weights,
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
@@ -823,6 +886,7 @@ impl NexusEngine {
                 arch.max_seq_len
             )));
         }
+        self.check_rope_limit(pos)?;
         if state.kv_caches.len() != manifest.layers.len()
             || state.ssm_states.len() != manifest.layers.len()
         {
@@ -834,6 +898,10 @@ impl NexusEngine {
         // 1. Embedding lookup (zero-copy single-row extraction from `token_embd.weight`).
         let mut hidden = vec![0.0f32; hidden_size];
         embed_lookup(&self.file, token_id, &mut hidden)?;
+        // Gemma multiplies the embedding by sqrt(hidden_size) (MA-23).
+        if let Some(scale) = arch.variant.embed_scale {
+            hidden.iter_mut().for_each(|h| *h *= scale);
+        }
 
         let mut norm_buf = vec![0.0f32; hidden_size];
         let mut proj_buf = vec![0.0f32; hidden_size];
@@ -905,6 +973,14 @@ impl NexusEngine {
             };
         let mut logits = vec![0.0f32; vocab_size];
         self.linear(lm_head_name, &norm_buf, &mut logits, state)?;
+        // Gemma 2 final logit soft-cap: logits = cap * tanh(logits / cap).
+        // Granite divides the logits by `logit_scale`.
+        if let Some(div) = arch.variant.logit_scale {
+            logits.iter_mut().for_each(|l| *l /= div);
+        }
+        if let Some(cap) = arch.variant.final_softcap {
+            logits.iter_mut().for_each(|l| *l = cap * (*l / cap).tanh());
+        }
 
         state.tokens_processed += 1;
         Ok(logits)
@@ -958,13 +1034,15 @@ impl NexusEngine {
     /// True when [`Self::forward_batch`] can run this model: every layer is a dense attention layer and no GPU
     /// tensor is selected. Other models (MoE, SSM, GPU offload) fall back to one `forward_token` per item.
     pub fn batched_forward_supported(&self) -> bool {
+        // Models with Phi-3/Gemma semantics (MA-22, MA-23) run token by token through `forward_token`, which holds the
+        // only implementation of them; results are identical, only prefill is slower.
         self.gpu_q8.is_none()
-            && self
-                .file
-                .manifest()
-                .layers
-                .iter()
-                .all(|l| l.kind == LayerKind::AttentionMlp)
+            && self.file.manifest().architecture.variant.is_plain()
+            && self.file.manifest().layers.iter().all(|l| {
+                l.kind == LayerKind::AttentionMlp
+                    && !l.tensors.contains_key("post_attn_norm")
+                    && !l.tensors.contains_key("post_ffn_norm")
+            })
     }
 
     /// `outs[i] = W * xs[i]` for a named projection through the weight-sharing batched kernel; counts one CPU
@@ -1027,6 +1105,7 @@ impl NexusEngine {
                     it.pos, arch.max_seq_len
                 )));
             }
+            self.check_rope_limit(it.pos)?;
         }
         for st in states.iter() {
             if st.kv_caches.len() != manifest.layers.len()
@@ -1201,32 +1280,25 @@ impl NexusEngine {
             normalize_attention_heads(&mut k, head_dim, self.get_norm(name)?, arch.rms_norm_eps)?;
         }
 
-        if let Some(factors) = self.rope_factors.as_deref() {
-            rope_inplace_with_factors(
-                &mut q,
-                n_q,
-                head_dim,
-                pos,
-                arch.rope_theta,
-                factors,
-                arch.rope_interleaved,
-            )?;
-            rope_inplace_with_factors(
-                &mut k,
-                n_kv,
-                head_dim,
-                pos,
-                arch.rope_theta,
-                factors,
-                arch.rope_interleaved,
-            )?;
-        } else if arch.rope_interleaved {
-            rope_inplace_interleaved(&mut q, n_q, head_dim, pos, arch.rope_theta)?;
-            rope_inplace_interleaved(&mut k, n_kv, head_dim, pos, arch.rope_theta)?;
-        } else {
-            rope_inplace(&mut q, n_q, head_dim, pos, arch.rope_theta)?;
-            rope_inplace(&mut k, n_kv, head_dim, pos, arch.rope_theta)?;
-        }
+        // RoPE: partial rotary, LongRoPE factors and attention factor, linear scaling, and the Gemma 3 local base on
+        // sliding-window layers (MA-22, MA-23). `rope_apply` equals the old full-rotary kernels bit for bit.
+        let variant = &arch.variant;
+        let sliding = variant.is_sliding_layer(layer.index);
+        let (theta, freq_scale) = match (sliding, variant.rope_theta_local) {
+            (true, Some(local)) => (local, 1.0),
+            _ => (arch.rope_theta, variant.rope_freq_scale.unwrap_or(1.0)),
+        };
+        let spec = RopeSpec {
+            head_dim,
+            rope_dim: variant.rope_dim.unwrap_or(head_dim),
+            theta,
+            freq_scale,
+            factors: self.rope_factors.as_deref(),
+            interleaved: arch.rope_interleaved,
+            mscale: variant.rope_attn_factor.unwrap_or(1.0),
+        };
+        rope_apply(&mut q, n_q, pos, &spec)?;
+        rope_apply(&mut k, n_kv, pos, &spec)?;
 
         let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
             RuntimeError::Format(format!(
@@ -1239,7 +1311,16 @@ impl NexusEngine {
         let mut attn_out = vec![0.0f32; q_dim];
         // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
         let (kp, vp) = kv_cache.page_slices();
-        gqa_attention_step_paged(
+        let opts = AttentionOptions {
+            window: if sliding {
+                variant.sliding_window
+            } else {
+                None
+            },
+            scale: variant.attn_scale,
+            softcap: variant.attn_softcap,
+        };
+        gqa_attention_step_paged_ext(
             &q,
             &kp,
             &vp,
@@ -1248,6 +1329,7 @@ impl NexusEngine {
             n_q,
             n_kv,
             head_dim,
+            opts,
             &mut attn_out,
         )?;
 
@@ -1288,8 +1370,10 @@ impl NexusEngine {
         let attn_out = self.attn_post_qkv(layer, layer_pos, pos, q, k, v, state)?;
 
         self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
+        self.apply_post_norm(layer, "post_attn_norm", proj_buf, norm_buf)?;
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
-            *h += p;
+            *h += rs * p;
         }
         Ok(())
     }
@@ -1319,11 +1403,17 @@ impl NexusEngine {
 
         self.linear(gate_name, norm_buf, &mut gate, state)?;
         self.linear(up_name, norm_buf, &mut up, state)?;
-        swiglu_elementwise(&gate, &up, &mut swiglu)?;
+        if arch.variant.ffn_activation.as_deref() == Some("gelu_tanh") {
+            geglu_elementwise(&gate, &up, &mut swiglu)?;
+        } else {
+            swiglu_elementwise(&gate, &up, &mut swiglu)?;
+        }
         self.linear(down_name, &swiglu, proj_buf, state)?;
+        self.apply_post_norm(layer, "post_ffn_norm", proj_buf, norm_buf)?;
 
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
-            *h += p;
+            *h += rs * p;
         }
         Ok(())
     }
@@ -1389,8 +1479,9 @@ impl NexusEngine {
             }
         }
 
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &m) in hidden.iter_mut().zip(moe_accum.iter()) {
-            *h += m;
+            *h += rs * m;
         }
         Ok(())
     }
@@ -1623,6 +1714,40 @@ impl NexusEngine {
         params.validate()?;
         let prompt_ids = self.chat_prompt_token_ids(messages)?;
         self.generate_token_ids(prompt_ids, params, on_token)
+    }
+
+    /// Gemma 2/3 sandwich norm: when the layer has `role`, `out = rmsnorm(out)` before the residual add (MA-23).
+    fn apply_post_norm(
+        &self,
+        layer: &LayerDescriptor,
+        role: &str,
+        out: &mut [f32],
+        scratch: &mut [f32],
+    ) -> Result<()> {
+        if let Some(name) = layer.tensors.get(role) {
+            let w = self.get_norm(name)?;
+            rmsnorm(
+                out,
+                w,
+                self.file.manifest().architecture.rms_norm_eps,
+                scratch,
+            )?;
+            out.copy_from_slice(scratch);
+        }
+        Ok(())
+    }
+
+    /// Refuses a position the active RoPE factors are not valid for (LongRoPE short factors, MA-22).
+    fn check_rope_limit(&self, pos: usize) -> Result<()> {
+        if let Some(limit) = self.rope_ctx_limit {
+            if pos >= limit {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "sequence position {pos} is past the {limit}-token context of this model's short RoPE factors; \
+                     start the runtime with NEXUS_ROPE_LONG=1 to use its long-context factors"
+                )));
+            }
+        }
+        Ok(())
     }
 
     fn get_norm(&self, tensor_name: &str) -> Result<&[f32]> {

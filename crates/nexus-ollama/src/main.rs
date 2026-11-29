@@ -22,9 +22,9 @@ use nexus_ollama::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
     build_synthetic_moe_safetensors, build_synthetic_ollama_store,
     build_synthetic_transformer_gguf, classify_gguf, classify_safetensors, compile_auto_format,
-    discover_models_dir, list_ollama_models, resolve_ollama_model, sniff_container_file,
-    CompileOptions, ContainerKind, GgufFile, OutputContainerFormat, QuantPolicy, SafetensorsModel,
-    UniversalContainer,
+    discover_models_dir, list_ollama_models, list_unavailable_ollama_models, resolve_ollama_model,
+    sniff_container_file, CompileOptions, ContainerKind, GgufFile, OutputContainerFormat,
+    QuantPolicy, SafetensorsModel, UniversalContainer,
 };
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -47,6 +47,13 @@ enum Commands {
     /// List locally downloaded Ollama models and blob metadata
     List {
         /// Optional override for Ollama models root directory (defaults to OLLAMA_MODELS / ~/.ollama/models)
+        #[arg(long)]
+        models_dir: Option<PathBuf>,
+    },
+
+    /// List models downloaded by LM Studio (GGUF files, vision projectors, safetensors folders); read-only (MA-27)
+    ListLmstudio {
+        /// LM Studio models folder (defaults to LMSTUDIO_MODELS, ~/.lmstudio/models, ~/.cache/lm-studio/models)
         #[arg(long)]
         models_dir: Option<PathBuf>,
     },
@@ -496,6 +503,15 @@ fn cli_main() -> ExitCode {
 
 fn run(cli: Cli) -> nexus_ollama::Result<()> {
     match cli.command {
+        Commands::ListLmstudio { models_dir } => {
+            let models = match nexus_ollama::discover_lmstudio_dir(models_dir.as_deref()) {
+                Some(d) => nexus_ollama::list_lmstudio_models(&d)?,
+                None => Vec::new(),
+            };
+            println!("{}", serde_json::to_string_pretty(&models)?);
+            Ok(())
+        }
+
         Commands::List { models_dir } => {
             let dir = match discover_models_dir(models_dir.as_deref()) {
                 Some(d) => d,
@@ -506,6 +522,11 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             };
             let models = list_ollama_models(&dir)?;
             println!("{}", serde_json::to_string_pretty(&models)?);
+            // Cloud models and manifests with missing weights are not convertible; name them on stderr (one JSON
+            // object per line) so stdout keeps its array format (MA-26).
+            for m in list_unavailable_ollama_models(&dir)? {
+                eprintln!("{}", serde_json::json!({"unavailable": m}));
+            }
             Ok(())
         }
 
