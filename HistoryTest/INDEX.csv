@@ -612,3 +612,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-28_211129Z_w7-clippy_16813a5,2026-11-28T21:11:29Z,w7-clippy,16813a5,,user PC (Windows),pass,1107,0,16,"clippy -D warnings clean on Windows, workspace tests 1107 passed"
 2026-11-29_012430Z_runtime_9a86c10,2026-11-29T01:24:30Z,runtime,9a86c10,claude/project-thread-3bcjl8,cloud container,pass,700,0,6,nexus-runtime full suite with the training-output consent link
 2026-11-29_013402Z_runtime-supervisor_ed37304,2026-11-29T01:34:02Z,runtime-supervisor,ed37304,claude/project-thread-3bcjl8,cloud container,pass,703,0,6,nexus-runtime full suite with supervisor isolation and the pid-safe orphan sweep
+2026-11-29_014308Z_runtime-vad_6731a8d,2026-11-29T01:43:08Z,runtime-vad,6731a8d,claude/project-thread-3bcjl8,cloud container,pass,708,0,6,"nexus-runtime suite with voice-activity detection, measured on real LibriSpeech speech"

@@ -1670,6 +1670,77 @@ async fn read_audio_body(request: axum::extract::Request) -> Result<Vec<u8>, Res
     Ok(bytes.to_vec())
 }
 
+/// Query settings of `POST /v1/nexus/audio/vad` (the realtime `server_vad` names).
+#[derive(Debug, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct VadQuery {
+    pub threshold: Option<f32>,
+    pub prefix_padding_ms: Option<u32>,
+    pub silence_duration_ms: Option<u32>,
+    pub min_speech_ms: Option<u32>,
+}
+
+/// `POST /v1/nexus/audio/vad` (`UNX-RUN-06`, the `voice-activity-detection`
+/// task): finds the speech in a WAV recording with the native detector
+/// (`speech_vad.rs`). Body: a raw WAV (`audio/wav`) or OpenAI-style multipart
+/// with a `file` part. Answer: segments in ms, the speech share, the noise
+/// floor. Nothing is stored; no audio or transcript is logged (`UNX-SR-22`).
+///
+/// SECURITY: the body is capped by the media class limit, the WAV goes through
+/// the bounded decoder, the settings are range-checked and unknown query keys
+/// are refused (`CWE-20`, `CWE-400`). The work runs on a blocking thread.
+pub async fn handle_v1_nexus_audio_vad(
+    Query(q): Query<VadQuery>,
+    request: axum::extract::Request,
+) -> Response {
+    let content_type = request
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let body = match read_audio_body(request).await {
+        Ok(b) => b,
+        Err(resp) => return resp,
+    };
+    let wav = if content_type
+        .to_ascii_lowercase()
+        .starts_with("multipart/form-data")
+    {
+        match crate::speech::parse_multipart_audio(&content_type, &body) {
+            Ok(upload) => upload.bytes,
+            Err(e) => return err_resp(StatusCode::BAD_REQUEST, format!("vad-refused:{e}")),
+        }
+    } else {
+        body
+    };
+    let d = crate::speech_vad::VadParams::default();
+    let params = crate::speech_vad::VadParams {
+        threshold: q.threshold.unwrap_or(d.threshold),
+        prefix_padding_ms: q.prefix_padding_ms.unwrap_or(d.prefix_padding_ms),
+        silence_duration_ms: q.silence_duration_ms.unwrap_or(d.silence_duration_ms),
+        min_speech_ms: q.min_speech_ms.unwrap_or(d.min_speech_ms),
+    };
+    let started = std::time::Instant::now();
+    let result =
+        tokio::task::spawn_blocking(move || crate::speech_vad::detect_wav(&wav, &params)).await;
+    match result {
+        Ok(Ok(report)) => Json(json!({
+            "ok": true,
+            "backend": "nexus-native-spectral-vad",
+            "settings": params,
+            "report": report,
+            "elapsed_ms": started.elapsed().as_millis() as u64,
+        }))
+        .into_response(),
+        Ok(Err(reason)) => err_resp(StatusCode::BAD_REQUEST, format!("vad-refused:{reason}")),
+        Err(_) => err_resp(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "vad-task-failed".to_string(),
+        ),
+    }
+}
+
 #[allow(unused_assignments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 async fn run_audio_transcription(
     state: Arc<RuntimeAppState>,

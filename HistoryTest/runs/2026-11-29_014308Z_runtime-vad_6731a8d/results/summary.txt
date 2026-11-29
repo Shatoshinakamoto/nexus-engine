@@ -1,0 +1,11 @@
+id: 2026-11-29_014308Z_runtime-vad_6731a8d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 708
+failed: 0
+skipped: 6
+count_unit: tests
+exit_code: 0
+duration_s: 42.6
+commit: 6731a8d3625a5301f649cd7c432e51c0a34f7576
+machine: cloud

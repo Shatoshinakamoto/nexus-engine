@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — New audio input route: voice-activity detection
+- **Type:** hardening (new attack surface, bounded)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-190, CWE-200
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/speech_vad.rs` (new), `unx_routes.rs`, `api_surface.rs`
+- **What changed:** `POST /v1/nexus/audio/vad` accepts a WAV, decodes it with the existing bounded decoder and runs the native detector on a blocking thread.
+- **Why it is secure now:** the body is in the media class cap; settings are range-checked and unknown query keys refused; at most one hour is analysed and at most 10,000 segments returned; indices derive from the bounded length only; nothing is stored or logged (UNX-SR-22).
+- **Verification:** module tests (FFT, synthetic voiced sound, ranges) and the route test refusing bad settings and a non-WAV body; real-speech measurement in [`2026-11-29_014308Z_runtime-vad_6731a8d`](../HistoryTest/runs/2026-11-29_014308Z_runtime-vad_6731a8d/RUN.md) (708 passed, 0 failed).
+
 ## 2026-11-29 — Supervisor isolation reachable from the server; orphan sweep no longer kills reused pids (UNX-RUN-02)
 - **Type:** patch and hardening
 - **CVE / CWE / advisory:** none; CWE-283, CWE-367, CWE-636, CWE-20, CWE-732

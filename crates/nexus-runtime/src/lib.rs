@@ -114,6 +114,7 @@ pub mod speech_production_backend;
 pub mod speech_synthesize;
 pub mod speech_transcribe;
 pub mod speech_tts_worker;
+pub mod speech_vad;
 mod stream;
 pub mod structured_ffn;
 pub mod supervised_service;
