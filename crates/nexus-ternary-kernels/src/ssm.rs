@@ -272,6 +272,258 @@ pub fn ssm_step(
     Ok(())
 }
 
+impl SsmLayerState {
+    /// Allocates a zero state for one Mamba-2 layer (mock audit MA-25, Granite 4 hybrid).
+    ///
+    /// `conv_channels` is `d_inner + 2 * n_group * d_state` (the convolved `x`, `B` and `C`); the recurrent state is
+    /// `[n_head, head_dim, d_state]` = `d_inner * d_state` values.
+    ///
+    /// # Security
+    /// Rejects zero dimensions and checks every multiplication (`CWE-190`).
+    pub fn new_mamba2(
+        d_inner: usize,
+        conv_channels: usize,
+        d_conv: usize,
+        d_state: usize,
+    ) -> Result<Self, TernaryError> {
+        if d_inner == 0 || conv_channels == 0 || d_conv == 0 || d_state == 0 {
+            return Err(TernaryError::ZeroDimensions { rows: d_inner, cols: d_state });
+        }
+        let conv_len = conv_channels
+            .checked_mul(d_conv)
+            .ok_or_else(|| TernaryError::CorruptData("Mamba-2 conv_state overflow".into()))?;
+        let ssm_len = d_inner
+            .checked_mul(d_state)
+            .ok_or_else(|| TernaryError::CorruptData("Mamba-2 ssm_state overflow".into()))?;
+        Ok(Self {
+            d_inner,
+            d_conv,
+            d_state,
+            conv_state: vec![0.0f32; conv_len],
+            ssm_state: vec![0.0f32; ssm_len],
+        })
+    }
+}
+
+/// Borrowed parameters of one Mamba-2 mixer (the layout llama.cpp's `build_mamba2_layer` reads from GGUF).
+#[derive(Debug, Clone, Copy)]
+pub struct Mamba2Weights<'a> {
+    /// Depthwise causal conv1d weights `[conv_channels, d_conv]` (row-major).
+    pub conv_weight: &'a [f32],
+    /// Optional conv1d bias `[conv_channels]`.
+    pub conv_bias: Option<&'a [f32]>,
+    /// Time-step bias `[n_head]`, added before softplus.
+    pub dt_bias: &'a [f32],
+    /// Per-head decay `A` `[n_head]`, already `-exp(A_log)` as GGUF stores it (`ssm_a`).
+    pub a: &'a [f32],
+    /// Per-head skip `D` `[n_head]`.
+    pub d_skip: &'a [f32],
+    /// Grouped RMS norm weight `[d_inner]`, applied after the `silu(z)` gate.
+    pub norm_weight: &'a [f32],
+    /// Number of heads (`ssm.time_step_rank`).
+    pub n_head: usize,
+    /// Number of `B`/`C` groups (`ssm.group_count`); `n_head` must be a multiple of it.
+    pub n_group: usize,
+    /// RMS norm epsilon.
+    pub eps: f32,
+}
+
+/// One autoregressive Mamba-2 step (SSD recurrence, following llama.cpp `ggml_ssm_scan` for Mamba-2).
+///
+/// `zxbcdt` is the `in_proj` output `[d_inner (z) | d_inner + 2*G*N (xBC) | n_head (dt)]`. Steps:
+/// 1. causal depthwise conv over `xBC`, plus bias, then SiLU; split into `x`, `B` `[G, N]`, `C` `[G, N]`;
+/// 2. per head `h` (group `g = h / (n_head / G)`): `dt = softplus(dt_raw + dt_bias)`, `dA = exp(dt * A[h])`,
+///    `state = state * dA + B[g] * x * dt`, `y = state . C[g] + D[h] * x`;
+/// 3. `y = y * silu(z)`, then RMS norm over each of the `G` groups of `d_inner / G` values, times `norm_weight`.
+///
+/// # Security
+/// Every slice length is checked with overflow-checked arithmetic before any indexing (`CWE-125`, `CWE-787`,
+/// `CWE-190`); a head count that is not a multiple of the group count is refused (`CWE-754`).
+pub fn mamba2_step(
+    zxbcdt: &[f32],
+    weights: &Mamba2Weights<'_>,
+    state: &mut SsmLayerState,
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
+    let d_inner = state.d_inner;
+    let d_conv = state.d_conv;
+    let d_state = state.d_state;
+    let n_head = weights.n_head;
+    let n_group = weights.n_group;
+    if n_head == 0
+        || n_group == 0
+        || !n_head.is_multiple_of(n_group)
+        || !d_inner.is_multiple_of(n_head)
+        || !d_inner.is_multiple_of(n_group)
+    {
+        return Err(TernaryError::CorruptData(format!(
+            "Mamba-2 geometry is not valid: d_inner {d_inner}, heads {n_head}, groups {n_group}"
+        )));
+    }
+    let head_dim = d_inner / n_head;
+    let heads_per_group = n_head / n_group;
+    let bc = n_group
+        .checked_mul(d_state)
+        .ok_or_else(|| TernaryError::CorruptData("Mamba-2 B/C size overflow".into()))?;
+    let conv_ch = d_inner
+        .checked_add(2 * bc)
+        .ok_or_else(|| TernaryError::CorruptData("Mamba-2 conv channel overflow".into()))?;
+    let total = d_inner
+        .checked_add(conv_ch)
+        .and_then(|v| v.checked_add(n_head))
+        .ok_or_else(|| TernaryError::CorruptData("Mamba-2 in_proj size overflow".into()))?;
+    if zxbcdt.len() != total {
+        return Err(TernaryError::InputLengthMismatch { expected: total, found: zxbcdt.len() });
+    }
+    if out.len() != d_inner {
+        return Err(TernaryError::InputLengthMismatch { expected: d_inner, found: out.len() });
+    }
+    let conv_len = conv_ch
+        .checked_mul(d_conv)
+        .ok_or_else(|| TernaryError::CorruptData("Mamba-2 conv size overflow".into()))?;
+    let ssm_len = d_inner
+        .checked_mul(d_state)
+        .ok_or_else(|| TernaryError::CorruptData("Mamba-2 state size overflow".into()))?;
+    if state.conv_state.len() != conv_len || state.ssm_state.len() != ssm_len {
+        return Err(TernaryError::CorruptData(
+            "Mamba-2 state buffer dimensions do not match the layer".into(),
+        ));
+    }
+    let check = |found: usize, expected: usize| -> Result<(), TernaryError> {
+        if found == expected {
+            Ok(())
+        } else {
+            Err(TernaryError::WeightLengthMismatch { expected, found })
+        }
+    };
+    check(weights.conv_weight.len(), conv_len)?;
+    if let Some(b) = weights.conv_bias {
+        check(b.len(), conv_ch)?;
+    }
+    check(weights.dt_bias.len(), n_head)?;
+    check(weights.a.len(), n_head)?;
+    check(weights.d_skip.len(), n_head)?;
+    check(weights.norm_weight.len(), d_inner)?;
+
+    let (z, rest) = zxbcdt.split_at(d_inner);
+    let (xbc_in, dt_raw) = rest.split_at(conv_ch);
+
+    // 1. Causal depthwise conv over the rolling window, then SiLU.
+    let mut xbc = vec![0.0f32; conv_ch];
+    for c in 0..conv_ch {
+        let base = c * d_conv;
+        state.conv_state.copy_within(base + 1..base + d_conv, base);
+        state.conv_state[base + d_conv - 1] = xbc_in[c];
+        let mut acc = weights.conv_bias.map_or(0.0, |b| b[c]);
+        for k in 0..d_conv {
+            acc += state.conv_state[base + k] * weights.conv_weight[base + k];
+        }
+        xbc[c] = silu(acc);
+    }
+    let (x, bcs) = xbc.split_at(d_inner);
+    let (b_all, c_all) = bcs.split_at(bc);
+
+    // 2. Per-head selective scan.
+    let mut y = vec![0.0f32; d_inner];
+    #[allow(clippy::needless_range_loop)] // `h` indexes five per-head arrays and the head's slice of the state.
+    for h in 0..n_head {
+        let dt = softplus(dt_raw[h] + weights.dt_bias[h]);
+        let da = (dt * weights.a[h]).exp();
+        let g = h / heads_per_group;
+        let b = &b_all[g * d_state..(g + 1) * d_state];
+        let c = &c_all[g * d_state..(g + 1) * d_state];
+        for d in 0..head_dim {
+            let i = h * head_dim + d;
+            let x_dt = x[i] * dt;
+            let row = &mut state.ssm_state[i * d_state..(i + 1) * d_state];
+            let mut acc = 0.0f32;
+            for s in 0..d_state {
+                let v = row[s] * da + b[s] * x_dt;
+                row[s] = v;
+                acc += v * c[s];
+            }
+            y[i] = acc + weights.d_skip[h] * x[i];
+        }
+    }
+
+    // 3. Gate with silu(z), then grouped RMS norm.
+    for (yi, &zi) in y.iter_mut().zip(z) {
+        *yi *= silu(zi);
+    }
+    let group_len = d_inner / n_group;
+    for g in 0..n_group {
+        let seg = &y[g * group_len..(g + 1) * group_len];
+        let mean_sq = seg.iter().map(|v| v * v).sum::<f32>() / group_len as f32;
+        let inv = 1.0 / (mean_sq + weights.eps).sqrt();
+        for j in 0..group_len {
+            let i = g * group_len + j;
+            out[i] = y[i] * inv * weights.norm_weight[i];
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod mamba2_tests {
+    use super::*;
+
+    /// One head, one group, head_dim 1, d_state 1, d_conv 1: every step can be worked out by hand.
+    #[test]
+    fn mamba2_step_matches_the_hand_computed_recurrence() {
+        let conv_w = [1.0f32, 1.0, 1.0]; // x, B, C channels, kernel 1
+        let w = Mamba2Weights {
+            conv_weight: &conv_w,
+            conv_bias: None,
+            dt_bias: &[0.0],
+            a: &[-1.0],
+            d_skip: &[0.5],
+            norm_weight: &[2.0],
+            n_head: 1,
+            n_group: 1,
+            eps: 0.0,
+        };
+        let mut st = SsmLayerState::new_mamba2(1, 3, 1, 1).unwrap();
+        let mut out = [0.0f32];
+        // z = 1, x = 1, B = 1, C = 1, dt_raw = 0
+        mamba2_step(&[1.0, 1.0, 1.0, 1.0, 0.0], &w, &mut st, &mut out).unwrap();
+        let (xs, dt) = (silu(1.0), softplus(0.0));
+        let h1 = xs * xs * dt; // B * x * dt with B = silu(1)
+        assert!((st.ssm_state[0] - h1).abs() < 1e-6);
+        // y = h1 * C + D * x, gated, then RMS-normed over one value: sign(y) * 2.
+        assert!((out[0] - 2.0).abs() < 1e-5);
+        // Second step with x = 0: the state decays by exp(dt * A).
+        mamba2_step(&[1.0, 0.0, 1.0, 1.0, 0.0], &w, &mut st, &mut out).unwrap();
+        assert!((st.ssm_state[0] - h1 * (-dt).exp()).abs() < 1e-6);
+    }
+
+    #[test]
+    fn mamba2_heads_share_their_group_and_bad_geometry_is_refused() {
+        // 2 heads, 1 group, head_dim 1, d_state 2, d_conv 2.
+        let (d_inner, n, conv_ch) = (2usize, 2usize, 2 + 2 * 2);
+        let conv_w = vec![0.5f32; conv_ch * 2];
+        let ones = [1.0f32; 2];
+        let w = Mamba2Weights {
+            conv_weight: &conv_w,
+            conv_bias: None,
+            dt_bias: &[0.1, -0.1],
+            a: &[-0.5, -2.0],
+            d_skip: &[1.0, 1.0],
+            norm_weight: &ones,
+            n_head: 2,
+            n_group: 1,
+            eps: 1e-6,
+        };
+        let mut st = SsmLayerState::new_mamba2(d_inner, conv_ch, 2, n).unwrap();
+        let input: Vec<f32> = (0..d_inner + conv_ch + 2).map(|i| 0.1 * i as f32).collect();
+        let mut out = [0.0f32; 2];
+        mamba2_step(&input, &w, &mut st, &mut out).unwrap();
+        assert!(out.iter().all(|v| v.is_finite()));
+        assert!(mamba2_step(&input[1..], &w, &mut st, &mut out).is_err());
+        let bad = Mamba2Weights { n_group: 3, ..w };
+        assert!(mamba2_step(&input, &bad, &mut st, &mut out).is_err());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

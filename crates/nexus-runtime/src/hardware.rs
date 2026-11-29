@@ -412,6 +412,7 @@ impl TierPlanner {
                 LayerKind::AttentionMlp => "attention_mlp",
                 LayerKind::AttentionMoe => "attention_moe",
                 LayerKind::MambaSsm => "mamba_ssm",
+                LayerKind::Mamba2 => "mamba2",
             }
             .to_string();
 

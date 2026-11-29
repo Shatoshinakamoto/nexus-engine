@@ -53,7 +53,7 @@ def scan_ollama(root):
                 with open(os.path.join(dirpath, tag), encoding="utf-8") as fh:
                     m = json.load(fh)
                 cfg = {}
-                if m.get("config", {}).get("digest"):
+                if (m.get("config") or {}).get("digest"):
                     cp = os.path.join(root, "blobs", m["config"]["digest"].replace(":", "-"))
                     if os.path.isfile(cp) and os.path.getsize(cp) < 1 << 20:
                         with open(cp, encoding="utf-8") as fh:
@@ -61,8 +61,9 @@ def scan_ollama(root):
             except (OSError, ValueError):
                 print(json.dumps({"id": "RR-LOCAL-SKIP", "file": ref, "skipped": "unreadable manifest"}))
                 continue
-            layer = next((x for x in m.get("layers", []) if x.get("mediaType") == "application/vnd.ollama.image.model"), None)
-            if layer is None and (cfg.get("remote_host") or cfg.get("remote_model")):
+            # Cloud manifests may write "layers": null (seen on the owner's PC), so `or []`.
+            layer = next((x for x in (m.get("layers") or []) if x.get("mediaType") == "application/vnd.ollama.image.model"), None)
+            if layer is None and (cfg.get("remote_host") or cfg.get("remote_model") or tag == "cloud" or tag.endswith("-cloud")):
                 print(json.dumps({"id": "RR-LOCAL-SKIP", "file": ref, "skipped": "Ollama cloud model (no local weights)"}))
                 continue
             if layer is None:
