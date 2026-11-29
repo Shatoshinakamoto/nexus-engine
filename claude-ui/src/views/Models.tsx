@@ -20,6 +20,8 @@ import { ModelWorkshop } from "./ModelWorkshop";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
 import { t } from "../strings/en";
 import {
+  adaptExplained,
+  adaptFit,
   fitBadgeTone,
   formatCapabilityChip,
   formatKindBadge,
@@ -207,13 +209,14 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
     setFitBusy(true);
     const r = await bridge.runtime.call<Record<string, unknown>>("modelFit", { path: targetName });
     setFitBusy(false);
-    if (r.ok) setFitDetail(r.data);
+    if (r.ok) setFitDetail({ ...r.data, fit: adaptFit((r.data as { fit?: unknown }).fit) });
     else toast("danger", "Could not run hardware fit check", r.error);
   };
 
   if (explain.loading && !explain.data) return <Skeleton lines={4} />;
   if (explain.error) return <Callout tone="warn" title={`Could not inspect ${targetName}`}>{explain.error}</Callout>;
-  const ex = explain.data;
+  // MA-17: map the runtime's real explain answer to the card's fields.
+  const ex = adaptExplained(explain.data);
   if (!ex) return null;
 
   const rec = ex.record ?? {};
@@ -252,6 +255,7 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
           <Badge tone="accent">{formatKindBadge(rec.primary_kind)}</Badge>
           <Badge tone={trustBadge.tone}>{trustBadge.label}</Badge>
           <Badge tone={safetyBadge.tone}>{safetyBadge.label}</Badge>
+          {rec.license ? <Badge tone="neutral">{`Licence: ${rec.license}`}</Badge> : null}
           {tasksUnknown ? <Badge tone="warn">{t("models.helpClassify.unknownBadge")}</Badge> : null}
           {hasDraftHead ? <Badge tone="accent">{t("models.assisted.draftHeadBadge")}</Badge> : null}
           {ex.store?.badge ? <Badge tone="neutral">{ex.store.badge}</Badge> : null}

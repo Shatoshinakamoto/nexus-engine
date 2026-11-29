@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4599403a07ee4ec9d33d06d80639d8b996d2116ecbab24740814fb7aaf5d48c6",
+   "size": 1557
+  },
+  "command.txt": {
+   "sha256": "e91fe744aa96f414d1bff0c5e65d829a6d059c4f54942b55f5e24382863f631e",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "a7e337fd31ef69df421c4490a83c457b3313285d39728a2e5ca7de9d3b0eba2e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "000959f7e9a102d64c18d01136bf03b02de9c534ff0f6ebaa6fb6a7dc09dcaf7",
+   "size": 733
+  },
+  "results/summary.txt": {
+   "sha256": "296f41ac7613f44b8b08b01742e7b08e2dcfcb95aa0befc1e08e7aa6e5c2fef5",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d5cd490fe242ab90605b8da49236f89894356bbdbde374aaf815737bb67e1400",
+  "run_id": "2026-11-29_052545Z_workshop-real_8c2f38b"
+ },
+ "run": {
+  "area": "model-card",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "d28aa57ea8e3051554469630e482c78902db0bb3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T05:30:08Z",
+  "dirty": false,
+  "duration_s": 54.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_053008Z_model-card_d28aa57",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 184,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Model Card adapter + UI and core suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

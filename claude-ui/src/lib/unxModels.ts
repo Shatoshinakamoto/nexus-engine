@@ -280,6 +280,13 @@ export function fitBadgeTone(level?: string | null): "ok" | "info" | "warn" | "d
       return "warn";
     case "wont_fit":
       return "danger";
+    // The runtime's real `FitVerdict` values (nexus-detect lineage_and_fit.rs).
+    case "fits_in_memory":
+      return "ok";
+    case "needs_offload":
+      return "warn";
+    case "too_large":
+      return "danger";
     default:
       return "neutral";
   }
@@ -324,4 +331,109 @@ export function validateProductionDraft(opts: {
     }
   }
   return null;
+}
+
+// =============================================================================
+// Model Card adapter (mock audit 2026-11-29, MA-17)
+// =============================================================================
+
+/** What the Model Card shows. Built from the runtime's real `GET /nexus/models/explain` answer by `adaptExplained`. */
+export interface ModelCardData {
+  record?: {
+    primary_kind?: string;
+    format?: { primary?: string; trust?: string; safety_class?: string };
+    capabilities?: { id: string; status?: string; confidence?: string }[];
+    features?: { id: string; status?: string; confidence?: string }[];
+    safety?: { class?: string; flags?: string[] };
+    unknowns?: string[];
+    license?: string;
+  };
+  store?: { kind?: string; badge?: string; member_count?: number };
+  fit?: { level?: string; badge?: string; headline?: string; estimated_total_bytes?: number; context_len_used?: number; warnings?: string[] };
+  refusal?: { code?: string; headline?: string; detail?: string; remediation?: string } | null;
+  local_support?: { status?: string; badge?: string; detail?: string };
+  ollama_capabilities?: string[];
+  user_label?: { display_name?: string; notes?: string; trust?: string } | null;
+}
+
+const STORE_BADGE: Record<string, string> = {
+  "ollama-store": "Ollama store",
+  "hugging-face-cache": "Hugging Face cache",
+  "lm-studio-store": "LM Studio store",
+  "model-folder": "Model folder",
+  "comfy-subfolder": "ComfyUI folder",
+  "plain-folder": "Plain folder",
+};
+
+const READINESS: Record<string, string> = {
+  ready: "Runs locally now",
+  "incomplete-pipeline": "Missing a component",
+  "backend-missing": "Needs a backend",
+  "hardware-insufficient": "Not enough memory",
+  "consent-required": "Needs consent",
+  "refused-unsafe": "Refused (unsafe format)",
+};
+
+type Obj = Record<string, unknown>;
+const asObj = (v: unknown): Obj | undefined => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : undefined);
+const asStr = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+const asNum = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+const asArr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/** Maps a real `FitEstimate` (`verdict`, `badge_label`, `reason`, ...) to the card's fit block; passes the card shape through. */
+export function adaptFit(raw: unknown): ModelCardData["fit"] {
+  const f = asObj(raw);
+  if (!f) return undefined;
+  if ("level" in f || "badge" in f) return f as ModelCardData["fit"];
+  return {
+    level: asStr(f.verdict),
+    badge: asStr(f.badge_label),
+    headline: asStr(f.reason),
+    estimated_total_bytes: asNum(f.total_estimated_bytes),
+    context_len_used: asNum(f.assumed_context_tokens),
+    warnings: asArr(f.assumptions).filter((x): x is string => typeof x === "string"),
+  };
+}
+
+/**
+ * Turns the runtime's `Explained` JSON (record, store, fit, local_status, refusal_guidance, user_label) into the Model
+ * Card's data. MA-17: the card was written against demo data whose field names the runtime never sent, so against a
+ * real runtime it showed no kind, store, readiness, refusal or fit badge. A payload already in the card's shape (the
+ * demo bridge) is passed through unchanged.
+ * Security: reads only display text; every field is type-checked, and the view renders them as text (no HTML), so a
+ * crafted model header cannot inject markup (CWE-79).
+ */
+export function adaptExplained(raw: unknown): ModelCardData | undefined {
+  const d = asObj(raw);
+  if (!d) return undefined;
+  if ("local_support" in d || "refusal" in d) return d as ModelCardData;
+  const rec = asObj(d.record) ?? {};
+  const fmt = asObj(rec.format) ?? {};
+  const roles = asArr(rec.roles).map(asObj).filter((r): r is Obj => Boolean(r));
+  const gov = asObj(rec.governance) ?? {};
+  const store = asObj(d.store);
+  const statuses = asArr(d.local_status).map(asObj).filter((r): r is Obj => Boolean(r));
+  const notReady = statuses.find((s) => s.local_state !== "ready");
+  const refusal = asObj(d.refusal_guidance);
+  const label = asObj(d.user_label);
+  const conf = (c: unknown) => (typeof c === "number" ? c.toFixed(2) : asStr(c));
+  return {
+    record: {
+      primary_kind: asStr(roles[0]?.role),
+      format: { primary: asStr(fmt.container), trust: asStr(roles[0]?.trust), safety_class: asStr(fmt.safety_class) },
+      // Derived tasks are what the header evidence supports; they are shown as "derived", never as verified.
+      capabilities: asArr(rec.tasks).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: "derived", confidence: conf(t.confidence) })),
+      features: asArr(rec.features).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: asStr(t.status), confidence: conf(t.confidence) })),
+      unknowns: asArr(rec.unknowns).filter((x): x is string => typeof x === "string"),
+      license: asStr(gov.license),
+    },
+    store: store ? { kind: asStr(store.kind), badge: STORE_BADGE[asStr(store.kind) ?? ""] } : undefined,
+    fit: adaptFit(d.fit),
+    refusal: refusal ? { code: asStr(refusal.format_id), headline: asStr(refusal.headline), detail: asStr(refusal.explanation), remediation: asStr(refusal.safe_next_step) } : null,
+    local_support: statuses.length
+      ? { status: notReady ? asStr(notReady.local_state) : "supported_now", badge: READINESS[asStr((notReady ?? statuses[0]).local_state) ?? ""] ?? "Local status", detail: asStr((notReady ?? statuses[0]).reason) }
+      : undefined,
+    ollama_capabilities: asArr(d.ollama_capabilities).filter((x): x is string => typeof x === "string"),
+    user_label: label ? { display_name: asStr(label.subject_id), notes: asStr(label.note) ?? asStr(label.notes), trust: "user_label" } : null,
+  };
 }

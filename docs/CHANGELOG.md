@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Model Card shows real detection results
+
+### Fixed
+- The Models view's Model Card was written against demo data and showed no kind, store, readiness, refusal or fit badge for a real runtime. `adaptExplained` / `adaptFit` (`claude-ui/src/lib/unxModels.ts`) map the runtime's real explain answer, and the card now shows the detected licence ([audit](qa/mock-audit-2026-11-29.md) MA-17; evidence [`2026-11-29_053008Z_model-card_d28aa57`](../HistoryTest/runs/2026-11-29_053008Z_model-card_d28aa57/RUN.md), [`2026-11-29_053103Z_workshop-real_d28aa57`](../HistoryTest/runs/2026-11-29_053103Z_workshop-real_d28aa57/RUN.md)).
+
+### Known issue
+- MA-19: a `.nxm` v2 file made by the convert job is still detected with unknown tasks and architecture (detection reads headers only for GGUF, safetensors and ONNX).
+
 ## 2026-11-29 - Desktop Workshop runs real jobs (fuse, convert, compose, provenance)
 
 ### Changed

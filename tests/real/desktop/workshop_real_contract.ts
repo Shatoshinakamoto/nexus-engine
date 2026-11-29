@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { convertRequest, fuseRequest, jobIsTerminal } from "../../../claude-ui/src/lib/unxModels.ts";
+import { adaptExplained, convertRequest, fuseRequest, jobIsTerminal } from "../../../claude-ui/src/lib/unxModels.ts";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../../../claude-ui/src/shared/endpoints.ts";
 
 const BIN = process.argv[2];
@@ -108,6 +108,14 @@ async function main() {
     const lab = await call("modelLabelSet", { path: "ws-fused.nxm", display_name: "ws-fused.nxm", notes: "fused from Q8_0 and Q4_K_M", capabilities: [] });
     const ex2 = await call("modelExplain", { path: "ws-fused.nxm" });
     check("RR-WS-021", lab.status === 200 && ex2.data?.user_label?.note === "fused from Q8_0 and Q4_K_M", { label: lab.status, user_label: ex2.data?.user_label });
+    // 4b) The Model Card adapter turns the real answer into a filled card (MA-17), checked on the fused GGUF.
+    const exg = await call("modelExplain", { path: "ws-fused.gguf" });
+    const card = adaptExplained(exg.data);
+    check("RR-WS-022", Boolean(card?.record?.primary_kind && card?.record?.format?.primary && card?.fit?.badge && card?.local_support?.badge && (card?.record?.capabilities?.length ?? 0) > 0), { card: { kind: card?.record?.primary_kind, format: card?.record?.format, license: card?.record?.license, fit: card?.fit?.badge, local: card?.local_support, store: card?.store, caps: card?.record?.capabilities } });
+    // Finding MA-19 (open): detection does not read a .nxm v2 container's own contents, so the converted model is
+    // listed with unknown tasks and architecture. Reported, not counted as a pass or a fail of this script.
+    const nx = adaptExplained(ex2.data);
+    console.log(JSON.stringify({ finding: "MA-19", nxm_unknowns: (ex2.data?.record?.unknowns ?? []), kind: nx?.record?.primary_kind ?? null, caps: nx?.record?.capabilities ?? [] }));
     // 5) Provenance: the fuse job wrote a real production record (MA-06: no invented hashes).
     const pr = await call("productionRecordsList");
     const recs: any[] = pr.data?.records ?? [];
