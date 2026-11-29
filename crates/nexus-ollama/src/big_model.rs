@@ -1737,6 +1737,42 @@ mod tests {
     }
 
     #[test]
+    fn ollama_cloud_and_incomplete_manifests_are_reported_not_dropped() {
+        use crate::ollama::{scan_ollama_models, MEDIA_TYPE_MODEL, MEDIA_TYPE_TEMPLATE};
+        let d = tmp("cloud");
+        crate::synth::build_synthetic_ollama_store(&d).unwrap();
+        let lib = d.join("manifests").join("registry.ollama.ai").join("library");
+        let tpl = b"{{ .Prompt }}";
+        let tpl_hex = hex::encode(Sha256::digest(tpl));
+        std::fs::write(d.join("blobs").join(format!("sha256-{tpl_hex}")), tpl).unwrap();
+        // A cloud model: template layer only, no model layer.
+        std::fs::create_dir_all(lib.join("cloudm")).unwrap();
+        std::fs::write(
+            lib.join("cloudm").join("latest"),
+            serde_json::json!({"schemaVersion": 2, "layers": [
+                {"mediaType": MEDIA_TYPE_TEMPLATE, "digest": format!("sha256:{tpl_hex}"), "size": tpl.len()}
+            ]})
+            .to_string(),
+        )
+        .unwrap();
+        // An incomplete pull: model layer whose blob is absent.
+        std::fs::create_dir_all(lib.join("halfm")).unwrap();
+        std::fs::write(
+            lib.join("halfm").join("latest"),
+            serde_json::json!({"schemaVersion": 2, "layers": [
+                {"mediaType": MEDIA_TYPE_MODEL, "digest": format!("sha256:{}", "ab".repeat(32)), "size": 10}
+            ]})
+            .to_string(),
+        )
+        .unwrap();
+        let (ok, bad) = scan_ollama_models(&d).unwrap();
+        assert_eq!(ok.len(), 1, "the real model is still listed");
+        let kind = |r: &str| bad.iter().find(|u| u.full_ref == r).map(|u| u.kind.clone());
+        assert_eq!(kind("cloudm:latest").as_deref(), Some("cloud-or-remote"));
+        assert_eq!(kind("halfm:latest").as_deref(), Some("incomplete-pull"));
+    }
+
+    #[test]
     fn mem_probe_reports_ram() {
         let m = mem_sample();
         assert!(m.total_phys > 0 && m.avail_phys > 0 && m.avail_phys <= m.total_phys);

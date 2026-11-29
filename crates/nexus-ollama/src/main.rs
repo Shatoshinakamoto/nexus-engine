@@ -619,8 +619,16 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     return Ok(());
                 }
             };
-            let models = list_ollama_models(&dir)?;
+            // stdout keeps its shape (the usable models); manifests that cannot be
+            // used locally (cloud models, incomplete pulls) are reported on stderr.
+            let (models, unavailable) = nexus_ollama::ollama::scan_ollama_models(&dir)?;
             println!("{}", serde_json::to_string_pretty(&models)?);
+            if !unavailable.is_empty() {
+                eprintln!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({ "unavailable": unavailable }))?
+                );
+            }
             Ok(())
         }
 

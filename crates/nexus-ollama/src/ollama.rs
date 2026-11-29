@@ -312,13 +312,22 @@ pub fn parse_ollama_manifest(
         }
     }
 
+    // A manifest without a model layer is an Ollama cloud (remote) model: it has
+    // no weights on this PC, so there is nothing to convert, slice or fuse. Say
+    // so by name instead of a generic format error (owner report 2026-11-29).
     let model_blob_path = model_blob_path.ok_or_else(|| {
-        Error::Format(format!(
-            "Ollama manifest '{}' contains no '{}' layer",
+        Error::Unsupported(format!(
+            "{NO_LOCAL_WEIGHTS}: Ollama manifest '{}' has no '{}' layer (a cloud or remote model)",
             manifest_path.display(),
             MEDIA_TYPE_MODEL
         ))
     })?;
+    // A model layer whose blob is absent means an incomplete or removed pull.
+    if !model_blob_path.is_file() {
+        return Err(Error::NotFound(format!(
+            "{NO_LOCAL_WEIGHTS}: model blob for '{name}:{tag}' is missing (incomplete pull)"
+        )));
+    }
     let model_digest = model_digest.unwrap_or_default();
     if model_size_bytes == 0 && model_blob_path.is_file() {
         model_size_bytes = fs::metadata(&model_blob_path).map(|m| m.len()).unwrap_or(0);
@@ -341,14 +350,38 @@ pub fn parse_ollama_manifest(
     })
 }
 
+/// Marker that starts the error text of a manifest with no local weights.
+pub const NO_LOCAL_WEIGHTS: &str = "no-local-weights";
+
+/// An Ollama manifest that is listed by Ollama but cannot be used locally.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnavailableOllamaModel {
+    /// `name:tag` as Ollama shows it.
+    pub full_ref: String,
+    /// `cloud-or-remote`, `incomplete-pull` or `invalid-manifest`.
+    pub kind: String,
+    /// The reader's reason.
+    pub reason: String,
+}
+
 /// Lists all valid Ollama models found under `<models_dir>/manifests/<registry>/<namespace>/<model>/<tag>`.
 pub fn list_ollama_models(models_dir: &Path) -> Result<Vec<OllamaModelEntry>> {
+    Ok(scan_ollama_models(models_dir)?.0)
+}
+
+/// Like [`list_ollama_models`], and also returns the manifests that were left
+/// out and why: cloud models with no weights layer, pulls whose blob is
+/// missing, and manifests that do not parse. Nothing is left out silently.
+pub fn scan_ollama_models(
+    models_dir: &Path,
+) -> Result<(Vec<OllamaModelEntry>, Vec<UnavailableOllamaModel>)> {
     let manifests_root = models_dir.join("manifests");
     if !manifests_root.is_dir() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), Vec::new()));
     }
 
     let mut entries = Vec::new();
+    let mut unavailable = Vec::new();
     for reg_entry in sorted_dir_entries(&manifests_root)? {
         if !reg_entry.is_dir() {
             continue;
@@ -376,17 +409,31 @@ pub fn list_ollama_models(models_dir: &Path) -> Result<Vec<OllamaModelEntry>> {
                     } else {
                         format!("{reg_name}/{ns_name}/{model_name}")
                     };
-                    if let Ok(entry) =
-                        parse_ollama_manifest(models_dir, &tag_entry, &display_name, &tag_name)
+                    match parse_ollama_manifest(models_dir, &tag_entry, &display_name, &tag_name)
                     {
-                        entries.push(entry);
+                        Ok(entry) => entries.push(entry),
+                        Err(e) => {
+                            let reason = e.to_string();
+                            let kind = if !reason.contains(NO_LOCAL_WEIGHTS) {
+                                "invalid-manifest"
+                            } else if matches!(e, Error::NotFound(_)) {
+                                "incomplete-pull"
+                            } else {
+                                "cloud-or-remote"
+                            };
+                            unavailable.push(UnavailableOllamaModel {
+                                full_ref: format!("{display_name}:{tag_name}"),
+                                kind: kind.to_string(),
+                                reason,
+                            });
+                        }
                     }
                 }
             }
         }
     }
 
-    Ok(entries)
+    Ok((entries, unavailable))
 }
 
 /// Resolves an Ollama model reference (e.g., `"llama3:8b"`, `"llama3"`, `"library/llama3:latest"`,
