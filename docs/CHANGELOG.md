@@ -7,6 +7,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Grow models: depth up-scaling, FFN widening and MoE up-cycling, into .nxm
+
+### Added
+- `nexus-runtime grow --plan PLAN.json --out OUT.gguf`: writes a bigger GGUF model from smaller ones ([feature](features/model-growth.md), [command](commands/grow.md)). Owner request 2026-11-29.
+  - `depth`: stacks layer ranges (SOLAR-style depth up-scaling).
+  - `widen`: concatenates FFN neurons with per-source weights (Net2Net).
+  - `moe`: sparse up-cycling into a Mixtral-style `llama` MoE or `qwen3moe`. Qwen2/2.5 bases become a `llama` MoE with the Q/K rows re-ordered for interleaved rope.
+- Quantised rows are copied byte for byte, and weights are applied through block scale fields. Only tensors whose types differ between sources are re-encoded (Q8_0).
+- Growing an existing `.nxm`: plan sources may be `nxm:<container>#<component>` (linked, digest-checked). `--into` adds the grown model as a new linked generation, `--replace` swaps a component, and a missing container is created.
+- `nexus-runtime grow-scan [PATHS] --ollama --lmstudio --target-b 600`: groups local GGUF models that can grow together and sizes the MoE for a target. Ollama cloud models and missing weights are listed as skipped.
+- `tests/real/production/live_grow_quality.py` (llama.cpp perplexity plus one greedy prompt) and `live_grow_models.py` (end-to-end driver with the RR-GROW-FP check).
+
+### Fixed
+- Found before release: a grow whose `--out` named an existing file, even a source model, replaced it. The output is now hard-linked into place, which fails if the file exists.
+
+### Evidence
+- Cloud, synthetic GGUF: integration tests 7 passed ([run](../HistoryTest/runs/2026-11-29_085124Z_grow_f24b639/RUN.md)), unit tests 7 passed ([run](../HistoryTest/runs/2026-11-29_085135Z_grow_f24b639/RUN.md)).
+- Cloud, real models with llama.cpp ([run](../HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md)):
+  - 11 grows of SmolLM2-135M, Qwen3-0.6B and Qwen2.5-0.5B, all of which load.
+  - Function-preserving grows stay within 1% of their parent's perplexity, for example Qwen2.5-0.5B 4.467 and its 1.57B MoE 4.480.
+  - Depth stacking is worse until trained (SmolLM2 8.26 to 14.44).
+
 ## 2026-11-29 - Phi-3/4 and Gemma 3 convert and chat; cloud and LM Studio models are found
 
 ### Added

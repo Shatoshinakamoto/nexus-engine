@@ -1,0 +1,14 @@
+    Finished `release` profile [optimized] target(s) in 0.30s
+     Running tests/grow_native.rs (target/release/deps/grow_native-7c9f0ce0d1569444)
+
+running 7 tests
+test incompatible_sources_are_refused ... ok
+test depth_stacks_layer_ranges_in_order ... ok
+test moe_stacks_expert_ffns_and_adds_a_router ... ok
+test net2net_widen_of_one_model_is_function_preserving ... ok
+test qwen2_moe_relabels_to_llama_with_rope_row_order ... ok
+test widen_concatenates_neurons_and_scales_down ... ok
+test grow_from_and_into_an_nxm_composite ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

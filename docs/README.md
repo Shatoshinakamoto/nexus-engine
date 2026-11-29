@@ -142,6 +142,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`qa/real-run/w7-windows.md`](qa/real-run/w7-windows.md) - W7 real-run results on Windows: installers, GPU, isolation measurement, desktop window, findings and what was not run.
 - [`commands/win-real-run.md`](commands/win-real-run.md) - the Windows test commands in `scripts/win/`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
+- [`features/model-growth.md`](features/model-growth.md) - grow models: depth up-scaling, FFN widening and MoE up-cycling into GGUF and `.nxm` composites, with measured quality. Command: [`commands/grow.md`](commands/grow.md). Evidence: [`2026-11-29_085332Z_grow_f24b639`](../HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md).
 - [`features/native-production-backends.md`](features/native-production-backends.md) - real in-process merge (linear, slerp, TIES, DARE), LoRA merge, quantise and CPU train backends on the production job interface; NumPy byte parity, measured gates. Evidence: [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md).
 - [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.
 - [`commands/voice-clone-worker.md`](commands/voice-clone-worker.md) - the optional voice-cloning worker scripts (kNN-VC conversion and worker): arguments, exit codes, wrapper.
@@ -158,6 +159,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
+| [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |
 | [`docs/commands/unx-plan-check.md`](./commands/unx-plan-check.md) | `scripts/unx-plan-check.py`: consistency check for the unified `.nxm` plan (traceability, table shape, hidden characters). |

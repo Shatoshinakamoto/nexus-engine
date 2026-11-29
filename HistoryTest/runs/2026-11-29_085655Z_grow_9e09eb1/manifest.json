@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ca80c3ae68544e577ca5e944799f5681685cdb7ceb40da4c4124edce7a4c0b64",
+   "size": 1509
+  },
+  "command.txt": {
+   "sha256": "1a7617d828f4afe6c8341e6e60e9da82b9265a7744b61c3b8c050de11c9b5565",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "7734a58edbb25685f84dfdff1e1d89a58bc2cab591122be872978ea3fa212417",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "37ef4c4c00835f95d4885d6993c326d2cc4f6eca25eee32977fdbe5467ac62f9",
+   "size": 105229
+  },
+  "results/summary.txt": {
+   "sha256": "d5fcd27fc8fc7a41544da51ca14d82b7d17bb2910eb73a7a518cd85e341b536d",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "284cc7277089805e79c67a6c5f92cc14dcc13e9a6dbf3b4d653187d1af1ba2b7",
+  "run_id": "2026-11-29_085332Z_grow_f24b639"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "collected_utc": "",
+  "commit": "9e09eb1f6ab9b59cc2a503ba589083eba4ffac6a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T08:56:55Z",
+  "dirty": false,
+  "duration_s": 270.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_085655Z_grow_9e09eb1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1186,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 26
+   }
+  },
+  "requested_by": "Grow .nxm models to 600B",
+  "shortened_logs": [],
+  "skipped": 16,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workspace test suite with model growth",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

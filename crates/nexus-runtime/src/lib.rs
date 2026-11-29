@@ -81,6 +81,8 @@ pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
 pub mod fuse_native;
+pub mod grow_native;
+pub mod grow_nxm;
 pub mod torch_convert;
 #[cfg(windows)]
 pub mod sandbox_windows;
