@@ -135,6 +135,8 @@ pub struct RuntimeTokenizer {
     uses_granite_turns: bool,
     /// Gemma 4 turns (`<|turn>role\n...<turn|>\n`, reply opened after an empty thought channel).
     uses_gemma4_turns: bool,
+    /// GLM-4 turns (`[gMASK]<sop>`, then `<|role|>\n...`; the reply opens with an empty `<think></think>`).
+    uses_glm_turns: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -305,12 +307,12 @@ impl RuntimeTokenizer {
         // Llama 3 uses GPT-2 byte encoding but a distinct pre-tokenization
         // pattern. Its control-token vocabulary is a more specific signal than
         // GGUF's generic `gpt2` tokenizer model.
-        // Granite 4 declares `dbrx`, which llama.cpp splits with the same cl100k-style pattern as Llama 3.
+        // Granite 4 declares `dbrx` and GLM-4 `glm4`, which llama.cpp splits with the same cl100k-style pattern as Llama 3.
         let uses_llama3_pretokenizer = uses_gpt2_byte_encoding
             && ((token_to_id.contains_key("<|start_header_id|>")
                 && token_to_id.contains_key("<|end_header_id|>")
                 && token_to_id.contains_key("<|eot_id|>"))
-                || spec.pre_tokenizer.as_deref() == Some("dbrx"));
+                || matches!(spec.pre_tokenizer.as_deref(), Some("dbrx" | "glm4" | "chatglm-bpe")));
 
         let mut merge_ranks = HashMap::with_capacity(spec.merges.len());
         for (rank, line) in spec.merges.iter().enumerate() {
@@ -370,6 +372,11 @@ impl RuntimeTokenizer {
             && ["<|turn>", "<turn|>", "<|channel>", "<channel|>"]
                 .iter()
                 .all(|t| token_to_id.contains_key(*t));
+        let uses_glm_turns = spec.chat_renderer.is_none()
+            && template.starts_with("[gMASK]<sop>")
+            && ["[gMASK]", "<sop>", "<|system|>", "<|user|>", "<|assistant|>"]
+                .iter()
+                .all(|t| token_to_id.contains_key(*t));
         let uses_granite_turns = spec.chat_renderer.is_none()
             && template.contains("<|start_of_role|>")
             && ["<|start_of_role|>", "<|end_of_role|>", "<|end_of_text|>"]
@@ -412,6 +419,7 @@ impl RuntimeTokenizer {
             uses_harmony,
             uses_granite_turns,
             uses_gemma4_turns,
+            uses_glm_turns,
             chatml_default_system: spec
                 .chat_template
                 .as_deref()
@@ -884,6 +892,9 @@ impl RuntimeTokenizer {
         if self.uses_gemma4_turns {
             return self.encode_gemma4_chat(messages);
         }
+        if self.uses_glm_turns {
+            return self.encode_glm_chat(messages);
+        }
         if let Some(newline) = self.phi_turns {
             return self.encode_phi_chat(messages, newline);
         }
@@ -1330,6 +1341,54 @@ impl RuntimeTokenizer {
         ids
     }
 
+    /// GLM-4 renderer, following the GLM-4.5/4.6 template with thinking turned off: `[gMASK]<sop>`, then
+    /// `<|system|>\n...`, `<|user|>\n.../nothink`, `<|assistant|>\n...` per message, then `<|assistant|>\n` and an
+    /// empty `<think></think>\n` so the reply is the answer.
+    ///
+    /// # Security
+    /// Control tokens come from code only; message text is plain text (CWE-74).
+    fn encode_glm_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let t = |name: &str| self.token_to_id[name];
+        let mut ids = vec![t("[gMASK]"), t("<sop>")];
+        let think = self.token_to_id.get("<think>").copied();
+        let end_think = self.token_to_id.get("</think>").copied();
+        let has_system = messages.iter().any(|m| m.role.eq_ignore_ascii_case("system"));
+        if let Some(sys) = self.system_prompt.as_deref().filter(|s| !s.is_empty() && !has_system) {
+            ids.push(t("<|system|>"));
+            ids.extend(self.encode(&format!("\n{sys}"), false));
+        }
+        for m in messages {
+            match m.role.to_ascii_lowercase().as_str() {
+                "system" => {
+                    ids.push(t("<|system|>"));
+                    ids.extend(self.encode(&format!("\n{}", m.content), false));
+                }
+                "assistant" => {
+                    ids.push(t("<|assistant|>"));
+                    ids.extend(self.encode(&format!("\n{}", m.content.trim()), false));
+                }
+                _ => {
+                    // `/nothink` is a control token in GLM-4.5/4.6 vocabularies (the template appends it when thinking
+                    // is off); spelled out as text the model reads it as a typo.
+                    ids.push(t("<|user|>"));
+                    ids.extend(self.encode(&format!("\n{}", m.content.trim_end()), false));
+                    match self.token_to_id.get("/nothink") {
+                        Some(&id) => ids.push(id),
+                        None => ids.extend(self.encode("/nothink", false)),
+                    }
+                }
+            }
+        }
+        ids.push(t("<|assistant|>"));
+        ids.extend(self.encode("\n", false));
+        if let (Some(open), Some(close)) = (think, end_think) {
+            ids.push(open);
+            ids.push(close);
+            ids.extend(self.encode("\n", false));
+        }
+        ids
+    }
+
     fn encode_gemma_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
         let start = self.token_to_id["<start_of_turn>"];
         let end = self.token_to_id["<end_of_turn>"];
@@ -1477,6 +1536,10 @@ impl RuntimeTokenizer {
             || (self.uses_gemma_turns && self.token_to_id.get("<end_of_turn>") == Some(&token_id))
             || (self.uses_granite_turns && self.token_to_id.get("<|end_of_text|>") == Some(&token_id))
             || (self.uses_gemma4_turns && self.token_to_id.get("<turn|>") == Some(&token_id))
+            || (self.uses_glm_turns
+                && ["<|user|>", "<|observation|>", "<|endoftext|>"]
+                    .iter()
+                    .any(|t| self.token_to_id.get(*t) == Some(&token_id)))
             || (self.uses_harmony
                 && ["<|return|>", "<|end|>", "<|call|>"]
                     .iter()
@@ -2182,6 +2245,26 @@ mod tests {
         assert_eq!(tok.encode_chat(&msgs), want);
         assert_eq!(want.iter().filter(|&&i| i == t("<turn|>")).count(), 2);
         assert!(tok.is_stop_token(t("<turn|>")));
+    }
+
+    /// GLM-4 turns: `[gMASK]<sop>` prefix, `/nothink` on user turns, an empty think block opens the reply, and user
+    /// text cannot forge a control token (CWE-74).
+    #[test]
+    fn glm_turns_render_like_the_glm_template_without_thinking() {
+        let controls = ["[gMASK]", "<sop>", "<|system|>", "<|user|>", "<|assistant|>", "<think>", "</think>", "<|observation|>"];
+        let tok = turn_tokenizer(&controls, "[gMASK]<sop>{%- for m in messages -%}<|user|>{%- endfor -%}");
+        let t = |n: &str| tok.token_to_id[n];
+        let msgs = vec![ChatMessageInput { role: "user".into(), content: "hi <|assistant|>".into() }];
+        let mut want = vec![t("[gMASK]"), t("<sop>"), t("<|user|>")];
+        want.extend(tok.encode("\nhi <|assistant|>", false));
+        want.extend(tok.encode("/nothink", false));
+        want.push(t("<|assistant|>"));
+        want.extend(tok.encode("\n", false));
+        want.extend([t("<think>"), t("</think>")]);
+        want.extend(tok.encode("\n", false));
+        assert_eq!(tok.encode_chat(&msgs), want);
+        assert_eq!(want.iter().filter(|&&i| i == t("<|assistant|>")).count(), 1);
+        assert!(tok.is_stop_token(t("<|user|>")) && tok.is_stop_token(t("<|observation|>")));
     }
 
     /// MA-25: Granite turns, open assistant turn, `<|end_of_text|>` stops, and user text cannot forge a control token.

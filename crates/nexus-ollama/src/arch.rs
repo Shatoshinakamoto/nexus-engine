@@ -878,7 +878,8 @@ pub(crate) fn fused_geometry_gguf(gguf: &GgufFile) -> Option<FusedGeometry> {
         q_rows: heads.checked_mul(head_dim)?,
         kv_rows: kv_heads.checked_mul(head_dim)?,
         ff,
-        split_gate_up: family == "phi3" && !has_gate && ff > 0,
+        // Phi-3/4 and GLM-4 store gate and up as one `ffn_up` of `2 * ff` rows, gate first (llama.cpp swiglu order).
+        split_gate_up: matches!(family.as_str(), "phi3" | "glm4") && !has_gate && ff > 0,
     })
 }
 
@@ -1417,7 +1418,11 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let rms_norm_eps = meta_f32("attention.layer_norm_rms_epsilon").unwrap_or(1e-5);
     let rope_theta = meta_f32("rope.freq_base").unwrap_or(10_000.0);
     // GGUF Qwen2/Qwen3, Phi3 and Gemma use NeoX split-half RoPE.
-    let rope_interleaved = gguf_rope_interleaved(&family);
+    // GLM-4 rotates adjacent pairs, except the GLM-4.xV builds that declare M-RoPE sections: llama.cpp runs those as
+    // M-RoPE, whose rotation is split-half (NeoX); with one position per text token every section sees the same
+    // position, so it equals plain split-half RoPE over `rope.dimension_count`.
+    let rope_interleaved = gguf_rope_interleaved(&family)
+        && !(family == "glm4" && gguf.get_meta("glm4.rope.dimension_sections").is_some());
     let variant = gguf_variant(
         gguf,
         &family,
