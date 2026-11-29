@@ -80,6 +80,7 @@ pub mod media_signing;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
+pub mod fuse_native;
 pub mod merge_native;
 pub mod metadata_hygiene;
 pub mod modification_record;

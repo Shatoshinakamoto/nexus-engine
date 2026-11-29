@@ -63,6 +63,9 @@ pub const MERGE_MIN_MEAN_COSINE: f64 = 0.90;
 /// The LoRA-merge gate: the written tensor must equal the exact result.
 pub const LORA_MIN_COSINE_TO_EXACT: f64 = 0.99999;
 
+/// Input marker for fuse models (validated and digested by `fuse_native`).
+const FUSE_MODEL: &str = "fuse-model";
+
 const MAX_CHECKPOINT_BYTES: u64 = 64 * 1024 * 1024 * 1024;
 
 fn half() -> f64 {
@@ -116,6 +119,32 @@ pub enum NativeWork {
         seed: u64,
         #[serde(default)]
         min_mean_cosine: Option<f64>,
+    },
+    /// Fuse 2..=8 same-architecture models (`fuse_native.rs`, mock audit
+    /// MA-05/MA-11): linear, TIES and DARE take one weight per model, SLERP
+    /// takes two models. Inputs are all `.safetensors` (single or sharded
+    /// `*.safetensors.index.json`) or all `.gguf`; the output keeps the family.
+    Fuse {
+        method: String,
+        input_paths: Vec<String>,
+        /// One weight per input, each `0..=1`, summing to 1.
+        weights: Vec<f64>,
+        /// The base model for TIES and DARE.
+        #[serde(default)]
+        base_path: Option<String>,
+        #[serde(default = "half")]
+        density: f64,
+        #[serde(default = "dflt_drop")]
+        drop: f64,
+        #[serde(default)]
+        seed: u64,
+        #[serde(default)]
+        min_mean_cosine: Option<f64>,
+        /// Also place the fused file in the models folder (as
+        /// `<output_name>.<ext>`) so it can be chatted with or converted to
+        /// `.nxm`. Never overwrites an existing file.
+        #[serde(default)]
+        publish: bool,
     },
     /// Fold a LoRA adapter into its base.
     LoraMerge {
@@ -216,6 +245,7 @@ impl NativeWork {
     pub fn op(&self) -> &'static str {
         match self {
             NativeWork::Merge { .. } => "merge",
+            NativeWork::Fuse { .. } => "fuse",
             NativeWork::LoraMerge { .. } => "lora-merge",
             NativeWork::Quantize { .. } => "quantise",
             NativeWork::Train { .. } => "train",
@@ -228,7 +258,9 @@ impl NativeWork {
     pub fn job_kind(&self) -> crate::production_job::ProductionJobKind {
         use crate::production_job::ProductionJobKind as K;
         match self {
-            NativeWork::Merge { .. } | NativeWork::LoraMerge { .. } => K::Merge,
+            NativeWork::Merge { .. } | NativeWork::Fuse { .. } | NativeWork::LoraMerge { .. } => {
+                K::Merge
+            }
             NativeWork::Quantize { .. } => K::Quantize,
             NativeWork::Train { .. } => K::Train,
             NativeWork::FineTune { .. } | NativeWork::Connector { .. } => K::FineTune,
@@ -242,6 +274,17 @@ impl NativeWork {
             NativeWork::Merge { input_paths, .. } => input_paths
                 .iter()
                 .map(|p| (p.as_str(), "safetensors"))
+                .collect(),
+            // `FUSE_MODEL` inputs are validated and digested by `fuse_native`
+            // (safetensors, sharded safetensors or GGUF), base model last.
+            NativeWork::Fuse {
+                input_paths,
+                base_path,
+                ..
+            } => input_paths
+                .iter()
+                .chain(base_path.iter())
+                .map(|p| (p.as_str(), FUSE_MODEL))
                 .collect(),
             NativeWork::LoraMerge {
                 base_path,
@@ -282,6 +325,21 @@ impl NativeWork {
     fn output_ext(&self) -> &'static str {
         match self {
             NativeWork::Quantize { .. } => "nexus",
+            NativeWork::Fuse { input_paths, .. } => {
+                let gguf = input_paths
+                    .first()
+                    .map(|p| {
+                        let p = p.trim().to_ascii_lowercase();
+                        let file = p.rsplit(['/', '\\']).next().unwrap_or("").to_string();
+                        p.ends_with(".gguf") || crate::fuse_native::is_ollama_blob_name(&file)
+                    })
+                    .unwrap_or(false);
+                if gguf {
+                    "gguf"
+                } else {
+                    "safetensors"
+                }
+            }
             _ => "safetensors",
         }
     }
@@ -311,6 +369,35 @@ impl NativeWork {
                     seed: *seed,
                 }
                 .validate()?;
+                if let Some(c) = min_mean_cosine {
+                    if !(0.0..=1.0).contains(c) {
+                        return Err("min-mean-cosine-out-of-range");
+                    }
+                }
+            }
+            NativeWork::Fuse {
+                method,
+                input_paths,
+                weights,
+                base_path,
+                density,
+                drop,
+                seed,
+                min_mean_cosine,
+                ..
+            } => {
+                let m = NativeMergeMethod::parse(method).ok_or("unknown-merge-method")?;
+                if input_paths.len() != weights.len() {
+                    return Err("fuse-weight-count-mismatch");
+                }
+                crate::fuse_native::FuseParams {
+                    method: m,
+                    weights: weights.clone(),
+                    density: *density,
+                    drop: *drop,
+                    seed: *seed,
+                }
+                .validate(base_path.is_some())?;
                 if let Some(c) = min_mean_cosine {
                     if !(0.0..=1.0).contains(c) {
                         return Err("min-mean-cosine-out-of-range");
@@ -435,6 +522,16 @@ impl NativeJob {
             return Err("invalid-parent-licenses");
         }
         for (p, ext) in files {
+            if ext == FUSE_MODEL {
+                let (path, _) = crate::fuse_native::validate_model_path(p)
+                    .map_err(|_| "native-input-refused")?;
+                let bytes =
+                    crate::fuse_native::model_bytes(&path).map_err(|_| "native-input-refused")?;
+                if bytes > crate::fuse_native::MAX_FUSE_MODEL_BYTES {
+                    return Err("native-input-refused");
+                }
+                continue;
+            }
             let cap = if ext == "jsonl" {
                 crate::train_native::MAX_DATASET_BYTES
             } else {
@@ -553,6 +650,81 @@ fn execute(
                     "mean_cosine_to_a": finite(rep.mean_cosine_to_a), "mean_cosine_to_b": finite(rep.mean_cosine_to_b),
                     "worst_cosine": finite(rep.worst_cosine), "non_finite": rep.non_finite,
                     "gate_threshold": threshold, "t": t, "density": density, "drop": drop, "seed": seed,
+                }),
+                verdict,
+                reason,
+                base_score: 1.0,
+                output_score: measured.unwrap_or(0.0),
+                weight_cosine: measured,
+                metric: "merge-weight-cosine-to-nearest-parent",
+                not_measured: vec![
+                    "generation-quality".into(),
+                    "perplexity".into(),
+                    "downstream-task-behaviour".into(),
+                ],
+                output_sha256: rep.output_sha256,
+                accepted_below: false,
+                dataset_inputs: vec![],
+            })
+        }
+        NativeWork::Fuse {
+            method,
+            input_paths,
+            weights,
+            base_path,
+            density,
+            drop,
+            seed,
+            min_mean_cosine,
+            ..
+        } => {
+            let m = NativeMergeMethod::parse(method).ok_or("unknown-merge-method")?;
+            let params = crate::fuse_native::FuseParams {
+                method: m,
+                weights: weights.clone(),
+                density: *density,
+                drop: *drop,
+                seed: *seed,
+            };
+            let mut models = Vec::with_capacity(inputs.len());
+            for p in inputs {
+                models.push(crate::fuse_native::validate_model_path(&p.to_string_lossy())?);
+            }
+            let base = if base_path.is_some() { models.pop() } else { None };
+            if models.len() != input_paths.len() {
+                return Err("fuse-input-count-mismatch".into());
+            }
+            // One f32 copy per model, the base, the result and its rounded copy.
+            mem_check(
+                crate::fuse_native::max_tensor_elements(&models)?,
+                models.len() + 3,
+            )?;
+            let rep = crate::fuse_native::run_fuse(&models, base.as_ref(), &params, out, max_bytes, stop)?;
+            let measured = finite(
+                rep.mean_cosine_to_parents
+                    .iter()
+                    .copied()
+                    .fold(f64::INFINITY, f64::min),
+            );
+            let threshold = MERGE_MIN_MEAN_COSINE.max(min_mean_cosine.unwrap_or(0.0));
+            let gate = crate::fidelity_gate::evaluate("merge", measured, Some(threshold))?;
+            let mut verdict = gate.verdict.clone();
+            let mut reason = gate.reason.clone();
+            if rep.non_finite > 0 {
+                verdict = "hold".into();
+                reason = Some(format!(
+                    "the fused weights contain {} non-finite values",
+                    rep.non_finite
+                ));
+            }
+            Ok(Outcome {
+                report: serde_json::json!({
+                    "op": "fuse", "method": rep.method, "family": rep.family.ext(), "models": rep.models,
+                    "weights": weights, "tensors": rep.tensors, "parameters": rep.parameters,
+                    "mean_cosine_to_parents": rep.mean_cosine_to_parents.iter().map(|c| finite(*c)).collect::<Vec<_>>(),
+                    "worst_cosine": finite(rep.worst_cosine), "non_finite": rep.non_finite,
+                    "output_bytes": rep.output_bytes, "gate_threshold": threshold,
+                    "density": density, "drop": drop, "seed": seed,
                 }),
                 verdict,
                 reason,
@@ -886,6 +1058,104 @@ pub fn read_result(models_dir: &Path, job_id: &str) -> Option<serde_json::Value>
     serde_json::from_slice(&bytes).ok()
 }
 
+/// Sidecar files a safetensors model needs next to its weights (config and
+/// tokenizer). Only these exact names are copied (allow-list, `CWE-22`).
+const FUSE_SIDECARS: &[&str] = &[
+    "config.json",
+    "generation_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "special_tokens_map.json",
+    "vocab.json",
+    "merges.txt",
+    "tokenizer.model",
+];
+/// Size cap for one copied sidecar (`CWE-400`).
+const MAX_SIDECAR_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Hard-links `src` to `dest`, or copies it when linking is not possible
+/// (another volume). `dest` must not exist (`create_new`, `CWE-59`).
+fn link_or_copy(src: &Path, dest: &Path) -> std::io::Result<&'static str> {
+    if std::fs::hard_link(src, dest).is_ok() {
+        return Ok("hard-link");
+    }
+    let mut s = std::fs::File::open(src)?;
+    let mut d = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(dest)?;
+    std::io::copy(&mut s, &mut d)?;
+    Ok("copy")
+}
+
+/// Places a finished fuse output in the models folder so the model list,
+/// chat and the convert job can use it, and never overwrites anything.
+///
+/// * GGUF: `<models>/<output_name>.gguf` (the GGUF carries its own tokenizer).
+/// * safetensors: a new folder `<models>/<output_name>/` holding
+///   `model.safetensors` plus the allow-listed config and tokenizer sidecars
+///   of the first input model, so the folder is a complete model that the
+///   convert job can turn into `.nxm`.
+///
+/// Returns a small JSON status for the result file.
+fn publish_to_models(models_dir: &Path, out_path: &Path, first_input: Option<&Path>) -> serde_json::Value {
+    let fail = |reason: &str| serde_json::json!({ "ok": false, "reason": reason });
+    let Some(name) = out_path.file_name().and_then(|n| n.to_str()) else {
+        return fail("no file name");
+    };
+    let is_gguf = name.to_ascii_lowercase().ends_with(".gguf");
+    if is_gguf {
+        let dest = models_dir.join(name);
+        if std::fs::symlink_metadata(&dest).is_ok() {
+            return fail("a model with this name already exists in the models folder");
+        }
+        return match link_or_copy(out_path, &dest) {
+            Ok(how) => serde_json::json!({ "ok": true, "name": name, "how": how }),
+            Err(_) => {
+                let _ = std::fs::remove_file(&dest);
+                fail("the fused model could not be placed in the models folder")
+            }
+        };
+    }
+    let stem = name.trim_end_matches(".safetensors");
+    let folder = models_dir.join(stem);
+    // SECURITY: create_dir fails on an existing entry, so nothing is overwritten (CWE-59).
+    if std::fs::create_dir(&folder).is_err() {
+        return fail("a model with this name already exists in the models folder");
+    }
+    let result = (|| -> std::io::Result<(&'static str, Vec<&'static str>)> {
+        let how = link_or_copy(out_path, &folder.join("model.safetensors"))?;
+        let mut copied = Vec::new();
+        if let Some(dir) = first_input.and_then(|p| p.parent()) {
+            for side in FUSE_SIDECARS {
+                let src = dir.join(side);
+                // Only regular, non-symlinked, bounded files are copied.
+                let Ok(md) = std::fs::symlink_metadata(&src) else { continue };
+                if !md.is_file() || md.file_type().is_symlink() || md.len() > MAX_SIDECAR_BYTES {
+                    continue;
+                }
+                let mut s = std::fs::File::open(&src)?;
+                let mut d = std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(folder.join(side))?;
+                std::io::copy(&mut s, &mut d)?;
+                copied.push(*side);
+            }
+        }
+        Ok((how, copied))
+    })();
+    match result {
+        Ok((how, copied)) => serde_json::json!({
+            "ok": true, "name": format!("{stem}/model.safetensors"), "folder": stem, "how": how, "sidecars": copied,
+        }),
+        Err(_) => {
+            let _ = std::fs::remove_dir_all(&folder);
+            fail("the fused model could not be placed in the models folder")
+        }
+    }
+}
+
 /// Runs a native production job to a terminal state.
 pub async fn run_native_job(
     state: Arc<RuntimeAppState>,
@@ -909,6 +1179,15 @@ pub async fn run_native_job(
     let verify = tokio::task::spawn_blocking(move || -> NResult<Vec<PathBuf>> {
         let mut out = Vec::new();
         for ((p, ext), want) in files_owned.iter().zip(declared.iter()) {
+            if *ext == FUSE_MODEL {
+                let (path, _) = crate::fuse_native::validate_model_path(p)?;
+                // SECURITY: every shard byte is bound to the declared digest (CWE-345).
+                if !crate::fuse_native::model_digest(&path)?.eq_ignore_ascii_case(want) {
+                    return Err("input-digest-mismatch".into());
+                }
+                out.push(path);
+                continue;
+            }
             let cap = if *ext == "jsonl" {
                 crate::train_native::MAX_DATASET_BYTES
             } else {
@@ -1027,7 +1306,9 @@ pub async fn run_native_job(
             ));
         } else {
             let relation = match &job.work {
-                NativeWork::Merge { .. } | NativeWork::LoraMerge { .. } => "merge",
+                NativeWork::Merge { .. }
+                | NativeWork::Fuse { .. }
+                | NativeWork::LoraMerge { .. } => "merge",
                 NativeWork::Quantize { .. } => "quantized",
                 NativeWork::FineTune { .. } => "adapter",
                 NativeWork::Connector { .. } => {
@@ -1066,6 +1347,7 @@ pub async fn run_native_job(
     }
     let job_kind = match &job.work {
         NativeWork::Merge { method, .. } => format!("merge:{method}"),
+        NativeWork::Fuse { method, .. } => format!("merge:{method}"),
         NativeWork::LoraMerge { .. } => "merge:lora".to_string(),
         NativeWork::Quantize { policy, .. } => format!("quantise:{policy}"),
         NativeWork::Train { .. } => "train".to_string(),
@@ -1111,6 +1393,16 @@ pub async fn run_native_job(
                 "bytes": output_bytes,
             });
             result_json["production_record"] = serde_json::to_value(&rec).unwrap_or_default();
+            if let NativeWork::Fuse {
+                publish: true,
+                input_paths,
+                ..
+            } = &job.work
+            {
+                let first = input_paths.first().map(PathBuf::from);
+                result_json["published"] =
+                    publish_to_models(&state.models_dir, &out_path, first.as_deref());
+            }
             write_result(&folder, &result_json);
             state.jobs.progress(&id, 4, Some(4));
             let _ = state.jobs.finish_completed(&id, 4, 4);
