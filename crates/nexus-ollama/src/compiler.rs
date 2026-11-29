@@ -437,6 +437,37 @@ fn compile_gguf_loaded(
     crate::arch::check_unmapped_layer_tensors(gguf.tensors.iter().map(|t| t.name.as_str()))?;
     let geometry = crate::arch::fused_geometry_gguf(gguf);
     for info in &gguf.tensors {
+        // Stacked per-expert biases (gpt-oss, MA-24) become one bias tensor per expert.
+        if let Some((layer, suffix, experts, rows)) =
+            crate::arch::packed_expert_biases(&info.name, &info.row_major_shape)?
+        {
+            let all = gguf.read_tensor_f32_by_info(info)?;
+            if all.len() != experts * rows {
+                return fmt_err(format!("packed expert bias size mismatch for '{}'", info.name));
+            }
+            for e in 0..experts {
+                let (canon, role) = crate::arch::expert_bias_name(layer, suffix, e);
+                let slice = &all[e * rows..(e + 1) * rows];
+                let encoded = encode_tensor(&canon, Some(&role), &[rows], slice, opts)?;
+                staging.push_tensor(canon.clone(), vec![rows], encoded.dtype, &encoded.bytes, encoded.group_size, encoded.scales_byte_len)?;
+                let tgt = encoded.bytes.len() as u64;
+                let src = (info.byte_len / experts) as u64;
+                total_source_bytes = total_source_bytes.saturating_add(src);
+                total_target_bytes = total_target_bytes.saturating_add(tgt);
+                preserved_count += 1;
+                metrics.push(LayerConversionMetrics {
+                    name: canon,
+                    source_dtype: info.dtype_name.clone(),
+                    target_dtype: encoded.dtype.as_str().to_string(),
+                    num_elements: rows,
+                    source_bytes: src,
+                    target_bytes: tgt,
+                    cosine_similarity: encoded.cosine_similarity,
+                    mse: encoded.mse,
+                });
+            }
+            continue;
+        }
         // Fused Q/K/V and gate/up tensors (Phi-3/4, MA-22) are split by rows into the separate tensors the graph runs.
         if let Some(parts) =
             crate::arch::fused_parts(&info.name, &info.row_major_shape, geometry.as_ref())?

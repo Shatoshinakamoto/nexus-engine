@@ -599,6 +599,16 @@ impl NexusEngine {
 
         // SECURITY: refuse model semantics this engine cannot execute instead of running something else (CWE-754).
         let variant = &arch.variant;
+        if let Some(act) = variant.expert_activation.as_deref() {
+            let params_ok = variant
+                .expert_activation_params
+                .is_some_and(|(a, l)| a.is_finite() && a > 0.0 && l.is_finite() && l > 0.0);
+            if act != "swiglu_oai" || !params_ok {
+                return Err(RuntimeError::Format(format!(
+                    "unsupported expert activation '{act}' in the model manifest"
+                )));
+            }
+        }
         if let Some(act) = variant.ffn_activation.as_deref() {
             if act != "gelu_tanh" {
                 return Err(RuntimeError::Format(format!(
@@ -684,11 +694,20 @@ impl NexusEngine {
                 "q_bias",
                 "k_bias",
                 "v_bias",
+                "o_bias",
+                "attn_sinks",
+                "router_bias",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
                         norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
                     }
+                }
+            }
+            // gpt-oss per-expert biases (`expert.{e}.{gate,up,down}_bias`, MA-24): small vectors, kept in RAM.
+            for (role, tname) in &layer.tensors {
+                if role.starts_with("expert.") && role.ends_with("_bias") && !norm_cache.contains_key(tname) {
+                    norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
                 }
             }
             if layer.kind == LayerKind::MambaSsm {
@@ -1296,6 +1315,10 @@ impl NexusEngine {
             factors: self.rope_factors.as_deref(),
             interleaved: arch.rope_interleaved,
             mscale: variant.rope_attn_factor.unwrap_or(1.0),
+            yarn: variant.rope_yarn_factor.map(|factor| {
+                let (bf, bs) = variant.rope_yarn_beta.unwrap_or((32.0, 1.0));
+                (factor, variant.rope_original_ctx.unwrap_or(4096), bf, bs)
+            }),
         };
         rope_apply(&mut q, n_q, pos, &spec)?;
         rope_apply(&mut k, n_kv, pos, &spec)?;
@@ -1319,6 +1342,10 @@ impl NexusEngine {
             },
             scale: variant.attn_scale,
             softcap: variant.attn_softcap,
+            sinks: match layer.tensors.get("attn_sinks") {
+                Some(name) => Some(self.get_norm(name)?),
+                None => None,
+            },
         };
         gqa_attention_step_paged_ext(
             &q,
@@ -1370,6 +1397,7 @@ impl NexusEngine {
         let attn_out = self.attn_post_qkv(layer, layer_pos, pos, q, k, v, state)?;
 
         self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
+        self.add_bias(layer, "o_bias", proj_buf)?;
         self.apply_post_norm(layer, "post_attn_norm", proj_buf, norm_buf)?;
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
@@ -1445,6 +1473,7 @@ impl NexusEngine {
 
         let mut router_logits = vec![0.0f32; num_experts];
         self.linear(router_name, norm_buf, &mut router_logits, state)?;
+        self.add_bias(layer, "router_bias", &mut router_logits)?;
 
         let selected = moe_topk_select(&router_logits, top_k);
         let evaluated = selected.len() as u64;
@@ -1471,8 +1500,21 @@ impl NexusEngine {
 
             self.linear(gate_name, norm_buf, &mut gate, state)?;
             self.linear(up_name, norm_buf, &mut up, state)?;
-            swiglu_elementwise(&gate, &up, &mut swiglu)?;
+            self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
+            self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
+            match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
+                (Some("swiglu_oai"), Some((alpha, limit))) => {
+                    // gpt-oss: clamped SwiGLU with a +1 on the linear half (llama.cpp `ggml_swiglu_oai`).
+                    for ((o, &g), &u) in swiglu.iter_mut().zip(&gate).zip(&up) {
+                        let g = g.min(limit);
+                        let u = u.clamp(-limit, limit);
+                        *o = g / (1.0 + (-alpha * g).exp()) * (u + 1.0);
+                    }
+                }
+                _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
+            }
             self.linear(down_name, &swiglu, proj_buf, state)?;
+            self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
 
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
                 *acc += weight * v;
@@ -1733,6 +1775,23 @@ impl NexusEngine {
                 scratch,
             )?;
             out.copy_from_slice(scratch);
+        }
+        Ok(())
+    }
+
+    /// Adds the bias of `role` to `out` when the layer has one; a bias of the wrong length is refused (CWE-20).
+    fn add_bias(&self, layer: &LayerDescriptor, role: &str, out: &mut [f32]) -> Result<()> {
+        if let Some(name) = layer.tensors.get(role) {
+            let b = self.get_norm(name)?;
+            if b.len() != out.len() {
+                return Err(RuntimeError::Format(format!(
+                    "{role} length {} does not match width {} in layer {}",
+                    b.len(),
+                    out.len(),
+                    layer.index
+                )));
+            }
+            out.iter_mut().zip(b).for_each(|(o, b)| *o += *b);
         }
         Ok(())
     }
