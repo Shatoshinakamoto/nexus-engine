@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f92328cd9b86a2967c5e4e3edb75bbbe8f094f5bc79cc301e9ab8eb0d0d0e64",
+   "size": 2063
+  },
+  "command.txt": {
+   "sha256": "83c0b73c5d6b2533fff8e3f2aebd182d96b06913e86d6bdf124f2806576c6bee",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "749ce31875a5340e4ee6944adc6f111a8ab1b263f9fee2d98caad03f76e9b2e2",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "4aab45cdd6702b5d0a94b0c5ce6d4ca51591d95e5c29a1431169676995e3736b",
+   "size": 69112
+  },
+  "results/summary.txt": {
+   "sha256": "abddd9e6afce8a951cb3175d36bf2a605540cf5e077f55979fa71161f0c61cfc",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba1ea209495723f4b32f05e3634c552439fde017386fc39a671fd8b015a1e40f",
+  "run_id": "2026-11-29_013402Z_runtime-supervisor_ed37304"
+ },
+ "run": {
+  "area": "runtime-vad",
+  "branch_or_pr": "claude/project-thread-3bcjl8",
+  "collected_utc": "",
+  "commit": "6731a8d3625a5301f649cd7c432e51c0a34f7576",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T01:43:08Z",
+  "dirty": false,
+  "duration_s": 42.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_014308Z_runtime-vad_6731a8d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 708,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "thread: close remaining cloud-only gaps",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime suite with voice-activity detection, measured on real LibriSpeech speech",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

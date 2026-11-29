@@ -108,7 +108,7 @@ UNX-RUN-02 | tests pass, acceptance needs: hardware | named passed tests=1 | cit
 UNX-RUN-03 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-04 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-05 | code cited, no passed test named: needs: review | named passed tests=0 | cited files found=3/3
-UNX-RUN-06 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=4/7
+UNX-RUN-06 | code cited, no passed test named: needs: other platform, hardware, live service | named passed tests=0 | cited files found=4/8
 UNX-RUN-07 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-08 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=2/2
 UNX-RUN-09 | code cited, no passed test named: needs: hardware, live service | named passed tests=0 | cited files found=4/6
