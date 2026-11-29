@@ -61,7 +61,8 @@ async function waitJob(id: string, secs = 1800): Promise<any> {
 async function main() {
   if (![Q8, Q4].every((f) => existsSync(join(GG, f)))) {
     console.log(JSON.stringify({ skipped: "real SmolLM2 GGUF models not fetched (scripts/real/fetch_models.py)" }));
-    return;
+    // Exit 3 so a recorder never files a skipped run as a pass.
+    process.exit(3);
   }
   const models = mkdtempSync(join(tmpdir(), "rr_ws_models_"));
   for (const f of [Q8, Q4]) copyFileSync(join(GG, f), join(models, f));

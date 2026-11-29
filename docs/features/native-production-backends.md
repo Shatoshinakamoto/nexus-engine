@@ -160,7 +160,10 @@ multiply-adds. Hyper-parameters are range-checked and out-of-range values are re
 ## 4a. Fuse (added 2026-11-29)
 
 The desktop Model Workshop's "Fuse & merge" step used to print a JSON recipe marked `planned` and never called the
-runtime ([audit](../qa/mock-audit-2026-11-29.md) MA-05). `fuse_native.rs` and `POST /v1/nexus/jobs/fuse` make it real.
+runtime ([audit](../qa/mock-audit-2026-11-29.md) MA-05). `fuse_native.rs` and `POST /v1/nexus/jobs/fuse` make it real,
+and the Workshop now submits the job (bridge action `modelsFuse`, confirmed natively), polls it (`jobGet`, `jobResult`) and
+offers "Convert to .nxm" for the published model (evidence
+[`2026-11-29_052545Z_workshop-real_8c2f38b`](../../HistoryTest/runs/2026-11-29_052545Z_workshop-real_8c2f38b/RUN.md)).
 
 **How it works.** The route resolves each model (a file name in the models folder, or an absolute path to the
 person's own local file), computes a content digest of every input (for a sharded model: the index plus every shard),

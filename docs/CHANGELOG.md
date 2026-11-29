@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Desktop Workshop runs real jobs (fuse, convert, compose, provenance)
+
+### Changed
+- Model Workshop Fuse runs `POST /v1/nexus/jobs/fuse` through the new confirmed bridge action `modelsFuse`, shows live job state (`jobGet`, `jobResult`) and offers "Convert to .nxm" for the published model; it used to print a "planned" spec ([audit](qa/mock-audit-2026-11-29.md) MA-05).
+- Convert sends a valid quantisation policy and `nxm-v2` (MA-08); Compose uses a random file UUID and the role and licence the person names (MA-07); Provenance lists only records written by real jobs, and native jobs now add theirs to `GET /v1/nexus/production/records` (MA-06).
+- Model notes are saved under the model's path, the same key explain reads them back with (MA-09); `GET /nexus/models/explain` accepts `?path=` as well as `?file=` (MA-17, partly).
+- A production record posted without `created_at` gets the real time instead of a fixed date (MA-18).
+
+### Added
+- Bridge actions `modelsFuse`, `jobGet`, `jobResult` in `claude-ui` and `claude-rust/core`, with parity fixtures; `tests/real/desktop/workshop_real_contract.ts` (real-model contract run); `claude-ui/tests/workshop-real-jobs.test.ts`.
+
 ## 2026-11-29 - Real model fuse: 2 to 8 models, GGUF and sharded safetensors
 
 ### Added

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9e024c64b184866ba19a244b2971853351f3de1d48783ffc777d6cd643494009",
+   "size": 1767
+  },
+  "command.txt": {
+   "sha256": "e35053bfffae69ab3016fd6e14bd785c2ac7ee4b50245f5b5ecd19c1ba4bb6e6",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "ee81f983a5202a8cdd5e0226e7d11cfbd4c1b99d2f13a18033eccf50755da332",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "4cb38e699d3a48e1c3135e2bb9cfdba26718c1ec19c5ee775cab9b3c6063c97e",
+   "size": 3500
+  },
+  "results/summary.txt": {
+   "sha256": "1c4b03f16f17d4714343c79408f1cf76bf45c442eb598500c4ddf00b9e12351e",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3564ad5ec3b0e3503a7a2f302c9cef5e3a526057635c411e191ac8c443fc189",
+  "run_id": "2026-11-29_052533Z_workshop-real_8c2f38b"
+ },
+ "run": {
+  "area": "workshop-real",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "8c2f38baae4626123eb424737e3013f162cbbb31",
+  "count_unit": "",
+  "date_utc": "2026-11-29T05:25:45Z",
+  "dirty": false,
+  "duration_s": 7.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_052545Z_workshop-real_8c2f38b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workshop requests on real SmolLM2 weights: fuse, convert, chat, note, provenance",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

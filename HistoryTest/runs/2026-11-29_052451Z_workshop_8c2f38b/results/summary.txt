@@ -1,0 +1,11 @@
+id: 2026-11-29_052451Z_workshop_8c2f38b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 181
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 33.4
+commit: 8c2f38baae4626123eb424737e3013f162cbbb31
+machine: cloud
