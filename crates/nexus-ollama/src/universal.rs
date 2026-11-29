@@ -208,6 +208,24 @@ impl UniversalContainer {
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path_buf = path.as_ref().to_path_buf();
         let mut file = File::open(&path_buf)?;
+        Self::open_handle_inner(path_buf, &mut file, true)
+    }
+
+    /// Opens a container from a handle the caller already opened and confined
+    /// (for example a detection `ConfinedFile`), so the file is never looked up
+    /// by path a second time (`CWE-367`). `path_hint` supplies only the
+    /// extension check and the display name; it is never opened. The same
+    /// integrity checks as [`UniversalContainer::open`] apply (manifest
+    /// SHA-256, `.nxm` v2 segment Merkle root).
+    /// A SafeTensors-NX file is refused here, because its reader opens by path.
+    pub fn open_from_handle(path_hint: PathBuf, file: &mut File) -> Result<Self> {
+        Self::open_handle_inner(path_hint, file, false)
+    }
+
+    fn open_handle_inner(path_hint: PathBuf, file: &mut File, path_reopen_ok: bool) -> Result<Self> {
+        let path_buf = path_hint;
+        // The caller's handle may have been read already; start at the front.
+        file.seek(SeekFrom::Start(0))?;
         let meta = file.metadata()?;
         if !meta.file_type().is_file() {
             return fmt_err(format!(
@@ -234,7 +252,7 @@ impl UniversalContainer {
                             .into(),
                     ));
                 }
-                let nf = NexusFile::open_from_handle(path_buf, &file)?;
+                let nf = NexusFile::open_from_handle(path_buf, file)?;
                 let mismatch = !matches!(ext_lower.as_str(), "" | "nexus" | "nxt");
                 Ok(Self::NexusV1 {
                     file: nf,
@@ -249,10 +267,15 @@ impl UniversalContainer {
                             .into(),
                     ));
                 }
-                let opened = open_nxm_v2_from_handle(path_buf, &mut file, file_len, &ext_lower)?;
+                let opened = open_nxm_v2_from_handle(path_buf, file, file_len, &ext_lower)?;
                 Ok(Self::NxmV2(Box::new(opened)))
             }
             UniversalContainerKind::SafetensorsNx => {
+                // SECURITY: the SafeTensors reader opens by path; a caller that
+                // confined a handle must not get a second path lookup (CWE-367).
+                if !path_reopen_ok {
+                    return fmt_err("SafeTensors-NX containers cannot be opened from a handle");
+                }
                 let header_json_len = u64::from_le_bytes(prefix[0..8].try_into().unwrap());
                 let model = SafetensorsModel::open(&path_buf)?;
                 Ok(Self::SafetensorsNx {
@@ -262,6 +285,17 @@ impl UniversalContainer {
                     model,
                 })
             }
+        }
+    }
+
+    /// The verified `.nexus` manifest this container carries: the file itself
+    /// for `.nexus` v1, the embedded executable payload for `.nxm` v2, and
+    /// `None` for SafeTensors-NX or an `.nxm` v2 without a `.nexus` payload.
+    pub fn nexus_manifest(&self) -> Option<&NexusManifest> {
+        match self {
+            Self::NexusV1 { file, .. } => Some(file.manifest()),
+            Self::NxmV2(o) => o.embedded_nexus.as_ref().map(NexusFile::manifest),
+            Self::SafetensorsNx { .. } => None,
         }
     }
 

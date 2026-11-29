@@ -112,10 +112,9 @@ async function main() {
     const exg = await call("modelExplain", { path: "ws-fused.gguf" });
     const card = adaptExplained(exg.data);
     check("RR-WS-022", Boolean(card?.record?.primary_kind && card?.record?.format?.primary && card?.fit?.badge && card?.local_support?.badge && (card?.record?.capabilities?.length ?? 0) > 0), { card: { kind: card?.record?.primary_kind, format: card?.record?.format, license: card?.record?.license, fit: card?.fit?.badge, local: card?.local_support, store: card?.store, caps: card?.record?.capabilities } });
-    // Finding MA-19 (open): detection does not read a .nxm v2 container's own contents, so the converted model is
-    // listed with unknown tasks and architecture. Reported, not counted as a pass or a fail of this script.
+    // MA-19 (fixed): the converted .nxm is detected from its verified manifest as a language model.
     const nx = adaptExplained(ex2.data);
-    console.log(JSON.stringify({ finding: "MA-19", nxm_unknowns: (ex2.data?.record?.unknowns ?? []), kind: nx?.record?.primary_kind ?? null, caps: nx?.record?.capabilities ?? [] }));
+    check("RR-WS-023", nx?.record?.primary_kind === "llm" && (nx?.record?.capabilities ?? []).some((c) => c.id === "text-generation") && ex2.data?.record?.format?.encoding === "q8_0", { kind: nx?.record?.primary_kind, caps: nx?.record?.capabilities, architecture: ex2.data?.record?.architecture, format: ex2.data?.record?.format, unknowns: ex2.data?.record?.unknowns });
     // 5) Provenance: the fuse job wrote a real production record (MA-06: no invented hashes).
     const pr = await call("productionRecordsList");
     const recs: any[] = pr.data?.records ?? [];

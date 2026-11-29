@@ -341,6 +341,66 @@ pub fn validate_relative(raw: &str) -> Result<PathBuf, TagError> {
     Ok(p.to_path_buf())
 }
 
+/// Declared numbers of a verified NEXUS manifest that the record builder has
+/// no input for (it reads them from GGUF metadata only).
+struct NativeHints {
+    layers: u64,
+    width: u64,
+    context: u64,
+    encoding: String,
+}
+
+/// Detection facts from a verified NEXUS `.nexus` v1 / `.nxm` v2 manifest
+/// (mock audit MA-19): the tensor table (names, shapes, dtypes) and a few
+/// declared keys (`general.architecture`, `nexus.architecture.kind`,
+/// `nexus.source.format`, `nexus.quant_policy`, `tokenizer.ggml.tokens.count`).
+///
+/// # Security
+/// Opens from the already confined handle (no second path lookup, CWE-367);
+/// `rel` is only the extension/display hint. A container whose manifest or
+/// Merkle root does not verify yields `None` (fail closed, CWE-345). At most
+/// 200 000 tensors are taken (CWE-400).
+fn facts_from_native_container(
+    file: &mut std::fs::File,
+    rel: &Path,
+    fmt: &str,
+) -> Option<(Facts, NativeHints)> {
+    let c = nexus_ollama::UniversalContainer::open_from_handle(rel.to_path_buf(), file).ok()?;
+    let m = c.nexus_manifest()?;
+    let mut f = Facts {
+        format: Some(fmt.to_string()),
+        ..Facts::default()
+    };
+    for t in m.tensors.iter().take(nexus_detect::fingerprint::MAX_SCANNED) {
+        f.tensors.insert(
+            t.name.clone(),
+            nexus_detect::rules::TensorFact {
+                dtype: format!("{:?}", t.dtype).to_ascii_uppercase(),
+                shape: t.shape.iter().map(|&d| d as u64).collect(),
+            },
+        );
+    }
+    let kind = serde_json::to_value(m.architecture.kind)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default();
+    f.metadata.insert("nexus.architecture.kind".into(), kind);
+    f.metadata.insert("general.architecture".into(), m.architecture.family.clone());
+    f.metadata.insert("nexus.source.format".into(), m.source.format.clone());
+    f.metadata.insert("nexus.quant_policy".into(), m.source.quant_policy.clone());
+    f.metadata.insert(
+        "tokenizer.ggml.tokens.count".into(),
+        m.architecture.vocab_size.to_string(),
+    );
+    let hints = NativeHints {
+        layers: m.architecture.num_layers as u64,
+        width: m.architecture.hidden_size as u64,
+        context: m.architecture.max_seq_len as u64,
+        encoding: m.source.quant_policy.to_ascii_lowercase(),
+    };
+    Some((f, hints))
+}
+
 /// Builds (or returns from the cache) everything detection finds for
 /// `relative` inside `models_dir`, using default host RAM (`16 GiB` fallback
 /// when caller does not specify [`explain_with_budget`]).
@@ -391,6 +451,7 @@ pub fn explain_with_budget(
     let mut onnx_hdr = None;
     let mut piper_cfg = None;
     let mut facts = Facts::default();
+    let mut native: Option<NativeHints> = None;
 
     if report.safety_class != Some(SafetyClass::S2) {
         match report.format.as_deref() {
@@ -407,6 +468,15 @@ pub fn explain_with_budget(
                     .map_err(|_| TagError::Unreadable)?;
                 facts = facts_from_safetensors(&h, Some(fmt));
                 st = Some(h);
+            }
+            // Mock audit MA-19: our own containers are read through the same
+            // confined handle; the manifest is only used after its SHA-256
+            // (and the `.nxm` v2 segment Merkle root) verified.
+            Some(fmt @ ("nexus-v1" | "nxm-v2")) => {
+                if let Some((f, hints)) = facts_from_native_container(&mut file.file, &rel, fmt) {
+                    facts = f;
+                    native = Some(hints);
+                }
             }
             Some("onnx") => {
                 if let Ok(h) = read_onnx_reader(&mut file.file, len, &limits) {
@@ -468,6 +538,24 @@ pub fn explain_with_budget(
         generated_at: SystemTime::now(),
     };
     let (mut record, dropped) = build_record(&input, vocab).map_err(|_| TagError::Internal)?;
+
+    // MA-19: numbers a verified NEXUS manifest declares. Zero means "not
+    // declared"; the encoding is the conversion's quantisation policy and is
+    // kept only when it is a plain token (display-safe, CWE-116).
+    if let Some(h) = native {
+        let pos = |n: u64| (n > 0).then_some(n);
+        record.architecture.layers = record.architecture.layers.or(pos(h.layers));
+        record.architecture.width = record.architecture.width.or(pos(h.width));
+        record.architecture.context = record.architecture.context.or(pos(h.context));
+        if record.format.encoding == "unknown"
+            && !h.encoding.is_empty()
+            && h.encoding.len() <= 32
+            && h.encoding.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+        {
+            record.format.encoding = h.encoding;
+            record.unknowns.retain(|u| u != "encoding");
+        }
+    }
 
     // Enrich `derived_from` lineage (`UNX-DET-17`) and GGUF kind roles (`UNX-FMT-15`).
     let lineage = extract_producer_lineage(gguf.as_ref(), st.as_ref(), None, None, None);
