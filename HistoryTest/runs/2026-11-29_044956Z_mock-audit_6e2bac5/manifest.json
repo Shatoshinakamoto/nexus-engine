@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "615abef00833444da72819e1e64471a633825b64d06deb93dc3be8784383642f",
+   "size": 1547
+  },
+  "command.txt": {
+   "sha256": "b37ad6a64036d218e99706c1c6a7f2dcdf2d002f4d9bb5d684d72aba39bb7511",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "07163e83af55f8dc18a2f70b4974737e2f986ad8d455b4c115053ad8c4dcb44f",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "a91879eae6bb434389c20b9ce003b99b9b7773f4f02db8e3334347c10a6befec",
+   "size": 1088
+  },
+  "results/summary.txt": {
+   "sha256": "fd4011cc6466cab2c00c1a5e7da119186332f6a49c305f1eee88423eb4342195",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd7175629e52afcb454e3d9fcfb437509bee8ff02485e38e46de92ebbd582bb5",
+  "run_id": "2026-11-29_035157Z_w7-msi_b2e98de"
+ },
+ "run": {
+  "area": "mock-audit",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "6e2bac52c928ecf48c6570ff17385803e796fd7d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T04:49:56Z",
+  "dirty": false,
+  "duration_s": 16.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_044956Z_mock-audit_6e2bac5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 178,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mock audit MA-01..MA-04: honest ticks and real-reply default",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
