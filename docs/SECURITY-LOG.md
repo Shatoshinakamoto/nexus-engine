@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Defender false-positive report submitted
+- **Type:** accepted risk (open)
+- **CVE / CWE / advisory:** none; Microsoft Defender detection `Trojan:Win32/Bearfoos.A!ml`
+- **Severity:** not scored; KEV no
+- **Affected:** unsigned `nexus-desktop.exe` built from `d74bd203`
+- **What changed:** the owner submitted the flagged file to Microsoft. No code change and no exclusion added.
+- **Why it is secure now:** not resolved until Microsoft decides. Submitted to Microsoft as a false positive on 2026-11-28 (local time), submission `717e1270-ad74-4d7d-9a9f-baacc13d3b47`; status Submitted, determination pending.
+- **Verification:** the submission page showed status Submitted and determination Pending.
+
 ## 2026-11-29 — MSI install folder (F17) verified on Windows
 - **Type:** hardening, verification
 - **CVE / CWE / advisory:** none; CWE-732, CWE-427
