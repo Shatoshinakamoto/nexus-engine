@@ -462,6 +462,9 @@ pub struct SlicePlan {
     pub slices: Vec<SliceSpec>,
 }
 
+/// Per layer: core parts, and expert parts with their expert count.
+type LayerParts = (Vec<SlicePart>, Vec<(SlicePart, u64)>);
+
 fn layer_of(name: &str) -> Option<u32> {
     let rest = name.strip_prefix("blk.")?;
     rest.split('.').next()?.parse().ok()
@@ -475,7 +478,7 @@ fn is_tail(name: &str) -> bool {
 fn whole_part(set: &ShardSet, r: &TensorRef) -> Result<SlicePart> {
     let t = set.info(r);
     let row = *t.ggml_dims.first().unwrap_or(&1) as u64;
-    if row == 0 || t.num_elements as u64 % row != 0 {
+    if row == 0 || !(t.num_elements as u64).is_multiple_of(row) {
         return fmt_err(format!("tensor '{}' has an invalid row length", t.name));
     }
     Ok(SlicePart {
@@ -497,7 +500,7 @@ fn split_part_rows(p: &SlicePart, rows: u64) -> Result<(SlicePart, SlicePart)> {
         return fmt_err("split point outside the part");
     }
     // SECURITY: exact division checked so no range covers half a quant block (CWE-125).
-    if p.byte_len % total_rows != 0 {
+    if !p.byte_len.is_multiple_of(total_rows) {
         return fmt_err(format!("tensor '{}' rows are not byte-aligned", p.tensor));
     }
     let row_bytes = p.byte_len / total_rows;
@@ -520,7 +523,7 @@ fn chop_part(p: SlicePart, cap: u64) -> Result<Vec<SlicePart>> {
         return Ok(vec![p]);
     }
     let total_rows = p.elements / p.row_elements;
-    if total_rows == 0 || p.byte_len % total_rows != 0 {
+    if total_rows == 0 || !p.byte_len.is_multiple_of(total_rows) {
         return fmt_err(format!("tensor '{}' rows are not byte-aligned", p.tensor));
     }
     let row_bytes = p.byte_len / total_rows;
@@ -599,7 +602,7 @@ pub fn plan_slices(set: &ShardSet, max_slice_bytes: u64) -> Result<SlicePlan> {
     }
     let mut head = Vec::new();
     let mut tail = Vec::new();
-    let mut layers: BTreeMap<u32, (Vec<SlicePart>, Vec<(SlicePart, u64)>)> = BTreeMap::new();
+    let mut layers: BTreeMap<u32, LayerParts> = BTreeMap::new();
     for r in &set.order {
         let t = set.info(r);
         let part = whole_part(set, r)?;
@@ -1347,9 +1350,8 @@ fn choose_out_type(info: &crate::gguf::GgufTensorInfo, want: GgmlType) -> GgmlTy
     let src = info.ggml_type().unwrap_or(GgmlType::F32);
     if info.ggml_dims.len() < 2 || src == GgmlType::F32 || info.name.ends_with(".bias") {
         GgmlType::F32
-    } else if matches!(src, GgmlType::F16 | GgmlType::BF16) {
-        GgmlType::F16
-    } else if ne0 % 32 != 0 {
+    } else if matches!(src, GgmlType::F16 | GgmlType::BF16) || !ne0.is_multiple_of(32) {
+        // Full-precision halves stay F16; rows that do not fill 32-element blocks cannot be Q8_0/Q4_0.
         GgmlType::F16
     } else {
         want
@@ -1553,7 +1555,7 @@ pub fn fuse_shard_sets(
             rel = (rel + size).div_ceil(align) * align;
         }
         let pad = (align - header.len() as u64 % align) % align;
-        header.extend(std::iter::repeat(0u8).take(pad as usize));
+        header.extend(std::iter::repeat_n(0u8, pad as usize));
         // SECURITY: create_new refuses to replace any existing file (CWE-73).
         let file = OpenOptions::new()
             .write(true)
