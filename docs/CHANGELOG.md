@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Real model fuse: 2 to 8 models, GGUF and sharded safetensors
+
+### Added
+- `POST /v1/nexus/jobs/fuse` and the native `fuse` op (`crates/nexus-runtime/src/fuse_native.rs`): linear, TIES and DARE of 2 to 8 models with a weight each, SLERP of two; safetensors (single or sharded) or GGUF / Ollama blobs as input; GGUF or safetensors output published into the models folder ([feature page](features/native-production-backends.md) section 4a; [audit](qa/mock-audit-2026-11-29.md) MA-05, MA-11, MA-12).
+- `SafetensorsModel::resolve_shards` in nexus-ollama (shard list for digest binding).
+- `tests/fuse_native.rs` and the real-model script `tests/real/production/live_fuse_real.py`.
+
+### Changed
+- Fuse jobs size their disk, memory and wall-time caps from the models instead of the generic 4 GiB / 8 GiB / 1 hour defaults.
+
 ## 2026-11-29 - Mock audit: honest roadmap ticks and real replies by default
 
 ### Changed

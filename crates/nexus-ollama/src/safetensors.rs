@@ -261,6 +261,14 @@ impl SafetensorsModel {
         self.tensor_index.get(name).map(|&i| &self.tensors[i])
     }
 
+    /// The shard files of a `.safetensors` file, a `*.index.json` or a model
+    /// directory, in index order (the same resolution `open` uses, including
+    /// its `CWE-22` checks on shard names). Used to bind every shard byte to a
+    /// content digest.
+    pub fn resolve_shards(path: impl AsRef<Path>) -> Result<Vec<PathBuf>> {
+        resolve_shard_paths(path.as_ref()).map(|(_, shards)| shards)
+    }
+
     /// Returns a zero-copy raw byte slice for `info` from its mapped shard.
     pub fn tensor_bytes(&self, info: &SafetensorsTensorInfo) -> Result<&[u8]> {
         let shard = self

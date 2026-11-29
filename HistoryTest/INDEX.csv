@@ -618,3 +618,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_035157Z_w7-msi_1a3a285,2026-11-29T03:51:57Z,w7-msi,1a3a285,,user PC (Windows),fail,,,,MSI install folder with #307: command-line INSTALLDIR overwritten by AppSearch
 2026-11-29_035157Z_w7-msi_b2e98de,2026-11-29T03:51:57Z,w7-msi,b2e98de,,user PC (Windows),pass,,,,MSI install folder with #308: all four cases pass
 2026-11-29_044956Z_mock-audit_6e2bac5,2026-11-29T04:49:56Z,mock-audit,6e2bac5,claude/project-thread-yvsmdq,cloud container,pass,178,0,1,Mock audit MA-01..MA-04: honest ticks and real-reply default
+2026-11-29_050711Z_fuse_02de684,2026-11-29T05:07:11Z,fuse,02de684,claude/project-thread-yvsmdq,cloud container,pass,695,0,3,"Fuse backend: route tests, native backend regression, runtime and ollama unit tests"
+2026-11-29_050828Z_fuse-real_02de684,2026-11-29T05:08:28Z,fuse-real,02de684,claude/project-thread-yvsmdq,cloud container,pass,,,,"Real-model fuse: SmolLM2 GGUF Q8_0+Q4_K_M and instruct+base safetensors fused, converted to .nxm, chatted"
