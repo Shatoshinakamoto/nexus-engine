@@ -1,0 +1,130 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7e7b4fb8391671242e67c4d0004aaca237be85f90427c5d0577f4831ad3fc04e",
+   "size": 4315
+  },
+  "command.txt": {
+   "sha256": "c2bf37729c89f70bc7b9fda477430e08c105c79606b33de17ca3e21a9c56e6d1",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "18658a937d0f429f763cb7955d44331fdd89669d5dad55014dc34604fed6260c",
+   "size": 133
+  },
+  "logs/gemma4-12b-compile.log": {
+   "sha256": "aa3672c9779fd827747fc7a52bece28092b948aac46254d7c87c8744df151e13",
+   "size": 1406
+  },
+  "logs/glm4-compile.log": {
+   "sha256": "80907c041295717e8fb21cea79f0d62d8b229bc50b1fe8635d78af8b1fa8827f",
+   "size": 1068
+  },
+  "logs/granite-1b-compile.log": {
+   "sha256": "140e2ded865ad9d5318378cad51a7f25b9c97f08215b69d9c998a8e336d99535",
+   "size": 1328
+  },
+  "logs/granite-350m-compile.log": {
+   "sha256": "2d498ffb7aada7ad3a8efaff8358a648c5597152576d48d4f85e61deba90bdbb",
+   "size": 1323
+  },
+  "logs/granite-tiny-compile.log": {
+   "sha256": "0a6ee8dc56808f12f2adc243077916c8cfb364857db5865c6297f4ac875c4de8",
+   "size": 1384
+  },
+  "results/gemma-4-12b-it-gguf.verified.json": {
+   "sha256": "61833858214b979f4c732bffe2799519029285e92d23293811409de610e31bbf",
+   "size": 343
+  },
+  "results/gemma4-chat.txt": {
+   "sha256": "82f98f5536cab688426e137a3268b8b815ab9d7ba34294312d4ed404ff69d5a9",
+   "size": 420
+  },
+  "results/glm-4.6v-flash-gguf.verified.json": {
+   "sha256": "fa2f89e286e03851555142679498bf02d97f4d375b844363fe2d9b6b71514501",
+   "size": 347
+  },
+  "results/glm4-chat.txt": {
+   "sha256": "beb2408af68112f67ed4ff7c58a8a071b36eafe00221c5cc9df1ba3d11ba9634",
+   "size": 428
+  },
+  "results/granite-1b-tiny-chat.txt": {
+   "sha256": "c33e153dd081f882d04f54b7978d72346d6a5fe8d00f50579fc3a8c0ee8a782b",
+   "size": 1461
+  },
+  "results/granite-350m-chat.txt": {
+   "sha256": "c09e54c6f50a316de3ab0297a4017f97bd7fd9ae2e46fdec59ad10dfe5614cd4",
+   "size": 366
+  },
+  "results/granite-4.0-h-1b-gguf.verified.json": {
+   "sha256": "795dc1461f55e51c28f2d11f0baa4f486d921d951a3cc8b441030c5f8e5969a0",
+   "size": 351
+  },
+  "results/granite-4.0-h-350m-gguf.verified.json": {
+   "sha256": "c904dcf4f6897a98b1373230fe8f7e79bd4c30e8fb8e64816fdd57540aa4bd78",
+   "size": 356
+  },
+  "results/granite-4.0-h-tiny-gguf.verified.json": {
+   "sha256": "a2bce32da3ca026daa2b4fa4cd7a119fff511f3762d0df160017eee86cee2a95",
+   "size": 359
+  },
+  "results/summary.txt": {
+   "sha256": "04d529a4f85b09127e6b05fcbdf76e54528a0eaf85ce887654441da7e75eb419",
+   "size": 267
+  },
+  "results/unit-tests.txt": {
+   "sha256": "9fcc608f3b9641514f2fe1dba8856fff37debb832482fa5430c4283e5160da1f",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3f909bff59cdcae93aacdfb4712f6c977d02bbfced12e16047bb6898c6457b8",
+  "run_id": "2026-11-29_144712Z_grow_b2856d6"
+ },
+ "run": {
+  "area": "model-families",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "2026-11-29T21:40:51Z",
+  "commit": "68e8ec4b2e4157e26e30c30334951065940c9ff4",
+  "count_unit": "",
+  "date_utc": "2026-11-29T21:40:51Z",
+  "dirty": false,
+  "duration_s": 3600.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_214051Z_model-families_68e8ec4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {
+   "logs/gemma4-12b-compile.log": {
+    "hostname": 1
+   },
+   "logs/glm4-compile.log": {
+    "hostname": 1
+   },
+   "logs/granite-1b-compile.log": {
+    "hostname": 1
+   },
+   "logs/granite-350m-compile.log": {
+    "hostname": 1
+   },
+   "logs/granite-tiny-compile.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "mock audit thread (MA-25 and PC-run findings)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Granite 4 hybrid, Gemma 4 12B and GLM-4.6V-Flash convert to .nexus and chat",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

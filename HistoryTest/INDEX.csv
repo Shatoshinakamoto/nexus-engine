@@ -645,3 +645,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_122147Z_grow_b2856d6,2026-11-29T12:21:47Z,grow,b2856d6,claude/project-thread-jh4n8n,user PC (Windows),fail,2,4,,PC phase 2: 14B Qwen2.5 Coder/Instruct growth answer probe
 2026-11-29_142851Z_grow_b2856d6,2026-11-29T14:28:51Z,grow,b2856d6,claude/project-thread-jh4n8n,user PC (Windows),partial,2,1,,PC phase 2: 603B Coder-32B x22 MoE grown into .nxm; probe could not load it
 2026-11-29_144712Z_grow_b2856d6,2026-11-29T14:47:12Z,grow,b2856d6,claude/project-thread-jh4n8n,user PC (Windows),pass,2,0,,PC: 603B grown MoE answers correctly with --no-repack (mmap from A:)
+2026-11-29_214051Z_model-families_68e8ec4,2026-11-29T21:40:51Z,model-families,68e8ec4,claude/project-thread-yvsmdq,cloud container,partial,14,1,,"Granite 4 hybrid, Gemma 4 12B and GLM-4.6V-Flash convert to .nexus and chat"

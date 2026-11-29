@@ -177,7 +177,7 @@ SETS = {
     "smoke": ["tiny-llama-260k", "tiny-llama-15m"],
     "chat": ["smollm2-135m-instruct", "smollm2-135m-instruct-gguf"],
     "s2-pickle": ["tinyllama-v0-pt", "gpt2-pt"],
-    "arch-families": ["phi-4-mini-instruct-gguf", "gemma-3-270m-it-gguf", "granite-4.0-h-350m-gguf"],
+    "arch-families": ["phi-4-mini-instruct-gguf", "gemma-3-270m-it-gguf", "granite-4.0-h-350m-gguf", "granite-4.0-h-1b-gguf"],
     "merge": ["smollm2-135m-base", "smollm2-135m-instruct", "smollm2-135m-lora-gsm8k", "smollm2-135m-lora-kurtis"],
     "all": list(SPEC),
 }

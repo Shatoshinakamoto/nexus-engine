@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — New Mamba-2, Gemma 4 and GLM-4 paths fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-190, CWE-754, CWE-74, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/ssm.rs` (`mamba2_step`), `crates/nexus-ollama/src/arch.rs`, `ollama.rs`, `crates/nexus-runtime/src/engine.rs`, `tokenizer.rs`, `tests/real/production/live_local_models.py`
+- **What changed:** the Mamba-2 step checks every slice length with checked arithmetic and refuses a head count that is not a multiple of the group count; the Mamba-2 loader refuses a positive or non-finite decay `A` and any length that does not match the declared geometry. Per-layer KV-head lists and Gemma 4 sliding patterns are read exactly or the file is refused. Gemma 4 variants that are not implemented (per-layer embeddings, shared KV, MoE) are refused at conversion instead of producing a wrong model. Granite, Gemma 4 and GLM chat control tokens (including GLM's `/nothink`) are inserted by code only; message text stays plain text. A null `layers` list in an Ollama manifest reads as empty instead of failing the scan.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-11; OWASP ASVS V5.1; CISA Secure by Design (fail closed, no silently wrong model).
+- **Accepted risk:** none new.
+- **Verification:** unit tests `mamba2_step_matches_the_hand_computed_recurrence`, `mamba2_heads_share_their_group_and_bad_geometry_is_refused`, `per_layer_kv_heads_and_patterns_are_read_or_refused`, `granite_turns_render_like_the_granite_template`, `gemma4_turns_open_an_empty_thought_channel`, `glm_turns_render_like_the_glm_template_without_thinking`, `cloud_and_missing_weight_models_are_reported_not_listed`; real run [`2026-11-29_214051Z_model-families_68e8ec4`](../HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md).
+
 ## 2026-11-29 — Growth refuses sources whose weights are unrelated to the base
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20 (inputs validated for meaning, not only shape), CWE-400, CWE-200

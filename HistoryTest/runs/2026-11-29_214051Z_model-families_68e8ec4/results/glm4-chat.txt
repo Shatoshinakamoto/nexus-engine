@@ -1,0 +1,6 @@
+{"prompt": "What is the capital of France? Answer in one word.", "text": "Paris", "generated_tokens": 1}
+  secs 27
+{"prompt": "Write one sentence about the ocean.", "text": "The vast, mysterious ocean stretches endlessly, teeming with life and holding secrets beneath its shimmering surface.", "generated_tokens": 21}
+  secs 41
+{"prompt": "What is 12 times 7?", "text": "12 times 7 is **84**.", "generated_tokens": 9}
+  secs 32

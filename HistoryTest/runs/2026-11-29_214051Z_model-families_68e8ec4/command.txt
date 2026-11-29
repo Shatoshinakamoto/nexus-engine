@@ -1,0 +1,1 @@
+nexus-ollama compile <gguf> -o <out>.nexus --policy q4_0|q8_0; nexus-runtime run <out>.nexus --chat --prompt '<prompt>' --max-tokens 48 --json

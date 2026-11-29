@@ -1,0 +1,13 @@
+{
+  "id": "granite-4.0-h-1b-gguf",
+  "repo": "ibm-granite/granite-4.0-h-1b-GGUF",
+  "revision": "408580999f394d67b425c1e99ae9fe4a540c9672",
+  "licence": "apache-2.0",
+  "files": [
+    {
+      "path": "granite-4.0-h-1b-Q8_0.gguf",
+      "size": 1558926560,
+      "sha256": "f29248184ca766350e56e6d161c2a637ad302a6d595e15d4a62cd58327a0ac0e"
+    }
+  ]
+}
