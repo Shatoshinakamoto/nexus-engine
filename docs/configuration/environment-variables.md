@@ -53,3 +53,10 @@ variables in this version.
 |---|---|---|---|---|
 | `NEXUS_HUB_TRANSPORT` | nexus-runtime `serve` (read once at start) | unset (no transport) | `https` turns on the live Hub lookup transport (`UNX-DET-10`); any other value, or none, keeps the fail-closed transport that sends nothing | Even with `https`, a request is made only for an explicit per-repository consent, with Offline Mode off and the owner on `.nexus-hub-allowlist.json` (`UNX-D7`). The transport talks only to `huggingface.co` over TLS, follows no redirects, stops after 15 s and caps the body (CWE-918, CWE-400). Recommended: leave unset unless the owner wants Hub lookups |
 | `NEXUS_SANDBOXED_CONVERTER_BIN` | nexus-runtime `POST /v1/nexus/converter/sandboxed` | unset (route refuses) | one absolute path to the converter run under the sandbox profile for S2 (code-carrying) formats | the converter gets a fixed argv, a cleared environment, no network and rlimits; its output is accepted only if it is a safe format (CWE-78, CWE-502) |
+
+## Added 2026-11-29 (supervisor isolation and orphan sweep)
+
+| Variable | Read by | Default | Meaning | Security note |
+|---|---|---|---|---|
+| `NEXUS_SUPERVISOR_DIR` | nexus-runtime server | unset (supervisor off) | absolute folder holding the helper executables the supervisor may start | operator-owned, not writable by group or others; programs are bare names inside it |
+| `NEXUS_SUPERVISOR_SWEEP` | nexus-runtime server | `1` (on) | `0` turns off the start-up sweep of helpers a previous run left behind | the sweep kills only processes whose start tick and machine boot match the record, so leaving it on is the safe default |

@@ -8,7 +8,15 @@
 //   POST /v1/nexus/supervisor/start  {name, program, args?, max_restarts?, window_secs?, backoff_initial_ms?,
 //                                      backoff_max_ms?, memory_limit_mb?}
 //   POST /v1/nexus/supervisor/stop   {name}
-//   GET  /v1/nexus/supervisor        list with pid, state, restarts, last exit code
+//   POST /v1/nexus/supervisor/sweep  {} - sweep helpers a previous run left behind (also done at start)
+//   GET  /v1/nexus/supervisor        list with pid, state, restarts, last exit code, isolation, sweep report
+// Isolation (2026-11-29): `isolation` "cpu-parser" | "gpu-helper" applies the `UNX-RUN-03` profile at spawn
+//   (no-new-privs, die-with-parent, rlimits, seccomp network filter for gpu-helper); a platform that cannot enforce
+//   it refuses the start (fail closed, CWE-636).
+// Orphan sweep (2026-11-29): each running helper is recorded next to the models folder with its process identity
+//   (start time, machine boot, executable); at the next start the helpers of an earlier run are killed only when
+//   the live process still has that identity, so a reused pid is never touched (CWE-283). Opt out with
+//   `NEXUS_SUPERVISOR_SWEEP=0`.
 // Trust boundaries: HTTP body (untrusted JSON) -> validated spec -> child process. The program is NEVER a caller
 //   path: it is a bare file name resolved inside one operator-configured directory (`NEXUS_SUPERVISOR_DIR`).
 // Security controls:
@@ -65,7 +73,34 @@ struct HealthStats {
     killed: u64,
 }
 
+/// The on-disk record of running helpers (`UNX-RUN-24`), shared by the
+/// routes and the monitor tasks. One lock serialises writers of the file.
+struct StateBook {
+    dir: PathBuf,
+    boot_id: u64,
+    lock: Mutex<()>,
+}
+
+impl StateBook {
+    fn record(&self, name: &str, pid: Option<u32>) {
+        if let Some(pid) = pid {
+            let _g = self.lock.lock().unwrap_or_else(|p| p.into_inner());
+            crate::supervisor::record_helper(&self.dir, self.boot_id, name, pid);
+        }
+    }
+    fn forget(&self, name: &str) {
+        let _g = self.lock.lock().unwrap_or_else(|p| p.into_inner());
+        crate::supervisor::forget_helper(&self.dir, self.boot_id, name);
+    }
+    fn sweep(&self) -> crate::supervisor::SweepReport {
+        let _g = self.lock.lock().unwrap_or_else(|p| p.into_inner());
+        crate::supervisor::sweep_orphans_verified(&self.dir, self.boot_id)
+    }
+}
+
 struct Entry {
+    name: String,
+    book: Option<Arc<StateBook>>,
     health: Option<HealthCfg>,
     health_stats: Mutex<HealthStats>,
     backend: Mutex<SupervisedBackend>,
@@ -80,18 +115,65 @@ pub struct ServiceSupervisor {
     dir: Option<PathBuf>,
     entries: Mutex<BTreeMap<String, Arc<Entry>>>,
     boot_id: u64,
+    book: Option<Arc<StateBook>>,
+    boot_sweep: Mutex<Option<crate::supervisor::SweepReport>>,
 }
 
 impl ServiceSupervisor {
     /// Reads `NEXUS_SUPERVISOR_DIR` (absolute directory holding the allowed helper executables).
     pub fn from_env() -> Self {
-        let dir = std::env::var("NEXUS_SUPERVISOR_DIR")
+        Self::with_dir(Self::env_dir())
+    }
+
+    fn env_dir() -> Option<PathBuf> {
+        std::env::var("NEXUS_SUPERVISOR_DIR")
             .ok()
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .and_then(|p| std::fs::canonicalize(p).ok())
-            .filter(|p| p.is_dir());
-        Self::with_dir(dir)
+            .filter(|p| p.is_dir())
+    }
+
+    /// The server's supervisor: `NEXUS_SUPERVISOR_DIR` for the helpers, the
+    /// models folder for the record of running helpers, and the orphan sweep
+    /// of an earlier run at start (unless `NEXUS_SUPERVISOR_SWEEP=0`).
+    pub fn from_env_with_state(models_dir: &Path) -> Self {
+        let sweep = std::env::var("NEXUS_SUPERVISOR_SWEEP")
+            .map(|v| v != "0")
+            .unwrap_or(true);
+        Self::with_dir_and_state(Self::env_dir(), Some(models_dir.to_path_buf()), sweep)
+    }
+
+    /// Supervisor with an allowed directory, a folder for the state file and
+    /// the choice to sweep an earlier run's helpers now (tests, embedding).
+    /// Without a helper directory nothing is recorded or swept.
+    pub fn with_dir_and_state(
+        dir: Option<PathBuf>,
+        state_dir: Option<PathBuf>,
+        sweep_now: bool,
+    ) -> Self {
+        let mut sup = Self::with_dir(dir);
+        if sup.dir.is_some() {
+            if let Some(sd) = state_dir {
+                let book = Arc::new(StateBook {
+                    dir: sd,
+                    boot_id: sup.boot_id,
+                    lock: Mutex::new(()),
+                });
+                if sweep_now {
+                    *sup.boot_sweep.get_mut().unwrap_or_else(|p| p.into_inner()) =
+                        Some(book.sweep());
+                }
+                sup.book = Some(book);
+            }
+        }
+        sup
+    }
+
+    /// Sweeps the helpers an earlier run left behind (`UNX-RUN-24`); the
+    /// helpers of this run are never touched. `None` when no state is kept.
+    pub fn sweep_orphans(&self) -> Option<crate::supervisor::SweepReport> {
+        self.book.as_ref().map(|b| b.sweep())
     }
 
     /// Supervisor over an explicit allowed directory (tests, embedding).
@@ -104,6 +186,8 @@ impl ServiceSupervisor {
             dir,
             entries: Mutex::new(BTreeMap::new()),
             boot_id,
+            book: None,
+            boot_sweep: Mutex::new(None),
         }
     }
 
@@ -142,6 +226,10 @@ pub struct StartRequest {
     /// Consecutive failed probes before the helper is killed and restarted by the normal restart path.
     #[serde(default)]
     pub health_failures: Option<u32>,
+    /// Isolation profile applied at spawn (`UNX-RUN-03`): `cpu-parser` or `gpu-helper`. A platform that cannot
+    /// enforce it refuses the start.
+    #[serde(default)]
+    pub isolation: Option<String>,
 }
 
 /// Stop request body.
@@ -275,13 +363,22 @@ fn build_spec(dir: &Path, req: &StartRequest) -> Result<SupervisedSpec, String> 
             return Err("memory_limit_mb must be 1..=1048576".into());
         }
     }
+    // SECURITY: an allow-list of profile names; an unknown name is refused, never ignored (CWE-20).
+    let isolation = match req.isolation.as_deref() {
+        None => None,
+        Some("cpu-parser") => Some(crate::isolation::IsolationTarget::CpuParser),
+        Some("gpu-helper") => Some(crate::isolation::IsolationTarget::GpuHelper),
+        Some(_) => return Err("isolation must be \"cpu-parser\" or \"gpu-helper\"".into()),
+    };
+    // SECURITY: fail closed before anything spawns when the profile cannot be enforced here (CWE-636).
+    crate::isolation::require_spawn_hardening(isolation)?;
     Ok(SupervisedSpec {
         name: req.name.clone(),
         program: program.to_string_lossy().into_owned(),
         args: req.args.clone(),
         policy,
         memory_limit_mb: req.memory_limit_mb,
-        isolation: None,
+        isolation,
     })
 }
 
@@ -313,6 +410,7 @@ fn describe(name: &str, e: &Entry) -> serde_json::Value {
         "last_exit_code": *e.last_exit.lock().unwrap_or_else(|p| p.into_inner()),
         "uptime_ms": e.started.lock().map(|s| s.elapsed().as_millis() as u64).unwrap_or(0),
         "max_restarts": b.spec.policy.max_restarts,
+        "isolation": b.spec.isolation.map(|t| t.as_str()),
         "health": {
             "probe": e.health.is_some(),
             "probes": hs.probes,
@@ -353,6 +451,8 @@ impl ServiceSupervisor {
             return Err((StatusCode::UNPROCESSABLE_ENTITY, reason.clone()));
         }
         let entry = Arc::new(Entry {
+            name: req.name.clone(),
+            book: self.book.clone(),
             health,
             health_stats: Mutex::new(HealthStats::default()),
             backend: Mutex::new(backend),
@@ -361,6 +461,16 @@ impl ServiceSupervisor {
             started: Mutex::new(Instant::now()),
             restarts: Mutex::new(0),
         });
+        if let Some(book) = &entry.book {
+            book.record(
+                &req.name,
+                entry
+                    .backend
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .pid(),
+            );
+        }
         map.insert(req.name.clone(), Arc::clone(&entry));
         tokio::spawn(monitor(Arc::clone(&entry), env));
         Ok(describe(&req.name, &entry))
@@ -383,6 +493,9 @@ impl ServiceSupervisor {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .stop();
+        if let Some(book) = &entry.book {
+            book.forget(name);
+        }
         Ok(serde_json::json!({ "name": name, "state": "stopped" }))
     }
 
@@ -390,7 +503,14 @@ impl ServiceSupervisor {
     pub fn list(&self) -> serde_json::Value {
         let map = self.entries.lock().unwrap_or_else(|p| p.into_inner());
         let items: Vec<_> = map.iter().map(|(n, e)| describe(n, e)).collect();
-        serde_json::json!({ "enabled": self.enabled(), "helpers": items })
+        let sweep = *self.boot_sweep.lock().unwrap_or_else(|p| p.into_inner());
+        serde_json::json!({
+            "enabled": self.enabled(),
+            "helpers": items,
+            "isolation_enforced_here": crate::isolation::linux_enforced(),
+            "state_recorded": self.book.is_some(),
+            "orphan_sweep_at_start": sweep,
+        })
     }
 }
 
@@ -415,6 +535,12 @@ async fn monitor(entry: Arc<Entry>, env: BTreeMap<String, String>) {
                 b.state,
                 SupervisedState::GivenUp { .. } | SupervisedState::Refused { .. }
             ) {
+                drop(b);
+                if let Some(book) = &entry.book {
+                    if !entry.stop.load(Ordering::Relaxed) {
+                        book.forget(&entry.name);
+                    }
+                }
                 return;
             }
             let policy = b.spec.policy.clone();
@@ -442,6 +568,10 @@ async fn monitor(entry: Arc<Entry>, env: BTreeMap<String, String>) {
                 ) {
                     *entry.restarts.lock().unwrap_or_else(|p| p.into_inner()) += 1;
                     *entry.started.lock().unwrap_or_else(|p| p.into_inner()) = Instant::now();
+                    // The respawned child has a new pid: record it for the sweep.
+                    if let Some(book) = &entry.book {
+                        book.record(&entry.name, b.pid());
+                    }
                 }
             }
             None => {
@@ -547,6 +677,21 @@ pub async fn handle_stop(
     match state.supervised.stop(&req.name) {
         Ok(v) => Json(v).into_response(),
         Err((s, m)) => err(s, m),
+    }
+}
+
+/// `POST /v1/nexus/supervisor/sweep`: sweep helpers an earlier run left
+/// behind (identity-checked; this run's helpers are never touched).
+pub async fn handle_sweep(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    if !state.supervised.enabled() {
+        return err(
+            StatusCode::FORBIDDEN,
+            "supervisor is disabled: set NEXUS_SUPERVISOR_DIR".to_string(),
+        );
+    }
+    match state.supervised.sweep_orphans() {
+        Some(r) => Json(serde_json::json!({ "swept": r })).into_response(),
+        None => err(StatusCode::CONFLICT, "no helper state is kept".to_string()),
     }
 }
 

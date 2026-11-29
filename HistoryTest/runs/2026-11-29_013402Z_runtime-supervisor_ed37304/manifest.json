@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba89ca1f1715724483d6157772adb89e45255625bbc0a425b773183b48dea6c7",
+   "size": 1987
+  },
+  "command.txt": {
+   "sha256": "00122d15f4ee8ccf0b98224b7db0586a8fba50cc3fe07718356f7665d2bdad51",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "040d8ed2acf005c8ea9837781172268bc3f0a79703a72fde9502069914b1b709",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "daa71cd829581cdbc4b818043c2da27e6047fd19e7c46235174b2413fddb8ec8",
+   "size": 58577
+  },
+  "results/summary.txt": {
+   "sha256": "f6574e5f9e61db77241ade916c793871b6a71d484d1edf55e1cbd3703bdde02d",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cc415331ddbafe240697041524a227249435d5677d20d4d2f4337ed85974b37a",
+  "run_id": "2026-11-29_012430Z_runtime_9a86c10"
+ },
+ "run": {
+  "area": "runtime-supervisor",
+  "branch_or_pr": "claude/project-thread-3bcjl8",
+  "collected_utc": "",
+  "commit": "ed37304f68426c0e66652f8e3e9a99e63aca94e2",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T01:34:02Z",
+  "dirty": false,
+  "duration_s": 34.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_013402Z_runtime-supervisor_ed37304",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 703,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 24
+   }
+  },
+  "requested_by": "thread: close remaining cloud-only gaps",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite with supervisor isolation and the pid-safe orphan sweep",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

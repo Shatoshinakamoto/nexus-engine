@@ -26,8 +26,10 @@
 //!   resources their host reports; the unload is recorded.
 //! - **orphan sweep at start** — [`HelperLifetime::sweep_orphans`] reads
 //!   the previous run's state file, marks each recorded helper
-//!   [`HelperState::OrphanSwept`], attempts best-effort termination of
-//!   each pid and rewrites the state file empty.
+//!   [`HelperState::OrphanSwept`], terminates each pid whose live process
+//!   still has the identity recorded at registration (start tick and
+//!   machine boot, so a reused pid is never touched) and rewrites the
+//!   state file empty.
 //!
 //! # Security
 //! - Termination is best-effort and bounded: one attempt per pid per
@@ -148,6 +150,8 @@ pub struct HelperLifetime {
 struct RegisteredHelper {
     record: HelperRecord,
     stop: StopHandle,
+    /// The pid's identity at registration, for a safe sweep by the next run.
+    identity: Option<crate::supervisor::ProcessIdentity>,
 }
 
 impl HelperLifetime {
@@ -185,6 +189,7 @@ impl HelperLifetime {
             RegisteredHelper {
                 record,
                 stop: stop.clone(),
+                identity: pid.and_then(crate::supervisor::process_identity),
             },
         );
         self.persist_state();
@@ -280,7 +285,20 @@ impl HelperLifetime {
             if let Ok(raw) = fs::read_to_string(state_file) {
                 if let Ok(previous) = serde_json::from_str::<Vec<PrevHelper>>(&raw) {
                     for prev in previous {
-                        let attempted = prev.pid.map(terminate_pid_best_effort).unwrap_or(false);
+                        // SECURITY (CWE-283): a recorded pid may since belong to
+                        // another program. Terminate only when the live process
+                        // still has the identity recorded at registration;
+                        // otherwise (no identity, other platform, reused pid)
+                        // leave it alone and only drop the record.
+                        let attempted = match (prev.pid, &prev.identity) {
+                            (Some(pid), Some(want))
+                                if crate::supervisor::process_identity(pid).as_ref()
+                                    == Some(want) =>
+                            {
+                                terminate_pid_best_effort(pid)
+                            }
+                            _ => false,
+                        };
                         swept.push((prev.helper_id, prev.pid, attempted));
                     }
                 }
@@ -339,6 +357,7 @@ impl HelperLifetime {
                 .map(|h| PrevHelper {
                     helper_id: h.record.helper_id.clone(),
                     pid: h.record.pid,
+                    identity: h.identity.clone(),
                 })
                 .collect();
             if let Ok(json) = serde_json::to_string(&list) {
@@ -361,6 +380,10 @@ impl Drop for HelperLifetime {
 struct PrevHelper {
     helper_id: String,
     pid: Option<u32>,
+    /// Start tick and machine boot of the pid at registration
+    /// (`supervisor::ProcessIdentity`); no path.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    identity: Option<crate::supervisor::ProcessIdentity>,
 }
 
 /// Best-effort termination of one pid: bounded, one attempt, never
@@ -516,8 +539,8 @@ mod tests {
         assert_eq!(swept.len(), 1);
         assert_eq!(swept[0].0, "prev-asr");
         assert_eq!(swept[0].1, Some(400000000));
-        // Best-effort: the attempt is recorded whatever the kill returned.
-        let _ = swept[0].2;
+        // No identity was recorded, so nothing is killed (pid-reuse guard).
+        assert!(!swept[0].2);
         // The state file is rewritten empty: this run owns it.
         assert_eq!(fs::read_to_string(&state_file).unwrap(), "[]");
         // New registrations are persisted for the next run's sweep.

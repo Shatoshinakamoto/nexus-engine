@@ -343,3 +343,51 @@ intact, bounds) and `tests/real/runtime/test_prefix_sharing_real.py`.
 
 Runs: [`2026-11-28_170033Z_runtime-prefix-sharing_f411114`](../../HistoryTest/runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) (cargo 680 passed, 0 failed, 5 skipped), [`2026-11-28_170253Z_runtime-prefix-sharing-real_f411114`](../../HistoryTest/runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) (real prefix sharing plus serving, batching, supervisor and batched-forward suites, 18 passed).
 
+## 9. Supervisor isolation profiles and the orphan sweep - implemented, tested with real processes
+
+*Added 2026-11-29 (thread "Close remaining cloud-only gaps"); closes the `UNX-RUN-02` gap that the isolation profile and the orphan sweep were not reachable from the server.*
+
+### Overview
+Two parts of `supervisor.rs` existed but no route reached them: the isolation profile (`UNX-RUN-03`) and the orphan sweep (`UNX-RUN-24` leg). The sweep was kept off on purpose because it killed recorded pids blindly, and a pid can belong to another program after a crash. Both are now on the server path, and the sweep only kills a process it can prove is the helper it recorded.
+
+### How it works
+- `POST /v1/nexus/supervisor/start` takes `isolation`: `cpu-parser` or `gpu-helper`. The spawn applies the profile (no-new-privs, die-with-parent, rlimits, and for `gpu-helper` the seccomp filter that denies network syscalls). Any other value is a 400; a platform that cannot enforce the profile (anything but Linux x86_64) refuses the start before anything spawns.
+- Every helper the supervisor starts or respawns is recorded in `<models>/.nexus-backend-supervisor.json` with its pid and **process identity**: the start tick from `/proc/<pid>/stat` (field 22) and the machine boot id. The record is removed on stop and when a helper is given up. The file holds names, pids, ids and ticks only, no paths, and is written owner-only through a temporary file and a rename.
+- At server start (and on `POST /v1/nexus/supervisor/sweep`) records from an earlier run are read. A record is killed only when its process is alive and its identity is exactly the recorded one. A dead pid is pruned; a pid now held by another process, or a record without an identity, is pruned and left alone. The current run's helpers are never touched.
+- `GET /v1/nexus/supervisor` now also shows each helper's `isolation`, `isolation_enforced_here`, `state_recorded` and `orphan_sweep_at_start` (`killed`, `pruned_dead`, `skipped_unverified`).
+- The `UNX-RUN-24` helper registry (`helper_lifetime.rs`) had the same blind kill in its start-up sweep (including `taskkill /F` on Windows). It now records the identity at registration and terminates only on an exact match too.
+
+### How it is secure
+| Threat | Control | Standard |
+|---|---|---|
+| A reused pid makes the sweep kill an unrelated program | identity check (start tick + machine boot), fail safe on other platforms | CWE-283, CWE-367 |
+| A helper runs without the requested sandbox | profile applied before exec; unenforceable profile refuses the start | CWE-636, NIST SC-39 |
+| Unknown profile names silently ignored | allow-list, 400 | CWE-20 |
+| State file reveals paths or is half-written | no paths, owner-only, temp file + rename | CWE-200, CWE-732 |
+| Sweep or record races between the routes and the monitors | one lock serialises writers | CWE-362 |
+
+### How to use it
+```bash
+export NEXUS_SUPERVISOR_DIR=/opt/nexus/helpers   # absolute, operator-owned
+nexus-runtime ...                                 # sweeps an earlier run's helpers at start
+curl -s -X POST localhost:11434/v1/nexus/supervisor/start \
+  -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
+  -d '{"name":"asr","program":"whisper-worker","isolation":"gpu-helper"}'
+curl -s -X POST localhost:11434/v1/nexus/supervisor/sweep -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"
+```
+`NEXUS_SUPERVISOR_SWEEP=0` turns the start-up sweep off (the manual route stays).
+
+### Limitations and known risks
+- Isolation is enforced on Linux x86_64 only; elsewhere an isolated start is refused (fail closed), and helpers without `isolation` start as before.
+- The sweep kills on Linux only; on Windows and macOS it prunes records without killing, so a helper left behind by a crash keeps running there until the user ends it.
+- A helper that daemonises (forks and exits) leaves a child the supervisor never recorded.
+- stderr of helpers is captured but not drained; a helper writing a lot to stderr can block (pre-existing, `TODO`).
+
+### Troubleshooting
+- 400 `isolation must be "cpu-parser" or "gpu-helper"`: fix the value.
+- 400 `isolation profile ... cannot enforce it`: run on Linux x86_64 or start without `isolation`.
+- `skipped_unverified` above 0 at start: a recorded pid now belongs to another process (or the record predates identities); nothing was killed.
+
+### Test evidence
+`crates/nexus-runtime/tests/runtime_integration.rs`, module `serving_supervisor`: `isolation_profile_is_applied_to_the_real_helper_process` (reads `NoNewPrivs: 1` and `Seccomp: 2` back from `/proc/<pid>/status` of the real helper), `orphan_sweep_kills_a_previous_runs_helper_but_never_a_reused_pid` (a real helper left by a leaked supervisor is killed by the next run; a live bystander process named by forged records survives), `supervisor_routes_start_an_isolated_helper_and_sweep` (the HTTP routes). Run: [`2026-11-29_013402Z_runtime-supervisor_ed37304`](../../HistoryTest/runs/2026-11-29_013402Z_runtime-supervisor_ed37304/RUN.md) (cargo `nexus-runtime` 703 passed, 0 failed, 6 skipped).
+
