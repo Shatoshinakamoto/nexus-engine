@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Model growth reads untrusted models safely and never overwrites
+- **Type:** hardening (new feature built with controls), plus one patch found before release
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-367, CWE-125, CWE-190, CWE-400, CWE-345, CWE-494, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/grow_native.rs` (new), `grow_nxm.rs` (new), `main.rs` (`grow`, `grow-scan`)
+- **What changed:**
+  - Growth plans are range-checked, and every source must match the base's architecture, width, heads, vocabulary and tokenizer.
+  - Model bytes are read only through the bounds-checked GGUF reader, with checked arithmetic throughout.
+  - The output size is capped before writing, and only one tensor is held in memory.
+  - Output is written to `<out>.part` (`create_new`) and hard-linked into place, so no existing file is replaced.
+  - `.nxm` linked sources are confined to approved roots and must match the recorded SHA-256 before use.
+  - Patch: the first version renamed the finished file over `--out`, which could replace a source model given as the output. Found by the test `incompatible_sources_are_refused` and fixed before release.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-7 (integrity of linked components), SC-5 (resource limits); OWASP ASVS V5.1 (allow-list validation), V12.3 (file handling: no overwrite, confined paths).
+- **Accepted risk:** the random router uses SplitMix64. It is model initialisation, not a secret (CWE-338 does not apply). `llama-cpp-python==0.3.16` is used only by test scripts and was not checked against an advisory database in this change; run `pip-audit` before use.
+- **Verification:** `cargo test --release -p nexus-runtime --test grow_native` 7 passed ([run](../HistoryTest/runs/2026-11-29_085124Z_grow_f24b639/RUN.md)). Tamper refusal, overwrite refusal, disk cap and stop are covered there. Unit tests 7 passed ([run](../HistoryTest/runs/2026-11-29_085135Z_grow_f24b639/RUN.md)).
+
 ## 2026-11-29 — New model families fail closed; model discovery stays read-only
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-754, CWE-20, CWE-125, CWE-190, CWE-74, CWE-59, CWE-22, CWE-400, CWE-200
