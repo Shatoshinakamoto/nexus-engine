@@ -9,7 +9,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `crates/nexus-runtime/src/supervisor.rs`, `supervised_service.rs`, `helper_lifetime.rs`, `server.rs`
 - **What changed:** `isolation` on the start route applies the `UNX-RUN-03` profile or refuses; helpers are recorded with start tick and machine boot; the sweep kills only on an exact identity match and prunes everything else untouched; `helper_lifetime.rs` sweep does the same (it used `kill`/`taskkill /F` on any recorded pid).
 - **Why it is secure now:** a process is identified by pid plus start time within one boot, so a reused pid cannot match (CWE-283); unenforceable isolation fails closed (CWE-636, NIST SC-39); the state file has no paths and is owner-only (CWE-200, CWE-732).
-- **Verification:** real-process tests in `runtime_integration.rs` `serving_supervisor` (6 passed, kernel read-back of NoNewPrivs and Seccomp, real orphan killed, real bystander survives); run folder below.
+- **Verification:** real-process tests in `runtime_integration.rs` `serving_supervisor` (6 passed, kernel read-back of NoNewPrivs and Seccomp, real orphan killed, real bystander survives); full suite 703 passed, 0 failed: [`2026-11-29_013402Z_runtime-supervisor_ed37304`](../HistoryTest/runs/2026-11-29_013402Z_runtime-supervisor_ed37304/RUN.md).
 
 ## 2026-11-29 — Training outputs follow a consent revocation (UNX-SEC-18, RRB-018 residual)
 - **Type:** patch
