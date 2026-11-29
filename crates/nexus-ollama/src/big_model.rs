@@ -229,7 +229,9 @@ impl ShardSet {
         let paths = match parse_split_name(name) {
             Some((stem, _, total)) => {
                 if total > MAX_SHARDS {
-                    return fmt_err(format!("split set declares {total} shards (max {MAX_SHARDS})"));
+                    return fmt_err(format!(
+                        "split set declares {total} shards (max {MAX_SHARDS})"
+                    ));
                 }
                 let dir = path.parent().unwrap_or_else(|| Path::new("."));
                 (1..=total)
@@ -244,7 +246,10 @@ impl ShardSet {
     /// Opens an explicit, ordered list of shard paths.
     pub fn open_paths(paths: Vec<PathBuf>) -> Result<Self> {
         if paths.is_empty() || paths.len() > MAX_SHARDS {
-            return fmt_err(format!("shard count {} outside 1..={MAX_SHARDS}", paths.len()));
+            return fmt_err(format!(
+                "shard count {} outside 1..={MAX_SHARDS}",
+                paths.len()
+            ));
         }
         let mut shards = Vec::with_capacity(paths.len());
         for p in &paths {
@@ -273,7 +278,10 @@ impl ShardSet {
                 if by_name.insert(t.name.clone(), order.len()).is_some() {
                     return fmt_err(format!("tensor '{}' appears in two shards", t.name));
                 }
-                order.push(TensorRef { shard: si, index: ti });
+                order.push(TensorRef {
+                    shard: si,
+                    index: ti,
+                });
             }
         }
         Ok(Self {
@@ -292,7 +300,11 @@ impl ShardSet {
     /// (`CWE-22`); each member's on-disk length must equal the length the
     /// signed/digested directory declares (`CWE-345`). Full digests are left to
     /// `composite-verify --verify-linked`, which streams every byte.
-    pub fn open_from_composite(nxm: &Path, store: &ComponentStore, component: Option<&str>) -> Result<Self> {
+    pub fn open_from_composite(
+        nxm: &Path,
+        store: &ComponentStore,
+        component: Option<&str>,
+    ) -> Result<Self> {
         let opened = open_composite(nxm)?;
         let ident = &opened.directory.identity;
         let comp = ident
@@ -378,17 +390,26 @@ impl ShardSet {
 
     /// Architecture string from shard 0 (`general.architecture`).
     pub fn architecture(&self) -> String {
-        self.shards[0].architecture().unwrap_or("unknown").to_string()
+        self.shards[0]
+            .architecture()
+            .unwrap_or("unknown")
+            .to_string()
     }
 
     /// Sum of all tensor element counts.
     pub fn total_params(&self) -> u64 {
-        self.order.iter().map(|r| self.info(r).num_elements as u64).sum()
+        self.order
+            .iter()
+            .map(|r| self.info(r).num_elements as u64)
+            .sum()
     }
 
     /// Sum of all tensor payload bytes.
     pub fn total_tensor_bytes(&self) -> u64 {
-        self.order.iter().map(|r| self.info(r).byte_len as u64).sum()
+        self.order
+            .iter()
+            .map(|r| self.info(r).byte_len as u64)
+            .sum()
     }
 
     /// Sum of shard file sizes.
@@ -572,7 +593,9 @@ fn push_packed(
 /// the same experts - the unit a router would actually ask for.
 pub fn plan_slices(set: &ShardSet, max_slice_bytes: u64) -> Result<SlicePlan> {
     if max_slice_bytes < MIN_SLICE_BYTES {
-        return fmt_err(format!("slice cap must be at least {MIN_SLICE_BYTES} bytes"));
+        return fmt_err(format!(
+            "slice cap must be at least {MIN_SLICE_BYTES} bytes"
+        ));
     }
     let mut head = Vec::new();
     let mut tail = Vec::new();
@@ -596,7 +619,13 @@ pub fn plan_slices(set: &ShardSet, max_slice_bytes: u64) -> Result<SlicePlan> {
     let mut slices = Vec::new();
     push_packed(&mut slices, "head", None, head, max_slice_bytes)?;
     for (l, (core, experts)) in &layers {
-        push_packed(&mut slices, &format!("blk.{l}.core"), Some(*l), core.clone(), max_slice_bytes)?;
+        push_packed(
+            &mut slices,
+            &format!("blk.{l}.core"),
+            Some(*l),
+            core.clone(),
+            max_slice_bytes,
+        )?;
         if experts.is_empty() {
             continue;
         }
@@ -673,7 +702,10 @@ fn split_slice(s: &SliceSpec) -> Option<(SliceSpec, SliceSpec)> {
     };
     if s.parts.len() >= 2 {
         let mid = s.parts.len() / 2;
-        return Some((mk(s.parts[..mid].to_vec(), "a"), mk(s.parts[mid..].to_vec(), "b")));
+        return Some((
+            mk(s.parts[..mid].to_vec(), "a"),
+            mk(s.parts[mid..].to_vec(), "b"),
+        ));
     }
     let p = s.parts.first()?;
     let rows = p.elements / p.row_elements;
@@ -798,11 +830,22 @@ fn read_part(file: &File, p: &SlicePart, buf: &mut Vec<u8>) -> Result<()> {
     let mut done = 0usize;
     while done < len {
         #[cfg(windows)]
-        let n = std::os::windows::fs::FileExt::seek_read(file, &mut dst[done..], p.abs_offset + done as u64)?;
+        let n = std::os::windows::fs::FileExt::seek_read(
+            file,
+            &mut dst[done..],
+            p.abs_offset + done as u64,
+        )?;
         #[cfg(unix)]
-        let n = std::os::unix::fs::FileExt::read_at(file, &mut dst[done..], p.abs_offset + done as u64)?;
+        let n = std::os::unix::fs::FileExt::read_at(
+            file,
+            &mut dst[done..],
+            p.abs_offset + done as u64,
+        )?;
         if n == 0 {
-            return fmt_err(format!("unexpected end of shard while reading '{}'", p.tensor));
+            return fmt_err(format!(
+                "unexpected end of shard while reading '{}'",
+                p.tensor
+            ));
         }
         done += n;
     }
@@ -889,9 +932,16 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         .unwrap_or(budget / (opts.workers as u64 + 1))
         .clamp(MIN_SLICE_BYTES, budget);
     let plan = plan_slices(set, max_slice)?;
-    let files: Vec<File> = set.paths.iter().map(File::open).collect::<std::io::Result<_>>()?;
+    let files: Vec<File> = set
+        .paths
+        .iter()
+        .map(File::open)
+        .collect::<std::io::Result<_>>()?;
     let t0 = Instant::now();
-    let gate = Mutex::new(Gate { inflight: 0, peak: 0 });
+    let gate = Mutex::new(Gate {
+        inflight: 0,
+        peak: 0,
+    });
     let cv = Condvar::new();
     let events = Mutex::new(Vec::<DynamicEvent>::new());
     let min_avail = Mutex::new(start_mem.avail_phys);
@@ -911,8 +961,9 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         let ts = Instant::now();
         std::thread::scope(|sc| {
             for w in 0..opts.workers {
-                let (queue, results, seq, failure, gate, cv, events, min_avail, files) =
-                    (&queue, &results, &seq, &failure, &gate, &cv, &events, &min_avail, &files);
+                let (queue, results, seq, failure, gate, cv, events, min_avail, files) = (
+                    &queue, &results, &seq, &failure, &gate, &cv, &events, &min_avail, &files,
+                );
                 sc.spawn(move || {
                     let mut buf: Vec<u8> = Vec::new();
                     loop {
@@ -1066,7 +1117,9 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         if let Some(msg) = failure.into_inner().unwrap_or(Some("lock poisoned".into())) {
             return fmt_err(format!("sweep {sweep} failed: {msg}"));
         }
-        let mut rs = results.into_inner().map_err(|_| Error::Format("lock".into()))?;
+        let mut rs = results
+            .into_inner()
+            .map_err(|_| Error::Format("lock".into()))?;
         rs.sort_by_key(|r| r.finish_seq);
         let wall = ts.elapsed().as_secs_f64();
         let bytes: u64 = rs.iter().map(|r| r.bytes).sum();
@@ -1202,7 +1255,10 @@ const MAX_ADAPTED_ELEMENTS: usize = 256 << 20;
 /// (`attn_k_b`, `attn_v_b`) that newer llama.cpp converters write instead.
 fn mla_split_names(name: &str) -> Option<(String, String)> {
     let prefix = name.strip_suffix("attn_kv_b.weight")?;
-    Some((format!("{prefix}attn_k_b.weight"), format!("{prefix}attn_v_b.weight")))
+    Some((
+        format!("{prefix}attn_k_b.weight"),
+        format!("{prefix}attn_v_b.weight"),
+    ))
 }
 
 /// Checks that B's split tensors rebuild A's `attn_kv_b` exactly and returns
@@ -1221,9 +1277,16 @@ fn mla_split_geometry(
     let miss = |n: &str| Error::Format(format!("architecture-mismatch: '{n}' missing in b"));
     let kb = b.info(b.find(k).ok_or_else(|| miss(k))?);
     let vb = b.info(b.find(v).ok_or_else(|| miss(v))?);
-    let (ks, vs, aa) = (&kb.row_major_shape, &vb.row_major_shape, &a_info.row_major_shape);
+    let (ks, vs, aa) = (
+        &kb.row_major_shape,
+        &vb.row_major_shape,
+        &a_info.row_major_shape,
+    );
     if ks.len() != 3 || vs.len() != 3 || aa.len() != 2 {
-        return fmt_err(format!("architecture-mismatch: '{}' MLA split has unexpected rank", a_info.name));
+        return fmt_err(format!(
+            "architecture-mismatch: '{}' MLA split has unexpected rank",
+            a_info.name
+        ));
     }
     let (h, c, dn) = (ks[0], ks[1], ks[2]);
     let dv = vs[1];
@@ -1247,8 +1310,12 @@ fn mla_kv_b_from_split(
     v: &str,
 ) -> Result<Vec<f32>> {
     let (h, c, dn, dv) = mla_split_geometry(a_info, b, k, v)?;
-    let rk = b.find(k).ok_or_else(|| Error::Format("k_b vanished".into()))?;
-    let rv = b.find(v).ok_or_else(|| Error::Format("v_b vanished".into()))?;
+    let rk = b
+        .find(k)
+        .ok_or_else(|| Error::Format("k_b vanished".into()))?;
+    let rv = b
+        .find(v)
+        .ok_or_else(|| Error::Format("v_b vanished".into()))?;
     let kvals = b.shards[rk.shard].read_tensor_f32_by_info(b.info(rk))?;
     let vvals = b.shards[rv.shard].read_tensor_f32_by_info(b.info(rv))?;
     let rows = h * (dn + dv);
@@ -1293,9 +1360,15 @@ fn quantize_as(ty: GgmlType, x: &[f32]) -> Result<Vec<u8>> {
     match ty {
         GgmlType::Q8_0 => quantize_q8_0(x),
         GgmlType::Q4_0 => quantize_q4_0(x),
-        GgmlType::F16 => Ok(x.iter().flat_map(|v| f32_to_f16(*v).to_le_bytes()).collect()),
+        GgmlType::F16 => Ok(x
+            .iter()
+            .flat_map(|v| f32_to_f16(*v).to_le_bytes())
+            .collect()),
         GgmlType::F32 => Ok(x.iter().flat_map(|v| v.to_le_bytes()).collect()),
-        other => Err(Error::Unsupported(format!("fuse output type {}", other.name()))),
+        other => Err(Error::Unsupported(format!(
+            "fuse output type {}",
+            other.name()
+        ))),
     }
 }
 
@@ -1351,7 +1424,12 @@ fn gguf_str(buf: &mut Vec<u8>, s: &str) {
 ///
 /// Security: `out_dir` must not exist yet and is created here, so no file
 /// is overwritten (`CWE-73`); all ranges come from the validated readers.
-pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOptions) -> Result<FuseReport> {
+pub fn fuse_shard_sets(
+    a: &ShardSet,
+    b: &ShardSet,
+    out_dir: &Path,
+    opts: &FuseOptions,
+) -> Result<FuseReport> {
     if opts.workers == 0 || opts.workers > MAX_WORKERS {
         return fmt_err(format!("workers must be 1..={MAX_WORKERS}"));
     }
@@ -1364,7 +1442,10 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
     if !(0.0..=1.0).contains(&t) {
         return fmt_err("t must be within 0..=1");
     }
-    if !matches!(opts.out_type, GgmlType::Q8_0 | GgmlType::Q4_0 | GgmlType::F16) {
+    if !matches!(
+        opts.out_type,
+        GgmlType::Q8_0 | GgmlType::Q4_0 | GgmlType::F16
+    ) {
         return fmt_err("out_type must be Q8_0, Q4_0 or F16");
     }
     // ---- architecture match ----
@@ -1406,12 +1487,19 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
         ));
     }
     if out_dir.exists() {
-        return fmt_err(format!("output directory {} already exists", out_dir.display()));
+        return fmt_err(format!(
+            "output directory {} already exists",
+            out_dir.display()
+        ));
     }
     std::fs::create_dir_all(out_dir)?;
     let t0 = Instant::now();
     let n_sh = a.shards.len();
-    let prefix = if opts.limit_tensors.is_some() { "partial" } else { "fused" };
+    let prefix = if opts.limit_tensors.is_some() {
+        "partial"
+    } else {
+        "fused"
+    };
     let mut per_tensor = Vec::new();
     let mut outputs = Vec::new();
     let mut done_tensors = 0usize;
@@ -1467,7 +1555,10 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
         let pad = (align - header.len() as u64 % align) % align;
         header.extend(std::iter::repeat(0u8).take(pad as usize));
         // SECURITY: create_new refuses to replace any existing file (CWE-73).
-        let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+        let file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)?;
         let mut w = BufWriter::with_capacity(8 << 20, file);
         let mut hasher = Sha256::new();
         let mut written = 0u64;
@@ -1494,12 +1585,18 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                 Some(rb) => {
                     let tb = b.info(rb);
                     let ty_b = tb.ggml_type()?;
-                    (BSrc::Raw(ty_b, b.shards[rb.shard].tensor_bytes(tb)?), tb.dtype_name.clone())
+                    (
+                        BSrc::Raw(ty_b, b.shards[rb.shard].tensor_bytes(tb)?),
+                        tb.dtype_name.clone(),
+                    )
                 }
                 None => {
                     let (k, v) = mla_split_names(&ti.name)
                         .ok_or_else(|| Error::Format("tensor vanished".into()))?;
-                    (BSrc::Dense(mla_kv_b_from_split(ti, b, &k, &v)?), "mla-k_b+v_b".to_string())
+                    (
+                        BSrc::Dense(mla_kv_b_from_split(ti, b, &k, &v)?),
+                        "mla-k_b+v_b".to_string(),
+                    )
                 }
             };
             let ty_b = match &b_src {
@@ -1507,7 +1604,10 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                 BSrc::Dense(_) => GgmlType::F32,
             };
             if !ty_a.can_dequantize() || !ty_b.can_dequantize() {
-                return Err(Error::Unsupported(format!("'{}' type cannot be decoded", ti.name)));
+                return Err(Error::Unsupported(format!(
+                    "'{}' type cannot be decoded",
+                    ti.name
+                )));
             }
             let b_src = &b_src;
             let ne0 = *ti.ggml_dims.first().unwrap_or(&1);
@@ -1534,17 +1634,23 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
             let decode_b = move |r0: usize, r1: usize| -> Result<Vec<f32>> {
                 match b_src {
                     BSrc::Raw(ty, src) => decode(*ty, src, r0, r1),
-                    BSrc::Dense(v) => v
-                        .get(r0 * ne0..r1 * ne0)
-                        .map(<[f32]>::to_vec)
-                        .ok_or_else(|| Error::Format("adapted tensor shorter than its rows".into())),
+                    BSrc::Dense(v) => {
+                        v.get(r0 * ne0..r1 * ne0)
+                            .map(<[f32]>::to_vec)
+                            .ok_or_else(|| {
+                                Error::Format("adapted tensor shorter than its rows".into())
+                            })
+                    }
                 }
             };
             // Pass 1 (SLERP only): global dot and norms.
             let coeffs = match opts.method {
                 FuseMethod::Linear { t } => ((1.0 - t) as f64, t as f64),
                 FuseMethod::Slerp { t } => {
-                    let mut acc = Acc { finite: true, ..Default::default() };
+                    let mut acc = Acc {
+                        finite: true,
+                        ..Default::default()
+                    };
                     for group in ranges.chunks(opts.workers) {
                         let parts: Vec<Result<Acc>> = std::thread::scope(|sc| {
                             let hs: Vec<_> = group
@@ -1553,7 +1659,10 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                                     sc.spawn(move || -> Result<Acc> {
                                         let x = decode(ty_a, bytes_a, r0, r1)?;
                                         let y = decode_b(r0, r1)?;
-                                        let mut c = Acc { finite: true, ..Default::default() };
+                                        let mut c = Acc {
+                                            finite: true,
+                                            ..Default::default()
+                                        };
                                         for (p, q) in x.iter().zip(y.iter()) {
                                             c.ab += (*p as f64) * (*q as f64);
                                             c.aa += (*p as f64) * (*p as f64);
@@ -1583,7 +1692,10 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                 }
             };
             // Pass 2: merge, quantize, measure, write in order.
-            let mut acc = Acc { finite: true, ..Default::default() };
+            let mut acc = Acc {
+                finite: true,
+                ..Default::default()
+            };
             let mut tensor_written = 0u64;
             for group in ranges.chunks(opts.workers) {
                 let outs: Vec<Result<(Vec<u8>, Acc)>> = std::thread::scope(|sc| {
@@ -1596,11 +1708,16 @@ pub fn fuse_shard_sets(a: &ShardSet, b: &ShardSet, out_dir: &Path, opts: &FuseOp
                                 let m: Vec<f32> = x
                                     .iter()
                                     .zip(y.iter())
-                                    .map(|(p, q)| (coeffs.0 * *p as f64 + coeffs.1 * *q as f64) as f32)
+                                    .map(|(p, q)| {
+                                        (coeffs.0 * *p as f64 + coeffs.1 * *q as f64) as f32
+                                    })
                                     .collect();
                                 let qb = quantize_as(*ty_out, &m)?;
                                 let dq = dequantize(*ty_out, &qb, m.len())?;
-                                let mut c = Acc { finite: true, ..Default::default() };
+                                let mut c = Acc {
+                                    finite: true,
+                                    ..Default::default()
+                                };
                                 for i in 0..m.len() {
                                     let (p, q, v, d) =
                                         (x[i] as f64, y[i] as f64, m[i] as f64, dq[i] as f64);
@@ -1742,7 +1859,10 @@ mod tests {
         assert_eq!(pieces.len(), 4);
         assert_eq!(pieces.iter().map(|x| x.byte_len).sum::<u64>(), p.byte_len);
         assert_eq!(pieces[1].abs_offset, 100 + 34 * 3);
-        assert!(chop_part(p, 10).is_err(), "a row larger than the cap is refused");
+        assert!(
+            chop_part(p, 10).is_err(),
+            "a row larger than the cap is refused"
+        );
     }
 
     #[test]
@@ -1764,7 +1884,10 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(rep.sweeps.iter().all(|s| s.full_coverage && s.non_finite_slices == 0));
+        assert!(rep
+            .sweeps
+            .iter()
+            .all(|s| s.full_coverage && s.non_finite_slices == 0));
         assert_eq!(rep.determinism_mismatched, 0);
         assert_eq!(rep.determinism_matched, rep.planned_slices);
         assert!(rep.budget_never_exceeded);
@@ -1804,7 +1927,10 @@ mod tests {
         let a = ShardSet::open(&g).unwrap();
         let b = ShardSet::open(&g).unwrap();
         for method in [FuseMethod::Linear { t: 0.5 }, FuseMethod::Slerp { t: 0.3 }] {
-            let out = d.join(format!("out-{}", matches!(method, FuseMethod::Slerp { .. })));
+            let out = d.join(format!(
+                "out-{}",
+                matches!(method, FuseMethod::Slerp { .. })
+            ));
             let rep = fuse_shard_sets(
                 &a,
                 &b,
@@ -1857,12 +1983,42 @@ mod tests {
             byte_len: 0,
         };
         let want = GgmlType::Q4_0;
-        assert_eq!(choose_out_type(&mk("blk.0.ffn_gate_exps.bias", vec![64, 8], GgmlType::F32), want), GgmlType::F32);
-        assert_eq!(choose_out_type(&mk("blk.0.ffn_gate_inp.weight", vec![64, 8], GgmlType::F32), want), GgmlType::F32);
-        assert_eq!(choose_out_type(&mk("token_embd.weight", vec![64, 8], GgmlType::BF16), want), GgmlType::F16);
-        assert_eq!(choose_out_type(&mk("blk.0.attn_q.weight", vec![64, 8], GgmlType::Q4_K), want), GgmlType::Q4_0);
-        assert_eq!(choose_out_type(&mk("blk.0.attn_q.weight", vec![48, 8], GgmlType::Q8_0), want), GgmlType::F16);
-        assert_eq!(choose_out_type(&mk("blk.0.attn_norm.weight", vec![64], GgmlType::F32), want), GgmlType::F32);
+        assert_eq!(
+            choose_out_type(
+                &mk("blk.0.ffn_gate_exps.bias", vec![64, 8], GgmlType::F32),
+                want
+            ),
+            GgmlType::F32
+        );
+        assert_eq!(
+            choose_out_type(
+                &mk("blk.0.ffn_gate_inp.weight", vec![64, 8], GgmlType::F32),
+                want
+            ),
+            GgmlType::F32
+        );
+        assert_eq!(
+            choose_out_type(&mk("token_embd.weight", vec![64, 8], GgmlType::BF16), want),
+            GgmlType::F16
+        );
+        assert_eq!(
+            choose_out_type(
+                &mk("blk.0.attn_q.weight", vec![64, 8], GgmlType::Q4_K),
+                want
+            ),
+            GgmlType::Q4_0
+        );
+        assert_eq!(
+            choose_out_type(
+                &mk("blk.0.attn_q.weight", vec![48, 8], GgmlType::Q8_0),
+                want
+            ),
+            GgmlType::F16
+        );
+        assert_eq!(
+            choose_out_type(&mk("blk.0.attn_norm.weight", vec![64], GgmlType::F32), want),
+            GgmlType::F32
+        );
     }
 
     #[test]
@@ -1870,7 +2026,10 @@ mod tests {
         use crate::ollama::{scan_ollama_models, MEDIA_TYPE_MODEL, MEDIA_TYPE_TEMPLATE};
         let d = tmp("cloud");
         crate::synth::build_synthetic_ollama_store(&d).unwrap();
-        let lib = d.join("manifests").join("registry.ollama.ai").join("library");
+        let lib = d
+            .join("manifests")
+            .join("registry.ollama.ai")
+            .join("library");
         let tpl = b"{{ .Prompt }}";
         let tpl_hex = hex::encode(Sha256::digest(tpl));
         std::fs::write(d.join("blobs").join(format!("sha256-{tpl_hex}")), tpl).unwrap();
@@ -1941,7 +2100,9 @@ mod tests {
     fn mla_split_layout_is_rebuilt_exactly() {
         // H=2 heads, C=32 (kv_lora), Dn=3, Dv=2: kv_b row-major [H*(Dn+Dv)=10, C=32].
         let (h, c, dn, dv) = (2usize, 32usize, 3usize, 2usize);
-        let kv: Vec<f32> = (0..h * (dn + dv) * c).map(|i| i as f32 * 0.01 - 1.0).collect();
+        let kv: Vec<f32> = (0..h * (dn + dv) * c)
+            .map(|i| i as f32 * 0.01 - 1.0)
+            .collect();
         let mut kb = vec![0f32; h * c * dn];
         let mut vb = vec![0f32; h * dv * c];
         for hh in 0..h {
@@ -1960,7 +2121,10 @@ mod tests {
         let other = vec![0.5f32; 32];
         write_f32_gguf(
             &d.join("a.gguf"),
-            &[("blk.0.attn_kv_b.weight", vec![c, h * (dn + dv)], kv.clone()), ("blk.0.attn_norm.weight", vec![32], other.clone())],
+            &[
+                ("blk.0.attn_kv_b.weight", vec![c, h * (dn + dv)], kv.clone()),
+                ("blk.0.attn_norm.weight", vec![32], other.clone()),
+            ],
         );
         write_f32_gguf(
             &d.join("b.gguf"),

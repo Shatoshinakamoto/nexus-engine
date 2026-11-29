@@ -409,8 +409,7 @@ pub fn scan_ollama_models(
                     } else {
                         format!("{reg_name}/{ns_name}/{model_name}")
                     };
-                    match parse_ollama_manifest(models_dir, &tag_entry, &display_name, &tag_name)
-                    {
+                    match parse_ollama_manifest(models_dir, &tag_entry, &display_name, &tag_name) {
                         Ok(entry) => entries.push(entry),
                         Err(e) => {
                             let reason = e.to_string();

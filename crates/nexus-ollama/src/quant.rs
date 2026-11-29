@@ -658,7 +658,8 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
                         // elements): e (E8M0 scale) then qs[16]; low nibbles are y[0..16], high y[16..32].
                         // `kvalues_mxfp4` holds the E2M1 values doubled, so the scale is
                         // `ggml_e8m0_to_fp32_half(e)` = 2^(e-128) (bit pattern copied from upstream).
-                        const KV: [i8; 16] = [0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12];
+                        const KV: [i8; 16] =
+                            [0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12];
                         let e = b[0];
                         let bits: u32 = if e < 2 {
                             0x0020_0000u32 << e

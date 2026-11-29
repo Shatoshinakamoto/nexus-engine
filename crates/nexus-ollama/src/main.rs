@@ -626,7 +626,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             if !unavailable.is_empty() {
                 eprintln!(
                     "{}",
-                    serde_json::to_string_pretty(&serde_json::json!({ "unavailable": unavailable }))?
+                    serde_json::to_string_pretty(
+                        &serde_json::json!({ "unavailable": unavailable })
+                    )?
                 );
             }
             Ok(())
@@ -939,9 +941,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     )))
                 }
             };
-            let out_type =
-                nexus_ollama::quant::GgmlType::from_name(&out_type.to_ascii_uppercase())
-                    .ok_or_else(|| nexus_ollama::Error::Format("unknown --out-type".into()))?;
+            let out_type = nexus_ollama::quant::GgmlType::from_name(&out_type.to_ascii_uppercase())
+                .ok_or_else(|| nexus_ollama::Error::Format("unknown --out-type".into()))?;
             let sa = nexus_ollama::big_model::ShardSet::open(&a)?;
             let sb = nexus_ollama::big_model::ShardSet::open(&b)?;
             let rep = nexus_ollama::big_model::fuse_shard_sets(
