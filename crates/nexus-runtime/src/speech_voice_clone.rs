@@ -60,6 +60,15 @@ fn today_utc() -> String {
         .collect()
 }
 
+/// Encodes 16 kHz `f32` samples as a plain mono PCM16 WAV (the only shape the worker reads).
+fn pcm16k_wav(samples: &[f32]) -> Vec<u8> {
+    let pcm: Vec<i16> = samples
+        .iter()
+        .map(|s| (s.clamp(-1.0, 1.0) * 32767.0).round() as i16)
+        .collect();
+    crate::audio_musicgen_candle::encode_wav_mono16(&pcm, 16_000)
+}
+
 /// Checks an offered consent id in the voice-cloning scope.
 async fn consent_still_valid(state: &RuntimeAppState, id: &str) -> bool {
     let ms = state.media_safety.read().await;
@@ -186,12 +195,7 @@ pub async fn handle_voice_clone(
             "reference-duration-out-of-range:3..=60 seconds",
         );
     }
-    let pcm: Vec<i16> = reference
-        .samples
-        .iter()
-        .map(|s| (s.clamp(-1.0, 1.0) * 32767.0).round() as i16)
-        .collect();
-    let reference_wav = crate::audio_musicgen_candle::encode_wav_mono16(&pcm, 16_000);
+    let reference_wav = pcm16k_wav(&reference.samples);
     drop(upload);
 
     let started = std::time::Instant::now();
@@ -200,6 +204,8 @@ pub async fn handle_voice_clone(
     let converted = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, String> {
         let speech = crate::speech_tts_worker::synthesize(&piper2, &dir, &text, speed)
             .map_err(|e| format!("speech-failed:{e}"))?;
+        // The Piper WAV is our own worker's checked output (PCM16 mono); the clone
+        // worker resamples it with a band-limited filter (a linear one blurs WavLM features).
         vc::convert(&worker2, &dir, &speech, &reference_wav)
             .map_err(|e| format!("clone-failed:{e}"))
     })

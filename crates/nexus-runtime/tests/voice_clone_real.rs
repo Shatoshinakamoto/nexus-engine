@@ -27,6 +27,13 @@ use nexus_runtime::{build_router, RuntimeAppState};
 use serde_json::{json, Value};
 
 const TEXT: &str = "The quick brown fox jumps over the lazy dog near the river bank.";
+/// The measured sentences (everyday English, no names).
+const TEXTS: [&str; 4] = [
+    TEXT,
+    "Please remember to water the plants before you leave for work tomorrow morning.",
+    "The weather report says it will rain this afternoon, so bring an umbrella.",
+    "We walked along the beach and watched the sun go down over the water.",
+];
 const CONSENT: &str = "consent-c10e0000000000000000000000000001";
 
 /// Hard-links every regular file of `src` into `dst` (same layout).
@@ -286,66 +293,75 @@ async fn voice_clone_on_real_speech_is_consent_gated_and_measured() {
         (400, "reference-duration-out-of-range:3..=60 seconds")
     );
 
-    // 6. Plain Piper speech (the source voice) for comparison.
-    let plain = r
-        .client
-        .post(format!("{}/v1/audio/speech", r.base))
-        .json(
-            &json!({"model": "tts-1", "input": TEXT, "voice": "default", "response_format": "wav"}),
-        )
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(plain.status().as_u16(), 200);
-    let plain_pcm =
-        nexus_runtime::speech_asr_candle::decode_wav_to_mono_16k(&plain.bytes().await.unwrap())
-            .unwrap();
-
-    // 7. The clone.
-    let t0 = std::time::Instant::now();
-    let (s, h, b) = r
-        .clone_voice(&[("input", TEXT), ("consent_id", CONSENT)], &ref_wav)
-        .await;
-    let secs = t0.elapsed().as_secs_f32();
-    assert_eq!(s, 200, "{}", String::from_utf8_lossy(&b));
-    assert_eq!(h["content-type"], "audio/wav");
-    assert_eq!(h["x-nexus-consent-id"], CONSENT);
-    let out_id = h["x-nexus-output-id"].to_str().unwrap().to_string();
-    let provenance = h["x-nexus-provenance"].to_str().unwrap().to_string();
-    assert!(
-        !provenance.is_empty() && provenance != "off",
-        "{provenance}"
-    );
-    let out_pcm = nexus_runtime::speech_asr_candle::decode_wav_to_mono_16k(&b).unwrap();
-
-    let (f_plain, f_out, f_ref) = (
-        median_f0(&plain_pcm.samples, 16000.0),
-        median_f0(&out_pcm.samples, 16000.0),
-        median_f0(&ref_pcm.samples, 16000.0),
-    );
-    // Intelligibility: Whisper on the clone and on plain Piper.
+    // 6-7. For each sentence: plain Piper speech (the source voice) and the clone.
+    let f_ref = median_f0(&ref_pcm.samples, 16000.0);
     let whisper_dir = models.join("whisper-tiny");
-    let (wer_out, wer_plain, hyp) = {
-        let mut asr = nexus_runtime::speech_asr_candle::WhisperAsr::load(&whisper_dir).unwrap();
+    let mut asr = nexus_runtime::speech_asr_candle::WhisperAsr::load(&whisper_dir).unwrap();
+    let (mut out_ids, mut rows) = (Vec::new(), Vec::new());
+    let (mut sum_wer_out, mut sum_wer_plain, mut closer) = (0.0f32, 0.0f32, 0usize);
+    for text in TEXTS {
+        let plain = r
+            .client
+            .post(format!("{}/v1/audio/speech", r.base))
+            .json(&json!({"model": "tts-1", "input": text, "voice": "default", "response_format": "wav"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(plain.status().as_u16(), 200);
+        let plain_pcm =
+            nexus_runtime::speech_asr_candle::decode_wav_to_mono_16k(&plain.bytes().await.unwrap())
+                .unwrap();
+        let t0 = std::time::Instant::now();
+        let (s, h, b) = r
+            .clone_voice(&[("input", text), ("consent_id", CONSENT)], &ref_wav)
+            .await;
+        let secs = t0.elapsed().as_secs_f32();
+        assert_eq!(s, 200, "{}", String::from_utf8_lossy(&b));
+        assert_eq!(h["content-type"], "audio/wav");
+        assert_eq!(h["x-nexus-consent-id"], CONSENT);
+        let provenance = h["x-nexus-provenance"].to_str().unwrap().to_string();
+        assert!(
+            !provenance.is_empty() && provenance != "off",
+            "{provenance}"
+        );
+        out_ids.push(h["x-nexus-output-id"].to_str().unwrap().to_string());
+        let out_pcm = nexus_runtime::speech_asr_candle::decode_wav_to_mono_16k(&b).unwrap();
+        let (f_plain, f_out) = (
+            median_f0(&plain_pcm.samples, 16000.0),
+            median_f0(&out_pcm.samples, 16000.0),
+        );
         let hyp = asr.transcribe(&out_pcm.samples, Some("en")).unwrap();
         let hp = asr.transcribe(&plain_pcm.samples, Some("en")).unwrap();
-        (wer(TEXT, &hyp), wer(TEXT, &hp), hyp)
-    };
+        let (wo, wp) = (wer(text, &hyp), wer(text, &hp));
+        sum_wer_out += wo;
+        sum_wer_plain += wp;
+        // The pitch counts as moved when at least half the gap to the reference closed.
+        if (f_out - f_ref).abs() < (f_plain - f_ref).abs() * 0.5 {
+            closer += 1;
+        }
+        rows.push(
+            json!({"text": text, "request_secs": secs, "clone_secs": out_pcm.input_secs,
+                         "median_f0_hz": {"plain_piper": f_plain, "clone": f_out},
+                         "wer": {"clone": wo, "plain_piper": wp}, "clone_transcript": hyp,
+                         "provenance": provenance}),
+        );
+    }
+    let n = TEXTS.len() as f32;
+    let (mean_out, mean_plain) = (sum_wer_out / n, sum_wer_plain / n);
     println!(
         "VOICECLONE {}",
         json!({"reference": reference.file_name().map(|s| s.to_string_lossy().to_string()),
-               "reference_secs": ref_pcm.input_secs, "clone_secs": out_pcm.input_secs, "request_secs": secs,
-               "median_f0_hz": {"plain_piper": f_plain, "clone": f_out, "reference": f_ref},
-               "whisper_tiny_wer": {"clone": wer_out, "plain_piper": wer_plain}, "clone_transcript": hyp,
-               "provenance": provenance})
+               "reference_secs": ref_pcm.input_secs, "reference_median_f0_hz": f_ref,
+               "sentences": rows, "pitch_moved_to_reference": format!("{closer}/{}", TEXTS.len()),
+               "mean_whisper_tiny_wer": {"clone": mean_out, "plain_piper": mean_plain}})
     );
-    // The clone's pitch moves to the reference speaker's: at least half the gap closed.
-    assert!(
-        (f_out - f_ref).abs() < (f_plain - f_ref).abs() * 0.5,
-        "pitch did not move to the reference: plain {f_plain} clone {f_out} ref {f_ref}"
+    assert_eq!(
+        closer,
+        TEXTS.len(),
+        "the pitch did not move to the reference on every sentence"
     );
-    // The clone stays intelligible.
-    assert!(wer_out <= 0.35, "clone WER {wer_out} ({hyp})");
+    // The clone stays intelligible (whisper tiny is itself rough: see plain Piper).
+    assert!(mean_out <= 0.30, "mean clone WER {mean_out}");
 
     // 8. Revoke: the clone is quarantined and a new request is refused.
     let (s, j) = r
@@ -355,8 +371,11 @@ async fn voice_clone_on_real_speech_is_consent_gated_and_measured() {
         )
         .await;
     assert_eq!(s, 200);
-    assert_eq!(j["quarantined_outputs"], json!(1), "{j}");
-    assert!(!r.models.join("produced-outputs").join(&out_id).exists());
+    assert_eq!(j["quarantined_outputs"], json!(TEXTS.len()), "{j}");
+    let out_id = out_ids[0].clone();
+    assert!(out_ids
+        .iter()
+        .all(|id| !r.models.join("produced-outputs").join(id).exists()));
     assert!(r
         .models
         .join("produced-outputs/.quarantine")

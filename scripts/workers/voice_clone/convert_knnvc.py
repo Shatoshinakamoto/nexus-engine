@@ -19,7 +19,12 @@
 #   - CWE-345: the manifest records the SHA-256 of every file written.
 #   - Not shipped: an install-time tool the person runs; product code never
 #     imports it.
-# Dependencies: torch (CPU wheel), safetensors - the worker's own venv only.
+#   - CVE-2026-24747 (GHSA-63cw-57p8-fm3p, CVSS 3.1 8.8): torch before 2.10.0
+#     has a memory-corruption flaw in the `weights_only` unpickler itself, so
+#     the script refuses an older torch; the digest pin above is a second
+#     barrier (only the two known release files are ever opened).
+# Dependencies: torch 2.15.0 (CPU wheel), safetensors 0.7.0 - the worker's own
+#          venv only (OSV.dev checked 2026-11-29: no advisory for these pins).
 # =============================================================================
 import argparse
 import hashlib
@@ -56,6 +61,12 @@ def main() -> int:
             return 2
     import torch
     from safetensors.torch import save_file
+
+    major, minor = (int(x) for x in torch.__version__.split("+")[0].split(".")[:2])
+    if (major, minor) < (2, 10):
+        # SECURITY: CVE-2026-24747 - the restricted unpickler is unsafe before 2.10.0.
+        print(f"refused: torch {torch.__version__} is older than 2.10.0 (CVE-2026-24747)", file=sys.stderr)
+        return 2
 
     a.out.mkdir(parents=True, exist_ok=True)
     # SECURITY: weights_only=True - the restricted unpickler (no code runs).
