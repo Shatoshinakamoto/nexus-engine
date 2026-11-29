@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Granite 4 hybrid, Gemma 4 and GLM-4 convert and chat
+
+### Added
+- Mamba-2 kernel (`mamba2_step`, `SsmLayerState::new_mamba2`) and the `Mamba2` layer kind with a dense or MoE FFN after the mixer.
+- Granite 4 hybrid (`granitehybrid`): per-layer KV-head list, attention without RoPE, Granite scales, shared expert, Granite chat turns, `dbrx` pre-tokenizer.
+- Gemma 4 dense: per-layer head size and KV heads on global layers, K as V, V norm, proportional RoPE, layer output scale, `gemma4` tokenizer and chat turns.
+- GLM-4: fused gate/up split, M-RoPE sections, `[gMASK]<sop>` chat with `/nothink`.
+- Pinned test models `granite-4.0-h-350m-gguf`, `granite-4.0-h-1b-gguf`, `granite-4.0-h-tiny-gguf`, `gemma-4-12b-it-gguf` and `glm-4.6v-flash-gguf` (the last two need `--allow-large`).
+
+### Fixed
+- MA-25: Granite 4 hybrid models no longer stop at conversion; MA-29: Ollama cloud manifests with `"layers": null`; MA-30: per-layer `head_count_kv` lists; MA-31: GLM-4 chat. Evidence: [run](../HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md).
+
+### Still refused (with a reason)
+- Gemma 4 E2B/E4B and 26B-A4B; BERT embedding models and LFM2.5 (MA-32).
+
 ## 2026-11-29 - Grow: kinship check, re-encode detail, answer probe
 
 ### Added

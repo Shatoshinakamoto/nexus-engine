@@ -1,0 +1,51 @@
+{
+  "architecture": {
+    "family": "gemma4",
+    "head_dim": 256,
+    "hidden_size": 3840,
+    "intermediate_size": 15360,
+    "kind": "dense_transformer",
+    "max_seq_len": 262144,
+    "num_attention_heads": 16,
+    "num_kv_heads": 8,
+    "num_layers": 48,
+    "rms_norm_eps": 9.999999974752427e-7,
+    "rope_interleaved": false,
+    "rope_theta": 1000000.0,
+    "tie_word_embeddings": true,
+    "variant": {
+      "attn_scale": 1.0,
+      "embed_scale": 61.967735290527344,
+      "ffn_activation": "gelu_tanh",
+      "final_softcap": 30.0,
+      "global_head_dim": 512,
+      "global_kv_heads": 1,
+      "rope_factors_global_only": true,
+      "rope_theta_local": 10000.0,
+      "sliding_window": 1024,
+      "sliding_window_pattern": 6,
+      "v_norm": true
+    },
+    "vocab_size": 262144
+  },
+  "container_format": "nexus-v1",
+  "conversion_report": {
+    "compression_ratio": 0.8721666348233765,
+    "mean_cosine_similarity": 0.9981038026210238,
+    "mean_mse": 2.549555842500884e-6,
+    "policy": "q4_0",
+    "preserved_tensor_count": 667,
+    "ternary_tensor_count": 0,
+    "total_source_bytes": 7106035904,
+    "total_target_bytes": 8147566784
+  },
+  "format_version": 1,
+  "layer_count": 48,
+  "output": "[REDACTED:hostname]/nexus-scratch/gemma4-12b.nexus",
+  "source": {
+    "format": "gguf",
+    "origin": "gemma-4-12b-it-Q4_K_M.gguf",
+    "quant_policy": "q4_0"
+  },
+  "tensor_count": 667
+}

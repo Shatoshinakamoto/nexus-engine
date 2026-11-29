@@ -1,0 +1,41 @@
+{
+  "architecture": {
+    "family": "glm4",
+    "head_dim": 128,
+    "hidden_size": 4096,
+    "intermediate_size": 13696,
+    "kind": "dense_transformer",
+    "max_seq_len": 131072,
+    "num_attention_heads": 32,
+    "num_kv_heads": 2,
+    "num_layers": 40,
+    "rms_norm_eps": 9.999999747378752e-6,
+    "rope_interleaved": false,
+    "rope_theta": 500000.0,
+    "tie_word_embeddings": false,
+    "variant": {
+      "rope_dim": 64
+    },
+    "vocab_size": 151552
+  },
+  "container_format": "nexus-v1",
+  "conversion_report": {
+    "compression_ratio": 0.8702522705273736,
+    "mean_cosine_similarity": 0.9981165468890404,
+    "mean_mse": 6.908805821495335e-7,
+    "policy": "q4_0",
+    "preserved_tensor_count": 563,
+    "ternary_tensor_count": 0,
+    "total_source_bytes": 6157238272,
+    "total_target_bytes": 7075233792
+  },
+  "format_version": 1,
+  "layer_count": 40,
+  "output": "[REDACTED:hostname]/nexus-scratch/glm4.nexus",
+  "source": {
+    "format": "gguf",
+    "origin": "GLM-4.6V-Flash-Q4_K_M.gguf",
+    "quant_policy": "q4_0"
+  },
+  "tensor_count": 563
+}

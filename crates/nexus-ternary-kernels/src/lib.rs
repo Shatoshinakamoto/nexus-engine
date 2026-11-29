@@ -36,7 +36,7 @@ pub use ops::{
     AttentionOptions, RopeSpec,
 };
 pub use simd::{active_simd_name, has_avx2, has_neon};
-pub use ssm::{ssm_step, SsmLayerState, SsmWeights};
+pub use ssm::{mamba2_step, ssm_step, Mamba2Weights, SsmLayerState, SsmWeights};
 
 /// Error types for ternary kernel operations.
 #[derive(Debug, Error)]

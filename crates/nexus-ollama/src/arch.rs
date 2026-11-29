@@ -154,6 +154,25 @@ pub struct ArchVariant {
     /// `(alpha, limit)` of `swiglu_oai` (gpt-oss: 1.702, 7.0).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expert_activation_params: Option<(f32, f32)>,
+    /// Attention layers use no rotary position embedding at all (Granite 4 hybrid, `rope.scaling.finetuned = false`;
+    /// position comes from the Mamba-2 layers).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_rope: bool,
+    /// Mamba-2 `B`/`C` group count (`ssm.group_count`); `None` for Mamba-1 and attention-only models.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_groups: Option<usize>,
+    /// Head size of the global (not sliding-window) layers when it differs from `head_dim` (Gemma 4: 512 vs 256).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub global_head_dim: Option<usize>,
+    /// KV-head count of the global layers when it differs from `num_kv_heads` (Gemma 4 12B: 1 vs 8).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub global_kv_heads: Option<usize>,
+    /// V is RMS-normalised per head without a weight before attention (Gemma 4).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub v_norm: bool,
+    /// The `rope_freqs` divisors apply to global layers only (Gemma 4 proportional RoPE); sliding layers rotate fully.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rope_factors_global_only: bool,
 }
 
 impl ArchVariant {
@@ -182,6 +201,10 @@ pub enum LayerKind {
     AttentionMoe,
     /// Mamba / Selective State-Space Model layer with $O(1)$ recurrent state.
     MambaSsm,
+    /// Mamba-2 mixer (SSD, per-head scalar decay, grouped `B`/`C`, gated grouped RMS norm) behind the `attn_norm`
+    /// pre-norm, followed by the layer's own FFN when it has one: dense SwiGLU, or MoE with an optional shared
+    /// expert (Granite 4 hybrid; mock audit MA-25).
+    Mamba2,
 }
 
 /// Declarative per-layer execution descriptor referencing canonical `.nexus` tensor names.
@@ -403,6 +426,12 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
             "down_proj".into(),
         )),
         "ffn_gate_inp.weight" => Some((format!("layers.{idx}.moe.router.weight"), "router".into())),
+        // Gemma 4: one scalar that multiplies the whole residual stream at the end of the layer.
+        "layer_output_scale.weight" => Some((format!("layers.{idx}.out_scale"), "out_scale".into())),
+        // Shared expert (Granite 4 hybrid MoE, Qwen2-MoE style): a dense SwiGLU added to every token's MoE output.
+        "ffn_gate_shexp.weight" => Some((format!("layers.{idx}.moe.shared.gate_proj.weight"), "shared.gate_proj".into())),
+        "ffn_up_shexp.weight" => Some((format!("layers.{idx}.moe.shared.up_proj.weight"), "shared.up_proj".into())),
+        "ffn_down_shexp.weight" => Some((format!("layers.{idx}.moe.shared.down_proj.weight"), "shared.down_proj".into())),
         // GGUF Mamba/SSM tensors
         "ssm_norm.weight" => Some((format!("layers.{idx}.ssm_norm.weight"), "ssm_norm".into())),
         "ssm_in.weight" => Some((format!("layers.{idx}.ssm.in_proj.weight"), "in_proj".into())),
@@ -580,6 +609,7 @@ fn map_hf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
 }
 
 /// Builds per-layer [`LayerDescriptor`]s and infers [`ModelArchitectureKind`] from canonicalized tensor roles.
+#[allow(clippy::too_many_arguments)] // one flag per SSM dimension, matching the classifier's metadata keys
 fn build_layers_from_roles(
     layer_maps: BTreeMap<usize, BTreeMap<String, String>>,
     default_num_experts: Option<usize>,
@@ -588,6 +618,7 @@ fn build_layers_from_roles(
     ssm_d_conv: Option<usize>,
     ssm_d_state: Option<usize>,
     ssm_dt_rank: Option<usize>,
+    mamba2: bool,
 ) -> (Vec<LayerDescriptor>, ModelArchitectureKind) {
     let mut layers = Vec::with_capacity(layer_maps.len());
     let mut has_attn = false;
@@ -601,7 +632,22 @@ fn build_layers_from_roles(
         let is_moe =
             tensors.contains_key("router") || tensors.keys().any(|k| k.starts_with("expert."));
 
-        if is_ssm {
+        if is_ssm && mamba2 {
+            // Mamba-2 keeps `attn_norm` as its pre-norm: `ssm_norm` is the inner grouped norm after the gate.
+            has_ssm = true;
+            let n_exp = is_moe.then_some(default_num_experts).flatten();
+            layers.push(LayerDescriptor {
+                index,
+                kind: LayerKind::Mamba2,
+                tensors,
+                num_experts: n_exp,
+                top_k: n_exp.and(default_top_k),
+                ssm_d_inner,
+                ssm_d_conv,
+                ssm_d_state,
+                ssm_dt_rank,
+            });
+        } else if is_ssm {
             // If a hybrid/Mamba layer used `input_layernorm` mapped as `attn_norm`, alias as `ssm_norm`.
             if !tensors.contains_key("ssm_norm") {
                 if let Some(an) = tensors.get("attn_norm").cloned() {
@@ -832,7 +878,8 @@ pub(crate) fn fused_geometry_gguf(gguf: &GgufFile) -> Option<FusedGeometry> {
         q_rows: heads.checked_mul(head_dim)?,
         kv_rows: kv_heads.checked_mul(head_dim)?,
         ff,
-        split_gate_up: family == "phi3" && !has_gate && ff > 0,
+        // Phi-3/4 and GLM-4 store gate and up as one `ffn_up` of `2 * ff` rows, gate first (llama.cpp swiglu order).
+        split_gate_up: matches!(family.as_str(), "phi3" | "glm4") && !has_gate && ff > 0,
     })
 }
 
@@ -945,7 +992,9 @@ fn gguf_variant(
     let u = |suffix: &str| gguf.get_meta(&key(suffix)).and_then(|v| v.as_usize());
     let f = |suffix: &str| gguf.get_meta(&key(suffix)).and_then(|v| v.as_f32());
     let mut v = ArchVariant::default();
-    if let Some(rd) = u("rope.dimension_count") {
+    // Gemma 4 declares the global layers' rotary size (512) here and the sliding layers' size separately; both rotate
+    // the whole head, which the gemma4 arm below checks.
+    if let Some(rd) = u("rope.dimension_count").filter(|_| family != "gemma4") {
         if rd == 0 || rd > head_dim || rd % 2 != 0 {
             return fmt_err(format!(
                 "rope.dimension_count {rd} is not valid for head_dim {head_dim}"
@@ -1001,6 +1050,50 @@ fn gguf_variant(
                 }
             }
         }
+        "gemma4" => {
+            // Gemma 4 dense (llama.cpp `llama_model_gemma4`): embedding times sqrt(hidden), GeGLU, sandwich norms,
+            // attention scale 1.0 with Q/K norms and a weightless V norm, sliding layers of `key_length_swa` heads
+            // with RoPE base `freq_base_swa`, global layers with their own head size and KV-head count, K reused as V
+            // when `attn_v` is absent, proportional RoPE (`rope_freqs`) on global layers only, a per-layer output
+            // scale and a final logit soft-cap.
+            // SECURITY: fail closed (CWE-754) on the parts not implemented: per-layer embeddings (E2B/E4B), shared
+            // KV layers and the MoE variant (26B-A4B).
+            if u("embedding_length_per_layer_input").unwrap_or(0) > 0 {
+                return Err(Error::Unsupported(
+                    "Gemma 4 E2B/E4B (per-layer embeddings) is not supported yet; the dense 12B and 31B are".into(),
+                ));
+            }
+            if u("attention.shared_kv_layers").unwrap_or(0) > 0 {
+                return Err(Error::Unsupported("Gemma 4 shared KV layers are not supported yet".into()));
+            }
+            if u("expert_count").unwrap_or(0) > 0 {
+                return Err(Error::Unsupported(
+                    "Gemma 4 MoE (26B-A4B) is not supported yet; the dense 12B and 31B are".into(),
+                ));
+            }
+            let pattern = gemma4_sliding_pattern(gguf, family, blocks)?;
+            let head_swa = u("attention.key_length_swa").unwrap_or(head_dim);
+            let head_global = u("attention.key_length").unwrap_or(head_swa);
+            if u("attention.value_length").is_some_and(|x| x != head_global)
+                || u("attention.value_length_swa").is_some_and(|x| x != head_swa)
+                || u("rope.dimension_count").is_some_and(|x| x != head_global)
+                || u("rope.dimension_count_swa").is_some_and(|x| x != head_swa)
+            {
+                return fmt_err("Gemma 4 key/value/rotary sizes differ; not supported");
+            }
+            let kv = gemma4_kv_heads(gguf, family, blocks, pattern)?;
+            v.embed_scale = Some((hidden as f32).sqrt());
+            v.ffn_activation = Some("gelu_tanh".into());
+            v.final_softcap = f("final_logit_softcapping").filter(|x| *x > 0.0);
+            v.attn_scale = Some(1.0);
+            v.v_norm = true;
+            v.sliding_window = window;
+            v.sliding_window_pattern = window.map(|_| pattern);
+            v.rope_theta_local = window.map(|_| f("rope.freq_base_swa").unwrap_or(10_000.0));
+            v.rope_factors_global_only = true;
+            v.global_head_dim = (head_global != head_swa).then_some(head_global);
+            v.global_kv_heads = (kv.1 != kv.0).then_some(kv.1);
+        }
         "gpt-oss" => {
             // gpt-oss (llama.cpp `build_openai_moe`): alternating 128-token sliding window starting at layer 0, YaRN
             // RoPE, attention sinks (a tensor), biased experts with the clamped `swiglu_oai` activation.
@@ -1012,6 +1105,20 @@ fn gguf_variant(
             }
             v.expert_activation = Some("swiglu_oai".into());
             v.expert_activation_params = Some((1.702, 7.0));
+        }
+        "granitehybrid" => {
+            // Granite 4 hybrid (llama.cpp `build_granite_hybrid`): the Granite 3 scalars, Mamba-2 groups, and RoPE only
+            // when `rope.scaling.finetuned` is set (the released models use none).
+            v.embed_scale = f("embedding_scale").filter(|x| *x > 0.0);
+            v.attn_scale = f("attention.scale").filter(|x| *x > 0.0);
+            v.residual_scale = f("residual_scale").filter(|x| *x > 0.0);
+            v.logit_scale = f("logit_scale").filter(|x| *x > 0.0);
+            v.no_rope = !gguf.get_meta(&key("rope.scaling.finetuned")).and_then(|x| x.as_bool()).unwrap_or(false);
+            v.ssm_groups = Some(u("ssm.group_count").unwrap_or(1));
+            v.rope_dim = None;
+        }
+        "mamba2" => {
+            v.ssm_groups = Some(u("ssm.group_count").unwrap_or(1));
         }
         "granite" | "granitemoe" => {
             // Granite 3: four scalars (llama.cpp `build_granite`): embedding times `embedding_scale`, attention score
@@ -1030,20 +1137,94 @@ fn gguf_variant(
     Ok(v)
 }
 
+/// Reads `attention.head_count_kv`, which Granite 4 (and llama.cpp's hybrid converters) write as one value per layer,
+/// 0 for a recurrent layer. Returns the attention layers' shared count.
+///
+/// # Security
+/// Fails closed (CWE-754) when attention layers disagree, because the KV cache and the graph use one count.
+fn gguf_kv_heads(gguf: &GgufFile, family: &str) -> Result<Option<usize>> {
+    kv_heads_from(gguf.get_meta(&format!("{family}.attention.head_count_kv")))
+}
+
+fn kv_heads_from(v: Option<&crate::gguf::GgufValue>) -> Result<Option<usize>> {
+    let Some(v) = v else {
+        return Ok(None);
+    };
+    if let crate::gguf::GgufValue::Array(items) = v {
+        let mut counts: Vec<usize> = items.iter().filter_map(|x| x.as_usize()).filter(|&n| n > 0).collect();
+        counts.dedup();
+        counts.sort_unstable();
+        counts.dedup();
+        return match counts.as_slice() {
+            [] => Ok(Some(0)),
+            [n] => Ok(Some(*n)),
+            _ => fmt_err(format!(
+                "attention.head_count_kv differs between attention layers ({counts:?}); not supported"
+            )),
+        };
+    }
+    Ok(v.as_usize())
+}
+
+/// Reads Gemma 4's per-layer `attention.sliding_window_pattern` (one bool per layer) and returns its period `n`, where
+/// layer `i` slides when `i % n < n - 1` (the Gemma 3 rule). Any other layout is refused (CWE-754).
+fn gemma4_sliding_pattern(gguf: &GgufFile, family: &str, blocks: usize) -> Result<usize> {
+    let key = format!("{family}.attention.sliding_window_pattern");
+    sliding_period_from(gguf.get_meta(&key), &key, blocks)
+}
+
+fn sliding_period_from(meta: Option<&crate::gguf::GgufValue>, key: &str, blocks: usize) -> Result<usize> {
+    let flags: Vec<bool> = match meta {
+        Some(crate::gguf::GgufValue::Array(items)) => items.iter().filter_map(|x| x.as_bool()).collect(),
+        Some(other) => return other.as_usize().filter(|&n| n > 0).ok_or_else(|| Error::Format(format!("bad {key}"))),
+        None => return Ok(6),
+    };
+    if flags.len() != blocks {
+        return fmt_err(format!("{key} has {} entries for {blocks} layers", flags.len()));
+    }
+    let n = flags.iter().position(|slides| !slides).map(|i| i + 1).unwrap_or(blocks + 1);
+    if flags.iter().enumerate().any(|(i, &slides)| slides != (i % n < n - 1)) {
+        return fmt_err(format!("{key} is not a repeating local/global pattern; not supported"));
+    }
+    Ok(n)
+}
+
+/// Gemma 4 KV-head counts `(sliding, global)` from the per-layer `attention.head_count_kv` list (CWE-754 on a
+/// layer that does not follow its kind).
+fn gemma4_kv_heads(gguf: &GgufFile, family: &str, blocks: usize, pattern: usize) -> Result<(usize, usize)> {
+    let key = format!("{family}.attention.head_count_kv");
+    gemma4_kv_from(gguf.get_meta(&key), &key, blocks, pattern)
+}
+
+fn gemma4_kv_from(
+    meta: Option<&crate::gguf::GgufValue>,
+    key: &str,
+    blocks: usize,
+    pattern: usize,
+) -> Result<(usize, usize)> {
+    let list: Vec<usize> = match meta {
+        Some(crate::gguf::GgufValue::Array(items)) => items.iter().filter_map(|x| x.as_usize()).collect(),
+        Some(other) => {
+            let n = other.as_usize().unwrap_or(0);
+            vec![n; blocks]
+        }
+        None => return fmt_err(format!("missing {key}")),
+    };
+    if list.len() != blocks || list.contains(&0) {
+        return fmt_err(format!("{key} does not give one non-zero count per layer"));
+    }
+    let slides = |i: usize| i % pattern < pattern - 1;
+    let swa = list.iter().enumerate().find(|(i, _)| slides(*i)).map(|(_, &n)| n).unwrap_or(list[0]);
+    let glob = list.iter().enumerate().find(|(i, _)| !slides(*i)).map(|(_, &n)| n).unwrap_or(swa);
+    if list.iter().enumerate().any(|(i, &n)| n != if slides(i) { swa } else { glob }) {
+        return fmt_err(format!("{key} differs between layers of the same kind; not supported"));
+    }
+    Ok((swa, glob))
+}
+
 /// Classifies a [`GgufFile`] into a canonical [`ArchitectureConfig`] and per-layer graph.
 pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
     let family = gguf.architecture().unwrap_or("llama").to_lowercase();
-    // SECURITY: fail closed (CWE-754, mock audit MA-25). Granite 4 hybrid mixes Mamba-2 and attention layers with a
-    // different KV-head count per layer and shared experts; the graph has none of that, and a converted file used to
-    // load and then fail at the first token ("Input vector length mismatch"). It is refused at conversion instead.
-    if family == "granitehybrid" {
-        return Err(Error::Unsupported(
-            "architecture 'granitehybrid' (Granite 4 hybrid) is not supported yet: Mamba-2 layers, per-layer KV-head \
-             counts and shared experts are not implemented by the native graph"
-                .into(),
-        ));
-    }
-
     let meta_usize = |suffix: &str| -> Option<usize> {
         let exact = format!("{family}.{suffix}");
         gguf.get_meta(&exact)
@@ -1188,6 +1369,7 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
         ssm_d_conv,
         ssm_d_state,
         ssm_dt_rank,
+        matches!(family.as_str(), "granitehybrid" | "mamba2"),
     );
 
     let num_layers = meta_usize("block_count").unwrap_or_else(|| layers.len().max(1));
@@ -1211,12 +1393,19 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     };
     let num_kv_heads = if kind == ModelArchitectureKind::MambaSsm {
         0
+    } else if family == "gemma4" {
+        // Sliding layers' count; the global layers' count goes in the variant (`global_kv_heads`).
+        let blocks = meta_usize("block_count").unwrap_or(layers.len());
+        let pattern = gemma4_sliding_pattern(gguf, &family, blocks)?;
+        gemma4_kv_heads(gguf, &family, blocks, pattern)?.0
     } else {
-        meta_usize("attention.head_count_kv").unwrap_or(num_attention_heads)
+        gguf_kv_heads(gguf, &family)?.unwrap_or(num_attention_heads)
     };
+    // Gemma 4's `key_length` is the global layers' head size; the base `head_dim` is the sliding layers'.
+    let key_length_key = if family == "gemma4" { "attention.key_length_swa" } else { "attention.key_length" };
     let head_dim = hidden_size
         .checked_div(num_attention_heads)
-        .map(|d| meta_usize("attention.key_length").unwrap_or(d))
+        .map(|d| meta_usize(key_length_key).unwrap_or(d))
         .unwrap_or(0);
     let intermediate_size = meta_usize("feed_forward_length")
         .or(if inferred_inter > 0 {
@@ -1229,7 +1418,11 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let rms_norm_eps = meta_f32("attention.layer_norm_rms_epsilon").unwrap_or(1e-5);
     let rope_theta = meta_f32("rope.freq_base").unwrap_or(10_000.0);
     // GGUF Qwen2/Qwen3, Phi3 and Gemma use NeoX split-half RoPE.
-    let rope_interleaved = gguf_rope_interleaved(&family);
+    // GLM-4 rotates adjacent pairs, except the GLM-4.xV builds that declare M-RoPE sections: llama.cpp runs those as
+    // M-RoPE, whose rotation is split-half (NeoX); with one position per text token every section sees the same
+    // position, so it equals plain split-half RoPE over `rope.dimension_count`.
+    let rope_interleaved = gguf_rope_interleaved(&family)
+        && !(family == "glm4" && gguf.get_meta("glm4.rope.dimension_sections").is_some());
     let variant = gguf_variant(
         gguf,
         &family,
@@ -1349,6 +1542,7 @@ pub fn classify_safetensors(
         ssm_d_conv,
         ssm_d_state,
         ssm_dt_rank,
+        false,
     );
 
     let family = cfg
@@ -1541,6 +1735,41 @@ mod packed_expert_tests {
         )
         .is_ok());
         assert!(!gguf_rope_interleaved("gpt-oss"));
+    }
+
+    /// MA-25 / Gemma 4: per-layer KV-head lists and sliding patterns are read exactly or refused.
+    #[test]
+    fn per_layer_kv_heads_and_patterns_are_read_or_refused() {
+        use super::{gemma4_kv_from, kv_heads_from, sliding_period_from};
+        use crate::gguf::GgufValue as V;
+        let arr = |xs: &[u32]| V::Array(xs.iter().map(|&x| V::U32(x)).collect());
+        // Granite 4 hybrid: 0 for Mamba-2 layers, one shared count for attention layers.
+        assert_eq!(kv_heads_from(Some(&arr(&[0, 0, 4, 0, 4]))).unwrap(), Some(4));
+        assert!(kv_heads_from(Some(&arr(&[0, 2, 4]))).is_err());
+        assert_eq!(kv_heads_from(Some(&V::U32(8))).unwrap(), Some(8));
+        // Gemma 4 12B: five sliding layers then one global, twice.
+        let flags = V::Array([true, true, true, true, true, false].repeat(2).into_iter().map(V::Bool).collect());
+        assert_eq!(sliding_period_from(Some(&flags), "k", 12).unwrap(), 6);
+        assert!(sliding_period_from(Some(&flags), "k", 13).is_err());
+        let odd = V::Array([true, false, true, true].into_iter().map(V::Bool).collect());
+        assert!(sliding_period_from(Some(&odd), "k", 4).is_err());
+        let kv = arr(&[8, 8, 8, 8, 8, 1, 8, 8, 8, 8, 8, 1]);
+        assert_eq!(gemma4_kv_from(Some(&kv), "k", 12, 6).unwrap(), (8, 1));
+        let bad = arr(&[8, 8, 4, 8, 8, 1, 8, 8, 8, 8, 8, 1]);
+        assert!(gemma4_kv_from(Some(&bad), "k", 12, 6).is_err());
+        // Tensor names added for Granite 4 hybrid and Gemma 4 are mapped, not dropped.
+        assert!(check_unmapped_layer_tensors(
+            [
+                "blk.0.ffn_gate_shexp.weight",
+                "blk.0.ffn_up_shexp.weight",
+                "blk.0.ffn_down_shexp.weight",
+                "blk.0.layer_output_scale.weight",
+                "blk.0.ssm_in.weight",
+                "blk.0.ssm_dt.bias",
+            ]
+            .into_iter()
+        )
+        .is_ok());
     }
 
     /// MA-23: the Gemma 3 local/global pattern follows llama.cpp (`i % n < n - 1` slides).

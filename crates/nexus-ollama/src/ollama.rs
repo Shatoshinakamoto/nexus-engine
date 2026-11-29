@@ -61,9 +61,18 @@ pub struct OciManifest {
     /// Optional config descriptor.
     #[serde(default)]
     pub config: Option<OciLayer>,
-    /// Ordered layer descriptors (model GGUF, template, system, params, projector, license).
-    #[serde(default)]
+    /// Ordered layer descriptors (model GGUF, template, system, params, projector, license). Some cloud manifests
+    /// write `"layers": null`; that reads as no layers.
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub layers: Vec<OciLayer>,
+}
+
+/// Reads a JSON `null` as an empty list (Ollama cloud manifests write `"layers": null`).
+fn null_as_empty<'de, D>(d: D) -> std::result::Result<Vec<OciLayer>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(<Option<Vec<OciLayer>> as serde::Deserialize>::deserialize(d)?.unwrap_or_default())
 }
 
 /// Resolved local Ollama model entry with verified safe blob paths and extracted metadata.
@@ -273,14 +282,18 @@ pub fn parse_ollama_manifest(
         .filter(|name| name == "qwen3-coder");
     // Ollama cloud models (`gpt-oss:120b-cloud`, `qwen3-coder:480b-cloud`, ...) are manifests whose config names a
     // remote host and that carry no weights: the model runs on Ollama's service (MA-26).
-    let is_cloud = config_json.as_ref().is_some_and(|v| {
-        v.get("remote_host")
-            .and_then(|h| h.as_str())
-            .is_some_and(|h| !h.is_empty())
-            || v.get("remote_model")
+    // A cloud manifest can also lack a readable config; Ollama names every cloud tag `cloud` or `*-cloud`, so a
+    // manifest with no model layer and such a tag is a cloud model too.
+    let cloud_tag = tag == "cloud" || tag.ends_with("-cloud");
+    let is_cloud = cloud_tag
+        || config_json.as_ref().is_some_and(|v| {
+            v.get("remote_host")
                 .and_then(|h| h.as_str())
                 .is_some_and(|h| !h.is_empty())
-    });
+                || v.get("remote_model")
+                    .and_then(|h| h.as_str())
+                    .is_some_and(|h| !h.is_empty())
+        });
 
     let mut model_blob_path: Option<PathBuf> = None;
     let mut model_digest: Option<String> = None;
@@ -594,6 +607,10 @@ mod cloud_tests {
             r#"{"remote_host":"https://remote.example:443","remote_model":"gpt-oss:120b"}"#,
             &[],
         );
+        // A cloud manifest with `"layers": null` and no remote fields in its config (seen on a real install).
+        let p = dir.join("manifests/registry.ollama.ai/library/qwen3-coder");
+        fs::create_dir_all(&p).unwrap();
+        fs::write(p.join("480b-cloud"), r#"{"schemaVersion":2,"layers":null}"#).unwrap();
         let gone = format!("sha256:{}", "ab".repeat(32));
         manifest(&dir, "partial", "latest", "{}", &[(MEDIA_TYPE_MODEL, gone)]);
 
@@ -612,7 +629,8 @@ mod cloud_tests {
             kinds,
             [
                 ("gpt-oss:120b-cloud", UnavailableKind::Cloud),
-                ("partial:latest", UnavailableKind::MissingWeights)
+                ("partial:latest", UnavailableKind::MissingWeights),
+                ("qwen3-coder:480b-cloud", UnavailableKind::Cloud)
             ]
         );
         let err = resolve_ollama_model(&dir, "gpt-oss:120b-cloud")

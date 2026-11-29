@@ -697,6 +697,78 @@
         }
       ],
       "large": true
+    },
+    "granite-4.0-h-350m-gguf": {
+      "repo": "ibm-granite/granite-4.0-h-350m-GGUF",
+      "revision": "ddc201ef6faff3b04a26f28055fe61cba9a8f9e7",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Granite 4.0 H 350M (granitehybrid family: Mamba-2 layers mixed with attention layers, Granite scales) as GGUF Q8_0",
+      "files": [
+        {
+          "path": "granite-4.0-h-350m-Q8_0.gguf",
+          "size": 366195616,
+          "sha256": "c7d9873640dc303b6773dcc44e72e5bdf533e1c95ca8421e6191fbff5c94c942"
+        }
+      ]
+    },
+    "granite-4.0-h-1b-gguf": {
+      "repo": "ibm-granite/granite-4.0-h-1b-GGUF",
+      "revision": "408580999f394d67b425c1e99ae9fe4a540c9672",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Granite 4.0 H 1B (granitehybrid, dense FFN) as GGUF Q8_0",
+      "files": [
+        {
+          "path": "granite-4.0-h-1b-Q8_0.gguf",
+          "size": 1558926560,
+          "sha256": "f29248184ca766350e56e6d161c2a637ad302a6d595e15d4a62cd58327a0ac0e"
+        }
+      ]
+    },
+    "granite-4.0-h-tiny-gguf": {
+      "repo": "ibm-granite/granite-4.0-h-tiny-GGUF",
+      "revision": "240a43d5efe7bdcfa4205b0019bb95e4cc6e5315",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Granite 4.0 H Tiny 7B (granitehybrid with 64-expert MoE and a shared expert) as GGUF Q4_K_M; 3.9 GiB",
+      "files": [
+        {
+          "path": "granite-4.0-h-tiny-Q4_K_M.gguf",
+          "size": 4230976352,
+          "sha256": "5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd"
+        }
+      ]
+    },
+    "gemma-4-12b-it-gguf": {
+      "repo": "unsloth/gemma-4-12b-it-GGUF",
+      "revision": "fc034cfff751157913579611efad8462ac1be606",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Gemma 4 12B instruct (gemma4 family: per-layer head sizes, K used as V on global layers, proportional RoPE, layer output scale, gemma4 BPE tokenizer) as GGUF Q4_K_M; 6.6 GiB",
+      "files": [
+        {
+          "path": "gemma-4-12b-it-Q4_K_M.gguf",
+          "size": 7121861440,
+          "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42"
+        }
+      ],
+      "large": true
+    },
+    "glm-4.6v-flash-gguf": {
+      "repo": "lmstudio-community/GLM-4.6V-Flash-GGUF",
+      "revision": "0d2c381a02c72fa432f41729b007b3e507ad3e7c",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "GLM-4.6V-Flash 9.4B text model (glm4 family: fused gate/up, sandwich norms, Q/K/V biases, partial RoPE with M-RoPE sections, [gMASK]<sop> chat) as GGUF Q4_K_M; 5.7 GiB",
+      "files": [
+        {
+          "path": "GLM-4.6V-Flash-Q4_K_M.gguf",
+          "size": 6166577888,
+          "sha256": "71a9a5a518482637caa3422920a36f1676a9e1242c69e6a0bfbf02c8c4e8211c"
+        }
+      ],
+      "large": true
     }
   }
 }
