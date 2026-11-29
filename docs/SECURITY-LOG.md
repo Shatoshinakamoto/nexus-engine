@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — Big-model loader, fuse and linked composites from the CLI
+- **Type:** hardening (new code), patch
+- **CVE / CWE / advisory:** none; CWE-22, CWE-73, CWE-125, CWE-190, CWE-345, CWE-400, CWE-754, CWE-770
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama` (`big_model.rs`, `main.rs`, `gguf.rs`, `quant.rs`, `ollama.rs`)
+- **What changed:** new sliced loader and fuse for models larger than RAM; `--root ALIAS=DIR` registers approved roots for linked composite components (before it, the CLI refused every linked component); GGUF magic sniffing in `compile-nxm`; cloud-model reporting in the Ollama reader. Two `unsafe` blocks call read-only `kernel32` memory queries with correctly sized `repr(C)` structs.
+- **Why it is secure now:** linked paths still resolve only inside canonicalised approved roots with symlink-escape refusal and on-disk lengths checked against the directory (`UNX-SEC-02`, CWE-22, CWE-345); every range is checked and every buffer is gated by a RAM budget with fallible reservation (CWE-125, CWE-190, CWE-400, CWE-770); outputs are created with `create_new` in new directories (CWE-73); failed checks exit non-zero (CWE-754). No control was removed; no new dependency (SSDF PW.4).
+- **Verification:** `cargo test -p nexus-ollama` (all pass; 10 `big_model` tests incl. malformed-split, no-overwrite, pressure fail-closed, MLA exact rebuild, cloud manifests); real runs in [W8](qa/real-run/w8-600b.md), including 9/9 shard digests matching Hugging Face's published SHA-256.
+
 ## 2026-11-29 — Defender false-positive report submitted
 - **Type:** accepted risk (open)
 - **CVE / CWE / advisory:** none; Microsoft Defender detection `Trojan:Win32/Bearfoos.A!ml`
