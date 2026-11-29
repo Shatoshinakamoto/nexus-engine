@@ -201,9 +201,13 @@ with H.Server(BIN, 18794, token=TOKEN, models_dir=models) as S:
         H.check(tid, j.get("outcome") not in (None, "completed") and "refused" in str(j.get("reason", ""))
                 and not os.path.exists(os.path.join(bad, out + ".safetensors"))
                 and not os.path.exists(marker), {"status": s, "body": j})
-    os.symlink(os.path.join(TL, "pytorch_model.bin"), os.path.join(bad, "link.bin"))
-    s, j = s2(S, "bad/link.bin", "link-out")
-    H.check("RR-S2-057", s >= 400 or j.get("outcome") != "completed", {"status": s, "body": j})
+    try:
+        os.symlink(os.path.join(TL, "pytorch_model.bin"), os.path.join(bad, "link.bin"))
+    except OSError as e:  # Windows without Developer Mode cannot create symlinks; recorded, not passed
+        print(json.dumps({"id": "RR-S2-057", "skipped": f"symlinks not creatable here ({e.__class__.__name__})"}))
+    else:
+        s, j = s2(S, "bad/link.bin", "link-out")
+        H.check("RR-S2-057", s >= 400 or j.get("outcome") != "completed", {"status": s, "body": j})
     s, j = s2(S, "../" + os.path.basename(os.path.dirname(marker)) + "/x.bin", "trav")
     H.check("RR-S2-058", s >= 400, {"status": s, "body": j})
 
