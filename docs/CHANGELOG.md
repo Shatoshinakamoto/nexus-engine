@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
+
+### Changed
+- NT-14 status, compressed-updates and robust-aggregation limits now cite the first real DeepSeek MLA adapter from the native trainer (DeepSeek-Coder-V2-Lite, 13.8 MB BF16, 189 targets, [run](../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md)) and the 671B estimate (about 126 MB BF16).
+- `.nxu` troubleshooting: DeepSeek rounds should use lr at or below 5e-4 to stay under the 5 % norm cap (measured).
+
 ## 2026-11-30 - Native LoRA training of DeepSeek models (NRT-3b)
 
 ### Added

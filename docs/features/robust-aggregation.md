@@ -115,7 +115,7 @@ status: nothing new to check (2026-11-30).
   mean (see step 9). The stacked rank of one target (sum of the selected updates' ranks) is capped at 512, so a round
   holds at most 64 rank-8 updates per target.
 - Not yet measured on a real 600B adapter: tested on a DeepSeek `q_b_proj`-sized target (24576 × 1536) built in the
-  test; the real measurement waits for slice-swept training (runtime thread, NRT-10).
+  test; a real DeepSeek-Coder-V2-Lite adapter now exists (13.8 MB, 189 targets, [run](../../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md)); aggregation of several real ones is still to be measured.
 - Measured (test round, 7 honest + 3 crafted, 2026-11-30): distance to the honest mean was 0.072 (trimmed mean), 0.077
   (median) and 0.0024 (Multi-Krum), against 8.53 for a plain mean. Real-model numbers are still to be measured.
 - `steps` and `rows` of the output are 0: the aggregator does no training. Provenance of the inputs is in the report,
