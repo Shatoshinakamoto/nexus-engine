@@ -673,3 +673,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_074942Z_claude-rust_93cd8e6,2026-11-30T07:49:42Z,claude-rust,93cd8e6,,cloud container,pass,176,0,0,claude-rust-core cargo test (new runtime actions + parity fixtures)
 2026-11-30_075930Z_runtime-embeddings_50ea14f,2026-11-30T07:59:30Z,runtime-embeddings,50ea14f,,cloud container,invalid,86,0,0,"INVALID (Stopped on purpose while still compiling: PR #338 merged into main, so the suite is re-run on the merged tree instead.): NRT-2 full suite: nexus-runtime and nexus-ollama after native embeddin"
 2026-11-30_080031Z_runtime_5b82bf5,2026-11-30T08:00:31Z,runtime,5b82bf5,PR #338,cloud container,pass,927,0,6,Post-merge suite for PR #338 (sweep modes) on top of main 702e873
+2026-11-30_080204Z_runtime-embeddings_5e6fd2e,2026-11-30T08:02:04Z,runtime-embeddings,5e6fd2e,,cloud container,pass,929,0,6,NRT-2 full suite on main + #338: nexus-runtime and nexus-ollama
