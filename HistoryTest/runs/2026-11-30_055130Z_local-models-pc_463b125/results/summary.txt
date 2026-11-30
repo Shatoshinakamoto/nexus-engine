@@ -1,0 +1,11 @@
+id: 2026-11-30_055130Z_local-models-pc_463b125
+verdict: partial
+verdict_reason: not recorded
+passed: 115
+failed: 22
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 17400.0
+commit: 463b125d
+machine: pc

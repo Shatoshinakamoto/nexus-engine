@@ -244,6 +244,7 @@ runs.
 | 2026-11-30 07:21:47 | network-training-docs | `e11aa99` | pass | [Docs checks for the network training design](runs/2026-11-30_072147Z_network-training-docs_e11aa99/RUN.md) |
 | 2026-11-30 07:19:32 | runtime-vision | `d81e3f5` | pass | [NRT-1 native Gemma 3 vision: real pictures through nexus-runtime serve](runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md) |
 | 2026-11-30 06:18:00 | ollama-families | `7ae36e1` | partial | [Real Ollama Ministral 3, Qwen3-VL, Gemma 3 and Granite Code convert and chat](runs/2026-11-30_061800Z_ollama-families_7ae36e1/RUN.md) |
+| 2026-11-30 05:51:30 | local-models-pc | `463b125` | partial | [Owner's installed models on 463b125d: Granite 4, Gemma 4, GLM and the fuse pass](runs/2026-11-30_055130Z_local-models-pc_463b125/RUN.md) |
 | 2026-11-30 05:11:14 | growth-limits | `e1e2514` | pass | [claude-rust core tests and TS/Rust parity with growthLimitsGet/Set](runs/2026-11-30_051114Z_growth-limits_e1e2514/RUN.md) |
 | 2026-11-30 05:11:03 | growth-limits | `e1e2514` | pass | [claude-ui typecheck and full test suite with the Growth limits card](runs/2026-11-30_051103Z_growth-limits_e1e2514-2/RUN.md) |
 | 2026-11-30 05:11:03 | growth-limits | `e1e2514` | pass | [growth-limits CLI smoke: set, env override, clear, refusals, fail-closed grow](runs/2026-11-30_051103Z_growth-limits_e1e2514/RUN.md) |
@@ -253,6 +254,7 @@ runs.
 | 2026-11-30 04:00:00 | ollama | `df7b3cf` | pass | [Size ladder run 2 on a quiet PC (6.9B-20.9B, LM Studio and Ollama)](runs/2026-11-30_040000Z_ollama_df7b3cf/RUN.md) |
 | 2026-11-30 03:30:00 | ollama | `df7b3cf` | pass | [671B fuse DeepSeek-V3-0324 + R1-0528, resume, sliced reload, llama.cpp answer](runs/2026-11-30_033000Z_ollama_df7b3cf/RUN.md) |
 | 2026-11-29 21:40:51 | model-families | `68e8ec4` | partial | [Granite 4 hybrid, Gemma 4 12B and GLM-4.6V-Flash convert to .nexus and chat](runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md) |
+| 2026-11-29 20:41:44 | local-models-pc | `9966fb5` | partial | [Owner's installed models on 9966fb57 (A: drive filled mid-run)](runs/2026-11-29_204144Z_local-models-pc_9966fb5/RUN.md) |
 | 2026-11-29 20:00:00 | ollama | `df7b3cf` | pass | [DeepSeek-V3-0324 671B as linked .nxm: digests, verify, plan, two sliced sweeps, memory hog](runs/2026-11-29_200000Z_ollama_df7b3cf/RUN.md) |
 | 2026-11-29 14:47:12 | grow | `b2856d6` | pass | [PC: 603B grown MoE answers correctly with --no-repack (mmap from A:)](runs/2026-11-29_144712Z_grow_b2856d6/RUN.md) |
 | 2026-11-29 14:28:51 | grow | `b2856d6` | partial | [PC phase 2: 603B Coder-32B x22 MoE grown into .nxm; probe could not load it](runs/2026-11-29_142851Z_grow_b2856d6/RUN.md) |

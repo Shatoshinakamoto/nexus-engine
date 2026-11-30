@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f93ef5b53cc298e79dbe0df9b559b023d0f6b78f404e02d4b23690d1f56d2d02",
+   "size": 2385
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5470ff186315d4f86be8804908e26dbb3e825261d6b42dcd367c37cf51d6995f",
+   "size": 136
+  },
+  "results/pc-report.md": {
+   "sha256": "64ae3abb940d2d4988ea162222a6130d977d730e10dea2fe1207ae330f7e3b5c",
+   "size": 3386
+  },
+  "results/summary.txt": {
+   "sha256": "dee15ffd9751eb977caf6c580ec00fa8851e945acc738636e9d278200c00f411",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a88847fcfe36a9b4dafcf07764551789e0df5eef5053ab63677a37a8372ebb8c",
+  "run_id": "2026-11-30_061800Z_ollama-families_7ae36e1"
+ },
+ "run": {
+  "area": "local-models-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T10:42:56Z",
+  "commit": "9966fb57",
+  "count_unit": "",
+  "date_utc": "2026-11-29T20:41:44Z",
+  "dirty": false,
+  "duration_s": 10680.0,
+  "exit_code": null,
+  "failed": 46,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_204144Z_local-models-pc_9966fb5",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 67,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Replace mock features with real ones",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Owner's installed models on 9966fb57 (A: drive filled mid-run)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
