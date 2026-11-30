@@ -102,6 +102,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`.nxu` model updates: signed, data-only LoRA deltas (2026-11-30)](../features/nxu-updates.md)
 - [update command: sign, verify, inspect `.nxu` (2026-11-30)](../commands/update.md)
 - [Passive (background) training (2026-11-30)](../features/passive-training.md)
+- [Robust local aggregation of `.nxu` updates (2026-11-30)](../features/robust-aggregation.md)
 - [passive command (2026-11-30)](../commands/passive.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)

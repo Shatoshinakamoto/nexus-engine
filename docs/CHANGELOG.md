@@ -18,6 +18,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - An embedding model refuses chat by name.
 
+## 2026-11-30 - Robust local aggregation of `.nxu` updates (NT-04)
+
+### Added
+- `crates/nexus-runtime/src/aggregate.rs`: per-target median-norm clipping, one update per signer, optional FLTrust-style trust weighting, coordinate-wise trimmed mean / weighted median / Multi-Krum, rank-r re-factoring ([feature](features/robust-aggregation.md)).
+- `nxu::verified_deltas`: dense effective deltas, only after the full verifier, size-capped.
+- `nexus-runtime update aggregate` ([command](commands/update.md#update-aggregate)).
+- Evidence: [`2026-11-30_082534Z_aggregator_c960ea0`](../HistoryTest/runs/2026-11-30_082534Z_aggregator_c960ea0/RUN.md), [`2026-11-30_082554Z_runtime_c960ea0`](../HistoryTest/runs/2026-11-30_082554Z_runtime_c960ea0/RUN.md) (711 passed).
+
 ## 2026-11-30 - Passive training loop in the runtime server (NT-03b)
 
 ### Added
