@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4eba4f7e654fdba6b18044db4c97180e6728c5013705bc5111e554a4a7a453c9",
+   "size": 2662
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b9048eabbba9e8d43a5b757890b45f2c199d62b021c822612ff562cc92799bcc",
+   "size": 136
+  },
+  "results/pc-report.md": {
+   "sha256": "62250a4c865c4c7200b9f970701dafbf75afdc56296db010efeab6c67317a38d",
+   "size": 6713
+  },
+  "results/summary.txt": {
+   "sha256": "f725b93727235c94c15bbcbe9074890b5f22f915edba58209121c86d01da9c32",
+   "size": 239
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a88847fcfe36a9b4dafcf07764551789e0df5eef5053ab63677a37a8372ebb8c",
+  "run_id": "2026-11-30_061800Z_ollama-families_7ae36e1"
+ },
+ "run": {
+  "area": "local-models-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T20:49:24Z",
+  "commit": "cea255c0",
+  "count_unit": "",
+  "date_utc": "2026-11-30T10:42:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 7,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_104224Z_local-models-pc_cea255c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 23,
+  "record": "reported",
+  "redactions": {
+   "results/pc-report.md": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Replace mock features with real ones",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Owner's PC: new gpt-oss:20b pull and the families fixed in PR 333",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

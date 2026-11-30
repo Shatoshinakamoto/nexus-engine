@@ -709,6 +709,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_101846Z_nxz-transport_3f180c3,2026-11-30T10:18:46Z,nxz-transport,3f180c3,claude/project-thread-ys5ujq,cloud container,pass,727,0,3,"NT-13 checks after merging main (#347, #348)"
 2026-11-30_102622Z_runtime-training_aadf915,2026-11-30T10:26:22Z,runtime-training,aadf915,,cloud container,pass,960,0,6,NRT-10 full suite: nexus-runtime and nexus-ollama after slice-swept training and BF16 export
 2026-11-30_104030Z_runtime-training_3b8c70b,2026-11-30T10:40:30Z,runtime-training,3b8c70b,,cloud container,pass,5,0,1,NRT-10 real run: BF16 adapter export on Qwen 2.5 0.5B
+2026-11-30_104224Z_local-models-pc_cea255c,2026-11-30T10:42:24Z,local-models-pc,cea255c,,user PC (Windows),partial,23,7,,Owner's PC: new gpt-oss:20b pull and the families fixed in PR 333
 2026-11-30_104425Z_runtime-training_ebb919f,2026-11-30T10:44:25Z,runtime-training,ebb919f,,cloud container,pass,730,0,3,NRT-10 checks after merging main (NT-13 .nxz)
 2026-11-30_110040Z_runtime-deepseek_a615fe6,2026-11-30T11:00:40Z,runtime-deepseek,a615fe6,,cloud container,fail,3,2,0,NRT-3 real run: DeepSeek-Coder-V2-Lite (MLA + MoE) answers natively
 2026-11-30_110728Z_runtime-deepseek_b37ed22,2026-11-30T11:07:28Z,runtime-deepseek,b37ed22,,cloud container,fail,4,1,0,NRT-3 real run 2: DeepSeek-Coder-V2-Lite answers natively with the DeepSeek pre-tokenizer

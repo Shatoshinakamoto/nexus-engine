@@ -195,6 +195,7 @@ runs.
 | 2026-11-30 11:07:28 | runtime-deepseek | `b37ed22` | fail | [NRT-3 real run 2: DeepSeek-Coder-V2-Lite answers natively with the DeepSeek pre-tokenizer](runs/2026-11-30_110728Z_runtime-deepseek_b37ed22/RUN.md) |
 | 2026-11-30 11:00:40 | runtime-deepseek | `a615fe6` | fail | [NRT-3 real run: DeepSeek-Coder-V2-Lite (MLA + MoE) answers natively](runs/2026-11-30_110040Z_runtime-deepseek_a615fe6/RUN.md) |
 | 2026-11-30 10:44:25 | runtime-training | `ebb919f` | pass | [NRT-10 checks after merging main (NT-13 .nxz)](runs/2026-11-30_104425Z_runtime-training_ebb919f/RUN.md) |
+| 2026-11-30 10:42:24 | local-models-pc | `cea255c` | partial | [Owner's PC: new gpt-oss:20b pull and the families fixed in PR 333](runs/2026-11-30_104224Z_local-models-pc_cea255c/RUN.md) |
 | 2026-11-30 10:40:30 | runtime-training | `3b8c70b` | pass | [NRT-10 real run: BF16 adapter export on Qwen 2.5 0.5B](runs/2026-11-30_104030Z_runtime-training_3b8c70b/RUN.md) |
 | 2026-11-30 10:26:22 | runtime-training | `aadf915` | pass | [NRT-10 full suite: nexus-runtime and nexus-ollama after slice-swept training and BF16 export](runs/2026-11-30_102622Z_runtime-training_aadf915/RUN.md) |
 | 2026-11-30 10:18:46 | nxz-transport | `3f180c3` | pass | [NT-13 checks after merging main (#347, #348)](runs/2026-11-30_101846Z_nxz-transport_3f180c3/RUN.md) |
