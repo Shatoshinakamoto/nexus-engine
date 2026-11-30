@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f44942aa1aebd4c2fbeb20488b297366963955ea321efe7ab33ceb8db31f304",
+   "size": 1658
+  },
+  "command.txt": {
+   "sha256": "e2af46d7e786d94b8017fe758c2614dad6eba03332fcfc5ca0e41e4d6c32c556",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "5b6fbfd0fe7383808a31c64974d8ca803e93214ec9c1e7f104b1d81055997621",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "12fac060dbc0c933d7615011f3579e2bbd99a3b4b4463e98cf3657ab698e043d",
+   "size": 62950
+  },
+  "results/summary.txt": {
+   "sha256": "b1d2421d24ace8fc1d3e1c037959bf80e3d15968750a005f5b92c6545db509da",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f6611b6d6d9f9884245e2589f92af13c9feaae9d073840642aedf747292fbd7d",
+  "run_id": "2026-11-30_050954Z_growth-limits_e1e2514"
+ },
+ "run": {
+  "area": "growth-limits",
+  "branch_or_pr": "claude/project-thread-gaexpa",
+  "collected_utc": "",
+  "commit": "e1e2514fc7d3ada9b580b3a613734f974cad84b7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T05:10:21Z",
+  "dirty": false,
+  "duration_s": 27.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_051021Z_growth-limits_e1e2514",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 760,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "thread: Add growth size caps",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full lib and integration suite after growth limits",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

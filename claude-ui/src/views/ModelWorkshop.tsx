@@ -7,8 +7,10 @@
  *              optional one-click conversion of the published model to `.nxm`.
  *            - Compose: a fresh random file UUID and the licence the person names (NOASSERTION when unknown).
  *            - Provenance: shows only the records the runtime wrote for real jobs; nothing is invented.
+ *            - Growth limits (owner 2026-11-30): the most parameters and disk space a growing model may reach, and the
+ *              free space to keep; read with `growthLimitsGet`, saved with `growthLimitsSet`.
  * Inputs: local model scan (shell), runtime job records. Outputs: runtime job submissions.
- * Security: Mutating runtime calls (`modelsConvert`, `modelsFuse`, `compositeCreate`) go through
+ * Security: Mutating runtime calls (`modelsConvert`, `modelsFuse`, `compositeCreate`, `growthLimitsSet`) go through
  *           `SENSITIVE_RUNTIME_ACTIONS` with native shell confirmation & audit (NIST AC-3, AU-2). Request bodies are
  *           built by allow-listing helpers in `lib/unxModels.ts` (CWE-20); the runtime re-validates paths (CWE-22).
  */
@@ -33,6 +35,7 @@ import {
   type FuseInput,
 } from "../lib/unxModels";
 import type { LocalModel, ModelFormat, ScanResult } from "../bridge/types";
+import { describe as describeLimits, fromForm, toForm, type GrowthLimits as GrowthPolicy, type GrowthLimitsForm } from "../lib/growthLimits";
 
 function useLocalModels() {
   const bridge = useBridge();
@@ -453,9 +456,103 @@ function Provenance() {
   );
 }
 
+/** Shape of `GET/POST /v1/nexus/growth/limits`. */
+interface GrowthLimitsView {
+  ok: boolean;
+  limits?: GrowthPolicy;
+  error?: string;
+  persisted?: boolean;
+  models_drive_free_bytes?: number | null;
+}
+
+/**
+ * Growth limits settings card (owner 2026-11-30). The runtime enforces the limits on `nexus-runtime grow`, on live
+ * growth routes and on train / fine-tune jobs, before and during the work (fail closed).
+ * Security: saving is `growthLimitsSet`, a SENSITIVE_RUNTIME_ACTION (native confirmation + audit, NIST AC-3 / AU-2);
+ * the body is built by `fromForm` from allow-listed numbers (CWE-20) and the runtime re-validates it.
+ */
+function GrowthLimitsCard() {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const [form, setForm] = useState<GrowthLimitsForm>({ paramsB: "", storageGiB: "", freeGiB: "10" });
+  const [view, setView] = useState<GrowthLimitsView | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!runtimeUp) return;
+    let live = true;
+    void bridge.runtime.call<GrowthLimitsView>("growthLimitsGet").then((r) => {
+      if (!live) return;
+      if (r.ok) {
+        setView(r.data);
+        if (r.data.limits) setForm(toForm(r.data.limits));
+      } else setErr(r.error);
+    });
+    return () => {
+      live = false;
+    };
+  }, [bridge, runtimeUp]);
+
+  const save = async (reset: boolean) => {
+    const parsed = reset ? null : fromForm(form);
+    if (parsed && !parsed.ok) {
+      setErr(parsed.error);
+      return;
+    }
+    setErr(null);
+    setBusy(true);
+    const r = await bridge.runtime.call<GrowthLimitsView>("growthLimitsSet", reset ? { reset: true } : parsed ? parsed.body : {});
+    setBusy(false);
+    if (r.ok && r.data.ok && r.data.limits) {
+      setView(r.data);
+      setForm(toForm(r.data.limits));
+      toast("ok", "Growth limits saved", describeLimits(r.data.limits));
+    } else {
+      const message = r.ok ? (r.data.error ?? "refused") : r.error;
+      setErr(message);
+      toast("danger", "Growth limits were not saved", message);
+    }
+  };
+
+  const free = view?.models_drive_free_bytes;
+  return (
+    <Card title="Growth limits" subtitle="The most a growing model may reach: parameters, disk space, and free space to keep">
+      <div className="stack">
+        {!runtimeUp ? <Callout tone="warn">Start the runtime to read and change the growth limits.</Callout> : null}
+        {view && !view.ok ? <Callout tone="danger" title="The saved policy is invalid.">Growth and training are blocked until you save valid limits. {view.error}</Callout> : null}
+        {view?.limits ? <Callout tone="info">{describeLimits(view.limits)}{view.persisted === false ? " (this runtime keeps them in memory only)" : ""}.</Callout> : null}
+        <Field label="Maximum parameters (billions)" htmlFor="gl-params" hint="Blank or 0 = no cap. Example: 600 stops any grow past 600B.">
+          <Input id="gl-params" inputMode="decimal" placeholder="no cap" value={form.paramsB} onChange={(e) => setForm({ ...form, paramsB: e.target.value })} />
+        </Field>
+        <Field label="Maximum disk space (GiB)" htmlFor="gl-storage" hint="The grown model, plus the whole .nxm it is added to. Blank or 0 = no cap.">
+          <Input id="gl-storage" inputMode="decimal" placeholder="no cap" value={form.storageGiB} onChange={(e) => setForm({ ...form, storageGiB: e.target.value })} />
+        </Field>
+        <Field
+          label="Free space to keep (GiB)"
+          htmlFor="gl-free"
+          hint={`Checked before and during growth on the output drive. 0 turns this off.${typeof free === "number" ? ` Models drive has ${(free / 2 ** 30).toFixed(1)} GiB free now.` : ""}`}
+        >
+          <Input id="gl-free" inputMode="decimal" value={form.freeGiB} onChange={(e) => setForm({ ...form, freeGiB: e.target.value })} />
+        </Field>
+        {err ? <Callout tone="danger">{err}</Callout> : null}
+        <div className="row" style={{ gap: 8 }}>
+          <Button variant="primary" icon="check" busy={busy} disabled={!runtimeUp} onClick={() => void save(false)}>
+            Save limits
+          </Button>
+          <Button busy={busy} disabled={!runtimeUp} onClick={() => void save(true)}>
+            Reset to defaults
+          </Button>
+        </div>
+        <CodeBlock code={"nexus-runtime growth-limits --set-max-params-b 600 --set-max-storage-gib 400 --set-min-free-gib 10"} label="Same limits from the command line" />
+      </div>
+    </Card>
+  );
+}
+
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "fuse" | "compose" | "provenance">("convert");
+  const [step, setStep] = useState<"convert" | "fuse" | "compose" | "provenance" | "limits">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   return (
@@ -469,9 +566,10 @@ export function ModelWorkshop() {
           { value: "fuse", label: "Fuse & merge" },
           { value: "compose", label: "Compose .nxm v2.1" },
           { value: "provenance", label: "Provenance & License" },
+          { value: "limits", label: "Growth limits" },
         ]}
       />
-      {step === "convert" ? <Convert models={models} /> : step === "fuse" ? <Fuse models={models} /> : step === "compose" ? <Compose models={models} /> : <Provenance />}
+      {step === "convert" ? <Convert models={models} /> : step === "fuse" ? <Fuse models={models} /> : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
     </div>
   );
 }

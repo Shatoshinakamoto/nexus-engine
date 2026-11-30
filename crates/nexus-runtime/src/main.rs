@@ -181,6 +181,42 @@ enum Commands {
         /// With `--into`: replace this component instead of adding a new one.
         #[arg(long)]
         replace: Option<String>,
+        /// Growth limits policy file (default: NEXUS_GROWTH_LIMITS or the
+        /// per-user growth-limits.json; see docs/configuration/growth-limits.md).
+        #[arg(long)]
+        growth_limits: Option<PathBuf>,
+        /// Parameter cap for this grow, in billions (overrides the policy; 0 = no cap).
+        #[arg(long)]
+        max_params_b: Option<f64>,
+        /// Storage cap for the grown model (and the --into .nxm), in GiB
+        /// (overrides the policy; 0 = no cap).
+        #[arg(long)]
+        max_storage_gib: Option<f64>,
+        /// Free space to keep on the output drive, in GiB (overrides the policy; 0 = off).
+        #[arg(long)]
+        min_free_gib: Option<f64>,
+    },
+
+    /// Show or change the growth limits policy: the most parameters and disk
+    /// bytes a grown model may reach, and the free space to keep. Used by
+    /// `grow`, the runtime server's live-growth routes and training jobs.
+    /// See docs/commands/growth-limits.md.
+    GrowthLimits {
+        /// Policy file (default: NEXUS_GROWTH_LIMITS or the per-user growth-limits.json).
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// Set the parameter cap, in billions (0 = no cap).
+        #[arg(long)]
+        set_max_params_b: Option<f64>,
+        /// Set the storage cap, in GiB (0 = no cap).
+        #[arg(long)]
+        set_max_storage_gib: Option<f64>,
+        /// Set the free space to keep, in GiB (0 = off).
+        #[arg(long)]
+        set_min_free_gib: Option<f64>,
+        /// Reset the file to the defaults (no caps, keep 10 GiB free).
+        #[arg(long)]
+        reset: bool,
     },
 
     /// Scan GGUF files and list which can be grown together, and how many
@@ -444,8 +480,17 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             into,
             component_id,
             replace,
+            growth_limits,
+            max_params_b,
+            max_storage_gib,
+            min_free_gib,
         } => {
             let fail = |m: String| nexus_runtime::RuntimeError::Format(m);
+            // SECURITY: resolve the growth limits FIRST so a broken policy
+            // stops the grow before anything is read or written (fail closed).
+            let cli = growth_overrides(max_params_b, max_storage_gib, min_free_gib).map_err(fail)?;
+            let (limits, _) = nexus_runtime::growth_limits::resolve(growth_limits.as_deref(), &cli).map_err(fail)?;
+            eprintln!("growth limits: {}", limits.summary());
             // SECURITY: the plan is a small local JSON file; cap its size (CWE-400).
             let meta = std::fs::metadata(&plan).map_err(|_| fail("the plan file could not be read".into()))?;
             if meta.len() > 4 * 1024 * 1024 {
@@ -466,11 +511,18 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     eprintln!("resolved and verified {n} .nxm component source(s)");
                 }
             }
+            // The storage cap covers the whole .nxm the output joins.
+            let existing_bytes = match &into {
+                Some(c) => nexus_runtime::grow_nxm::composite_footprint_bytes(c).map_err(fail)?,
+                None => 0,
+            };
             let started = std::time::Instant::now();
-            let report = nexus_runtime::grow_native::run_grow(
+            let gate = nexus_runtime::grow_native::GrowGate { limits: &limits, existing_bytes };
+            let report = nexus_runtime::grow_native::run_grow_capped(
                 &plan,
                 &out,
                 max_output_gib.saturating_mul(1 << 30),
+                Some(&gate),
                 &|| None,
             )
             .map_err(fail)?;
@@ -485,6 +537,37 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 j["nxm_component_id"] = serde_json::json!(component_id);
             }
             println!("{}", serde_json::to_string_pretty(&j).unwrap_or_default());
+            Ok(())
+        }
+        Commands::GrowthLimits { file, set_max_params_b, set_max_storage_gib, set_min_free_gib, reset } => {
+            let fail = |m: String| nexus_runtime::RuntimeError::Format(m);
+            let path = file
+                .or_else(nexus_runtime::growth_limits::default_policy_path)
+                .ok_or_else(|| fail("no growth limits file location: pass --file or set NEXUS_GROWTH_LIMITS".into()))?;
+            let changing = reset || set_max_params_b.is_some() || set_max_storage_gib.is_some() || set_min_free_gib.is_some();
+            let mut stored = if reset {
+                nexus_runtime::growth_limits::GrowthLimits::default()
+            } else {
+                nexus_runtime::growth_limits::load_policy(&path).map_err(fail)?
+            };
+            if changing {
+                let o = growth_overrides(set_max_params_b, set_max_storage_gib, set_min_free_gib).map_err(fail)?;
+                stored = stored.with(&o).map_err(|e| fail(e.into()))?;
+                nexus_runtime::growth_limits::save_policy(&path, &stored).map_err(fail)?;
+            }
+            // Effective = file + environment overrides (what `grow` would use).
+            let (effective, _) = nexus_runtime::growth_limits::resolve(Some(&path), &Default::default()).map_err(fail)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "file": path.display().to_string(),
+                    "saved": changing,
+                    "stored": stored,
+                    "effective": effective,
+                    "summary": effective.summary(),
+                }))
+                .unwrap_or_default()
+            );
             Ok(())
         }
         Commands::GrowScan { paths, target_b, ollama, lmstudio } => {
@@ -770,4 +853,26 @@ fn collect_gguf(p: &std::path::Path, depth: usize, out: &mut Vec<PathBuf>) {
             }
         }
     }
+}
+
+/// Builds growth-limit overrides from CLI figures (billions / GiB). A 0
+/// clears a cap; the free-space floor 0 turns the check off. Values are
+/// range-checked by `growth_limits` (`CWE-20`).
+fn growth_overrides(
+    params_b: Option<f64>,
+    storage_gib: Option<f64>,
+    free_gib: Option<f64>,
+) -> Result<nexus_runtime::growth_limits::GrowthLimitOverrides, String> {
+    use nexus_runtime::growth_limits as gl;
+    let mut o = gl::GrowthLimitOverrides::default();
+    if let Some(b) = params_b {
+        o.max_parameters = Some(if b == 0.0 { None } else { Some(gl::billions_to_params(b)?) });
+    }
+    if let Some(g) = storage_gib {
+        o.max_storage_bytes = Some(if g == 0.0 { None } else { Some(gl::gib_to_bytes(g)?) });
+    }
+    if let Some(g) = free_gib {
+        o.min_free_disk_bytes = Some(gl::gib_to_bytes(g)?);
+    }
+    Ok(o)
 }

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "39b46d248d505ff848d9e4cfa4f01aeee499c5058b05aea5c9c3025245332aa9",
+   "size": 1794
+  },
+  "command.txt": {
+   "sha256": "c19fab65a4ac0f569aef9029111ac7070aebbdf61317ca2bed3082e5fb8bc76f",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "60325808de41f1201251c3e012780c5cf9754e423fac40d08d3b64fa9e158f4c",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "4b262ece7774f070955e28412133991bd7fae44c207da6bd0be28f5be1ce2037",
+   "size": 1661
+  },
+  "projects/input/gl_cli_smoke.sh": {
+   "sha256": "ca2d728850a37ada973f1dcdac313b1619e73569fc63a5c5b808479cf0802d76",
+   "size": 1916
+  },
+  "results/summary.txt": {
+   "sha256": "d903e3bbe2ae8a9ef6088e97607b88fea0f0f9b73c8c0d4d6f28191eac8f7714",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c5a6d4564988f2827266f3d48a2c7c9dcec950d3801fbed00d51ded34f4fafda",
+  "run_id": "2026-11-30_051021Z_growth-limits_e1e2514"
+ },
+ "run": {
+  "area": "growth-limits",
+  "branch_or_pr": "claude/project-thread-gaexpa",
+  "collected_utc": "",
+  "commit": "e1e2514fc7d3ada9b580b3a613734f974cad84b7",
+  "count_unit": "",
+  "date_utc": "2026-11-30T05:11:03Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_051103Z_growth-limits_e1e2514",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add growth size caps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "growth-limits CLI smoke: set, env override, clear, refusals, fail-closed grow",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

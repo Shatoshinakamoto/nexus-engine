@@ -1,0 +1,36 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-437ca94fac289f8b)
+
+running 13 tests
+test growth_limits::tests::default_has_only_the_free_floor ... ok
+test growth_limits::tests::free_floor_fails_closed_when_unknown ... ok
+test fourth_mode::tests::test_live_growth_respects_user_parameter_cap_and_fails_closed ... ok
+test growth_limits::tests::free_space_is_readable_here ... ok
+test growth_limits::tests::live_growth_cap_in_billions ... ok
+test growth_limits::tests::overrides_set_and_clear ... ok
+test growth_limits::tests::parameter_cap_refuses_over_and_allows_exact ... ok
+test growth_limits::tests::storage_cap_counts_the_existing_composite ... ok
+test growth_limits::tests::training_disk_budget ... ok
+test growth_limits::tests::validation_rejects_zero_and_huge ... ok
+test growth_limits::tests::policy_file_round_trip_and_rejects_bad_files ... ok
+test server::tests::test_growth_limits_route_caps_live_growth_and_training ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 642 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/grow_native.rs (target/debug/deps/grow_native-bd80a3d47cbddecb)
+
+running 9 tests
+test depth_stacks_layer_ranges_in_order ... ok
+test incompatible_sources_are_refused ... ok
+test net2net_widen_of_one_model_is_function_preserving ... ok
+test moe_stacks_expert_ffns_and_adds_a_router ... ok
+test growth_limits_refuse_before_writing_and_allow_an_exact_fit ... ok
+test qwen2_moe_relabels_to_llama_with_rope_row_order ... ok
+test widen_concatenates_neurons_and_scales_down ... ok
+test unrelated_sources_are_refused_unless_allowed ... ok
+test grow_from_and_into_an_nxm_composite ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

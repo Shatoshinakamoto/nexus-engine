@@ -83,6 +83,8 @@ pub mod merge_backend;
 pub mod fuse_native;
 pub mod grow_native;
 pub mod grow_nxm;
+/// User-settable growth caps: parameters, storage and a free-disk floor (owner 2026-11-30).
+pub mod growth_limits;
 pub mod torch_convert;
 #[cfg(windows)]
 pub mod sandbox_windows;

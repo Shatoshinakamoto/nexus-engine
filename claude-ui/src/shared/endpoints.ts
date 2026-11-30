@@ -210,6 +210,14 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   stateDiff: (b) => ({ method: "POST", path: "/v1/nexus/state/diff", body: obj(b) }),
   stateFork: (b) => ({ method: "POST", path: "/v1/nexus/state/fork", body: obj(b) }),
   apiSurface: () => ({ method: "GET", path: "/v1/nexus/api/surface" }),
+  // Growth limits (owner 2026-11-30): the most a growing model may reach (parameters, disk space, free space kept).
+  growthLimitsGet: () => ({ method: "GET", path: "/v1/nexus/growth/limits" }),
+  // SECURITY: only the policy keys are forwarded (CWE-20); the runtime refuses unknown keys too.
+  growthLimitsSet: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/growth/limits",
+    body: pick(obj(b), ["max_parameters", "max_storage_bytes", "min_free_disk_bytes", "reset"]),
+  }),
 };
 
 /**

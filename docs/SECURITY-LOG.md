@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Growth and training cannot pass user size caps or fill the disk
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-636, CWE-20, CWE-59, CWE-367, CWE-306, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/growth_limits.rs` (new), `grow_native.rs` (`run_grow_capped`), `grow_nxm.rs` (`composite_footprint_bytes`), `fourth_mode.rs` (`*_within`), `server.rs` (`/v1/nexus/growth/limits`, live growth and production job checks), `main.rs` (`growth-limits`, `grow` flags), `crates/nexus-ollama/src/safetensors_nx.rs` (`trigger_expert_mitosis_within`), `claude-rust/core` and `claude-ui` (`growthLimitsGet`, `growthLimitsSet`, Model Workshop card)
+- **What changed:** a user policy caps grown models by parameter count and by disk bytes (including the `.nxm` they join) and keeps a free-space floor. Every growth path checks before acting and refuses with state unchanged; `grow` also re-checks free space between tensors and removes the partial file when it trips. Unreadable free space with a floor set, and a broken policy file, are refusals (fail closed), never "no caps". The policy file is size-capped, regular-file only, `deny_unknown_fields`, written atomically. Changing it over HTTP needs the management token and is logged as a security event; in the desktop it is a sensitive, confirmed and audited action that forwards only the four policy keys.
+- **Why it is secure now:** NIST SP 800-53 SC-5 (resource availability), SI-10 (input validation), AC-3 / AU-2 (authorised, logged policy change); OWASP ASVS V5.1; CISA Secure by Design (safe defaults: 10 GiB floor on by default).
+- **Accepted risk:** `POST /v1/nexus/grow/determined-size` (pre-existing) is not a management route; its sweep expansion now obeys the caps but needs no token. `TODO(security)` recorded in the feature page. A hand-edited policy file is read at the next server start.
+- **Verification:** unit tests in `growth_limits.rs`, `fourth_mode.rs` (`test_live_growth_respects_user_parameter_cap_and_fails_closed`), `server.rs` (`test_growth_limits_route_caps_live_growth_and_training`), `safetensors_nx.rs` (`test_expert_mitosis_within_user_growth_caps`), integration `growth_limits_refuse_before_writing_and_allow_an_exact_fit`, `claude-ui/tests/growth-limits.test.ts`, claude-rust parity; runs [`2026-11-30_050953Z_growth-limits_e1e2514`](../HistoryTest/runs/2026-11-30_050953Z_growth-limits_e1e2514/RUN.md) (22 passed) and [`2026-11-30_051021Z_growth-limits_e1e2514`](../HistoryTest/runs/2026-11-30_051021Z_growth-limits_e1e2514/RUN.md) (full runtime suite, 760 passed); the other runs are listed in [`features/growth-limits.md`](features/growth-limits.md#8-test-evidence). `cargo audit` not installed here: no live advisory lookup (no new crates were added).
+
 ## 2026-11-29 — New Mamba-2, Gemma 4 and GLM-4 paths fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-125, CWE-190, CWE-754, CWE-74, CWE-20

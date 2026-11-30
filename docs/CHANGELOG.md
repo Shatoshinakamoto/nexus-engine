@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Growth limits: parameter cap, storage cap, free-space floor
+
+### Added
+- Growth limits policy (`crates/nexus-runtime/src/growth_limits.rs`): `max_parameters`, `max_storage_bytes` and `min_free_disk_bytes` (default: no caps, keep 10 GiB free), from `growth-limits.json`, `NEXUS_GROWTH_*` env vars and CLI flags ([feature](features/growth-limits.md), [config](configuration/growth-limits.md)).
+- `nexus-runtime growth-limits` (show / set / reset) and `grow --growth-limits / --max-params-b / --max-storage-gib / --min-free-gib` ([command](commands/growth-limits.md)).
+- `GET` / `POST /v1/nexus/growth/limits` (POST needs the management token) and the desktop **Model Workshop → Growth limits** card (`growthLimitsGet`, `growthLimitsSet`; saving is confirmed and audited).
+- `run_grow_capped` / `GrowGate`, `grow_nxm::composite_footprint_bytes`, `apply_live_model_growth_within`, `apply_network_live_model_growth_within`, `CellAllocationTable::trigger_expert_mitosis_within` with `CatGrowthCap`.
+
+### Changed
+- `nexus-runtime grow` checks the parameter cap before writing, the storage cap (including the `--into` `.nxm`) and free space against the exact output size before creating the file, and free space again while writing.
+- Live growth routes (`/v1/nexus/grow/determined-size` sweep expansion, `/v1/nexus/distributed/grow`) and train / fine-tune production jobs refuse growth past the limits, leaving state unchanged.
+
+### Not built yet
+- Passive background training does not exist in the engine; the caps cover the training that does exist (production train / fine-tune jobs) and are ready for a future trainer.
+
 ## 2026-11-29 - Granite 4 hybrid, Gemma 4 and GLM-4 convert and chat
 
 ### Added

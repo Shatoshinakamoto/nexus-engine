@@ -311,6 +311,17 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             EndpointCall::post("/v1/nexus/offline", Value::Object(picked))
         }
         "backendsGet" => EndpointCall::get("/v1/nexus/backends"),
+        "growthLimitsGet" => EndpointCall::get("/v1/nexus/growth/limits"),
+        // SECURITY: only the policy keys are forwarded; the runtime refuses unknown keys too (CWE-20).
+        "growthLimitsSet" => {
+            let mut picked = Map::new();
+            for k in ["max_parameters", "max_storage_bytes", "min_free_disk_bytes", "reset"] {
+                if let Some(v) = o.get(k) {
+                    picked.insert(k.to_string(), v.clone());
+                }
+            }
+            EndpointCall::post("/v1/nexus/growth/limits", Value::Object(picked))
+        }
         "compositeCreate" => EndpointCall::post("/v1/nexus/composites/create", Value::Object(o)),
         "compositeVerify" => EndpointCall::post("/v1/nexus/composites/verify", Value::Object(o)),
         "productionRecordsList" => EndpointCall::get("/v1/nexus/production/records"),

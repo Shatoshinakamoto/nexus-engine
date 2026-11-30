@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9887352ba8af9ce39521db24500966faa226c19f6750e9c2983e0cb4f7bb4c90",
+   "size": 1515
+  },
+  "command.txt": {
+   "sha256": "41ed9084f94b17a5842f0f61e1d069bd1cff56e6687c266dc7bb0df43ea91db1",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "f175f522e55dfda3b4d1e3a3cc6415cb1853f028fc5a56e076faa327dc5277e5",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "158d0186c566c9799866efe5b0b09258dfdeca6478d3ffc1c0a676dab6b73f8b",
+   "size": 460
+  },
+  "results/summary.txt": {
+   "sha256": "5ad8370cefe660d92836d92ebe5ba64819b792ca03a43e40ede0e878f3aa86c7",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a394fb8fbb25481bdff17cb8bd63b34430bdb82ca77583d130a53097de736fe3",
+  "run_id": "2026-11-30_050953Z_growth-limits_e1e2514"
+ },
+ "run": {
+  "area": "growth-limits",
+  "branch_or_pr": "claude/project-thread-gaexpa",
+  "collected_utc": "",
+  "commit": "e1e2514fc7d3ada9b580b3a613734f974cad84b7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T05:09:54Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_050954Z_growth-limits_e1e2514",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add growth size caps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-ollama CAT expert mitosis under growth caps",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

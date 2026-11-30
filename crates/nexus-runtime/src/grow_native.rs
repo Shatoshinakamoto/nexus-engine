@@ -1462,6 +1462,7 @@ fn write_gguf(
     max_bytes: u64,
     srcs: &[GgufFile],
     counts: &mut Counts,
+    size_gate: &dyn Fn(u64) -> NResult<()>,
     stop: &dyn Fn() -> Option<&'static str>,
 ) -> NResult<(String, u64)> {
     let mut header = Vec::new();
@@ -1506,6 +1507,9 @@ fn write_gguf(
     if total > max_bytes {
         return Err("output would exceed the disk cap".into());
     }
+    // SECURITY: growth limits (storage cap, free-disk floor) see the exact
+    // output size before the output file is created (CWE-400, fail closed).
+    size_gate(total)?;
     header.resize(data_start as usize, 0);
 
     let part = PathBuf::from(format!("{}.part", out.display()));
@@ -1603,6 +1607,36 @@ pub fn run_grow(
     max_bytes: u64,
     stop: &dyn Fn() -> Option<&'static str>,
 ) -> NResult<GrowReport> {
+    run_grow_capped(plan, out, max_bytes, None, stop)
+}
+
+/// User growth limits applied by [`run_grow_capped`] (owner 2026-11-30).
+pub struct GrowGate<'a> {
+    /// The effective policy (parameter cap, storage cap, free-disk floor).
+    pub limits: &'a crate::growth_limits::GrowthLimits,
+    /// Bytes already used by the `.nxm` composite the output joins (0 when
+    /// the output stands alone); counted against the storage cap.
+    pub existing_bytes: u64,
+}
+
+/// [`run_grow`] with user growth limits.
+///
+/// The parameter cap is checked as soon as the output's tensor list is
+/// planned; the storage cap and the free-disk floor are checked against the
+/// exact output byte size before the output file is created; the floor is
+/// then polled between tensors while writing (the caller's `stop` is still
+/// honoured). Nothing is written when a cap would be crossed.
+///
+/// # Security
+/// `CWE-400` / NIST SC-5: growth cannot pass a user ceiling or fill the
+/// disk; `CWE-636`: unreadable free space with a floor set is a refusal.
+pub fn run_grow_capped(
+    plan: &GrowPlan,
+    out: &Path,
+    max_bytes: u64,
+    gate: Option<&GrowGate<'_>>,
+    stop: &dyn Fn() -> Option<&'static str>,
+) -> NResult<GrowReport> {
     plan.validate().map_err(|e| e.to_string())?;
     if !out.is_absolute()
         || !out
@@ -1695,6 +1729,18 @@ pub fn run_grow(
     let output_parameters = tensors.iter().try_fold(0u64, |a, t| {
         elems(&t.dims).map(|n| a.saturating_add(n as u64))
     })?;
+    // SECURITY: parameter cap before any byte is written (fail closed, CWE-400).
+    if let Some(g) = gate {
+        if let Some(max) = g.limits.max_parameters {
+            if output_parameters > max {
+                return Err(format!(
+                    "growth refused: the grown model would have {:.2}B parameters, over the {:.2}B parameter cap",
+                    output_parameters as f64 / 1e9,
+                    max as f64 / 1e9
+                ));
+            }
+        }
+    }
     let n_layer = match plan.method {
         GrowMethod::Depth => plan.segments.iter().map(|s| s.to - s.from).sum(),
         _ => profs[0].n_layer,
@@ -1733,6 +1779,31 @@ pub fn run_grow(
 
     let mut counts = Counts::default();
     let alignment = srcs[0].alignment.max(1) as u64;
+    let probe_dir = crate::growth_limits::volume_probe_dir(out);
+    let size_gate = |total: u64| -> NResult<()> {
+        match gate {
+            None => Ok(()),
+            Some(g) => g.limits.check_planned(
+                output_parameters,
+                total,
+                g.existing_bytes,
+                crate::growth_limits::free_disk_bytes(&probe_dir),
+            ),
+        }
+    };
+    // DURING the write: keep the free-disk floor (another process may be
+    // filling the same drive), then the caller's own stop.
+    let watch = gate.map(|g| {
+        crate::growth_limits::DiskWatch::new(probe_dir.clone(), g.limits.min_free_disk_bytes)
+    });
+    let stop_all = || -> Option<&'static str> {
+        if let Some(w) = &watch {
+            if let Some(c) = w.check() {
+                return Some(c);
+            }
+        }
+        stop()
+    };
     let (sha, bytes) = write_gguf(
         out,
         &meta,
@@ -1741,7 +1812,8 @@ pub fn run_grow(
         max_bytes,
         &srcs,
         &mut counts,
-        stop,
+        &size_gate,
+        &stop_all,
     )?;
 
     let mut notes = Vec::new();

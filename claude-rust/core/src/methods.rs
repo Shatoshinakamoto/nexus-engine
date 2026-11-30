@@ -105,7 +105,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 48] = [
+pub const RUNTIME_ACTIONS: [&str; 50] = [
     "health",
     "models",
     "safeguardsGet",
@@ -154,6 +154,9 @@ pub const RUNTIME_ACTIONS: [&str; 48] = [
     "stateDiff",
     "stateFork",
     "apiSurface",
+    // Growth limits (owner 2026-11-30): parameter cap, storage cap, free-disk floor.
+    "growthLimitsGet",
+    "growthLimitsSet",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -169,7 +172,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 16] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 17] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -186,6 +189,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 16] = [
     "quorumsSave",
     "quorumsDelete",
     "stateFork",
+    "growthLimitsSet",
 ];
 
 /// Named slots of the encrypted vault.

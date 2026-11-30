@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7942cbba617e3ac3718419c5a406fa1287e4bc6a7cc78300c43cc33239c4ae88",
+   "size": 1714
+  },
+  "command.txt": {
+   "sha256": "006b2bae71c0333dfcd3de1ef75552beeb242cb182dd4db7668d327728b300c2",
+   "size": 172
+  },
+  "environment.md": {
+   "sha256": "90c53e6abb37b58c6579550b6c664bb21cea9b4a14187e2541c0a90647f032ff",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "de985be5d68e55daaed5aff74abd889b982a5882309e872b0e58a9a1a3c68240",
+   "size": 2013
+  },
+  "results/summary.txt": {
+   "sha256": "65f945ba73dc96dfbd715a6973661fe3f3e7456f67010f25aa5f2deed1456908",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ede4e3d752b31098a351a2f17ee546d5fe18caf0995e1f1ca0b41a7cb9b0679f",
+  "run_id": "2026-11-30_040000Z_ollama_df7b3cf"
+ },
+ "run": {
+  "area": "growth-limits",
+  "branch_or_pr": "claude/project-thread-gaexpa",
+  "collected_utc": "",
+  "commit": "e1e2514fc7d3ada9b580b3a613734f974cad84b7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T05:09:53Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_050953Z_growth-limits_e1e2514",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add growth size caps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Growth limits unit, server-route and integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

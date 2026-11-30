@@ -139,6 +139,8 @@ export const RUNTIME_ACTIONS = [
   "stateDiff",
   "stateFork",
   "apiSurface",
+  "growthLimitsGet",
+  "growthLimitsSet",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -177,6 +179,7 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "quorumsSave",
   "quorumsDelete",
   "stateFork",
+  "growthLimitsSet",
 ];
 
 /**

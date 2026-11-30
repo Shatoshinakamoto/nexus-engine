@@ -532,6 +532,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Apply policy",
         ),
+        "growthLimitsSet" => req(
+            act,
+            body,
+            "growth limits".into(),
+            "Change the most a model may grow to (parameters and disk space)?".into(),
+            vec![
+                "Applies to model growth, live growth and training jobs; growth past a cap is refused.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Apply limits",
+        ),
         "compositeCreate" => req(
             act,
             body,

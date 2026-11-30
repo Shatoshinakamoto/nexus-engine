@@ -155,8 +155,8 @@ using it.
   whose attention differs a lot lose that part.
 - **Depth with alternating layer patterns.** Gemma 2/3 sliding windows and gpt-oss alternate per layer index, so
   stacking changes which layers are local. Prefer segments whose lengths keep the pattern.
-- **Disk.** Outputs are full files, because copied tensors are not deduplicated. Check free space first;
-  `approx_bytes_for_target` gives an estimate.
+- **Disk.** Outputs are full files, because copied tensors are not deduplicated. `approx_bytes_for_target` gives an
+  estimate. Set [growth limits](growth-limits.md) to cap parameters and disk space and keep free space (10 GiB by default).
 - **Perplexity runs.** A big MoE runs through mmap. With 96 GB RAM and a ~360 GB file, every token streams experts
   from disk, so tokens per second are low.
 
@@ -168,6 +168,7 @@ using it.
 | `moe growth supports llama-family ... and qwen3 bases` | The architecture has no MoE layout here. Use `depth` or `widen`. |
 | `the FFN is not a plain up/down pair` | The model uses a fused gate/up tensor (Phi-3) or per-layer FFN widths. |
 | `output would exceed the disk cap` | Raise `--max-output-gib`, or use fewer experts. |
+| `growth refused: ...` | A [growth limit](growth-limits.md) would be passed. See its troubleshooting table. |
 | `a source is unrelated to the base (weight cosine ...)` | The source was trained separately (for example a Coder model next to an Instruct model of the same family). Grow from fine-tunes of the same parent, or use copies of the base (`moe` with repeated experts is function-preserving). `allow_unrelated` only skips the check; the result will still be poor. |
 | llama.cpp: `unable to allocate CPU_REPACK buffer` | On CPU, llama.cpp copies quantised weights into RAM to repack them. A grown model larger than RAM cannot fit. Pass `--no-repack` to `llama-server` so weights stay memory-mapped (slow: it pages from disk), or offload layers to a GPU. |
 | `the output file already exists` | Choose a new `--out`. Growth never overwrites. |

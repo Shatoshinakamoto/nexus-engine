@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running unittests src/lib.rs (target/debug/deps/nexus_ollama-d402103a9fe9fecf)
+
+running 2 tests
+test safetensors_nx::tests::test_expert_mitosis_within_user_growth_caps ... ok
+test safetensors_nx::tests::test_cell_major_compilation_merkle_routing_mitosis_and_surgical_unlearning ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.00s
+

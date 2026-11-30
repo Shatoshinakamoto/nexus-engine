@@ -440,6 +440,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "stateDiff",
   "stateFork",
   "apiSurface",
+  "growthLimitsGet",
+  "growthLimitsSet",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [

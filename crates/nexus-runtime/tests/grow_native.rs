@@ -607,3 +607,61 @@ fn unrelated_sources_are_refused_unless_allowed() {
     assert!(r.kinship[0].cosine > 0.95, "{:?}", r.kinship);
     assert_eq!(r.kinship[0].tensors, 8);
 }
+
+/// Growth limits (owner 2026-11-30): the parameter cap, the storage cap
+/// (counting the `.nxm` the output joins) and the free-disk floor refuse a
+/// grow BEFORE any output file exists; an exact fit is allowed.
+#[test]
+fn growth_limits_refuse_before_writing_and_allow_an_exact_fit() {
+    use nexus_runtime::grow_native::{run_grow_capped, GrowGate};
+    use nexus_runtime::growth_limits::GrowthLimits;
+    let f = fixture("llama");
+    let mut pl = plan(GrowMethod::Moe, &f.a);
+    pl.experts = vec![p(&f.a), p(&f.a)];
+    // Measure the uncapped result once.
+    let probe = f.dir.join("probe.gguf");
+    let r = run_grow(&pl, &probe, CAP, &|| None).unwrap();
+    let (params, bytes) = (r.output_parameters, r.output_bytes);
+    std::fs::remove_file(&probe).unwrap();
+    let none = GrowthLimits { max_parameters: None, max_storage_bytes: None, min_free_disk_bytes: 0 };
+
+    // 1. Parameter cap one below the output: refused, nothing written.
+    let out = f.dir.join("capped.gguf");
+    let lim = GrowthLimits { max_parameters: Some(params - 1), ..none };
+    let e = run_grow_capped(&pl, &out, CAP, Some(&GrowGate { limits: &lim, existing_bytes: 0 }), &|| None)
+        .unwrap_err();
+    assert!(e.contains("parameter cap"), "{e}");
+    assert!(!out.exists());
+    assert!(!f.dir.join("capped.gguf.part").exists());
+
+    // 2. Storage cap: the output alone fits, but not with an existing .nxm.
+    let lim = GrowthLimits { max_storage_bytes: Some(bytes), ..none };
+    let e = run_grow_capped(&pl, &out, CAP, Some(&GrowGate { limits: &lim, existing_bytes: 1 }), &|| None)
+        .unwrap_err();
+    assert!(e.contains("storage cap"), "{e}");
+    assert!(!out.exists());
+
+    // 3. Free-disk floor larger than any disk: refused before writing.
+    let lim = GrowthLimits { min_free_disk_bytes: 1 << 60, ..none };
+    let e = run_grow_capped(&pl, &out, CAP, Some(&GrowGate { limits: &lim, existing_bytes: 0 }), &|| None)
+        .unwrap_err();
+    assert!(e.contains("free"), "{e}");
+    assert!(!out.exists());
+
+    // 4. Exact fit on both caps: allowed, same bytes as uncapped.
+    let lim = GrowthLimits { max_parameters: Some(params), max_storage_bytes: Some(bytes), min_free_disk_bytes: 0 };
+    let r2 = run_grow_capped(&pl, &out, CAP, Some(&GrowGate { limits: &lim, existing_bytes: 0 }), &|| None).unwrap();
+    assert_eq!(r2.output_parameters, params);
+    assert_eq!(r2.output_bytes, bytes);
+    assert_eq!(r2.output_sha256, r.output_sha256);
+
+    // 5. The .nxm footprint counts the container and its linked blobs.
+    use nexus_runtime::grow_nxm::{add_grown_to_nxm, composite_footprint_bytes, store_with_roots};
+    let roots = vec![format!("work={}", f.dir.display())];
+    let store = store_with_roots(&f.dir.join("store"), &roots).unwrap();
+    let nxm = f.dir.join("caps.nxm");
+    assert_eq!(composite_footprint_bytes(&nxm).unwrap(), 0);
+    add_grown_to_nxm(&nxm, &store, &roots, &out, "grown", None, &r2).unwrap();
+    let fp = composite_footprint_bytes(&nxm).unwrap();
+    assert!(fp >= bytes + std::fs::metadata(&nxm).unwrap().len(), "{fp}");
+}

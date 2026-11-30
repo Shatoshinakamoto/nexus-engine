@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "47c5dc2eb2c43f0b690b034a5bc10552d0699c6f3ce91e69a74d17f59256b4eb",
+   "size": 1747
+  },
+  "command.txt": {
+   "sha256": "822680071194574e7840eb406531c57d692b5e5f3eef9de2ec5c3d93ffa0fbc7",
+   "size": 196
+  },
+  "environment.md": {
+   "sha256": "bdbafbcac1c172bbbb4b36b77e68af09cb646008d4a8f9384c8cf5bc87544999",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "8916cd6feb6015e53051aef406fc7647fc0fbaa15172daaa42843d42dc1bb21e",
+   "size": 12304
+  },
+  "results/summary.txt": {
+   "sha256": "a9bb753c57af3cc05278b9aabf936931a56c960ee105066c64fa2200a3c7ac33",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7e875c0eee8f6f1ff4de318eec95f051a2a275f581df72222128d000344d602",
+  "run_id": "2026-11-30_051103Z_growth-limits_e1e2514-2"
+ },
+ "run": {
+  "area": "growth-limits",
+  "branch_or_pr": "claude/project-thread-gaexpa",
+  "collected_utc": "",
+  "commit": "e1e2514fc7d3ada9b580b3a613734f974cad84b7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T05:11:14Z",
+  "dirty": false,
+  "duration_s": 4.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_051114Z_growth-limits_e1e2514",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 176,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread: Add growth size caps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core tests and TS/Rust parity with growthLimitsGet/Set",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
