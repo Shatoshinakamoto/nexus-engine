@@ -301,11 +301,40 @@ pub fn is_unmapped_layer_tensor(raw: &str, layer_role: &Option<(usize, String)>)
     after("blk.") || after("layers.")
 }
 
+/// `true` for a tensor of a vision or audio tower or of the multimodal projector that a vision-language GGUF carries
+/// next to its text model (llama.cpp prefixes `v.`, `mm.` and `a.`; HF prefixes `vision_tower.`, `visual.`,
+/// `multi_modal_projector.`). Gemma 3, Qwen3-VL and Ministral 3 from Ollama ship this way.
+///
+/// The native graph is text-only, so the compiler leaves these tensors out and the converted model answers text
+/// prompts only; the text model's own tensors are all still checked and mapped. Leaving them out is safe because
+/// the text graph never reads them: in llama.cpp they only feed image or audio embeddings into the token stream.
+///
+/// # Security
+/// The prefixes are an exact allow-list, so a tensor inside a text layer (`blk.N.`, `layers.N.`) can never be
+/// skipped by this rule and the unmapped-tensor check stays fail-closed for the text model (CWE-754, NIST SI-10).
+pub fn is_multimodal_tower_tensor(raw: &str) -> bool {
+    const PREFIXES: [&str; 10] = [
+        "v.",
+        "mm.",
+        "a.",
+        "vision_tower.",
+        "model.vision_tower.",
+        "visual.",
+        "model.visual.",
+        "multi_modal_projector.",
+        "model.multi_modal_projector.",
+        "vision_model.",
+    ];
+    PREFIXES.iter().any(|p| raw.starts_with(p))
+}
+
 /// Checks the tensors of a source file for unmapped layer tensors. Refuses (fail closed) unless
 /// `NEXUS_ALLOW_UNMAPPED_TENSORS=1`, in which case it warns on stderr and continues (the output is then NOT
 /// equivalent to the source). `names` are raw source tensor names.
 pub fn check_unmapped_layer_tensors<'a>(names: impl Iterator<Item = &'a str>) -> Result<()> {
     let bad: Vec<String> = names
+        // Vision/audio tower tensors are left out of the text model on purpose, see `is_multimodal_tower_tensor`.
+        .filter(|n| !is_multimodal_tower_tensor(n))
         .filter(|n| is_unmapped_layer_tensor(n, &canonicalize_tensor_name(n).1))
         .take(8)
         .map(str::to_owned)
@@ -426,6 +455,10 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
             "down_proj".into(),
         )),
         "ffn_gate_inp.weight" => Some((format!("layers.{idx}.moe.router.weight"), "router".into())),
+        // Dense MLP biases (Granite Code, an IBM `llama` GGUF with biased projections): added after each projection.
+        "ffn_gate.bias" => Some((format!("layers.{idx}.mlp.gate_proj.bias"), "gate_bias".into())),
+        "ffn_up.bias" => Some((format!("layers.{idx}.mlp.up_proj.bias"), "up_bias".into())),
+        "ffn_down.bias" => Some((format!("layers.{idx}.mlp.down_proj.bias"), "down_bias".into())),
         // Gemma 4: one scalar that multiplies the whole residual stream at the end of the layer.
         "layer_output_scale.weight" => Some((format!("layers.{idx}.out_scale"), "out_scale".into())),
         // Shared expert (Granite 4 hybrid MoE, Qwen2-MoE style): a dense SwiGLU added to every token's MoE output.
@@ -499,6 +532,9 @@ fn map_hf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "self_attn.q_proj.weight" | "attn.q_proj.weight" => {
             Some((format!("layers.{idx}.attn.q_proj.weight"), "q_proj".into()))
         }
+        "mlp.gate_proj.bias" => Some((format!("layers.{idx}.mlp.gate_proj.bias"), "gate_bias".into())),
+        "mlp.up_proj.bias" => Some((format!("layers.{idx}.mlp.up_proj.bias"), "up_bias".into())),
+        "mlp.down_proj.bias" => Some((format!("layers.{idx}.mlp.down_proj.bias"), "down_bias".into())),
         "self_attn.q_proj.bias" | "attn.q_proj.bias" => {
             Some((format!("layers.{idx}.attn.q_proj.bias"), "q_bias".into()))
         }
@@ -808,6 +844,9 @@ fn gguf_rope_interleaved(family: &str) -> bool {
             | "qwen2moe"
             | "qwen3"
             | "qwen3moe"
+            // Qwen3-VL text model: llama.cpp IMROPE, which for text (one position for every section) is NeoX pairing.
+            | "qwen3vl"
+            | "qwen3vlmoe"
             | "gemma"
             | "gemma2"
             | "gemma3"
@@ -1132,9 +1171,48 @@ fn gguf_variant(
         _ => {
             // Phi-3 / Mistral style: one window for every layer.
             v.sliding_window = window;
+            // YaRN context extension (Ministral 3 / `mistral3`, Qwen with YaRN). Without it the RoPE frequencies are
+            // wrong at every position, not only past the original context.
+            if scaling_type.as_deref() == Some("yarn") {
+                if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 1.0) {
+                    v.rope_yarn_factor = Some(factor);
+                    v.rope_original_ctx = u("rope.scaling.original_context_length").filter(|&n| n > 0);
+                    let beta_fast = f("rope.scaling.beta_fast").filter(|x| x.is_finite() && *x > 0.0);
+                    let beta_slow = f("rope.scaling.beta_slow").filter(|x| x.is_finite() && *x > 0.0);
+                    if beta_fast.is_some() || beta_slow.is_some() {
+                        v.rope_yarn_beta = Some((beta_fast.unwrap_or(32.0), beta_slow.unwrap_or(1.0)));
+                    }
+                    v.rope_attn_factor = yarn_attn_correction(
+                        factor,
+                        f("rope.scaling.mscale"),
+                        f("rope.scaling.mscale_all_dim"),
+                    );
+                }
+            }
         }
     }
     Ok(v)
+}
+
+/// The extra attention factor for YaRN when the model declares `mscale` / `mscale_all_dim` (HF
+/// `_compute_yarn_parameters`): HF scales cos/sin by `get_mscale(f, mscale) / get_mscale(f, mscale_all_dim)`, while the
+/// engine's YaRN kernel always applies `get_mscale(f, 1) = 1 + 0.1 ln f` (llama.cpp `rope_yarn`). The returned value
+/// corrects the kernel to the HF result; `None` means the default already matches (no mscale keys, or both give the
+/// default). Ministral 3 declares `mscale = mscale_all_dim = 1`, so its total factor is 1.
+///
+/// # Security
+/// Non-finite or non-positive inputs fall back to the default instead of producing NaN logits (CWE-754).
+fn yarn_attn_correction(factor: f32, mscale: Option<f32>, mscale_all_dim: Option<f32>) -> Option<f32> {
+    if mscale.is_none() && mscale_all_dim.is_none() {
+        return None;
+    }
+    let get = |m: f32| if factor <= 1.0 { 1.0 } else { 0.1 * m * factor.ln() + 1.0 };
+    let m = mscale.filter(|x| x.is_finite() && *x >= 0.0).unwrap_or(1.0);
+    let m_all = mscale_all_dim.filter(|x| x.is_finite() && *x >= 0.0).unwrap_or(0.0);
+    let hf = get(m) / get(m_all);
+    let kernel = get(1.0);
+    let correction = hf / kernel;
+    (correction.is_finite() && correction > 0.0 && (correction - 1.0).abs() > 1e-6).then_some(correction)
 }
 
 /// Reads `attention.head_count_kv`, which Granite 4 (and llama.cpp's hybrid converters) write as one value per layer,
@@ -1222,9 +1300,63 @@ fn gemma4_kv_from(
     Ok((swa, glob))
 }
 
+/// GGUF families that are refused up front with a reason a user can act on, instead of failing later on a tensor
+/// name (PC run 2026-11-29, mock audit MA-33).
+///
+/// - `gptoss` (no hyphen) is Ollama's first gpt-oss layout: fused `attn_qkv`, interleaved `ffn_gate_up_exps` and
+///   Ollama's own MXFP4 type id 4. Ollama now ships the llama.cpp layout (`gpt-oss`), which this converter supports,
+///   so the fix is a re-pull.
+/// - `qwen35` / `qwen3next` use Gated DeltaNet linear-attention layers, which the native graph has no operator for.
+/// - Embedding models (BERT family, or any file that declares `pooling_type` or non-causal attention) produce
+///   vectors, not text; running them as a chat model gives garbage (seen with embeddinggemma and qwen3-embedding).
+///
+/// # Security
+/// Fail closed with a clear reason rather than produce a model that silently computes something else (CWE-754,
+/// NIST SI-10). The reason names only the family and public commands, never a path (CWE-209).
+fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
+    let meta = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}"));
+    match family {
+        "gptoss" => {
+            return Some(
+                "this is Ollama's first gpt-oss file layout (architecture 'gptoss': fused attn_qkv, interleaved \
+                 gate/up experts in Ollama's own MXFP4 type). Run `ollama pull gpt-oss:20b` (or the tag you use) to \
+                 get the current llama.cpp-layout file, which converts"
+                    .into(),
+            )
+        }
+        "qwen35" | "qwen35moe" | "qwen3next" => {
+            return Some(format!(
+                "architecture '{family}' (Qwen3.5 / Qwen3-Next) uses Gated DeltaNet linear-attention layers \
+                 (ssm_alpha, ssm_beta, attn_gate), which the native graph does not implement yet"
+            ))
+        }
+        "bert" | "nomic-bert" | "nomic-bert-moe" | "jina-bert-v2" | "jina-bert-v3" | "modern-bert" | "neo-bert"
+        | "t5encoder" | "gemma-embedding" => {
+            return Some(format!(
+                "'{family}' is an embedding model: it turns text into vectors and cannot generate text, so it is not \
+                 converted into a chat model"
+            ))
+        }
+        _ => {}
+    }
+    let pooling = meta("pooling_type").and_then(|v| v.as_usize()).unwrap_or(0);
+    let causal = meta("attention.causal").and_then(|v| v.as_bool()).unwrap_or(true);
+    if pooling > 0 || !causal {
+        return Some(format!(
+            "this '{family}' file is an embedding model (it declares {}): it turns text into vectors and cannot \
+             generate text, so it is not converted into a chat model",
+            if pooling > 0 { "a pooling type" } else { "non-causal attention" }
+        ));
+    }
+    None
+}
+
 /// Classifies a [`GgufFile`] into a canonical [`ArchitectureConfig`] and per-layer graph.
 pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
     let family = gguf.architecture().unwrap_or("llama").to_lowercase();
+    if let Some(why) = refused_family_reason(gguf, &family) {
+        return Err(Error::Unsupported(why));
+    }
     let meta_usize = |suffix: &str| -> Option<usize> {
         let exact = format!("{family}.{suffix}");
         gguf.get_meta(&exact)
@@ -1735,6 +1867,46 @@ mod packed_expert_tests {
         )
         .is_ok());
         assert!(!gguf_rope_interleaved("gpt-oss"));
+    }
+
+    /// PC run 2026-11-29: vision towers are skipped, text layers are not, and dense MLP biases are mapped.
+    #[test]
+    fn vision_towers_are_left_out_but_text_layers_stay_checked() {
+        use super::is_multimodal_tower_tensor;
+        // Ollama vision-language GGUFs (Gemma 3, Qwen3-VL, Ministral 3) carry `v.` and `mm.` tensors.
+        assert!(is_multimodal_tower_tensor("v.blk.0.attn_k.bias"));
+        assert!(is_multimodal_tower_tensor("mm.linear_1.weight"));
+        assert!(is_multimodal_tower_tensor("model.vision_tower.blocks.0.attn.qkv.weight"));
+        assert!(check_unmapped_layer_tensors(
+            ["v.blk.0.attn_k.weight", "v.patch_conv.weight", "mm.patch_merger.merging_layer.weight"].into_iter()
+        )
+        .is_ok());
+        // A text layer tensor is never skipped by the tower rule, so the check stays fail-closed.
+        assert!(!is_multimodal_tower_tensor("blk.0.v.weird.weight"));
+        assert!(check_unmapped_layer_tensors(["blk.0.weird.weight"].into_iter()).is_err());
+        // Dense MLP biases (Granite Code) are mapped to roles the engine applies.
+        for (raw, role) in [
+            ("blk.3.ffn_gate.bias", "gate_bias"),
+            ("blk.3.ffn_up.bias", "up_bias"),
+            ("blk.3.ffn_down.bias", "down_bias"),
+            ("model.layers.3.mlp.down_proj.bias", "down_bias"),
+        ] {
+            assert_eq!(canonicalize_tensor_name(raw).1, Some((3, role.to_string())), "{raw}");
+        }
+    }
+
+    #[test]
+    fn yarn_attention_factor_follows_hf_mscale_rules() {
+        use super::yarn_attn_correction;
+        // No mscale keys: the kernel's 1 + 0.1 ln f already matches HF.
+        assert_eq!(yarn_attn_correction(16.0, None, None), None);
+        // Ministral 3: mscale = mscale_all_dim = 1, so HF uses a total factor of 1 and the kernel must be undone.
+        let c = yarn_attn_correction(16.0, Some(1.0), Some(1.0)).unwrap();
+        assert!((c * (1.0 + 0.1 * 16f32.ln()) - 1.0).abs() < 1e-5);
+        // mscale = 1 and no mscale_all_dim gives the default again.
+        assert_eq!(yarn_attn_correction(16.0, Some(1.0), None), None);
+        // Bad values never produce NaN.
+        assert_eq!(yarn_attn_correction(16.0, Some(f32::NAN), Some(f32::NAN)), None);
     }
 
     /// MA-25 / Gemma 4: per-layer KV-head lists and sliding patterns are read exactly or refused.

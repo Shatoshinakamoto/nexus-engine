@@ -1,0 +1,11 @@
+id: 2026-11-30_061800Z_ollama-families_7ae36e1
+verdict: partial
+verdict_reason: not recorded
+passed: 11
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7ae36e1903724dca740f682006fc8540ec9bf807
+machine: cloud

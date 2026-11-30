@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Vision-language text models, Ministral 3, Granite Code; clear refusals
+
+### Added
+- Vision-language GGUFs (Gemma 3, Qwen3-VL, Ministral 3) convert as their text model: vision/audio tower and projector tensors are left out with a stderr note (`is_multimodal_tower_tensor`).
+- Dense MLP biases (`gate_bias`, `up_bias`, `down_bias`) in the converter and engine (Granite Code).
+- YaRN RoPE for any family that declares `rope.scaling.type = yarn` (Ministral 3), with the HF `mscale` / `mscale_all_dim` attention factor.
+
+### Fixed
+- `qwen3vl` / `qwen3vlmoe` use split-half RoPE; adjacent-pair RoPE made Qwen3-VL text output incoherent.
+
+### Changed
+- Refused up front with an actionable reason instead of a tensor-name error: Ollama's first gpt-oss layout (`gptoss`, fix: re-pull), Qwen3.5 / Qwen3-Next (Gated DeltaNet), and embedding models (BERT family, or any file with `pooling_type` or non-causal attention).
+
 ## 2026-11-30 - Growth limits: parameter cap, storage cap, free-space floor
 
 ### Added

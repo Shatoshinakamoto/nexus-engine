@@ -727,6 +727,9 @@ impl NexusEngine {
                 "k_bias",
                 "v_bias",
                 "o_bias",
+                "gate_bias",
+                "up_bias",
+                "down_bias",
                 "attn_sinks",
                 "router_bias",
                 "out_scale",
@@ -1540,12 +1543,17 @@ impl NexusEngine {
 
         self.linear(gate_name, norm_buf, &mut gate, state)?;
         self.linear(up_name, norm_buf, &mut up, state)?;
+        // Biased dense MLPs (Granite Code): each bias is added right after its projection, before the activation.
+        // SECURITY: add_bias checks each length against the projection width (CWE-787).
+        self.add_bias(layer, "gate_bias", &mut gate)?;
+        self.add_bias(layer, "up_bias", &mut up)?;
         if arch.variant.ffn_activation.as_deref() == Some("gelu_tanh") {
             geglu_elementwise(&gate, &up, &mut swiglu)?;
         } else {
             swiglu_elementwise(&gate, &up, &mut swiglu)?;
         }
         self.linear(down_name, &swiglu, proj_buf, state)?;
+        self.add_bias(layer, "down_bias", proj_buf)?;
         self.apply_post_norm(layer, "post_ffn_norm", proj_buf, norm_buf)?;
 
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
