@@ -238,7 +238,12 @@ pub fn compile_safetensors(
     let mut preserved_count = 0usize;
 
     crate::arch::check_unmapped_layer_tensors(st.tensors.iter().map(|t| t.name.as_str()))?;
+    note_skipped_towers(st.tensors.iter().map(|t| t.name.as_str()));
     for info in &st.tensors {
+        // The native graph is text-only: vision/audio tower tensors are left out (see `is_multimodal_tower_tensor`).
+        if crate::arch::is_multimodal_tower_tensor(&info.name) {
+            continue;
+        }
         let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
         let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
         let weights_f32 = st.read_tensor_f32_by_info(info)?;
@@ -435,8 +440,13 @@ fn compile_gguf_loaded(
     let mut preserved_count = 0usize;
 
     crate::arch::check_unmapped_layer_tensors(gguf.tensors.iter().map(|t| t.name.as_str()))?;
+    note_skipped_towers(gguf.tensors.iter().map(|t| t.name.as_str()));
     let geometry = crate::arch::fused_geometry_gguf(gguf);
     for info in &gguf.tensors {
+        // The native graph is text-only: vision/audio tower tensors are left out (see `is_multimodal_tower_tensor`).
+        if crate::arch::is_multimodal_tower_tensor(&info.name) {
+            continue;
+        }
         // Stacked per-expert biases (gpt-oss, MA-24) become one bias tensor per expert.
         if let Some((layer, suffix, experts, rows)) =
             crate::arch::packed_expert_biases(&info.name, &info.row_major_shape)?
@@ -644,6 +654,18 @@ fn compile_gguf_loaded(
         preserved_count,
         metrics,
     )
+}
+
+/// Tells the operator on stderr that a vision-language source was converted as its text model only, so a missing
+/// image input is never a surprise. Prints nothing for a text-only source. Only a count is printed (no paths, CWE-532).
+fn note_skipped_towers<'a>(names: impl Iterator<Item = &'a str>) {
+    let skipped = names.filter(|n| crate::arch::is_multimodal_tower_tensor(n)).count();
+    if skipped > 0 {
+        eprintln!(
+            "note: left out {skipped} vision/audio tower tensor(s); the converted model is the text model only \
+             (text prompts work, image and audio input do not)"
+        );
+    }
 }
 
 pub struct EncodedTensor {

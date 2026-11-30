@@ -43,6 +43,13 @@ block and read back unchanged.
 | `gemma4` E2B/E4B, 26B-A4B | refused at conversion: per-layer embeddings, shared KV layers and the Gemma 4 MoE are not implemented |
 | `granitehybrid` (Granite 4.0 H 350M, 1B, Micro, Tiny, Small) | Mamba-2 layers (SSD recurrence: grouped `B`/`C`, per-head decay `ssm_a`, `D` skip, `silu(z)` gate, grouped RMS norm) mixed with attention layers that use no RoPE; `head_count_kv` per layer (0 for Mamba-2 layers); the Granite 3 scales; dense FFN or 64-expert MoE plus a shared expert; `<\|start_of_role\|>` chat turns |
 | `glm4` (GLM-4 9B/32B, GLM-4.6V-Flash text) | `ffn_up` of `2 x ff` rows split into gate and up; Q/K/V biases; sandwich norms; partial rotary (64 of 128); adjacent-pair RoPE, or split-half when `rope.dimension_sections` is set (GLM-4.xV M-RoPE: equal for text); `[gMASK]<sop><\|user\|>` chat with `/nothink` and an empty `<think></think>` |
+| Vision-language GGUFs (`gemma3` 4B/12B/27B, `qwen3vl`, `mistral3` / Ministral 3) | the text model converts; tensors of the vision or audio tower and the projector (`v.`, `mm.`, `a.`, HF `vision_tower.`, `visual.`, `multi_modal_projector.`) are left out with a stderr note, so text prompts work and image input does not. The rule is an exact prefix list: a tensor inside a text layer is never skipped (MA-34) |
+| `mistral3` (Ministral 3 3B/8B/14B) | YaRN RoPE from `rope.scaling.*` (factor, original context, `beta_fast`/`beta_slow`) with the HF attention factor from `mscale` / `mscale_all_dim` (1.0 for Ministral 3) |
+| `qwen3vl` (Qwen3-VL text) | Qwen3 text graph with split-half RoPE (llama.cpp IMROPE gives the same rotation for text) |
+| `llama` with MLP biases (Granite Code 3B/8B/20B/34B) | `ffn_gate`/`ffn_up`/`ffn_down` biases added after each projection, plus the Q/K/V/O biases already supported |
+| `gptoss` (no hyphen: Ollama's first gpt-oss layout) | refused with the fix: `ollama pull gpt-oss:20b` now downloads the llama.cpp layout (`gpt-oss`), which converts |
+| `qwen35`, `qwen3next` (Qwen3.5, Qwen3-Next) | refused: Gated DeltaNet linear-attention layers are not implemented |
+| Embedding models (`bert`, `nomic-bert`, `gemma-embedding`, …, or any file with `pooling_type` set or `attention.causal = false`, such as embeddinggemma and qwen3-embedding) | refused: they produce vectors, not text, so a chat model made from them only prints garbage |
 | Gemma from safetensors | refused at conversion (the `1 + w` norm convention is not applied on that path yet); convert the GGUF build |
 
 A split whose rows do not add up to the declared heads, an unknown activation, a rotary size larger than the head or
@@ -103,6 +110,7 @@ original model, not just tensor similarity.
 
 ## Test evidence
 
+- 2026-11-30, vision-language, YaRN and biased MLP: real Ollama `ministral-3:3b`, `qwen3-vl:2b`, `gemma3:4b` and `granite-code:3b` files (digests checked) convert and chat; 11 of 12 answers are right and the twelfth is a fragment from the 3B code model ([`2026-11-30_062500Z_ollama-families_COMMIT`](../../HistoryTest/runs/RUNDIR/RUN.md))
 - 2026-11-29, Granite 4 hybrid, Gemma 4 and GLM-4: real Granite 4.0 H 350M/1B/Tiny, Gemma 4 12B and GLM-4.6V-Flash GGUF files convert and chat; 14 of 15 checks pass (the 350M model answers "France" to the capital question) [`2026-11-29_214051Z_model-families_68e8ec4`](../../HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md).
 - 2026-11-29, gpt-oss: the real gpt-oss-20b MXFP4 GGUF (12.1 GB) converts to `.nexus` q4_0 in 351 s and answers "Paris", an ocean sentence and "The product of 12 and 7 is 84."; [`2026-11-29_090313Z_gpt-oss_7ff5395`](../../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md).
 - 2026-11-29, model families: real Phi-4-mini (Q4_K_M) and Gemma 3 270M (Q8_0) GGUF files convert to `.nxm` and answer correctly in the cloud; [`2026-11-29_083147Z_model-families_0d58276`](../../HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md).
