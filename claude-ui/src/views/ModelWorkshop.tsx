@@ -1238,7 +1238,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
       <Field label="Model (.nexus)" hint={nexus.length ? "The model the updates are for" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
         <Select aria-label="Updates model" value={chosen} onChange={(e) => setModel(e.target.value)} options={nexus.map((m) => ({ value: m.path, label: m.name }))} />
       </Field>
-      <div className="stack" style={{ gap: 6 }}>
+      <div className="stack" style={{ gap: 6, marginTop: 12 }} aria-label="Check one update">
         <strong className="small">Check one update</strong>
         <Field label="Update file (.nxu)" hint="Full path. Verify runs every check against the model; Inspect reads only the signed manifest">
           <Input aria-label="Update file to check" placeholder="/home/you/updates/peer1.nxu" value={file} onChange={(e) => setFile(e.target.value)} />
@@ -1250,7 +1250,9 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
         {checked ? (
           checked.ok ? (
             <>
-              <Badge tone="ok">{checked.data?.update ? "Verified" : "Signature and manifest OK"}</Badge>
+              <div className="row">
+                <Badge tone="ok">{checked.data?.update ? "Verified" : "Signature and manifest OK"}</Badge>
+              </div>
               <CodeBlock code={JSON.stringify(checked.data, null, 2)} label="Update check" />
             </>
           ) : (
@@ -1258,7 +1260,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
           )
         ) : null}
       </div>
-      <div className="stack" style={{ gap: 6 }}>
+      <div className="stack" style={{ gap: 6, marginTop: 12 }} aria-label="Combine updates">
         <strong className="small">Combine updates</strong>
         <div className="grid cols-2">
           <Field label="Inbox folder (optional)" hint="Its .nxu files are added (not its subfolders); links are left out">
@@ -1294,7 +1296,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
         </div>
         {problem ? <span className="small muted">{problem}</span> : null}
         <div className="row" style={{ gap: 8 }}>
-          <Button icon="play" busy={busy} disabled={!!problem || !runtimeUp} onClick={() => void combine()}>Combine updates</Button>
+          <Button variant="primary" icon="play" busy={busy} disabled={!!problem || !runtimeUp} onClick={() => void combine()}>Combine updates</Button>
         </div>
         {skipped.length ? <span className="small muted">{`Left out of the inbox: ${skipped.join(", ")}`}</span> : null}
         {jobId ? <JobStatus record={job.record} result={null} label="Combine job" /> : null}
