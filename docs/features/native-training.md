@@ -7,6 +7,9 @@ NEXUS can now **train** a language model, not only run it. `nexus-runtime train-
 `nexus-runtime run --adapter` applies it in the native inference engine. No Python, PyTorch, Ollama or llama.cpp is
 involved at any point. The base file is never modified; removing the adapter restores the base exactly.
 
+The older `train_native.rs` backend ([native production backends](native-production-backends.md)) trains small MLP
+classifiers and their LoRA adapters only; this page is the LLM trainer.
+
 This is stage `NRT-9` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md) and the kernel that the network
 training plan's `NT-07` builds on ([network training roadmap](../roadmap/NETWORK-TRAINING-ROADMAP.md)). Training models
 larger than RAM by sweeping slices (`NRT-10`) and sending updates over the peer network come next.
