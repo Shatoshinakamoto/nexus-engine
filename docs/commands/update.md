@@ -6,6 +6,7 @@ Feature page: [`features/nxu-updates.md`](../features/nxu-updates.md). Format: [
 nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out X.nxu --arch FAMILY --alpha N [options]
 nexus-runtime update verify  X.nxu --base B.safetensors [--arch FAMILY] [--max-rel-norm R] [--max-mib N]
 nexus-runtime update inspect X.nxu [--max-mib N]
+nexus-runtime update aggregate --inbox DIR --base B.safetensors --arch FAMILY --out Y.nxu [options]
 ```
 
 **Privileges:** a normal user. Never run as root or administrator: the key file is created owner-only in the user's
@@ -60,6 +61,29 @@ table. It does **not** check the update against a base: use `verify` for that.
 | `FILE` | path | required | regular file | The untrusted update. |
 | `--max-mib` | integer | 256 | 1 to 4096 | Largest file read. |
 
+## `update aggregate`
+
+Combines the verified updates in a folder into one new signed `.nxu` (roadmap NT-04; feature page
+[`features/robust-aggregation.md`](../features/robust-aggregation.md)). Every input goes through the full verifier first;
+refused files are listed in `refused_files` with their reason code. The output is re-verified before it is written.
+
+| Option | Type | Default | Allowed | What it does | Security note |
+|---|---|---|---|---|---|
+| `--inbox` | path | required | folder | Only `*.nxu` regular files directly in it are read, sorted by name. | Links and other files refused (CWE-59). |
+| `--base` | path | required | single-file `.safetensors` | The base every update must be for. | Checked by hash and shapes. |
+| `--arch` | string | required | family id | Required of inputs, written to the output. | |
+| `--out` | path | required | must not exist | Output `.nxu`. | Never overwrites. |
+| `--method` | string | `trimmed-mean` | `trimmed-mean`, `median`, `multi-krum` | Robust combination. | Any other value refused. |
+| `--trim` | number | 0.2 | 0 to below 0.5 | Fraction trimmed from each end per coordinate (`trimmed-mean`). | 0 is a plain mean of the clipped deltas: weak against bad updates. |
+| `--krum-f` | integer | 1 | needs `2f + 3` updates | Bad updates Multi-Krum assumes. | Set at least the number of bad updates you expect. |
+| `--rank` | integer | 8 | 1 to 64 | Output rank (lowered to the smallest target side). | |
+| `--min-updates` | integer | 3 | at least 3 | Fewest updates that must count. | |
+| `--reference` | path | none | `.nxu` for the same base | Your own trusted update: weights by cosine similarity, away = 0. | Verified with a 100 % norm cap (your own file). |
+| `--max-rel-norm` | number | 0.05 | above 0, at most 1 | Verifier cap for inputs and output. | Raising it weakens the poisoning bound. |
+| `--max-files` | integer | 256 | 1 to 4096 | Most `.nxu` files in the inbox (more = refused). | CWE-400 |
+| `--max-mib` | integer | 256 | 1 to 4096 | Largest input file. | CWE-400 |
+| `--key` | path | `NEXUS_UPDATE_KEY` or per-user | | Signing key for the output. | Created owner-only on first use. |
+
 ## Examples
 
 ```bash
@@ -76,4 +100,9 @@ NEXUS_UPDATE_KEY=$HOME/.config/nexus/update-signing/lab.pk8 \
 nexus-runtime update sign --adapter gen2.safetensors --base base.safetensors --out gen2.nxu \
   --arch llama --alpha 8 --dp-epsilon 8 --clip-norm 1 --parent "$(sha256sum gen1.nxu | cut -d' ' -f1)" --lifetime-days 7
 nexus-runtime update verify gen2.nxu --base base.safetensors --max-rel-norm 0.02
+
+# Aggregate received updates with Multi-Krum, then verify the result
+nexus-runtime update aggregate --inbox inbox/ --base base.safetensors --arch llama --out round.nxu \
+  --method multi-krum --krum-f 2 --rank 4
+nexus-runtime update verify round.nxu --base base.safetensors --arch llama
 ```

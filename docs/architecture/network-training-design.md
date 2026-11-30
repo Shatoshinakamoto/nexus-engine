@@ -451,7 +451,7 @@ nexus-runtime update sign    --adapter A.safetensors --base B.gguf --out X.nxu  
 nexus-runtime update verify  X.nxu --base B.gguf                                   # NT-01
 nexus-runtime update inspect X.nxu                                                 # NT-01
 nexus-runtime passive  status | enable <model> | disable <model> | run-once <model> # NT-03
-nexus-runtime aggregate --base B.gguf --inbox DIR --out Y.nxu                      # NT-04
+nexus-runtime update aggregate --base B.safetensors --inbox DIR --out Y.nxu        # NT-04 (built; GGUF bases later)
 nexus-runtime net status | peers | topics | feed | up | down                       # NT-08
 ```
 

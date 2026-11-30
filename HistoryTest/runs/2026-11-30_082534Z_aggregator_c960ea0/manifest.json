@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f15fa9389583330513ddd7414e3431bda9c3e6cff9031521d2196ccae1dfc34",
+   "size": 1729
+  },
+  "command.txt": {
+   "sha256": "7e3ea43c2b39b24e3175137b0dbe72a2c7ecac7cb18bad0d51bab35f7f1eeb83",
+   "size": 238
+  },
+  "environment.md": {
+   "sha256": "39cf0cf223cd110c32603d28a4339e9c7b829e9a2dfe0dec506a46d93dded4ce",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "9093595e2d25c6b4a5c431283f76ddde09a4bd02c15c6b297c0346a1cb8c78ef",
+   "size": 3216
+  },
+  "results/summary.txt": {
+   "sha256": "7680b31a50a3c52c0191b255de7c6b91b34b9ffeb1ec056a7f6b46fbfbbab1fd",
+   "size": 219
+  }
+ },
+ "previous": {
+  "manifest_sha256": "03456f045751585867fcb66f53d87311730ad547bfaae12fd07390f11235fe59",
+  "run_id": "2026-11-30_081354Z_runtime_652e845"
+ },
+ "run": {
+  "area": "aggregator",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "c960ea0",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T08:25:34Z",
+  "dirty": false,
+  "duration_s": 19.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_082534Z_aggregator_c960ea0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 26,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-04 local robust aggregator",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
