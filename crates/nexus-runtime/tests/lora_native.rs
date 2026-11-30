@@ -1,0 +1,196 @@
+//! tests/lora_native.rs -- NRT-9: native LoRA training inside NEXUS.
+//!
+//! Purpose: prove that (1) the trainer's forward pass is the same model the inference engine runs, (2) its gradients
+//! are right (finite differences in f64), (3) training lowers the loss, (4) a trained adapter installed in the
+//! inference engine gives the trainer's logits, (5) the adapter survives a signed `.nxu` round trip through the
+//! fail-closed verifier, and (6) unsupported models and settings are refused by name. A real-model check runs when
+//! `NEXUS_REAL_TRAIN_MODEL` points at a supported `.nexus` (Qwen 2.5 0.5B in the archived runs).
+//! Security: temp files only under CARGO_TARGET_TMPDIR; the test signing key is created there and never reused.
+
+use nexus_ollama::{build_synthetic_packed_moe_gguf, build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+use nexus_runtime::lora_train::{check_trainable, LoraConfig, LoraTrainer, TrainExample};
+use nexus_runtime::media_signing::SigningKey;
+use nexus_runtime::nxu::{build_update, BaseRef, SignRequest, Stats, VerifyPolicy};
+use nexus_runtime::NexusEngine;
+use std::path::PathBuf;
+
+fn tmp(label: &str) -> PathBuf {
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lora_{label}_{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn synthetic(label: &str, moe: bool) -> (NexusEngine, PathBuf) {
+    let dir = tmp(label);
+    let src = dir.join("s.gguf");
+    let out = dir.join("m.nexus");
+    if moe {
+        build_synthetic_packed_moe_gguf(&src).unwrap();
+    } else {
+        build_synthetic_transformer_gguf(&src).unwrap();
+    }
+    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    (NexusEngine::load(&out, None).unwrap(), out)
+}
+
+/// Engine logits for every position of `ids`, one token at a time from a fresh state.
+fn engine_logits(engine: &NexusEngine, ids: &[u32]) -> Vec<Vec<f32>> {
+    let mut st = engine.new_state().unwrap();
+    ids.iter().enumerate().map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap()).collect()
+}
+
+fn trainer_logits(tr: &LoraTrainer<'_>, ids: &[u32]) -> Vec<Vec<f32>> {
+    let l = tr.logits(ids).unwrap();
+    l.to_dtype(candle_core::DType::F32).unwrap().to_vec2::<f32>().unwrap()
+}
+
+fn max_diff(a: &[Vec<f32>], b: &[Vec<f32>]) -> f32 {
+    a.iter().zip(b).flat_map(|(x, y)| x.iter().zip(y).map(|(p, q)| (p - q).abs())).fold(0.0, f32::max)
+}
+
+const SEQ: [u32; 10] = [1, 17, 42, 5, 99, 3, 64, 8, 120, 33];
+
+#[test]
+fn trainer_forward_equals_engine_forward() {
+    let (engine, _) = synthetic("exact", false);
+    let tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
+    let d = max_diff(&engine_logits(&engine, &SEQ), &trainer_logits(&tr, &SEQ));
+    assert!(d < 2e-3, "trainer and engine logits differ by {d}");
+}
+
+#[test]
+fn gradients_match_finite_differences() {
+    let (engine, _) = synthetic("grad", false);
+    let cfg = LoraConfig { rank: 4, dtype: candle_core::DType::F64, ..LoraConfig::default() };
+    let mut tr = LoraTrainer::new(&engine, cfg).unwrap();
+    let ex = TrainExample::prompt_answer(&SEQ[..6], &SEQ[6..]);
+    let targets = tr.targets();
+    // Give B non-zero values so A's gradient is non-zero too.
+    for t in &targets {
+        for i in 0..8 {
+            tr.nudge_adapter(t, true, i * 3, 0.05 * (i as f64 + 1.0)).unwrap();
+        }
+    }
+    let eps = 1e-5;
+    let mut checked = 0;
+    for t in targets.iter().filter(|t| t.contains("q_proj") || t.contains("down_proj")) {
+        for (is_b, idx) in [(true, 0usize), (true, 5), (false, 0), (false, 7)] {
+            let g = tr.adapter_gradient(t, is_b, &ex).unwrap()[idx];
+            tr.nudge_adapter(t, is_b, idx, eps).unwrap();
+            let up = tr.eval_loss(&ex).unwrap();
+            tr.nudge_adapter(t, is_b, idx, -2.0 * eps).unwrap();
+            let down = tr.eval_loss(&ex).unwrap();
+            tr.nudge_adapter(t, is_b, idx, eps).unwrap();
+            let fd = (up - down) / (2.0 * eps);
+            let tol = 1e-6 + 1e-4 * fd.abs().max(g.abs());
+            assert!((g - fd).abs() <= tol, "{t} {} [{idx}]: autodiff {g} vs finite difference {fd}", if is_b { "B" } else { "A" });
+            checked += 1;
+        }
+    }
+    assert!(checked >= 8);
+}
+
+#[test]
+fn training_lowers_loss_and_engine_runs_the_adapter() {
+    let (engine, path) = synthetic("train", false);
+    let cfg = LoraConfig { rank: 4, lr: 2e-2, ..LoraConfig::default() };
+    let mut tr = LoraTrainer::new(&engine, cfg).unwrap();
+    let ex = TrainExample::prompt_answer(&SEQ[..5], &SEQ[5..]);
+    let first = tr.eval_loss(&ex).unwrap();
+    for _ in 0..80 {
+        tr.step(std::slice::from_ref(&ex)).unwrap();
+    }
+    let last = tr.eval_loss(&ex).unwrap();
+    assert!(last < first * 0.5, "loss {first} -> {last}");
+    assert_eq!(tr.steps(), 80);
+
+    // The inference engine with the trained adapter installed computes the trainer's logits.
+    let tensors = tr.adapter_tensors().unwrap();
+    let ov = LoraOverlay::from_tensors(engine.file(), &tensors, tr.config().alpha).unwrap();
+    assert_eq!(ov.len(), tr.targets().len());
+    let base_logits = engine_logits(&engine, &SEQ);
+    engine.set_adapter(Some(ov));
+    assert!(engine.has_adapter());
+    let adapted = engine_logits(&engine, &SEQ);
+    let d = max_diff(&adapted, &trainer_logits(&tr, &SEQ));
+    assert!(d < 2e-3, "engine with adapter differs from trainer by {d}");
+    assert!(max_diff(&adapted, &base_logits) > 1e-2, "adapter had no effect");
+    // Removing the adapter restores the base exactly.
+    engine.set_adapter(None);
+    assert_eq!(engine_logits(&engine, &SEQ), base_logits);
+
+    // Signed .nxu round trip through the full verifier.
+    let dir = path.parent().unwrap().to_path_buf();
+    let key = SigningKey::load_or_create_at(&dir.join("test-update-key.pk8")).unwrap();
+    let sha = file_sha256(&path).unwrap();
+    let base = NexusBase::new(engine.file(), sha.clone());
+    let now = nexus_runtime::nxu::unix_now();
+    let req = SignRequest {
+        base: BaseRef { sha256: sha, arch: base.arch_id().to_string(), params: base.param_count() },
+        alpha_milli: (tr.config().alpha * 1000.0) as u64,
+        parent: None,
+        stats: Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli: None, clip_norm_milli: 0 },
+        issued_at: now,
+        lifetime_s: 3600,
+    };
+    let bytes = build_update(&key, &tensors, &req).unwrap();
+    let mut policy = VerifyPolicy::at(now);
+    policy.max_rel_norm = 10.0; // a synthetic base is tiny, so the relative norm is large; real runs keep the default
+    let ov = LoraOverlay::from_nxu(&bytes, &base, &policy).unwrap();
+    assert!(ov.update_id.is_some());
+    engine.set_adapter(Some(ov));
+    assert!(max_diff(&engine_logits(&engine, &SEQ), &adapted) < 1e-5);
+    assert!(engine.adapter_id().is_some());
+    // A flipped byte in the body is refused by the verifier.
+    let mut bad = bytes.clone();
+    let n = bad.len();
+    bad[n - 3] ^= 0x40;
+    assert!(LoraOverlay::from_nxu(&bad, &base, &policy).is_err());
+    // An update for another base is refused.
+    let other = NexusBase::new(engine.file(), "0".repeat(64));
+    assert!(LoraOverlay::from_nxu(&bytes, &other, &policy).is_err());
+}
+
+#[test]
+fn unsupported_models_and_settings_are_refused() {
+    let (moe, _) = synthetic("moe", true);
+    let e = check_trainable(&moe).unwrap_err().to_string();
+    assert!(e.contains("does not support"), "{e}");
+    let (engine, _) = synthetic("cfg", false);
+    for cfg in [
+        LoraConfig { rank: 0, ..LoraConfig::default() },
+        LoraConfig { rank: 65, ..LoraConfig::default() },
+        LoraConfig { lr: f64::NAN, ..LoraConfig::default() },
+        LoraConfig { roles: vec!["token_embd".into()], ..LoraConfig::default() },
+        LoraConfig { alpha: -1.0, ..LoraConfig::default() },
+    ] {
+        assert!(LoraTrainer::new(&engine, cfg).is_err());
+    }
+    let tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
+    assert!(tr.logits(&[]).is_err());
+    assert!(tr.logits(&[100_000]).is_err());
+    assert!(tr.eval_loss(&TrainExample { ids: vec![1, 2], target: vec![false, false] }).is_err());
+    assert!(tr.logits(&vec![1u32; nexus_runtime::lora_train::MAX_TRAIN_SEQ + 1]).is_err());
+}
+
+/// Real model: the trainer's forward equals the engine's on Qwen 2.5 (NeoX RoPE, Q/K/V biases, GQA, tied head).
+#[test]
+fn real_model_trainer_matches_engine() {
+    let Ok(path) = std::env::var("NEXUS_REAL_TRAIN_MODEL") else {
+        eprintln!("skipped: NEXUS_REAL_TRAIN_MODEL not set");
+        return;
+    };
+    let engine = NexusEngine::load(&path, None).unwrap();
+    let tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
+    let ids = engine.prompt_token_ids("The capital of France is Paris, and the capital of Italy is").unwrap();
+    let a = engine_logits(&engine, &ids);
+    let b = trainer_logits(&tr, &ids);
+    let d = max_diff(&a, &b);
+    let range = a.iter().flatten().fold(0f32, |m, v| m.max(v.abs()));
+    let argmax = |v: &Vec<f32>| v.iter().enumerate().max_by(|x, y| x.1.total_cmp(y.1)).unwrap().0;
+    let agree = a.iter().zip(&b).filter(|(x, y)| argmax(x) == argmax(y)).count();
+    eprintln!("real exactness: {} tokens, max |diff| {d}, logit range {range}, argmax agreement {agree}/{}", ids.len(), ids.len());
+    assert!(d < 0.02 * range, "max diff {d} vs range {range}");
+    assert_eq!(agree, ids.len());
+}
