@@ -221,6 +221,8 @@ export type CallResult<T = unknown> =
 export interface ChatMessage {
   role: "system" | "user" | "assistant" | "tool";
   content: string;
+  /** Base64 PNG pictures for a vision model (user messages only; the shell checks them, core/src/chat.rs). */
+  images?: string[];
 }
 
 export interface ChatRequest {
@@ -260,6 +262,21 @@ export interface LocalModel {
   format: ModelFormat;
   sizeBytes: number;
   modifiedAt: number | null;
+  /** Ollama blobs only: what the manifests say the blob is (`model`, `projector`, `adapter`, or `unknown`). */
+  ollamaRole?: "model" | "projector" | "adapter" | "unknown";
+}
+
+/**
+ * Models from a drop on the window or the native Browse files / Browse folder dialogs (claude-rust
+ * core/src/model_intake.rs): only allow-listed model types, links refused, folders walked recursively.
+ */
+export interface IntakeResult {
+  ok: true;
+  cancelled?: boolean;
+  models: LocalModel[];
+  skipped: { name: string; reason: string }[];
+  truncated: boolean;
+  allowedTypes?: string;
 }
 
 export interface ScanResult {
@@ -400,7 +417,11 @@ export type BridgeEvent =
   | { type: "audit"; entry: AuditEntry }
   | { type: "approvals"; pending: PendingApproval[] }
   | { type: "navigate"; view: string }
-  | { type: "pull"; progress: PullProgress };
+  | { type: "pull"; progress: PullProgress }
+  /** Files or folders dropped on the window, already validated by the shell. */
+  | { type: "drop"; result: IntakeResult }
+  /** Something is being dragged over the window (no paths). */
+  | { type: "drag"; over: boolean };
 
 /** Progress of an Ollama model download started with `models.pull`. */
 export interface PullProgress {
@@ -528,6 +549,8 @@ export interface Bridge {
     scan(roots?: string[]): Promise<ScanResult>;
     /** Downloads a model through the local Ollama daemon after a native confirmation; progress arrives as events. */
     pull(model: string): Promise<{ ok: true; pullId: string } | { ok: false; error: string; declined?: boolean }>;
+    /** Opens the native "Browse files" (several model files) or "Browse folder" (recursive) dialog. */
+    pick(mode: "files" | "folder"): Promise<IntakeResult>;
   };
   catalog: {
     search(source: CatalogSource, query: string): Promise<{ ok: boolean; items: CatalogItem[]; error?: string }>;

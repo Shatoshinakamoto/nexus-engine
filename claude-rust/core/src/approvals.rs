@@ -82,6 +82,15 @@ pub trait DialogPort: Send + Sync {
     fn closes_when_dropped(&self) -> bool {
         false
     }
+
+    /// Shows the native "Browse files" (folder = false, several model files) or "Browse folder" (folder = true)
+    /// dialog over the app window and resolves with the chosen absolute paths, or None when the person cancelled
+    /// or the platform has no dialog. The paths are validated by crate::model_intake before anything uses them.
+    /// Added 2026-11-30 for the Model Workshop (owner request). The default has no dialog (tests, headless).
+    fn pick_paths(&self, folder: bool) -> BoxFuture<Option<Vec<std::path::PathBuf>>> {
+        let _ = folder;
+        Box::pin(async { None })
+    }
 }
 
 /// The answer and its record.
@@ -294,6 +303,11 @@ pub struct Approvals {
 }
 
 impl Approvals {
+    /// The native dialogs (also used for the Workshop's file and folder pickers, crate::model_intake).
+    pub fn dialog(&self) -> Arc<dyn DialogPort> {
+        Arc::clone(&self.dialog)
+    }
+
     pub fn new(dialog: Arc<dyn DialogPort>, audit: Arc<AuditLog>) -> Self {
         Approvals::with_timeout(dialog, audit, Duration::from_millis(APPROVAL_TIMEOUT_MS))
     }

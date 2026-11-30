@@ -61,6 +61,8 @@ export const BRIDGE_METHODS = [
   "connections.remove",
   "connections.setEnabled",
   "connections.test",
+  // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
+  "models.pick",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

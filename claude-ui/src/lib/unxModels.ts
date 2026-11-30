@@ -115,14 +115,22 @@ const OUT_NAME = /^[A-Za-z0-9._-]{1,64}$/;
  * Builds the body of the real `modelsConvert` job (mock audit MA-08: the Workshop used to send the invalid
  * `policy: "nxm-v2"` and `format: "nexus-ternary"`, which the runtime refused).
  * @param source the model path (absolute, as the scan lists it, or relative to the runtime models folder).
- * @param outputName the output's base name; ".nxm" is added. @param policy one of CONVERT_POLICIES.
+ * @param outputName the output's base name; ".nexus" or ".nxm" is added. @param policy one of CONVERT_POLICIES.
+ * @param container "nexus-v1" (runs in the native runtime; 2026-11-30) or "nxm-v2" (the v2.1 bundle, default).
  * @returns the request body; throws on a name or policy outside the allow-lists.
  * Security: allow-listed policy and name (CWE-20); the runtime re-validates the source path (CWE-22).
  */
-export function convertRequest(source: string, outputName: string, policy: ConvertPolicy): Record<string, unknown> {
-  const base = outputName.replace(/\.nxm$/i, "");
+export function convertRequest(
+  source: string,
+  outputName: string,
+  policy: ConvertPolicy,
+  container: "nexus-v1" | "nxm-v2" = "nxm-v2",
+): Record<string, unknown> {
+  const base = outputName.replace(/\.(nxm|nexus)$/i, "");
   if (!OUT_NAME.test(base)) throw new Error("Output name must be 1-64 letters, digits, . _ or -.");
   if (!CONVERT_POLICIES.includes(policy)) throw new Error("Unknown quantisation policy.");
+  // SECURITY: the container is one of two fixed values, never the caller's text (CWE-20).
+  if (container === "nexus-v1") return { source, output_name: `${base}.nexus`, policy, format: "nexus-v1", verify_digest: true };
   return { source, output_name: `${base}.nxm`, policy, format: "nxm-v2", verify_digest: true };
 }
 

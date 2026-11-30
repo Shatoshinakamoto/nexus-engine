@@ -22,6 +22,7 @@ import type {
   CallResult,
   DesktopConfig,
   ErrorCode,
+  IntakeResult,
   LocalModel,
   ProxyAction,
   RuntimeAction,
@@ -85,6 +86,19 @@ const MODELS: LocalModel[] = [
   { name: "phi-4-mini.nxm", path: "~/.cache/nexus/models/phi-4-mini.nxm", root: "~/.cache/nexus/models", format: "nxm", sizeBytes: 1_950_000_000, modifiedAt: NOW - 86400_000 },
   { name: "mistral-7b-v0.3/model.safetensors", path: "~/.cache/huggingface/hub/mistral-7b-v0.3/model.safetensors", root: "~/.cache/huggingface/hub", format: "safetensors", sizeBytes: 14_480_000_000, modifiedAt: NOW - 20 * 86400_000 },
 ];
+
+/** What the demo's Browse files / Browse folder dialogs and drops "find" (the real shell walks the disk). */
+const PICKED_MODELS: LocalModel[] = [
+  { name: "ollama · qwen2.5:0.5b", path: "~/.ollama/models/blobs/sha256-c5396e06af294bd101b30dce59131a76d2b773e76950acc870eda801d3ab0515", root: "~/.ollama/models", format: "gguf", sizeBytes: 397_807_936, modifiedAt: NOW - 3 * 86400_000, ollamaRole: "model" },
+  { name: "lmstudio-community/Qwen2.5-0.5B-Instruct-GGUF/Qwen2.5-0.5B-Instruct-Q8_0.gguf", path: "~/.lmstudio/models/lmstudio-community/Qwen2.5-0.5B-Instruct-GGUF/Qwen2.5-0.5B-Instruct-Q8_0.gguf", root: "~/.lmstudio/models", format: "gguf", sizeBytes: 531_000_000, modifiedAt: NOW - 5 * 86400_000 },
+  { name: "qwen2.5-0.5b-instruct/model.safetensors", path: "~/models/qwen2.5-0.5b-instruct/model.safetensors", root: "~/models", format: "safetensors", sizeBytes: 988_000_000, modifiedAt: NOW - 9 * 86400_000 },
+];
+
+/** The demo intake answer: the same shape the shell's crate::model_intake returns. */
+function demoIntake(mode: "files" | "folder"): IntakeResult {
+  const models = mode === "files" ? PICKED_MODELS.slice(0, 1) : PICKED_MODELS;
+  return { ok: true, models, skipped: mode === "folder" ? [{ name: "downloads/readme.txt", reason: "Not a model file type." }] : [], truncated: false };
+}
 
 function delay<T>(value: T, ms = 120): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
@@ -1060,6 +1074,7 @@ export function createMockBridge(): Bridge {
     },
     models: {
       scan: () => delay({ roots: [{ path: "~/models", exists: true, error: null }, { path: "~/.cache/nexus/models", exists: true, error: null }, { path: "~/.cache/huggingface/hub", exists: true, error: null }, { path: "~/.ollama/models", exists: true, error: null }, { path: "~/.lmstudio/models", exists: false, error: null }], models: MODELS, truncated: false }, 300),
+      pick: (mode) => delay(demoIntake(mode === "folder" ? "folder" : "files"), 200),
       async pull(model) {
         // DR-28: a pull downloads from ollama.com, so it is refused while Offline Mode is on.
         if (offlineMode) {
@@ -1323,5 +1338,12 @@ export function createMockBridge(): Bridge {
       },
     },
   };
+  // UI tests and screenshots: simulate a drop of a folder on the window (the shell does this from the OS event).
+  if (typeof window !== "undefined") {
+    (window as unknown as { __nexusMockDrop?: () => void }).__nexusMockDrop = () => {
+      emit({ type: "drag", over: false });
+      emit({ type: "drop", result: demoIntake("folder") });
+    };
+  }
   return bridge;
 }

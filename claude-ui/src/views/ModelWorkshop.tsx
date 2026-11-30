@@ -1,6 +1,10 @@
 /**
  * File: claude-ui/src/views/ModelWorkshop.tsx
- * Purpose: Convert / Fuse / Compose `.nxm` v2.1 / Provenance Workshop (`UNX-P2` & `UNX-P9`).
+ * Purpose: Convert / Merge / Fuse / Compose `.nxm` v2.1 / Provenance Workshop (`UNX-P2` & `UNX-P9`).
+ *          Convert, Merge and Fuse take models from the detected list, from files or folders dropped on the window
+ *          (folders recursively) and from the Browse files / Browse folder dialogs (owner request 2026-11-30;
+ *          components/ModelIntake.tsx). Convert runs a queue of models one job at a time and can write `.nexus`
+ *          (native runtime) or `.nxm` v2.1.
  *          Every action runs a real runtime job (mock audit 2026-11-29, MA-05..MA-08):
  *            - Convert: `modelsConvert` with a valid policy and `nxm-v2` format.
  *            - Fuse: `modelsFuse` (`POST /v1/nexus/jobs/fuse`), polled with `jobGet` / `jobResult`, then an
@@ -14,16 +18,15 @@
  *           `SENSITIVE_RUNTIME_ACTIONS` with native shell confirmation & audit (NIST AC-3, AU-2). Request bodies are
  *           built by allow-listing helpers in `lib/unxModels.ts` (CWE-20); the runtime re-validates paths (CWE-22).
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch } from "../components/ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
+import { ModelIntake, acceptConvertInput, acceptMergeInput } from "../components/ModelIntake";
 import { toast, useApp, useAsync } from "../lib/store";
 import {
   CONVERT_POLICIES,
   FUSE_ALGORITHMS,
   composeSpec,
-  conversionTargets,
-  convertCommand,
   convertRequest,
   fuseRequest,
   jobIsTerminal,
@@ -34,7 +37,7 @@ import {
   type FuseAlgorithm,
   type FuseInput,
 } from "../lib/unxModels";
-import type { LocalModel, ModelFormat, ScanResult } from "../bridge/types";
+import type { LocalModel, ScanResult } from "../bridge/types";
 import { describe as describeLimits, fromForm, toForm, type GrowthLimits as GrowthPolicy, type GrowthLimitsForm } from "../lib/growthLimits";
 
 function useLocalModels() {
@@ -89,90 +92,138 @@ function submittedJobId(data: Record<string, unknown>): string | null {
   return typeof job?.id === "string" ? job.id : null;
 }
 
+/** Output container of a conversion: `.nexus` v1 runs in the native NEXUS runtime (chat, vision, training);
+ *  `.nxm` v2.1 is the composite bundle (signed directory, linked components). */
+type ConvertContainer = "nexus-v1" | "nxm-v2";
+
+/** One model in the conversion queue and how far it got. */
+interface QueueItem {
+  model: LocalModel;
+  state: "waiting" | "running" | "completed" | "failed" | "cancelled" | "refused";
+  output?: string;
+  error?: string;
+}
+
+/** A safe output base name from a model name: letters, digits, . _ - only, at most 48 characters. */
+function outputBase(name: string): string {
+  const leaf = name.replace(/^ollama · /, "").split(/[\\/]/).pop() ?? name;
+  return leaf.replace(/\.(gguf|safetensors|index\.json|bin|pt|pth)$/i, "").replace(/\.safetensors$/i, "").replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+/, "").slice(0, 48) || "model";
+}
+
+/** Adds models to a list without duplicates (same path). */
+function addUnique(cur: LocalModel[], more: LocalModel[]): LocalModel[] {
+  const seen = new Set(cur.map((m) => m.path));
+  return [...cur, ...more.filter((m) => !seen.has(m.path) && (seen.add(m.path), true))];
+}
+
+/**
+ * Convert: one or many models (detected, dropped, or chosen with Browse) into NEXUS models, one job at a time
+ * (the runtime runs one conversion at once), in queue order.
+ * Security: each job is a SENSITIVE_RUNTIME_ACTION (native confirmation + audit); names and policies are
+ * allow-listed in lib/unxModels.ts; the runtime re-validates every source path (CWE-22).
+ */
 function Convert({ models }: { models: LocalModel[] }) {
   const bridge = useBridge();
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
-  const [path, setPath] = useState("");
-  const [target, setTarget] = useState<ModelFormat | "">("");
-  const [calibrate, setCalibrate] = useState(true);
-  const [sparsity, setSparsity] = useState(false);
-  const [out, setOut] = useState("./compiled");
+  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [container, setContainer] = useState<ConvertContainer>("nexus-v1");
   const [policy, setPolicy] = useState<ConvertPolicy>("q8_0");
-  const [jobBusy, setJobBusy] = useState(false);
+  const [running, setRunning] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const job = useJobPoll(jobId);
-  const model = models.find((m) => m.path === path);
-  const targets = model ? conversionTargets(model.format) : [];
-  const chosen = targets.find((t) => t.target === target);
-  let result: ReturnType<typeof convertCommand> | null = null;
-  let err = "";
-  if (model && chosen) {
-    try {
-      result = convertCommand({ input: model.path, outputDir: out, target: chosen.target, calibrate, profileSparsity: sparsity });
-    } catch (e) {
-      err = e instanceof Error ? e.message : String(e);
-    }
-  }
-  const runLiveConvert = async () => {
-    if (!model || !chosen) return;
-    const outName = `${model.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 48)}-${policy}`;
+  const usable = models.filter((m) => acceptConvertInput(m) === null);
+  const add = useCallback((more: LocalModel[]) => setQueue((q) => {
+    const have = new Set(q.map((i) => i.model.path));
+    return [...q, ...more.filter((m) => !have.has(m.path)).map((m) => ({ model: m, state: "waiting" as const }))];
+  }), []);
+
+  /** Submits the next waiting item; returns false when nothing is left. */
+  const startNext = async (items: QueueItem[]): Promise<boolean> => {
+    const k = items.findIndex((i) => i.state === "waiting");
+    if (k < 0) return false;
+    const item = items[k];
+    const out = `${outputBase(item.model.name)}-${policy}`;
     let body: Record<string, unknown>;
     try {
-      // MA-08: the ternary target uses a ternary policy; the .nxm target uses the policy the person picked.
-      body = convertRequest(model.path, outName, chosen.target === "nexus-ternary" && !policy.startsWith("ternary") ? "ternary-hybrid" : policy);
+      body = convertRequest(item.model.path, out, policy, container);
     } catch (e) {
-      toast("danger", "Conversion request refused", e instanceof Error ? e.message : String(e));
-      return;
+      setQueue((q) => q.map((x, i) => (i === k ? { ...x, state: "refused", error: e instanceof Error ? e.message : String(e) } : x)));
+      return startNext(items.map((x, i) => (i === k ? { ...x, state: "refused" } : x)));
     }
-    setJobBusy(true);
+    setQueue((q) => q.map((x, i) => (i === k ? { ...x, state: "running", output: String(body.output_name) } : x)));
     const r = await bridge.runtime.call<Record<string, unknown>>("modelsConvert", body);
-    setJobBusy(false);
-    if (r.ok) {
+    if (r.ok && submittedJobId(r.data)) {
       setJobId(submittedJobId(r.data));
-      toast("ok", `Conversion job queued for ${String(body.output_name)}`);
-    } else if (!r.declined) {
-      toast("danger", "Conversion job failed", r.error);
+      return true;
     }
+    const error = r.ok ? "The runtime did not return a job id." : r.declined ? "You declined the confirmation." : r.error;
+    setQueue((q) => q.map((x, i) => (i === k ? { ...x, state: r.ok ? "failed" : r.declined ? "cancelled" : "failed", error } : x)));
+    if (!r.ok && r.declined) return false;
+    return startNext(items.map((x, i) => (i === k ? { ...x, state: "failed" } : x)));
   };
+
+  // When the running job ends, record it and start the next model.
+  useEffect(() => {
+    const st = job.record?.state;
+    if (!jobId || !jobIsTerminal(st)) return;
+    setJobId(null);
+    setQueue((q) => {
+      const next = q.map((x) => (x.state === "running" ? { ...x, state: st as QueueItem["state"], error: job.record?.error ? String(job.record.error) : undefined } : x));
+      void startNext(next).then((more) => setRunning(more));
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job.record?.state, jobId]);
+
+  const run = async () => {
+    setRunning(true);
+    const more = await startNext(queue);
+    if (!more) setRunning(false);
+  };
+  const waiting = queue.filter((q) => q.state === "waiting").length;
+  const tone = (s: QueueItem["state"]) => (s === "completed" ? "ok" : s === "running" ? "info" : s === "waiting" ? "neutral" : "danger");
+
   return (
-    <Card title="Convert" subtitle="Detected model → target format">
-      <Field label="Detected model" htmlFor="ws-model">
-        <Select id="ws-model" value={path} onChange={(e) => { setPath(e.target.value); setTarget(""); setJobId(null); }} options={[{ value: "", label: models.length ? "Choose a model…" : "No local models found" }, ...models.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
+    <Card title="Convert" subtitle="GGUF, SafeTensors, PyTorch and Ollama models into native NEXUS models (runs in the runtime)">
+      <ModelIntake step="Convert" accept={acceptConvertInput} onAdd={add} />
+      <Field label="Or add a detected model" htmlFor="ws-model">
+        <Select id="ws-model" value="" onChange={(e) => { const m = usable.find((x) => x.path === e.target.value); if (m) add([m]); }} options={[{ value: "", label: usable.length ? "Choose a model…" : "No local models found" }, ...usable.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
       </Field>
-      {model ? (
-        <Field label="Convert to" htmlFor="ws-target">
-          <Select id="ws-target" value={target} onChange={(e) => setTarget(e.target.value as ModelFormat)} options={[{ value: "", label: targets.length ? "Choose a target…" : "No conversion paths" }, ...targets.map((t) => ({ value: t.target, label: `${t.target} – ${t.note}${t.status === "planned" ? " (planned)" : ""}` }))]} />
+      <div className="grid cols-2">
+        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm v2.1 is the signed bundle format.">
+          <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2.1 bundle" }]} />
         </Field>
-      ) : null}
-      {chosen?.target === "nexus-ternary" || chosen?.target === "nxm" ? (
-        <>
-          <Field label="Quantisation" htmlFor="ws-policy">
-            <Select id="ws-policy" value={policy} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.filter((p) => chosen.target !== "nexus-ternary" || p.startsWith("ternary")).map((p) => ({ value: p, label: p }))} />
-          </Field>
-          <Field label="Output folder (command line only)" htmlFor="ws-out"><Input id="ws-out" value={out} onChange={(e) => setOut(e.target.value)} /></Field>
-          {chosen.target === "nexus-ternary" ? (
-            <>
-              <div className="row" style={{ gap: 8 }}><Switch label="Calibrate (SVD report)" checked={calibrate} onChange={setCalibrate} /> Calibrate</div>
-              <div className="row" style={{ gap: 8 }}><Switch label="Profile sparsity" checked={sparsity} onChange={setSparsity} /> Profile sparsity</div>
-            </>
-          ) : null}
-        </>
-      ) : null}
-      {err ? <Callout tone="danger">{err}</Callout> : null}
-      {result ? (
-        <div className="stack">
-          <div className="row" style={{ gap: 8 }}>
-            <Badge tone={result.status === "available" ? "ok" : "warn"}>{result.status === "available" ? "Tool available" : "Planned – backend not shipped"}</Badge>
-            {runtimeUp && result.status === "available" ? (
-              <Button size="sm" variant="primary" icon="play" busy={jobBusy} onClick={() => void runLiveConvert()}>
-                Convert to .nxm now
-              </Button>
-            ) : null}
-          </div>
-          <CodeBlock code={result.command} label="Conversion command" />
-          {jobId ? <JobStatus record={job.record} result={job.result} label="Conversion job" /> : null}
+        <Field label="Quantisation" htmlFor="ws-policy">
+          <Select id="ws-policy" value={policy} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.map((p) => ({ value: p, label: p }))} />
+        </Field>
+      </div>
+      {queue.length ? (
+        <ul className="stack" style={{ listStyle: "none", padding: 0, margin: 0, gap: 4 }} aria-label="Conversion queue">
+          {queue.map((q) => (
+            <li key={q.model.path} className="row" style={{ gap: 8, alignItems: "center" }}>
+              <Badge tone={tone(q.state)}>{q.state}</Badge>
+              <span title={q.model.path} style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{q.model.name}</span>
+              {q.output ? <span className="small muted">{`→ ${q.output}`}</span> : null}
+              {q.error ? <span className="small" style={{ color: "var(--danger)" }}>{q.error}</span> : null}
+              {q.state === "waiting" && !running ? <Button size="sm" variant="ghost" icon="x" label={`Remove ${q.model.name}`} onClick={() => setQueue(queue.filter((x) => x.model.path !== q.model.path))} /> : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className="small muted">Nothing to convert yet. Drop models above, browse for them, or pick a detected one.</span>
+      )}
+      {runtimeUp ? (
+        <div className="row" style={{ gap: 8 }}>
+          <Button variant="primary" icon="play" busy={running} disabled={waiting === 0} onClick={() => void run()}>
+            {waiting > 1 ? `Convert ${waiting} models` : "Convert"}
+          </Button>
+          {queue.some((q) => q.state !== "waiting" && q.state !== "running") && !running ? <Button size="sm" variant="ghost" onClick={() => setQueue(queue.filter((q) => q.state === "waiting"))}>Clear finished</Button> : null}
+          <span className="small muted">One conversion runs at a time; the rest wait in order. Converted models appear in the runtime's models folder.</span>
         </div>
-      ) : null}
+      ) : (
+        <span className="small muted">Start nexus-runtime (Home or Settings › Services) to convert models.</span>
+      )}
+      {jobId ? <JobStatus record={job.record} result={job.result} label="Current conversion" /> : null}
     </Card>
   );
 }
@@ -192,36 +243,56 @@ function JobStatus({ record, result, label }: { record: JobRecord | null; result
   );
 }
 
-function Fuse({ models }: { models: LocalModel[] }) {
+/**
+ * Merge (two models, plus a base for TIES / DARE) and Fuse (2-8 models): both run the runtime's real fuse job
+ * (`POST /v1/nexus/jobs/fuse`). Merge is the two-model view with one mix slider; Fuse takes up to eight with a
+ * weight each.
+ * Security: SENSITIVE_RUNTIME_ACTION (native confirmation + audit); the runtime re-validates every path (absolute,
+ * no "..", no link, allowed suffix or GGUF Ollama blob) and digests every input before it reads weights.
+ */
+function Fuse({ models, mode }: { models: LocalModel[]; mode: "merge" | "fuse" }) {
   const bridge = useBridge();
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
-  const [algo, setAlgo] = useState<FuseAlgorithm>("linear");
+  const merge = mode === "merge";
+  const [algo, setAlgo] = useState<FuseAlgorithm>(merge ? "slerp" : "linear");
   const [inputs, setInputs] = useState<FuseInput[]>([]);
+  const [extra, setExtra] = useState<LocalModel[]>([]);
   const [licenses, setLicenses] = useState<Record<string, string>>({});
   const [base, setBase] = useState("");
-  const [output, setOutput] = useState("fused-model");
+  const [output, setOutput] = useState(merge ? "merged-model" : "fused-model");
   const [busy, setBusy] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [convertId, setConvertId] = useState<string | null>(null);
   const job = useJobPoll(jobId);
   const conv = useJobPoll(convertId);
   const needsBase = algo === "ties" || algo === "dare";
-  const fuseFormats = new Set(["gguf", "safetensors"]);
-  const usable = models.filter((m) => fuseFormats.has(m.format));
-  const problem = inputs.length ? validateFuse(algo, inputs) ?? (needsBase && !base ? `${algo.toUpperCase()} needs a base model.` : null) : "Add models to fuse.";
+  const max = merge ? 2 : 8;
+  const usable = useMemo(() => addUnique(models.filter((m) => acceptMergeInput(m) === null), extra), [models, extra]);
+  const problem = inputs.length ? validateFuse(algo, inputs) ?? (needsBase && !base ? `${algo.toUpperCase()} needs a base model.` : null) : `Add ${merge ? "two" : "two to eight"} models.`;
   // The model path is sent: the runtime accepts an absolute path to the person's own file and checks it.
   const toggle = (p: string) =>
-    setInputs((cur) => normalizeWeights(cur.some((i) => i.model === p) ? cur.filter((i) => i.model !== p) : [...cur, { model: p, weight: 1 / (cur.length + 1) }]));
-  const nameOf = (p: string) => models.find((m) => m.path === p)?.name ?? p;
+    setInputs((cur) => normalizeWeights(cur.some((i) => i.model === p) ? cur.filter((i) => i.model !== p) : cur.length >= max ? cur : [...cur, { model: p, weight: 1 / (cur.length + 1) }]));
+  const onAdd = useCallback((more: LocalModel[]) => {
+    setExtra((cur) => addUnique(cur, more));
+    // Newly added models are selected straight away, up to the step's limit.
+    setInputs((cur) => {
+      let next = cur;
+      for (const m of more) if (next.length < max && !next.some((i) => i.model === m.path)) next = [...next, { model: m.path, weight: 0 }];
+      return next.map((i) => ({ ...i, weight: 1 / next.length }));
+    });
+  }, [max]);
+  const nameOf = (p: string) => usable.find((m) => m.path === p)?.name ?? p;
   const published = (job.result?.published ?? null) as { ok?: boolean; name?: string; reason?: string } | null;
   const report = (job.result?.report ?? null) as { mean_cosine_to_parents?: number[] } | null;
+  const algos = FUSE_ALGORITHMS.filter((a) => !merge || a.minModels <= 2);
+  const mix = merge && inputs.length === 2 ? inputs[1].weight : 0.5;
 
   const runFuse = async () => {
     let body: Record<string, unknown>;
     try {
       body = fuseRequest(algo, inputs, output.trim(), [...inputs.map((i) => licenses[i.model] ?? ""), licenses[base] ?? ""], needsBase ? base : undefined);
     } catch (e) {
-      toast("danger", "Fuse request refused", e instanceof Error ? e.message : String(e));
+      toast("danger", `${merge ? "Merge" : "Fuse"} request refused`, e instanceof Error ? e.message : String(e));
       return;
     }
     setBusy(true);
@@ -231,9 +302,9 @@ function Fuse({ models }: { models: LocalModel[] }) {
     setBusy(false);
     if (r.ok) {
       setJobId(submittedJobId(r.data));
-      toast("ok", `Fuse job queued for ${output}`);
+      toast("ok", `${merge ? "Merge" : "Fuse"} job queued for ${output}`);
     } else if (!r.declined) {
-      toast("danger", "Fuse job failed", r.error);
+      toast("danger", `${merge ? "Merge" : "Fuse"} job failed`, r.error);
     }
   };
 
@@ -241,7 +312,7 @@ function Fuse({ models }: { models: LocalModel[] }) {
     if (!published?.ok || !published.name) return;
     let body: Record<string, unknown>;
     try {
-      body = convertRequest(published.name, output.trim(), "q8_0");
+      body = convertRequest(published.name, output.trim(), "q8_0", "nexus-v1");
     } catch (e) {
       toast("danger", "Conversion request refused", e instanceof Error ? e.message : String(e));
       return;
@@ -252,53 +323,64 @@ function Fuse({ models }: { models: LocalModel[] }) {
   };
 
   return (
-    <Card title="Fuse & merge" subtitle="Combine 2-8 local GGUF or SafeTensors models into one (runs in the runtime)">
-      <Field label="Algorithm" htmlFor="ws-algo">
-        <Select id="ws-algo" value={algo} onChange={(e) => setAlgo(e.target.value as FuseAlgorithm)} options={FUSE_ALGORITHMS.map((a) => ({ value: a.value, label: a.label }))} />
+    <Card
+      title={merge ? "Merge" : "Fuse"}
+      subtitle={merge ? "Merge two models of the same architecture (SLERP, linear, TIES or DARE); runs in the runtime" : "Combine 2-8 models of the same architecture into one, each with its own weight; runs in the runtime"}
+    >
+      <ModelIntake step={merge ? "Merge" : "Fuse"} accept={acceptMergeInput} onAdd={onAdd} />
+      <Field label="Algorithm" htmlFor={`ws-algo-${mode}`}>
+        <Select id={`ws-algo-${mode}`} value={algo} onChange={(e) => setAlgo(e.target.value as FuseAlgorithm)} options={algos.map((a) => ({ value: a.value, label: a.label }))} />
       </Field>
       <fieldset>
-        <legend className="field-label">Source models (GGUF, Ollama blobs, SafeTensors or sharded SafeTensors)</legend>
-        {usable.length === 0 ? <span className="small muted">No GGUF or SafeTensors models found.</span> : null}
+        <legend className="field-label">{`Source models (${merge ? "choose two" : "choose 2-8"}: GGUF, Ollama blobs, SafeTensors or sharded SafeTensors)`}</legend>
+        {usable.length === 0 ? <span className="small muted">No GGUF or SafeTensors models yet. Drop some above or use Browse.</span> : null}
         {usable.map((m) => (
           <label key={m.path} style={{ display: "block" }}>
-            <input type="checkbox" checked={inputs.some((i) => i.model === m.path)} onChange={() => toggle(m.path)} /> {m.name} <span className="muted small">{m.format}</span>
+            <input type="checkbox" checked={inputs.some((i) => i.model === m.path)} disabled={!inputs.some((i) => i.model === m.path) && inputs.length >= max} onChange={() => toggle(m.path)} /> {m.name} <span className="muted small">{m.format}</span>
           </label>
         ))}
       </fieldset>
+      {merge && inputs.length === 2 ? (
+        <Field label={`Mix: ${Math.round((1 - mix) * 100)}% ${nameOf(inputs[0].model)} · ${Math.round(mix * 100)}% ${nameOf(inputs[1].model)}`} htmlFor="ws-mix">
+          <input id="ws-mix" type="range" min={0} max={1} step={0.01} value={mix} onChange={(e) => { const t = Number(e.target.value); setInputs([{ ...inputs[0], weight: 1 - t }, { ...inputs[1], weight: t }]); }} />
+        </Field>
+      ) : null}
       {inputs.map((i) => (
         <div key={i.model} className="grid cols-2">
-          <Field label={`${nameOf(i.model)} weight: ${i.weight.toFixed(2)}`} htmlFor={`w-${i.model}`}>
-            <input id={`w-${i.model}`} type="range" min={0} max={1} step={0.01} value={i.weight} onChange={(e) => setInputs(inputs.map((x) => (x.model === i.model ? { ...x, weight: Number(e.target.value) } : x)))} />
-          </Field>
-          <Field label="SPDX licence (blank = unknown)" htmlFor={`l-${i.model}`}>
-            <Input id={`l-${i.model}`} placeholder="NOASSERTION" value={licenses[i.model] ?? ""} onChange={(e) => setLicenses({ ...licenses, [i.model]: e.target.value })} />
+          {merge ? <span className="small">{nameOf(i.model)}</span> : (
+            <Field label={`${nameOf(i.model)} weight: ${i.weight.toFixed(2)}`} htmlFor={`w-${mode}-${i.model}`}>
+              <input id={`w-${mode}-${i.model}`} type="range" min={0} max={1} step={0.01} value={i.weight} onChange={(e) => setInputs(inputs.map((x) => (x.model === i.model ? { ...x, weight: Number(e.target.value) } : x)))} />
+            </Field>
+          )}
+          <Field label="SPDX licence (blank = unknown)" htmlFor={`l-${mode}-${i.model}`}>
+            <Input id={`l-${mode}-${i.model}`} placeholder="NOASSERTION" value={licenses[i.model] ?? ""} onChange={(e) => setLicenses({ ...licenses, [i.model]: e.target.value })} />
           </Field>
         </div>
       ))}
       {needsBase ? (
-        <Field label="Base model (TIES / DARE)" htmlFor="ws-base">
-          <Select id="ws-base" value={base} onChange={(e) => setBase(e.target.value)} options={[{ value: "", label: "Choose the base model…" }, ...usable.filter((m) => !inputs.some((i) => i.model === m.path)).map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
+        <Field label="Base model (TIES / DARE)" htmlFor={`ws-base-${mode}`}>
+          <Select id={`ws-base-${mode}`} value={base} onChange={(e) => setBase(e.target.value)} options={[{ value: "", label: "Choose the base model…" }, ...usable.filter((m) => !inputs.some((i) => i.model === m.path)).map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
         </Field>
       ) : null}
-      <Field label="Output name" htmlFor="ws-fout"><Input id="ws-fout" value={output} onChange={(e) => setOutput(e.target.value)} /></Field>
-      {inputs.length > 0 ? <Button onClick={() => setInputs(normalizeWeights(inputs))}>Normalise weights</Button> : null}
+      <Field label="Output name" htmlFor={`ws-fout-${mode}`}><Input id={`ws-fout-${mode}`} value={output} onChange={(e) => setOutput(e.target.value)} /></Field>
+      {!merge && inputs.length > 0 ? <Button onClick={() => setInputs(normalizeWeights(inputs))}>Normalise weights</Button> : null}
       {problem ? (
         <Callout tone="warn">{problem}</Callout>
       ) : runtimeUp ? (
         <div className="row" style={{ gap: 8 }}>
-          <Button variant="primary" icon="play" busy={busy} onClick={() => void runFuse()}>Fuse models</Button>
-          <span className="small muted">GGUF inputs give a GGUF (F16) model; SafeTensors inputs give a SafeTensors folder with the first model's config and tokenizer.</span>
+          <Button variant="primary" icon="play" busy={busy} onClick={() => void runFuse()}>{merge ? "Merge models" : "Fuse models"}</Button>
+          <span className="small muted">GGUF inputs give a GGUF (F16) model; SafeTensors inputs give a SafeTensors folder with the first model's config and tokenizer. Models must share one architecture.</span>
         </div>
       ) : (
-        <span className="small muted">Start nexus-runtime to fuse models.</span>
+        <span className="small muted">{`Start nexus-runtime to ${mode} models.`}</span>
       )}
-      {jobId ? <JobStatus record={job.record} result={job.result} label="Fuse job" /> : null}
+      {jobId ? <JobStatus record={job.record} result={job.result} label={merge ? "Merge job" : "Fuse job"} /> : null}
       {report?.mean_cosine_to_parents ? <span className="small">Similarity to each parent: {report.mean_cosine_to_parents.map((c) => c.toFixed(4)).join(", ")}</span> : null}
-      {published && !published.ok ? <Callout tone="warn">The fused model was not added to the models folder: {published.reason}</Callout> : null}
+      {published && !published.ok ? <Callout tone="warn">The result was not added to the models folder: {published.reason}</Callout> : null}
       {published?.ok ? (
         <div className="row" style={{ gap: 8 }}>
           <Badge tone="ok">{`Published as ${published.name}`}</Badge>
-          <Button size="sm" onClick={() => void convertFused()}>Convert to .nxm</Button>
+          <Button size="sm" onClick={() => void convertFused()}>Convert to .nexus for chat</Button>
         </div>
       ) : null}
       {convertId ? <JobStatus record={conv.record} result={conv.result} label="Conversion job" /> : null}
@@ -552,7 +634,7 @@ function GrowthLimitsCard() {
 
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "fuse" | "compose" | "provenance" | "limits">("convert");
+  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "compose" | "provenance" | "limits">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   return (
@@ -563,13 +645,14 @@ export function ModelWorkshop() {
         onChange={setStep}
         options={[
           { value: "convert", label: "Convert" },
-          { value: "fuse", label: "Fuse & merge" },
+          { value: "merge", label: "Merge" },
+          { value: "fuse", label: "Fuse" },
           { value: "compose", label: "Compose .nxm v2.1" },
           { value: "provenance", label: "Provenance & License" },
           { value: "limits", label: "Growth limits" },
         ]}
       />
-      {step === "convert" ? <Convert models={models} /> : step === "fuse" ? <Fuse models={models} /> : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
+      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
     </div>
   );
 }

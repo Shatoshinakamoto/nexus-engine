@@ -11,7 +11,10 @@
 //!  - Symbolic links to folders are never followed; a link to a file is listed only when its real path stays
 //!    inside the same root (Hugging Face caches link snapshot files to blobs in the same cache), so a link
 //!    cannot reveal files elsewhere (CWE-59, CWE-61).
-//!  - Only file names, sizes and dates are read; file contents are never opened.
+//!  - Only file names, sizes and dates are read, with two bounded exceptions: the first 4 bytes of an Ollama blob
+//!    (`sha256-<64 hex>`, no extension) are read to tell a GGUF weight file from Ollama's small text blobs, and
+//!    Ollama's own manifest files (JSON, at most 256 KiB each, 4,000 files) are parsed with serde_json to give
+//!    those blobs their `name:tag` (2026-11-30, desktop feature intake). Nothing else is opened (CWE-400, CWE-20).
 //!  - A pull needs the person's native confirmation (the bridge asks first), a valid reference, 2 GB of free
 //!    disk space, and at most 2 run at once; Ollama is reached on 127.0.0.1 only (CWE-918, CWE-400).
 //!
@@ -69,6 +72,8 @@ pub fn format_of(name: &str) -> Option<&'static str> {
     Some(match () {
         _ if n.ends_with(".gguf") => "gguf",
         _ if n.ends_with(".safetensors") => "safetensors",
+        // A sharded SafeTensors model is named by its index (fuse_native binds every shard through it).
+        _ if n.ends_with(".safetensors.index.json") => "safetensors",
         _ if n.ends_with(".nexus") => "nexus-ternary",
         _ if n.ends_with(".nxm") => "nxm",
         _ if n.ends_with(".onnx") => "onnx",
@@ -226,8 +231,11 @@ pub fn scan_models(
                     }
                     continue;
                 }
-                let Some(format) = format_of(&name) else {
-                    continue;
+                let format = match format_of(&name) {
+                    Some(f) => f,
+                    // Ollama keeps weights as extensionless `sha256-<hex>` blobs; only real GGUF ones count.
+                    None if ft.is_file() && is_ollama_blob_name(&name) && has_gguf_magic(&full) => "gguf",
+                    None => continue,
                 };
                 let meta = if ft.is_symlink() {
                     // SECURITY: a file link counts only when its target stays inside this root (CWE-59, CWE-61).
@@ -268,11 +276,160 @@ pub fn scan_models(
             }
         }
     }
+    name_ollama_blobs(&mut models);
+    collapse_safetensors_shards(&mut models);
     // Newest first; the sort is stable, so equal dates keep the walk order (as Array.prototype.sort does).
     models.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
     Ok(
         json!({ "roots": roots, "models": models.into_iter().map(|(_, m)| m).collect::<Vec<_>>(), "truncated": truncated }),
     )
+}
+
+/// True for an Ollama blob file name: `sha256-` and 64 hex digits (the runtime's `fuse_native` uses the same rule).
+pub fn is_ollama_blob_name(name: &str) -> bool {
+    name.strip_prefix("sha256-")
+        .is_some_and(|h| h.len() == 64 && h.bytes().all(|c| c.is_ascii_hexdigit()))
+}
+
+/// True when the file starts with the GGUF magic. Reads at most 4 bytes.
+/// SECURITY: a bounded read of a file the walk already found as a regular, non-linked file (CWE-400, CWE-59).
+pub fn has_gguf_magic(path: &Path) -> bool {
+    use std::io::Read;
+    let mut magic = [0u8; 4];
+    fs::File::open(path)
+        .and_then(|mut f| f.read_exact(&mut magic))
+        .is_ok_and(|()| &magic == b"GGUF")
+}
+
+/// Largest Ollama manifest read, and how many are read per models folder.
+const MAX_MANIFEST_BYTES: u64 = 256 * 1024;
+const MAX_MANIFESTS: usize = 4_000;
+
+/// What Ollama's manifests say about each blob: digest (hex) -> (`name:tag` list, role).
+/// @param models_dir an Ollama models folder (the parent of `blobs/` and `manifests/`).
+/// Security: real folders only (links are not entered), depth 6, at most 4,000 files of 256 KiB, parsed as JSON
+/// data only (CWE-59, CWE-400, CWE-502 is not reachable: serde_json builds plain values).
+pub fn ollama_manifest_names(models_dir: &Path) -> HashMap<String, (Vec<String>, &'static str)> {
+    let mut out: HashMap<String, (Vec<String>, &'static str)> = HashMap::new();
+    let root = models_dir.join("manifests");
+    let mut queue: VecDeque<(PathBuf, Vec<String>)> = VecDeque::from([(root, Vec::new())]);
+    let mut seen = 0usize;
+    while let Some((dir, parts)) = queue.pop_front() {
+        let Ok(entries) = fs::read_dir(&dir) else { continue };
+        for e in entries.filter_map(Result::ok) {
+            seen += 1;
+            if seen > MAX_MANIFESTS {
+                return out;
+            }
+            let Ok(ft) = e.file_type() else { continue };
+            let name = e.file_name().to_string_lossy().into_owned();
+            let mut here = parts.clone();
+            here.push(name);
+            if ft.is_dir() {
+                if here.len() < 6 {
+                    queue.push_back((e.path(), here));
+                }
+                continue;
+            }
+            if !ft.is_file() || here.len() < 2 {
+                continue;
+            }
+            let Ok(meta) = e.metadata() else { continue };
+            if meta.len() > MAX_MANIFEST_BYTES {
+                continue;
+            }
+            let Ok(text) = fs::read_to_string(e.path()) else { continue };
+            let Ok(doc) = serde_json::from_str::<Value>(&text) else { continue };
+            // registry/namespace/model/tag -> "model:tag" for the default library, "namespace/model:tag" otherwise.
+            let n = here.len();
+            let label = if here.get(n.saturating_sub(3)).is_some_and(|ns| ns == "library") {
+                format!("{}:{}", here[n - 2], here[n - 1])
+            } else if n >= 3 {
+                format!("{}/{}:{}", here[n - 3], here[n - 2], here[n - 1])
+            } else {
+                format!("{}:{}", here[n - 2], here[n - 1])
+            };
+            let label = utf16_prefix(&clean_text(&label, 120), 120);
+            for layer in doc.get("layers").and_then(Value::as_array).into_iter().flatten() {
+                let role = match layer.get("mediaType").and_then(Value::as_str) {
+                    Some("application/vnd.ollama.image.model") => "model",
+                    Some("application/vnd.ollama.image.projector") => "projector",
+                    Some("application/vnd.ollama.image.adapter") => "adapter",
+                    _ => continue,
+                };
+                let Some(hex) = layer
+                    .get("digest")
+                    .and_then(Value::as_str)
+                    .and_then(|d| d.strip_prefix("sha256:"))
+                else {
+                    continue;
+                };
+                let slot = out.entry(hex.to_ascii_lowercase()).or_insert_with(|| (Vec::new(), role));
+                if !slot.0.contains(&label) && slot.0.len() < 8 {
+                    slot.0.push(label.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Gives every Ollama blob found by a scan its `name:tag` and role from the manifests next to its `blobs/` folder,
+/// so the person sees "ollama · qwen2.5:7b" instead of a digest. Blobs no manifest names keep the digest name.
+fn name_ollama_blobs(models: &mut [(f64, Value)]) {
+    let mut cache: HashMap<PathBuf, HashMap<String, (Vec<String>, &'static str)>> = HashMap::new();
+    for (_, m) in models.iter_mut() {
+        let Some(path) = m.get("path").and_then(Value::as_str).map(PathBuf::from) else { continue };
+        let Some(file) = path.file_name().and_then(|f| f.to_str()).map(str::to_string) else { continue };
+        if !is_ollama_blob_name(&file) {
+            continue;
+        }
+        let Some(blobs) = path.parent().filter(|p| p.file_name().is_some_and(|n| n == "blobs")) else {
+            continue;
+        };
+        let Some(models_dir) = blobs.parent() else { continue };
+        let names = cache
+            .entry(models_dir.to_path_buf())
+            .or_insert_with(|| ollama_manifest_names(models_dir));
+        let hex = file["sha256-".len()..].to_ascii_lowercase();
+        let (label, role) = match names.get(&hex) {
+            Some((labels, role)) if !labels.is_empty() => (format!("ollama · {}", labels.join(", ")), *role),
+            _ => (format!("ollama blob {}…", &hex[..12]), "unknown"),
+        };
+        if let Some(o) = m.as_object_mut() {
+            o.insert("name".into(), Value::String(label));
+            o.insert("ollamaRole".into(), Value::String(role.into()));
+        }
+    }
+}
+
+/// True for a shard name such as `model-00001-of-00004.safetensors`.
+fn is_safetensors_shard(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    let Some(stem) = n.strip_suffix(".safetensors") else { return false };
+    // ...-NNNNN-of-NNNNN
+    let Some((head, total)) = stem.rsplit_once("-of-") else { return false };
+    let Some((_, part)) = head.rsplit_once('-') else { return false };
+    !part.is_empty() && !total.is_empty() && part.bytes().all(|b| b.is_ascii_digit()) && total.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Drops the shard files of every folder that holds a `*.safetensors.index.json`: the index stands for the whole
+/// model (the runtime binds every shard through it), so the person picks one entry instead of N parts.
+pub fn collapse_safetensors_shards(models: &mut Vec<(f64, Value)>) {
+    let indexed: HashSet<PathBuf> = models
+        .iter()
+        .filter_map(|(_, m)| m.get("path").and_then(Value::as_str))
+        .filter(|p| p.to_ascii_lowercase().ends_with(".safetensors.index.json"))
+        .filter_map(|p| Path::new(p).parent().map(Path::to_path_buf))
+        .collect();
+    if indexed.is_empty() {
+        return;
+    }
+    models.retain(|(_, m)| {
+        let Some(p) = m.get("path").and_then(Value::as_str).map(Path::new) else { return true };
+        let shard = p.file_name().and_then(|f| f.to_str()).is_some_and(is_safetensors_shard);
+        !(shard && p.parent().is_some_and(|d| indexed.contains(d)))
+    });
 }
 
 /// Free bytes on the volume that holds `dir`, or None when the platform cannot tell.

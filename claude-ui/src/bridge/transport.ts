@@ -26,7 +26,7 @@ export interface Transport {
   subscribe(handler: (event: unknown) => void): () => void;
 }
 
-const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull"]);
+const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull", "approvals", "drop", "drag"]);
 
 function isEvent(value: unknown): value is BridgeEvent {
   return !!value && typeof value === "object" && EVENT_TYPES.has((value as { type?: unknown }).type as string);
@@ -59,6 +59,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     models: {
       scan: (roots) => c("models.scan", { roots: roots ?? null }),
       pull: (model) => c("models.pull", { model }),
+      pick: (mode) => c("models.pick", { mode }),
     },
     catalog: { search: (source, query) => c("catalog.search", { source, query }) },
     updates: {

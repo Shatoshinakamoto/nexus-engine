@@ -312,6 +312,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.chat.cancel("s"),
     bridge.models.scan(),
     bridge.models.pull("llama3.2"),
+    bridge.models.pick("folder"),
     bridge.catalog.search("huggingface", "x"),
     bridge.config.get(),
     bridge.config.set(defaultConfig()),
@@ -351,8 +352,10 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
 
   const seen: string[] = [];
   bridge.events.on((e) => seen.push(e.type));
-  for (const raw of [{ type: "log" }, { type: "evil" }, null, "log", 5, { type: "audit" }, { nottype: "service" }]) push(raw);
-  assert.deepEqual(seen, ["log", "audit"]);
+  for (const raw of [{ type: "log" }, { type: "evil" }, null, "log", 5, { type: "audit" }, { nottype: "service" }, { type: "approvals" }, { type: "drop" }, { type: "drag" }]) push(raw);
+  // "approvals" was missing from the transport's event list before 2026-11-30, so the Activity inbox never updated
+  // live in the real app; "drop" and "drag" carry the Workshop's validated drops.
+  assert.deepEqual(seen, ["log", "audit", "approvals", "drop", "drag"]);
 });
 
 test("the demo bridge keeps a verifiable audit chain and asks for sensitive changes", async () => {

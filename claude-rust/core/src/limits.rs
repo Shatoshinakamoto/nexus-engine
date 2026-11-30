@@ -17,7 +17,8 @@ pub const MAX_IPC_PAYLOAD_BYTES: usize = 8 * MIB + 64 * KIB;
 pub fn method_payload_bytes(method: &str) -> usize {
     match method {
         "proxy.call" | "runtime.call" => 256 * KIB + KIB,
-        "chat.start" => 2 * MIB + 16 * KIB,
+        // Text (2 MiB) plus pictures for a vision model, within the IPC cap (chat::MAX_CHAT_IMAGE_BYTES applies too).
+        "chat.start" => MAX_IPC_PAYLOAD_BYTES,
         "config.set" => 64 * KIB + KIB,
         "config.importJson" => 2 * 64 * KIB + KIB,
         "secrets.set" => 2 * 16 * KIB + KIB,
