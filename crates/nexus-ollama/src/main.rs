@@ -226,6 +226,9 @@ enum Commands {
         /// Stop after N tensors (writes `partial-*` files)
         #[arg(long)]
         limit_tensors: Option<usize>,
+        /// Continue into an existing --out-dir: keep complete shards, rewrite the rest
+        #[arg(long, default_value_t = false)]
+        resume: bool,
         /// Write the full report JSON here (must not exist; stdout gets a summary)
         #[arg(long)]
         report: Option<PathBuf>,
@@ -930,6 +933,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             workers,
             chunk_elements,
             limit_tensors,
+            resume,
             report,
         } => {
             let method = match method.as_str() {
@@ -955,6 +959,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     workers,
                     chunk_elements,
                     limit_tensors,
+                    resume,
                 },
             )?;
             if let Some(o) = &report {

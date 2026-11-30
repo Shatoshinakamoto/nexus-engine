@@ -1228,6 +1228,9 @@ pub struct FuseOptions {
     /// Stop after this many tensors (quick checks); the output is then partial
     /// and is written as `partial-*` so it is never mistaken for a model.
     pub limit_tensors: Option<usize>,
+    /// Continue into an existing output directory: keep shards whose length and
+    /// header match exactly, rewrite the rest.
+    pub resume: bool,
 }
 
 /// Fidelity of one fused tensor.
@@ -1262,6 +1265,8 @@ pub struct FuseReport {
     pub all_finite: bool,
     /// Tensors of A whose B values were rebuilt by a layout adapter (MLA kv_b split).
     pub adapted_tensors: usize,
+    /// Shards kept from an earlier run by `resume` (their tensors are not in `per_tensor`).
+    pub resumed_shards: usize,
     pub per_tensor: Vec<FusedTensor>,
 }
 
@@ -1510,13 +1515,17 @@ pub fn fuse_shard_sets(
             b.order.len()
         ));
     }
-    if out_dir.exists() {
+    if out_dir.exists() && !opts.resume {
         return fmt_err(format!(
             "output directory {} already exists",
             out_dir.display()
         ));
     }
     std::fs::create_dir_all(out_dir)?;
+    // Per-shard progress, appended as each shard completes, so a run that stops
+    // (disk full, reboot) keeps its measurements and can be resumed.
+    let progress_path = out_dir.join("fuse-progress.jsonl");
+    let mut resumed = 0usize;
     let t0 = Instant::now();
     let n_sh = a.shards.len();
     let prefix = if opts.limit_tensors.is_some() {
@@ -1535,6 +1544,7 @@ pub fn fuse_shard_sets(
             format!("{prefix}-{:05}-of-{n_sh:05}.gguf", si + 1)
         };
         let path = out_dir.join(&name);
+        let shard_first_tensor = per_tensor.len();
         let tensors: Vec<&crate::gguf::GgufTensorInfo> = shard
             .tensors
             .iter()
@@ -1578,6 +1588,30 @@ pub fn fuse_shard_sets(
         }
         let pad = (align - header.len() as u64 % align) % align;
         header.extend(std::iter::repeat_n(0u8, pad as usize));
+        let expected_len =
+            header.len() as u64 + plan_out.last().map(|(_, r, s)| r + s).unwrap_or(0);
+        if opts.resume && path.exists() {
+            // Resume: a shard is kept only when its length is exactly what this
+            // run would write and its header bytes are identical; anything else
+            // (a shard cut short by a full disk) is removed and rewritten. Only
+            // the fixed output names this function generates are touched (CWE-73).
+            let len = std::fs::metadata(&path)?.len();
+            let same_header = len == expected_len && {
+                let mut f = File::open(&path)?;
+                let mut head = vec![0u8; header.len()];
+                std::io::Read::read_exact(&mut f, &mut head).is_ok() && head == header
+            };
+            if same_header {
+                outputs.push((name, len, "kept-on-resume (not re-hashed)".to_string()));
+                done_tensors += tensors.len();
+                resumed += 1;
+                if done_tensors >= limit {
+                    break;
+                }
+                continue;
+            }
+            std::fs::remove_file(&path)?;
+        }
         // SECURITY: create_new refuses to replace any existing file (CWE-73).
         let file = OpenOptions::new()
             .write(true)
@@ -1797,7 +1831,24 @@ pub fn fuse_shard_sets(
         }
         w.flush()?;
         drop(w);
-        outputs.push((name, written, hex::encode(hasher.finalize())));
+        let digest = hex::encode(hasher.finalize());
+        {
+            let mine: &[FusedTensor] = &per_tensor[shard_first_tensor..];
+            let k = mine.len().max(1) as f64;
+            let line = serde_json::json!({
+                "shard": name, "bytes": written, "sha256": digest, "tensors": mine.len(),
+                "min_cos_quant": mine.iter().map(|p| p.cos_quant).fold(1.0, f64::min),
+                "mean_cos_out_a": mine.iter().map(|p| p.cos_out_a).sum::<f64>() / k,
+                "mean_cos_out_b": mine.iter().map(|p| p.cos_out_b).sum::<f64>() / k,
+                "wall_s": t0.elapsed().as_secs_f64(),
+            });
+            let mut pf = OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&progress_path)?;
+            writeln!(pf, "{line}")?;
+        }
+        outputs.push((name, written, digest));
         done_tensors += tensors.len();
         if done_tensors >= limit {
             break;
@@ -1818,6 +1869,7 @@ pub fn fuse_shard_sets(
         mean_cos_out_b: per_tensor.iter().map(|p| p.cos_out_b).sum::<f64>() / n,
         all_finite: true,
         adapted_tensors: adapted,
+        resumed_shards: resumed,
         per_tensor,
     })
 }
@@ -1966,6 +2018,7 @@ mod tests {
                     workers: 2,
                     chunk_elements: 4096,
                     limit_tensors: None,
+                    resume: false,
                 },
             )
             .unwrap();
@@ -1987,7 +2040,8 @@ mod tests {
                     out_type: GgmlType::Q8_0,
                     workers: 1,
                     chunk_elements: 4096,
-                    limit_tensors: None
+                    limit_tensors: None,
+                    resume: false,
                 }
             )
             .is_err());
@@ -2176,11 +2230,42 @@ mod tests {
                 workers: 1,
                 chunk_elements: 4096,
                 limit_tensors: None,
+                resume: false,
             },
         )
         .unwrap();
         assert_eq!(rep.adapted_tensors, 1);
         assert!(rep.per_tensor.iter().all(|t| t.cos_out_a > 0.9999));
+    }
+
+    #[test]
+    fn fuse_resume_rewrites_only_a_cut_short_shard() {
+        let d = tmp("resume");
+        let g = build_synthetic_packed_moe_gguf(&d.join("m.gguf")).unwrap();
+        let a = ShardSet::open(&g).unwrap();
+        let opts = |resume| FuseOptions {
+            method: FuseMethod::Linear { t: 0.5 },
+            out_type: GgmlType::Q8_0,
+            workers: 2,
+            chunk_elements: 4096,
+            limit_tensors: None,
+            resume,
+        };
+        let out = d.join("out");
+        fuse_shard_sets(&a, &a, &out, &opts(false)).unwrap();
+        let f = out.join("fused.gguf");
+        let full = std::fs::read(&f).unwrap();
+        // A complete shard is kept as is.
+        let kept = fuse_shard_sets(&a, &a, &out, &opts(true)).unwrap();
+        assert_eq!(kept.resumed_shards, 1);
+        // A shard cut short (as by a full disk) is rewritten byte-identically.
+        std::fs::write(&f, &full[..full.len() / 2]).unwrap();
+        let redone = fuse_shard_sets(&a, &a, &out, &opts(true)).unwrap();
+        assert_eq!(redone.resumed_shards, 0);
+        assert_eq!(std::fs::read(&f).unwrap(), full);
+        assert!(out.join("fuse-progress.jsonl").is_file());
+        // Without --resume an existing directory is still refused.
+        assert!(fuse_shard_sets(&a, &a, &out, &opts(false)).is_err());
     }
 
     #[test]
