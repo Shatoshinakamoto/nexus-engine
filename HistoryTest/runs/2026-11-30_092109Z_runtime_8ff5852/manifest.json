@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4020fe128559d27c8380f134ac814652859c52e17b0ab3136dfc99f60b8a5614",
+   "size": 1769
+  },
+  "command.txt": {
+   "sha256": "d1d73c0c0bf4e47c359e559720f6923a96120faf9b9c96f5b6c803732e18da03",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "bdb1f9cdbf57f0ead1800d386e053479e2a8fa40ea79a89e8336a68bf72a2b48",
+   "size": 126
+  },
+  "logs/stackfix-test.log": {
+   "sha256": "eb0f7e3e5a69f360656cc41c5efb5dc54bd16b1b7a028d8e9ca9e112490ba5ae",
+   "size": 4874
+  },
+  "results/summary.txt": {
+   "sha256": "a417c6a5d83c8457e4836b67ed4964c3385efa9a73de7b460b7ce38c417f367b",
+   "size": 350
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e4d6e02206a0eb602653cf3ee044573fdd2f4e71aaed7b8e3e4c7eeb65bc0f21",
+  "run_id": "2026-11-30_092102Z_runtime_9cc115a"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T09:21:09Z",
+  "commit": "8ff58524d69572bd660c32ae720e4d68780c5974",
+  "count_unit": "",
+  "date_utc": "2026-11-30T09:21:09Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_092109Z_runtime_8ff5852",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 947,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows debug stack overflow fix: suite under a 1 MiB main stack",
+  "verdict": "pass",
+  "verdict_reason": "PC run found 5 CLI integration tests failing on Windows because the debug exe overflowed its 1 MiB main stack"
+ },
+ "schema": 1
+}
