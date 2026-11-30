@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Mid-prompt injection into running sessions (Rubik's Cube RCR-4 part 1)
+- **Type:** hardening (new way for text to enter a running generation)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-400; OWASP LLM01
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession::inject_*`), `tokenizer.rs` (`chat_turn_injection`)
+- **What changed:** injected content is untrusted like a prompt: ids range-checked, mailbox capped at 4096 tokens, total context checked against `max_seq_len`, refused after the session ended, byte cap for text. A user turn's content is encoded as plain text, so marker-like text cannot become control tokens; markers come from the vocabulary by exact name. Only the owner of the session object can inject (no cross-session path); no HTTP route exists yet.
+- **Why it is secure now:** NIST SI-10 input validation, SC-5 resource bounds, OWASP LLM01 control/data separation.
+- **Verification:** `tests/cube_inject.rs` `injection_misuse_fails_closed`, `tests/cube_inject_real.rs` (forged markers counted); run [`2026-11-30_230537Z_runtime-cube_253d1b6`](../HistoryTest/runs/2026-11-30_230537Z_runtime-cube_253d1b6/RUN.md) (823 passed, 0 failed).
+
 ## 2026-11-30 — Direct model loading (GGUF, safetensors, Ollama, LM Studio)
 - **Type:** hardening (new file readers in-process, new management route)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-73, CWE-125, CWE-190, CWE-200, CWE-306, CWE-367, CWE-400, CWE-502, CWE-532, CWE-754, CWE-915
@@ -10,6 +19,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the runtime opens foreign model files in-process instead of only through the converter. The GGUF and safetensors readers are the converter's bounds-checked readers; every zero-copy range is checked when recorded, again when `NexusFile::from_direct_parts` builds the file (ordered, non-overlapping regions, each tensor inside one region, no duplicate names), and on every read. The mapped length must equal the parsed length. HTTP model names are matched against the listing only and never joined into a path; models-folder entries must canonicalise inside the folder (links that point outside are neither listed nor loaded). An optional cap bounds RAM used for transcoded tensors and is checked before each allocation. `.bin` / `.pt` pickles are never loaded in-process. Unknown architectures get the converter's refusals. The setting route is a management route (token + local origin), refuses unknown keys, validates every value and records a security event; in the desktop `directLoadSet` is a sensitive action (native confirmation, audit). Listings carry names, labels and sizes, not directories. Ollama blobs can be checked against their sha256 name (`verify_ollama_digest`). No new crates.
 - **Why it is secure now:** CWE-125/190 (bounds checks), CWE-22/59/73 (no caller-controlled paths), CWE-367 (length re-check), CWE-400 (RAM cap), CWE-502 (no pickles), CWE-754 (refusals), CWE-306/915/20 and NIST AC-3, AU-2 (management route, allow-listed body, audit), CWE-200/532 (no paths in listings or messages), NIST SI-7 (Ollama digest). Accepted risk: a direct model has no payload digest, so `NEXUS_VERIFY_WEIGHTS` does not apply to it; non-Ollama files are trusted as the operator's own (documented in the feature page).
 - **Verification:** `crates/nexus-runtime/tests/direct_load.rs` (11 tests incl. truncated GGUF refused, RAM cap refuses, traversal name refused, link outside the folder not listed), `direct_load::tests`, `claude-ui/tests/direct-load.test.ts`, parity fixtures; real server run: traversal name refused with 400, unknown key refused with 422, setting off lists 0 models. Runs: [`2026-11-30_225556Z_runtime_1189249`](../HistoryTest/runs/2026-11-30_225556Z_runtime_1189249/RUN.md) (919 passed, 0 failed), [`2026-11-30_225738Z_runtime_1189249`](../HistoryTest/runs/2026-11-30_225738Z_runtime_1189249/RUN.md) (real models and server, pass), [`2026-11-30_225835Z_claude-ui_1189249`](../HistoryTest/runs/2026-11-30_225835Z_claude-ui_1189249/RUN.md), [`2026-11-30_225845Z_claude-rust_1189249`](../HistoryTest/runs/2026-11-30_225845Z_claude-rust_1189249/RUN.md).
+
 ## 2026-11-30 — Cube scheduler bounds and state rules (Rubik's Cube RCR-2 part 1)
 - **Type:** hardening (new scheduler for concurrent sessions)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-664

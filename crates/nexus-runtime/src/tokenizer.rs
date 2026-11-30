@@ -1125,6 +1125,46 @@ impl RuntimeTokenizer {
     /// Generic ChatML renderer (`<|im_start|>role\ncontent<|im_end|>\n` turns, then an open assistant turn). Control
     /// IDs are inserted by this code only; message text is always encoded as ordinary text, so user content can not
     /// forge `<|im_end|>` (CWE-74). A system turn is added from the template's own default when the caller sent none.
+    /// Token ids that close the assistant turn being generated, add a user turn with `content` and open a new
+    /// assistant turn: what a mid-generation user message looks like to the model (RCR-4). Supported for ChatML
+    /// (Qwen family) and Llama 3 header templates; `None` for other templates (callers inject raw tokens there).
+    ///
+    /// # Security
+    /// `content` is encoded as ordinary text, never as control tokens, so injected text cannot forge turn markers
+    /// (CWE-74, OWASP LLM01); the markers come from the vocabulary by exact name.
+    pub fn chat_turn_injection(&self, content: &str) -> Option<Vec<u32>> {
+        if self.uses_chatml {
+            let start = *self.token_to_id.get("<|im_start|>")?;
+            let end = *self.token_to_id.get("<|im_end|>")?;
+            let mut ids = vec![end];
+            ids.extend(self.encode("\n", false));
+            ids.push(start);
+            ids.extend(self.encode(&format!("user\n{content}"), false));
+            ids.push(end);
+            ids.extend(self.encode("\n", false));
+            ids.push(start);
+            ids.extend(self.encode("assistant\n", false));
+            return Some(ids);
+        }
+        if self.uses_llama3_pretokenizer {
+            let start = *self.token_to_id.get("<|start_header_id|>")?;
+            let end = *self.token_to_id.get("<|end_header_id|>")?;
+            let eot = *self.token_to_id.get("<|eot_id|>")?;
+            let mut ids = vec![eot, start];
+            ids.extend(self.encode("user", false));
+            ids.push(end);
+            ids.extend(self.encode("\n\n", false));
+            ids.extend(self.encode(content.trim(), false));
+            ids.push(eot);
+            ids.push(start);
+            ids.extend(self.encode("assistant", false));
+            ids.push(end);
+            ids.extend(self.encode("\n\n", false));
+            return Some(ids);
+        }
+        None
+    }
+
     fn encode_chatml_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
         let start = self.token_to_id["<|im_start|>"];
         let end = self.token_to_id["<|im_end|>"];

@@ -19,6 +19,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Test runs: [`2026-11-30_225556Z_runtime_1189249`](../HistoryTest/runs/2026-11-30_225556Z_runtime_1189249/RUN.md) (919 passed, 0 failed, 6 skipped), [`2026-11-30_225738Z_runtime_1189249`](../HistoryTest/runs/2026-11-30_225738Z_runtime_1189249/RUN.md) (real models: 9 of 9 answers correct, server checks), [`2026-11-30_225835Z_claude-ui_1189249`](../HistoryTest/runs/2026-11-30_225835Z_claude-ui_1189249/RUN.md), [`2026-11-30_225845Z_claude-rust_1189249`](../HistoryTest/runs/2026-11-30_225845Z_claude-rust_1189249/RUN.md).
 
+## 2026-11-30 - Rubik's Cube runtime: mid-prompt injection (RCR-4 part 1)
+
+### Added
+- `GenSession::inject_tokens`, `inject_text`, `inject_user_turn` (+ `pending_injection`, `injected_tokens`, `MAX_INJECT_TOKENS`): new context enters a running session at the next step boundary as a delta prefill; `RuntimeTokenizer::chat_turn_injection` for ChatML and Llama 3 turn markers.
+- `examples/cube_inject_demo.rs`; tests `cube_inject.rs` (equivalence with a longer prompt on dense, Mamba, hybrid; sibling unchanged; misuse refused) and `cube_inject_real.rs` (real Qwen 2.5 0.5B redirected from counting to "DONE"; set `NEXUS_REAL_CHATML_MODEL`).
+- Evidence: [`2026-11-30_230537Z_runtime-cube_253d1b6`](../HistoryTest/runs/2026-11-30_230537Z_runtime-cube_253d1b6/RUN.md) (823 passed, 0 failed, 6 skipped); after rebasing on direct model loading (#364): [`2026-11-30_231206Z_runtime-cube_ad82405`](../HistoryTest/runs/2026-11-30_231206Z_runtime-cube_ad82405/RUN.md) (836 passed, 0 failed).
+
 ## 2026-11-30 - Rubik's Cube runtime: first real-model benchmark
 
 ### Added
