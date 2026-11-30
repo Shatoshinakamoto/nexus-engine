@@ -218,3 +218,33 @@ slices: the one-shot full audit (every slice in one prompt, how models run today
 time. Each run is archived under `HistoryTest/`; the PC run uses the owner's machine (A: drive) for the second
 verification. Results are in the security log entry and the run folders linked from
 [`CHANGELOG.md`](../CHANGELOG.md) for 2026-11-30.
+
+### Results: owner's PC, Llama 3.1 8B q4_0, 4 questions × 7 configurations (2026-11-30)
+
+Run [`HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`](../../HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a/RUN.md),
+commit `9cc115a`, release build, CPU backend (Ryzen 9 5900X).
+
+| config | correct | stopped wrong | mean cycles | mean prompt tokens | mean model s |
+|---|---|---|---|---|---|
+| oneshot_full (today's one-shot full audit) | 4/4 | 0 | 1.0 | 634 | 129 |
+| full_k3 | 4/4 | 0 | 4.0 | 1333 | 208 |
+| cycles2_k3 | 2/4 | 0 | 2.0 | 583 | 104 |
+| until_seq_k3 | 4/4 | 0 | 2.5 | 777 | 130 |
+| until_ranked_k3 | 4/4 | 0 | 1.0 | 295 | 66 |
+| until_ranked_doubling | 4/4 | 0 | 1.0 | 205 | 52 |
+| incremental_ranked_k3 | 4/4 | 0 | 1.0 | 295 | 64 |
+
+What it shows:
+- **No wrong stops.** No configuration stopped on a wrong answer and no reply was rejected as ungrounded, so the
+  grounded stop rule cost no accuracy on this corpus (EXP-SWP-01).
+- **Ranked "till answered" and incremental beat the one-shot audit on cost at equal accuracy:** every answer was found
+  in the first cycle with 32–47% of the one-shot prompt tokens and about half the model time; doubling was cheapest
+  (205 tokens, 52 s). This supports EXP-SWP-02 for single-fact questions.
+- **Order matters for early stopping.** Sequential "till answered" costs more than the one-shot run when the fact is
+  late (Q3 needed all 4 cycles); "N cycles" with sequential order misses facts beyond its cap (the two `cycles2_k3`
+  misses are `cycle_limit`, not wrong answers).
+- **Caveats:** a small synthetic corpus (12 slices) whose facts share words with the questions, which favours BM25.
+  Paraphrased and two-hop questions (EXP-SWP-03/04, SWP-B4) are the next test. Timings are one run each.
+
+The first cloud row (Phi-4-mini) found a parser bug: a correct, exactly quoted sentence followed by `(s03)` was
+rejected. It was fixed before this run (PR #339); see §2, stopping rule.

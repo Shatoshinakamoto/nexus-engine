@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cb41675db9e85d3ac9a38a68d7ca01b6619efda1297d869f9c00ddf79f2086fb",
+   "size": 2380
+  },
+  "command.txt": {
+   "sha256": "20876425f75f10ebc52714440daf6e02938070aaee33359b4a667f837efe2269",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "8c4364c8ffdd4a6551c23705463e6f908a7eaf02a982a3f07e4520254b2edd92",
+   "size": 133
+  },
+  "results/results-rows.txt": {
+   "sha256": "6cc474afb8aefa4ad59896ecfe2c45aa8ef302baae9e77f7db83e270e31fcab4",
+   "size": 3893
+  },
+  "results/summary.md": {
+   "sha256": "85b35120e5ac00fbf90dbb7959a6994ed5c2cdd9d945342412735bae834f498c",
+   "size": 440
+  },
+  "results/summary.txt": {
+   "sha256": "0dbcd253cf9b535653cb36efe0ca84a466ab979a34b1a717768aa9fff810ee6b",
+   "size": 327
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb50b88afad5620d4e7b385e81db49d7b7e0f9f2547e22fa0dc6afcf4072c9fa",
+  "run_id": "2026-11-30_085945Z_runtime_9277845"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "after PR #339",
+  "collected_utc": "2026-11-30T09:21:02Z",
+  "commit": "9cc115a7146ed95dd48f1454d2316cfca24416a0",
+  "count_unit": "",
+  "date_utc": "2026-11-30T09:21:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_092102Z_runtime_9cc115a",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 26,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-SWEEP-01 PC: sweep modes benchmark, Llama 3.1 8B q4_0, 4 questions x 7 configs",
+  "verdict": "pass",
+  "verdict_reason": "Second verification on the owner's PC (A: drive) per the dual-verification rule"
+ },
+ "schema": 1
+}

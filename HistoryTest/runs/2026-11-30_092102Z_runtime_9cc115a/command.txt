@@ -1,0 +1,1 @@
+python -I tests/real/runtime/sweep_bench.py nexus-runtime.exe model.nexus --out bench2 --questions 4
