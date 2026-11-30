@@ -145,6 +145,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`qa/real-run/w8-600b.md`](qa/real-run/w8-600b.md) - W8 real run: a 612B local-model `.nxm`, the 671B DeepSeek-V3-0324 as `.nxm`, sliced and dynamic-sliced loading, 36.6B and 671B fuses, findings F1 to F8.
 - [`commands/win-real-run.md`](commands/win-real-run.md) - the Windows test commands in `scripts/win/`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
+- [`features/growth-limits.md`](features/growth-limits.md) - growth limits: the most parameters and disk space a grown model may reach and the free space to keep, enforced before and during growth and training. Command: [`commands/growth-limits.md`](commands/growth-limits.md). Config: [`configuration/growth-limits.md`](configuration/growth-limits.md).
 - [`features/model-growth.md`](features/model-growth.md) - grow models: depth up-scaling, FFN widening and MoE up-cycling into GGUF and `.nxm` composites, with measured quality. Command: [`commands/grow.md`](commands/grow.md). Evidence: [`2026-11-29_085332Z_grow_f24b639`](../HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md).
 - [`features/native-production-backends.md`](features/native-production-backends.md) - real in-process merge (linear, slerp, TIES, DARE), LoRA merge, quantise and CPU train backends on the production job interface; NumPy byte parity, measured gates. Evidence: [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md).
 - [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.
@@ -162,6 +163,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
+| [`docs/commands/growth-limits.md`](./commands/growth-limits.md) | `nexus-runtime growth-limits`: show or set the parameter cap, storage cap and free-space floor for growth. |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |
@@ -203,6 +205,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example. |
 | [`docs/configuration/claude-desktop-workflow.md`](./configuration/claude-desktop-workflow.md) | `.github/workflows/claude-desktop.yml`: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop and the optional SignPath signing job, every setting and its security effect. |
 | [`docs/configuration/claude-rust-tauri-conf.md`](./configuration/claude-rust-tauri-conf.md) | `tauri.conf.json` and `tauri.windows.conf.json` of the Tauri variant: how they merge, every key with its security impact, the CSP and headers, an annotated example and the accepted risks. |
+| [`docs/configuration/growth-limits.md`](./configuration/growth-limits.md) | `growth-limits.json`: every key, env overrides, load order, HTTP route. |
 
 ---
 

@@ -74,3 +74,12 @@ variables in this version.
 |---|---|---|---|---|
 | `NEXUS_ROPE_LONG` | nexus-runtime engine, at model load | unset (short factors) | `1` makes a LongRoPE model (Phi-3 128K, Phi-4-mini) use its long-context factors for every sequence, so the full declared context is usable. Unset, the short factors are used and positions are limited to the original training context (4096 for Phi-4-mini), which matches the model's own behaviour on short chats | no security effect; a position past the active factors' context is refused, never computed with the wrong factors (CWE-754) |
 | `LMSTUDIO_MODELS` | `nexus-ollama list-lmstudio`, `discover_lmstudio_dir` | unset (`~/.lmstudio/models`, then `~/.cache/lm-studio/models`) | the LM Studio models folder | read only; the scan is two levels deep, never follows links or junctions (CWE-59) and stops after 100 000 entries (CWE-400) |
+
+## Added 2026-11-30 (growth limits)
+
+| Variable | Read by | Default | Meaning | Security note |
+|---|---|---|---|---|
+| `NEXUS_GROWTH_LIMITS` | `nexus-runtime grow`, `growth-limits`, runtime server at start | unset (per-user `growth-limits.json`) | growth limits policy file ([`growth-limits.md`](growth-limits.md)) | regular file only, 64 KiB max, unknown keys refused; a broken file blocks growth (fail closed) |
+| `NEXUS_GROWTH_MAX_PARAMS_B` | same | unset | parameter cap in billions; `none`/`0` clears | malformed values are errors (CWE-20) |
+| `NEXUS_GROWTH_MAX_STORAGE_GIB` | same | unset | storage cap in GiB; `none`/`0` clears | CWE-400 |
+| `NEXUS_GROWTH_MIN_FREE_GIB` | same | unset (10 GiB) | free space to keep on the output drive | `0` removes the disk-full guard |

@@ -153,6 +153,12 @@ export function createMockBridge(): Bridge {
    */
   let offlineMode = true;
   let blockedOutboundAttempts = 0;
+  // Growth limits (owner 2026-11-30); same defaults as the runtime: no caps, keep 10 GiB free.
+  let growthLimits: { max_parameters: number | null; max_storage_bytes: number | null; min_free_disk_bytes: number } = {
+    max_parameters: null,
+    max_storage_bytes: null,
+    min_free_disk_bytes: 10 * 2 ** 30,
+  };
 
   /**
    * CG-01: the browser preview's Cogentic-style proof-discovery kernel, mirroring
@@ -550,6 +556,19 @@ export function createMockBridge(): Bridge {
           capability_rules: ["chat", "tool-use", "vision-qa", "image-generation", "speech-to-text", "text-to-speech"].map((id) => ({ id, task: id })),
           formats: ["nxm", "nexus", "safetensors", "gguf", "onnx"].map((id) => ({ id, name: id.toUpperCase(), safety_class: id === "gguf" ? "S2" : "S1", default_action: "allow" })),
         });
+      case "growthLimitsGet":
+        return ok({ ok: true, limits: growthLimits, summary: "mock", persisted: false, models_drive_free_bytes: 500 * 2 ** 30 });
+      case "growthLimitsSet": {
+        // Mirrors the runtime: a present null clears a cap; 0 caps are refused.
+        const b = (body ?? {}) as { max_parameters?: number | null; max_storage_bytes?: number | null; min_free_disk_bytes?: number; reset?: boolean };
+        const next = b.reset ? { max_parameters: null, max_storage_bytes: null, min_free_disk_bytes: 10 * 2 ** 30 } : { ...growthLimits };
+        if ("max_parameters" in b) next.max_parameters = b.max_parameters ?? null;
+        if ("max_storage_bytes" in b) next.max_storage_bytes = b.max_storage_bytes ?? null;
+        if (typeof b.min_free_disk_bytes === "number") next.min_free_disk_bytes = b.min_free_disk_bytes;
+        if (next.max_parameters === 0 || next.max_storage_bytes === 0) return { ok: false, error: "max_parameters must be 1..=1e18 (or null for no cap)", status: 422, code: "E_UPSTREAM" };
+        growthLimits = next;
+        return ok({ ok: true, limits: growthLimits, summary: "mock", persisted: false, models_drive_free_bytes: 500 * 2 ** 30 });
+      }
       case "offlineGet":
         return ok({ offline_mode: offlineMode, allow_loopback_backends: true, allow_lan_p2p: false, blocked_outbound_attempts: blockedOutboundAttempts });
       case "offlineSet": {

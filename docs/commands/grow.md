@@ -28,6 +28,10 @@ mistake.
 | `--into` | `.nxm` path | Adds the grown model as a linked `backbone` component (new generation). Creates the container if missing. | `--out` must be inside one `--root`. |
 | `--component-id` | id, `grown` | Id of the new component. | Allow-listed characters, 1 to 64 long. |
 | `--replace` | component id | With `--into`: swaps that component for the grown one in one generation. | The old bytes stay until `compact`. |
+| `--growth-limits` | path | Growth limits policy file (default `NEXUS_GROWTH_LIMITS` or the per-user file). | A broken file stops the grow (fail closed). |
+| `--max-params-b` | decimal billions | Parameter cap for this grow; `0` = no cap. Checked before writing. | CWE-770. See [`growth-limits.md`](growth-limits.md). |
+| `--max-storage-gib` | decimal GiB | Storage cap for the output plus the `--into` `.nxm`; `0` = no cap. Checked before writing. | CWE-400. |
+| `--min-free-gib` | decimal GiB | Free space to keep on the output drive, before and during the write; `0` = off. | `0` removes the disk-full guard. |
 
 ## Plan schema
 

@@ -159,6 +159,40 @@ pub fn valid_component_id(id: &str) -> bool {
         })
 }
 
+/// Bytes a `.nxm` composite already occupies on disk: the container file
+/// (which holds any packed blobs) plus every LINKED blob's recorded length.
+/// A missing container is 0. Used by the growth storage cap
+/// (`growth_limits.rs`); a replaced component is still counted because
+/// `--replace` does not delete its file (conservative, fail closed).
+///
+/// # Errors
+/// Fixed strings when the container cannot be opened or a length is
+/// malformed (`CWE-20`, `CWE-209`).
+pub fn composite_footprint_bytes(container: &Path) -> NResult<u64> {
+    let meta = match std::fs::symlink_metadata(container) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(_) => return Err("the .nxm could not be read".into()),
+    };
+    let opened =
+        open_composite(container).map_err(|_| "the .nxm could not be opened".to_string())?;
+    let mut total = meta.len();
+    let locs = &opened.directory.location.blob_locations;
+    for blob in &opened.directory.identity.blobs {
+        let linked = locs
+            .iter()
+            .any(|l| l.sha256 == blob.sha256 && l.storage_mode == "linked");
+        if linked {
+            let n: u64 = blob
+                .byte_len
+                .parse()
+                .map_err(|_| "the .nxm records a malformed blob length".to_string())?;
+            total = total.saturating_add(n);
+        }
+    }
+    Ok(total)
+}
+
 /// Adds (or, with `replace`, swaps in) the grown GGUF `out` as a linked
 /// backbone component of `container` (created when missing). `out` must lie
 /// inside one approved root.

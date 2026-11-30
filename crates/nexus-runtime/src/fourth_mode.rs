@@ -435,6 +435,33 @@ impl ProgressiveModelCycler {
         )
     }
 
+    /// [`Self::apply_live_model_growth`] under user growth limits (owner
+    /// 2026-11-30): the projected size is checked BEFORE the sweep state is
+    /// touched, so a refused growth leaves the cycler exactly as it was.
+    ///
+    /// # Security
+    /// `CWE-400` / `CWE-770`: in-use growth cannot pass the user's
+    /// parameter cap (fail closed).
+    pub fn apply_live_model_growth_within(
+        &mut self,
+        limits: &crate::growth_limits::GrowthLimits,
+        grown_mitosis_cells_b: f64,
+        assimilated_skills_b: f64,
+        dynamic_concept_vocab_b: f64,
+        verified_nxdataset_rows: usize,
+    ) -> Result<DeterminedModelCapacity> {
+        let added = grown_mitosis_cells_b + assimilated_skills_b + dynamic_concept_vocab_b;
+        limits
+            .check_live_b(self.allocation.config.total_model_b, added)
+            .map_err(RuntimeError::InvalidInput)?;
+        self.apply_live_model_growth(
+            grown_mitosis_cells_b,
+            assimilated_skills_b,
+            dynamic_concept_vocab_b,
+            verified_nxdataset_rows,
+        )
+    }
+
     /// Advances the sweep cursor by one step (mounting $M$ `#B` slices out of $N_{\text{slices}}$),
     /// updates the $O(1)$ SSM recurrent state handoff (`CAP-013`), and marks visited slices in
     /// the Cortical Coverage Heatmap (`CAP-041`, `CAP-044`).
@@ -1770,6 +1797,29 @@ impl DistributedSwarmCoordinator {
             self.visited_bitmap.resize(new_total_unit_slices, false);
         }
         Ok(cap)
+    }
+
+    /// [`Self::apply_network_live_model_growth`] under user growth limits:
+    /// checked before any counter changes (fail closed, `CWE-400`).
+    pub fn apply_network_live_model_growth_within(
+        &mut self,
+        limits: &crate::growth_limits::GrowthLimits,
+        added_mitosis_cells_b: f64,
+        added_assimilated_skills_b: f64,
+        added_dynamic_concept_vocab_b: f64,
+        added_verified_nxdataset_rows: usize,
+    ) -> Result<DeterminedModelCapacity> {
+        let current = self.determined_capacity()?.determined_model_b;
+        let added = added_mitosis_cells_b + added_assimilated_skills_b + added_dynamic_concept_vocab_b;
+        limits
+            .check_live_b(current, added)
+            .map_err(RuntimeError::InvalidInput)?;
+        self.apply_network_live_model_growth(
+            added_mitosis_cells_b,
+            added_assimilated_skills_b,
+            added_dynamic_concept_vocab_b,
+            added_verified_nxdataset_rows,
+        )
     }
 
     /// Computes the exact network-wide [`DistributedCycleSchedule`], determining for every
@@ -3590,6 +3640,43 @@ mod tests {
         assert_eq!(cycler.allocation.steps_for_full_cycle, 1250);
         // Active RAM is STILL ~734 MiB even as the determined model size reached 5.0 Trillion parameters!
         assert!((cycler.allocation.total_active_ram_mb - initial_active_ram).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_live_growth_respects_user_parameter_cap_and_fails_closed() {
+        // Owner 2026-11-30: a user cap stops in-use growth; a refusal leaves
+        // the sweep state untouched.
+        let limits = crate::growth_limits::GrowthLimits {
+            max_parameters: Some(700_000_000_000),
+            max_storage_bytes: None,
+            min_free_disk_bytes: 0,
+        };
+        let cfg = SliceSwarmConfig::for_model(600.0, 1.0, 4, QuorumMode::RedBlueVerifierJudge);
+        let mut cycler =
+            ProgressiveModelCycler::new("s", "w", cfg, CyclePolicy::IncrementalTurns).unwrap();
+        let err = cycler
+            .apply_live_model_growth_within(&limits, 100.0, 0.5, 0.0, 0)
+            .unwrap_err();
+        assert!(err.to_string().contains("parameter cap"), "{err}");
+        assert_eq!(cycler.allocation.total_slices_count, 600);
+        assert!((cycler.allocation.config.total_model_b - 600.0).abs() < 1e-9);
+        let ok = cycler
+            .apply_live_model_growth_within(&limits, 100.0, 0.0, 0.0, 0)
+            .unwrap();
+        assert!((ok.determined_model_b - 700.0).abs() < 1e-6);
+        assert!(cycler
+            .apply_live_model_growth_within(&limits, 0.01, 0.0, 0.0, 0)
+            .is_err());
+
+        let mut coord = DistributedSwarmCoordinator::new("c", 600.0, 1.0).unwrap();
+        coord.register_homogeneous_fleet("d", 2, 1.0, 4).unwrap();
+        assert!(coord
+            .apply_network_live_model_growth_within(&limits, 150.0, 0.0, 0.0, 0)
+            .is_err());
+        assert!((coord.determined_capacity().unwrap().determined_model_b - 600.0).abs() < 1e-9);
+        assert!(coord
+            .apply_network_live_model_growth_within(&limits, 50.0, 50.0, 0.0, 0)
+            .is_ok());
     }
 
     #[test]

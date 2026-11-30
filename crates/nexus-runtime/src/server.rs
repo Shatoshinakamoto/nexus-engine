@@ -245,6 +245,13 @@ pub struct RuntimeAppState {
     pub memory_arbiter: RwLock<crate::memory_arbiter::MemoryArbiter>,
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
+    /// User growth limits (owner 2026-11-30): parameter cap, storage cap and
+    /// free-disk floor for live growth and training jobs. `Err` holds a fixed
+    /// reason when the policy file was broken at start-up: every growth and
+    /// training route then refuses until a valid policy is set (fail closed).
+    pub growth_limits: RwLock<std::result::Result<crate::growth_limits::GrowthLimits, String>>,
+    /// Where `POST /v1/nexus/growth/limits` saves the policy (`None` = memory only).
+    pub growth_limits_path: RwLock<Option<PathBuf>>,
     /// Supervised helper processes with crash restart (`UNX-RUN-02`, RRW1-09); disabled without `NEXUS_SUPERVISOR_DIR`.
     pub supervised: crate::supervised_service::ServiceSupervisor,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
@@ -364,6 +371,22 @@ impl RuntimeAppState {
         let _ =
             crate::security_events::init_sink(&models_dir_pb.join(".nexus-security-events.jsonl"));
         let jobs_snapshot = models_dir_pb.join(".nexus-jobs-snapshot.json");
+        // Growth limits: policy file (NEXUS_GROWTH_LIMITS or the per-user
+        // default) plus NEXUS_GROWTH_* env overrides. A broken policy is
+        // kept as an error so growth fails closed instead of running uncapped.
+        let initial_growth_limits = if cfg!(test) {
+            // Unit tests never read or write the developer's own policy file.
+            (Ok(crate::growth_limits::GrowthLimits::default()), None)
+        } else {
+            let path = crate::growth_limits::default_policy_path();
+            match crate::growth_limits::resolve(path.as_deref(), &Default::default()) {
+                Ok((l, p)) => (Ok(l), p),
+                Err(e) => {
+                    eprintln!("[nexus-runtime] growth limits policy refused; growth and training are blocked until it is fixed: {e}");
+                    (Err(e), path)
+                }
+            }
+        };
         Self {
             models_dir: models_dir_pb.clone(),
             ram_budget_mb,
@@ -409,6 +432,8 @@ impl RuntimeAppState {
             remote_records: crate::remote_records::RemoteRecordStore::new(),
             jobs: crate::jobs::JobRegistry::new(Some(jobs_snapshot)),
             offline_policy: RwLock::new(crate::backend_protocol::OfflinePolicyState::default()),
+            growth_limits: RwLock::new(initial_growth_limits.0),
+            growth_limits_path: RwLock::new(initial_growth_limits.1),
             supervised: crate::supervised_service::ServiceSupervisor::from_env_with_state(
                 &models_dir_pb,
             ),
@@ -725,6 +750,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/datasets/",
     "/v1/nexus/converter/",
     "/v1/nexus/growth/unlearn",
+    // SECURITY: changing the growth limits is a policy change (CWE-306).
+    "/v1/nexus/growth/limits",
     "/v1/nexus/quorums",
     "/v1/nexus/runtime/config",
     // SECURITY: the loopback shutdown route needs the management token and a local Origin (W1 / Windows graceful stop, CWE-306).
@@ -1644,6 +1671,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/grow/determined-size",
             post(handle_v1_nexus_grow_determined_size),
+        )
+        // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
+        .route(
+            "/v1/nexus/growth/limits",
+            get(handle_v1_nexus_growth_limits_get).post(handle_v1_nexus_growth_limits_post),
         )
         .route(
             "/v1/nexus/ports/evaluate",
@@ -4596,6 +4628,10 @@ async fn handle_jobs_production_post(
         device: req.device,
         confirmed: req.confirmed,
     };
+    // SECURITY: growth limits cover training too (storage cap, free-disk floor).
+    if let Some(refused) = training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await {
+        return refused;
+    }
     // SECURITY: UNX-SEC-19 - a recorded review must exist for the tool.
     let reviews = state.tool_reviews.read().await;
     let record = match crate::production_job::submit_production_job_reviewed(
@@ -5163,6 +5199,10 @@ async fn handle_jobs_native_post(
         device: req.device,
         confirmed: req.confirmed,
     };
+    // SECURITY: growth limits cover native training too (storage cap, free-disk floor).
+    if let Some(refused) = training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await {
+        return refused;
+    }
     let record = match crate::production_job::submit_production_job_with(
         &state.jobs,
         &state.models_dir,
@@ -5385,6 +5425,9 @@ async fn handle_jobs_fuse_post(
         device: "cpu".into(),
         confirmed: req.confirmed,
     };
+    if let Some(refused) = training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await {
+        return refused;
+    }
     let record = match crate::production_job::submit_production_job_with(
         &state.jobs,
         &state.models_dir,
@@ -7147,7 +7190,11 @@ async fn handle_v1_nexus_grow_determined_size(
         let cycler = sweeps.get_mut(sweep_id).ok_or_else(|| {
             RuntimeError::ModelNotFound(format!("Active sweep '{}' not found", sweep_id))
         })?;
-        let cap = cycler.apply_live_model_growth(
+        // SECURITY: the user's growth limits are checked before the sweep
+        // state changes (fail closed, CWE-400).
+        let limits = current_growth_limits(&state).await?;
+        let cap = cycler.apply_live_model_growth_within(
+            &limits,
             req.grown_mitosis_cells_b,
             req.assimilated_skills_b,
             req.dynamic_concept_vocab_b,
@@ -7165,6 +7212,151 @@ async fn handle_v1_nexus_grow_determined_size(
         verified_rows,
     )?;
     Ok(Json(cap))
+}
+
+/// The effective growth limits, or a refusal when the policy is broken
+/// (fail closed, `CWE-636`).
+async fn current_growth_limits(
+    state: &RuntimeAppState,
+) -> std::result::Result<crate::growth_limits::GrowthLimits, RuntimeError> {
+    state
+        .growth_limits
+        .read()
+        .await
+        .clone()
+        .map_err(|_| {
+            RuntimeError::InvalidInput(
+                "growth refused: the growth limits policy is invalid; fix it with POST /v1/nexus/growth/limits or `nexus-runtime growth-limits`".into(),
+            )
+        })
+}
+
+/// JSON view of the growth limits for the desktop and the CLI.
+fn growth_limits_view(
+    limits: &std::result::Result<crate::growth_limits::GrowthLimits, String>,
+    persisted: bool,
+    models_dir: &Path,
+) -> serde_json::Value {
+    let free = crate::growth_limits::free_disk_bytes(models_dir);
+    match limits {
+        Ok(l) => serde_json::json!({
+            "ok": true,
+            "limits": l,
+            "summary": l.summary(),
+            "persisted": persisted,
+            "models_drive_free_bytes": free,
+            "enforced_on": [
+                "nexus-runtime grow (depth / widen / moe, before and during the write)",
+                "POST /v1/nexus/grow/determined-size (live sweep growth)",
+                "POST /v1/nexus/distributed/grow (live distributed growth)",
+                "train and fine-tune production jobs (checkpoint disk budget)",
+            ],
+        }),
+        // SECURITY: the reason is a fixed validation message (no paths, CWE-209).
+        Err(e) => serde_json::json!({ "ok": false, "error": e, "persisted": persisted, "models_drive_free_bytes": free }),
+    }
+}
+
+/// `GET /v1/nexus/growth/limits`: the current growth limits.
+async fn handle_v1_nexus_growth_limits_get(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+    let persisted = state.growth_limits_path.read().await.is_some();
+    let limits = state.growth_limits.read().await.clone();
+    Json(growth_limits_view(&limits, persisted, &state.models_dir))
+}
+
+/// Body of `POST /v1/nexus/growth/limits`. Every field is optional; a
+/// present `null` clears that cap. Unknown keys are refused (`CWE-20`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GrowthLimitsUpdate {
+    #[serde(default, deserialize_with = "deserialize_present")]
+    max_parameters: Option<Option<u64>>,
+    #[serde(default, deserialize_with = "deserialize_present")]
+    max_storage_bytes: Option<Option<u64>>,
+    #[serde(default)]
+    min_free_disk_bytes: Option<u64>,
+    /// Start from the defaults instead of the current policy.
+    #[serde(default)]
+    reset: bool,
+}
+
+/// Distinguishes a missing key (`None`) from an explicit `null` (`Some(None)`).
+fn deserialize_present<'de, D>(d: D) -> std::result::Result<Option<Option<u64>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Some(Option::<u64>::deserialize(d)?))
+}
+
+/// `POST /v1/nexus/growth/limits` (management token): validates and applies
+/// new growth limits, saves them to the policy file when one is configured
+/// (atomic write), and records a security event (NIST AU-2).
+///
+/// # Security
+/// `CWE-306`: management route; `CWE-20`: range-checked, unknown keys
+/// refused; a failed save leaves the in-memory policy unchanged.
+async fn handle_v1_nexus_growth_limits_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<GrowthLimitsUpdate>,
+) -> Response {
+    let mut guard = state.growth_limits.write().await;
+    let base = match (&*guard, req.reset) {
+        (Ok(l), false) => *l,
+        // A broken or reset policy starts again from the defaults.
+        _ => crate::growth_limits::GrowthLimits::default(),
+    };
+    let o = crate::growth_limits::GrowthLimitOverrides {
+        max_parameters: req.max_parameters,
+        max_storage_bytes: req.max_storage_bytes,
+        min_free_disk_bytes: req.min_free_disk_bytes,
+    };
+    let next = match base.with(&o) {
+        Ok(n) => n,
+        Err(e) => {
+            return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+        }
+    };
+    let path = state.growth_limits_path.read().await.clone();
+    if let Some(p) = &path {
+        if let Err(e) = crate::growth_limits::save_policy(p, &next) {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+        }
+    }
+    *guard = Ok(next);
+    drop(guard);
+    crate::security_events::record(
+        crate::security_events::EventKind::ExposureChange,
+        "growth-limits",
+        "policy-updated",
+        &next.summary(),
+    );
+    Json(growth_limits_view(&Ok(next), path.is_some(), &state.models_dir)).into_response()
+}
+
+/// Refuses a train / fine-tune job whose checkpoint disk budget does not fit
+/// the growth storage cap or the free-disk floor on the models drive
+/// (owner 2026-11-30: background training must respect the same caps).
+async fn training_growth_refusal(
+    state: &RuntimeAppState,
+    kind: crate::production_job::ProductionJobKind,
+    caps: Option<&crate::production_job::ProductionCaps>,
+) -> Option<Response> {
+    use crate::production_job::ProductionJobKind as K;
+    if !matches!(kind, K::Train | K::FineTune) {
+        return None;
+    }
+    let limits = match current_growth_limits(state).await {
+        Ok(l) => l,
+        Err(e) => {
+            return Some((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": e.to_string() }))).into_response())
+        }
+    };
+    let disk_mb = caps.cloned().unwrap_or_default().disk_mb;
+    let budget = disk_mb.saturating_mul(1024 * 1024);
+    match limits.check_training_disk(budget, crate::growth_limits::free_disk_bytes(&state.models_dir)) {
+        Ok(()) => None,
+        Err(e) => Some((StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": e }))).into_response()),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -7715,7 +7907,9 @@ async fn handle_v1_nexus_distributed_grow(
             req.cluster_id
         ))
     })?;
-    coord.apply_network_live_model_growth(
+    let limits = current_growth_limits(&state).await?;
+    coord.apply_network_live_model_growth_within(
+        &limits,
         req.added_mitosis_cells_b,
         req.added_assimilated_skills_b,
         req.added_dynamic_concept_vocab_b,
@@ -8911,6 +9105,86 @@ mod tests {
         assert!(is_allowed_localhost_origin("tauri://localhost"));
         assert!(!is_allowed_localhost_origin("https://evil.example.com"));
         assert!(!is_allowed_localhost_origin("http://127.0.0.1.evil.com:80"));
+    }
+
+    #[tokio::test]
+    async fn test_growth_limits_route_caps_live_growth_and_training() {
+        // Owner 2026-11-30: user-settable growth caps, enforced fail closed.
+        let dir = std::env::temp_dir().join(format!("nexus-growth-route-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = Arc::new(RuntimeAppState::new(&dir, Some(1024)));
+        let policy = dir.join("growth-limits.json");
+        *state.growth_limits_path.write().await = Some(policy.clone());
+        assert!(is_management_request(&Method::POST, "/v1/nexus/growth/limits"));
+
+        // Defaults: no caps, 10 GiB floor.
+        let Json(v) = handle_v1_nexus_growth_limits_get(State(Arc::clone(&state))).await;
+        assert_eq!(v["ok"], true);
+        assert!(v["limits"]["max_parameters"].is_null());
+
+        // Set a 700B parameter cap and turn the free floor off; it is saved.
+        let body: GrowthLimitsUpdate = serde_json::from_value(serde_json::json!({
+            "max_parameters": 700_000_000_000u64, "min_free_disk_bytes": 0
+        }))
+        .unwrap();
+        let r = handle_v1_nexus_growth_limits_post(State(Arc::clone(&state)), Json(body)).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        let saved = crate::growth_limits::load_policy(&policy).unwrap();
+        assert_eq!(saved.max_parameters, Some(700_000_000_000));
+
+        // Unknown keys and out-of-range values are refused.
+        assert!(serde_json::from_value::<GrowthLimitsUpdate>(serde_json::json!({ "max_params": 1 })).is_err());
+        let zero: GrowthLimitsUpdate = serde_json::from_value(serde_json::json!({ "max_parameters": 0 })).unwrap();
+        let r = handle_v1_nexus_growth_limits_post(State(Arc::clone(&state)), Json(zero)).await;
+        assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(crate::growth_limits::load_policy(&policy).unwrap(), saved);
+
+        // Live distributed growth over the cap is refused and changes nothing.
+        let _ = handle_v1_nexus_distributed_cluster_configure(
+            State(Arc::clone(&state)),
+            Json(DistributedClusterConfigureRequest {
+                cluster_id: "cap".into(),
+                initial_base_model_b: 600.0,
+                unit_slice_quantum_b: 1.0,
+                homogeneous_fleet_count: Some(2),
+                fleet_node_prefix: Some("p".into()),
+                fleet_slice_size_b: Some(1.0),
+                fleet_concurrency_m: Some(4),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        let grow = |b: f64| DistributedGrowRequest {
+            cluster_id: "cap".into(),
+            added_mitosis_cells_b: b,
+            added_assimilated_skills_b: 0.0,
+            added_dynamic_concept_vocab_b: 0.0,
+            added_verified_nxdataset_rows: 0,
+        };
+        assert!(handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(150.0))).await.is_err());
+        assert!(handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(100.0))).await.is_ok());
+        assert!(handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(0.5))).await.is_err());
+
+        // Training: a 4 GiB checkpoint budget over a 1 GiB storage cap is refused.
+        let body: GrowthLimitsUpdate =
+            serde_json::from_value(serde_json::json!({ "max_storage_bytes": 1u64 << 30 })).unwrap();
+        let _ = handle_v1_nexus_growth_limits_post(State(Arc::clone(&state)), Json(body)).await;
+        let caps = crate::production_job::ProductionCaps { disk_mb: 4096, ..Default::default() };
+        let refused = training_growth_refusal(&state, crate::production_job::ProductionJobKind::Train, Some(&caps)).await;
+        assert_eq!(refused.unwrap().status(), StatusCode::UNPROCESSABLE_ENTITY);
+        // Convert jobs are not growth: not checked here.
+        assert!(training_growth_refusal(&state, crate::production_job::ProductionJobKind::Convert, Some(&caps)).await.is_none());
+
+        // A broken policy blocks growth (fail closed) until it is fixed.
+        *state.growth_limits.write().await = Err("broken".into());
+        assert!(handle_v1_nexus_distributed_grow(State(Arc::clone(&state)), Json(grow(0.0))).await.is_err());
+        let reset: GrowthLimitsUpdate = serde_json::from_value(serde_json::json!({ "reset": true })).unwrap();
+        let r = handle_v1_nexus_growth_limits_post(State(Arc::clone(&state)), Json(reset)).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert!(state.growth_limits.read().await.is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]

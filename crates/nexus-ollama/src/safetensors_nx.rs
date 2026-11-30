@@ -722,7 +722,90 @@ impl CellMajorMicroCell {
     }
 }
 
+impl CellMajorMicroCell {
+    /// Payload bytes this cell occupies when stored: packed ternary codes,
+    /// f32 scales, the centroid and the super-weight lane (12 bytes each:
+    /// two u32 coordinates and one f32 value, rounded up). Used by the
+    /// growth storage cap; it is a lower bound on the stored size.
+    pub fn payload_bytes(&self) -> u64 {
+        let packed = (self.gate_packed.len() + self.up_packed.len() + self.down_transposed_packed.len()) as u64;
+        let scales = (self.gate_scales.len() + self.up_scales.len() + self.down_scales.len() + self.concept_centroid.len()) as u64 * 4;
+        let supers = self.super_weights.len() as u64 * 12;
+        packed.saturating_add(scales).saturating_add(supers).saturating_add(32)
+    }
+}
+
+/// User growth limits for live Cell Allocation Table growth (owner request
+/// 2026-11-30: a maximum size a self-growing model may reach, by parameter
+/// count and by storage). `None` means no cap for that dimension.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CatGrowthCap {
+    /// Shared trunk parameters outside the CAT (counted toward the total).
+    pub trunk_parameters: u128,
+    /// Dynamic concept slots (each `d_model` parameters).
+    pub dynamic_concept_slots: u64,
+    /// Model width.
+    pub d_model: u64,
+    /// Most total parameters (trunk + all cells + concepts) after growth.
+    pub max_total_parameters: Option<u128>,
+    /// Most cell payload bytes ([`CellMajorMicroCell::payload_bytes`] summed)
+    /// after growth.
+    pub max_cell_bytes: Option<u64>,
+}
+
 impl CellAllocationTable {
+    /// Total stored cell payload bytes.
+    pub fn cell_payload_bytes(&self) -> u64 {
+        self.cells.iter().fold(0u64, |a, c| a.saturating_add(c.payload_bytes()))
+    }
+
+    /// [`Self::trigger_expert_mitosis`] under user growth caps: the child's
+    /// parameters and payload bytes are added to the current totals and the
+    /// mitosis is refused, with the table unchanged, when either cap would be
+    /// crossed.
+    ///
+    /// # Security
+    /// `CWE-400` / `CWE-770`: self-growth cannot pass a user ceiling; the
+    /// check happens before any state changes (fail closed).
+    pub fn trigger_expert_mitosis_within(
+        &mut self,
+        cap: &CatGrowthCap,
+        parent_cell_id: u32,
+        surprise_score: f32,
+        lineage_merkle_hash: &str,
+    ) -> Result<u32> {
+        let parent = self
+            .cells
+            .iter()
+            .find(|c| c.cell_id == parent_cell_id)
+            .ok_or_else(|| Error::Format(format!("Parent cell {parent_cell_id} not found in CAT")))?;
+        // The child copies the parent's shape (down scales zeroed, no super weights).
+        let child_params = 3u128
+            .saturating_mul(parent.neuron_count as u128)
+            .saturating_mul(parent.d_model as u128);
+        let child_bytes = parent
+            .payload_bytes()
+            .saturating_sub(parent.super_weights.len() as u64 * 12);
+        if let Some(max) = cap.max_total_parameters {
+            let now = self
+                .calculate_determined_model_size(cap.trunk_parameters, cap.dynamic_concept_slots, cap.d_model)
+                .total_determined_parameters;
+            if now.saturating_add(child_params) > max {
+                return Err(Error::Format(
+                    "growth refused: expert mitosis would pass the parameter cap".into(),
+                ));
+            }
+        }
+        if let Some(max) = cap.max_cell_bytes {
+            if self.cell_payload_bytes().saturating_add(child_bytes) > max {
+                return Err(Error::Format(
+                    "growth refused: expert mitosis would pass the storage cap".into(),
+                ));
+            }
+        }
+        self.trigger_expert_mitosis(parent_cell_id, surprise_score, lineage_merkle_hash)
+    }
+
     /// Creates a new [`CellAllocationTable`] seeded with base `CellMajorMicroCell` tiles.
     pub fn new(base_cells: Vec<CellMajorMicroCell>) -> Self {
         Self {
@@ -1404,6 +1487,41 @@ mod tests {
             Some(&WaterfallTier::VramL1PinnedPowerLaw)
         );
         assert_eq!(t30, WaterfallTier::NvmeL3ColdStream);
+    }
+
+    #[test]
+    fn test_expert_mitosis_within_user_growth_caps() {
+        let d_model = 64usize;
+        let gate: Vec<f32> = (0..16 * d_model).map(|i| ((i % 7) as f32 - 3.0) * 0.1).collect();
+        let up: Vec<f32> = (0..16 * d_model).map(|i| ((i % 5) as f32 - 2.0) * 0.1).collect();
+        let down: Vec<f32> = (0..d_model * 16).map(|i| ((i % 3) as f32 - 1.0) * 0.1).collect();
+        let cells =
+            compile_ffn_to_cell_major(0, d_model, 16, 8, &gate, &up, &down, "base", "Apache-2.0").unwrap();
+        let mut cat = CellAllocationTable::new(cells);
+        let per_cell = cat.cells[0].exact_parameter_count();
+        let base = cat.calculate_determined_model_size(1000, 0, d_model as u64).total_determined_parameters;
+        // Room for exactly one more cell.
+        let cap = CatGrowthCap {
+            trunk_parameters: 1000,
+            dynamic_concept_slots: 0,
+            d_model: d_model as u64,
+            max_total_parameters: Some(base + per_cell),
+            max_cell_bytes: None,
+        };
+        let id = cat.trigger_expert_mitosis_within(&cap, 0, 1.0, "l1").unwrap();
+        assert!(id > 0);
+        let before = cat.cells.len();
+        let err = cat.trigger_expert_mitosis_within(&cap, 0, 1.0, "l2").unwrap_err();
+        assert!(err.to_string().contains("parameter cap"));
+        assert_eq!(cat.cells.len(), before);
+        // Storage cap: current bytes only, no room for a child.
+        let bytes = cat.cell_payload_bytes();
+        let cap2 = CatGrowthCap { max_total_parameters: None, max_cell_bytes: Some(bytes), ..cap };
+        assert!(cat.trigger_expert_mitosis_within(&cap2, 0, 1.0, "l3").is_err());
+        assert_eq!(cat.cells.len(), before);
+        // No caps: allowed.
+        let open = CatGrowthCap { max_total_parameters: None, max_cell_bytes: None, ..cap };
+        assert!(cat.trigger_expert_mitosis_within(&open, 0, 1.0, "l4").is_ok());
     }
 
     #[test]
