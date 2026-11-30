@@ -476,6 +476,51 @@ pub fn compile_auto_format(
     opts: &CompileOptions,
     format: crate::universal::OutputContainerFormat,
 ) -> Result<NexusManifest> {
+    let manifest = compile_auto_format_unverified(source, models_dir_override, output, opts, format)?;
+    // A model that would fail its integrity check at load must fail here, at conversion, where the user can act on
+    // it, not later at the first chat (owner's PC 2026-11-30: two `.nxm` outputs passed conversion and then failed
+    // the load-time digest check).
+    if let Err(err) = verify_written_container(output) {
+        let _ = std::fs::remove_file(output);
+        return Err(err);
+    }
+    Ok(manifest)
+}
+
+/// Re-reads a freshly written `.nexus` / `.nxm` file and runs every integrity check the runtime runs at load: the
+/// manifest SHA-256, the `.nxm` segment Merkle root, and the payload SHA-256 of the weights.
+///
+/// # Security
+/// Detects a file that differs from what the compiler wrote (storage or memory fault, a concurrent writer) before it
+/// is published (CWE-345, CWE-367, NIST SI-7). Costs one sequential read of the file.
+pub fn verify_written_container(path: &Path) -> Result<()> {
+    // The handle is opened once and checked by content, not by name: the extension rule belongs to loading, and
+    // the compiler may be asked for any output name (the hint has no extension and is never opened).
+    let mut handle = std::fs::File::open(path)?;
+    let hint = std::path::PathBuf::from("written-model");
+    let file = match crate::universal::UniversalContainer::open_from_handle(hint, &mut handle)? {
+        crate::universal::UniversalContainer::NexusV1 { file, .. } => file,
+        crate::universal::UniversalContainer::NxmV2(nxm) => match nxm.embedded_nexus {
+            Some(f) => f,
+            None => return Ok(()),
+        },
+        crate::universal::UniversalContainer::SafetensorsNx { .. } => return Ok(()),
+    };
+    match file.verify_payload_digest()? {
+        crate::nexus_format::PayloadVerification::Verified => Ok(()),
+        crate::nexus_format::PayloadVerification::NotRecorded => {
+            fmt_err("the written model records no payload digest; it cannot be verified")
+        }
+    }
+}
+
+fn compile_auto_format_unverified(
+    source: &str,
+    models_dir_override: Option<&Path>,
+    output: &Path,
+    opts: &CompileOptions,
+    format: crate::universal::OutputContainerFormat,
+) -> Result<NexusManifest> {
     let resolved = format.resolve_for_output(output);
     if resolved == crate::universal::OutputContainerFormat::NxmV2 {
         if Path::new(source).exists() {

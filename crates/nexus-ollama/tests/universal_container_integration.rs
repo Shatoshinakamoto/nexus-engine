@@ -284,6 +284,24 @@ fn universal_container_refuses_unsafe_unknown_and_tampered_inputs() {
             other.is_ok()
         ),
     }
+
+    // Read-back verification (owner's PC 2026-11-30): what `compile_auto_format` publishes has passed the same
+    // checks as a load, and a file that changed on disk afterwards is reported as a digest failure.
+    let v1_path = dir.path().join("verified.nexus");
+    compile_auto_format(
+        &tf_src.to_string_lossy(),
+        None,
+        &v1_path,
+        &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false },
+        OutputContainerFormat::NexusV1,
+    )
+    .unwrap();
+    nexus_ollama::verify_written_container(&v1_path).unwrap();
+    let mut raw = fs::read(&v1_path).unwrap();
+    let last = raw.len() - 1;
+    raw[last] ^= 0x01;
+    fs::write(&v1_path, &raw).unwrap();
+    assert!(matches!(nexus_ollama::verify_written_container(&v1_path), Err(Error::Digest { .. })));
 }
 
 #[test]

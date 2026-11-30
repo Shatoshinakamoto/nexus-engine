@@ -704,12 +704,24 @@ impl NexusPayloadStaging {
 
             let mut staged = File::open(&self.temp_path)?;
             let mut copy_buf = vec![0u8; 256 * 1024];
+            // SECURITY (CWE-345, NIST SI-7): the payload is hashed again while it is copied. A second read that
+            // differs from the first means the storage or memory returned different bytes (seen on the owner's PC
+            // as a digest failure at load time); the file is refused here instead of being published.
+            let mut copy_hash = Sha256::new();
             loop {
                 let n = staged.read(&mut copy_buf)?;
                 if n == 0 {
                     break;
                 }
+                copy_hash.update(&copy_buf[..n]);
                 out.write_all(&copy_buf[..n])?;
+            }
+            if manifest.payload_sha256.as_deref() != Some(hex::encode(copy_hash.finalize()).as_str()) {
+                return Err(Error::Digest {
+                    what: "staged payload (read twice, different bytes: check the drive and memory)".into(),
+                    expected: manifest.payload_sha256.clone().unwrap_or_default(),
+                    actual: "changed between reads".into(),
+                });
             }
             out.flush()?;
             let inner_file = out.into_inner().map_err(|e| Error::Io(e.into_error()))?;

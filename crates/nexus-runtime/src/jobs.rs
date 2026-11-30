@@ -1284,7 +1284,19 @@ pub async fn run_convert_job(
     let requested_min = spec.min_mean_cosine_similarity;
     let output_path_bg = output_path.clone();
     let result = tokio::task::spawn_blocking(move || {
-        let manifest = compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?;
+        // The compiler re-reads and verifies what it wrote. A digest failure there means the bytes on disk differ
+        // from what was written (owner's PC 2026-11-30, intermittent); the conversion is retried once, and a second
+        // failure fails the job with the digest error. Nothing unverified is ever published (CWE-345, NIST SI-7).
+        let manifest = match compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt) {
+            Err(nexus_ollama::Error::Digest { .. }) => {
+                eprintln!(
+                    "[nexus-runtime] warning: a converted model failed its read-back integrity check; converting again \
+                     (check the output drive and memory if this repeats)"
+                );
+                compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?
+            }
+            other => other?,
+        };
         let mut entry = crate::conversion_lineage::build_entry(
             std::path::Path::new(&source),
             &output_path_bg,
