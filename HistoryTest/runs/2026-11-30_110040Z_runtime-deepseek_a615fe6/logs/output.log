@@ -1,0 +1,43 @@
+test_1_general_knowledge (__main__.DeepSeekReal.test_1_general_knowledge) ... ok
+test_2_arithmetic (__main__.DeepSeekReal.test_2_arithmetic) ... FAIL
+test_3_writes_code (__main__.DeepSeekReal.test_3_writes_code) ... ok
+test_4_reads_code (__main__.DeepSeekReal.test_4_reads_code) ... FAIL
+test_5_sparse_experts_and_compressed_cache (__main__.DeepSeekReal.test_5_sparse_experts_and_compressed_cache) ... ok
+ANSWERS {
+ "What is the capital of France?": "The capital of France is Paris.",
+ "What is 12 times 12? Answer with the number.": "To find the product of 12 and 12, we can use the multiplication operation. Here are the steps:\n\n1. Write down the numbers to be multiplied: 12",
+ "Write a Python function named square that returns the square of a number.": "Certainly! Below is a Python function named `square` that takes a single argument and returns its square:\n\n```python\ndef square(number):\n    return number ** 2\n```\n\nThis function takes an input `number`, squares it using the exponentiation operator `**`,",
+ "What does this Python code print? print([1, 2, 3][::-1])": "The Python code you provided is:\n\n```python\nprint([1, 2, 3][::-1])\n```\n\nThis code is accessing a list `[1,",
+ "Say hello.": "Hello! How can"
+}
+
+======================================================================
+FAIL: test_2_arithmetic (__main__.DeepSeekReal.test_2_arithmetic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_deepseek_real.py", line 59, in test_2_arithmetic
+    self.assertIn("144", text, text)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: '144' not found in 'To find the product of 12 and 12, we can use the multiplication operation. Here are the steps:\n\n1. Write down the numbers to be multiplied: 12' : To find the product of 12 and 12, we can use the multiplication operation. Here are the steps:
+
+1. Write down the numbers to be multiplied: 12
+
+======================================================================
+FAIL: test_4_reads_code (__main__.DeepSeekReal.test_4_reads_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_deepseek_real.py", line 70, in test_4_reads_code
+    self.assertRegex(text.replace(" ", ""), r"\[3,2,1\]", text)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Regex didn't match: '\\[3,2,1\\]' not found in 'ThePythoncodeyouprovidedis:\n\n```python\nprint([1,2,3][::-1])\n```\n\nThiscodeisaccessingalist`[1,' : The Python code you provided is:
+
+```python
+print([1, 2, 3][::-1])
+```
+
+This code is accessing a list `[1,
+
+----------------------------------------------------------------------
+Ran 5 tests in 145.055s
+
+FAILED (failures=2)

@@ -154,6 +154,36 @@ impl LoraOverlay {
         self.pairs.contains_key(name)
     }
 
+    /// The full correction `scale * B * A` (`[out, in]`, row-major) for projection `name`, or `None` when the adapter
+    /// does not cover it. Used where the engine needs the corrected matrix itself instead of a product with one input
+    /// (the absorbed MLA `kv_b_proj`, NRT-3).
+    ///
+    /// # Security
+    /// Bounded by the overlay's value cap on `out * in` checked at construction (CWE-400).
+    pub fn delta_matrix(&self, name: &str) -> Result<Option<Vec<f32>>> {
+        let Some(p) = self.pairs.get(name) else {
+            return Ok(None);
+        };
+        let total = p.out.checked_mul(p.inp).filter(|&t| t <= MAX_OVERLAY_VALUES).ok_or_else(|| {
+            RuntimeError::Format("adapter correction is too large to expand".into())
+        })?;
+        let mut d = vec![0f32; total];
+        for o in 0..p.out {
+            let brow = &p.b[o * p.r..(o + 1) * p.r];
+            let drow = &mut d[o * p.inp..(o + 1) * p.inp];
+            for (k, &bk) in brow.iter().enumerate() {
+                let coef = bk * self.scale;
+                if coef == 0.0 {
+                    continue;
+                }
+                for (dv, &av) in drow.iter_mut().zip(&p.a[k * p.inp..(k + 1) * p.inp]) {
+                    *dv += coef * av;
+                }
+            }
+        }
+        Ok(Some(d))
+    }
+
     /// `out += scale · B (A x)` when `name` is adapted; a no-op otherwise.
     ///
     /// # Errors
