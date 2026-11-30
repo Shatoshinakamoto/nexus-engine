@@ -41,6 +41,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Fuzz targets `fuzz_nxu_file` (untrusted `.nxu` bytes through parse, verify and dense expansion) and `fuzz_nxu_signed` (signed updates from fuzzer-chosen shapes and values through the verifier and the aggregator), with 20 hostile seeds from `fuzz/gen_corpus.py` ([fuzzing](security/fuzzing.md)). Evidence: [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md), no crash in 4.8 M and 180 k runs.
 - Design section 17 and decision NTD-11: training 600B-class models over the network, measured lossless compression (one pass; a second pass gains nothing), roadmap rows NT-13 and NT-14 ([design](architecture/network-training-design.md)).
 
+## 2026-11-30 - Native training: LoRA adapters trained inside NEXUS (NRT-9)
+
+### Added
+- `nexus-runtime train-lora`: native LoRA training on a `.nexus` base (candle autodiff, frozen-weight custom op, AdamW), output as a signed `.nxu` update checked by this node's own verifier ([feature](features/native-training.md), [command](commands/train-lora.md)).
+- `nexus-runtime run --adapter`: a verified `.nxu` adapter applied by the native engine (`NexusEngine::set_adapter`, `lora_overlay.rs`); the base file is untouched.
+- `lora_train.rs` (`LoraTrainer`, `check_trainable`, JSONL loader) and `lora_overlay.rs` (`LoraOverlay`, `NexusBase` as a `.nxu` base view).
+- Evidence: real run [`2026-11-30_090328Z_runtime-training_b9bae9a`](../HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md) (Qwen 2.5 0.5B learns a new fact and keeps unrelated knowledge; trainer equals engine within 0.0001).
+- Plan stages `NRT-9` to `NRT-11` (training, slice-swept training, adapter export) in the native runtime plan.
+
 ## 2026-11-30 - Native embeddings: real embedding models inside NEXUS (NRT-2)
 
 ### Added

@@ -1,0 +1,11 @@
+id: 2026-11-30_085821Z_runtime-training_b6618ce
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 4
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 108.5
+commit: b6618ceafca89ea468f67a231729f93fac11bcf2
+machine: cloud

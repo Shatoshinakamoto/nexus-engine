@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; M=/home/user/models/qwen/qwen2.5-0.5b.nexus; ./target/release/nexus-runtime train-lora $M --data /home/user/tmp/lora/train.jsonl --out /home/user/tmp/lora/s.nxu --steps 2 --key /home/user/tmp/lora/key.pk8; ./target/release/nexus-runtime run $M --chat --prompt "Name the mascot of NEXUS." --max-tokens 20 --adapter /home/user/tmp/lora/s.nxu

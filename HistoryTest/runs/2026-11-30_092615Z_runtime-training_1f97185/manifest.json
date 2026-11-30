@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e476455f5b509d844cecf3e65d3c81b3b30d94d2d31eba09ce67627fac28c125",
+   "size": 1567
+  },
+  "command.txt": {
+   "sha256": "b3ec47ac2814efbd9000a1f2ed8b0174f66e81edf7dad0f4daac43b6f372b1c2",
+   "size": 430
+  },
+  "environment.md": {
+   "sha256": "6968b7f96fedf5a3f728393106279fd2a0bfc5512fa8576bb9abe37e5999658c",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "5a687f6743f12f518271d72cd568c14273368d3680d93a94eaeb3d1753a8d5c5",
+   "size": 796
+  },
+  "results/summary.txt": {
+   "sha256": "11616c91d34ef24d2f27d4bd4f0ee5353aebb66e97f6f50e310470be094d31f5",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f7c51080000c0e195926519e4ff555d85dc85e32c4daa5cfb34e81e5cd01c05",
+  "run_id": "2026-11-30_092109Z_runtime_8ff5852"
+ },
+ "run": {
+  "area": "runtime-training",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1f971857eb4b5679cfad20c1626a92e5abe52de1",
+  "count_unit": "",
+  "date_utc": "2026-11-30T09:26:15Z",
+  "dirty": false,
+  "duration_s": 22.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_092615Z_runtime-training_1f97185",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-9 CLI smoke after merging #345 (CLI now runs on a 16 MiB-stack thread)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -101,6 +101,11 @@ pub(crate) struct PrefixCache {
 }
 
 impl PrefixCache {
+    /// Drops every cached prefix (their KV was computed with weights that are about to change).
+    fn clear(&mut self) {
+        self.entries.clear();
+    }
+
     fn from_env() -> Self {
         let num = |k: &str| {
             std::env::var(k)
@@ -505,6 +510,8 @@ pub struct NexusEngine {
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
     /// the load failure so it is reported once per request instead of retried (NRT-1).
     vision: std::sync::OnceLock<std::result::Result<crate::vision_gemma3::Gemma3Vision, String>>,
+    /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
+    adapter: std::sync::RwLock<Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>>,
 }
 
 /// A run of image soft tokens inside a prompt: `embeds.len()` positions starting at prompt index `start`, fed to
@@ -786,6 +793,7 @@ impl NexusEngine {
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             vision: std::sync::OnceLock::new(),
+            adapter: std::sync::RwLock::new(None),
         })
     }
 
@@ -819,12 +827,45 @@ impl NexusEngine {
             if gpu.matches(name) {
                 gpu.matvec(&self.file, x, out)?;
                 state.gpu_q8_matvecs = state.gpu_q8_matvecs.saturating_add(1);
-                return Ok(());
+                return self.apply_adapter(name, x, out);
             }
         }
         matvec_tensor(&self.file, name, x, out)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
-        Ok(())
+        self.apply_adapter(name, x, out)
+    }
+
+    /// Adds the active LoRA adapter's correction for projection `name`, if any (`NRT-9`).
+    fn apply_adapter(&self, name: &str, x: &[f32], out: &mut [f32]) -> Result<()> {
+        let guard = self.adapter.read().unwrap_or_else(|e| e.into_inner());
+        match guard.as_ref() {
+            Some(ov) => ov.apply(name, x, out),
+            None => Ok(()),
+        }
+    }
+
+    /// Installs a LoRA adapter on top of the frozen base (or removes it with `None`). The base file is untouched,
+    /// so removing the adapter restores the base exactly. Clears the prompt prefix cache, whose entries were
+    /// computed without (or with another) adapter.
+    ///
+    /// # Security
+    /// Overlays are built only from verified `.nxu` updates or in-process training, with every shape checked
+    /// against this base ([`crate::lora_overlay::LoraOverlay`]); this call itself only swaps the pointer.
+    pub fn set_adapter(&self, adapter: Option<crate::lora_overlay::LoraOverlay>) {
+        *self.adapter.write().unwrap_or_else(|e| e.into_inner()) = adapter.map(std::sync::Arc::new);
+        if let Ok(mut c) = self.prefix_cache.lock() {
+            c.clear();
+        }
+    }
+
+    /// The `.nxu` content address of the active adapter, when one from an update is installed.
+    pub fn adapter_id(&self) -> Option<String> {
+        self.adapter.read().ok().and_then(|g| g.as_ref().and_then(|a| a.update_id.clone()))
+    }
+
+    /// Whether any adapter is installed.
+    pub fn has_adapter(&self) -> bool {
+        self.adapter.read().map(|g| g.is_some()).unwrap_or(false)
     }
 
     /// Returns the underlying zero-copy [`NexusFile`].
@@ -1503,6 +1544,9 @@ impl NexusEngine {
             &mut outs,
             if big { crate::matvec_threads() } else { 1 },
         )?;
+        for (x, o) in xs.iter().zip(outs.iter_mut()) {
+            self.apply_adapter(name, x, o)?;
+        }
         Ok(outs)
     }
 

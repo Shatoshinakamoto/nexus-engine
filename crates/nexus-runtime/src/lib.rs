@@ -91,6 +91,8 @@ pub mod sandbox_windows;
 pub mod merge_native;
 pub mod metadata_hygiene;
 pub mod modification_record;
+pub mod lora_overlay;
+pub mod lora_train;
 pub mod native_io;
 pub mod native_work;
 pub mod aggregate;

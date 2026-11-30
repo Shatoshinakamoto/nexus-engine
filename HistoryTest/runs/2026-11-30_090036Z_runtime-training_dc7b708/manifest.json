@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aaa4f112ee4e75df6339bad5ccdc59b142da9d99b1beadcd5f1ed500db28693f",
+   "size": 1752
+  },
+  "command.txt": {
+   "sha256": "f23cf22f4bef1704accdd6c9e87c1dec0e6cff23c8e538eb594e1e7da573ec3e",
+   "size": 321
+  },
+  "environment.md": {
+   "sha256": "4b422aee241a46b64c060d9446d353b2640a60066d462bbfb8d85ee77304e371",
+   "size": 272
+  },
+  "logs/output.log": {
+   "sha256": "b426f377c848d8a925d2992f429ad0205b7f9468741decfe542e5c383f76b10a",
+   "size": 4410
+  },
+  "results/summary.txt": {
+   "sha256": "124b82d3312955fef25ed6ecf0c23cfb59aebb071ecba560e6c494e2b758c9f9",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cde9f373e909b31f0979a562f9aaa7f95066b177f63abad4105bb05efd38b1df",
+  "run_id": "2026-11-30_085821Z_runtime-training_b6618ce"
+ },
+ "run": {
+  "area": "runtime-training",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dc7b7088c01cd01cf8d1852a36864d3fe7238b85",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T09:00:36Z",
+  "dirty": false,
+  "duration_s": 153.5,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_090036Z_runtime-training_dc7b708",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

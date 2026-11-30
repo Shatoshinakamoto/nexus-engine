@@ -1,0 +1,11 @@
+id: 2026-11-30_092719Z_runtime-training_c0500ef
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 378.8
+commit: c0500ef100a7c702912aa715e03e3b3d8c19f5fe
+machine: cloud
