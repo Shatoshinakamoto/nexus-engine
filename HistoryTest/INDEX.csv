@@ -690,3 +690,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_085945Z_runtime_9277845,2026-11-30T08:59:45Z,runtime,9277845,claude/project-thread-ys5ujq,cloud container,pass,713,0,3,nexus-runtime full lib + bin suite
 2026-11-30_090036Z_runtime-training_dc7b708,2026-11-30T09:00:36Z,runtime-training,dc7b708,,cloud container,fail,4,1,0,NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows
 2026-11-30_090328Z_runtime-training_b9bae9a,2026-11-30T09:03:28Z,runtime-training,b9bae9a,,cloud container,pass,5,0,0,NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows (fixed wrong-base check)
+2026-11-30_091058Z_runtime-training_175d9fa,2026-11-30T09:10:58Z,runtime-training,175d9fa,,cloud container,pass,954,0,6,NRT-9 full suite: nexus-runtime and nexus-ollama after native training
