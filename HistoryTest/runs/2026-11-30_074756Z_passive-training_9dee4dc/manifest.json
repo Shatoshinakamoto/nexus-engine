@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d593dd6d682a2edd80797a564d76d16a41bedbc2cf16b2e0f1f62adf0111282b",
+   "size": 1607
+  },
+  "command.txt": {
+   "sha256": "7de1c8d9e9b60807628eaac175a154dfb3990d49baa73ccf19dc48fcf223eff5",
+   "size": 196
+  },
+  "environment.md": {
+   "sha256": "bb37610050d907ca965899be913cfb3653eb9b78854063f53646cbfda7beabb3",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "bc1d34ba6b9110378c080d352403c25227ce46f7c768ec83ee58c612ec6c3bd3",
+   "size": 1459
+  },
+  "results/summary.txt": {
+   "sha256": "9e53ace6fdc1d0e039342549f9e9741c4ef660799d580f8876beffa97b8e5500",
+   "size": 224
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac90e35aa2ecf1c128ab44ff191a2716cf75b1dfc4abdbb7c8c4c30d45200bbe",
+  "run_id": "2026-11-30_073644Z_runtime_f4e4bd7"
+ },
+ "run": {
+  "area": "passive-training",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "9dee4dc",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T07:47:56Z",
+  "dirty": false,
+  "duration_s": 27.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_074756Z_passive-training_9dee4dc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Passive training tests (NT-03a)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

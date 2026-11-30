@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Passive training is off by default, capped and gated on held-out data (NT-03a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-22, CWE-59, CWE-502, CWE-20, CWE-209, CWE-636
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/passive_train.rs` (new), `nxu.rs` (`sha256_hex` public), `main.rs` (`passive` subcommand), `tests/passive_cli.rs` (new)
+- **What changed:** background training is a per-model allow-list (`passive-training.json`, empty by default; unknown keys, bad values or a broken file train nothing). A run checks the growth limits (storage cap, parameter cap, free-space floor) before any work and polls the floor and the daily minutes during training; generation count is limited. Only rows the trainer never saw decide whether a candidate is kept (no accuracy loss, at least 1 % lower loss than the base and the best kept generation). A kept adapter is signed into `.nxu` and must pass the full verifier with a 25 % relative-norm cap before it is stored; the base file is only read. Policy paths must be absolute regular files with no `..` or symlink; model ids are allow-listed so state cannot leave its folder. Unknown mains-power state counts as "not on mains".
+- **Why it is secure now:** NIST SP 800-53 AC-3 (deny by default), SC-5 (resource limits), SI-7 / SI-10 (integrity, input validation); CISA Secure by Design (off by default, fail closed).
+- **Accepted risk:** the scheduler loop and its routes are not built yet (NT-03b), so the idle gate is only exercised by tests; mains power is only read on Linux (`TODO(security)`: Windows / macOS). Measured: useful adapters on the test MLP moved weights by 7-140 % of their norm, so the 5 % network cap must be re-measured on real models before sharing (NT-08).
+- **Verification:** runs [`2026-11-30_074756Z_passive-training_9dee4dc`](../HistoryTest/runs/2026-11-30_074756Z_passive-training_9dee4dc/RUN.md) (7 passed: 5 `passive_train` unit tests, `passive_cli`, `nxu_cli`) and [`2026-11-30_074823Z_runtime_9dee4dc`](../HistoryTest/runs/2026-11-30_074823Z_runtime_9dee4dc/RUN.md) (full `nexus-runtime` lib + bin suite, 672 passed, 0 failed).
+
 ## 2026-11-30 — `.nxu` model updates: signed, data-only, fail-closed verifier (NT-01)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-502, CWE-94, CWE-345, CWE-347, CWE-20, CWE-1286, CWE-436, CWE-184, CWE-294, CWE-400, CWE-770, CWE-190, CWE-59, CWE-367, CWE-732, CWE-209

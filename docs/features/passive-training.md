@@ -102,5 +102,9 @@ No new crate: `serde`, `serde_json` (pinned in the workspace) and the crate's ow
 
 ## 8. Test evidence
 
-- See the 2026-11-30 passive training entry of [`docs/SECURITY-LOG.md`](../SECURITY-LOG.md) for the HistoryTest runs
-  (5 unit tests in `passive_train.rs`, `tests/passive_cli.rs`, full runtime suite).
+- [`2026-11-30_074756Z_passive-training_9dee4dc`](../../HistoryTest/runs/2026-11-30_074756Z_passive-training_9dee4dc/RUN.md):
+  5 unit tests (default trains nothing, broken policy refused, gate fails closed on unknown power, keep rule, a real
+  training run kept as a verified `.nxu` with the base unchanged, caps refuse before work) and `tests/passive_cli.rs`
+  (enable, run-once, `update verify`, broken limits file stops a run, disable). 7 passed with `nxu_cli`.
+- [`2026-11-30_074823Z_runtime_9dee4dc`](../../HistoryTest/runs/2026-11-30_074823Z_runtime_9dee4dc/RUN.md): full
+  `nexus-runtime` lib + bin suite, 672 passed, 0 failed.
