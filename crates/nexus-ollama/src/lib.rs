@@ -100,7 +100,8 @@ pub use safetensors_nx::{
 };
 pub use synth::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
-    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
+    build_synthetic_deepseek2_gguf, build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_packed_moe_gguf,
     build_synthetic_transformer_gguf,
 };
 pub use universal::{
