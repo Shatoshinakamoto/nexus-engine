@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `NOTICE` carries the ggml MIT copyright line and lists the designs followed; `README.md` has a Credits and citation section; `features/nexus-cogentic.md` points to the BibTeX entry. The container image now copies `CREDITS.md`, `CITATION.cff` and `third_party/` beside `NOTICE`.
+- Evidence: [`2026-11-30_204346Z_credits_f957aba`](../HistoryTest/runs/2026-11-30_204346Z_credits_f957aba/RUN.md) (13 of 13 checks passed), [`2026-11-30_204341Z_build_f957aba`](../HistoryTest/runs/2026-11-30_204341Z_build_f957aba/RUN.md) (`cargo check`, 3 crates, passed).
 
 ## 2026-11-30 - Desktop click-through on Windows
 

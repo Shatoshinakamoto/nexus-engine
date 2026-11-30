@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I /tmp/claude-0/-home-user/362775f7-83a8-5df8-b6af-4c424698530e/scratchpad/check_credits.py /tmp/claude-0/-home-user/362775f7-83a8-5df8-b6af-4c424698530e/scratchpad/cff/schema.json /tmp/claude-0/-home-user/362775f7-83a8-5df8-b6af-4c424698530e/scratchpad/llama-LICENSE
