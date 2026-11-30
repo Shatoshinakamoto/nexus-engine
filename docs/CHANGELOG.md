@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+<<<<<<< HEAD
 ## 2026-11-30 - Native LoRA training of DeepSeek models (NRT-3b)
 
 ### Added
@@ -16,6 +17,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - `--role` also accepts `q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`, `shared.gate_proj`, `shared.up_proj`, `shared.down_proj`. A role a layer lacks is skipped there; the command fails only when no layer has any requested role (before, every layer had to have every role).
 - Evidence: [`2026-11-30_210731Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md) (16 passed; the real DeepSeek-Coder-V2-Lite cut matches the engine to 1e-6 of the logit range); real training runs [`2026-11-30_211823Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_211823Z_runtime-deepseek-train_dac2058/RUN.md) (update refused by the 5 % norm cap at lr 1e-3), [`2026-11-30_220730Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_220730Z_runtime-deepseek-train_dac2058/RUN.md) and [`2026-11-30_224241Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md) (5 of 6 checks each; see [native training](features/native-training.md#8-test-evidence)).
+=======
+## 2026-11-30 - Rubik's Cube runtime: injection into batched serving (RCR-4 part 2)
+
+### Added
+- `NexusEngine::submit_batched` returns a `RunningRequest`; its `Injector` (cloneable, thread-safe) queues tokens for the request's next step boundary inside the continuous-batching scheduler, and `applied_at()` reports where they entered. See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+- Batching stats `injected` and `injections_replayed`; constant `MAX_QUEUED_INJECTIONS` (16).
+
+### Changed
+- `BatchHandle::run` is now `submit` + `wait`; behaviour without injection is unchanged (serving tests pass). Evidence: [`2026-11-30_232343Z_runtime-cube_8dfe8b8`](../HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md).
+>>>>>>> origin/main
 
 ## 2026-11-30 - Neuro-Synaptic runtime plan and activation gate (NNS-0, NNS-1)
 

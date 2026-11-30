@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Injection into batched serving (Rubik's Cube RCR-4 part 2)
+- **Type:** hardening (new path for context to enter a request in the shared batching scheduler)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-639, CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/serving.rs` (`Injector`, `RunningRequest`, `submit_batched`, scheduler mailbox)
+- **What changed:** `Injector::inject` checks size (1..=4096) and vocabulary range and caps a request's queue at 16 injections; the session checks again. Injected tokens are charged to the shared paged-KV ledger, so injection cannot overrun the batching budget; a fresh injection that does not fit waits, a replay after preemption that does not fit fails the request with an error. Only the submitter holds the `Injector`; request ids are generated. No HTTP route yet.
+- **Why it is secure now:** NIST SI-10 input validation, SC-5 resource bounds, AC-3 (no cross-request access).
+- **Verification:** `tests/cube_inject.rs` `batched_injection_matches_serial_even_with_preemption`, `batched_injection_misuse_fails_closed`, serving regression in `tests/runtime_integration.rs`; run [`2026-11-30_232343Z_runtime-cube_8dfe8b8`](../HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md) (70 passed, 0 failed).
+
 ## 2026-11-30 — DeepSeek in the native LoRA trainer (NRT-3b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-754, CWE-125 controls)
