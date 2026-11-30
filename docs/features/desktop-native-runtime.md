@@ -1,10 +1,13 @@
-# NEXUS Desktop on the native NEXUS runtime: chat, LoRA training and chat adapters
+# NEXUS Desktop on the native NEXUS runtime: chat, LoRA training, adapters, growth, passive training and memory budget
 
 *Added 2026-11-30 (owner request in the "Bring all new features into the desktop app" thread). Code:
 `crates/nexus-proxy/src/upstream.rs`, `crates/nexus-proxy/src/routes/{chat,tags}.rs`,
 `crates/nexus-runtime/src/lora_job.rs`, `crates/nexus-runtime/src/native_work.rs` (`LoraTrain`),
 `crates/nexus-runtime/src/server/desktop_routes.rs`, `claude-rust/core/src/{launch,config,endpoints,describe,methods}.rs`,
-`claude-ui/src/shared/{launch,config,endpoints}.ts`, `claude-ui/src/views/ModelWorkshop.tsx` (Train LoRA).*
+`claude-ui/src/shared/{launch,config,endpoints}.ts`, `claude-ui/src/views/ModelWorkshop.tsx` (Train LoRA).
+Extended the same day with model growth (`NativeWork::Grow`, `POST /v1/nexus/grow/scan`, `POST /v1/nexus/jobs/grow`,
+`claude-ui/src/lib/growPlan.ts`, Workshop "Grow"), the "Passive training" Workshop step and the runtime memory budget
+in Settings (`claude-ui/src/lib/runtimeLoad.ts`).*
 
 ## 1. Overview
 
@@ -25,6 +28,16 @@ Now:
   command: rank, alpha, learning rate, steps, batch, which projections, slice-swept training, a memory budget,
   export precision and update lifetime, plus optional held-out data. The job can be watched and cancelled.
 - The signed `.nxu` result can be **inspected** and **installed as the model's chat adapter** (and removed).
+- **Model Workshop › Grow** does what `nexus-runtime grow-scan` and `grow` do: scan the models folder (plus any
+  folders you name, Ollama and LM Studio) for models that can grow together, then grow one by **depth** (layer
+  ranges, with a one-click depth up-scaling recipe), **widen** (weighted FFN sources) or **MoE** (experts, experts per
+  token). The grow runs as a runtime job under your growth limits; the grown `.gguf` lands in the models folder,
+  ready for Convert.
+- **Model Workshop › Passive training** shows the background trainer (scheduler on or off, idle time, policy) and
+  each listed model's runs and kept generations, and turns a listed model on or off.
+- **Settings › Services › NEXUS runtime › Memory budget for model layers** sets `nexus-runtime serve
+  --ram-budget-mb`: at most that much of a model stays in memory and the other layers are read as needed, so models
+  larger than memory can still answer (slower). It is stored as one of the runtime's extra arguments.
 
 ## 2. How it works
 
@@ -57,8 +70,12 @@ flowchart LR
 | `GET /v1/nexus/adapters` | none | `{models: [{model, adapter, has_adapter}]}` for loaded models |
 | `POST /v1/nexus/adapters` | `model` (models-folder name) and `job_id` or `path` (absolute `.nxu`); neither removes | `{ok, model, adapter}` |
 | `POST /v1/nexus/updates/inspect` | `job_id` or `path` | signed manifest, key id, tensor count (not checked against a base) |
+| `POST /v1/nexus/grow/scan` | `paths[]` (absolute, at most 64), `target_b` 0-100,000 (0), `ollama` (false), `lmstudio` (false) | `{models, groups, skipped}` as `grow-scan` prints; the models folder is always scanned (4 levels, links not followed, 4,096 files) |
+| `POST /v1/nexus/jobs/grow` | `plan` (the `grow --plan` JSON; model paths absolute GGUF files or Ollama blobs), `output_name`, `max_output_gib` 1-2048 (2048), `publish` (true), `confirmed` | 202 `{job, caps}`; result `report` (parameters before and after, layers, experts, kinship, notes) and `published` |
+| `GET /v1/nexus/training/passive`, `POST` `{id, enabled}`, `GET /v1/nexus/training/runs` | (existing NT-03b routes) | used by the Passive training step |
 
-All four are management routes (token + local origin).
+All of them are management routes (token + local origin). Bridge actions: `growScan`, `growStart` (sensitive),
+`passiveGet`, `passiveSet` (sensitive), `passiveRuns`.
 
 ## 3. How it is secure
 
@@ -73,6 +90,9 @@ files, exhaust memory, or install an adapter that changes answers without the pe
 | Paths: models resolve inside the models folder (canonicalised) or as absolute regular `.nexus` files; data `.jsonl`, updates `.nxu`; no `..`, no links, size caps; the runner re-validates and re-hashes every input against its declared digest. | CWE-22, CWE-59, CWE-345 |
 | Bounded work: every number range-checked before any file is read; memory budget checked before weights are dequantised (refused when even one layer does not fit); stop hook (cancel, 24 h wall cap) polled between steps; growth limits and free-disk floor apply. | CWE-400, CWE-770 |
 | The update is signed with the node's own key, must pass the node's own verifier before it is written, and is verified again (signature, validity window, base digest, norm cap) against the exact base before an adapter is installed. | CWE-345, CWE-347 |
+| Grow: the plan is range-checked in the page (`growPlan.ts`) and again by the runtime before any file is read; every model is validated (regular GGUF or Ollama blob, no link, no `..`) and hashed; the job swaps the plan's paths for the runner's validated inputs; the output size is capped before writing; growth limits (parameters, storage, free-disk floor) apply inside the job; `confirmed` and a native confirmation are required. The scan only reads headers under absolute paths without `..`, does not follow links and is bounded. | CWE-20, CWE-22, CWE-59, CWE-345, CWE-400 |
+| Passive training over HTTP can only turn a model that is already listed on or off; adding a model (and its file paths) stays a local command. | CWE-22, least privilege (NIST AC-6) |
+| Memory budget: plain digits only, 256 MiB to 16 TiB; it is an ordinary runtime argument, not a reserved flag, so it cannot change where the service listens, and changing arguments asks for confirmation. | CWE-20 |
 | Errors are fixed texts or verifier codes; no internals. | CWE-209 |
 
 ## 4. How to use it
@@ -86,8 +106,20 @@ files, exhaust memory, or install an adapter that changes answers without the pe
 4. **Inspect update** shows the signed manifest. **Use in chat** installs the adapter on that model (confirm);
    **Remove** under "Chat adapters on loaded models" takes it off.
 
-Command-line equivalent: `nexus-runtime train-lora --model m.nexus --data train.jsonl --out a.nxu` and
-`nexus-runtime run --model m.nexus --adapter a.nxu`.
+5. **Grow:** Models › Model Workshop › **Grow**. Press **Scan** (add folders, Ollama or LM Studio if you like; set a
+   target size to see how many experts reach it). Pick the method and the base. For depth, type how many layers to
+   keep and press **Fill layer ranges** (24 layers and 18 kept give 36), or add ranges by hand. For MoE, **Use as MoE
+   experts** on a group fills the experts. Name the output, set the disk cap, **Grow model**, confirm. The grown
+   `.gguf` is placed in the models folder; convert it to `.nexus` to chat with it (train it first: a grown model
+   answers like its sources until trained).
+6. **Passive training:** Models › Model Workshop › **Passive training**. Add a model once on the command line
+   (`nexus-runtime passive enable ID --base BASE.safetensors --dataset DATA.jsonl`); then turn it on or off here.
+7. **Memory budget:** Settings › Services › NEXUS runtime › **Memory budget for model layers (MiB)**, for example
+   `8192`; empty loads whole models. It applies at the next runtime start.
+
+Command-line equivalent: `nexus-runtime train-lora --model m.nexus --data train.jsonl --out a.nxu`,
+`nexus-runtime run --model m.nexus --adapter a.nxu`, `nexus-runtime grow-scan`, `nexus-runtime grow --plan p.json
+--out g.gguf`, `nexus-runtime passive`, `nexus-runtime serve --ram-budget-mb 8192`.
 
 ## 5. Dependencies
 
@@ -102,6 +134,12 @@ the existing `cargo audit` / `npm audit` records in `docs/SECURITY-LOG.md`; no v
 - Training data is picked by typing its full path (the Browse dialogs only offer model files).
 - A too-high learning rate makes a change the verifier refuses (`norm_too_large`); the job then fails with that hint.
 - If the runtime and Ollama both serve a model with the same name, the runtime's copy wins.
+- Grow from the desktop takes plain GGUF files and Ollama blobs; `nxm:` component sources and `--into` a `.nxm`
+  composite stay command-line only (they need a component store and approved roots). MoE router initialisation from
+  tokens is not offered in the page (random router only).
+- Passive training: models are added on the command line; the page only turns them on or off.
+- The memory budget applies to whole-model loading in `serve`; the experimental single-tensor GPU offload of `run`
+  (`--gpu-q8-tensor`) is not offered in the desktop.
 
 ## 7. Troubleshooting
 
@@ -111,6 +149,10 @@ the existing `cargo audit` / `npm audit` records in `docs/SECURITY-LOG.md`; no v
 | "LoRA training and adapters need a .nexus model" | Convert the model with Output ".nexus" first. |
 | "data file: input path must be absolute" | Give the full path of the `.jsonl`. |
 | Browse folder… shows an empty list and a typed path does nothing | Older builds opened the GTK chooser in "Recent"; it now opens in your home folder. Type the path after Ctrl+L. |
+| Grow refused: "a segment needs from < to" / "depth needs 1..=64 segments" | Fix the layer ranges; scan first so the layer count is known. |
+| Grow refused by the growth limits | The grown model would pass your parameter or disk cap, or leave too little free space: raise the limits in Growth limits or grow less. |
+| Grow: "sources must match the base" | Only models of the same architecture, width and tokenizer grow together; use a group from the scan. |
+| Passive training shows no models | None is listed yet: add one with `nexus-runtime passive enable`. |
 | Job fails with `norm_too_large` | Lower the learning rate or the number of steps. |
 | "Held" after training | The held-out loss got worse; use more data, fewer steps or a lower rate. |
 | "one layer plus the LM head needs about N MiB" | The memory budget is below one layer; raise it. |
@@ -123,3 +165,4 @@ the existing `cargo audit` / `npm audit` records in `docs/SECURITY-LOG.md`; no v
 - End-to-end: `crates/nexus-runtime/tests/desktop_routes.rs` starts `nexus-runtime serve` on a synthetic `.nexus`,
   trains over HTTP, inspects, installs, chats, removes.
 - Evidence: [`2026-11-30_121007Z_claude-ui_bf92461`](../../HistoryTest/runs/2026-11-30_121007Z_claude-ui_bf92461/RUN.md) (193 passed), [`2026-11-30_121016Z_claude-rust_bf92461`](../../HistoryTest/runs/2026-11-30_121016Z_claude-rust_bf92461/RUN.md) (183 passed), [`2026-11-30_121021Z_proxy_bf92461`](../../HistoryTest/runs/2026-11-30_121021Z_proxy_bf92461/RUN.md) (62 passed), [`2026-11-30_121039Z_runtime_bf92461`](../../HistoryTest/runs/2026-11-30_121039Z_runtime_bf92461/RUN.md) (727 passed, incl. the HTTP end-to-end test). Real-window click-through on the native runtime with Qwen2.5 0.5B (no Ollama): [`2026-11-30_123103Z_desktop-native_c020320`](../../HistoryTest/runs/2026-11-30_123103Z_desktop-native_c020320/RUN.md) (6 of 6 passed: Browse folder, Convert, Chat, Train LoRA + adapter in chat, Merge, view tour). Runs 1-6 before it (`2026-11-30_123054Z_desktop-native_c020320` to `-6`) failed: run 1 found the folder dialog bug fixed in `dialog.rs`; runs 2-6 were harness selector faults.
+- Grow, passive training and memory budget: [`2026-11-30_190942Z_runtime_8c84868`](../../HistoryTest/runs/2026-11-30_190942Z_runtime_8c84868/RUN.md) (31 passed, incl. `grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one`), [`2026-11-30_190729Z_claude-ui_8c84868`](../../HistoryTest/runs/2026-11-30_190729Z_claude-ui_8c84868/RUN.md) (198 passed), [`2026-11-30_190741Z_claude-rust_8c84868`](../../HistoryTest/runs/2026-11-30_190741Z_claude-rust_8c84868/RUN.md), and the real-window click-through [`2026-11-30_191057Z_desktop-native_8c84868`](../../HistoryTest/runs/2026-11-30_191057Z_desktop-native_8c84868/RUN.md) (7 of 7 passed: Grow made a 26-layer model from the 24-layer Qwen 0.5B and placed it in the models folder).

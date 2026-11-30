@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Desktop: grow models, passive training and the runtime memory budget
+
+### Added
+- Models › Model Workshop › **Grow** ([feature](features/desktop-native-runtime.md)): scan local GGUF models (models folder, chosen folders, Ollama, LM Studio) for models that can grow together, then grow one by depth (with a one-click depth up-scaling recipe), FFN widening or MoE experts as a runtime job under the growth limits; the grown `.gguf` is placed in the models folder.
+- nexus-runtime native job op `grow` (`NativeWork::Grow`) and routes `POST /v1/nexus/grow/scan`, `POST /v1/nexus/jobs/grow` (management). Bridge actions `growScan`, `growStart` (confirmed), `passiveGet`, `passiveSet` (confirmed), `passiveRuns`.
+- Models › Model Workshop › **Passive training**: scheduler state, policy, each listed model's runs and kept generations; turn a listed model on or off.
+- Settings › Services › NEXUS runtime › **Memory budget for model layers**: sets `nexus-runtime serve --ram-budget-mb` (stored as a runtime argument).
+- The native click-through gains a Grow check (scan, 26-layer depth grow, published) and removes its temporary folders unless `--keep-work` is given.
+- Evidence: [`2026-11-30_190729Z_claude-ui_8c84868`](../HistoryTest/runs/2026-11-30_190729Z_claude-ui_8c84868/RUN.md), [`2026-11-30_190741Z_claude-rust_8c84868`](../HistoryTest/runs/2026-11-30_190741Z_claude-rust_8c84868/RUN.md), [`2026-11-30_190942Z_runtime_8c84868`](../HistoryTest/runs/2026-11-30_190942Z_runtime_8c84868/RUN.md) (31 passed, incl. the grow HTTP test), real-window click-through [`2026-11-30_191057Z_desktop-native_8c84868`](../HistoryTest/runs/2026-11-30_191057Z_desktop-native_8c84868/RUN.md) (7 of 7 passed incl. Grow).
+
 ## 2026-11-30 - Desktop real-window click-through on the native runtime
 
 ### Added

@@ -223,6 +223,8 @@ skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).
 | `runtime.productionRecordCreate` | Records a `ProductionRecordV1` lineage & speaker-consent manifest (`UNX-P9`). | 2026-11-26 (desktop phase 11) |
 | `runtime.loraTrain` | Starts native LoRA training of a `.nexus` model (long CPU and memory use; writes a signed `.nxu`). Owner request, thread "Bring all new features into the desktop app". | 2026-11-30 |
 | `runtime.adapterSet` | Installs or removes a model's chat adapter: every answer of that model changes. Same request. | 2026-11-30 |
+| `runtime.growStart` | Starts a model grow job (depth, widen or MoE): reads local GGUF models and writes a large new model into the models folder. Same request. | 2026-11-30 |
+| `runtime.passiveSet` | Turns background (passive) training of a listed model on or off: the machine trains while idle. Same request. | 2026-11-30 |
 
 Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pull`; `config.reset`;
 `config.importJson`; `secrets.remove`; `setup.checkProgram` (added 2026-11-23, PR 4b: running a program found on

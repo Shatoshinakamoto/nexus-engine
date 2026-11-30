@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Model grow job, grow scan and passive training in the desktop
+- **Type:** hardening (new privileged routes, deny by default)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-200, CWE-306, CWE-345, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/native_work.rs` (`Grow`), `server/desktop_routes.rs` (`/v1/nexus/grow/scan`, `/v1/nexus/jobs/grow`), `server.rs` (routes, management prefix); bridge actions `growScan`, `growStart`, `passiveGet`, `passiveSet`, `passiveRuns`; `claude-ui/src/lib/growPlan.ts`, `lib/runtimeLoad.ts`, `views/ModelWorkshop.tsx`, `views/Settings.tsx`
+- **What changed:** `grow` and `grow-scan`, previously command-line only, are runtime routes. Both are management routes (token + local origin); the scan is a management prefix because it reads folders the caller names. The grow plan is range-checked before any file is read, every model is validated (regular GGUF or Ollama blob, no link, no `..`) and hashed, the job runs on the runner's validated inputs, the output is size-capped before writing and the growth limits apply. Starting a grow and toggling passive training are sensitive bridge actions (native confirmation bound to the request, audit). Passive training over HTTP still only toggles a listed model. The runtime memory budget is a validated extra argument.
+- **Why it is secure now:** CWE-306/NIST AC-3 (management + confirmation), CWE-22/59 (paths), CWE-345 (digested inputs), CWE-400 (caps, bounded scan), CWE-200 (the scan returns only paths the caller gave or the models folder's).
+- **Verification:** `crates/nexus-runtime/tests/desktop_routes.rs` test `grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one` (no token refused, `..` refused, unconfirmed refused, scan, depth grow, published); `claude-ui/tests/desktop-grow-passive.test.ts` (plan checks, memory budget parsing, endpoint keys, sensitive actions); the real-window click-through Grow check. Runs: `HistoryTest/runs/2026-11-30_190942Z_runtime_8c84868` (31 passed), `2026-11-30_190729Z_claude-ui_8c84868` (198 passed), `2026-11-30_191057Z_desktop-native_8c84868` (7 of 7 passed).
+
 ## 2026-11-30 — Native LoRA training job and chat adapters over HTTP (desktop parity)
 - **Type:** hardening (new privileged routes, deny by default)
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-306, CWE-345, CWE-347, CWE-400, CWE-770, CWE-209

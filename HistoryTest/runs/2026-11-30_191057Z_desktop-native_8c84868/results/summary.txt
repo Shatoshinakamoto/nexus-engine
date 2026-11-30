@@ -1,0 +1,11 @@
+id: 2026-11-30_191057Z_desktop-native_8c84868
+verdict: pass
+verdict_reason: All checks passed on the real window, real model and native runtime at the committed code.
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8c84868
+machine: cloud

@@ -1,0 +1,96 @@
+{
+  "model": "qwen2.5-0.5b-instruct-q8_0.gguf",
+  "ports": {
+    "proxy": 45765,
+    "runtime": 34665,
+    "gateway": 38953,
+    "ollama": 36687
+  },
+  "results": [
+    {
+      "n": 1,
+      "name": "the app starts its real proxy and native runtime (no mock upstream, no Ollama)",
+      "ok": true,
+      "ms": 3697,
+      "detail": [
+        "proxy:running",
+        "runtime:running",
+        "gateway:stopped",
+        "ollama:stopped"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus",
+      "ok": true,
+      "ms": 15814,
+      "detail": {
+        "queue": "completed qwen2.5-0.5b-instruct-q8_0-copy.gguf → qwen2.5-0.5b-instruct-q8_0-copy-q8_0.nexus "
+      }
+    },
+    {
+      "n": 3,
+      "name": "Chat lists the converted .nexus model (served by the native runtime) and answers a typed message",
+      "ok": true,
+      "ms": 8994,
+      "detail": {
+        "reply": "qwen2.5-0.5b-instruct-q8_0-copy-q8_0 8s ago\nParis is the capital of France.\n15 → 290 tokens (+275 engine prefix)\nlive\n7.5 s\n7 output tokens\nInspect\nRegenerate\n"
+      }
+    },
+    {
+      "n": 4,
+      "name": "Train LoRA: a native training job runs to the end, the update is inspected and installed as the chat adapter",
+      "ok": true,
+      "ms": 48619,
+      "detail": {
+        "losses": "Loss 1.0336 → 0.0001",
+        "replyWithAdapter": "qwen2.5-0.5b-instruct-q8_0-copy-q8_0 11s ago\nItem 3 is blue.\n28 → 323 tokens (+295 engine prefix)\nlive\n11.2 s\n6 output tokens\nInspect\nRegenerate\n"
+      }
+    },
+    {
+      "n": 5,
+      "name": "Merge: two copies of the model merge (SLERP) through the confirmed fuse job",
+      "ok": true,
+      "ms": 22391,
+      "detail": {
+        "status": "Merge job: completed"
+      }
+    },
+    {
+      "n": 6,
+      "name": "Grow: the scan lists the model and a depth grow job writes a deeper model into the models folder",
+      "ok": true,
+      "ms": 6894,
+      "detail": {
+        "grow": "depth: 630167424 → 659992192 parameters, 26 layers"
+      }
+    },
+    {
+      "n": 7,
+      "name": "every main view opens without page errors",
+      "ok": true,
+      "ms": 13350,
+      "detail": {
+        "views": [
+          "Home",
+          "Chat",
+          "Models",
+          "Tools",
+          "Workflows",
+          "Memory",
+          "Runtime",
+          "API",
+          "Connections",
+          "Router",
+          "Swarm & Graph",
+          "Fourth mode",
+          "Research",
+          "Activity",
+          "Help",
+          "Settings",
+          "Collapse"
+        ]
+      }
+    }
+  ]
+}

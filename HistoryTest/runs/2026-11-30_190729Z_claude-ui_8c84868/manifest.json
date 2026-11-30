@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb6f85762b85c58b7fbbbdae54e72506884e2692ef6656b06708ad02f8ed3383",
+   "size": 1500
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "7b18bcd8fd09bb6710eb208af8b208140e0a26ff488d28b7cf2f6826b11cf38d",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "b8c6a145c533f07df674ccb6e6985abf8fcd2bf03770dc408119a43c8519d5e5",
+   "size": 39928
+  },
+  "results/summary.txt": {
+   "sha256": "c224424af5bd791c56e00fff36fb111d25e53282c6f85b3a800e340ee9103cb0",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "63be001a795a0e00c47ed61c3621e13c377406ed7eb9da3556fc8a8570542da9",
+  "run_id": "2026-11-30_123103Z_desktop-native_c020320"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8c84868564cc80b6af4cfe90d52d973bfab11a82",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T19:07:29Z",
+  "dirty": true,
+  "duration_s": 9.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_190729Z_claude-ui_8c84868",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 198,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests with grow, passive and memory budget",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

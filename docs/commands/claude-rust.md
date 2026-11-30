@@ -241,13 +241,14 @@ mocks in this project).
 | `--out <folder>` | path; default `<repository>/test-output/native-clickthrough` | Results, `driver.log` and `screens/`. |
 | `--driver <program>` | default `WebKitWebDriver` | The WebDriver server. |
 | `--skip-merge` | flag | Leaves out the Merge check (it needs disk for two more model copies). |
+| `--keep-work` | flag | Keeps the temporary home, data and models folder (removed by default; each run copies the model several times). |
 
 Checks: (1) the app starts the proxy and the runtime; (2) Models › Model Workshop › Convert: Browse folder… answers
 the GTK folder dialog (Ctrl+L, the path, Return), the queued GGUF converts to `.nexus` after the native
 confirmation; (3) Chat lists the converted model (through the proxy's runtime upstream) and a typed message gets a
 reply; (4) Train LoRA runs a native job to "Adapter kept", Inspect update shows the manifest, Use in chat installs
 the adapter and chat answers with it; (5) Merge (SLERP) of two copies completes; (6) every main view opens without
-page errors. Confirmations are approved with Tab then Return (Cancel is the default button). Exit codes: 0 all
+page errors (run after a Grow check: Scan, a 26-layer depth grow placed in the models folder, and the Passive training step). Confirmations are approved with Tab then Return (Cancel is the default button). Exit codes: 0 all
 passed, 1 a check failed, 2 the run could not start. Run it as an ordinary account (not root), with `xdotool`,
 ImageMagick `import` and `webkit2gtk-driver` installed. A failed check saves both the web view (`fail-N.png`) and
 the whole X screen (`fail-N-screen.png`), because native dialogs are not in the web view.
