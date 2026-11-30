@@ -659,3 +659,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_051103Z_growth-limits_e1e2514-2,2026-11-30T05:11:03Z,growth-limits,e1e2514,claude/project-thread-gaexpa,cloud container,pass,188,0,1,claude-ui typecheck and full test suite with the Growth limits card
 2026-11-30_051114Z_growth-limits_e1e2514,2026-11-30T05:11:14Z,growth-limits,e1e2514,claude/project-thread-gaexpa,cloud container,pass,176,0,0,claude-rust core tests and TS/Rust parity with growthLimitsGet/Set
 2026-11-30_061800Z_ollama-families_7ae36e1,2026-11-30T06:18:00Z,ollama-families,7ae36e1,claude/project-thread-yvsmdq,cloud container,partial,11,1,,"Real Ollama Ministral 3, Qwen3-VL, Gemma 3 and Granite Code convert and chat"
+2026-11-30_074620Z_runtime_826deb7,2026-11-30T07:46:20Z,runtime,826deb7,,cloud container,pass,897,0,6,"cargo test nexus-runtime + nexus-ollama + claude-rust-core (sweep modes, retrieval settings, MA-36)"

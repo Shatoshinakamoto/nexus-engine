@@ -142,6 +142,8 @@ def main() -> int:
                 "outcomes": [c["outcome"] for c in cycles],
             }
             rows.append(row)
+            # Keep every cycle's raw reply so ungrounded or wrong answers can be analysed later.
+            (out / f"cycles-{len(rows) - 1:03d}-{name}.json").write_text(json.dumps(cycles, indent=1), encoding="utf-8")
             print(json.dumps(row), flush=True)
             (out / "results.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
     # Summary per configuration.

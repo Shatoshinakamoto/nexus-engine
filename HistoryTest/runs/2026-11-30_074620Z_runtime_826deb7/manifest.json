@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "515550dce997388a45745fa4bcded1b11675254ebf715c8023cf872990b4aea4",
+   "size": 1896
+  },
+  "command.txt": {
+   "sha256": "312a4eb1294425b14d966a59b56991540ea75a2845f5741b20ecae633503c11c",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "3bf587bdb67602c22209907f5ca82fbbbd958d176db899ac13e225dbdd05007d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "27d89ff6978a61af7a90ebe753680c8b1f3b9be6ab1eaf4c541bb278a635052e",
+   "size": 75945
+  },
+  "results/summary.txt": {
+   "sha256": "abcde2fe40b5d1b636f13ee8feebfd7d35b51ed1b4c331997b9b3ab50ae31e3f",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a88847fcfe36a9b4dafcf07764551789e0df5eef5053ab63677a37a8372ebb8c",
+  "run_id": "2026-11-30_061800Z_ollama-families_7ae36e1"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "826deb707d70403b379324ef6484585f150c9690",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T07:46:20Z",
+  "dirty": false,
+  "duration_s": 124.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_074620Z_runtime_826deb7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 897,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "thread: Add new sweep modes to sliced runtime",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo test nexus-runtime + nexus-ollama + claude-rust-core (sweep modes, retrieval settings, MA-36)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
