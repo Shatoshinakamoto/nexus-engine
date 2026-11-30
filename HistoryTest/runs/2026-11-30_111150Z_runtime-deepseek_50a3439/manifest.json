@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a29d3688073275f8686ba903d3c97c2d52fc7f7d1e581e8433bcc9dcc7ab1439",
+   "size": 1852
+  },
+  "command.txt": {
+   "sha256": "5abdb839189d53a6109359268c6430f50044399c3b3e1b4e41430e783488d4cc",
+   "size": 391
+  },
+  "environment.md": {
+   "sha256": "3c1a44147deaa95484da138bd16dea0d4c580dc6acf46cbe46011e93e117b2b5",
+   "size": 395
+  },
+  "logs/output.log": {
+   "sha256": "90c909bc906aa4e70c08b09a22c52ed1949f7603ba52ef7096b71b52c3a1a0dc",
+   "size": 3032
+  },
+  "results/summary.txt": {
+   "sha256": "571407b68088b6262f076b55aea65f9d2305c99038ff4225aac0a7d727c65a81",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2918c04ca58ad9bad62159eea586659077572135cf7c40bfc97413626da83be9",
+  "run_id": "2026-11-30_110728Z_runtime-deepseek_b37ed22"
+ },
+ "run": {
+  "area": "runtime-deepseek",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50a34390e2af4a2a91e9191008621d67419c46c5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T11:11:50Z",
+  "dirty": true,
+  "duration_s": 152.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_111150Z_runtime-deepseek_50a3439",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-3 real run 3: DeepSeek-Coder-V2-Lite answers natively (final)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c01da3bd6eeb6774a2c4ea51e5d30401da90b1c68414062eb111fa29927cf025",
+   "size": 1742
+  },
+  "command.txt": {
+   "sha256": "a3dd9778b9da08bf593e2c846131f07a0a80460df364347d6263e9834a2b9dfd",
+   "size": 366
+  },
+  "environment.md": {
+   "sha256": "b9064aa6827d2d68b16e14c5b358f414be0284eb76c588fd8b72637415e64a8f",
+   "size": 478
+  },
+  "logs/output.log": {
+   "sha256": "019661040a22390885ce6862752a89eb12acb29a4813685006dbe6130ead4503",
+   "size": 82821
+  },
+  "results/summary.txt": {
+   "sha256": "24cc91edca0e6f8ed5baa751ad68ed2ee753719c68ce1824d0a90732a7fd8baf",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f28eeea5eb71e3c8c8c88f2ae88f9396f7936dd2fee75d2974d384e6cbf0d91a",
+  "run_id": "2026-11-30_111150Z_runtime-deepseek_50a3439"
+ },
+ "run": {
+  "area": "runtime-deepseek",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50a34390e2af4a2a91e9191008621d67419c46c5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T11:14:22Z",
+  "dirty": true,
+  "duration_s": 577.4,
+  "exit_code": 101,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_111422Z_runtime-deepseek_50a3439",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 881,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-3 full suite: nexus-runtime and nexus-ollama after DeepSeek MLA",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

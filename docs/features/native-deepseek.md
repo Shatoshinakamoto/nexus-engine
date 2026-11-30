@@ -117,4 +117,11 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
   DeepSeek-V2 and V3 routing rules; on the first two blocks of DeepSeek-Coder-V2-Lite (one dense, one MoE) the native
   engine's logits equal the candle-transformers DeepSeek-V2 reference within 1e-6 of the logit range at 20 of 20
   positions; the tokenizer matches the Hugging Face ids on 15 texts.
-- Real runs: see the HistoryTest folders linked from the [plan's progress log](../roadmap/NATIVE-RUNTIME-PLAN.md).
+- Real run [`2026-11-30_111150Z_runtime-deepseek_50a3439`](../../HistoryTest/runs/2026-11-30_111150Z_runtime-deepseek_50a3439/RUN.md): the full DeepSeek-Coder-V2-Lite (q4_0, 9.4 GB `.nexus`) answers
+  "The capital of France is Paris.", works out 12 x 12 = 144, writes `def square(number): return number ** 2`, gives
+  `[3, 2, 1]` for `print([1, 2, 3][::-1])`, uses about 22 % of its parameters per token, and keeps 576 values per token
+  per layer in its cache; all four exactness tests pass (5 + 4 passed).
+- Earlier runs kept with notes: [`2026-11-30_110040Z_runtime-deepseek_a615fe6`](../../HistoryTest/runs/2026-11-30_110040Z_runtime-deepseek_a615fe6/RUN.md)
+  (3/5: two answers cut off by a 40-token limit, GPT-2 pre-tokenizer) and
+  [`2026-11-30_110728Z_runtime-deepseek_b37ed22`](../../HistoryTest/runs/2026-11-30_110728Z_runtime-deepseek_b37ed22/RUN.md)
+  (4/5: the code-reading answer was still explaining at 160 tokens; the question now asks for the output only).

@@ -710,3 +710,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_104425Z_runtime-training_ebb919f,2026-11-30T10:44:25Z,runtime-training,ebb919f,,cloud container,pass,730,0,3,NRT-10 checks after merging main (NT-13 .nxz)
 2026-11-30_110040Z_runtime-deepseek_a615fe6,2026-11-30T11:00:40Z,runtime-deepseek,a615fe6,,cloud container,fail,3,2,0,NRT-3 real run: DeepSeek-Coder-V2-Lite (MLA + MoE) answers natively
 2026-11-30_110728Z_runtime-deepseek_b37ed22,2026-11-30T11:07:28Z,runtime-deepseek,b37ed22,,cloud container,fail,4,1,0,NRT-3 real run 2: DeepSeek-Coder-V2-Lite answers natively with the DeepSeek pre-tokenizer
+2026-11-30_111150Z_runtime-deepseek_50a3439,2026-11-30T11:11:50Z,runtime-deepseek,50a3439,,cloud container,pass,5,0,0,NRT-3 real run 3: DeepSeek-Coder-V2-Lite answers natively (final)
+2026-11-30_111422Z_runtime-deepseek_50a3439,2026-11-30T11:14:22Z,runtime-deepseek,50a3439,,cloud container,fail,881,4,3,NRT-3 full suite: nexus-runtime and nexus-ollama after DeepSeek MLA
+2026-11-30_112420Z_runtime-deepseek_50a3439,2026-11-30T11:24:20Z,runtime-deepseek,50a3439,,cloud container,pass,969,0,6,NRT-3 full suite (rerun after freeing disk): nexus-runtime and nexus-ollama

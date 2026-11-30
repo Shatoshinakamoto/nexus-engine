@@ -154,6 +154,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`qa/real-run/w8-600b.md`](qa/real-run/w8-600b.md) - W8 real run: a 612B local-model `.nxm`, the 671B DeepSeek-V3-0324 as `.nxm`, sliced and dynamic-sliced loading, 36.6B and 671B fuses, findings F1 to F8.
 - [`commands/win-real-run.md`](commands/win-real-run.md) - the Windows test commands in `scripts/win/`.
 - [`features/native-training.md`](features/native-training.md) - native training (NRT-9): LoRA adapters trained in-process on a `.nexus` base, signed as `.nxu`, applied by the native engine. Command: [`commands/train-lora.md`](commands/train-lora.md).
+- [`features/native-deepseek.md`](features/native-deepseek.md) - native DeepSeek (NRT-3): multi-head latent attention with a latent-only KV cache, DeepSeek MoE routing and the DeepSeek pre-tokenizer; DeepSeek-Coder-V2-Lite runs in-process.
 - [`features/native-embeddings.md`](features/native-embeddings.md) - native embeddings (NRT-2): EmbeddingGemma and Qwen3-Embedding run their full forward pass in-process for `/v1/embeddings` and `/api/embed`.
 - [`features/native-vision.md`](features/native-vision.md) - native vision (NRT-1): Gemma 3 SigLIP encoder and projector in-process, pictures in `/v1/chat/completions` and `/api/chat`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
