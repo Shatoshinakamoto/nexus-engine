@@ -255,6 +255,12 @@ pub struct RuntimeAppState {
     /// Passive training (roadmap NT-03b): request activity for the idle gate,
     /// the background loop's latch and its recent outcomes.
     pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
+    /// Runtime-level retrieval (sweep) settings (owner 2026-11-30). `Err` holds the reason a settings file was
+    /// refused at start-up; sweeps then refuse until valid settings are saved (fail closed).
+    pub retrieval_settings:
+        RwLock<std::result::Result<crate::retrieval_settings::RuntimeRetrievalSettings, String>>,
+    /// Where `POST /v1/nexus/retrieval/settings` saves the settings (`None` = memory only).
+    pub retrieval_settings_path: RwLock<Option<PathBuf>>,
     /// Supervised helper processes with crash restart (`UNX-RUN-02`, RRW1-09); disabled without `NEXUS_SUPERVISOR_DIR`.
     pub supervised: crate::supervised_service::ServiceSupervisor,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
@@ -390,6 +396,20 @@ impl RuntimeAppState {
                 }
             }
         };
+        // Retrieval settings: NEXUS_RETRIEVAL_SETTINGS_FILE or the per-user default file.
+        let initial_retrieval = if cfg!(test) {
+            (Ok(crate::retrieval_settings::RuntimeRetrievalSettings::default()), None)
+        } else {
+            let path = crate::retrieval_settings::default_settings_path();
+            match path.as_deref().map(crate::retrieval_settings::load_settings) {
+                None => (Ok(Default::default()), None),
+                Some(Ok(s)) => (Ok(s), path),
+                Some(Err(e)) => {
+                    eprintln!("[nexus-runtime] retrieval settings refused; sweeps are blocked until they are fixed: {e}");
+                    (Err(e), path)
+                }
+            }
+        };
         Self {
             models_dir: models_dir_pb.clone(),
             ram_budget_mb,
@@ -443,6 +463,8 @@ impl RuntimeAppState {
             } else {
                 crate::passive_scheduler::PassiveRuntime::from_env()
             }),
+            retrieval_settings: RwLock::new(initial_retrieval.0),
+            retrieval_settings_path: RwLock::new(initial_retrieval.1),
             supervised: crate::supervised_service::ServiceSupervisor::from_env_with_state(
                 &models_dir_pb,
             ),
@@ -763,6 +785,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
+    // SECURITY: the machine-wide retrieval settings are a policy change (CWE-306).
+    "/v1/nexus/retrieval/settings",
     "/v1/nexus/quorums",
     "/v1/nexus/runtime/config",
     // SECURITY: the loopback shutdown route needs the management token and a local Origin (W1 / Windows graceful stop, CWE-306).
@@ -1629,6 +1653,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/slices/configure",
             post(handle_v1_nexus_slices_configure),
         )
+        // Real sweep execution over data slices (owner 2026-11-30): full, cycles, until_answered, incremental.
+        .route("/v1/nexus/sweep/run", post(handle_v1_nexus_sweep_run))
+        .route(
+            "/v1/nexus/retrieval/settings",
+            get(handle_v1_nexus_retrieval_settings_get).post(handle_v1_nexus_retrieval_settings_post),
+        )
+        .route("/v1/nexus/retrieval/resolve", post(handle_v1_nexus_retrieval_resolve))
         .route("/v1/nexus/sweeps/start", post(handle_v1_nexus_sweeps_start))
         .route("/v1/nexus/sweeps/step", post(handle_v1_nexus_sweeps_step))
         .route(
@@ -15397,4 +15428,184 @@ mod tests {
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
     }
+}
+
+// =============================================================================
+// Sweep execution and retrieval settings (owner 2026-11-30; docs/features/sweep-modes.md)
+// =============================================================================
+
+/// Body of `POST /v1/nexus/sweep/run`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SweepRunRequest {
+    /// Model name in the models folder.
+    model: String,
+    /// The question.
+    question: String,
+    /// Pre-cut slices; or give `text` and the runtime cuts it.
+    #[serde(default)]
+    slices: Option<Vec<crate::sweep_exec::SweepSlice>>,
+    /// Plain text to cut into slices of `slice_chars` characters.
+    #[serde(default)]
+    text: Option<String>,
+    /// Slice size for `text` (200..=16000, default 1500).
+    #[serde(default)]
+    slice_chars: Option<usize>,
+    /// Request-level options (merged over runtime settings and model defaults).
+    #[serde(default)]
+    options: crate::retrieval_settings::RetrievalProfile,
+    /// Saved state from an earlier call, to continue the sweep.
+    #[serde(default)]
+    state: Option<crate::sweep_exec::SweepState>,
+}
+
+async fn current_retrieval_settings(
+    state: &RuntimeAppState,
+) -> std::result::Result<crate::retrieval_settings::RuntimeRetrievalSettings, RuntimeError> {
+    state
+        .retrieval_settings
+        .read()
+        .await
+        .clone()
+        .map_err(|e| RuntimeError::InvalidInput(format!("retrieval settings are blocked: {e}")))
+}
+
+/// `POST /v1/nexus/sweep/run`: runs a sweep with a native model over the given slices.
+///
+/// # Security
+/// CWE-20: strict body, bounded slices (`sweep_exec::validate_corpus`), options validated after merging;
+/// W5-F6: question, slices and the final answer pass the content gate; CWE-400: the run is bounded by the cycle,
+/// token and size caps and runs on a blocking thread so the server stays responsive.
+async fn handle_v1_nexus_sweep_run(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SweepRunRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let clean_model = validate_model_name(&req.model)?;
+    let slices = match (req.slices, req.text) {
+        (Some(s), None) => s,
+        (None, Some(t)) => {
+            if t.len() > crate::sweep_exec::MAX_TOTAL_BYTES {
+                return Err(ApiError(RuntimeError::InvalidInput("text is too large".into())));
+            }
+            crate::sweep_exec::chunk_text("text", &t, req.slice_chars.unwrap_or(1500))?
+        }
+        _ => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "give exactly one of `slices` or `text`".into(),
+            )))
+        }
+    };
+    crate::sweep_exec::validate_corpus(&req.question, &slices)?;
+    gate_chat_text(&state, &req.question, crate::media_content_gate::Stage::Prompt).await?;
+    for s in &slices {
+        gate_chat_text(&state, &s.text, crate::media_content_gate::Stage::Prompt).await?;
+    }
+    let runtime = current_retrieval_settings(&state).await?;
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let resolved = crate::retrieval_settings::resolve(
+        &req.options,
+        &runtime,
+        engine.manifest().retrieval.as_ref(),
+    )
+    .map_err(RuntimeError::InvalidInput)?;
+    let opts = resolved.options.clone();
+    let question = req.question.clone();
+    let resume = req.state;
+    let report = tokio::task::spawn_blocking(move || {
+        let mut m = crate::sweep_exec::EngineCycleModel::new(&engine);
+        crate::sweep_exec::run_sweep(&mut m, &question, &slices, &opts, resume)
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("sweep task failed: {e}")))??;
+    if let Some(a) = &report.answer {
+        gate_chat_text(&state, &a.text, crate::media_content_gate::Stage::Output).await?;
+    }
+    if let Some(c) = &report.unverified_candidate {
+        gate_chat_text(&state, c, crate::media_content_gate::Stage::Output).await?;
+    }
+    for c in &report.cycles {
+        gate_chat_text(&state, &c.raw, crate::media_content_gate::Stage::Output).await?;
+    }
+    Ok(Json(serde_json::json!({
+        "model": clean_model,
+        "report": report,
+        "resolved": {
+            "sources": resolved.sources,
+            "model_defaults_used": resolved.model_defaults_used,
+            "model_defaults_note": resolved.model_defaults_note,
+        },
+    })))
+}
+
+/// `GET /v1/nexus/retrieval/settings`: runtime settings and whether they are saved to a file.
+async fn handle_v1_nexus_retrieval_settings_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
+    let persisted = state.retrieval_settings_path.read().await.is_some();
+    match &*state.retrieval_settings.read().await {
+        Ok(s) => Json(serde_json::json!({ "ok": true, "settings": s, "persisted": persisted })),
+        Err(e) => Json(serde_json::json!({ "ok": false, "error": e, "persisted": persisted })),
+    }
+}
+
+/// `POST /v1/nexus/retrieval/settings` (management token): replaces the runtime settings, saves them atomically
+/// when a settings file is configured, and records a security event (NIST AU-2).
+///
+/// # Security
+/// CWE-306 (management route), CWE-20 (strict body, validated), a failed save leaves the settings unchanged.
+async fn handle_v1_nexus_retrieval_settings_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(next): Json<crate::retrieval_settings::RuntimeRetrievalSettings>,
+) -> Response {
+    if let Err(e) = next.profile.validate() {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+    }
+    let mut guard = state.retrieval_settings.write().await;
+    let path = state.retrieval_settings_path.read().await.clone();
+    if let Some(p) = &path {
+        if let Err(e) = crate::retrieval_settings::save_settings(p, &next) {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+        }
+    }
+    *guard = Ok(next.clone());
+    drop(guard);
+    crate::security_events::record(
+        crate::security_events::EventKind::ExposureChange,
+        "retrieval-settings",
+        "settings-updated",
+        &format!("allow_model_defaults={}", next.allow_model_defaults),
+    );
+    Json(serde_json::json!({ "ok": true, "settings": next, "persisted": path.is_some() })).into_response()
+}
+
+/// Body of `POST /v1/nexus/retrieval/resolve`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RetrievalResolveRequest {
+    /// Model whose defaults to include (optional).
+    #[serde(default)]
+    model: Option<String>,
+    /// Request-level options.
+    #[serde(default)]
+    options: crate::retrieval_settings::RetrievalProfile,
+}
+
+/// `POST /v1/nexus/retrieval/resolve`: shows the options a sweep would use and which level set each one,
+/// without running anything (loads the model to read its defaults).
+async fn handle_v1_nexus_retrieval_resolve(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RetrievalResolveRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let runtime = current_retrieval_settings(&state).await?;
+    let (model_block, model) = match &req.model {
+        Some(m) => {
+            let clean = validate_model_name(m)?;
+            let engine = state.get_or_load_engine(&clean).await?;
+            (engine.manifest().retrieval.clone(), Some(clean))
+        }
+        None => (None, None),
+    };
+    let r = crate::retrieval_settings::resolve(&req.options, &runtime, model_block.as_ref())
+        .map_err(RuntimeError::InvalidInput)?;
+    Ok(Json(serde_json::json!({ "model": model, "model_defaults": model_block, "resolved": r })))
 }

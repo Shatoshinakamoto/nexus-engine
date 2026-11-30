@@ -1,0 +1,1 @@
+cargo test -q -p nexus-runtime -p nexus-ollama

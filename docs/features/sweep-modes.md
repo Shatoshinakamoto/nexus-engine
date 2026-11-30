@@ -1,0 +1,220 @@
+# Sweep modes and configurable retrieval
+
+*Added 2026-11-30 on the owner's request: "different running methods on the sliced dynamic runtime like sweep till
+answered ... sweep this many cycles ... incremental sweeps ... more optimal and even more efficient sweep setup
+designs", and "configurable retrieval modes within the desktop application for models, and for the nxm model and
+for the runtime". Code: `crates/nexus-runtime/src/sweep_exec.rs`, `crates/nexus-runtime/src/retrieval_settings.rs`,
+`rewrite_manifest` in `crates/nexus-ollama/src/nexus_format.rs`, desktop `claude-ui/src/views/RuntimeRetrieval.tsx`.
+Task list: [`roadmap/SWEEP-MODES-ROADMAP.md`](../roadmap/SWEEP-MODES-ROADMAP.md). Research basis:
+[`research/selective-retrieval-plan.md`](../research/selective-retrieval-plan.md). Commands:
+[`sweep`](../commands/sweep.md), [`retrieval-defaults`](../commands/retrieval-defaults.md),
+[`retrieval-settings`](../commands/retrieval-settings.md). Settings file:
+[`configuration/retrieval-settings.md`](../configuration/retrieval-settings.md).*
+
+## 1. Overview
+
+A **sweep** answers a question over a body of text that is too big, or too slow, to put in one prompt: a long
+document, a codebase dump, a dataset export. The text is cut into **slices**; each **cycle** shows the model the
+question and a window of slices, and the runtime decides from the reply whether to stop.
+
+What existed before this feature (checked 2026-11-30):
+
+| Existing piece | What it really does |
+|---|---|
+| Fourth Mode `CyclePolicy::{IncrementalTurns, ExhaustiveSweep}`, `POST /v1/nexus/sweeps/start` and `/step` | Moves a cursor over slice *numbers* derived from a parameter count. Opens no file and runs no model. Until this change the exhaustive sweep also wrote made-up "Verified invariant" findings (MA-36, now fixed: it records none). |
+| Slice governor `SliceExecutionPolicy` (7 policies incl. "Full Audit Sweep" and "Incremental Round-Robin"), desktop Runtime → Governor | Chooses which slice numbers a policy *would* mount under a given load. Its "What if?" card says it does not run a model. |
+| `nexus-ollama slice-run` (big-model slicing) | Really loads and verifies weight slices of 600B-class models under a RAM budget; no forward pass. |
+| Chat (`/v1/chat/completions`) | One forward pass over the whole prompt: the "full audit", one-shot way every model runs today. |
+
+So the "incremental" and "full audit" choices in the desktop were planning views. This feature adds sweeps that
+actually run a native model, with these modes:
+
+| Mode | Owner's words | Stops early? | Use it when |
+|---|---|---|---|
+| `full` | full audit sweep | no; visits every slice, then picks the majority grounded answer | you need every slice read (audits, "find all") |
+| `cycles` (N) | sweep this many cycles | no; exactly N cycles | a fixed time/compute budget |
+| `until_answered` | sweep till answered | yes, at the first accepted answer; at most `max_cycles` | single-answer questions (the efficient default) |
+| `incremental` | incremental sweeps | yes; one cycle per call, resumed from a saved state | turn-by-turn chat, pausing, spreading work over time |
+
+and these efficiency options, each usable with every mode:
+
+| Option | Values | Effect |
+|---|---|---|
+| `order` | `ranked` (default), `sequential`, `stratified` | `ranked` visits slices by BM25 score against the question, so `until_answered` usually stops in cycle 1; `stratified` makes every cycle span the whole document |
+| `schedule` | `fixed` (default), `doubling` | `doubling` shows 1, 2, 4 … slices (up to `slices_per_cycle`): cheap first look, wider later |
+| `confirm` | off (default) / on | before accepting, re-ask with only the quoted slice and require the same answer |
+| `carry_notes` | on (default) / off | carry `NOTE:` lines between cycles so facts from different cycles can be combined |
+
+Retrieval options are **configurable at three levels** (owner 2026-11-30), merged field by field:
+
+1. the request (`/v1/nexus/sweep/run` `options`, CLI flags, the desktop "Try a sweep" options) — highest;
+2. the runtime settings (`retrieval-settings.json`, `POST /v1/nexus/retrieval/settings`, desktop Runtime → Retrieval);
+3. the model's own defaults — a `retrieval` block in the `.nexus` manifest, which a compiled `.nxm` carries in its
+   embedded manifest (`nexus-runtime retrieval-defaults --set`);
+
+then built-in defaults. The runtime can be told to ignore model defaults (`allow_model_defaults: false`).
+
+## 2. How it works
+
+```mermaid
+flowchart TD
+  Q[question + slices] --> V[validate sizes, ids; SHA-256 of question and slice set]
+  V --> O[visit order: sequential / BM25 ranked / stratified]
+  O --> W[take window: fixed or doubling; shrink until prompt fits the token budget]
+  W --> P[prompt: rules + question + carried notes + numbered slices marked as data]
+  P --> M[native NexusEngine generate_chat, greedy]
+  M --> R[parse ANSWER / EVIDENCE / NOT FOUND / NOTE]
+  R --> G{evidence found verbatim in a shown slice?}
+  G -- no --> C[record cycle: ungrounded / not found / unparsed]
+  G -- yes --> F{confirm on?}
+  F -- yes --> K[re-ask with only that slice; same answer?]
+  F -- no --> A[accepted answer]
+  K -- yes --> A
+  K -- no --> C
+  A --> S{mode stops early?}
+  S -- until_answered / incremental --> E[stop: answered]
+  S -- full / cycles --> C
+  C --> N{more slices and cycles left?}
+  N -- yes, not incremental --> W
+  N -- no, or incremental --> X[report + resumable state]
+```
+
+**Stopping rule.** An answer stops a sweep only if (1) the reply has `ANSWER:` and `EVIDENCE:` lines, (2) the
+evidence, lower-cased with punctuation and spacing normalised, is at least 12 characters and appears verbatim in one
+slice shown in that cycle (parts split by `...` must appear in order in the same slice), and (3) with `confirm`, the
+second pass repeats the answer. Check (2) is done by the runtime against the slice text, never by the model, so a
+quote the model invents cannot stop the sweep. An accepted answer is therefore **grounded**, not proven correct; the
+report says which checks passed, and an ungrounded suggestion is returned separately as `unverified_candidate`.
+Before check (2), the evidence value is reduced to its quoted span when it has one, or loses one short trailing
+citation such as `(s03)` or `[excerpt 2]`; models often add these, and the first real run was rejected for it. This
+only removes text, so check (2) is as strict as before.
+
+**Incremental state.** Every report carries a `state` object: visiting order, next position, cycles done, carried
+notes, status, accepted answer, and the SHA-256 of the question and of the slice set. Sending it back continues the
+sweep; a state for a different question or different slices, a tampered order, or out-of-range numbers is refused.
+
+**Token budget.** The prompt for a cycle must fit `min(model context, max_prompt_tokens) - max_new_tokens`; the
+window shrinks one slice at a time until it fits, and a single slice that cannot fit is an error naming the slice.
+
+**Key components**
+
+| Piece | Role |
+|---|---|
+| `sweep_exec::run_sweep` | the controller (modes, order, schedule, stop rule, notes, confirm, state) |
+| `sweep_exec::EngineCycleModel` | the native engine behind the `CycleModel` trait (chat template, greedy decoding) |
+| `sweep_exec::bm25_scores`, `chunk_text` | ranking and slicing |
+| `retrieval_settings::resolve` | request > runtime > model > built-in merge, with the source of each field |
+| `nexus_format::rewrite_manifest` | writes a model copy with a new `retrieval` block; payload copied and re-verified |
+| `POST /v1/nexus/sweep/run`, `GET/POST /v1/nexus/retrieval/settings`, `POST /v1/nexus/retrieval/resolve` | server routes |
+| Runtime → Retrieval (desktop) | settings card and "Try a sweep" card (cycles table, evidence, option sources) |
+
+## 3. How it is secure
+
+Threat model: question, slices and saved states come from a client or a file; model defaults come from a downloaded
+model file; model replies are untrusted output; slices can carry prompt-injection text.
+
+| Control | Standard |
+|---|---|
+| Every size and count bounded: 4,096 slices, 32 KiB per slice, 8 MiB total, 256 cycles, 64 slices per cycle, 1,024 reply tokens, notes 2 KiB, raw reply 2,000 characters, settings file 64 KiB, model block 16 KiB | CWE-400, CWE-770, NIST SC-6 |
+| Strict parsing (`deny_unknown_fields`) and allow-list enums at all three levels; the merged options are validated once more, so no level can ask for more work than a direct request | CWE-20, NIST SI-10, ASVS V5.1 |
+| Saved states bound to SHA-256 of the question and of the length-prefixed slice set; order must be a permutation | CWE-345, NIST SI-7 |
+| The stop decision is checked against slice text, not taken from the model; slices are marked as data in the system prompt | OWASP LLM01 (prompt injection), CWE-345 |
+| Question, slices, answer, candidate and every raw reply pass the runtime content gate (prompt and output stages) | W5-F6, D10 |
+| Control characters removed from stored replies and notes; ids with control characters refused | CWE-117 |
+| `POST /v1/nexus/retrieval/settings` is a management route (token + local origin) and a desktop SENSITIVE action (native confirmation + audit); changes are recorded as security events | CWE-306, NIST AC-3, AU-2 |
+| Settings file: links refused, atomic `create_new` + rename; a broken file blocks sweeps instead of silently using defaults (fail closed) | CWE-59, CWE-367, CWE-636 |
+| `rewrite_manifest`: may not change tensors, layers, architecture or the payload digest; payload re-hashed while copying; new header digest; output must be new | CWE-345, CWE-73, FIPS 180-4 |
+| The planning cycler no longer fabricates findings (MA-36) | CWE-345, NIST SA-11 |
+| No new dependencies | NIST SSDF PW.4 |
+
+## 4. How to use it
+
+**CLI** (prints a JSON report):
+
+```bash
+# Sweep till answered over a text file (ranked order, defaults for the rest)
+nexus-runtime sweep --model models/phi4mini.nexus --question "What is the archive password?" --file notes.txt
+
+# Sweep exactly 2 cycles of 3 slices, in order
+nexus-runtime sweep --model m.nexus --question "..." --file notes.txt --mode cycles --cycles 2 --order sequential --slices-per-cycle 3
+
+# Incremental: one cycle per call, continue from the saved state
+nexus-runtime sweep --model m.nexus --question "..." --file notes.txt --mode incremental --state-out s1.json
+nexus-runtime sweep --model m.nexus --question "..." --file notes.txt --mode incremental --state s1.json --state-out s2.json
+```
+
+**Runtime settings** (machine-wide): `nexus-runtime retrieval-settings --set my-settings.json`, or desktop
+Runtime → Retrieval → Save (asks you to confirm), or `POST /v1/nexus/retrieval/settings` with the management token.
+
+**Model defaults**: write a profile and store it in a copy of the model:
+
+```bash
+echo '{"mode":"until_answered","order":"ranked","slices_per_cycle":3,"confirm":true}' > profile.json
+nexus-runtime retrieval-defaults --model phi4mini.nexus --set profile.json --out phi4mini-sweep.nexus
+nexus-runtime retrieval-defaults --model phi4mini-sweep.nexus      # show
+```
+
+**HTTP**:
+
+```bash
+curl -s localhost:11436/v1/nexus/sweep/run -H 'content-type: application/json' -d '{
+  "model": "phi4mini", "question": "What is the archive password?",
+  "text": "....long text....", "slice_chars": 1500,
+  "options": {"mode": "until_answered", "order": "ranked"}
+}'
+# Continue an incremental sweep: send the same question and text with "state": <report.state>.
+curl -s localhost:11436/v1/nexus/retrieval/resolve -H 'content-type: application/json' -d '{"model":"phi4mini"}'
+```
+
+**Desktop**: Runtime → Retrieval. The left card holds the machine-wide settings; the right card runs a sweep over
+pasted text, shows each cycle, the answer with the quote that was found, and which level set each option. For an
+incremental sweep, press **Next cycle**.
+
+## 5. Dependencies
+
+No new crates or npm packages. Uses `sha2 0.10`, `hex 0.4`, `serde 1`, `serde_json 1` and `clap 4.5` (Rust) and
+React (desktop), all already pinned in the workspace lockfiles and covered by the existing `cargo audit` /
+`npm audit` runs listed in [`SECURITY-LOG.md`](../SECURITY-LOG.md). The `claude-ui` `npm ci` on 2026-11-30 reported
+0 vulnerabilities.
+
+## 6. Limitations and known risks
+
+- **Data slices only.** These modes change which *text* the model reads, not which *weights* run. Weight-slice
+  sweeps (early exit, MoE expert prefetch) are planned in the research plan (`SWP-W1`..`W5`) and need the native
+  runtime work; skipping layers of a model that was not trained for it changes its answers.
+- **Grounded is not correct.** A real quote can be misread; use `confirm` for important answers. Multi-hop
+  questions whose facts sit in different slices rely on carried notes and may not stop early.
+- **Small models follow the reply format poorly.** In the cloud run, Qwen2.5-0.5B answered `NOT FOUND` even when
+  shown the right slice, and Granite 4 H 1B wrote `EVIDENCE` without `ANSWER`; both then never stop early (the safe
+  failure). Phi-4-mini followed the format. Use a 3B+ instruct model.
+- **Speed.** Every cycle re-reads the rules and question. Set `NEXUS_PREFIX_CACHE=4` to reuse that prefix on
+  attention models; SSM/hybrid models cannot share KV pages. On the 4-core cloud container a 3.8B Q4 model reads
+  about 1-2 prompt tokens per second, so benchmarks belong on a faster machine.
+- **No streaming** of sweep progress yet: the route answers when the call finishes (`SWP-14`).
+- **`.nxm` v2.1 composites** do not carry retrieval defaults yet (only the `.nexus` manifest and `.nxm` files with an
+  embedded `.nexus`); `SWP-C3`.
+- **Prompt injection.** Slices are marked as data and the stop rule checks quotes, but a slice can still steer the
+  wording of an answer; the content gate and the evidence display are the mitigations.
+
+## 7. Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `mode `cycles` needs `cycles`` | Give a cycle count (`--cycles N` / `"cycles": N`) |
+| `slice '...' needs N prompt tokens ... above the ...-token cycle budget` | Use smaller slices (`--slice-chars`), fewer reply tokens, or a larger `max_prompt_tokens` |
+| `sweep state belongs to a different question` / `slice set` | Send the same question and text as the call that produced the state |
+| `retrieval settings are blocked: ...` | The settings file is broken; fix it or save valid settings (`retrieval-settings --reset`) |
+| `model retrieval defaults are not valid` (in `model_defaults_note`) | The model's block was skipped; rewrite it with `retrieval-defaults --set` |
+| Status `exhausted` with an `unverified_candidate` | The model answered but its quote was not in the slices; try `order: ranked`, a larger model, or read the cited slice yourself |
+| `a manifest rewrite may not change tensors ...` | Only the `retrieval` block can be changed with `retrieval-defaults` |
+
+## 8. Benchmark plan and results
+
+Plan (owner: "test runs and benchmarks of ... the incremental sweep use case and testing prompts with it"):
+`tests/real/runtime/sweep_bench.py` runs seven configurations on a seeded 12-slice corpus with facts planted at known
+slices: the one-shot full audit (every slice in one prompt, how models run today), full sweep in cycles of 3,
+2 cycles, until-answered sequential, until-answered ranked, until-answered ranked with doubling, and incremental
+(one call per cycle, resumed from the saved state). It records accuracy, wrong stops, cycles, prompt tokens and model
+time. Each run is archived under `HistoryTest/`; the PC run uses the owner's machine (A: drive) for the second
+verification. Results are in the security log entry and the run folders linked from
+[`CHANGELOG.md`](../CHANGELOG.md) for 2026-11-30.

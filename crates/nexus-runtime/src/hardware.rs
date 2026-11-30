@@ -1589,6 +1589,7 @@ mod tests {
             tensors,
             hardware_profiles: Vec::new(),
             payload_sha256: None,
+            retrieval: None,
             conversion_report: ConversionReport {
                 policy: "ternary-hybrid".into(),
                 total_source_bytes: offset,

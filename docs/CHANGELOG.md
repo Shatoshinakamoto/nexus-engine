@@ -16,6 +16,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `passive_train::run_once_with_stop`: a real request stops a running job (outcome `preempted`).
 - Evidence: [`2026-11-30_080916Z_passive-scheduler_a8432d5`](../HistoryTest/runs/2026-11-30_080916Z_passive-scheduler_a8432d5/RUN.md), [`2026-11-30_081129Z_runtime_a8432d5`](../HistoryTest/runs/2026-11-30_081129Z_runtime_a8432d5/RUN.md) (680 passed).
 
+## 2026-11-30 - Sweep evidence check accepts a quoted sentence with a citation
+
+### Fixed
+- Sweeps rejected a correct answer when the model wrapped its copied sentence in quotes and cited the excerpt after it (`"…" (s03)`): the citation made the verbatim check fail. The runtime now checks only the quoted span, or drops one short trailing `(…)`/`[…]` citation. The evidence must still appear word for word in a shown slice. Found by the first real-model benchmark row (Phi-4-mini, cloud).
+
+## 2026-11-30 - Sweep modes on the native runtime; configurable retrieval
+
+### Added
+- Real sweep modes over data slices with a native model (`crates/nexus-runtime/src/sweep_exec.rs`): `full` (full audit sweep), `cycles` (sweep N cycles), `until_answered` (stops at the first answer whose evidence quote is found verbatim in a shown slice) and `incremental` (one cycle per call, resumable state bound by SHA-256 to the question and slices); BM25-ranked, sequential and stratified order; fixed or doubling windows; confirm pass; carried notes ([feature](features/sweep-modes.md)).
+- `nexus-runtime sweep`, `retrieval-defaults` and `retrieval-settings` commands ([sweep](commands/sweep.md), [retrieval-defaults](commands/retrieval-defaults.md), [retrieval-settings](commands/retrieval-settings.md)).
+- Retrieval options configurable at three levels, merged per field (request > runtime > model > built-in): `retrieval-settings.json` and `GET`/`POST /v1/nexus/retrieval/settings` (POST needs the management token), a `retrieval` block in the `.nexus` manifest (carried by compiled `.nxm`), and `POST /v1/nexus/retrieval/resolve` showing which level set each option ([config](configuration/retrieval-settings.md)).
+- `nexus_ollama::nexus_format::rewrite_manifest`: writes a model copy with changed metadata; payload copied unchanged and re-verified.
+- `POST /v1/nexus/sweep/run` with the content gate on question, slices and output.
+- Desktop Runtime → Retrieval tab: machine-wide retrieval settings (saving is a confirmed, audited action) and "Try a sweep" with per-cycle results, evidence and option sources (`sweepRun`, `retrievalSettingsGet`, `retrievalSettingsSet`, `retrievalResolve`).
+- `tests/real/runtime/sweep_bench.py`: real-model benchmark of one-shot full audit vs the new modes.
+- Roadmap/TODO [`roadmap/SWEEP-MODES-ROADMAP.md`](roadmap/SWEEP-MODES-ROADMAP.md) and cited research plan [`research/selective-retrieval-plan.md`](research/selective-retrieval-plan.md) (Mamba/SSM, BM25, HyDE, ColBERT, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading).
+
+### Fixed
+- MA-36: the Fourth Mode planning cycler's exhaustive sweep wrote made-up "Verified invariant" findings; it now records none.
+- The master roadmap index linked no growth-limits page (docs index check failed on main).
+
 ## 2026-11-30 - Passive training, first step (NT-03a)
 
 ### Added
@@ -250,6 +271,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - [`docs/qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md): every mock, placeholder and fabricated value found on a production path, with its fix status.
+
 ## 2026-11-29 - Big-model slicing, dynamic slicing and sliced fusing (600B-class `.nxm` run)
 
 ### Added
@@ -411,6 +433,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `test_fetch_models.test_licences_allowed` accepts a licence only if it is allowed or a recorded opt-in; a new test checks that opt-in models are skipped without `--accept-licence`.
+
 ## 2026-11-28 - Real-run W7: Windows and hardware validation
 
 ### Added
@@ -433,6 +456,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `POST /v1/audio/translations` translates speech to English with Whisper (`<|translate|>` task); an unset language is detected; `verbose_json` carries `segments` and the language; `response_format` `srt` and `vtt` return subtitle files built from Whisper timestamp tokens (pair, monotonic and first-timestamp rules).
 - `scripts/real/fetch_models.py`: `piper-thorsten-de-low` (CC0 German voice, used only to make non-English test audio).
 - `live_media_speech.py` is now 40 checks, including real German speech detected and translated.
+
 ## 2026-11-28 - Docs: 11 routes added to the coverage audit pages
 
 ### Changed
@@ -494,6 +518,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Verified
 - E2E suite 234 of 234 ([`2026-11-28_162011Z_e2e_f1cd8bb`](../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md)); `cargo audit` 0 vulnerabilities, 1 unmaintained warning ([`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md)).
+
 ## 2026-11-28 - Real image generation and image safety (PR 3 of 3)
 
 ### Added
@@ -504,6 +529,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - The image routes keep the honest refusal when no SD-Turbo folder is installed or for image-to-image.
 - Still open: video and audio generation backends, gating of streamed and Ollama-style routes, translation, srt and vtt, a signed (C2PA) mark.
+
 ## 2026-11-28 - Serving: process supervisor wired into the running server (RRW1-09, part 4)
 
 ### Added
@@ -512,6 +538,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - Status words added to `UNX-RUN-02`, the N3 progress note, bug `RRB-054` and the W1 results page; totals regenerated. Nothing is marked independently verified.
 - Evidence: [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md), [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md), [`2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md)
+
 ## 2026-11-28 - Real-run W1: serving test finds `.exe` on Windows
 
 ### Fixed
@@ -526,6 +553,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
 - Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+
 ## 2026-11-28 - Fix: Windows build of the dialog code (W6)
 
 ### Fixed
@@ -544,6 +572,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Real-run finding W3-F1 (RRB-008): scaffolds that fabricated scores (CWE-345).
+
 ## 2026-11-28 - Windows: no orphaned services, installer stops them (W6, F12, F13)
 
 ### Fixed
@@ -591,6 +620,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `matvec_tensor` splits matrices of 512 K elements or more into row shards (`sharding::plan_row_shards`) and runs them on scoped threads; output is bit-identical to the serial kernel. `NEXUS_MATVEC_THREADS` (1..=16, default CPU count capped at 8). `matvec_tensor_threads`, `sharded_matvec_count`.
 - Page: [`features/serving-runtime.md`](features/serving-runtime.md). Qwen2.5-0.5B Q8_0 on 4 cores: 4.4 to 11.7 tok/s, identical greedy tokens.
 - Evidence: [`2026-11-28_152655Z_runtime-sharded-matvec_7787623`](../HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md), [`2026-11-28_152853Z_runtime-sharded-greedy_7787623`](../HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md).
+
 ## 2026-11-28 - Real media production, content gate, provenance mark, output quarantine (PR 1 of 3)
 
 ### Added

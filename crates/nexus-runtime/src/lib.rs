@@ -127,6 +127,8 @@ pub mod speech_transcribe;
 pub mod speech_tts_worker;
 pub mod speech_vad;
 pub mod speech_voice_clone;
+pub mod retrieval_settings;
+pub mod sweep_exec;
 mod stream;
 pub mod structured_ffn;
 pub mod supervised_service;
