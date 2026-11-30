@@ -141,6 +141,12 @@ export const RUNTIME_ACTIONS = [
   "apiSurface",
   "growthLimitsGet",
   "growthLimitsSet",
+  // Sweep modes and retrieval settings (owner 2026-11-30): run a real sweep, read/save machine-wide settings,
+  // and show which level (request / runtime / model file) sets each option.
+  "sweepRun",
+  "retrievalSettingsGet",
+  "retrievalSettingsSet",
+  "retrievalResolve",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -180,6 +186,7 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "quorumsDelete",
   "stateFork",
   "growthLimitsSet",
+  "retrievalSettingsSet",
 ];
 
 /**

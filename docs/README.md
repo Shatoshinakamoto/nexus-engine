@@ -46,6 +46,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered release runbook: validation → build → tiers → CI → container → close-out; includes the Windows 11 log bundle. |
 | [`docs/release/signpath-application.md`](./release/signpath-application.md) | Draft SignPath Foundation application, the owner's checklist before applying (public repository, first release, references) and questions to ask SignPath. |
 | [`docs/MCP-GATEWAY.md`](./MCP-GATEWAY.md) | Operator deployment guide for the authenticated MCP Gateway, policy configuration, and current verification boundary. |
+| [`docs/roadmap/SWEEP-MODES-ROADMAP.md`](./roadmap/SWEEP-MODES-ROADMAP.md) | Sweep modes and selective retrieval roadmap/TODO (`SWP-*`): data-slice modes, three-level retrieval config, research and weight-slice items, benchmarks. |
+| [`docs/research/selective-retrieval-plan.md`](./research/selective-retrieval-plan.md) | Cited forward plan for smarter selective retrieval: BM25, HyDE, ColBERT, Mamba, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading; experiments EXP-SWP-01..06. |
 | [`docs/roadmap/NATIVE-RUNTIME-PLAN.md`](./roadmap/NATIVE-RUNTIME-PLAN.md) | Native NEXUS runtime: per-modality coverage audit and staged plan `NRT-1`..`NRT-8` (every capability proven by a native run on a real model). |
 | [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: shipped/scaffolded/research status, N1–N10 phases, including adaptive target-rate tuning and the persistent feasibility-research loop. |
 | [`docs/roadmap/NETWORK-TRAINING-ROADMAP.md`](./roadmap/NETWORK-TRAINING-ROADMAP.md) | Passive and network training roadmap: tasks NT-00..NT-12 with acceptance tests and status. |
@@ -124,6 +126,10 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Comparative benchmark evaluating 20 MCP tools (`F-02`), with the planned adaptive device-performance tuner documented separately from current functionality. |
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
 | [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
+| [`docs/features/sweep-modes.md`](./features/sweep-modes.md) | Sweep modes on the native runtime (full, N cycles, till answered, incremental), grounded stop rule, retrieval options configurable per request, runtime and model file. |
+| [`docs/commands/sweep.md`](./commands/sweep.md) | `nexus-runtime sweep`: every flag, output, exit codes, examples. |
+| [`docs/commands/retrieval-defaults.md`](./commands/retrieval-defaults.md) | `nexus-runtime retrieval-defaults`: a model file's own retrieval defaults (show, set, clear). |
+| [`docs/commands/retrieval-settings.md`](./commands/retrieval-settings.md) | `nexus-runtime retrieval-settings`: machine-wide retrieval settings file. |
 | [`docs/features/big-model-slicing.md`](./features/big-model-slicing.md) | Real sliced loading, dynamic slicing and streaming fuse for models larger than RAM (600B-class `.nxm`). |
 | [`docs/commands/nexus-ollama-big-model.md`](./commands/nexus-ollama-big-model.md) | `slice-plan`, `slice-run`, `slice-fuse` and `--root ALIAS=DIR`: every flag, exit codes, examples. |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
@@ -152,6 +158,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
 - [`features/growth-limits.md`](features/growth-limits.md) - growth limits: the most parameters and disk space a grown model may reach and the free space to keep, enforced before and during growth and training. Command: [`commands/growth-limits.md`](commands/growth-limits.md). Config: [`configuration/growth-limits.md`](configuration/growth-limits.md).
 - [`features/nxu-updates.md`](features/nxu-updates.md) - `.nxu` model updates: signed, data-only LoRA deltas for one exact base, with a fail-closed verifier (roadmap NT-01). Command: [`commands/update.md`](commands/update.md). Format: [`files/nxu-format.md`](files/nxu-format.md).
+- [`features/passive-training.md`](features/passive-training.md) - passive training: per-model, off by default, under the growth limits; kept adapters become signed `.nxu` generations (roadmap NT-03). Command: [`commands/passive.md`](commands/passive.md). Config: [`configuration/passive-training.md`](configuration/passive-training.md).
 - [`features/model-growth.md`](features/model-growth.md) - grow models: depth up-scaling, FFN widening and MoE up-cycling into GGUF and `.nxm` composites, with measured quality. Command: [`commands/grow.md`](commands/grow.md). Evidence: [`2026-11-29_085332Z_grow_f24b639`](../HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md).
 - [`features/native-production-backends.md`](features/native-production-backends.md) - real in-process merge (linear, slerp, TIES, DARE), LoRA merge, quantise and CPU train backends on the production job interface; NumPy byte parity, measured gates. Evidence: [`2026-11-28_153706Z_native-backends_3d44f22`](../HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md).
 - [`commands/real-run-production-tests.md`](commands/real-run-production-tests.md) - the W5 test scripts: arguments, environment, examples.
@@ -171,6 +178,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
 | [`docs/commands/growth-limits.md`](./commands/growth-limits.md) | `nexus-runtime growth-limits`: show or set the parameter cap, storage cap and free-space floor for growth. |
 | [`docs/commands/update.md`](./commands/update.md) | `nexus-runtime update sign / verify / inspect`: sign and check `.nxu` model updates offline. |
+| [`docs/commands/passive.md`](./commands/passive.md) | `nexus-runtime passive status / enable / disable / run-once`: passive training of chosen models. |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |
@@ -212,7 +220,9 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example. |
 | [`docs/configuration/claude-desktop-workflow.md`](./configuration/claude-desktop-workflow.md) | `.github/workflows/claude-desktop.yml`: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop and the optional SignPath signing job, every setting and its security effect. |
 | [`docs/configuration/claude-rust-tauri-conf.md`](./configuration/claude-rust-tauri-conf.md) | `tauri.conf.json` and `tauri.windows.conf.json` of the Tauri variant: how they merge, every key with its security impact, the CSP and headers, an annotated example and the accepted risks. |
+| [`docs/configuration/retrieval-settings.md`](./configuration/retrieval-settings.md) | `retrieval-settings.json`: every key, precedence (request > runtime > model > built-in), reload. |
 | [`docs/configuration/growth-limits.md`](./configuration/growth-limits.md) | `growth-limits.json`: every key, env overrides, load order, HTTP route. |
+| [`docs/configuration/passive-training.md`](./configuration/passive-training.md) | `passive-training.json`: every key, location, defaults (nothing enabled). |
 
 ---
 

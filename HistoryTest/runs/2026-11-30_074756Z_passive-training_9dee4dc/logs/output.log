@@ -1,0 +1,29 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.21s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-437ca94fac289f8b)
+
+running 5 tests
+test passive_train::tests::keep_rule_needs_real_heldout_gain_over_base_and_best ... ok
+test passive_train::tests::gate_denies_by_default_and_fails_closed_on_unknown_power ... ok
+test passive_train::tests::default_policy_trains_nothing_and_bad_files_fail_closed ... ok
+test passive_train::tests::caps_budget_and_limits_refuse_before_training ... ok
+test passive_train::tests::run_once_trains_keeps_a_verified_signed_generation_and_never_touches_the_base ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 669 filtered out; finished in 0.16s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.63s
+     Running tests/nxu_cli.rs (target/debug/deps/nxu_cli-7603a473c964312b)
+
+running 1 test
+test update_sign_verify_inspect_and_refusals ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/passive_cli.rs (target/debug/deps/passive_cli-a3180c7d56e59d39)
+
+running 1 test
+test passive_enable_run_once_verify_and_disable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+

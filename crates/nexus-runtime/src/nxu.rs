@@ -511,7 +511,8 @@ pub fn unix_now() -> i64 {
         .unwrap_or(0)
 }
 
-fn sha256_hex(b: &[u8]) -> String {
+/// SHA-256 of `b`, lowercase hex (the update id of a `.nxu` file).
+pub fn sha256_hex(b: &[u8]) -> String {
     hex::encode(Sha256::digest(b))
 }
 

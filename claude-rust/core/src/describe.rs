@@ -532,6 +532,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Apply policy",
         ),
+        "retrievalSettingsSet" => req(
+            act,
+            body,
+            "retrieval settings".into(),
+            "Change how this computer's runtime sweeps documents for answers?".into(),
+            vec![
+                "Sets the default sweep mode, slice order and limits for every model; a request can still choose its own.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Save settings",
+        ),
         "growthLimitsSet" => req(
             act,
             body,

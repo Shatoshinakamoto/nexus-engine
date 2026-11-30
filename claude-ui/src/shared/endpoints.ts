@@ -218,6 +218,21 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/growth/limits",
     body: pick(obj(b), ["max_parameters", "max_storage_bytes", "min_free_disk_bytes", "reset"]),
   }),
+  // Sweep modes (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-20, CWE-915); the
+  // runtime refuses unknown keys and bounds slices, cycles and tokens too.
+  sweepRun: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/sweep/run",
+    body: pick(obj(b), ["model", "question", "slices", "text", "slice_chars", "options", "state"]),
+  }),
+  retrievalSettingsGet: () => ({ method: "GET", path: "/v1/nexus/retrieval/settings" }),
+  // SECURITY: machine-wide policy change: a SENSITIVE_RUNTIME_ACTION (native confirmation + audit).
+  retrievalSettingsSet: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/retrieval/settings",
+    body: pick(obj(b), ["profile", "allow_model_defaults"]),
+  }),
+  retrievalResolve: (b) => ({ method: "POST", path: "/v1/nexus/retrieval/resolve", body: pick(obj(b), ["model", "options"]) }),
 };
 
 /**

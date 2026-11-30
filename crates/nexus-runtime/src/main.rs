@@ -223,6 +223,103 @@ enum Commands {
         reset: bool,
     },
 
+    /// Answer a question over a text file with a native model, sweeping the file's slices in cycles:
+    /// full, a fixed number of cycles, until answered (early stop on an answer whose quote is found verbatim
+    /// in a shown slice), or incremental (one cycle per call, resume with --state). Prints a JSON report.
+    /// Options not given fall back to the retrieval settings file, then the model's own defaults.
+    /// See docs/commands/sweep.md.
+    Sweep {
+        /// Native model (.nexus or compiled .nxm).
+        #[arg(long)]
+        model: PathBuf,
+        /// The question.
+        #[arg(long)]
+        question: String,
+        /// Text file to sweep (UTF-8; cut into slices of --slice-chars characters).
+        #[arg(long, conflicts_with = "slices_json")]
+        file: Option<PathBuf>,
+        /// JSON file holding pre-cut slices: [{"id": "...", "text": "..."}].
+        #[arg(long)]
+        slices_json: Option<PathBuf>,
+        /// Slice size in characters for --file (200..=16000).
+        #[arg(long, default_value_t = 1500)]
+        slice_chars: usize,
+        /// full | cycles | until-answered | incremental.
+        #[arg(long)]
+        mode: Option<String>,
+        /// sequential | ranked | stratified.
+        #[arg(long)]
+        order: Option<String>,
+        /// fixed | doubling.
+        #[arg(long)]
+        schedule: Option<String>,
+        /// Slices per cycle (1..=64).
+        #[arg(long)]
+        slices_per_cycle: Option<usize>,
+        /// Cycles for --mode cycles (1..=256).
+        #[arg(long)]
+        cycles: Option<usize>,
+        /// Upper bound on cycles (1..=256).
+        #[arg(long)]
+        max_cycles: Option<usize>,
+        /// New tokens per cycle (16..=1024).
+        #[arg(long)]
+        max_new_tokens: Option<usize>,
+        /// Re-ask with only the evidence slice before accepting an answer.
+        #[arg(long)]
+        confirm: bool,
+        /// Do not carry NOTE: lines between cycles.
+        #[arg(long)]
+        no_notes: bool,
+        /// Prompt-token cap per cycle (256..=1048576).
+        #[arg(long)]
+        max_prompt_tokens: Option<usize>,
+        /// Saved state (the `state` object of an earlier report) to continue from.
+        #[arg(long)]
+        state: Option<PathBuf>,
+        /// Write the next state here (new file).
+        #[arg(long)]
+        state_out: Option<PathBuf>,
+        /// Retrieval settings file (default: NEXUS_RETRIEVAL_SETTINGS_FILE or the per-user file).
+        #[arg(long)]
+        settings: Option<PathBuf>,
+        /// Ignore the runtime settings file.
+        #[arg(long)]
+        no_settings: bool,
+    },
+
+    /// Show, set or clear a model's own retrieval defaults (the `retrieval` block of a .nexus manifest).
+    /// Setting writes a new file (--out); the payload is copied unchanged and re-verified.
+    /// See docs/commands/retrieval-defaults.md.
+    RetrievalDefaults {
+        /// Model file (.nexus v1).
+        #[arg(long)]
+        model: PathBuf,
+        /// JSON file with the profile to store (fields as in docs/configuration/retrieval-settings.md).
+        #[arg(long, conflicts_with = "clear")]
+        set: Option<PathBuf>,
+        /// Remove the model's retrieval defaults.
+        #[arg(long)]
+        clear: bool,
+        /// Output file for --set / --clear (must not exist).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+
+    /// Show or change the runtime retrieval settings file (machine-wide sweep defaults).
+    /// See docs/configuration/retrieval-settings.md.
+    RetrievalSettings {
+        /// Settings file (default: NEXUS_RETRIEVAL_SETTINGS_FILE or the per-user file).
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// JSON file with the full settings to save ({"profile": {...}, "allow_model_defaults": true}).
+        #[arg(long, conflicts_with = "reset")]
+        set: Option<PathBuf>,
+        /// Reset to defaults.
+        #[arg(long)]
+        reset: bool,
+    },
+
     /// Scan GGUF files and list which can be grown together, and how many
     /// experts reach a target size. Reads headers only.
     GrowScan {
@@ -246,6 +343,20 @@ enum Commands {
     Update {
         #[command(subcommand)]
         action: UpdateAction,
+    },
+
+    /// Passive (background) training: per-model, off by default, under the
+    /// growth limits; kept adapters become signed `.nxu` generations
+    /// (roadmap NT-03). See docs/commands/passive.md.
+    Passive {
+        /// Policy file (default: NEXUS_PASSIVE_TRAINING or the per-user passive-training.json).
+        #[arg(long, global = true)]
+        policy: Option<PathBuf>,
+        /// State folder (default: passive-training/ next to the policy file).
+        #[arg(long, global = true)]
+        state: Option<PathBuf>,
+        #[command(subcommand)]
+        action: PassiveAction,
     },
 
     /// Plan row shards of one v1 tensor (advisory only; does not run inference).
@@ -306,6 +417,110 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         json: bool,
     },
+}
+
+/// `nexus-runtime passive ...` actions (see docs/commands/passive.md).
+#[derive(Debug, Subcommand)]
+enum PassiveAction {
+    /// Show the policy, each model's generations and today's budget use.
+    Status,
+    /// Allow a model to train passively (adds or updates its entry).
+    Enable {
+        /// Model id (a-z 0-9 . _ -, 1-64 characters).
+        id: String,
+        /// Absolute path of the base `.safetensors` (native MLP for now).
+        #[arg(long)]
+        base: String,
+        /// Absolute path of the approved `.jsonl` dataset.
+        #[arg(long)]
+        dataset: String,
+        #[arg(long, default_value_t = 4)]
+        rank: usize,
+        #[arg(long, default_value_t = 8.0)]
+        alpha: f32,
+        #[arg(long, default_value_t = 20)]
+        epochs: usize,
+        #[arg(long, default_value_t = 0.05)]
+        lr: f32,
+        #[arg(long, default_value_t = 32)]
+        batch: usize,
+    },
+    /// Turn passive training off for a model (keeps its entry and generations).
+    Disable {
+        id: String,
+    },
+    /// Train one candidate now (skips the idle and power checks, never the
+    /// growth limits, budget or generation limit).
+    RunOnce {
+        id: String,
+        /// Growth limits policy file (default: NEXUS_GROWTH_LIMITS or the per-user file).
+        #[arg(long)]
+        growth_limits: Option<PathBuf>,
+        /// Update signing key (default: NEXUS_UPDATE_KEY or the per-user key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+}
+
+/// Runs one `passive` action and prints JSON.
+///
+/// SECURITY: policy edits are validated (and the files they name checked)
+/// before saving; `run-once` resolves the growth limits first so a broken
+/// limits file stops it (fail closed); see `passive_train.rs`.
+fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveAction) -> Result<(), String> {
+    use nexus_runtime::passive_train as pt;
+    let path = policy
+        .or_else(pt::default_policy_path)
+        .ok_or("no passive training file location: pass --policy or set NEXUS_PASSIVE_TRAINING")?;
+    let state_root = state.unwrap_or_else(|| pt::default_state_dir(&path));
+    let mut pol = pt::load_policy(&path)?;
+    let out = match action {
+        PassiveAction::Status => {
+            let mut models = Vec::new();
+            for m in &pol.models {
+                let st = pt::load_state(&state_root, &m.id)?;
+                let today = nexus_runtime::nxu::unix_now().div_euclid(86_400);
+                models.push(serde_json::json!({
+                    "id": m.id, "enabled": m.enabled, "kind": m.kind,
+                    "runs": st.runs, "generations": st.generations,
+                    "minutes_used_today": st.minutes_used_on(today),
+                }));
+            }
+            serde_json::json!({
+                "policy_file": path.display().to_string(),
+                "state_folder": state_root.display().to_string(),
+                "on_ac_power": pt::on_ac_power(),
+                "policy": pol, "models": models,
+            })
+        }
+        PassiveAction::Enable { id, base, dataset, rank, alpha, epochs, lr, batch } => {
+            // SECURITY: check the files now too, so a typo is caught at enable time (CWE-22, CWE-59).
+            nexus_runtime::native_io::validate_input_file(&base, "safetensors", 2 * 1024 * 1024 * 1024)?;
+            nexus_runtime::native_io::validate_input_file(&dataset, "jsonl", nexus_runtime::train_native::MAX_DATASET_BYTES)?;
+            let entry = pt::PassiveModel { id: id.clone(), enabled: true, kind: "mlp_lora".into(), base, dataset, rank, alpha, epochs, lr, batch };
+            match pol.models.iter_mut().find(|m| m.id == id) {
+                Some(m) => *m = entry,
+                None => pol.models.push(entry),
+            }
+            pt::save_policy(&path, &pol)?;
+            serde_json::json!({"saved": true, "policy_file": path.display().to_string(), "model": id, "enabled": true})
+        }
+        PassiveAction::Disable { id } => {
+            let m = pol.models.iter_mut().find(|m| m.id == id).ok_or("this model is not listed")?;
+            m.enabled = false;
+            pt::save_policy(&path, &pol)?;
+            serde_json::json!({"saved": true, "model": id, "enabled": false})
+        }
+        PassiveAction::RunOnce { id, growth_limits, key } => {
+            let (limits, _) = nexus_runtime::growth_limits::resolve(growth_limits.as_deref(), &Default::default())?;
+            let key_path = key.or_else(nexus_runtime::nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
+            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            let rep = pt::run_once(&pol, &limits, &state_root, &signing, &id, nexus_runtime::nxu::unix_now())?;
+            serde_json::json!({"report": rep, "growth_limits": limits.summary()})
+        }
+    };
+    println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
+    Ok(())
 }
 
 /// `nexus-runtime update ...` actions (see docs/commands/update.md).
@@ -786,6 +1001,141 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 .unwrap_or_default()
             );
             Ok(())
+        }
+        Commands::Sweep {
+            model, question, file, slices_json, slice_chars, mode, order, schedule, slices_per_cycle, cycles,
+            max_cycles, max_new_tokens, confirm, no_notes, max_prompt_tokens, state, state_out, settings, no_settings,
+        } => {
+            use nexus_runtime::{retrieval_settings as rs, sweep_exec as sx};
+            let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
+            // Small, regular files only (CWE-59, CWE-400).
+            let read_small = |p: &std::path::Path, max: u64| -> Result<String, nexus_runtime::RuntimeError> {
+                let m = std::fs::symlink_metadata(p).map_err(|_| fail(format!("cannot read '{}'", p.display())))?;
+                if !m.file_type().is_file() || m.len() > max {
+                    return Err(fail(format!("'{}' must be a regular file of at most {max} bytes", p.display())));
+                }
+                std::fs::read_to_string(p).map_err(|_| fail(format!("'{}' is not UTF-8 text", p.display())))
+            };
+            let slices: Vec<sx::SweepSlice> = match (file, slices_json) {
+                (Some(f), None) => {
+                    let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "file".into());
+                    sx::chunk_text(&name, &read_small(&f, sx::MAX_TOTAL_BYTES as u64)?, slice_chars)?
+                }
+                (None, Some(j)) => serde_json::from_str(&read_small(&j, sx::MAX_TOTAL_BYTES as u64 * 2)?)
+                    .map_err(|e| fail(format!("slices JSON is not valid: {e}")))?,
+                _ => return Err(fail("give --file or --slices-json".into())),
+            };
+            // Enum values are typed with dashes on the command line (until-answered) and snake_case in JSON.
+            let mut req = serde_json::Map::new();
+            for (k, v) in [("mode", mode), ("order", order), ("schedule", schedule)] {
+                if let Some(v) = v {
+                    req.insert(k.into(), serde_json::Value::String(v.replace('-', "_")));
+                }
+            }
+            for (k, v) in [
+                ("slices_per_cycle", slices_per_cycle), ("cycles", cycles), ("max_cycles", max_cycles),
+                ("max_new_tokens", max_new_tokens), ("max_prompt_tokens", max_prompt_tokens),
+            ] {
+                if let Some(v) = v {
+                    req.insert(k.into(), v.into());
+                }
+            }
+            if confirm {
+                req.insert("confirm".into(), true.into());
+            }
+            if no_notes {
+                req.insert("carry_notes".into(), false.into());
+            }
+            let request: rs::RetrievalProfile = serde_json::from_value(serde_json::Value::Object(req))
+                .map_err(|e| fail(format!("bad option: {e}")))?;
+            let runtime = if no_settings {
+                rs::RuntimeRetrievalSettings::default()
+            } else {
+                match settings.or_else(rs::default_settings_path) {
+                    Some(p) => rs::load_settings(&p).map_err(fail)?,
+                    None => rs::RuntimeRetrievalSettings::default(),
+                }
+            };
+            let resume: Option<sx::SweepState> = match state {
+                Some(p) => Some(serde_json::from_str(&read_small(&p, 4 * 1024 * 1024)?).map_err(|e| fail(format!("state is not valid: {e}")))?),
+                None => None,
+            };
+            let engine = nexus_runtime::NexusEngine::load(&model, None)?;
+            let resolved = rs::resolve(&request, &runtime, engine.manifest().retrieval.as_ref()).map_err(fail)?;
+            let mut m = sx::EngineCycleModel::new(&engine);
+            let report = sx::run_sweep(&mut m, &question, &slices, &resolved.options, resume)?;
+            if let Some(out) = state_out {
+                // SECURITY: never overwrite an existing file (CWE-73).
+                let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&out)
+                    .map_err(|_| fail(format!("cannot create '{}' (it must not exist)", out.display())))?;
+                use std::io::Write;
+                f.write_all(serde_json::to_string_pretty(&report.state).unwrap_or_default().as_bytes())
+                    .map_err(|_| fail("cannot write the state file".into()))?;
+            }
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({ "report": report, "resolved": resolved })).unwrap_or_default()
+            );
+            Ok(())
+        }
+        Commands::RetrievalDefaults { model, set, clear, out } => {
+            use nexus_runtime::retrieval_settings as rs;
+            let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
+            if set.is_none() && !clear {
+                let f = nexus_ollama::nexus_format::NexusFile::open(&model)?;
+                println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "model": model.display().to_string(), "retrieval": f.manifest().retrieval })).unwrap_or_default());
+                return Ok(());
+            }
+            let out = out.ok_or_else(|| fail("--set / --clear need --out (a new file)".into()))?;
+            let block = match set {
+                Some(p) => {
+                    let m = std::fs::symlink_metadata(&p).map_err(|_| fail("cannot read the profile file".into()))?;
+                    if !m.file_type().is_file() || m.len() > nexus_ollama::nexus_format::MAX_RETRIEVAL_DEFAULTS_BYTES as u64 {
+                        return Err(fail("the profile file must be a regular file of at most 16 KiB".into()));
+                    }
+                    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&p).map_err(|_| fail("profile is not UTF-8".into()))?)
+                        .map_err(|e| fail(format!("profile is not JSON: {e}")))?;
+                    // SECURITY: only a profile the runtime would accept is written into a model (CWE-20).
+                    rs::RetrievalProfile::from_model_block(&v).map_err(fail)?;
+                    Some(v)
+                }
+                None => None,
+            };
+            let header = nexus_ollama::nexus_format::rewrite_manifest(&model, &out, |m| {
+                m.retrieval = block.clone();
+                Ok(())
+            })?;
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
+                "out": out.display().to_string(), "retrieval": block, "manifest_sha256": hex::encode(header.manifest_sha256),
+            })).unwrap_or_default());
+            Ok(())
+        }
+        Commands::RetrievalSettings { file, set, reset } => {
+            use nexus_runtime::retrieval_settings as rs;
+            let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
+            let path = file.or_else(rs::default_settings_path)
+                .ok_or_else(|| fail("no settings location: pass --file or set NEXUS_RETRIEVAL_SETTINGS_FILE".into()))?;
+            let saved = reset || set.is_some();
+            let s = if reset {
+                rs::RuntimeRetrievalSettings::default()
+            } else if let Some(p) = set {
+                let m = std::fs::symlink_metadata(&p).map_err(|_| fail("cannot read the settings JSON".into()))?;
+                if !m.file_type().is_file() || m.len() > rs::MAX_SETTINGS_FILE_BYTES {
+                    return Err(fail("the settings JSON must be a regular file of at most 64 KiB".into()));
+                }
+                serde_json::from_str(&std::fs::read_to_string(&p).map_err(|_| fail("settings JSON is not UTF-8".into()))?)
+                    .map_err(|e| fail(format!("settings JSON is not valid: {e}")))?
+            } else {
+                rs::load_settings(&path).map_err(fail)?
+            };
+            if saved {
+                rs::save_settings(&path, &s).map_err(fail)?;
+            }
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "file": path.display().to_string(), "saved": saved, "settings": s })).unwrap_or_default());
+            Ok(())
+        }
+        Commands::Passive { policy, state, action } => {
+            run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
         Commands::GrowScan { paths, target_b, ollama, lmstudio } => {

@@ -1,0 +1,1131 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/passive_train.rs
+// Purpose: Passive (background) training, roadmap NT-03a, design
+//          docs/architecture/network-training-design.md section 4. A per-model,
+//          off-by-default policy says which models may train on which local
+//          dataset; `gate` decides whether a scheduled run may start now
+//          (idle, mains power, daily budget); `run_once` trains one candidate
+//          adapter under the growth caps, keeps it ONLY when it beats the base
+//          and the best kept generation on held-out data, and stores a kept
+//          adapter as a signed, verified `.nxu` generation. The base model is
+//          never modified. This step has no scheduler loop and no network code:
+//          the server loop is NT-03b; sharing is NT-08.
+// Inputs:  `passive-training.json` (user-written policy, untrusted bytes),
+//          the base model and dataset files it names (untrusted bytes, local
+//          paths chosen by the user), the growth limits policy, the update
+//          signing key, and gate inputs measured by the caller.
+// Outputs: `<state>/<model id>/gen-NNNN.nxu`, `<state>/<model id>/state.json`,
+//          a `PassiveReport` with measured numbers.
+// Trust boundary: the policy, dataset and base are local but untrusted
+//          (CWE-20); the output folder is the user's own state folder.
+// Security controls:
+//   - Deny by default (NIST AC-3, CISA Secure by Design): no model trains
+//     unless the user listed it AND set `enabled`; an empty policy is the
+//     default; a broken policy file is an error, never "train everything".
+//   - Resource limits (CWE-400, CWE-770, NIST SC-5): growth caps checked
+//     before training (`check_training_disk`, `check_live_b`), the free-space
+//     floor polled during training (`DiskWatch`), a daily minutes budget, a
+//     wall-time stop, a generation count limit, and the trainer's own compute
+//     cap (`train_native::MAX_MULTIPLY_ADDS`).
+//   - Model integrity (NIST SI-7): measured held-out gate (the trainer never
+//     sees the validation rows); kept adapters are signed `.nxu` files that
+//     must pass the full verifier (including the relative-norm cap) before
+//     they are stored; the base file is opened read-only.
+//   - CWE-22 / CWE-59: every path in the policy goes through
+//     `native_io::validate_input_file` (absolute, no `..`, regular file, no
+//     symlink, extension and size cap); model ids are `[a-z0-9._-]`, so the
+//     per-model state folder cannot escape the state root; outputs are written
+//     with `create_new` and the policy and state atomically.
+//   - CWE-502: only `.safetensors`, `.jsonl` and `.nxu` are read or written.
+//   - CWE-209: refusal texts are fixed and path-free.
+// Dependencies: serde / serde_json (policy and state), `train_native`,
+//          `nxu`, `growth_limits`, `media_signing`, `native_io`. No new crate.
+// =============================================================================
+
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::growth_limits::{free_disk_bytes, DiskWatch, GrowthLimits};
+use crate::media_signing::SigningKey;
+use crate::native_io::{sha256_file, validate_input_file, StSource};
+use crate::nxu;
+use crate::train_native::{run_finetune, TrainParams, MAX_DATASET_BYTES};
+
+/// Environment variable naming the policy file.
+pub const ENV_POLICY_FILE: &str = "NEXUS_PASSIVE_TRAINING";
+/// Largest policy or state file (bytes).
+const MAX_FILE_BYTES: u64 = 256 * 1024;
+/// Largest base model the native MLP job will open.
+const MAX_BASE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+/// Most models in one policy.
+const MAX_MODELS: usize = 64;
+/// Relative held-out loss improvement a candidate must show (1 %).
+pub const MIN_REL_LOSS_GAIN: f64 = 0.01;
+
+fn d_idle() -> u32 {
+    10
+}
+fn d_true() -> bool {
+    true
+}
+fn d_minutes() -> u32 {
+    120
+}
+fn d_gens() -> u32 {
+    8
+}
+fn d_norm() -> u32 {
+    250
+}
+fn d_rank() -> usize {
+    4
+}
+fn d_alpha() -> f32 {
+    8.0
+}
+fn d_epochs() -> usize {
+    20
+}
+fn d_lr() -> f32 {
+    0.05
+}
+fn d_batch() -> usize {
+    32
+}
+
+/// The passive training policy (`passive-training.json`). Every key is
+/// documented in docs/configuration/passive-training.md.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PassivePolicy {
+    /// Minutes the runtime must have been idle before a scheduled run.
+    #[serde(default = "d_idle")]
+    pub idle_minutes: u32,
+    /// Only run on mains power. Unknown power state counts as "not on mains".
+    #[serde(default = "d_true")]
+    pub require_ac_power: bool,
+    /// Training minutes allowed per model per UTC day.
+    #[serde(default = "d_minutes")]
+    pub max_minutes_per_day: u32,
+    /// Most kept generations per model; new runs are refused at the limit.
+    #[serde(default = "d_gens")]
+    pub max_generations: u32,
+    /// Local relative-norm cap × 1000 for kept adapters (network sharing uses
+    /// the stricter verifier default of 50).
+    #[serde(default = "d_norm")]
+    pub local_max_rel_norm_milli: u32,
+    /// Models allowed to train. Empty by default.
+    #[serde(default)]
+    pub models: Vec<PassiveModel>,
+}
+
+impl Default for PassivePolicy {
+    fn default() -> Self {
+        Self {
+            idle_minutes: d_idle(),
+            require_ac_power: true,
+            max_minutes_per_day: d_minutes(),
+            max_generations: d_gens(),
+            local_max_rel_norm_milli: d_norm(),
+            models: Vec::new(),
+        }
+    }
+}
+
+/// One model the user allowed to train.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PassiveModel {
+    /// Id, `[a-z0-9._-]`, 1-64 characters; also the state folder name.
+    pub id: String,
+    /// Off switch that keeps the entry.
+    pub enabled: bool,
+    /// Job kind. Only `mlp_lora` exists (native CPU MLP LoRA); LLM kinds come
+    /// with NT-07.
+    pub kind: String,
+    /// Absolute path of the base `.safetensors`.
+    pub base: String,
+    /// Absolute path of the user-approved `.jsonl` dataset.
+    pub dataset: String,
+    #[serde(default = "d_rank")]
+    pub rank: usize,
+    #[serde(default = "d_alpha")]
+    pub alpha: f32,
+    #[serde(default = "d_epochs")]
+    pub epochs: usize,
+    #[serde(default = "d_lr")]
+    pub lr: f32,
+    #[serde(default = "d_batch")]
+    pub batch: usize,
+}
+
+fn is_id(s: &str) -> bool {
+    (1..=64).contains(&s.len())
+        && !s.starts_with('.')
+        && s.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'_' || b == b'-'
+        })
+}
+
+impl PassivePolicy {
+    /// Range checks (`CWE-20`). Paths are checked when a run starts, because
+    /// files can change after the policy is saved.
+    pub fn validate(&self) -> Result<(), String> {
+        if !(1..=1440).contains(&self.idle_minutes) {
+            return Err("idle_minutes must be within 1..=1440".into());
+        }
+        if !(1..=1440).contains(&self.max_minutes_per_day) {
+            return Err("max_minutes_per_day must be within 1..=1440".into());
+        }
+        if !(1..=64).contains(&self.max_generations) {
+            return Err("max_generations must be within 1..=64".into());
+        }
+        if !(1..=1000).contains(&self.local_max_rel_norm_milli) {
+            return Err("local_max_rel_norm_milli must be within 1..=1000".into());
+        }
+        if self.models.len() > MAX_MODELS {
+            return Err("at most 64 models".into());
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for m in &self.models {
+            if !is_id(&m.id) {
+                return Err("a model id must be 1-64 characters of a-z 0-9 . _ -".into());
+            }
+            if !seen.insert(m.id.clone()) {
+                return Err("model ids must be unique".into());
+            }
+            if m.kind != "mlp_lora" {
+                return Err("kind must be \"mlp_lora\" (LLM training comes later)".into());
+            }
+            if m.rank as u64 > nxu::MAX_RANK {
+                return Err("rank must be within 1..=64".into());
+            }
+            m.params().validate().map_err(str::to_string)?;
+        }
+        Ok(())
+    }
+
+    /// The entry for `id`.
+    pub fn model(&self, id: &str) -> Option<&PassiveModel> {
+        self.models.iter().find(|m| m.id == id)
+    }
+}
+
+impl PassiveModel {
+    fn params(&self) -> TrainParams {
+        TrainParams {
+            hidden: 1,
+            rank: self.rank,
+            alpha: self.alpha,
+            epochs: self.epochs,
+            lr: self.lr,
+            batch: self.batch,
+            seed: 0,
+        }
+    }
+}
+
+/// Policy file location: `NEXUS_PASSIVE_TRAINING`, else `passive-training.json`
+/// in the growth limits folder (`%APPDATA%\nexus`, `~/.config/nexus`).
+pub fn default_policy_path() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os(ENV_POLICY_FILE) {
+        if !p.is_empty() {
+            return Some(PathBuf::from(p));
+        }
+    }
+    Some(
+        crate::growth_limits::default_policy_path()?
+            .parent()?
+            .join("passive-training.json"),
+    )
+}
+
+/// Default state root: `passive-training/` next to the policy file.
+pub fn default_state_dir(policy_path: &Path) -> PathBuf {
+    policy_path
+        .parent()
+        .map(|p| p.join("passive-training"))
+        .unwrap_or_else(|| PathBuf::from("passive-training"))
+}
+
+fn read_small(path: &Path, what: &str) -> Result<Option<String>, String> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err(format!("the {what} file could not be read")),
+    };
+    // SECURITY: regular file only (CWE-59), size cap (CWE-400).
+    if !meta.file_type().is_file() {
+        return Err(format!("the {what} file must be a regular file"));
+    }
+    if meta.len() > MAX_FILE_BYTES {
+        return Err(format!("the {what} file is larger than 256 KiB"));
+    }
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|_| format!("the {what} file could not be read"))
+}
+
+fn write_atomic(path: &Path, body: &str, what: &str) -> Result<(), String> {
+    use std::io::Write;
+    if let Ok(m) = std::fs::symlink_metadata(path) {
+        if !m.file_type().is_file() {
+            return Err(format!("the {what} path is not a regular file"));
+        }
+    }
+    let parent = path
+        .parent()
+        .ok_or_else(|| format!("the {what} path has no folder"))?;
+    std::fs::create_dir_all(parent)
+        .map_err(|_| format!("the {what} folder could not be created"))?;
+    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+    let res = (|| -> std::io::Result<()> {
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
+        f.write_all(body.as_bytes())?;
+        f.sync_all()?;
+        drop(f);
+        std::fs::rename(&tmp, path)
+    })();
+    if res.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("the {what} file could not be written"));
+    }
+    Ok(())
+}
+
+/// Reads the policy. Missing file = default (nothing enabled); anything
+/// invalid is an error (fail closed).
+pub fn load_policy(path: &Path) -> Result<PassivePolicy, String> {
+    let Some(text) = read_small(path, "passive training")? else {
+        return Ok(PassivePolicy::default());
+    };
+    let p: PassivePolicy = serde_json::from_str(&text)
+        .map_err(|e| format!("the passive training file is not valid: {e}"))?;
+    p.validate()?;
+    Ok(p)
+}
+
+/// Writes the policy atomically after validating it.
+pub fn save_policy(path: &Path, policy: &PassivePolicy) -> Result<(), String> {
+    policy.validate()?;
+    let body = serde_json::to_string_pretty(policy).map_err(|_| "internal: encode".to_string())?;
+    write_atomic(path, &(body + "\n"), "passive training")
+}
+
+// -----------------------------------------------------------------------------
+// Gate
+// -----------------------------------------------------------------------------
+
+/// What the caller measured right now.
+#[derive(Debug, Clone, Copy)]
+pub struct GateInputs {
+    /// Seconds since the runtime last served a request.
+    pub idle_secs: u64,
+    /// `Some(true)` on mains, `Some(false)` on battery, `None` unknown.
+    pub on_ac_power: Option<bool>,
+    /// Requests being served now.
+    pub requests_in_flight: usize,
+}
+
+/// Whether a scheduled run may start. `Skip` carries a stable reason code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gate {
+    Run,
+    Skip(&'static str),
+}
+
+/// Decides whether a SCHEDULED run of `id` may start now. Manual
+/// `run-once` skips the idle and power checks but never the enabled check,
+/// the budget, the generation limit or the growth caps.
+///
+/// SECURITY: deny by default; unknown power state with `require_ac_power`
+/// is a skip (fail closed).
+pub fn gate(
+    policy: &PassivePolicy,
+    state: &ModelState,
+    id: &str,
+    now: i64,
+    inp: GateInputs,
+) -> Gate {
+    let Some(m) = policy.model(id) else {
+        return Gate::Skip("model_not_listed");
+    };
+    if !m.enabled {
+        return Gate::Skip("model_disabled");
+    }
+    if inp.requests_in_flight > 0 {
+        return Gate::Skip("busy");
+    }
+    if inp.idle_secs < policy.idle_minutes as u64 * 60 {
+        return Gate::Skip("not_idle");
+    }
+    if policy.require_ac_power {
+        match inp.on_ac_power {
+            Some(true) => {}
+            Some(false) => return Gate::Skip("on_battery"),
+            None => return Gate::Skip("power_unknown"),
+        }
+    }
+    if state.minutes_used_on(day_of(now)) >= policy.max_minutes_per_day {
+        return Gate::Skip("daily_budget_spent");
+    }
+    if state.generations.len() as u32 >= policy.max_generations {
+        return Gate::Skip("generation_limit");
+    }
+    Gate::Run
+}
+
+/// Mains power state. Linux: `/sys/class/power_supply` (a machine with no
+/// battery is on mains). Elsewhere `None` for now.
+/// TODO(security): Windows `GetSystemPowerStatus`, macOS IOKit.
+pub fn on_ac_power() -> Option<bool> {
+    #[cfg(target_os = "linux")]
+    {
+        let dir = std::fs::read_dir("/sys/class/power_supply").ok()?;
+        let (mut mains_online, mut has_battery) = (false, false);
+        for e in dir.flatten() {
+            let p = e.path();
+            let kind = std::fs::read_to_string(p.join("type")).unwrap_or_default();
+            match kind.trim() {
+                "Mains" | "USB" => {
+                    if std::fs::read_to_string(p.join("online"))
+                        .unwrap_or_default()
+                        .trim()
+                        == "1"
+                    {
+                        mains_online = true;
+                    }
+                }
+                "Battery" => has_battery = true,
+                _ => {}
+            }
+        }
+        Some(mains_online || !has_battery)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
+}
+
+// -----------------------------------------------------------------------------
+// State
+// -----------------------------------------------------------------------------
+
+/// One kept generation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Generation {
+    pub generation: u32,
+    /// File name inside the model's state folder.
+    pub file: String,
+    pub update_id: String,
+    pub val_loss: f64,
+    pub val_acc: f64,
+    pub base_val_loss: f64,
+    pub base_val_acc: f64,
+    pub rows_train: usize,
+    pub rows_val: usize,
+    pub seed: u64,
+    pub created_at: i64,
+}
+
+/// Per-model state (`state.json`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModelState {
+    /// Runs started (kept or not); also feeds the seed.
+    pub runs: u64,
+    /// Minutes used per UTC day number (unix days); only the last 7 are kept.
+    pub minutes_by_day: std::collections::BTreeMap<i64, u32>,
+    pub generations: Vec<Generation>,
+}
+
+fn day_of(now: i64) -> i64 {
+    now.div_euclid(86_400)
+}
+
+impl ModelState {
+    pub fn minutes_used_on(&self, day: i64) -> u32 {
+        self.minutes_by_day.get(&day).copied().unwrap_or(0)
+    }
+    /// The best kept generation: lowest held-out loss.
+    pub fn best(&self) -> Option<&Generation> {
+        self.generations.iter().min_by(|a, b| {
+            a.val_loss
+                .partial_cmp(&b.val_loss)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+    }
+}
+
+fn model_dir(state_root: &Path, id: &str) -> Result<PathBuf, String> {
+    // SECURITY: the id is allow-listed, so the folder stays under the root (CWE-22).
+    if !is_id(id) {
+        return Err("invalid model id".into());
+    }
+    Ok(state_root.join(id))
+}
+
+/// Reads a model's state (missing = new).
+pub fn load_state(state_root: &Path, id: &str) -> Result<ModelState, String> {
+    let p = model_dir(state_root, id)?.join("state.json");
+    match read_small(&p, "passive state")? {
+        None => Ok(ModelState::default()),
+        Some(t) => {
+            serde_json::from_str(&t).map_err(|_| "the passive state file is not valid".to_string())
+        }
+    }
+}
+
+fn save_state(state_root: &Path, id: &str, s: &ModelState) -> Result<(), String> {
+    let p = model_dir(state_root, id)?.join("state.json");
+    let body = serde_json::to_string_pretty(s).map_err(|_| "internal: encode".to_string())?;
+    write_atomic(&p, &(body + "\n"), "passive state")
+}
+
+// -----------------------------------------------------------------------------
+// One run
+// -----------------------------------------------------------------------------
+
+/// Result of one run.
+#[derive(Debug, Clone, Serialize)]
+pub struct PassiveReport {
+    pub model: String,
+    pub kept: bool,
+    /// Why it was kept or dropped (stable code).
+    pub decision: &'static str,
+    pub val_loss_before: f64,
+    pub val_loss_after: f64,
+    pub val_acc_before: f64,
+    pub val_acc_after: f64,
+    pub best_val_loss_before_run: Option<f64>,
+    pub generation: Option<Generation>,
+    pub minutes_used_today: u32,
+    pub backend: &'static str,
+}
+
+/// Keep-or-drop rule (design section 4.4): the candidate must not lose
+/// accuracy against the base or the best kept generation, and must improve
+/// held-out loss by at least 1 % over both. NaN is never kept.
+pub fn keep_decision(
+    loss_before: f64,
+    acc_before: f64,
+    loss_after: f64,
+    acc_after: f64,
+    best: Option<&Generation>,
+) -> (bool, &'static str) {
+    let finite = [loss_before, acc_before, loss_after, acc_after]
+        .iter()
+        .all(|v| v.is_finite());
+    if !finite {
+        return (false, "non_finite_metrics");
+    }
+    let (ref_loss, ref_acc) = match best {
+        Some(g) if g.val_loss < loss_before => (g.val_loss, g.val_acc.max(acc_before)),
+        Some(g) => (loss_before, g.val_acc.max(acc_before)),
+        None => (loss_before, acc_before),
+    };
+    if acc_after < ref_acc {
+        return (false, "accuracy_regressed");
+    }
+    if loss_after > ref_loss * (1.0 - MIN_REL_LOSS_GAIN) {
+        return (false, "no_heldout_gain");
+    }
+    (true, "improved_on_heldout")
+}
+
+/// Trains one candidate adapter for `id` and keeps it only if it helps.
+///
+/// Preconditions: the caller decided to run (scheduler `gate`, or a manual
+/// `run-once` by the user). `now` is unix seconds.
+///
+/// # Errors
+/// Refusals (model not enabled, limits, caps, invalid files) with fixed
+/// messages. A candidate that does not help is NOT an error: the report says
+/// `kept: false` and why.
+///
+/// # Security
+/// Caps are checked before any work and the floor during it; the base is
+/// only read; a kept adapter must pass `nxu::verify` before it is stored.
+pub fn run_once(
+    policy: &PassivePolicy,
+    limits: &GrowthLimits,
+    state_root: &Path,
+    key: &SigningKey,
+    id: &str,
+    now: i64,
+) -> Result<PassiveReport, String> {
+    let m = policy
+        .model(id)
+        .ok_or("this model is not listed in the passive training policy")?;
+    if !m.enabled {
+        return Err("passive training is turned off for this model".into());
+    }
+    // SECURITY: CWE-22 / CWE-59 / CWE-400 on every policy path.
+    let base = validate_input_file(&m.base, "safetensors", MAX_BASE_BYTES)?;
+    let dataset = validate_input_file(&m.dataset, "jsonl", MAX_DATASET_BYTES)?;
+    let dir = model_dir(state_root, id)?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|_| "the passive state folder could not be created".to_string())?;
+    let mut state = load_state(state_root, id)?;
+    let today = day_of(now);
+    let used = state.minutes_used_on(today);
+    if used >= policy.max_minutes_per_day {
+        return Err("today's passive training budget for this model is spent".into());
+    }
+    if state.generations.len() as u32 >= policy.max_generations {
+        return Err("the generation limit is reached; delete old generations first".into());
+    }
+
+    // Size the job from the base shapes (native MLP: fc1 [h,d], fc2 [c,h]).
+    let src = StSource::open(&base)?;
+    let (_, s1) = src
+        .meta("fc1.weight")
+        .map_err(|_| "the base is not a native MLP checkpoint".to_string())?;
+    let (_, s2) = src
+        .meta("fc2.weight")
+        .map_err(|_| "the base is not a native MLP checkpoint".to_string())?;
+    if s1.len() != 2 || s2.len() != 2 {
+        return Err("the base is not a native MLP checkpoint".into());
+    }
+    let (h, d, c, r) = (s1[0] as u64, s1[1] as u64, s2[0] as u64, m.rank as u64);
+    let added = r * d + h * r + r * h + c * r;
+    let mut base_params: u64 = 0;
+    for n in src.names() {
+        let (_, s) = src.meta(&n)?;
+        base_params = base_params.saturating_add(s.iter().map(|x| *x as u64).product());
+    }
+    drop(src);
+    // Adapter file + .nxu copy + state, with header slack.
+    let disk_budget = added
+        .saturating_mul(4)
+        .saturating_mul(2)
+        .saturating_add(1 << 20);
+    // SECURITY: growth caps before any work (NIST SC-5; NTD-07).
+    limits.check_training_disk(disk_budget, free_disk_bytes(&dir))?;
+    limits.check_live_b(base_params as f64 / 1e9, added as f64 / 1e9)?;
+
+    state.runs += 1;
+    let seed = state.runs.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5eed;
+    let mut params = m.params();
+    params.seed = seed;
+    let work = dir.join(format!(".work-{}-{}", std::process::id(), state.runs));
+    let _ = std::fs::remove_dir_all(&work);
+    std::fs::create_dir_all(&work)
+        .map_err(|_| "the work folder could not be created".to_string())?;
+    let adapter = work.join("adapter.safetensors");
+
+    // SECURITY: stop on the free-space floor or the remaining daily budget (CWE-400).
+    let watch = DiskWatch::new(dir.clone(), limits.min_free_disk_bytes);
+    let started = std::time::Instant::now();
+    let budget_s = (policy.max_minutes_per_day - used) as u64 * 60;
+    let stop = || -> Option<&'static str> {
+        if started.elapsed().as_secs() >= budget_s {
+            return Some("the daily passive training budget ran out");
+        }
+        watch.check()
+    };
+    let result = run_finetune(&base, &dataset, &params, &adapter, disk_budget, &stop);
+    let minutes = started.elapsed().as_secs().div_ceil(60).max(1) as u32;
+    *state.minutes_by_day.entry(today).or_insert(0) += minutes;
+    let cutoff = today - 7;
+    state.minutes_by_day.retain(|d, _| *d > cutoff);
+
+    let outcome = (|| -> Result<PassiveReport, String> {
+        let rep = result?;
+        let best_before = state.best().map(|g| g.val_loss);
+        let (keep, decision) = keep_decision(
+            rep.val_loss_before,
+            rep.val_acc_before,
+            rep.val_loss_after,
+            rep.val_acc_after,
+            state.best(),
+        );
+        let mut report = PassiveReport {
+            model: id.to_string(),
+            kept: false,
+            decision,
+            val_loss_before: rep.val_loss_before,
+            val_loss_after: rep.val_loss_after,
+            val_acc_before: rep.val_acc_before,
+            val_acc_after: rep.val_acc_after,
+            best_val_loss_before_run: best_before,
+            generation: None,
+            minutes_used_today: state.minutes_used_on(today),
+            backend: "native-cpu-mlp-lora",
+        };
+        if !keep {
+            return Ok(report);
+        }
+        // Sign, verify (full verifier, local norm cap), then store.
+        let base_sha = sha256_file(&base)?;
+        let req = nxu::SignRequest {
+            base: nxu::BaseRef {
+                sha256: base_sha.clone(),
+                arch: "mlp".into(),
+                params: base_params,
+            },
+            alpha_milli: (m.alpha as f64 * 1000.0).round() as u64,
+            parent: state.best().map(|g| g.update_id.clone()),
+            stats: nxu::Stats {
+                rows: rep.rows_train as u64,
+                steps: (rep.epochs as u64)
+                    .saturating_mul((rep.rows_train as u64).div_ceil(m.batch as u64)),
+                dp_epsilon_milli: None,
+                clip_norm_milli: 0,
+            },
+            issued_at: now,
+            lifetime_s: nxu::MAX_LIFETIME_S,
+        };
+        let bytes = nxu::build_update(key, &nxu::read_adapter(&adapter)?, &req)?;
+        let view = nxu::SafetensorsBase::open(&base, Some(base_sha), Some("mlp".into()))
+            .map_err(|e| e.to_string())?;
+        let mut vp = nxu::VerifyPolicy::at(now);
+        vp.max_rel_norm = policy.local_max_rel_norm_milli as f64 / 1000.0;
+        if let Err(r) = nxu::verify(&bytes, &view, &vp) {
+            report.decision = match r {
+                nxu::Refusal::NormTooLarge => "delta_too_large",
+                _ => "failed_verification",
+            };
+            return Ok(report);
+        }
+        let gen_no = state
+            .generations
+            .iter()
+            .map(|g| g.generation)
+            .max()
+            .unwrap_or(0)
+            + 1;
+        let file = format!("gen-{gen_no:04}.nxu");
+        nxu::write_update_file(&dir.join(&file), &bytes)?;
+        let g = Generation {
+            generation: gen_no,
+            file,
+            update_id: nxu::sha256_hex(&bytes),
+            val_loss: rep.val_loss_after,
+            val_acc: rep.val_acc_after,
+            base_val_loss: rep.val_loss_before,
+            base_val_acc: rep.val_acc_before,
+            rows_train: rep.rows_train,
+            rows_val: rep.rows_val,
+            seed,
+            created_at: now,
+        };
+        state.generations.push(g.clone());
+        report.kept = true;
+        report.generation = Some(g);
+        Ok(report)
+    })();
+    let _ = std::fs::remove_dir_all(&work);
+    // The run counter and minutes are saved even when the run failed, so a
+    // failing job cannot loop past the daily budget.
+    save_state(state_root, id, &state)?;
+    outcome
+}
+
+// -----------------------------------------------------------------------------
+// Tests
+// -----------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::native_io::{encode, write_streaming, Dt, PlannedTensor};
+    use std::io::Write;
+
+    fn tmp(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("nexus_passive_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// A tiny, deliberately weak base MLP and a learnable dataset (label =
+    /// which of the first two features is larger), so a LoRA adapter helps.
+    fn fixture(d: &Path) -> (PathBuf, PathBuf) {
+        let (h, dim, c) = (8usize, 4usize, 2usize);
+        let base = d.join("base.safetensors");
+        let w1: Vec<f32> = (0..h * dim)
+            .map(|i| ((i * 7 % 11) as f32 - 5.0) * 0.4)
+            .collect();
+        let b1 = vec![0.0f32; h];
+        let w2: Vec<f32> = (0..c * h)
+            .map(|i| ((i * 3 % 5) as f32 - 2.0) * 0.6)
+            .collect();
+        let b2 = vec![0.0f32; c];
+        let t = [
+            ("fc1.weight", vec![h, dim], w1),
+            ("fc1.bias", vec![h], b1),
+            ("fc2.weight", vec![c, h], w2),
+            ("fc2.bias", vec![c], b2),
+        ];
+        let plan: Vec<PlannedTensor> = t
+            .iter()
+            .map(|(n, s, _)| PlannedTensor {
+                name: n.to_string(),
+                dtype: Dt::F32,
+                shape: s.clone(),
+            })
+            .collect();
+        write_streaming(&base, &[], &plan, 1 << 20, |i, _| {
+            Ok(encode(Dt::F32, &t[i].2))
+        })
+        .unwrap();
+        let ds = d.join("data.jsonl");
+        let mut f = std::fs::File::create(&ds).unwrap();
+        let mut x: u64 = 12345;
+        for _ in 0..400 {
+            let mut row = [0f32; 4];
+            for v in row.iter_mut() {
+                x = x
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                *v = ((x >> 33) as f32 / (1u64 << 31) as f32) * 2.0 - 1.0;
+            }
+            let y = if row[0] > row[1] { 1 } else { 0 };
+            writeln!(f, "{}", serde_json::json!({"x": row, "y": y})).unwrap();
+        }
+        (base, ds)
+    }
+
+    fn policy_for(base: &Path, ds: &Path) -> PassivePolicy {
+        PassivePolicy {
+            models: vec![PassiveModel {
+                id: "toy".into(),
+                enabled: true,
+                kind: "mlp_lora".into(),
+                base: base.display().to_string(),
+                dataset: ds.display().to_string(),
+                rank: 4,
+                // Gentle settings: a measured held-out gain with a delta under
+                // the local 25 % norm cap (measured 2026-11-30: lr 0.02 x 15
+                // epochs moves this toy model by 110-140 % of its weight norm).
+                alpha: 4.0,
+                epochs: 2,
+                lr: 0.001,
+                batch: 16,
+            }],
+            ..PassivePolicy::default()
+        }
+    }
+
+    fn key(d: &Path) -> SigningKey {
+        SigningKey::load_or_create_at(&d.join("k").join("ed25519.pk8")).unwrap()
+    }
+
+    fn no_floor() -> GrowthLimits {
+        GrowthLimits {
+            min_free_disk_bytes: 0,
+            ..GrowthLimits::default()
+        }
+    }
+
+    const NOW: i64 = 1_800_000_000;
+
+    #[test]
+    fn default_policy_trains_nothing_and_bad_files_fail_closed() {
+        let d = tmp("policy");
+        let p = d.join("passive-training.json");
+        assert_eq!(
+            load_policy(&p).unwrap(),
+            PassivePolicy::default(),
+            "missing file = nothing enabled"
+        );
+        assert!(PassivePolicy::default().models.is_empty());
+        std::fs::write(&p, "{\"models\": [], \"surprise\": 1}").unwrap();
+        assert!(load_policy(&p).is_err(), "unknown key refused");
+        std::fs::write(&p, "{not json").unwrap();
+        assert!(
+            load_policy(&p).is_err(),
+            "broken file refused, never 'train everything'"
+        );
+        let mut bad = PassivePolicy::default();
+        bad.models.push(PassiveModel {
+            id: "../escape".into(),
+            enabled: true,
+            kind: "mlp_lora".into(),
+            base: "/x.safetensors".into(),
+            dataset: "/x.jsonl".into(),
+            rank: 4,
+            alpha: 8.0,
+            epochs: 1,
+            lr: 0.1,
+            batch: 1,
+        });
+        assert!(bad.validate().is_err(), "path-like ids refused");
+        bad.models[0].id = "ok".into();
+        bad.models[0].kind = "llm".into();
+        assert!(bad.validate().is_err());
+        let good = PassivePolicy {
+            idle_minutes: 5,
+            ..PassivePolicy::default()
+        };
+        save_policy(&p, &good).unwrap();
+        assert_eq!(load_policy(&p).unwrap(), good);
+    }
+
+    #[test]
+    fn gate_denies_by_default_and_fails_closed_on_unknown_power() {
+        let (base, ds) = (PathBuf::from("/b.safetensors"), PathBuf::from("/d.jsonl"));
+        let p = policy_for(&base, &ds);
+        let s = ModelState::default();
+        let idle = GateInputs {
+            idle_secs: 3600,
+            on_ac_power: Some(true),
+            requests_in_flight: 0,
+        };
+        assert_eq!(gate(&p, &s, "toy", NOW, idle), Gate::Run);
+        assert_eq!(
+            gate(&p, &s, "other", NOW, idle),
+            Gate::Skip("model_not_listed")
+        );
+        let mut off = p.clone();
+        off.models[0].enabled = false;
+        assert_eq!(
+            gate(&off, &s, "toy", NOW, idle),
+            Gate::Skip("model_disabled")
+        );
+        assert_eq!(
+            gate(
+                &p,
+                &s,
+                "toy",
+                NOW,
+                GateInputs {
+                    requests_in_flight: 1,
+                    ..idle
+                }
+            ),
+            Gate::Skip("busy")
+        );
+        assert_eq!(
+            gate(
+                &p,
+                &s,
+                "toy",
+                NOW,
+                GateInputs {
+                    idle_secs: 30,
+                    ..idle
+                }
+            ),
+            Gate::Skip("not_idle")
+        );
+        assert_eq!(
+            gate(
+                &p,
+                &s,
+                "toy",
+                NOW,
+                GateInputs {
+                    on_ac_power: Some(false),
+                    ..idle
+                }
+            ),
+            Gate::Skip("on_battery")
+        );
+        assert_eq!(
+            gate(
+                &p,
+                &s,
+                "toy",
+                NOW,
+                GateInputs {
+                    on_ac_power: None,
+                    ..idle
+                }
+            ),
+            Gate::Skip("power_unknown")
+        );
+        let mut lax = p.clone();
+        lax.require_ac_power = false;
+        assert_eq!(
+            gate(
+                &lax,
+                &s,
+                "toy",
+                NOW,
+                GateInputs {
+                    on_ac_power: None,
+                    ..idle
+                }
+            ),
+            Gate::Run
+        );
+        let mut spent = ModelState::default();
+        spent
+            .minutes_by_day
+            .insert(day_of(NOW), p.max_minutes_per_day);
+        assert_eq!(
+            gate(&p, &spent, "toy", NOW, idle),
+            Gate::Skip("daily_budget_spent")
+        );
+        assert_eq!(
+            gate(&p, &spent, "toy", NOW + 86_400, idle),
+            Gate::Run,
+            "budget resets the next day"
+        );
+    }
+
+    #[test]
+    fn keep_rule_needs_real_heldout_gain_over_base_and_best() {
+        assert_eq!(
+            keep_decision(1.0, 0.5, 0.8, 0.6, None),
+            (true, "improved_on_heldout")
+        );
+        assert_eq!(
+            keep_decision(1.0, 0.5, 0.995, 0.6, None).1,
+            "no_heldout_gain"
+        );
+        assert_eq!(
+            keep_decision(1.0, 0.5, 0.5, 0.4, None).1,
+            "accuracy_regressed"
+        );
+        assert_eq!(
+            keep_decision(1.0, 0.5, f64::NAN, 0.6, None).1,
+            "non_finite_metrics"
+        );
+        let best = Generation {
+            generation: 1,
+            file: "gen-0001.nxu".into(),
+            update_id: "a".repeat(64),
+            val_loss: 0.6,
+            val_acc: 0.8,
+            base_val_loss: 1.0,
+            base_val_acc: 0.5,
+            rows_train: 1,
+            rows_val: 1,
+            seed: 1,
+            created_at: 0,
+        };
+        assert_eq!(
+            keep_decision(1.0, 0.5, 0.7, 0.8, Some(&best)).1,
+            "no_heldout_gain",
+            "must beat the best kept"
+        );
+        assert_eq!(
+            keep_decision(1.0, 0.5, 0.5, 0.75, Some(&best)).1,
+            "accuracy_regressed"
+        );
+        assert!(keep_decision(1.0, 0.5, 0.5, 0.85, Some(&best)).0);
+    }
+
+    #[test]
+    fn run_once_trains_keeps_a_verified_signed_generation_and_never_touches_the_base() {
+        let d = tmp("run");
+        let (base, ds) = fixture(&d);
+        let before = sha256_file(&base).unwrap();
+        let p = policy_for(&base, &ds);
+        let k = key(&d);
+        let root = d.join("state");
+        let rep = run_once(&p, &no_floor(), &root, &k, "toy", NOW).unwrap();
+        assert!(
+            rep.val_loss_after < rep.val_loss_before,
+            "training must lower held-out loss: {rep:?}"
+        );
+        assert!(rep.kept, "a clear held-out gain is kept: {rep:?}");
+        let g = rep.generation.clone().unwrap();
+        assert_eq!(g.generation, 1);
+        let bytes = std::fs::read(root.join("toy").join(&g.file)).unwrap();
+        let view = nxu::SafetensorsBase::open(&base, None, Some("mlp".into())).unwrap();
+        let mut vp = nxu::VerifyPolicy::at(NOW);
+        vp.max_rel_norm = 0.25;
+        let v = nxu::verify(&bytes, &view, &vp).unwrap();
+        assert!(v.rel_norms.values().all(|r| *r <= 0.25));
+        assert_eq!(
+            v.manifest.targets,
+            vec!["fc1.weight".to_string(), "fc2.weight".to_string()]
+        );
+        assert_eq!(v.manifest.peer, k.public_key_hex());
+        assert_eq!(sha256_file(&base).unwrap(), before, "base untouched");
+        let st = load_state(&root, "toy").unwrap();
+        assert_eq!(st.runs, 1);
+        assert_eq!(st.generations.len(), 1);
+        assert!(st.minutes_used_on(day_of(NOW)) >= 1);
+        // No work folder is left behind.
+        let leftovers: Vec<_> = std::fs::read_dir(root.join("toy"))
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with(".work"))
+            .collect();
+        assert!(leftovers.is_empty());
+        // A stricter local norm cap drops an otherwise good candidate.
+        let mut strict = p.clone();
+        strict.local_max_rel_norm_milli = 1;
+        let r3 = run_once(
+            &strict,
+            &no_floor(),
+            &d.join("state-strict"),
+            &k,
+            "toy",
+            NOW,
+        )
+        .unwrap();
+        assert!(!r3.kept);
+        assert_eq!(r3.decision, "delta_too_large");
+        // A second identical run must beat generation 1 to be kept; whatever
+        // it decides, the base stays untouched and the run is counted.
+        let rep2 = run_once(&p, &no_floor(), &root, &k, "toy", NOW + 60).unwrap();
+        assert_eq!(rep2.best_val_loss_before_run, Some(g.val_loss));
+        assert_eq!(load_state(&root, "toy").unwrap().runs, 2);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn caps_budget_and_limits_refuse_before_training() {
+        let d = tmp("caps");
+        let (base, ds) = fixture(&d);
+        let p = policy_for(&base, &ds);
+        let k = key(&d);
+        let root = d.join("state");
+        // Storage cap smaller than the job's disk budget.
+        let tiny = GrowthLimits {
+            max_storage_bytes: Some(1024),
+            ..no_floor()
+        };
+        assert!(run_once(&p, &tiny, &root, &k, "toy", NOW)
+            .unwrap_err()
+            .contains("training refused"));
+        // Parameter cap below base + adapter.
+        let pc = GrowthLimits {
+            max_parameters: Some(10),
+            ..no_floor()
+        };
+        assert!(run_once(&p, &pc, &root, &k, "toy", NOW).is_err());
+        // Free-space floor no disk can meet.
+        let floor = GrowthLimits {
+            min_free_disk_bytes: u64::MAX / 2,
+            ..GrowthLimits::default()
+        };
+        assert!(run_once(&p, &floor, &root, &k, "toy", NOW).is_err());
+        assert_eq!(
+            load_state(&root, "toy").unwrap().runs,
+            0,
+            "refusals happen before a run starts"
+        );
+        // Disabled and unlisted models.
+        let mut off = p.clone();
+        off.models[0].enabled = false;
+        assert!(run_once(&off, &no_floor(), &root, &k, "toy", NOW).is_err());
+        assert!(run_once(&p, &no_floor(), &root, &k, "nope", NOW).is_err());
+        // Daily budget spent.
+        let mut s = ModelState::default();
+        s.minutes_by_day.insert(day_of(NOW), p.max_minutes_per_day);
+        save_state(&root, "toy", &s).unwrap();
+        assert!(run_once(&p, &no_floor(), &root, &k, "toy", NOW)
+            .unwrap_err()
+            .contains("budget"));
+        // Relative or traversing paths in the policy are refused.
+        let mut rel = p.clone();
+        rel.models[0].base = "base.safetensors".into();
+        assert!(run_once(&rel, &no_floor(), &d.join("s2"), &k, "toy", NOW).is_err());
+        rel.models[0].base = format!("{}/../base.safetensors", d.display());
+        assert!(run_once(&rel, &no_floor(), &d.join("s2"), &k, "toy", NOW).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}

@@ -92,6 +92,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Feature Specification: Zero-Copy Universal IR Inspector (`crates/nexus-ir`)](../features/nexus-ir.md)
 - [Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21)](../features/nexus-ollama.md)
 - [Big-model slicing, dynamic slicing and sliced fusing (2026-11-29)](../features/big-model-slicing.md)
+- [Sweep modes and configurable retrieval (2026-11-30)](../features/sweep-modes.md)
+- [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
 - [Growth limits: parameter cap, storage cap and free-space floor (2026-11-30)](../features/growth-limits.md)
@@ -99,6 +101,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [growth-limits.json configuration (2026-11-30)](../configuration/growth-limits.md)
 - [`.nxu` model updates: signed, data-only LoRA deltas (2026-11-30)](../features/nxu-updates.md)
 - [update command: sign, verify, inspect `.nxu` (2026-11-30)](../commands/update.md)
+- [Passive (background) training (2026-11-30)](../features/passive-training.md)
+- [passive command (2026-11-30)](../commands/passive.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
 - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)
@@ -166,9 +170,12 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 
 CI workflows, desktop configuration files, Tauri configuration, MCP servers and every environment variable.
 
+- [retrieval-settings.json (2026-11-30)](../configuration/retrieval-settings.md)
+- [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
 - [`growth-limits.json`: growth caps policy](../configuration/growth-limits.md)
+- [`passive-training.json`: passive training policy](../configuration/passive-training.md)
 - [`.github/workflows/claude-desktop.yml` - installer builds of the redesigned NEXUS Desktop](../configuration/claude-desktop-workflow.md)
 - [`tauri.conf.json`: claude-rust window and security settings](../configuration/claude-rust-tauri-conf.md)
 - [Configuration Reference: Environment Variables](../configuration/environment-variables.md)
@@ -222,6 +229,7 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 
 The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10 feasibility notebook. Findings feed the universal-NXM pages; each report is a dated snapshot.
 
+- [Research plan: smarter selective retrieval for sliced sweeps (2026-11-30)](../research/selective-retrieval-plan.md)
 - [Tagger accuracy on the pinned corpus: static cross-check report of `UNX-QA-02` (2026-11-26)](../qa/unx-tagger-accuracy.md)
 - [Real-run results W2: format detection, conversion round trips, TQ bridge, sandbox, fuzz (2026-11-28)](../qa/real-run/w2-formats.md)
 - [Real-run results W1: runtime with real models, parity with transformers, findings and not-run list (2026-11-28)](../qa/real-run/w1-runtime.md)
@@ -236,6 +244,10 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Windows real-run test commands in scripts/win (2026-11-28)](../commands/win-real-run.md)
 - [Real-run results W8: 600B-class .nxm, sliced loading and fusing (2026-11-29)](../qa/real-run/w8-600b.md)
 - [slice-plan, slice-run, slice-fuse and --root commands (2026-11-29)](../commands/nexus-ollama-big-model.md)
+- [nexus-runtime sweep (2026-11-30)](../commands/sweep.md)
+- [nexus-runtime retrieval-defaults (2026-11-30)](../commands/retrieval-defaults.md)
+- [nexus-runtime retrieval-settings (2026-11-30)](../commands/retrieval-settings.md)
+- [nexus-runtime growth-limits (2026-11-30)](../commands/growth-limits.md)
 - [Voice-cloning worker scripts: conversion and worker (2026-11-29)](../commands/voice-clone-worker.md)
 - [Comprehensive remediation plan and further source review](../reports/20261120-comprehensive-remediation-plan.md)
 - [Deep source follow-up: additional reliability, privacy and compatibility findings](../reports/20261120-deep-source-followup.md)
@@ -259,6 +271,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 The ten-page universal model format roadmap with its README, the UNX-CON-13 container addendum, the independent review pages and the review data register. Task ids `UNX-*` used across the repository are defined here.
 
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
+- [Sweep modes and selective retrieval — roadmap and TODO (SWP-*)](SWEEP-MODES-ROADMAP.md)
 - [Native NEXUS runtime: coverage audit and staged plan (`NRT-1`..`NRT-8`)](NATIVE-RUNTIME-PLAN.md)
 - [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)

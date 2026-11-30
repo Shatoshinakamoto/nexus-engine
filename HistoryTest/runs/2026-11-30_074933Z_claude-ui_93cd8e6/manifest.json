@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "201547a8ea5127b9fb1024503697580091fed44541b82a1259ad9bd491370e26",
+   "size": 1622
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "0911ed2d332777cec8bd7729961bd5ff78b49f964fd047abb10e785271dc4eb4",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "5492ffcc7e87602e39b7d4f1fdc72611e1e34c8758dd43f6b77e29f646095a59",
+   "size": 38902
+  },
+  "results/summary.txt": {
+   "sha256": "e1f916f5fc6551227c974dd368fc3ab9710e08864dae3bfd6341a6013733f104",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c51133b9eeb8abb012007926056311116e08473ac2fe9b258c436c3f4b70af60",
+  "run_id": "2026-11-30_074620Z_runtime_826deb7"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "93cd8e622877fc067ba0623799a02d01e7b19724",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T07:49:33Z",
+  "dirty": true,
+  "duration_s": 9.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_074933Z_claude-ui_93cd8e6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 192,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add new sweep modes to sliced runtime",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui npm test (Retrieval tab, sweepRun/retrieval endpoints)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
