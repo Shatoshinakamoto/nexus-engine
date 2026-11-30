@@ -1,0 +1,140 @@
+# Direct model loading (GGUF, safetensors, Ollama, LM Studio)
+
+Stage `NFL-1` of the [native format loading plan](../roadmap/NATIVE-FORMAT-LOADING-PLAN.md). Added 2026-11-30 at the
+owner's request.
+
+## 1. Overview
+
+`nexus-runtime` runs models stored in other formats **as they are**: a `.gguf` file, an installed Ollama model, a
+model in the LM Studio folder, or a Hugging Face safetensors checkpoint. There is no conversion to `.nxm` first and
+no Ollama or llama.cpp process: the model runs in the native NEXUS engine, in-process, exactly like a converted file.
+
+Before this, every foreign model had to be converted (`nexus-ollama compile`), which costs time, a second copy on
+disk, and for big models more RAM than the machine has.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant C as CLI / server / desktop
+  participant D as direct_load.rs (runtime)
+  participant L as direct.rs (nexus-ollama)
+  participant E as NexusEngine
+  C->>D: model path, ollama:/lmstudio: spec, or server name
+  D->>D: setting on? name in listing? (never a path from HTTP)
+  D->>L: open_direct / open_ollama_direct
+  L->>L: parse header (bounds-checked), classify architecture
+  L->>L: shared conversion loop (same as the compiler)
+  L-->>L: F32/F16/Q8_0/Q4_0: zero-copy view of the mapped file
+  L-->>L: other types: transcode once into RAM (Q8_0 default)
+  L->>D: NexusFile (regions: mapped files + RAM buffers)
+  D->>E: from_direct_file / load_universal
+```
+
+- **Same code as the converter.** The compiler's per-tensor loop (`compiler::emit_gguf`, `emit_safetensors`) writes
+  into a `TensorSink`. The compiler's sink is the `.nexus` staging file; the direct loader's sink keeps zero-copy
+  references or RAM buffers. A direct model therefore has the same tensor names, shapes, layer graph, tokenizer,
+  chat template and refusals as a converted file. With zero-copy off, it holds the same bytes (tested).
+- **Zero-copy where possible.** Tensors already in a type the engine runs (F32, F16, Q8_0, Q4_0) are read straight
+  from the read-only map of the source file, including each expert of a stacked MoE tensor. A Q8_0 GGUF loads with
+  nothing copied.
+- **Transcode the rest once.** K-quants (Q4_K_M and friends), IQ4, BF16, MXFP4, and split or fused tensors are
+  decoded and re-encoded into RAM when the model loads (Q8_0 by default, or Q4_0 / F16 by setting). Stage `NFL-2`
+  adds native kernels so the common ones stay zero-copy.
+- **Region-backed `NexusFile`.** `NexusFile::from_direct_parts` builds the file over a virtual payload made of the
+  mapped source files and the RAM buffers. `tensor_bytes` keeps its signature, so the engine, sweeps, batching, the
+  LoRA trainer and GPU offload work unchanged.
+- **Where models are found.** The runtime lists `.gguf` files and safetensors folders directly inside its models
+  folder, installed Ollama models (`OLLAMA_MODELS` or `~/.ollama/models`) and LM Studio models (`LMSTUDIO_MODELS` or
+  `~/.lmstudio/models`). Ollama names become server names like `ollama--qwen2.5--0.5b`; LM Studio ids become
+  `lmstudio--publisher__repo__file.gguf`.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Hostile file makes the reader read out of bounds | Bounds-checked GGUF / safetensors readers; every borrowed range is checked when recorded, again when the `NexusFile` is built, and on every read | CWE-125, CWE-190 |
+| HTTP model name used to open an arbitrary file | Names are matched against the listing only and never joined into a path; models-folder entries must canonicalise inside the folder (links that point outside are neither listed nor loaded) | CWE-22, CWE-59, CWE-73 |
+| A model that needs more RAM than the machine has | Optional cap on transcoded bytes, checked before each allocation; the load is refused with a message | CWE-400 |
+| File changes between parse and map | The mapped length must equal the parsed length | CWE-367 |
+| Pickle code execution | `.bin` / `.pt` are never loaded in-process (sandboxed converter only) | CWE-502 |
+| Unknown architecture runs as garbage | The converter's refusals apply unchanged | CWE-754 |
+| Anyone on the machine changes what files the server opens | `POST /v1/nexus/direct-load` is a management route (token + local origin), body `deny_unknown_fields`, security event recorded; the desktop asks for native confirmation | CWE-306, CWE-20, CWE-915, NIST AC-3, AU-2 |
+| Paths leak through listings or logs | Listings carry names, labels and sizes; messages name files, not directories | CWE-200, CWE-532 |
+| Ollama blob swapped on disk | Optional sha256 check of the blob against its content address before loading | NIST SI-7 |
+
+A direct model has no compiled payload digest, so `NEXUS_VERIFY_WEIGHTS` does not apply to it (see Limitations).
+
+## 4. How to use it
+
+Command line:
+
+```bash
+# A GGUF file (any name; Ollama blobs have none)
+nexus-runtime run ./qwen2.5-0.5b-instruct-q8_0.gguf --prompt "The capital of France is"
+# An installed Ollama model, with its own chat template and stop words
+nexus-runtime run ollama:qwen2.5:0.5b --chat --prompt "What is 12 times 12?"
+# An LM Studio model
+nexus-runtime run lmstudio:lmstudio-community/Qwen2.5-0.5B-Instruct-GGUF/Qwen2.5-0.5B-Instruct-Q8_0.gguf --chat --prompt "Hi"
+# A Hugging Face safetensors folder (config.json + *.safetensors + tokenizer.json)
+nexus-runtime run ./SmolLM2-135M-Instruct --chat --prompt "Name the largest planet"
+```
+
+Server (Ollama- and OpenAI-compatible routes):
+
+```bash
+nexus-runtime serve --models-dir ./models
+curl -s localhost:11436/api/tags          # direct models show "format": "ollama-direct", "gguf-direct", ...
+curl -s localhost:11436/api/chat -d '{"model":"ollama--qwen2.5--0.5b","stream":false,
+  "messages":[{"role":"user","content":"What is the capital of Japan?"}]}'
+curl -s localhost:11436/v1/nexus/direct-load                     # the setting
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" localhost:11436/v1/nexus/direct-load/models
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
+  localhost:11436/v1/nexus/direct-load -d '{"enabled":true,"transcode":"q4_0","max_transcoded_mb":8192}'
+```
+
+Desktop: the Chat footer has **Model files: Converted | Direct** beside the mode picker (Standard, Native, Mamba,
+Fourth). The model picker marks direct models with "(direct)". **Runtime › Model formats** has the full setting and
+the list of models found. Chat through the proxy reaches them because the proxy routes every model the runtime lists
+to the runtime (`--runtime-url`).
+
+Settings: [direct-load.json](../configuration/direct-load-json.md) and the `NEXUS_DIRECT_*` environment variables.
+
+## 5. Dependencies
+
+No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see
+the security log entry of 2026-11-30 (`cargo audit` run with the archived evidence).
+
+## 6. Limitations and known risks
+
+- **RAM for transcoded types.** A Q4_K_M model is held in RAM at Q8_0 (about 1.06 bytes per weight): a 7B model
+  needs about 7.5 GB. Use `transcode: q4_0` to halve it, set a cap, or convert to `.nxm` for big models until
+  `NFL-2` (native K-quant kernels) and `NFL-3` (slice-wise transcode) land.
+- **Load time** for transcoded models: about 3.5 s for Qwen 2.5 0.5B Q4_K_M on the cloud test machine; zero-copy
+  loads take a fraction of a second.
+- **No payload digest.** Converted files carry a SHA-256 of their weights; a direct model does not. Ollama blobs can
+  be checked against their content address (`verify_ollama_digest`); other files are trusted as the operator's own.
+- **Do not change a model file while it is loaded.** As with any mapped model, the bytes are read on demand.
+- **Same architecture coverage as the converter.** Families the converter refuses (LFM2, Qwen3.5, Gemma 4 E-series,
+  BERT, Gemma safetensors) are refused here too, with the same reason. IQ1-IQ3 GGUF types and FP8 / GPTQ / AWQ / MLX
+  safetensors are refused until `NFL-2b` / `NFL-4`.
+- **Adapters.** A `.nxu` adapter is bound to its base model's digest; for direct models a stable id is `NFL-6`.
+
+## 7. Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `this is a GGUF / safetensors model and direct loading is turned off` | Turn it on (desktop switch, `POST /v1/nexus/direct-load`, or `NEXUS_DIRECT_LOAD=1`), or convert the model. |
+| `... is a vision projector (mmproj), not a language model` | Load the model file; its projector is picked up from the Ollama manifest or a single `mmproj*.gguf` next to it. |
+| `loading this model directly needs more than N MiB of RAM ...` | The cap was reached: raise `max_transcoded_mb`, choose `q4_0`, or convert. |
+| `architecture '...' is not supported ...` | Same refusal as the converter; see the native runtime plan for when it is added. |
+| A model in the models folder is not listed | It is a link to a file outside the folder (refused on purpose), a name with characters other than letters, digits, `.`, `_`, `-`, or a `mmproj*` file. |
+| `dequantization of IQ2_XXS is not implemented` | IQ1-IQ3 types: use another quantisation of the model (`NFL-2b`). |
+
+## 8. Test evidence
+
+- Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (11 tests), `direct_load::tests`,
+  `claude-ui/tests/direct-load.test.ts`, Rust shell parity fixtures.
+- Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
+  SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted `.nexus` greedy output, and the
+  server listing and chat. The run folders are linked from the changelog and security log entries of 2026-11-30.

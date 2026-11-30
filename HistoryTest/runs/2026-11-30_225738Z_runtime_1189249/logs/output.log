@@ -1,0 +1,81 @@
+=== ollama:qwen2.5:0.5b
+Q: What is the capital of France? Answer in one word.
+[nexus-runtime] loaded 'qwen2.5:0.5b' directly (ollama-direct): 134 of 290 tensors used in place, 361 MiB transcoded into RAM
+Paris
+[nexus-runtime] prompt_tokens=41 generated_tokens=1 ttft_ms=830.08 tok/s=1.11 active_ratio=1.000 kv_bytes=1032192 ssm_bytes=0 simd=avx2
+wall_ms=4563
+---
+Q: What is 12 times 12? Answer with the number only.
+[nexus-runtime] loaded 'qwen2.5:0.5b' directly (ollama-direct): 134 of 290 tensors used in place, 361 MiB transcoded into RAM
+144
+[nexus-runtime] prompt_tokens=45 generated_tokens=3 ttft_ms=834.37 tok/s=2.83 active_ratio=1.000 kv_bytes=1179648 ssm_bytes=0 simd=avx2
+wall_ms=4834
+---
+Q: Name the largest planet in the Solar System in one word.
+[nexus-runtime] loaded 'qwen2.5:0.5b' directly (ollama-direct): 134 of 290 tensors used in place, 361 MiB transcoded into RAM
+Jupiter
+[nexus-runtime] prompt_tokens=41 generated_tokens=2 ttft_ms=798.07 tok/s=2.12 active_ratio=1.000 kv_bytes=1056768 ssm_bytes=0 simd=avx2
+wall_ms=4671
+---
+=== ollama:qwen2.5:0.5b-instruct-q8_0
+Q: What is the capital of France? Answer in one word.
+[nexus-runtime] loaded 'qwen2.5:0.5b-instruct-q8_0' directly (ollama-direct): 290 of 290 tensors used in place, 0 MiB transcoded into RAM
+Paris
+[nexus-runtime] prompt_tokens=41 generated_tokens=1 ttft_ms=793.09 tok/s=1.15 active_ratio=1.000 kv_bytes=1032192 ssm_bytes=0 simd=avx2
+wall_ms=1130
+---
+Q: What is 12 times 12? Answer with the number only.
+[nexus-runtime] loaded 'qwen2.5:0.5b-instruct-q8_0' directly (ollama-direct): 290 of 290 tensors used in place, 0 MiB transcoded into RAM
+144
+[nexus-runtime] prompt_tokens=45 generated_tokens=3 ttft_ms=910.36 tok/s=2.65 active_ratio=1.000 kv_bytes=1179648 ssm_bytes=0 simd=avx2
+wall_ms=1387
+---
+Q: Name the largest planet in the Solar System in one word.
+[nexus-runtime] loaded 'qwen2.5:0.5b-instruct-q8_0' directly (ollama-direct): 290 of 290 tensors used in place, 0 MiB transcoded into RAM
+Jupiter
+[nexus-runtime] prompt_tokens=41 generated_tokens=2 ttft_ms=764.30 tok/s=2.22 active_ratio=1.000 kv_bytes=1056768 ssm_bytes=0 simd=avx2
+wall_ms=1138
+---
+=== [REDACTED:hostname]/models/direct/hf/SmolLM2-135M-Instruct
+Q: What is the capital of France? Answer in one word.
+[nexus-runtime] loaded 'SmolLM2-135M-Instruct' directly (safetensors-direct): 0 of 272 tensors used in place, 136 MiB transcoded into RAM
+The capital of France is Paris.
+[nexus-runtime] prompt_tokens=42 generated_tokens=7 ttft_ms=475.57 tok/s=9.39 active_ratio=1.000 kv_bytes=2257920 ssm_bytes=0 simd=avx2
+wall_ms=2095
+---
+Q: What is 12 times 12? Answer with the number only.
+[nexus-runtime] loaded 'SmolLM2-135M-Instruct' directly (safetensors-direct): 0 of 272 tensors used in place, 136 MiB transcoded into RAM
+12 times 12 is 144.
+[nexus-runtime] prompt_tokens=46 generated_tokens=12 ttft_ms=455.86 tok/s=12.67 active_ratio=1.000 kv_bytes=2672640 ssm_bytes=0 simd=avx2
+wall_ms=2309
+---
+Q: Name the largest planet in the Solar System in one word.
+[nexus-runtime] loaded 'SmolLM2-135M-Instruct' directly (safetensors-direct): 0 of 272 tensors used in place, 136 MiB transcoded into RAM
+The largest planet in the Solar System is Jupiter.
+[nexus-runtime] prompt_tokens=42 generated_tokens=10 ttft_ms=433.13 tok/s=11.74 active_ratio=1.000 kv_bytes=2396160 ssm_bytes=0 simd=avx2
+wall_ms=2200
+---
+=== plain gguf file (no Ollama template: raw completion)
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 290 of 290 tensors used in place, 0 MiB transcoded into RAM
+ Paris. It is the largest city in
+[nexus-runtime] prompt_tokens=5 generated_tokens=8 ttft_ms=159.18 tok/s=10.61 active_ratio=1.000 kv_bytes=294912 ssm_bytes=0 simd=avx2
+wall_ms=1018
+=== converted .nexus reference (q8_0)
+ Paris. It is the largest city in
+[nexus-runtime] prompt_tokens=5 generated_tokens=8 ttft_ms=174.39 tok/s=11.43 active_ratio=1.000 kv_bytes=294912 ssm_bytes=0 simd=avx2
+=== GET /v1/nexus/direct-load
+{"ok":true,"settings":{"enabled":true,"lmstudio":true,"max_transcoded_mb":null,"ollama":true,"transcode":"q8_0","verify_ollama_digest":false}}
+=== GET /api/tags (names and formats)
+ollama--qwen2.5--0.5b ollama-direct 397807936
+ollama--qwen2.5--0.5b-instruct-q8_0 ollama-direct 531068224
+qwen2.5-0.5b-instruct-q8_0 gguf-direct 531068224
+=== POST /api/chat ollama--qwen2.5--0.5b
+Tokyo. None
+=== POST /api/chat qwen2.5-0.5b-instruct-q8_0
+Tokyo. None
+=== refusals
+traversal name: 400
+Failed to deserialize the JSON body into the target type: path: unknown field `path`, expected one of `enabled`, `transcode`, `max_transcoded_mb`, `ollama`, `lmstudio`, `verify_ollama_digest` at line 1 column 22 unknown key: 422
+=== turn off, list again
+{"ok":true,"settings":{"enabled":false,"lmstudio":true,"max_transcoded_mb":null,"ollama":true,"transcode":"q8_0","verify_ollama_digest":false}}
+models listed: 0

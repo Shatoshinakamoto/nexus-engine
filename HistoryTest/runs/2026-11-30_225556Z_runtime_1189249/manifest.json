@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae367d26e0a3a2afea7c40ca27ecae99424578afb46cc8fef30ddae2ecfe0ce8",
+   "size": 1889
+  },
+  "command.txt": {
+   "sha256": "ed632826bde2aa7b822399e7b8937a4cb9209844c689a87f4715e2a1de3e19fe",
+   "size": 263
+  },
+  "environment.md": {
+   "sha256": "5297fc9e7d08d0d62509d614529f664f5356d2a53d841ea461e6d0ab068f0350",
+   "size": 245
+  },
+  "logs/output.log": {
+   "sha256": "5638aa3306e217144bc5aa22c30e74b5ec09942f426f7ad7c3a02cc4426b27db",
+   "size": 76501
+  },
+  "results/summary.txt": {
+   "sha256": "25056470a9fb74d7aed3f02aa64cb62162e31ea89680c32d3ffca1d9b2fd3a61",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9b55c7cfc0437b933da8c81e6fa3bd4ad741fe6687fb69c491fb36bb2174afb6",
+  "run_id": "2026-11-30_212000Z_local-models-pc_c62c57c"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-zg5fjf",
+  "collected_utc": "",
+  "commit": "1189249919077939616febd4a18964429e675e71",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T22:55:56Z",
+  "dirty": false,
+  "duration_s": 91.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_225556Z_runtime_1189249",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 919,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 31
+   }
+  },
+  "requested_by": "Load other model formats natively thread",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Direct model loading: nexus-ollama tests, runtime lib tests, direct_load and runtime_integration",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -48,6 +48,7 @@ pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decode_loop;
 pub mod dialects;
+pub mod direct_load;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;
@@ -166,7 +167,7 @@ pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
     InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SpecOptions, SpecReport, StepPlan,
-    ImageSpan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_PROMPT_BYTES,
+    ImageSpan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS, MAX_PROMPT_BYTES,
 };
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
 pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};

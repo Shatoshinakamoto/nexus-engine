@@ -1,0 +1,385 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/direct.rs
+// Purpose: Direct loading of foreign model files (`NFL-1`): opens a GGUF file, an Ollama model, an LM Studio
+//          file or a Hugging Face safetensors checkpoint and returns a `NexusFile` the native engine runs, with no
+//          `.nexus` / `.nxm` file written and no external runtime (Ollama, llama.cpp) involved.
+// How: the same conversion loop as the compiler (`compiler::emit_gguf` / `emit_safetensors`) runs into a sink
+//      that (a) keeps tensors the engine can run as they are (F32, F16, Q8_0, Q4_0) as zero-copy views into a
+//      read-only map of the source file, and (b) holds the rest (K-quants, IQ, BF16, MXFP4, split/fused tensors)
+//      in RAM after transcoding them with the chosen policy (Q8_0 by default).
+// Inputs: untrusted model files and folders chosen by the operator.
+// Outputs: an in-memory `NexusFile` (see `nexus_format::NexusFile::from_direct_parts`).
+// Trust boundaries: every byte of the source is untrusted. Parsing is done by the bounds-checked GGUF /
+//                   safetensors readers; the sink checks every borrowed range against the mapped file length.
+// Security controls:
+//   - CWE-125 / CWE-190: every borrowed range is checked against its source map (checked arithmetic), and again
+//     by `NexusFile::from_direct_parts` and on every `tensor_bytes` call.
+//   - CWE-400: an optional cap on RAM used for transcoded tensors; refused before allocating past it.
+//   - CWE-367: the source is mapped once and its length compared with what the parser saw; a file that changed
+//     size between parse and map is refused.
+//   - CWE-754: unknown architectures and tensors are refused exactly as the compiler refuses them.
+//   - NIST SI-7: Ollama blobs can be checked against their content digest before use (`verify_digest`).
+//   - CWE-200 / CWE-532: notes and errors name files, never full paths.
+// Dependencies: `memmap2` (already used by every reader in this crate).
+// =============================================================================
+
+use crate::compiler::{
+    build_manifest, emit_gguf, emit_safetensors, ollama_stop_sequences, CompileOptions, EncodedTensor,
+    GgufTextMeta, QuantPolicy, TensorSink,
+};
+use crate::error::{fmt_err, Error, Result};
+use crate::gguf::GgufFile;
+use crate::nexus_format::{
+    DirectRegion, DirectRegionData, NexusFile, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry,
+};
+use crate::safetensors::SafetensorsModel;
+use memmap2::Mmap;
+use std::collections::HashSet;
+use std::fs::File;
+use std::path::{Path, PathBuf};
+
+/// Alignment of transcoded tensors in the virtual payload (matches `.nexus` payload alignment).
+const OWNED_ALIGN: u64 = 64;
+
+/// Options for a direct load.
+#[derive(Debug, Clone)]
+pub struct DirectLoadOptions {
+    /// Policy for tensors the engine cannot run as stored (K-quants, BF16, IQ, ...). `Q8_0` by default: near
+    /// lossless against a 4-6 bit source, about 1.1 bytes per weight in RAM.
+    pub transcode: QuantPolicy,
+    /// Use source tensors in place when the engine can run them (default `true`). `false` transcodes everything,
+    /// which makes the result equal to a compiled `.nexus` file (used by tests).
+    pub zero_copy: bool,
+    /// Refuse the load when transcoded tensors would need more than this many bytes of RAM (`None` = no cap).
+    pub max_transcoded_bytes: Option<u64>,
+    /// Check an Ollama blob against its `sha256` digest before loading it (reads the whole file once).
+    pub verify_digest: bool,
+}
+
+impl Default for DirectLoadOptions {
+    fn default() -> Self {
+        Self { transcode: QuantPolicy::Q8_0, zero_copy: true, max_transcoded_bytes: None, verify_digest: false }
+    }
+}
+
+impl DirectLoadOptions {
+    fn compile_opts(&self) -> CompileOptions {
+        CompileOptions { policy: self.transcode, group_size: 128, verify_digest: false }
+    }
+}
+
+/// What kind of foreign source a path is, decided by content and layout (never by name alone).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DirectSourceKind {
+    /// A GGUF file (any extension; Ollama blobs have none).
+    Gguf,
+    /// A `.safetensors` file, a `*.safetensors.index.json`, or a Hugging Face folder with `config.json`.
+    Safetensors,
+}
+
+/// Returns the foreign source kind of `path`, or `None` when it is not a GGUF / safetensors source (for example a
+/// `.nexus` or `.nxm` file, which the normal loader opens).
+pub fn sniff_direct_source(path: &Path) -> Option<DirectSourceKind> {
+    if path.is_dir() {
+        let has_config = path.join("config.json").is_file();
+        let has_weights = std::fs::read_dir(path).ok()?.flatten().take(10_000).any(|e| {
+            e.file_name().to_str().is_some_and(|n| n.ends_with(".safetensors") || n.ends_with(".safetensors.index.json"))
+        });
+        return (has_config && has_weights).then_some(DirectSourceKind::Safetensors);
+    }
+    let name = path.file_name()?.to_str()?.to_ascii_lowercase();
+    if name.ends_with(".safetensors") || name.ends_with(".safetensors.index.json") {
+        return Some(DirectSourceKind::Safetensors);
+    }
+    let mut magic = [0u8; 4];
+    let mut f = File::open(path).ok()?;
+    std::io::Read::read_exact(&mut f, &mut magic).ok()?;
+    (&magic == b"GGUF").then_some(DirectSourceKind::Gguf)
+}
+
+/// Opens any supported foreign source at `path` directly. A GGUF file picks up a vision projector named
+/// `mmproj*.gguf` next to it when there is exactly one and it matches (LM Studio layout).
+pub fn open_direct(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFile> {
+    match sniff_direct_source(path) {
+        Some(DirectSourceKind::Gguf) => {
+            let mmproj = sibling_mmproj(path);
+            open_gguf_direct(path, mmproj.as_deref(), opts)
+        }
+        Some(DirectSourceKind::Safetensors) => open_safetensors_direct(path, opts),
+        None => fmt_err(format!("'{}' is not a GGUF or safetensors model", file_label(path))),
+    }
+}
+
+/// Opens a GGUF model (optionally with its llama.cpp vision projector) directly.
+pub fn open_gguf_direct(path: &Path, mmproj: Option<&Path>, opts: &DirectLoadOptions) -> Result<NexusFile> {
+    let source = NexusSourceInfo {
+        format: "gguf-direct".into(),
+        origin: file_label(path),
+        digest: None,
+        quant_policy: opts.transcode.to_string(),
+    };
+    load_gguf(path, mmproj, GgufTextMeta::default(), source, opts)
+}
+
+/// Opens an installed Ollama model (`name:tag`) directly from its blob, with the chat template, system prompt,
+/// stop words and vision projector its manifest names.
+pub fn open_ollama_direct(models_dir: &Path, model_ref: &str, opts: &DirectLoadOptions) -> Result<NexusFile> {
+    let entry = crate::ollama::resolve_ollama_model(models_dir, model_ref)?;
+    if opts.verify_digest {
+        // SECURITY: content digest check before mapping (NIST SI-7, FIPS 180-4).
+        crate::ollama::verify_file_sha256(&entry.model_blob_path, &entry.model_digest)?;
+    }
+    let meta = GgufTextMeta {
+        chat_template_override: entry.chat_template.clone(),
+        chat_renderer: entry.chat_renderer.clone(),
+        system_prompt_override: entry.system_prompt.clone(),
+        source_stops: ollama_stop_sequences(entry.parameters.as_ref())?,
+    };
+    let source = NexusSourceInfo {
+        format: "ollama-direct".into(),
+        origin: entry.full_ref.clone(),
+        digest: Some(entry.model_digest.clone()),
+        quant_policy: opts.transcode.to_string(),
+    };
+    load_gguf(&entry.model_blob_path, entry.projector_blob_path.as_deref(), meta, source, opts)
+}
+
+/// Opens a Hugging Face safetensors checkpoint (file, sharded index, or folder) directly.
+pub fn open_safetensors_direct(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFile> {
+    let st = SafetensorsModel::open(path)?;
+    let shard_paths = SafetensorsModel::resolve_shards(path)?;
+    let mut maps = Vec::with_capacity(shard_paths.len());
+    for p in &shard_paths {
+        maps.push(map_file(p, None)?);
+    }
+    let mut sink = DirectSink::new(maps, opts);
+    let (architecture, layers, tokenizer, tally) = emit_safetensors(&st, &opts.compile_opts(), &mut sink)?;
+    let source = NexusSourceInfo {
+        format: "safetensors-direct".into(),
+        origin: file_label(path),
+        digest: None,
+        quant_policy: opts.transcode.to_string(),
+    };
+    let (entries, regions) = sink.finish();
+    let manifest = build_manifest(entries, source, architecture, layers, tokenizer, &policy_label(opts), tally);
+    NexusFile::from_direct_parts(path.to_path_buf(), manifest, regions)
+}
+
+fn load_gguf(
+    path: &Path,
+    mmproj: Option<&Path>,
+    meta: GgufTextMeta,
+    source: NexusSourceInfo,
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
+    let gguf = GgufFile::open(path)?;
+    if gguf.architecture() == Some("clip") {
+        return fmt_err(format!(
+            "'{}' is a vision projector (mmproj), not a language model; load the model file instead",
+            file_label(path)
+        ));
+    }
+    // A projector that does not fit is left out with a note, as the compiler does for Ollama models.
+    let projector = match mmproj {
+        Some(p) => match GgufFile::open(p) {
+            Ok(mm) => match crate::arch::classify_gguf(&gguf)
+                .and_then(|(a, _)| crate::compiler::vision_spec_from_mmproj(&mm, a.hidden_size))
+            {
+                Ok(_) => Some(mm),
+                Err(e) => {
+                    eprintln!("note: the vision projector is not used ({e}); the model runs text-only");
+                    None
+                }
+            },
+            Err(e) => {
+                eprintln!("note: the vision projector could not be read ({e}); the model runs text-only");
+                None
+            }
+        },
+        None => None,
+    };
+    let mut maps = vec![map_file(path, Some(gguf.file_size))?];
+    if let (Some(p), Some(mm)) = (mmproj, projector.as_ref()) {
+        maps.push(map_file(p, Some(mm.file_size))?);
+    }
+    let mut sink = DirectSink::new(maps, opts);
+    let (architecture, layers, tokenizer, tally) =
+        emit_gguf(&gguf, projector.as_ref(), meta, &opts.compile_opts(), &mut sink)?;
+    let (entries, regions) = sink.finish();
+    let manifest = build_manifest(entries, source, architecture, layers, tokenizer, &policy_label(opts), tally);
+    NexusFile::from_direct_parts(path.to_path_buf(), manifest, regions)
+}
+
+fn policy_label(opts: &DirectLoadOptions) -> String {
+    if opts.zero_copy {
+        format!("direct (in place where possible, else {})", opts.transcode)
+    } else {
+        format!("direct (all {})", opts.transcode)
+    }
+}
+
+/// Maps `path` read-only. When `expected_len` is given the map must have exactly that length.
+fn map_file(path: &Path, expected_len: Option<u64>) -> Result<Mmap> {
+    let file = File::open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() {
+        return fmt_err(format!("'{}' is not a regular file", file_label(path)));
+    }
+    // SAFETY: read-only map of a regular file; every slice taken from it is bounds-checked. As with every mapped
+    // model file, the operator must not modify the file while it is loaded.
+    let map = unsafe { Mmap::map(&file)? };
+    if let Some(len) = expected_len {
+        // SECURITY: a file that changed size between parse and map is refused (CWE-367).
+        if map.len() as u64 != len {
+            return fmt_err(format!("'{}' changed while it was being opened", file_label(path)));
+        }
+    }
+    Ok(map)
+}
+
+/// A file name for messages (no directories, CWE-200).
+fn file_label(path: &Path) -> String {
+    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "model".into())
+}
+
+/// The one `mmproj*.gguf` file next to `model`, if exactly one exists.
+fn sibling_mmproj(model: &Path) -> Option<PathBuf> {
+    let dir = model.parent()?;
+    let mut found = Vec::new();
+    for e in std::fs::read_dir(dir).ok()?.flatten().take(10_000) {
+        let p = e.path();
+        let name = e.file_name().to_string_lossy().to_ascii_lowercase();
+        if name.starts_with("mmproj") && name.ends_with(".gguf") && p != model && p.is_file() {
+            found.push(p);
+        }
+    }
+    (found.len() == 1).then(|| found.remove(0))
+}
+
+/// Collects tensors for a direct load: borrowed ranges of the source maps plus RAM buffers.
+struct DirectSink {
+    /// Source maps, laid out first in the virtual payload.
+    sources: Vec<(u64, Mmap)>,
+    /// Transcoded tensors, laid out after the sources.
+    owned: Vec<DirectRegion>,
+    entries: Vec<NexusTensorEntry>,
+    names: HashSet<String>,
+    next: u64,
+    owned_total: u64,
+    zero_copy: bool,
+    cap: Option<u64>,
+}
+
+impl DirectSink {
+    fn new(maps: Vec<Mmap>, opts: &DirectLoadOptions) -> Self {
+        let mut sources = Vec::with_capacity(maps.len());
+        let mut next = 0u64;
+        for m in maps {
+            let start = next;
+            next = align_up(start + m.len() as u64);
+            sources.push((start, m));
+        }
+        Self {
+            sources,
+            owned: Vec::new(),
+            entries: Vec::new(),
+            names: HashSet::new(),
+            next,
+            owned_total: 0,
+            zero_copy: opts.zero_copy,
+            cap: opts.max_transcoded_bytes,
+        }
+    }
+
+    fn add_name(&mut self, name: &str) -> Result<()> {
+        if !self.names.insert(name.to_string()) {
+            return fmt_err(format!("duplicate canonical tensor name '{name}'"));
+        }
+        Ok(())
+    }
+
+    fn finish(self) -> (Vec<NexusTensorEntry>, Vec<DirectRegion>) {
+        let mut regions: Vec<DirectRegion> = self
+            .sources
+            .into_iter()
+            .map(|(start, m)| DirectRegion { start, data: DirectRegionData::Mapped(m) })
+            .collect();
+        regions.extend(self.owned);
+        (self.entries, regions)
+    }
+}
+
+fn align_up(v: u64) -> u64 {
+    v.div_ceil(OWNED_ALIGN) * OWNED_ALIGN
+}
+
+impl TensorSink for DirectSink {
+    fn push(&mut self, name: String, shape: Vec<usize>, enc: EncodedTensor) -> Result<()> {
+        self.add_name(&name)?;
+        let len = enc.bytes.len() as u64;
+        let total = self.owned_total.saturating_add(len);
+        // SECURITY: cap RAM used for transcoded tensors before allocating (CWE-400).
+        if let Some(cap) = self.cap {
+            if total > cap {
+                return Err(Error::Format(format!(
+                    "loading this model directly needs more than {} MiB of RAM for tensors stored in types the \
+                     engine cannot run in place (limit {} MiB); convert it to .nxm or raise the limit",
+                    total / (1024 * 1024),
+                    cap / (1024 * 1024)
+                )));
+            }
+        }
+        let start = self.next;
+        self.entries.push(NexusTensorEntry {
+            name,
+            shape,
+            dtype: enc.dtype,
+            byte_offset: start,
+            byte_len: len,
+            group_size: enc.group_size,
+            scales_byte_len: enc.scales_byte_len,
+        });
+        self.owned.push(DirectRegion { start, data: DirectRegionData::owned_from(&enc.bytes) });
+        self.next = align_up(start + len);
+        self.owned_total = total;
+        Ok(())
+    }
+
+    fn borrow(
+        &mut self,
+        name: &str,
+        shape: &[usize],
+        dtype: NexusTensorDtype,
+        source: usize,
+        offset: u64,
+        len: u64,
+    ) -> Result<bool> {
+        if !self.zero_copy {
+            return Ok(false);
+        }
+        let Some((start, map)) = self.sources.get(source) else {
+            return Ok(false);
+        };
+        // SECURITY: the borrowed range must lie inside the mapped source (CWE-125, CWE-190).
+        let end = offset.checked_add(len).ok_or_else(|| Error::Format(format!("tensor '{name}' range overflow")))?;
+        if end > map.len() as u64 {
+            return fmt_err(format!("tensor '{name}' lies outside its source file"));
+        }
+        // F32 views need 4-byte alignment; a misaligned source tensor is transcoded instead.
+        if dtype == NexusTensorDtype::F32 && !(map.as_ptr() as u64 + offset).is_multiple_of(4) {
+            return Ok(false);
+        }
+        let byte_offset = start + offset;
+        self.add_name(name)?;
+        self.entries.push(NexusTensorEntry {
+            name: name.to_string(),
+            shape: shape.to_vec(),
+            dtype,
+            byte_offset,
+            byte_len: len,
+            group_size: None,
+            scales_byte_len: None,
+        });
+        Ok(true)
+    }
+}

@@ -144,6 +144,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Native embeddings: real embedding models inside NEXUS (`NRT-2`)](../features/native-embeddings.md)
 - [Native training: LoRA adapters trained inside NEXUS (`NRT-9`)](../features/native-training.md)
 - [Native DeepSeek: multi-head latent attention and DeepSeek MoE (`NRT-3`)](../features/native-deepseek.md)
+- [Direct model loading: GGUF, safetensors, Ollama and LM Studio models without converting (`NFL-1`)](../features/direct-model-loading.md)
 - [`nexus-runtime train-lora` and `run --adapter`](../commands/train-lora.md)
 - [Native production backends: merge, LoRA merge, quantise, CPU train](../features/native-production-backends.md)
 - [Serving runtime: paged KV cache, stepwise sessions, speculative decoding](../features/serving-runtime.md)
@@ -178,6 +179,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 CI workflows, desktop configuration files, Tauri configuration, MCP servers and every environment variable.
 
 - [retrieval-settings.json (2026-11-30)](../configuration/retrieval-settings.md)
+- [direct-load.json (2026-11-30)](../configuration/direct-load-json.md)
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
@@ -290,6 +292,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [Native NEXUS runtime: coverage audit and staged plan (`NRT-1`..`NRT-8`)](NATIVE-RUNTIME-PLAN.md)
 - [Rubik's Cube runtime: per-architecture plan, goals and tasks (`RCR-1`..`RCR-15`)](RUBIKS-CUBE-RUNTIME-PLAN.md)
 - [Neuro-Synaptic runtime and `.nxn` container: applicability per architecture and format, goals and tasks (`NNS-0`..`NNS-13`)](NEURO-SYNAPTIC-PLAN.md)
+- [Native loading of other model formats: plan and coverage matrix (`NFL-1`..`NFL-8`)](NATIVE-FORMAT-LOADING-PLAN.md)
 - [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)

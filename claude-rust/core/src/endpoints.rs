@@ -339,6 +339,10 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "retrievalSettingsGet" => EndpointCall::get("/v1/nexus/retrieval/settings"),
         "retrievalSettingsSet" => EndpointCall::post("/v1/nexus/retrieval/settings", Value::Object(pick_keys(&o, &["profile", "allow_model_defaults"]))),
         "retrievalResolve" => EndpointCall::post("/v1/nexus/retrieval/resolve", Value::Object(pick_keys(&o, &["model", "options"]))),
+        // Direct model loading (NFL-1). SECURITY: documented keys only (CWE-20, CWE-915); a sensitive action.
+        "directLoadGet" => EndpointCall::get("/v1/nexus/direct-load"),
+        "directLoadSet" => EndpointCall::post("/v1/nexus/direct-load", Value::Object(pick_keys(&o, &["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest"]))),
+        "directLoadModels" => EndpointCall::get("/v1/nexus/direct-load/models"),
         "compositeCreate" => EndpointCall::post("/v1/nexus/composites/create", Value::Object(o)),
         "compositeVerify" => EndpointCall::post("/v1/nexus/composites/verify", Value::Object(o)),
         "productionRecordsList" => EndpointCall::get("/v1/nexus/production/records"),

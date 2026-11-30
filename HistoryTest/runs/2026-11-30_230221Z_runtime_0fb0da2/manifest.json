@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0ef67d4c0d7d7cee13cdfb4d9a451ac26c8416ba474e142eaf107e139e8b5b9",
+   "size": 1454
+  },
+  "command.txt": {
+   "sha256": "338c62ca3f5a16a79b25b30ea4c1797b067f43183e81becd48825aa1010dfc80",
+   "size": 414
+  },
+  "environment.md": {
+   "sha256": "1e427bc8194a38b664b3a22ccae158819f09f1f063eace21647422556dc9fecc",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "be1213ea06c6a58ba597b9f39689625171f26895303a57b5e278eacfac4f1e9c",
+   "size": 572
+  },
+  "results/summary.txt": {
+   "sha256": "76a40d5df6a64bb46ec0c2fc4de8fe152f8c2fb6cdeeecebea03e855e72664bb",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "812f1302366941598f475e899c24e6252c457aafb4f77c454f2383334fca487a",
+  "run_id": "2026-11-30_225845Z_claude-rust_1189249"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0fb0da2a930d977d70974a0a5a5952a7c55c7615",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T23:02:21Z",
+  "dirty": false,
+  "duration_s": 87.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_230221Z_runtime_0fb0da2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1006,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Direct loading after rebase on main (176c9da)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

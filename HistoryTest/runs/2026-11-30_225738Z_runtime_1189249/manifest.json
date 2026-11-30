@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cdfd9303eede28dab9a300e1d258bde121d41c20a5feedd1c2b4e19ef7ecda8f",
+   "size": 2525
+  },
+  "artifacts/real_run.sh": {
+   "sha256": "6d5d94b5cfffad2192a7167b914fe858fdb14a578d5434fe32496e13ea0b4cf0",
+   "size": 1908
+  },
+  "artifacts/server_run.sh": {
+   "sha256": "debc3bd4b83009ee06f7303a354a1d0f4de55367b91475c9bd7afeb2cf0c836c",
+   "size": 2197
+  },
+  "command.txt": {
+   "sha256": "670f8e6e5ca239966a3447e385f7bb2c74ff24eab08f98e5dee000f46bb9bf75",
+   "size": 272
+  },
+  "environment.md": {
+   "sha256": "5bec1238f2062026ad3ed0b63e6cb6b19d2284ea8f2b62dfff8e425fd23affb0",
+   "size": 355
+  },
+  "logs/output.log": {
+   "sha256": "fca6fd20f9e0011c2f44843f6a44cc00521027ca6ab99fbc43b52bebec49c6f4",
+   "size": 4864
+  },
+  "results/summary.txt": {
+   "sha256": "c499bc68e7e2d72d35bd31677f2758c38ce23c3d88be3faf6293169eab07a0dc",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad548384f13ee38d71db4a507580332db4937b8a93f5f39f40ba382179b64e25",
+  "run_id": "2026-11-30_225556Z_runtime_1189249"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-zg5fjf",
+  "collected_utc": "",
+  "commit": "1189249919077939616febd4a18964429e675e71",
+  "count_unit": "",
+  "date_utc": "2026-11-30T22:57:38Z",
+  "dirty": false,
+  "duration_s": 40.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_225738Z_runtime_1189249",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Load other model formats natively thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Direct model loading, real models: Qwen 2.5 0.5B Q4_K_M and Q8_0 (Ollama store), SmolLM2 135M BF16 safetensors, plain GG",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -q -p nexus-ollama --lib 2>&1 | grep "test result"; cargo test -q -p nexus-runtime --lib 2>&1 | grep "test result"; cargo test -q -p nexus-runtime --test direct_load 2>&1 | grep "test result"; cd claude-rust && npm run -s parity:check 2>&1 | tail -2 || cargo test -q -p claude-rust-core 2>&1 | grep "test result"

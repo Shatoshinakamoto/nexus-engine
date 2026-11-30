@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7cc49e15dd19ab7ac20662a54b10c20a3ab2ef3ffcb779ea5ead116287f842f2",
+   "size": 1604
+  },
+  "command.txt": {
+   "sha256": "48653492a3fcb5856198ba214da2a23c953336164fec07d13bbfdc23df8a9687",
+   "size": 203
+  },
+  "environment.md": {
+   "sha256": "92078ec3aaf0cf4d8d06f84c99f1074d488b89bf6b417e0bc0400c0cc169017b",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "df4a1f40596438fd31ba5a544a218534fc97afc3b518102e5f8f3f6e5bf57c43",
+   "size": 12951
+  },
+  "results/summary.txt": {
+   "sha256": "107c941a2f7f2376ea53d1f59589d2b12c2dbb06ec41996a140df00e3bca98c3",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60d9e83374b390b958b5497fc2d56a5bedb8ff4bb58a9ae288ad1e80ab48bf02",
+  "run_id": "2026-11-30_225835Z_claude-ui_1189249"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-zg5fjf",
+  "collected_utc": "",
+  "commit": "1189249919077939616febd4a18964429e675e71",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T22:58:45Z",
+  "dirty": false,
+  "duration_s": 7.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_225845Z_claude-rust_1189249",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 183,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Load other model formats natively thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust shell core tests and parity fixtures with directLoad actions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

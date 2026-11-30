@@ -158,7 +158,7 @@ pub fn compile_ollama_model(
 }
 
 /// Extract explicit Ollama stop strings rather than inferring stops from a model family.
-fn ollama_stop_sequences(parameters: Option<&serde_json::Value>) -> Result<Vec<String>> {
+pub(crate) fn ollama_stop_sequences(parameters: Option<&serde_json::Value>) -> Result<Vec<String>> {
     let Some(value) = parameters.and_then(|p| p.get("stop")) else {
         return Ok(Vec::new());
     };
@@ -366,11 +366,6 @@ pub fn compile_safetensors(
 ) -> Result<NexusManifest> {
     reject_input_output_alias(st_path, output)?;
     let st = SafetensorsModel::open(st_path)?;
-    let (architecture, layers) = classify_safetensors(&st)?;
-    let tokenizer = st
-        .extract_tokenizer()
-        .unwrap_or_else(|| default_byte_tokenizer(architecture.vocab_size));
-
     let origin = st_path
         .file_name()
         .and_then(|n| n.to_str())
@@ -382,57 +377,9 @@ pub fn compile_safetensors(
         digest: None,
         quant_policy: opts.policy.to_string(),
     };
-
     let mut staging = NexusPayloadStaging::create(output)?;
-    let mut metrics = Vec::with_capacity(st.tensors.len());
-    let mut total_source_bytes = 0u64;
-    let mut total_target_bytes = 0u64;
-    let mut ternary_count = 0usize;
-    let mut preserved_count = 0usize;
-
-    crate::arch::check_unmapped_layer_tensors(st.tensors.iter().map(|t| t.name.as_str()))?;
-    note_skipped_towers(st.tensors.iter().map(|t| t.name.as_str()));
-    for info in &st.tensors {
-        // The native graph is text-only: vision/audio tower tensors are left out (see `is_multimodal_tower_tensor`).
-        if crate::arch::is_multimodal_tower_tensor(&info.name) {
-            continue;
-        }
-        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
-        let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
-        let weights_f32 = st.read_tensor_f32_by_info(info)?;
-
-        let encoded = encode_tensor(&canon_name, role_str, &info.shape, &weights_f32, opts)?;
-        staging.push_tensor(
-            canon_name.clone(),
-            info.shape.clone(),
-            encoded.dtype,
-            &encoded.bytes,
-            encoded.group_size,
-            encoded.scales_byte_len,
-        )?;
-
-        let src_bytes = info.byte_len as u64;
-        let tgt_bytes = encoded.bytes.len() as u64;
-        total_source_bytes = total_source_bytes.saturating_add(src_bytes);
-        total_target_bytes = total_target_bytes.saturating_add(tgt_bytes);
-        if encoded.dtype == NexusTensorDtype::Ternary2BitGrouped {
-            ternary_count += 1;
-        } else {
-            preserved_count += 1;
-        }
-
-        metrics.push(LayerConversionMetrics {
-            name: canon_name,
-            source_dtype: info.dtype.clone(),
-            target_dtype: encoded.dtype.as_str().to_string(),
-            num_elements: info.num_elements,
-            source_bytes: src_bytes,
-            target_bytes: tgt_bytes,
-            cosine_similarity: encoded.cosine_similarity,
-            mse: encoded.mse,
-        });
-    }
-
+    let (architecture, layers, tokenizer, tally) = emit_safetensors(&st, opts, &mut staging)?;
+    let ConversionTally { metrics, total_source_bytes, total_target_bytes, ternary_count, preserved_count } = tally;
     finalize_manifest(
         staging,
         output,
@@ -447,6 +394,48 @@ pub fn compile_safetensors(
         preserved_count,
         metrics,
     )
+}
+
+/// Classifies a safetensors checkpoint and sends every tensor the native graph runs to `sink` (shared by the
+/// `.nexus` compiler and the direct loader). F32 / F16 tensors are offered to [`TensorSink::borrow`] with their shard
+/// index as the source.
+pub(crate) fn emit_safetensors<S: TensorSink>(
+    st: &SafetensorsModel,
+    opts: &CompileOptions,
+    sink: &mut S,
+) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
+    let (architecture, layers) = classify_safetensors(st)?;
+    let tokenizer = st
+        .extract_tokenizer()
+        .unwrap_or_else(|| default_byte_tokenizer(architecture.vocab_size));
+    let mut tally = ConversionTally { metrics: Vec::with_capacity(st.tensors.len()), ..Default::default() };
+
+    crate::arch::check_unmapped_layer_tensors(st.tensors.iter().map(|t| t.name.as_str()))?;
+    note_skipped_towers(st.tensors.iter().map(|t| t.name.as_str()));
+    for info in &st.tensors {
+        // The native graph is text-only: vision/audio tower tensors are left out (see `is_multimodal_tower_tensor`).
+        if crate::arch::is_multimodal_tower_tensor(&info.name) {
+            continue;
+        }
+        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        let in_place = match info.dtype.as_str() {
+            "F32" => Some(NexusTensorDtype::F32),
+            "F16" => Some(NexusTensorDtype::F16),
+            _ => None,
+        };
+        if let Some(dt) = in_place {
+            if sink.borrow(&canon_name, &info.shape, dt, info.shard_idx, info.abs_offset as u64, info.byte_len as u64)? {
+                tally.borrowed(canon_name, dt, info.num_elements, info.byte_len as u64);
+                continue;
+            }
+        }
+        let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
+        let weights_f32 = st.read_tensor_f32_by_info(info)?;
+        let encoded = encode_tensor(&canon_name, role_str, &info.shape, &weights_f32, opts)?;
+        tally.encoded(canon_name.clone(), &info.dtype, &encoded, info.num_elements, info.byte_len as u64);
+        sink.push(canon_name, info.shape.clone(), encoded)?;
+    }
+    Ok((architecture, layers, tokenizer, tally))
 }
 
 /// Automatically detects the source type (`.gguf`, `.safetensors` file/dir, Ollama store
@@ -608,6 +597,7 @@ fn compile_auto_v1(
     compile_ollama_model(&models_dir, source, output, opts)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn compile_gguf_loaded(
     gguf: &GgufFile,
     mmproj: Option<&GgufFile>,
@@ -618,6 +608,146 @@ fn compile_gguf_loaded(
     output: &Path,
     opts: &CompileOptions,
 ) -> Result<NexusManifest> {
+    let mut staging = NexusPayloadStaging::create(output)?;
+    let meta = GgufTextMeta {
+        chat_template_override,
+        chat_renderer,
+        system_prompt_override,
+        source_stops,
+    };
+    let (architecture, layers, tokenizer, tally) = emit_gguf(gguf, mmproj, meta, opts, &mut staging)?;
+    finalize_manifest(
+        staging,
+        output,
+        source,
+        architecture,
+        layers,
+        tokenizer,
+        opts.policy,
+        tally.total_source_bytes,
+        tally.total_target_bytes,
+        tally.ternary_count,
+        tally.preserved_count,
+        tally.metrics,
+    )
+}
+
+/// Destination of the converter's per-tensor output (`NFL-1`).
+///
+/// The `.nexus` compiler writes every tensor to a staging file ([`NexusPayloadStaging`]); the direct loader
+/// (`crate::direct`) keeps tensors in RAM or, through [`TensorSink::borrow`], points at the source bytes unchanged.
+/// Both share the conversion loop below, so a direct load sees exactly the tensors a compiled file would hold.
+pub(crate) trait TensorSink {
+    /// Stores an encoded tensor under `name`.
+    fn push(&mut self, name: String, shape: Vec<usize>, enc: EncodedTensor) -> Result<()>;
+
+    /// Offers a source tensor that the engine can run as it is (`dtype` is one of F32, F16, Q8_0, Q4_0).
+    /// `source` is the source file index (0 = model file or first shard, 1 = vision projector, or shard index),
+    /// `offset` its byte offset in that file. Returns `true` when the sink keeps a zero-copy reference; the
+    /// default (the compiler) declines, so the tensor is decoded and encoded as usual.
+    fn borrow(
+        &mut self,
+        _name: &str,
+        _shape: &[usize],
+        _dtype: NexusTensorDtype,
+        _source: usize,
+        _offset: u64,
+        _len: u64,
+    ) -> Result<bool> {
+        Ok(false)
+    }
+}
+
+impl TensorSink for NexusPayloadStaging {
+    fn push(&mut self, name: String, shape: Vec<usize>, enc: EncodedTensor) -> Result<()> {
+        self.push_tensor(name, shape, enc.dtype, &enc.bytes, enc.group_size, enc.scales_byte_len)
+            .map(|_| ())
+    }
+}
+
+/// Per-conversion counters and the honest fidelity report.
+#[derive(Default)]
+pub(crate) struct ConversionTally {
+    pub metrics: Vec<LayerConversionMetrics>,
+    pub total_source_bytes: u64,
+    pub total_target_bytes: u64,
+    pub ternary_count: usize,
+    pub preserved_count: usize,
+}
+
+impl ConversionTally {
+    fn encoded(&mut self, name: String, source_dtype: &str, enc: &EncodedTensor, elements: usize, src: u64) {
+        let tgt = enc.bytes.len() as u64;
+        self.total_source_bytes = self.total_source_bytes.saturating_add(src);
+        self.total_target_bytes = self.total_target_bytes.saturating_add(tgt);
+        if enc.dtype == NexusTensorDtype::Ternary2BitGrouped {
+            self.ternary_count += 1;
+        } else {
+            self.preserved_count += 1;
+        }
+        self.metrics.push(LayerConversionMetrics {
+            name,
+            source_dtype: source_dtype.to_string(),
+            target_dtype: enc.dtype.as_str().to_string(),
+            num_elements: elements,
+            source_bytes: src,
+            target_bytes: tgt,
+            cosine_similarity: enc.cosine_similarity,
+            mse: enc.mse,
+        });
+    }
+
+    fn borrowed(&mut self, name: String, dtype: NexusTensorDtype, elements: usize, bytes: u64) {
+        self.total_source_bytes = self.total_source_bytes.saturating_add(bytes);
+        self.total_target_bytes = self.total_target_bytes.saturating_add(bytes);
+        self.preserved_count += 1;
+        // Unchanged bytes: exact by construction.
+        self.metrics.push(LayerConversionMetrics {
+            name,
+            source_dtype: dtype.as_str().to_string(),
+            target_dtype: dtype.as_str().to_string(),
+            num_elements: elements,
+            source_bytes: bytes,
+            target_bytes: bytes,
+            cosine_similarity: 1.0,
+            mse: 0.0,
+        });
+    }
+}
+
+/// The engine's own storage type for a GGML type, when it can run that type without conversion.
+pub(crate) fn engine_dtype_for(ty: GgmlType) -> Option<NexusTensorDtype> {
+    match ty {
+        GgmlType::F32 => Some(NexusTensorDtype::F32),
+        GgmlType::F16 => Some(NexusTensorDtype::F16),
+        GgmlType::Q8_0 => Some(NexusTensorDtype::Q8_0),
+        GgmlType::Q4_0 => Some(NexusTensorDtype::Q4_0),
+        _ => None,
+    }
+}
+
+/// Text-model metadata that comes from outside the GGUF file (an Ollama manifest).
+#[derive(Default)]
+pub(crate) struct GgufTextMeta {
+    pub chat_template_override: Option<String>,
+    pub chat_renderer: Option<String>,
+    pub system_prompt_override: Option<String>,
+    pub source_stops: Vec<String>,
+}
+
+/// Classifies a GGUF model and sends every tensor the native graph runs to `sink` (shared by the `.nexus` compiler
+/// and the direct loader).
+///
+/// # Security
+/// Every shape, offset and size comes from the untrusted file and is checked (CWE-125, CWE-190); unknown layer
+/// tensors are refused by `check_unmapped_layer_tensors` instead of being dropped silently (CWE-754).
+pub(crate) fn emit_gguf<S: TensorSink>(
+    gguf: &GgufFile,
+    mmproj: Option<&GgufFile>,
+    meta: GgufTextMeta,
+    opts: &CompileOptions,
+    sink: &mut S,
+) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
     let (mut architecture, layers) = classify_gguf(gguf)?;
     if let Some(mm) = mmproj {
         architecture.variant.vision = Some(vision_spec_from_mmproj(mm, architecture.hidden_size)?);
@@ -625,21 +755,16 @@ fn compile_gguf_loaded(
     let mut tokenizer = gguf
         .extract_tokenizer()
         .unwrap_or_else(|| default_byte_tokenizer(architecture.vocab_size));
-    if let Some(tpl) = chat_template_override {
+    if let Some(tpl) = meta.chat_template_override {
         tokenizer.chat_template = Some(tpl);
     }
-    tokenizer.chat_renderer = chat_renderer;
-    if let Some(sys) = system_prompt_override {
+    tokenizer.chat_renderer = meta.chat_renderer;
+    if let Some(sys) = meta.system_prompt_override {
         tokenizer.system_prompt = Some(sys);
     }
-    tokenizer.stop_sequences = source_stops;
+    tokenizer.stop_sequences = meta.source_stops;
 
-    let mut staging = NexusPayloadStaging::create(output)?;
-    let mut metrics = Vec::with_capacity(gguf.tensors.len());
-    let mut total_source_bytes = 0u64;
-    let mut total_target_bytes = 0u64;
-    let mut ternary_count = 0usize;
-    let mut preserved_count = 0usize;
+    let mut tally = ConversionTally { metrics: Vec::with_capacity(gguf.tensors.len()), ..Default::default() };
 
     crate::arch::check_unmapped_layer_tensors(gguf.tensors.iter().map(|t| t.name.as_str()))?;
     note_skipped_towers(gguf.tensors.iter().map(|t| t.name.as_str()));
@@ -661,22 +786,8 @@ fn compile_gguf_loaded(
                 let (canon, role) = crate::arch::expert_bias_name(layer, suffix, e);
                 let slice = &all[e * rows..(e + 1) * rows];
                 let encoded = encode_tensor(&canon, Some(&role), &[rows], slice, opts)?;
-                staging.push_tensor(canon.clone(), vec![rows], encoded.dtype, &encoded.bytes, encoded.group_size, encoded.scales_byte_len)?;
-                let tgt = encoded.bytes.len() as u64;
-                let src = (info.byte_len / experts) as u64;
-                total_source_bytes = total_source_bytes.saturating_add(src);
-                total_target_bytes = total_target_bytes.saturating_add(tgt);
-                preserved_count += 1;
-                metrics.push(LayerConversionMetrics {
-                    name: canon,
-                    source_dtype: info.dtype_name.clone(),
-                    target_dtype: encoded.dtype.as_str().to_string(),
-                    num_elements: rows,
-                    source_bytes: src,
-                    target_bytes: tgt,
-                    cosine_similarity: encoded.cosine_similarity,
-                    mse: encoded.mse,
-                });
+                tally.encoded(canon.clone(), &info.dtype_name, &encoded, rows, (info.byte_len / experts) as u64);
+                sink.push(canon, vec![rows], encoded)?;
             }
             continue;
         }
@@ -710,32 +821,8 @@ fn compile_gguf_loaded(
                     vec![p.rows, cols]
                 };
                 let encoded = encode_tensor(&p.canon, Some(&p.role), &shape, slice, opts)?;
-                staging.push_tensor(
-                    p.canon.clone(),
-                    shape.clone(),
-                    encoded.dtype,
-                    &encoded.bytes,
-                    encoded.group_size,
-                    encoded.scales_byte_len,
-                )?;
-                let tgt_bytes = encoded.bytes.len() as u64;
-                total_source_bytes = total_source_bytes.saturating_add(src_share);
-                total_target_bytes = total_target_bytes.saturating_add(tgt_bytes);
-                if encoded.dtype == NexusTensorDtype::Ternary2BitGrouped {
-                    ternary_count += 1;
-                } else {
-                    preserved_count += 1;
-                }
-                metrics.push(LayerConversionMetrics {
-                    name: p.canon,
-                    source_dtype: info.dtype_name.clone(),
-                    target_dtype: encoded.dtype.as_str().to_string(),
-                    num_elements: slice.len(),
-                    source_bytes: src_share,
-                    target_bytes: tgt_bytes,
-                    cosine_similarity: encoded.cosine_similarity,
-                    mse: encoded.mse,
-                });
+                tally.encoded(p.canon.clone(), &info.dtype_name, &encoded, slice.len(), src_share);
+                sink.push(p.canon, shape, encoded)?;
             }
             continue;
         }
@@ -763,47 +850,34 @@ fn compile_gguf_loaded(
                 let end = start
                     .checked_add(expert_bytes)
                     .ok_or_else(|| Error::Format("packed expert end overflow".into()))?;
+                let (canon_name, role) = packed.name_and_role(expert);
+                let shape = [packed.rows, packed.cols];
+                // Each expert is a block-aligned run of rows, so a type the engine runs is used in place.
+                if let Some(dt) = engine_dtype_for(ty) {
+                    if sink.borrow(&canon_name, &shape, dt, 0, info.abs_offset + start as u64, expert_bytes as u64)? {
+                        tally.borrowed(canon_name, dt, elements, expert_bytes as u64);
+                        continue;
+                    }
+                }
                 let raw = source_bytes
                     .get(start..end)
                     .ok_or_else(|| Error::Format("packed expert outside tensor payload".into()))?;
                 let weights_f32 = dequantize(ty, raw, elements)?;
-                let (canon_name, role) = packed.name_and_role(expert);
-                let shape = [packed.rows, packed.cols];
                 let encoded = encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
-                staging.push_tensor(
-                    canon_name.clone(),
-                    shape.to_vec(),
-                    encoded.dtype,
-                    &encoded.bytes,
-                    encoded.group_size,
-                    encoded.scales_byte_len,
-                )?;
-                let src_bytes = expert_bytes as u64;
-                let tgt_bytes = encoded.bytes.len() as u64;
-                total_source_bytes = total_source_bytes.saturating_add(src_bytes);
-                total_target_bytes = total_target_bytes.saturating_add(tgt_bytes);
-                if encoded.dtype == NexusTensorDtype::Ternary2BitGrouped {
-                    ternary_count += 1;
-                } else {
-                    preserved_count += 1;
-                }
-                metrics.push(LayerConversionMetrics {
-                    name: canon_name,
-                    source_dtype: info.dtype_name.clone(),
-                    target_dtype: encoded.dtype.as_str().to_string(),
-                    num_elements: elements,
-                    source_bytes: src_bytes,
-                    target_bytes: tgt_bytes,
-                    cosine_similarity: encoded.cosine_similarity,
-                    mse: encoded.mse,
-                });
+                tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, elements, expert_bytes as u64);
+                sink.push(canon_name, shape.to_vec(), encoded)?;
             }
             continue;
         }
         let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
+            if sink.borrow(&canon_name, &info.row_major_shape, dt, 0, info.abs_offset, info.byte_len as u64)? {
+                tally.borrowed(canon_name, dt, info.num_elements, info.byte_len as u64);
+                continue;
+            }
+        }
         let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
         let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
-
         let encoded = encode_tensor(
             &canon_name,
             role_str,
@@ -811,82 +885,28 @@ fn compile_gguf_loaded(
             &weights_f32,
             opts,
         )?;
-        staging.push_tensor(
-            canon_name.clone(),
-            info.row_major_shape.clone(),
-            encoded.dtype,
-            &encoded.bytes,
-            encoded.group_size,
-            encoded.scales_byte_len,
-        )?;
-
-        let src_bytes = info.byte_len as u64;
-        let tgt_bytes = encoded.bytes.len() as u64;
-        total_source_bytes = total_source_bytes.saturating_add(src_bytes);
-        total_target_bytes = total_target_bytes.saturating_add(tgt_bytes);
-        if encoded.dtype == NexusTensorDtype::Ternary2BitGrouped {
-            ternary_count += 1;
-        } else {
-            preserved_count += 1;
-        }
-
-        metrics.push(LayerConversionMetrics {
-            name: canon_name,
-            source_dtype: info.dtype_name.clone(),
-            target_dtype: encoded.dtype.as_str().to_string(),
-            num_elements: info.num_elements,
-            source_bytes: src_bytes,
-            target_bytes: tgt_bytes,
-            cosine_similarity: encoded.cosine_similarity,
-            mse: encoded.mse,
-        });
+        tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+        sink.push(canon_name, info.row_major_shape.clone(), encoded)?;
     }
 
     // Vision encoder tensors (validated above by `vision_spec_from_mmproj`), kept at F16/F32.
     if let Some(mm) = mmproj {
         let f16 = CompileOptions { policy: QuantPolicy::F16, group_size: opts.group_size, verify_digest: false };
         for info in &mm.tensors {
+            // The vision encoder has no quantised kernels: only F16 / F32 are used in place.
+            if let Some(dt @ (NexusTensorDtype::F16 | NexusTensorDtype::F32)) = engine_dtype_for(info.ggml_type()?) {
+                if sink.borrow(&info.name, &info.row_major_shape, dt, 1, info.abs_offset, info.byte_len as u64)? {
+                    tally.borrowed(info.name.clone(), dt, info.num_elements, info.byte_len as u64);
+                    continue;
+                }
+            }
             let data = mm.read_tensor_f32_by_info(info)?;
             let encoded = encode_tensor(&info.name, None, &info.row_major_shape, &data, &f16)?;
-            staging.push_tensor(
-                info.name.clone(),
-                info.row_major_shape.clone(),
-                encoded.dtype,
-                &encoded.bytes,
-                encoded.group_size,
-                encoded.scales_byte_len,
-            )?;
-            let tgt = encoded.bytes.len() as u64;
-            total_source_bytes = total_source_bytes.saturating_add(info.byte_len as u64);
-            total_target_bytes = total_target_bytes.saturating_add(tgt);
-            preserved_count += 1;
-            metrics.push(LayerConversionMetrics {
-                name: info.name.clone(),
-                source_dtype: info.dtype_name.clone(),
-                target_dtype: encoded.dtype.as_str().to_string(),
-                num_elements: info.num_elements,
-                source_bytes: info.byte_len as u64,
-                target_bytes: tgt,
-                cosine_similarity: encoded.cosine_similarity,
-                mse: encoded.mse,
-            });
+            tally.encoded(info.name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+            sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
         }
     }
-
-    finalize_manifest(
-        staging,
-        output,
-        source,
-        architecture,
-        layers,
-        tokenizer,
-        opts.policy,
-        total_source_bytes,
-        total_target_bytes,
-        ternary_count,
-        preserved_count,
-        metrics,
-    )
+    Ok((architecture, layers, tokenizer, tally))
 }
 
 /// Tells the operator on stderr that a vision-language source was converted as its text model only, so a missing
@@ -1099,6 +1119,45 @@ fn finalize_manifest(
     preserved_tensor_count: usize,
     metrics: Vec<LayerConversionMetrics>,
 ) -> Result<NexusManifest> {
+    let tally = ConversionTally {
+        metrics,
+        total_source_bytes,
+        total_target_bytes,
+        ternary_count: ternary_tensor_count,
+        preserved_count: preserved_tensor_count,
+    };
+    let manifest = build_manifest(
+        staging.entries().to_vec(),
+        source,
+        architecture,
+        layers,
+        tokenizer,
+        &policy.to_string(),
+        tally,
+    );
+    staging.finalize(output, &manifest)?;
+    Ok(manifest)
+}
+
+/// Assembles a [`NexusManifest`] (hardware hints, conversion report) from converted tensor entries. Used by the
+/// compiler before writing and by the direct loader, which writes nothing. `payload_sha256` is left empty: the
+/// compiler fills it while writing; a direct load has no payload file to hash.
+pub(crate) fn build_manifest(
+    tensors: Vec<crate::nexus_format::NexusTensorEntry>,
+    source: NexusSourceInfo,
+    architecture: ArchitectureConfig,
+    layers: Vec<LayerDescriptor>,
+    tokenizer: NexusTokenizer,
+    policy: &str,
+    tally: ConversionTally,
+) -> NexusManifest {
+    let ConversionTally {
+        metrics,
+        total_source_bytes,
+        total_target_bytes,
+        ternary_count: ternary_tensor_count,
+        preserved_count: preserved_tensor_count,
+    } = tally;
     let compression_ratio = if total_target_bytes > 0 {
         (total_source_bytes as f64) / (total_target_bytes as f64)
     } else {
@@ -1131,13 +1190,13 @@ fn finalize_manifest(
         },
     ];
 
-    let manifest = NexusManifest {
+    NexusManifest {
         format_version: NEXUS_FORMAT_VERSION,
         source,
         architecture,
         layers,
         tokenizer,
-        tensors: staging.entries().to_vec(),
+        tensors,
         hardware_profiles,
         payload_sha256: None, // filled by `NexusPayloadStaging::finalize` (RRB-W2-08)
         retrieval: None,
@@ -1152,10 +1211,7 @@ fn finalize_manifest(
             preserved_tensor_count,
             layers: metrics,
         },
-    };
-
-    staging.finalize(output, &manifest)?;
-    Ok(manifest)
+    }
 }
 
 fn estimate_active_bytes(

@@ -18,6 +18,7 @@ import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
 import { WorkspacePanel } from "../components/WorkspacePanel";
+import { DirectLoadQuick, isDirectFormat } from "../components/DirectLoad";
 
 const VISION_RE = /vision|\bvl\b|llava|minicpm|pixtral|gemma-?3|gemma3|qwen2\.5-vl|qwen3-?vl|moondream|mmproj/i;
 const QUICK_MODES = [
@@ -232,17 +233,22 @@ export function ChatView() {
   const selectedModel = conv?.model ?? defaultModel;
   const visionCapable = VISION_RE.test(selectedModel);
 
+  const [modelsVersion, setModelsVersion] = useState(0);
+  // Names of models the runtime loads directly (GGUF / safetensors / Ollama / LM Studio, NFL-1), for the picker badge.
+  const [directNames, setDirectNames] = useState<Set<string>>(new Set());
   const models = useAsync(async () => {
-    const r = await bridge.proxy.call<{ models?: { name?: string }[] }>("tags");
+    const r = await bridge.proxy.call<{ models?: { name?: string; details?: { format?: unknown } }[] }>("tags");
     if (!r.ok) return { ok: false as const, error: r.error };
-    return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? "")).filter(Boolean) };
-  }, [proxyState]);
+    const list = r.data.models ?? [];
+    setDirectNames(new Set(list.filter((m) => isDirectFormat(m.details?.format)).map((m) => String(m.name ?? ""))));
+    return { ok: true as const, data: list.map((m) => String(m.name ?? "")).filter(Boolean) };
+  }, [proxyState, modelsVersion]);
 
   const modelOptions = useMemo(() => {
     const names = new Set(models.data ?? []);
     if (conv?.model) names.add(conv.model);
-    return [...names].map((n) => ({ value: n, label: n }));
-  }, [models.data, conv?.model]);
+    return [...names].map((n) => ({ value: n, label: directNames.has(n) ? `${n} (direct)` : n }));
+  }, [models.data, conv?.model, directNames]);
 
   // A chat that still names a model the proxy no longer serves (for example a demo model after demo replies were
   // turned off) would fail its first send with 404: move it to the first model that is there (F7).
@@ -399,6 +405,9 @@ export function ChatView() {
             </Button>
           ))}
           </span>
+          {/* NFL-1 (owner 2026-11-30): beside the proxy mode picker, choose whether the runtime also runs GGUF,
+              safetensors, Ollama and LM Studio models directly or only converted .nexus / .nxm files. */}
+          <DirectLoadQuick onChanged={() => setModelsVersion((v) => v + 1)} />
         </div>
 
         <Drawer open={paramsOpen} title="Generation parameters" onClose={() => setParamsOpen(false)}>

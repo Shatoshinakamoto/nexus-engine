@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c59724102766a87a8437fe49ba96e6f98b4613a09c00ea96ffc676807028e2f5",
+   "size": 1549
+  },
+  "command.txt": {
+   "sha256": "09c23b3d78c528689bd07905e91d252ee0bfb09d5d963b9951f925716892afa3",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "0a653ebfc2f78a2a034b6f3a48c9f31738f3f587ec444263dd80b6d96add383e",
+   "size": 219
+  },
+  "logs/output.log": {
+   "sha256": "51b7844b111b108aba29e94a97ca3b2937ff5bc263235d83520d5f5f73da8a5d",
+   "size": 41579
+  },
+  "results/summary.txt": {
+   "sha256": "ce428bfe773da301b267e4a575afa2792b764b315f0cc8d80e335d67b14e7db9",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "32ba09b5f044275efc186e4ee46f567bc76e4b9e2b14796a66d9a703e9c1e94c",
+  "run_id": "2026-11-30_225738Z_runtime_1189249"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-zg5fjf",
+  "collected_utc": "",
+  "commit": "1189249919077939616febd4a18964429e675e71",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T22:58:35Z",
+  "dirty": false,
+  "duration_s": 10.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_225835Z_claude-ui_1189249",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 205,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Load other model formats natively thread",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop UI unit tests with the direct-load controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

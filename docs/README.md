@@ -65,6 +65,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md`](./roadmap/NATIVE-FORMAT-LOADING-PLAN.md) | Native loading of other model formats (`NFL-1`..`NFL-8`, 2026-11-30): formats x architectures matrix, GGUF and safetensors type tables, goals and staged tasks. |
 | [`docs/roadmap/MASTER-UNIFIED-ROADMAP.md`](./roadmap/MASTER-UNIFIED-ROADMAP.md) | The single index of every planning, specification, ledger and reference document in the repository (all `155` non-`HistoryTest/` Markdown files, kept true by `scripts/master-roadmap-check.py`). |
 | [`docs/roadmap/universal-nxm/README.md`](./roadmap/universal-nxm/README.md) | Start here: the plan on one page, the evidence labels, goals `UNX-G1`–`UNX-G11` and the eighteen owner decisions `UNX-D1`–`UNX-D18` (all answered by the owner on 2026-11-24). |
 | [`docs/roadmap/universal-nxm/01-current-state-and-gaps.md`](./roadmap/universal-nxm/01-current-state-and-gaps.md) | What `.nexus` v1 and `.nxm` v2 do today as read from the code, the gaps (`UNX-GAP-01`–`UNX-GAP-18`) and the behaviours that must not break (`UNX-INV-01`–`UNX-INV-10`). |
@@ -115,6 +116,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
 | [`docs/features/desktop-native-runtime.md`](./features/desktop-native-runtime.md) | NEXUS Desktop on the native NEXUS runtime: chat reaches the runtime's models (proxy `--runtime-url`), Model Workshop **Train LoRA** (native LoRA job, slice-swept option, memory budget), `.nxu` inspection and chat adapters (2026-11-30). |
 | [`docs/features/desktop-model-intake.md`](./features/desktop-model-intake.md) | NEXUS Desktop Model Workshop intake: drag and drop of model files and folders (recursive), Browse files / Browse folder, Ollama blob naming, Convert queue with `.nexus` output, separate Merge and Fuse pages, and real chat pictures for vision models (2026-11-30). |
 | [`docs/features/nexus-store.md`](./features/nexus-store.md) | Unified transactional SQLite state engine, FTS5 `bm25()` keyword indexing, float32 vector cosine similarity, `memory.recall`, and hybrid `ToolCard` routing (`F-03`, `F-09`, `F-12`). |
@@ -233,6 +235,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example. |
 | [`docs/configuration/claude-desktop-workflow.md`](./configuration/claude-desktop-workflow.md) | `.github/workflows/claude-desktop.yml`: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop and the optional SignPath signing job, every setting and its security effect. |
 | [`docs/configuration/claude-rust-tauri-conf.md`](./configuration/claude-rust-tauri-conf.md) | `tauri.conf.json` and `tauri.windows.conf.json` of the Tauri variant: how they merge, every key with its security impact, the CSP and headers, an annotated example and the accepted risks. |
+| [`docs/configuration/direct-load-json.md`](./configuration/direct-load-json.md) | `direct-load.json`: direct model loading on/off, transcode policy, RAM cap, listed stores; env overrides and load order. |
 | [`docs/configuration/retrieval-settings.md`](./configuration/retrieval-settings.md) | `retrieval-settings.json`: every key, precedence (request > runtime > model > built-in), reload. |
 | [`docs/configuration/growth-limits.md`](./configuration/growth-limits.md) | `growth-limits.json`: every key, env overrides, load order, HTTP route. |
 | [`docs/configuration/passive-training.md`](./configuration/passive-training.md) | `passive-training.json`: every key, location, defaults (nothing enabled). |

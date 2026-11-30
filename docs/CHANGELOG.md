@@ -18,6 +18,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Unit and synthetic tests, 11 passed ([run](../HistoryTest/runs/2026-11-30_224728Z_runtime_9ca3e3d/RUN.md)).
 - Real model, Qwen2.5 0.5B Q8_0, native ([run](../HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md)): block gating costs too much quality (25 % skipped: perplexity 19.65 to 31.64); element-level sparsity keeps it (50 % zeroed: 19.69) but needs the input-major layout of `NNS-1b` to save time; no speed change measured yet.
 
+## 2026-11-30 - Direct model loading (NFL-1)
+
+### Added
+- `nexus-runtime` runs GGUF files, installed Ollama models (`ollama:<name:tag>`), LM Studio models (`lmstudio:<id>`) and Hugging Face safetensors folders directly and natively, with no conversion to `.nxm` and no Ollama or llama.cpp process. Tensors in F32, F16, Q8_0 or Q4_0 are read in place from the mapped file; other types are transcoded once into RAM (Q8_0 by default). See [direct model loading](features/direct-model-loading.md).
+- Server: direct models are listed in `/api/tags` (format `<source>-direct`) and `/v1/models`, loaded by name, and set through the management routes `GET/POST /v1/nexus/direct-load` and `GET /v1/nexus/direct-load/models`. Setting file [`direct-load.json`](configuration/direct-load-json.md) and `NEXUS_DIRECT_LOAD`, `NEXUS_DIRECT_TRANSCODE`, `NEXUS_DIRECT_MAX_RAM_MB`.
+- Desktop: **Model files: Converted | Direct** beside the Chat mode picker, "(direct)" in the model picker, and **Runtime › Model formats** with the full setting and the models found. Bridge actions `directLoadGet`, `directLoadSet` (sensitive), `directLoadModels` in both shells.
+- Plan: [native format loading plan](roadmap/NATIVE-FORMAT-LOADING-PLAN.md) (formats × architectures matrix, gaps, stages NFL-1..NFL-8).
+
+### Changed
+- The converter's per-tensor loop writes into a `TensorSink`, shared by the `.nexus` compiler and the direct loader; `NexusFile` can be backed by regions of mapped files and RAM buffers (`NexusFile::from_direct_parts`). Converted output is unchanged.
+
+Test runs: [`2026-11-30_225556Z_runtime_1189249`](../HistoryTest/runs/2026-11-30_225556Z_runtime_1189249/RUN.md) (919 passed, 0 failed, 6 skipped), [`2026-11-30_225738Z_runtime_1189249`](../HistoryTest/runs/2026-11-30_225738Z_runtime_1189249/RUN.md) (real models: 9 of 9 answers correct, server checks), [`2026-11-30_225835Z_claude-ui_1189249`](../HistoryTest/runs/2026-11-30_225835Z_claude-ui_1189249/RUN.md), [`2026-11-30_225845Z_claude-rust_1189249`](../HistoryTest/runs/2026-11-30_225845Z_claude-rust_1189249/RUN.md).
+
+## 2026-11-30 - Rubik's Cube runtime: mid-prompt injection (RCR-4 part 1)
+
+### Added
+- `GenSession::inject_tokens`, `inject_text`, `inject_user_turn` (+ `pending_injection`, `injected_tokens`, `MAX_INJECT_TOKENS`): new context enters a running session at the next step boundary as a delta prefill; `RuntimeTokenizer::chat_turn_injection` for ChatML and Llama 3 turn markers.
+- `examples/cube_inject_demo.rs`; tests `cube_inject.rs` (equivalence with a longer prompt on dense, Mamba, hybrid; sibling unchanged; misuse refused) and `cube_inject_real.rs` (real Qwen 2.5 0.5B redirected from counting to "DONE"; set `NEXUS_REAL_CHATML_MODEL`).
+- Evidence: [`2026-11-30_230537Z_runtime-cube_253d1b6`](../HistoryTest/runs/2026-11-30_230537Z_runtime-cube_253d1b6/RUN.md) (823 passed, 0 failed, 6 skipped); after rebasing on direct model loading (#364): [`2026-11-30_231206Z_runtime-cube_ad82405`](../HistoryTest/runs/2026-11-30_231206Z_runtime-cube_ad82405/RUN.md) (836 passed, 0 failed).
 
 ## 2026-11-30 - Rubik's Cube runtime: first real-model benchmark
 
