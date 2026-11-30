@@ -3,7 +3,8 @@
 //! signature, so this target signs what the fuzzer chooses with a throwaway
 //! key and drives the checks AFTER the signature: base match, tensor set,
 //! shapes, finite / bounded values, the norm cap, the dense expansion and the
-//! robust aggregator (all three methods, with and without a reference).
+//! robust aggregator (all three methods, with and without a reference, on the
+//! dense and the factored path).
 //! Every step must return `Ok` or an error, never panic (CWE-20, CWE-400).
 
 #![no_main]
@@ -12,7 +13,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
 use libfuzzer_sys::fuzz_target;
-use nexus_runtime::aggregate::{aggregate, Candidate, Method, Params};
+use nexus_runtime::aggregate::{aggregate, Candidate, Method, Params, TargetDelta};
 use nexus_runtime::media_signing::SigningKey;
 use nexus_runtime::native_io::{encode, Dt};
 use nexus_runtime::nxu::{self, BaseView, VerifyPolicy};
@@ -116,16 +117,24 @@ fuzz_target!(|data: &[u8]| {
     let mut policy = VerifyPolicy::at(NOW);
     policy.max_rel_norm = 1.0;
     let _ = nxu::verify(&bytes, &base, &policy);
-    let Ok((_, d)) = nxu::verified_deltas(&bytes, &base, &policy, 1 << 16) else {
+    let _ = nxu::verified_deltas(&bytes, &base, &policy, 1 << 16);
+    let Ok((_, d)) = nxu::verified_factors(&bytes, &base, &policy) else {
         return;
     };
+    // Flag bit 7: dense path (expanded) or factored path (never expanded).
+    let dense = flags & 0x80 != 0;
     // Three peers: the update, a scaled copy and its negation.
-    let scaled = |s: f32| -> BTreeMap<String, nxu::DenseDelta> {
+    let scaled = |s: f32| -> BTreeMap<String, TargetDelta> {
         d.iter()
             .map(|(k, v)| {
                 let mut v = v.clone();
-                v.data.iter_mut().for_each(|x| *x *= s);
-                (k.clone(), v)
+                v.scale *= s;
+                let t = if dense {
+                    TargetDelta::Dense(v.to_dense())
+                } else {
+                    TargetDelta::Factored(v)
+                };
+                (k.clone(), t)
             })
             .collect()
     };
@@ -151,6 +160,7 @@ fuzz_target!(|data: &[u8]| {
         method,
         out_rank: r,
         reference,
+        max_dense_per_target: if dense { u64::MAX } else { 0 },
         ..Params::default()
     };
     let _ = aggregate(cands, &p);

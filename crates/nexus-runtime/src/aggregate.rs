@@ -36,7 +36,54 @@
 
 use std::collections::BTreeMap;
 
-use crate::nxu::DenseDelta;
+use crate::nxu::{DenseDelta, LoraFactors};
+
+/// One target of one update: dense (small models, tests) or as its verified
+/// LoRA factors (large models: never expanded, roadmap NT-14).
+#[derive(Debug, Clone, PartialEq)]
+pub enum TargetDelta {
+    Dense(DenseDelta),
+    Factored(LoraFactors),
+}
+
+impl TargetDelta {
+    /// `(out, inp)`.
+    pub fn shape(&self) -> (usize, usize) {
+        match self {
+            TargetDelta::Dense(d) => (d.out, d.inp),
+            TargetDelta::Factored(f) => (f.out, f.inp),
+        }
+    }
+
+    /// The dense `[out, inp]` values (allocates for a factored delta).
+    pub fn to_dense(&self) -> DenseDelta {
+        match self {
+            TargetDelta::Dense(d) => d.clone(),
+            TargetDelta::Factored(f) => f.to_dense(),
+        }
+    }
+
+    /// True when the stored numbers are consistent with the shape.
+    fn well_formed(&self) -> bool {
+        match self {
+            TargetDelta::Dense(d) => d.data.len() == d.out * d.inp,
+            TargetDelta::Factored(f) => {
+                f.rank > 0
+                    && f.a.len() == f.rank * f.inp
+                    && f.b.len() == f.out * f.rank
+                    && f.scale.is_finite()
+            }
+        }
+    }
+
+    /// Numbers held in memory.
+    fn stored_elements(&self) -> u64 {
+        match self {
+            TargetDelta::Dense(d) => d.data.len() as u64,
+            TargetDelta::Factored(f) => (f.a.len() + f.b.len()) as u64,
+        }
+    }
+}
 
 /// How the clipped deltas are combined, coordinate by coordinate or by update.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -70,7 +117,7 @@ pub struct Candidate {
     /// Signer's public key (64 hex).
     pub peer: String,
     pub issued_at: i64,
-    pub deltas: BTreeMap<String, DenseDelta>,
+    pub deltas: BTreeMap<String, TargetDelta>,
 }
 
 /// Aggregation settings.
@@ -81,14 +128,23 @@ pub struct Params {
     pub out_rank: usize,
     /// Fewest counted updates for a round to produce anything (at least 3).
     pub min_updates: usize,
-    /// Most dense elements over all counted updates (CWE-400).
+    /// Most numbers held for the round's work over all targets (CWE-400):
+    /// dense elements on the dense path, factor elements on the factored path.
     pub max_total_elements: u64,
+    /// A target whose dense work (`out · inp · updates`) is above this, and
+    /// whose updates are all factored, is combined in factored form.
+    pub max_dense_per_target: u64,
     /// The node's own trusted delta (FLTrust). `None` = equal weights.
-    pub reference: Option<BTreeMap<String, DenseDelta>>,
+    pub reference: Option<BTreeMap<String, TargetDelta>>,
 }
 
 /// Default total element cap of one round: 512 Mi floats (2 GiB).
 pub const DEFAULT_MAX_TOTAL_ELEMENTS: u64 = 512 * 1024 * 1024;
+/// Default dense work per target before the factored path is used: 16 Mi floats.
+pub const DEFAULT_MAX_DENSE_PER_TARGET: u64 = 16 * 1024 * 1024;
+/// Most stacked rank (sum of the selected updates' ranks) the factored path
+/// re-factors; its SVD is cubic in this (CWE-400).
+pub const MAX_STACKED_RANK: usize = 512;
 /// Subspace iterations used to re-factor to rank r.
 const POWER_ITERS: usize = 12;
 
@@ -99,6 +155,7 @@ impl Default for Params {
             out_rank: 8,
             min_updates: 3,
             max_total_elements: DEFAULT_MAX_TOTAL_ELEMENTS,
+            max_dense_per_target: DEFAULT_MAX_DENSE_PER_TARGET,
             reference: None,
         }
     }
@@ -147,7 +204,11 @@ pub struct Factors {
 pub struct Aggregate {
     pub method: &'static str,
     pub rank: usize,
-    pub combined: BTreeMap<String, DenseDelta>,
+    /// Combined delta per target: dense, or (factored path) the stacked
+    /// factors of the weighted mean before re-factoring.
+    pub combined: BTreeMap<String, TargetDelta>,
+    /// `"dense"` or `"factored"` per target.
+    pub path: BTreeMap<String, &'static str>,
     pub factors: BTreeMap<String, Factors>,
     /// Per target `||combined - B·A||_F / ||combined||_F` (0 when combined is 0).
     pub refactor_rel_error: BTreeMap<String, f64>,
@@ -206,7 +267,8 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
             norm: c
                 .deltas
                 .values()
-                .map(|d| frob(&d.data).powi(2))
+                .filter(|d| d.well_formed())
+                .map(|d| inner(d, d).max(0.0))
                 .sum::<f64>()
                 .sqrt(),
             clipped: false,
@@ -248,7 +310,8 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
         }
     }
 
-    let mut combined_all: BTreeMap<String, DenseDelta> = BTreeMap::new();
+    let mut combined_all: BTreeMap<String, TargetDelta> = BTreeMap::new();
+    let mut paths: BTreeMap<String, &'static str> = BTreeMap::new();
     let mut skipped = Vec::new();
     let mut total_elems: u64 = 0;
     for &t in targets.keys() {
@@ -256,7 +319,7 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
         let mut votes: BTreeMap<(usize, usize), usize> = BTreeMap::new();
         for &i in &eligible {
             if let Some(d) = inputs[i].deltas.get(t) {
-                *votes.entry((d.out, d.inp)).or_insert(0) += 1;
+                *votes.entry(d.shape()).or_insert(0) += 1;
             }
         }
         let (&(out, inp), _) = votes
@@ -266,7 +329,7 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
         let mut members: Vec<usize> = Vec::new();
         for &i in &eligible {
             if let Some(d) = inputs[i].deltas.get(t) {
-                if (d.out, d.inp) == (out, inp) && d.data.len() == out * inp {
+                if d.shape() == (out, inp) && d.well_formed() {
                     members.push(i);
                 } else {
                     last_reason[i] = Some("shape_differs");
@@ -284,17 +347,93 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
             });
             continue;
         }
+        let dense_work = (out as u64 * inp as u64).saturating_mul(members.len() as u64);
+        let factored = dense_work > p.max_dense_per_target
+            && members
+                .iter()
+                .all(|&i| matches!(inputs[i].deltas[t], TargetDelta::Factored(_)));
         // SECURITY: checked before copying anything (CWE-400 / CWE-770).
-        total_elems = total_elems
-            .saturating_add((out as u64 * inp as u64).saturating_mul(members.len() as u64));
+        total_elems = total_elems.saturating_add(if factored {
+            members
+                .iter()
+                .map(|&i| inputs[i].deltas[t].stored_elements())
+                .sum()
+        } else {
+            dense_work
+        });
         if total_elems > p.max_total_elements {
             return Err("the round is larger than the element cap".into());
+        }
+        if factored {
+            let fs: Vec<&LoraFactors> = members
+                .iter()
+                .map(|&i| match &inputs[i].deltas[t] {
+                    TargetDelta::Factored(f) => f,
+                    TargetDelta::Dense(_) => unreachable!("checked above"),
+                })
+                .collect();
+            let reference = match &p.reference {
+                None => None,
+                Some(r) => match r
+                    .get(t)
+                    .filter(|rd| rd.shape() == (out, inp) && rd.well_formed())
+                {
+                    Some(rd) => Some(rd),
+                    None => {
+                        // SECURITY: fail closed, as on the dense path.
+                        skipped.push(SkippedTarget {
+                            target: t.to_string(),
+                            reason: "no_reference",
+                            updates: members.len(),
+                        });
+                        for &i in &members {
+                            last_reason[i].get_or_insert("target_skipped");
+                        }
+                        continue;
+                    }
+                },
+            };
+            let r = factored_target(&fs, reference, p.method, need)?;
+            for (j, &i) in members.iter().enumerate() {
+                if r.clipped[j] {
+                    contribs[i].clipped = true;
+                }
+                if let Some(w) = r.weights[j] {
+                    weight_sum[i] += w;
+                    weight_n[i] += 1;
+                    if w == 0.0 {
+                        last_reason[i] = Some("against_trusted_direction");
+                    }
+                }
+                if let Some(sc) = r.scores[j] {
+                    let ks = &mut contribs[i].krum_score;
+                    *ks = Some(ks.map_or(sc, |o: f64| o.max(sc)));
+                }
+                if r.outlier[j] {
+                    last_reason[i] = Some("krum_outlier");
+                }
+            }
+            match r.combined {
+                Some(c) => {
+                    for &j in &r.chosen {
+                        contribs[members[j]].targets_counted += 1;
+                    }
+                    combined_all.insert(t.to_string(), TargetDelta::Factored(c));
+                    paths.insert(t.to_string(), "factored");
+                }
+                None => skipped.push(SkippedTarget {
+                    target: t.to_string(),
+                    reason: "too_few_trusted",
+                    updates: r.trusted,
+                }),
+            }
+            continue;
         }
 
         // 3. Clip to the median norm of this target.
         let mut work: Vec<Vec<f32>> = members
             .iter()
-            .map(|&i| inputs[i].deltas[t].data.clone())
+            .map(|&i| inputs[i].deltas[t].to_dense().data)
             .collect();
         let mut norms: Vec<f64> = work.iter().map(|w| frob(w)).collect();
         norms.sort_by(|a, b| a.total_cmp(b));
@@ -311,7 +450,11 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
         // 4. Trust weights: cosine to the node's own direction, clipped at 0.
         let mut weights = vec![1.0f64; members.len()];
         if let Some(r) = &p.reference {
-            let Some(rd) = r.get(t).filter(|rd| (rd.out, rd.inp) == (out, inp)) else {
+            let Some(rd) = r
+                .get(t)
+                .filter(|rd| rd.shape() == (out, inp) && rd.well_formed())
+                .map(|rd| rd.to_dense())
+            else {
                 // SECURITY: with a reference, a target it does not cover is
                 // left out rather than combined unweighted (fail closed).
                 skipped.push(SkippedTarget {
@@ -403,12 +546,13 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
         }
         combined_all.insert(
             t.to_string(),
-            DenseDelta {
+            TargetDelta::Dense(DenseDelta {
                 out,
                 inp,
                 data: rows,
-            },
+            }),
         );
+        paths.insert(t.to_string(), "dense");
     }
 
     for (i, c) in contribs.iter_mut().enumerate() {
@@ -431,7 +575,10 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
     // 6. Re-factor to rank r (same rank for every target, as `.nxu` requires).
     let rank = combined_all
         .values()
-        .map(|d| d.out.min(d.inp))
+        .map(|d| {
+            let (o, i) = d.shape();
+            o.min(i)
+        })
         .min()
         .unwrap_or(1)
         .min(p.out_rank)
@@ -439,6 +586,15 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
     let mut factors = BTreeMap::new();
     let mut errs = BTreeMap::new();
     for (t, d) in &combined_all {
+        let d = match d {
+            TargetDelta::Factored(f) => {
+                let (a, b, e) = stacked_svd(f, rank);
+                errs.insert(t.clone(), e);
+                factors.insert(t.clone(), Factors { a, b });
+                continue;
+            }
+            TargetDelta::Dense(d) => d,
+        };
         let (o, i, m) = (d.out, d.inp, &d.data);
         let (a, b) = refactor(m, o, i, rank);
         let mut diff = 0f64;
@@ -459,6 +615,7 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
         method: p.method.name(),
         rank,
         combined: combined_all,
+        path: paths,
         factors,
         refactor_rel_error: errs,
         contributions: contribs,
@@ -585,6 +742,341 @@ fn refactor(m: &[f32], out: usize, inp: usize, r: usize) -> (Vec<f32>, Vec<f32>)
     (a, b)
 }
 
+/// Frobenius inner product `<x, y>` without expanding factored deltas:
+/// factored·factored uses `tr((BxᵀBy)(AxAyᵀ)ᵀ)` (r×r work), dense·factored
+/// multiplies the dense rows by `A`.
+fn inner(x: &TargetDelta, y: &TargetDelta) -> f64 {
+    match (x, y) {
+        (TargetDelta::Dense(a), TargetDelta::Dense(b)) => a
+            .data
+            .iter()
+            .zip(&b.data)
+            .map(|(p, q)| *p as f64 * *q as f64)
+            .sum(),
+        (TargetDelta::Factored(f), TargetDelta::Factored(g)) => ff_inner(f, g),
+        (TargetDelta::Dense(d), TargetDelta::Factored(f))
+        | (TargetDelta::Factored(f), TargetDelta::Dense(d)) => {
+            let (r, inp) = (f.rank, f.inp);
+            let mut s = 0f64;
+            for o in 0..d.out {
+                let row = &d.data[o * inp..(o + 1) * inp];
+                for k in 0..r {
+                    let ak = &f.a[k * inp..(k + 1) * inp];
+                    let dot: f64 = row.iter().zip(ak).map(|(p, q)| *p as f64 * *q as f64).sum();
+                    s += f.b[o * r + k] as f64 * dot;
+                }
+            }
+            s * f.scale as f64
+        }
+    }
+}
+
+fn ff_inner(f: &LoraFactors, g: &LoraFactors) -> f64 {
+    let (rf, rg) = (f.rank, g.rank);
+    let mut btb = vec![0f64; rf * rg];
+    for o in 0..f.out {
+        for k in 0..rf {
+            let x = f.b[o * rf + k] as f64;
+            for l in 0..rg {
+                btb[k * rg + l] += x * g.b[o * rg + l] as f64;
+            }
+        }
+    }
+    let mut s = 0f64;
+    for k in 0..rf {
+        let ak = &f.a[k * f.inp..(k + 1) * f.inp];
+        for l in 0..rg {
+            let al = &g.a[l * g.inp..(l + 1) * g.inp];
+            let aat: f64 = ak.iter().zip(al).map(|(p, q)| *p as f64 * *q as f64).sum();
+            s += btb[k * rg + l] * aat;
+        }
+    }
+    s * f.scale as f64 * g.scale as f64
+}
+
+/// What the factored path decided for one target.
+struct FactoredResult {
+    clipped: Vec<bool>,
+    /// Trust weight per member, when a reference was used.
+    weights: Vec<Option<f64>>,
+    scores: Vec<Option<f64>>,
+    outlier: Vec<bool>,
+    /// Indices (into the members) that went into the mean.
+    chosen: Vec<usize>,
+    trusted: usize,
+    /// Stacked factors of the weighted mean; `None` when too few were trusted.
+    combined: Option<LoraFactors>,
+}
+
+/// The factored path for one target (roadmap NT-14): clip to the median
+/// norm, trust-weight, drop the `f` least central updates (Multi-Krum on
+/// Gram-matrix distances) and take the weighted mean, all without forming a
+/// dense `out × inp` matrix.
+///
+/// Coordinate-wise trimmed mean and median need the dense values, so on this
+/// path they become Multi-Krum selection with `f = n · trim` (trimmed mean)
+/// or `f = (n - 3) / 2` (median), always capped at `(n - 3) / 2`.
+///
+/// # Errors
+/// When the selected updates' total rank is above [`MAX_STACKED_RANK`].
+fn factored_target(
+    fs: &[&LoraFactors],
+    reference: Option<&TargetDelta>,
+    method: Method,
+    need: usize,
+) -> Result<FactoredResult, String> {
+    let n = fs.len();
+    let mut g = vec![0f64; n * n];
+    for i in 0..n {
+        for j in i..n {
+            let v = ff_inner(fs[i], fs[j]);
+            g[i * n + j] = v;
+            g[j * n + i] = v;
+        }
+    }
+    let norms: Vec<f64> = (0..n).map(|i| g[i * n + i].max(0.0).sqrt()).collect();
+    let mut sorted = norms.clone();
+    sorted.sort_by(|a, b| a.total_cmp(b));
+    let med = sorted[n / 2];
+    let c: Vec<f64> = norms
+        .iter()
+        .map(|&x| if x > med && x > 0.0 { med / x } else { 1.0 })
+        .collect();
+    let mut res = FactoredResult {
+        clipped: norms.iter().map(|&x| x > med && x > 0.0).collect(),
+        weights: vec![None; n],
+        scores: vec![None; n],
+        outlier: vec![false; n],
+        chosen: Vec::new(),
+        trusted: n,
+        combined: None,
+    };
+    let mut w = vec![1.0f64; n];
+    let mut live: Vec<usize> = (0..n).collect();
+    if let Some(rd) = reference {
+        let rn = inner(rd, rd).max(0.0).sqrt();
+        for i in 0..n {
+            let dot = inner(&TargetDelta::Factored(fs[i].clone()), rd);
+            let cos = if norms[i] > 0.0 && rn > 0.0 {
+                dot / (norms[i] * rn)
+            } else {
+                0.0
+            };
+            w[i] = if cos.is_finite() { cos.max(0.0) } else { 0.0 };
+            res.weights[i] = Some(w[i]);
+        }
+        live.retain(|&i| w[i] > 0.0);
+        res.trusted = live.len();
+        if live.len() < need {
+            return Ok(res);
+        }
+    }
+    let m = live.len();
+    let cap = m.saturating_sub(3) / 2;
+    let f = match method {
+        Method::MultiKrum { f } => f,
+        Method::TrimmedMean { trim_milli } => m * trim_milli as usize / 1000,
+        Method::Median => cap,
+    }
+    .min(cap);
+    // Squared distances between clipped updates, from the Gram matrix.
+    let dist = |i: usize, j: usize| -> f64 {
+        (c[i] * c[i] * g[i * n + i] + c[j] * c[j] * g[j * n + j] - 2.0 * c[i] * c[j] * g[i * n + j])
+            .max(0.0)
+    };
+    let mut scores = vec![0f64; m];
+    for (a, &i) in live.iter().enumerate() {
+        let mut d: Vec<f64> = live
+            .iter()
+            .filter(|&&j| j != i)
+            .map(|&j| dist(i, j))
+            .collect();
+        d.sort_by(|x, y| x.total_cmp(y));
+        scores[a] = d.iter().take(m.saturating_sub(f + 2).max(1)).sum();
+        res.scores[i] = Some(scores[a]);
+    }
+    let mut order: Vec<usize> = (0..m).collect();
+    order.sort_by(|a, b| scores[*a].total_cmp(&scores[*b]).then(a.cmp(b)));
+    for &a in &order[m - f..] {
+        res.outlier[live[a]] = true;
+    }
+    let sel: Vec<usize> = order[..m - f].iter().map(|&a| live[a]).collect();
+    let total_rank: usize = sel.iter().map(|&i| fs[i].rank).sum();
+    // SECURITY: the re-factoring is cubic in the stacked rank (CWE-400).
+    if total_rank > MAX_STACKED_RANK {
+        return Err(format!(
+            "too many updates for one factored target: stacked rank {total_rank} is above {MAX_STACKED_RANK}"
+        ));
+    }
+    let wsum: f64 = sel.iter().map(|&i| w[i]).sum();
+    let (out, inp) = (fs[0].out, fs[0].inp);
+    let mut a = Vec::with_capacity(total_rank * inp);
+    let mut b = vec![0f32; out * total_rank];
+    let mut col = 0;
+    for &i in &sel {
+        let fi = fs[i];
+        let coef = (w[i] * c[i] / wsum) as f32 * fi.scale;
+        a.extend_from_slice(&fi.a);
+        for o in 0..out {
+            for k in 0..fi.rank {
+                b[o * total_rank + col + k] = coef * fi.b[o * fi.rank + k];
+            }
+        }
+        col += fi.rank;
+    }
+    res.chosen = sel;
+    res.combined = Some(LoraFactors {
+        out,
+        inp,
+        rank: total_rank,
+        scale: 1.0,
+        a,
+        b,
+    });
+    Ok(res)
+}
+
+/// Thin QR of a row-major `[rows, cols]` matrix by Gram-Schmidt with one
+/// re-orthogonalisation pass. Returns `Q` `[rows, cols]` and `R` `[cols, cols]`;
+/// a dependent column gets a zero `Q` column.
+fn qr(x: &[f64], rows: usize, cols: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut q = vec![0f64; rows * cols];
+    let mut r = vec![0f64; cols * cols];
+    let mut v = vec![0f64; rows];
+    for c in 0..cols {
+        for (i, vi) in v.iter_mut().enumerate() {
+            *vi = x[i * cols + c];
+        }
+        for _ in 0..2 {
+            for p in 0..c {
+                let dot: f64 = (0..rows).map(|i| q[i * cols + p] * v[i]).sum();
+                r[p * cols + c] += dot;
+                for (i, vi) in v.iter_mut().enumerate() {
+                    *vi -= dot * q[i * cols + p];
+                }
+            }
+        }
+        let norm = v.iter().map(|t| t * t).sum::<f64>().sqrt();
+        r[c * cols + c] = norm;
+        if norm > 1e-30 {
+            for (i, vi) in v.iter().enumerate() {
+                q[i * cols + c] = vi / norm;
+            }
+        }
+    }
+    (q, r)
+}
+
+/// SVD of a small square row-major matrix by one-sided Jacobi rotations.
+/// Returns `U`, the singular values (descending) and `V`, all row-major.
+fn jacobi_svd(m: &[f64], n: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let mut w = m.to_vec();
+    let mut v = vec![0f64; n * n];
+    for i in 0..n {
+        v[i * n + i] = 1.0;
+    }
+    for _sweep in 0..60 {
+        let mut off = 0f64;
+        for p in 0..n {
+            for q in p + 1..n {
+                let (mut al, mut be, mut ga) = (0f64, 0f64, 0f64);
+                for i in 0..n {
+                    let (x, y) = (w[i * n + p], w[i * n + q]);
+                    al += x * x;
+                    be += y * y;
+                    ga += x * y;
+                }
+                if ga == 0.0 || ga.abs() <= 1e-15 * (al * be).sqrt() {
+                    continue;
+                }
+                off = off.max(ga.abs() / (al * be).sqrt());
+                let zeta = (be - al) / (2.0 * ga);
+                let t = zeta.signum() / (zeta.abs() + (1.0 + zeta * zeta).sqrt());
+                let t = if zeta == 0.0 { 1.0 } else { t };
+                let cs = 1.0 / (1.0 + t * t).sqrt();
+                let sn = cs * t;
+                for i in 0..n {
+                    let (x, y) = (w[i * n + p], w[i * n + q]);
+                    w[i * n + p] = cs * x - sn * y;
+                    w[i * n + q] = sn * x + cs * y;
+                    let (x, y) = (v[i * n + p], v[i * n + q]);
+                    v[i * n + p] = cs * x - sn * y;
+                    v[i * n + q] = sn * x + cs * y;
+                }
+            }
+        }
+        if off < 1e-13 {
+            break;
+        }
+    }
+    let mut sig: Vec<(f64, usize)> = (0..n)
+        .map(|j| ((0..n).map(|i| w[i * n + j].powi(2)).sum::<f64>().sqrt(), j))
+        .collect();
+    sig.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut u = vec![0f64; n * n];
+    let mut vs = vec![0f64; n * n];
+    let mut s = vec![0f64; n];
+    for (k, &(sv, j)) in sig.iter().enumerate() {
+        s[k] = sv;
+        for i in 0..n {
+            if sv > 0.0 {
+                u[i * n + k] = w[i * n + j] / sv;
+            }
+            vs[i * n + k] = v[i * n + j];
+        }
+    }
+    (u, s, vs)
+}
+
+/// Best rank-`r` factors of a stacked low-rank delta `scale · B · A`
+/// (`B` `[out, R]`, `A` `[R, inp]`) without forming it: QR of both sides,
+/// SVD of the small `R × R` core. Returns `A` `[r, inp]`, `B` `[out, r]`
+/// (scale 1) and the relative error `sqrt(sum of dropped σ²) / sqrt(sum σ²)`.
+fn stacked_svd(f: &LoraFactors, r: usize) -> (Vec<f32>, Vec<f32>, f64) {
+    let (out, inp, big) = (f.out, f.inp, f.rank);
+    let bs: Vec<f64> = f.b.iter().map(|x| *x as f64 * f.scale as f64).collect();
+    let mut at = vec![0f64; inp * big];
+    for k in 0..big {
+        for i in 0..inp {
+            at[i * big + k] = f.a[k * inp + i] as f64;
+        }
+    }
+    let (qb, rb) = qr(&bs, out, big);
+    let (qa, ra) = qr(&at, inp, big);
+    // Core M = Rb · Raᵀ, so scale·B·A = Qb · M · Qaᵀ.
+    let mut m = vec![0f64; big * big];
+    for p in 0..big {
+        for q in 0..big {
+            m[p * big + q] = (0..big).map(|k| rb[p * big + k] * ra[q * big + k]).sum();
+        }
+    }
+    let (u, s, v) = jacobi_svd(&m, big);
+    let keep = r.min(big);
+    let mut b = vec![0f32; out * r];
+    for o in 0..out {
+        for k in 0..keep {
+            let x: f64 = (0..big).map(|p| qb[o * big + p] * u[p * big + k]).sum();
+            b[o * r + k] = (x * s[k]) as f32;
+        }
+    }
+    let mut a = vec![0f32; r * inp];
+    for k in 0..keep {
+        for i in 0..inp {
+            a[k * inp + i] = (0..big)
+                .map(|q| qa[i * big + q] * v[q * big + k])
+                .sum::<f64>() as f32;
+        }
+    }
+    let total: f64 = s.iter().map(|x| x * x).sum();
+    let dropped: f64 = s[keep..].iter().map(|x| x * x).sum();
+    let err = if total > 0.0 {
+        (dropped / total).sqrt()
+    } else {
+        0.0
+    };
+    (a, b, err)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -621,11 +1113,11 @@ mod tests {
         let mut d = BTreeMap::new();
         d.insert(
             T.to_string(),
-            DenseDelta {
+            TargetDelta::Dense(DenseDelta {
                 out: OUT,
                 inp: INP,
                 data,
-            },
+            }),
         );
         Candidate {
             update_id: format!("{id:064x}"),
@@ -669,7 +1161,7 @@ mod tests {
         let n = c.len() as f32;
         let mut m = vec![0f32; OUT * INP];
         for x in c {
-            for (s, v) in m.iter_mut().zip(&x.deltas[T].data) {
+            for (s, v) in m.iter_mut().zip(&x.deltas[T].to_dense().data) {
                 *s += v / n;
             }
         }
@@ -694,7 +1186,7 @@ mod tests {
                 ..Params::default()
             };
             let a = aggregate(c.clone(), &p).unwrap();
-            let d = dist(&a.combined[T].data, &honest);
+            let d = dist(&a.combined[T].to_dense().data, &honest);
             // Printed so the archived test log records the measured distance.
             eprintln!(
                 "{}: distance to honest mean {d:.4}, refactor error {:.2e}",
@@ -747,11 +1239,11 @@ mod tests {
         let mut r = BTreeMap::new();
         r.insert(
             T.to_string(),
-            DenseDelta {
+            TargetDelta::Dense(DenseDelta {
                 out: OUT,
                 inp: INP,
                 data: truth(),
-            },
+            }),
         );
         let p = Params {
             reference: Some(r),
@@ -763,7 +1255,7 @@ mod tests {
             assert_eq!(a.contributions[j].reason, Some("against_trusted_direction"));
             assert_eq!(a.contributions[j].weight, 0.0);
         }
-        assert!(dist(&a.combined[T].data, &honest) < 0.2);
+        assert!(dist(&a.combined[T].to_dense().data, &honest) < 0.2);
     }
 
     #[test]
@@ -776,8 +1268,14 @@ mod tests {
         c.push(dup);
         // A different layout.
         let mut odd = cand(50, vec![0.0; 4]);
-        odd.deltas.get_mut(T).unwrap().out = 2;
-        odd.deltas.get_mut(T).unwrap().inp = 2;
+        odd.deltas.insert(
+            T.into(),
+            TargetDelta::Dense(DenseDelta {
+                out: 2,
+                inp: 2,
+                data: vec![0.0; 4],
+            }),
+        );
         c.push(odd);
         let a = aggregate(c, &Params::default()).unwrap();
         assert_eq!(a.contributions[0].reason, Some("same_peer_newer_update"));
@@ -796,11 +1294,11 @@ mod tests {
             let e = if i < 5 { E1 } else { E2 };
             x.deltas.insert(
                 e.into(),
-                DenseDelta {
+                TargetDelta::Dense(DenseDelta {
                     out: OUT,
                     inp: INP,
                     data: t.clone(),
-                },
+                }),
             );
         }
         // A peer that only sends expert 2.
@@ -820,7 +1318,7 @@ mod tests {
         assert_eq!(a.skipped_targets[0].reason, "too_few_updates");
         assert_eq!(a.skipped_targets[0].updates, 2);
         assert!(
-            dist(&a.combined[E1].data, &t) < 1e-6,
+            dist(&a.combined[E1].to_dense().data, &t) < 1e-6,
             "identical slices combine exactly"
         );
         assert_eq!(a.contributions[0].targets_counted, 2);
@@ -833,11 +1331,11 @@ mod tests {
         let mut r = BTreeMap::new();
         r.insert(
             T.to_string(),
-            DenseDelta {
+            TargetDelta::Dense(DenseDelta {
                 out: OUT,
                 inp: INP,
                 data: t,
-            },
+            }),
         );
         let p = Params {
             reference: Some(r),
@@ -899,7 +1397,183 @@ mod tests {
         let (c, _) = round();
         let x = aggregate(c.clone(), &Params::default()).unwrap();
         let y = aggregate(c, &Params::default()).unwrap();
-        assert_eq!(x.combined[T].data, y.combined[T].data);
+        assert_eq!(x.combined[T].to_dense().data, y.combined[T].to_dense().data);
+    }
+
+    /// Factored update: shared direction + per-peer noise, `sign` flips it.
+    fn fcand(id: usize, out: usize, inp: usize, r: usize, sign: f32, mag: f32) -> Candidate {
+        let mut g = lcg(5);
+        let a0: Vec<f32> = (0..r * inp).map(|_| g() * 0.1).collect();
+        let b0: Vec<f32> = (0..out * r).map(|_| g() * 0.1).collect();
+        let mut n = lcg(300 + id as u64);
+        let f = LoraFactors {
+            out,
+            inp,
+            rank: r,
+            scale: 0.5,
+            a: a0.iter().map(|x| x + 0.005 * n()).collect(),
+            b: b0.iter().map(|x| sign * mag * (x + 0.005 * n())).collect(),
+        };
+        let mut d = BTreeMap::new();
+        d.insert(T.to_string(), TargetDelta::Factored(f));
+        Candidate {
+            update_id: format!("{id:064x}"),
+            peer: format!("{:064x}", id + 2000),
+            issued_at: 5,
+            deltas: d,
+        }
+    }
+
+    fn fround(out: usize, inp: usize, r: usize) -> Vec<Candidate> {
+        let mut c: Vec<Candidate> = (0..7).map(|i| fcand(i, out, inp, r, 1.0, 1.0)).collect();
+        c.push(fcand(7, out, inp, r, -1.0, 30.0));
+        c.push(fcand(8, out, inp, r, -1.0, 1.0));
+        c.push(fcand(9, out, inp, r, -1.0, 5.0));
+        c
+    }
+
+    #[test]
+    fn factored_inner_products_match_the_dense_ones() {
+        let c = fround(OUT, INP, 3);
+        let (x, y) = (&c[0].deltas[T], &c[7].deltas[T]);
+        let (dx, dy) = (
+            TargetDelta::Dense(x.to_dense()),
+            TargetDelta::Dense(y.to_dense()),
+        );
+        let want = inner(&dx, &dy);
+        for got in [inner(x, y), inner(&dx, y), inner(x, &dy)] {
+            assert!(
+                (got - want).abs() <= 1e-6 * want.abs().max(1e-9),
+                "{got} vs {want}"
+            );
+        }
+    }
+
+    #[test]
+    fn factored_path_equals_the_dense_path_for_multi_krum() {
+        let c = fround(OUT, INP, 3);
+        let base = Params {
+            method: Method::MultiKrum { f: 3 },
+            out_rank: 3,
+            ..Params::default()
+        };
+        let dense = aggregate(
+            c.clone(),
+            &Params {
+                max_dense_per_target: u64::MAX,
+                ..base.clone()
+            },
+        )
+        .unwrap();
+        let fact = aggregate(
+            c,
+            &Params {
+                max_dense_per_target: 0,
+                ..base
+            },
+        )
+        .unwrap();
+        assert_eq!(dense.path[T], "dense");
+        assert_eq!(fact.path[T], "factored");
+        let (dd, fd) = (
+            dense.combined[T].to_dense().data,
+            fact.combined[T].to_dense().data,
+        );
+        assert!(dist(&fd, &dd) < 1e-5, "{}", dist(&fd, &dd));
+        for (x, y) in dense.contributions.iter().zip(&fact.contributions) {
+            assert_eq!(x.counted, y.counted, "{}", x.update_id);
+        }
+        for j in [7usize, 8, 9] {
+            assert_eq!(fact.contributions[j].reason, Some("krum_outlier"));
+        }
+        // The selected mean of 7 rank-3 updates is near rank 3: small error.
+        assert!(
+            fact.refactor_rel_error[T] < 0.1,
+            "{:?}",
+            fact.refactor_rel_error
+        );
+    }
+
+    #[test]
+    fn stacked_svd_is_exact_when_the_rank_fits() {
+        let f = match &fcand(0, 9, 7, 2, 1.0, 1.0).deltas[T] {
+            TargetDelta::Factored(f) => f.clone(),
+            _ => unreachable!(),
+        };
+        let (a, b, e) = stacked_svd(&f, 2);
+        assert!(e < 1e-9, "{e}");
+        let back = LoraFactors {
+            out: 9,
+            inp: 7,
+            rank: 2,
+            scale: 1.0,
+            a,
+            b,
+        }
+        .to_dense();
+        assert!(dist(&back.data, &f.to_dense().data) < 1e-5);
+        // Asking for more rank than exists pads with zeros.
+        let (a4, b4, e4) = stacked_svd(&f, 4);
+        assert!(e4 < 1e-9 && a4.len() == 4 * 7 && b4.len() == 9 * 4);
+    }
+
+    #[test]
+    fn a_600b_sized_target_is_combined_without_dense_matrices() {
+        // DeepSeek q_b_proj shape: [24576, 1536]. Dense work for 10 updates
+        // would be 377 M floats; the cap here is 4 M.
+        let (out, inp) = (24576, 1536);
+        let c = fround(out, inp, 4);
+        let p = Params {
+            method: Method::MultiKrum { f: 3 },
+            out_rank: 4,
+            max_total_elements: 4_000_000,
+            ..Params::default()
+        };
+        let a = aggregate(c.clone(), &p).unwrap();
+        assert_eq!(a.path[T], "factored");
+        let f = &a.factors[T];
+        assert_eq!((f.a.len(), f.b.len()), (4 * inp, out * 4));
+        assert!(f.a.iter().chain(&f.b).all(|x| x.is_finite()));
+        assert!(a.refactor_rel_error[T] < 0.1, "{:?}", a.refactor_rel_error);
+        for j in [7usize, 8, 9] {
+            assert!(!a.contributions[j].counted);
+        }
+        // Forcing the dense path under the same cap is refused before allocating.
+        let p = Params {
+            max_dense_per_target: u64::MAX,
+            ..p
+        };
+        assert!(aggregate(c, &p).unwrap_err().contains("element cap"));
+    }
+
+    #[test]
+    fn factored_trimmed_mean_and_median_drop_the_crafted_updates_and_trust_works() {
+        let c = fround(OUT, INP, 3);
+        for m in [Method::TrimmedMean { trim_milli: 300 }, Method::Median] {
+            let p = Params {
+                method: m,
+                out_rank: 3,
+                max_dense_per_target: 0,
+                ..Params::default()
+            };
+            let a = aggregate(c.clone(), &p).unwrap();
+            assert_eq!(a.path[T], "factored");
+            for j in [7usize, 8, 9] {
+                assert!(!a.contributions[j].counted, "{}: {j}", m.name());
+            }
+        }
+        let mut r = BTreeMap::new();
+        r.insert(T.to_string(), c[0].deltas[T].clone());
+        let p = Params {
+            reference: Some(r),
+            out_rank: 3,
+            max_dense_per_target: 0,
+            ..Params::default()
+        };
+        let a = aggregate(c, &p).unwrap();
+        for j in [7usize, 8, 9] {
+            assert_eq!(a.contributions[j].reason, Some("against_trusted_direction"));
+        }
     }
 
     #[test]

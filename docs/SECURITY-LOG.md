@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Factored aggregation keeps 600B rounds within memory caps (NT-14b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/aggregate.rs`, `nxu.rs` (`verified_factors`), `main.rs`, `fuzz/fuzz_targets/fuzz_nxu_signed.rs`
+- **What changed:** large targets are never expanded to `out × in`; the element cap counts factor numbers on that path; the stacked rank re-factored per target is capped at 512 (the SVD is cubic in it). The same clipping, one-update-per-signer, trust weighting (fail closed without a reference for the target) and outlier removal apply.
+- **Why it is secure now:** memory and CPU stay bounded by the size of the received files (NIST SC-5), while the robust-aggregation bound of design 7.2 holds via Multi-Krum selection.
+- **Accepted risk:** on this path trimmed mean and median become Multi-Krum selection plus a weighted mean (documented in the feature page).
+- **Verification:** [`2026-11-30_091337Z_aggregator_983efc5`](../HistoryTest/runs/2026-11-30_091337Z_aggregator_983efc5/RUN.md) (tests + 120 s fuzz per target, no crash) and [`2026-11-30_092500Z_runtime_983efc5`](../HistoryTest/runs/2026-11-30_092500Z_runtime_983efc5/RUN.md) (717 passed, 0 failed).
+
 ## 2026-11-30 — CLI runs on a bounded, explicit stack (Windows debug crash)
 - **Type:** patch (availability)
 - **CVE / CWE / advisory:** none; CWE-121 class (stack exhaustion, here by a large future, not by input), CWE-770

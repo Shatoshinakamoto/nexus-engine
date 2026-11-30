@@ -691,6 +691,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_090036Z_runtime-training_dc7b708,2026-11-30T09:00:36Z,runtime-training,dc7b708,,cloud container,fail,4,1,0,NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows
 2026-11-30_090328Z_runtime-training_b9bae9a,2026-11-30T09:03:28Z,runtime-training,b9bae9a,,cloud container,pass,5,0,0,NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows (fixed wrong-base check)
 2026-11-30_091058Z_runtime-training_175d9fa,2026-11-30T09:10:58Z,runtime-training,175d9fa,,cloud container,pass,954,0,6,NRT-9 full suite: nexus-runtime and nexus-ollama after native training
+2026-11-30_091337Z_aggregator_983efc5,2026-11-30T09:13:37Z,aggregator,983efc5,claude/project-thread-ys5ujq,cloud container,pass,32,0,0,NT-14b factored aggregation + fuzz
 2026-11-30_092102Z_runtime_9cc115a,2026-11-30T09:21:02Z,runtime,9cc115a,after PR #339,user PC (Windows),pass,26,2,,"RR-SWEEP-01 PC: sweep modes benchmark, Llama 3.1 8B q4_0, 4 questions x 7 configs"
 2026-11-30_092109Z_runtime_8ff5852,2026-11-30T09:21:09Z,runtime,8ff5852,,cloud container,pass,947,0,6,Windows debug stack overflow fix: suite under a 1 MiB main stack
+2026-11-30_092500Z_runtime_983efc5,2026-11-30T09:25:00Z,runtime,983efc5,claude/project-thread-ys5ujq,cloud container,pass,718,0,3,nexus-runtime full lib + bin suite
 2026-11-30_092615Z_runtime-training_1f97185,2026-11-30T09:26:15Z,runtime-training,1f97185,,cloud container,pass,,,,NRT-9 CLI smoke after merging #345 (CLI now runs on a 16 MiB-stack thread)

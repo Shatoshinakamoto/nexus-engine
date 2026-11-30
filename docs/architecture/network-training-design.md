@@ -590,5 +590,9 @@ on one machine without overloading it), NRT-11 adapter export through `nxu::buil
 
 Honest limits: one slice-swept training step on a 600B model streams the whole model from disk, so steps are slow
 (minutes each on an NVMe drive); that is why rounds are long (DiLoCo-style many local steps, rare sharing) and why only
-adapters travel. Splitting one model's layers across several peers (pipeline training over the internet) is a research
+adapters travel. Aggregation of 600B-size targets works on the LoRA factors directly (NT-14b): Gram-matrix norms, distances and
+trust cosines, Multi-Krum selection and an exact rank-r re-factoring of the weighted mean, so memory stays the size
+of the updates, never `out × in`.
+
+Splitting one model's layers across several peers (pipeline training over the internet) is a research
 item (NT-12), not planned for shipping.

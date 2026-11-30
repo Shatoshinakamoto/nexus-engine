@@ -57,7 +57,14 @@ flowchart TB
      neighbours, average the `n - f` best; the rest are `krum_outlier`. Needs at least `2f + 3` updates.
 8. **Re-factor** each combined `ΔW` back to rank `r` (subspace iteration, 12 rounds, fixed seed) as `A = Qᵀ`,
    `B = ΔW·Q` with `alpha = r`, so the file carries the exact scale. The relative error is reported per target.
-9. The result is signed with your key and must pass the same verifier (including the norm cap) before it is written.
+9. **Factored path (600B-size targets, roadmap NT-14):** when a target's dense work (`out × in × updates`) is above
+   16 Mi numbers and every update holds it as LoRA factors (always true for `update aggregate`), the target is never
+   expanded. Norms, distances and trust cosines come from r×r Gram products of the factors; the least central updates
+   are dropped Multi-Krum style (`f` from `--krum-f`, or `n × trim` for `trimmed-mean`, or `(n - 3) / 2` for
+   `median`, capped at `(n - 3) / 2`); the weighted mean of the rest is kept as stacked factors and re-factored to
+   rank r exactly (QR of both sides, Jacobi SVD of the small core). Coordinate-wise trimmed mean and median need the
+   dense values, so they are not used on this path. The report's `path` says which path each target took.
+10. The result is signed with your key and must pass the same verifier (including the norm cap) before it is written.
 
 ## 3. How it is secure
 
@@ -103,9 +110,11 @@ status: nothing new to check (2026-11-30).
 - Robust aggregation bounds the damage of a **minority** of bad updates when honest ones are similar enough. It does not
   detect every stealthy backdoor and does not help when bad updates are the majority (design 7.4). Backdoor canaries and
   the held-out keep gate on the result come with NT-05.
-- Updates are expanded to dense `out × in` matrices: fine for small models and single projections. A 600B attention
-  adapter (DeepSeek `o_proj` alone is 16384 × 7168 per layer) hits the element caps, so 600B rounds need the factored
-  path (next step of NT-14).
+- Large targets take the factored path, where trimmed mean and median become Multi-Krum selection plus a weighted
+  mean (see step 9). The stacked rank of one target (sum of the selected updates' ranks) is capped at 512, so a round
+  holds at most 64 rank-8 updates per target.
+- Not yet measured on a real 600B adapter: tested on a DeepSeek `q_b_proj`-sized target (24576 × 1536) built in the
+  test; the real measurement waits for slice-swept training (runtime thread, NRT-10).
 - Measured (test round, 7 honest + 3 crafted, 2026-11-30): distance to the honest mean was 0.072 (trimmed mean), 0.077
   (median) and 0.0024 (Multi-Krum), against 8.53 for a plain mean. Real-model numbers are still to be measured.
 - `steps` and `rows` of the output are 0: the aggregator does no training. Provenance of the inputs is in the report,
@@ -134,3 +143,9 @@ status: nothing new to check (2026-11-30).
 - [`2026-11-30_085940Z_aggregator_9277845`](../../HistoryTest/runs/2026-11-30_085940Z_aggregator_9277845/RUN.md) (NT-14a): 10 aggregate tests including
   expert slices from different peers combined per target, 15 nxu tests including the DeepSeek MLA names, `aggregate_cli`,
   `nxu_cli`; all passed. [`2026-11-30_085945Z_runtime_9277845`](../../HistoryTest/runs/2026-11-30_085945Z_runtime_9277845/RUN.md): full lib + bin suite, 712 passed, 0 failed.
+- [`2026-11-30_091337Z_aggregator_983efc5`](../../HistoryTest/runs/2026-11-30_091337Z_aggregator_983efc5/RUN.md) (NT-14b, factored path): 15 aggregate tests (factored
+  inner products equal the dense ones, factored Multi-Krum equals dense Multi-Krum, stacked SVD exact, a DeepSeek
+  `q_b_proj`-sized target 24576 × 1536 combined under a 4 M element cap while the dense path is refused, factored
+  trimmed mean / median / trust), nxu tests, `aggregate_cli`, `nxu_cli`, and 120 s of fuzzing per target with the
+  dense and factored paths (51,165 and 1,807,215 runs, no crash). [`2026-11-30_092500Z_runtime_983efc5`](../../HistoryTest/runs/2026-11-30_092500Z_runtime_983efc5/RUN.md):
+  full lib + bin suite, 717 passed, 0 failed.
