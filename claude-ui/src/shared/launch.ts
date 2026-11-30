@@ -144,6 +144,9 @@ export function buildLaunchPlan(
     // shell checks a chosen file before every start (it must be a SQLite database of the person's).
     const dbPath = config.engineStatePath ?? join(paths, "services", "nexus_state.db");
     const args = ["--host", "127.0.0.1", "--port", String(port), "--db-path", dbPath, "--ollama-url", `http://127.0.0.1:${config.services.ollama.port}`];
+    // Two upstreams (owner request 2026-11-30): with the native runtime enabled, chat for its models goes there.
+    // SECURITY: a loopback URL built from the app's own validated port; the flag is reserved (SC-7).
+    if (config.services.runtime.enabled) args.push("--runtime-url", `http://127.0.0.1:${config.services.runtime.port}`);
     if (config.mockUpstream) args.push("--mock-ollama");
     args.push(...svc.args);
     const env: LaunchEnv[] = [];

@@ -34,6 +34,12 @@ pub struct CliArgs {
     )]
     pub ollama_url: String,
 
+    /// Optional native NEXUS runtime base URL (for example http://127.0.0.1:11436). When set, chat for the models
+    /// the runtime lists goes to the runtime and `/api/tags` lists both upstreams. Same rules as --ollama-url:
+    /// HTTP(S), no credentials, loopback unless NEXUS_ALLOW_REMOTE_OLLAMA=1.
+    #[arg(long, env = "NEXUS_RUNTIME_URL")]
+    pub runtime_url: Option<String>,
+
     /// Path to SQLite database state file (default: ./nexus_state.db)
     #[arg(long, default_value = "./nexus_state.db", env = "NEXUS_DB_PATH")]
     pub db_path: String,
@@ -104,6 +110,8 @@ impl From<CliArgs> for ProxyConfig {
             airlock_threshold: args.airlock_threshold,
             top_k_tools: args.top_k_tools,
             mock_ollama: args.mock_ollama,
+            // An empty value (for example an empty environment variable) means "no runtime upstream".
+            runtime_url: args.runtime_url.filter(|u| !u.trim().is_empty()),
         }
     }
 }
@@ -143,6 +151,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         "Starting nexus-proxy on {}:{} -> upstream {} (mock_ollama: {})",
         config.host, config.port, config.ollama_url, config.mock_ollama
     );
+    if let Some(rt) = &config.runtime_url {
+        println!("nexus-proxy: native runtime upstream {rt} (its models are routed there)");
+    }
 
     run_server(config).await
 }

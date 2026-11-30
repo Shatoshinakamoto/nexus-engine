@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Desktop chat reaches the native NEXUS runtime
+
+### Added
+- `nexus-proxy --runtime-url` / `NEXUS_RUNTIME_URL` ([command](commands/nexus-proxy.md)): a second upstream. Chat, generate and model details for the models the native runtime lists go to the runtime, the rest to Ollama; `/api/tags` lists both, marked `nexus_upstream`, and keeps the runtime's models when Ollama is down.
+- NEXUS Desktop passes `--runtime-url http://127.0.0.1:<runtime port>` to the proxy whenever the runtime service is enabled (reserved flag), so models served by the native runtime appear in Chat and answer there. Before, the desktop chat could only reach Ollama.
+
 ## 2026-11-30 - Desktop model intake: drag and drop, Browse files/folder, real chat pictures
 
 ### Added

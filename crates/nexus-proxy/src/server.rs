@@ -221,6 +221,12 @@ impl AppState {
         if !config.mock_ollama {
             validate_upstream_ollama_url(&config.ollama_url)?;
         }
+        // SECURITY: the optional runtime upstream gets the same checks as the Ollama one (HTTP(S), no
+        // credentials/query/fragment, loopback by default) so it cannot become an SSRF target (CWE-918, NIST SC-7).
+        if let Some(rt) = &config.runtime_url {
+            validate_upstream_ollama_url(rt)
+                .map_err(|e| format!("runtime_url: {e}"))?;
+        }
         let store = Arc::new(NexusStore::open(&config.db_path)?);
         let airlock = Arc::new(Airlock::with_threshold(config.airlock_threshold));
         let cache = Arc::new(ToolCache::new());

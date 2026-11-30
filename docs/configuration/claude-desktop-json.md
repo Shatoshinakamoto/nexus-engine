@@ -59,7 +59,8 @@
 | `args` | string[] | `[]` | at most 32, 512 characters each, no control characters; reserved flags refused | Extra arguments, passed as a list (never through a shell). |
 
 Reserved flags (the app sets them itself and refuses them in `args`): proxy `--host`, `--port`, `--db-path`,
-`--ollama-url`, `--mock-ollama`; runtime `--host`, `--port`, `--models-dir`.
+`--ollama-url`, `--runtime-url` (added 2026-11-30; set to the runtime's loopback port while `services.runtime.enabled`),
+`--mock-ollama`; runtime `--host`, `--port`, `--models-dir`.
 
 ### `services.ollama`
 

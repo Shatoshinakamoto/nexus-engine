@@ -1,0 +1,238 @@
+// =============================================================================
+// File: crates/nexus-proxy/src/upstream.rs
+// Purpose: Chooses the upstream for a model when the proxy has two: Ollama (`ollama_url`) and the native NEXUS
+//          runtime (`runtime_url`, optional). Owner request 2026-11-30 ("Bring all new features into the desktop
+//          app"): the desktop chat must reach models the native runtime serves, not only Ollama's.
+// Inputs: the model name of a chat/generate request (untrusted, from the client) and the runtime's own
+//         `/api/tags` answer (untrusted data from a loopback service).
+// Outputs: the base URL to forward to; the merged model list for `/api/tags`.
+// Security Controls:
+//   - The client never chooses a URL: it names a model, and only the two operator-configured, startup-validated
+//     upstreams can be picked (CWE-918 SSRF, NIST SC-7, OWASP API7).
+//   - The runtime's catalog is read with a short timeout, a 4 MiB size cap, at most 2,048 entries and names of
+//     1..=256 printable characters; anything else is dropped (CWE-20, CWE-400, CWE-770).
+//   - A failing runtime never breaks Ollama chat: routing falls back to Ollama and the catalog shows Ollama's
+//     models only (fail safe for availability, NIST SC-5). The offline switch is honoured (`gate_upstream`).
+//   - The catalog is cached for 5 s so a chat burst does not hammer the runtime (CWE-400).
+// Dependencies: reqwest (existing proxy HTTP client), serde_json, tokio (existing).
+// =============================================================================
+
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Map, Value};
+
+use crate::server::AppState;
+
+/// How long a fetched runtime catalog is reused.
+const CATALOG_TTL: Duration = Duration::from_secs(5);
+/// Time allowed for the runtime's `/api/tags` answer.
+const CATALOG_TIMEOUT: Duration = Duration::from_secs(3);
+/// Largest runtime `/api/tags` body read.
+const MAX_CATALOG_BYTES: usize = 4 * 1024 * 1024;
+/// Most runtime models kept.
+const MAX_CATALOG_MODELS: usize = 2048;
+/// Longest model name accepted from the runtime.
+const MAX_MODEL_NAME: usize = 256;
+
+/// The cached runtime catalog: (runtime base URL it belongs to, when fetched, model entries).
+/// SECURITY: keyed by URL, so two proxies in one process (tests) never see each other's catalog.
+static CATALOG: Mutex<Option<(String, Instant, Vec<Value>)>> = Mutex::new(None);
+
+/// Which upstream a request goes to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Upstream {
+    /// The Ollama-compatible upstream (`ollama_url`).
+    Ollama(String),
+    /// The native NEXUS runtime (`runtime_url`).
+    Runtime(String),
+}
+
+impl Upstream {
+    /// The base URL without a trailing slash.
+    pub fn base(&self) -> &str {
+        match self {
+            Upstream::Ollama(u) | Upstream::Runtime(u) => u.trim_end_matches('/'),
+        }
+    }
+
+    /// `"ollama"` or `"runtime"`, for the `x-nexus-upstream` header and the catalog.
+    pub fn label(&self) -> &'static str {
+        match self {
+            Upstream::Ollama(_) => "ollama",
+            Upstream::Runtime(_) => "runtime",
+        }
+    }
+}
+
+/// True for a model name the proxy accepts from the runtime's catalog.
+fn valid_name(name: &str) -> bool {
+    // SECURITY: bounded length, no control characters (log/header injection, CWE-117, CWE-20).
+    (1..=MAX_MODEL_NAME).contains(&name.len()) && !name.chars().any(char::is_control)
+}
+
+/// Strips a trailing `:latest`, so `qwen` and `qwen:latest` name the same model.
+fn base_name(name: &str) -> &str {
+    name.strip_suffix(":latest").unwrap_or(name)
+}
+
+/// Keeps the runtime catalog entries that have a valid `name` (or `model`), at most [`MAX_CATALOG_MODELS`].
+///
+/// Each kept entry gets `"name"` set and `"nexus_upstream": "runtime"`.
+pub fn sanitize_catalog(val: &Value) -> Vec<Value> {
+    let Some(models) = val.get("models").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for m in models.iter().take(MAX_CATALOG_MODELS) {
+        let Some(obj) = m.as_object() else { continue };
+        let name = obj
+            .get("name")
+            .or_else(|| obj.get("model"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if !valid_name(name) {
+            continue;
+        }
+        let mut entry: Map<String, Value> = obj.clone();
+        entry.insert("name".into(), Value::String(name.to_string()));
+        entry.entry("model").or_insert_with(|| Value::String(name.to_string()));
+        entry.insert("nexus_upstream".into(), Value::String("runtime".into()));
+        out.push(Value::Object(entry));
+    }
+    out
+}
+
+/// Reads at most `cap` bytes of a response body; `None` when it is larger or the read fails.
+async fn read_capped(mut resp: reqwest::Response, cap: usize) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    while let Ok(Some(chunk)) = resp.chunk().await {
+        // SECURITY: stop as soon as the cap is passed instead of buffering an unbounded body (CWE-400).
+        if buf.len() + chunk.len() > cap {
+            return None;
+        }
+        buf.extend_from_slice(&chunk);
+    }
+    Some(buf)
+}
+
+/// The native runtime's models (sanitized), or an empty list when there is no runtime upstream or it does not
+/// answer. Cached for [`CATALOG_TTL`].
+pub async fn runtime_models(state: &AppState) -> Vec<Value> {
+    let Some(rt) = state.config.runtime_url.as_deref() else {
+        return Vec::new();
+    };
+    let rt = rt.trim_end_matches('/').to_string();
+    if let Ok(guard) = CATALOG.lock() {
+        if let Some((url, at, models)) = guard.as_ref() {
+            if *url == rt && at.elapsed() < CATALOG_TTL {
+                return models.clone();
+            }
+        }
+    }
+    let url = format!("{rt}/api/tags");
+    let models = if state.gate_upstream(&url).await.is_err() {
+        Vec::new()
+    } else {
+        match state.http_client.get(&url).timeout(CATALOG_TIMEOUT).send().await {
+            Ok(resp) if resp.status().is_success() => match read_capped(resp, MAX_CATALOG_BYTES).await {
+                // SECURITY: parsed as JSON data only, then allow-listed by `sanitize_catalog` (CWE-20).
+                Some(bytes) => serde_json::from_slice::<Value>(&bytes)
+                    .map(|v| sanitize_catalog(&v))
+                    .unwrap_or_default(),
+                None => Vec::new(),
+            },
+            _ => Vec::new(),
+        }
+    };
+    if let Ok(mut guard) = CATALOG.lock() {
+        *guard = Some((rt, Instant::now(), models.clone()));
+    }
+    models
+}
+
+/// Picks the upstream for `model`: the runtime when it lists the model, else Ollama.
+///
+/// # Security
+/// Only the two configured upstreams can be returned; the model name is compared, never used to build a host.
+pub async fn for_model(state: &AppState, model: &str) -> Upstream {
+    if let Some(rt) = state.config.runtime_url.as_deref() {
+        let wanted = base_name(model);
+        let listed = runtime_models(state).await.iter().any(|m| {
+            m.get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|n| base_name(n) == wanted)
+        });
+        if listed {
+            return Upstream::Runtime(rt.to_string());
+        }
+    }
+    Upstream::Ollama(state.config.ollama_url.clone())
+}
+
+/// Merges the runtime's models into an Ollama `/api/tags` answer. Runtime entries come first and win on a name
+/// clash (requests for that name are routed to the runtime). `ollama` is `None` when Ollama did not answer.
+pub fn merge_catalog(ollama: Option<Value>, runtime: &[Value]) -> Value {
+    let mut models: Vec<Value> = runtime.to_vec();
+    let taken: std::collections::HashSet<String> = runtime
+        .iter()
+        .filter_map(|m| m.get("name").and_then(Value::as_str))
+        .map(|n| base_name(n).to_string())
+        .collect();
+    let mut out = match ollama {
+        Some(Value::Object(o)) => o,
+        _ => Map::new(),
+    };
+    if let Some(list) = out.get("models").and_then(Value::as_array) {
+        for m in list {
+            let name = m.get("name").and_then(Value::as_str).unwrap_or("");
+            if taken.contains(base_name(name)) {
+                continue;
+            }
+            let mut m = m.clone();
+            if let Some(o) = m.as_object_mut() {
+                o.entry("nexus_upstream").or_insert_with(|| json!("ollama"));
+            }
+            models.push(m);
+        }
+    }
+    out.insert("models".into(), Value::Array(models));
+    Value::Object(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catalog_keeps_only_valid_names_and_marks_the_runtime() {
+        let raw = json!({"models": [
+            {"name": "gemma3-4b.nexus", "size": 1},
+            {"model": "qwen2.5-0.5b"},
+            {"name": ""},
+            {"name": "bad\nname"},
+            {"name": "x".repeat(300)},
+            "not an object"
+        ]});
+        let got = sanitize_catalog(&raw);
+        let names: Vec<_> = got.iter().map(|m| m["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["gemma3-4b.nexus", "qwen2.5-0.5b"]);
+        assert!(got.iter().all(|m| m["nexus_upstream"] == "runtime"));
+        assert!(sanitize_catalog(&json!({"nope": 1})).is_empty());
+    }
+
+    #[test]
+    fn merge_puts_runtime_first_and_drops_ollama_duplicates() {
+        let rt = sanitize_catalog(&json!({"models": [{"name": "qwen"}]}));
+        let ol = json!({"models": [{"name": "qwen:latest"}, {"name": "llama3.2:latest"}]});
+        let merged = merge_catalog(Some(ol), &rt);
+        let list = merged["models"].as_array().unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0]["name"], "qwen");
+        assert_eq!(list[0]["nexus_upstream"], "runtime");
+        assert_eq!(list[1]["name"], "llama3.2:latest");
+        assert_eq!(list[1]["nexus_upstream"], "ollama");
+        // Ollama down: the runtime's models are still listed.
+        assert_eq!(merge_catalog(None, &rt)["models"].as_array().unwrap().len(), 1);
+    }
+}

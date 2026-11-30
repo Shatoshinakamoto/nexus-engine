@@ -172,7 +172,7 @@ const SHORTCUT_PATTERN = /^(?:(?:CommandOrControl|CmdOrCtrl|Control|Ctrl|Alt|Opt
  * settings change or an imported file cannot expose a service on the network (NIST SC-7, CWE-15).
  */
 export const RESERVED_FLAGS: Readonly<Record<"proxy" | "runtime" | "gateway", readonly string[]>> = {
-  proxy: ["--host", "--port", "--db-path", "--ollama-url", "--mock-ollama"],
+  proxy: ["--host", "--port", "--db-path", "--ollama-url", "--runtime-url", "--mock-ollama"],
   runtime: ["--host", "--port", "--models-dir"],
   gateway: [],
 };

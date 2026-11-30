@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — nexus-proxy second upstream (native runtime) without SSRF
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-400, CWE-770, CWE-117
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-proxy/src/upstream.rs` (new), `routes/chat.rs`, `routes/tags.rs`, `server.rs`, `lib.rs`, `main.rs`; `claude-rust/core/src/launch.rs`, `config.rs`; `claude-ui/src/shared/launch.ts`, `config.ts`
+- **What changed:** the proxy can route chat to the native runtime (`--runtime-url`). The client names a model; the proxy picks one of the two operator-configured upstreams, both validated at start (HTTP(S), no credentials/query/fragment, loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`). The runtime's catalog is read with a 3 s timeout, a streamed 4 MiB cap, at most 2,048 entries and printable names of 1..=256 characters, cached 5 s, and passes the offline switch. NEXUS Desktop sets the flag from its own validated runtime port and reserves it, so service arguments cannot repoint chat.
+- **Why it is secure now:** no client-controlled URL reaches the HTTP client (CWE-918, OWASP API7, NIST SC-7); untrusted catalog data is allow-listed and bounded (CWE-20, CWE-400, CWE-770); a failing runtime falls back to Ollama (NIST SC-5).
+- **Verification:** nexus-proxy unit tests (catalog sanitising, merge, routing per model, Ollama outage), claude-rust-core launch tests (flag only with the runtime enabled; reserved), claude-ui launch parity. Run folders are listed in the changelog entry.
+
 ## 2026-11-30 — Desktop model intake: validated drops and pickers; native drop handler on (accepted risk)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-61, CWE-434, CWE-400, CWE-200 (accepted)

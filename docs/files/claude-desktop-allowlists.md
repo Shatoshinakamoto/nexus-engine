@@ -252,6 +252,7 @@ expose a service on the network or point it at another database (NIST SC-7, CWE-
 | Service | Reserved flags | Added |
 |---|---|---|
 | `proxy` | `--host`, `--port`, `--db-path`, `--ollama-url`, `--mock-ollama` | 2026-11-23 |
+| `proxy` | `--runtime-url` (the app points chat at its own native runtime; an argument must not repoint it) | 2026-11-30 |
 | `runtime` | `--host`, `--port`, `--models-dir` | 2026-11-23 |
 | `gateway` | none (configured through environment variables the app sets) | 2026-11-23 |
 
