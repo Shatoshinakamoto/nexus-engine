@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5b54f3d477ca5af0da84a2401037f1f53e1804a69bc4ff7e9b8def7695bf6fc",
+   "size": 1673
+  },
+  "command.txt": {
+   "sha256": "bf3e126fa23c280a22c82165d0f7248e959c8f3eae71f015844c6aa55b390657",
+   "size": 227
+  },
+  "environment.md": {
+   "sha256": "073c3e641ee2042d2fd891b64472c4e0153c0005d68ec598a93d322b82e0f78e",
+   "size": 327
+  },
+  "logs/output.log": {
+   "sha256": "c450db27e29e12bb6fdc32800e014c749b691bf597f52338743a4b3248e832a7",
+   "size": 80021
+  },
+  "results/summary.txt": {
+   "sha256": "dcc2a82954d6a16c37b4f2a2cb108011847f55acb39c3591033178af68748edf",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "03456f045751585867fcb66f53d87311730ad547bfaae12fd07390f11235fe59",
+  "run_id": "2026-11-30_081354Z_runtime_652e845"
+ },
+ "run": {
+  "area": "runtime-embeddings",
+  "branch_or_pr": "PR #341",
+  "collected_utc": "",
+  "commit": "f2b8e73f9639a05613cc7a8044c677a75db853fe",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T08:18:13Z",
+  "dirty": false,
+  "duration_s": 888.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_081813Z_runtime-embeddings_f2b8e73",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 936,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-2 full suite on main + #340: nexus-runtime and nexus-ollama",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
