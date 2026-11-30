@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Passive training, first step (NT-03a)
+
+### Added
+- `crates/nexus-runtime/src/passive_train.rs`: `passive-training.json` policy (nothing enabled by default), scheduling `gate` (listed, enabled, idle, mains power, daily budget, generation limit), `run_once` under the growth limits with a held-out keep rule, and kept adapters stored as signed, verified `.nxu` generations ([feature](features/passive-training.md), [config](configuration/passive-training.md)).
+- `nexus-runtime passive status / enable / disable / run-once` ([command](commands/passive.md)).
+- `nxu::sha256_hex` is public (update ids).
+
 ## 2026-11-30 - `.nxu` signed model updates (NT-01)
 
 ### Added
