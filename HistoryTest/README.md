@@ -158,17 +158,22 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-30 08:42:21 | nxu-fuzz | `7f07cfb` | pass | [NT-02 fuzz: .nxu reader, verifier and aggregator](runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) |
+| 2026-11-30 08:33:22 | runtime-embeddings | `c9e00fe` | pass | [NRT-2 after merging #342: aggregate, embeddings and vision tests](runs/2026-11-30_083322Z_runtime-embeddings_c9e00fe/RUN.md) |
 | 2026-11-30 08:25:54 | runtime | `c960ea0` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_082554Z_runtime_c960ea0/RUN.md) |
 | 2026-11-30 08:25:34 | aggregator | `c960ea0` | pass | [NT-04 local robust aggregator](runs/2026-11-30_082534Z_aggregator_c960ea0/RUN.md) |
+| 2026-11-30 08:18:13 | runtime-embeddings | `f2b8e73` | pass | [NRT-2 full suite on main + #340: nexus-runtime and nexus-ollama](runs/2026-11-30_081813Z_runtime-embeddings_f2b8e73/RUN.md) |
 | 2026-11-30 08:13:54 | runtime | `652e845` | pass | [nexus-runtime suite after merging main into NT-03b](runs/2026-11-30_081354Z_runtime_652e845/RUN.md) |
 | 2026-11-30 08:11:29 | runtime | `a8432d5` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_081129Z_runtime_a8432d5/RUN.md) |
 | 2026-11-30 08:09:16 | passive-scheduler | `a8432d5` | pass | [NT-03b passive loop, routes and preemption](runs/2026-11-30_080916Z_passive-scheduler_a8432d5/RUN.md) |
 | 2026-11-30 08:07:21 | runtime | `b73f38c` | pass | [Sweep evidence cleaning fix: full nexus-runtime + nexus-ollama suite](runs/2026-11-30_080721Z_runtime_b73f38c/RUN.md) |
 | 2026-11-30 08:06:37 | runtime | `1dcde66` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_080637Z_runtime_1dcde66/RUN.md) |
 | 2026-11-30 08:05:00 | passive-scheduler | `1dcde66` | pass | [NT-03b passive training loop and routes](runs/2026-11-30_080500Z_passive-scheduler_1dcde66/RUN.md) |
+| 2026-11-30 08:02:04 | runtime-embeddings | `5e6fd2e` | pass | [NRT-2 full suite on main + #338: nexus-runtime and nexus-ollama](runs/2026-11-30_080204Z_runtime-embeddings_5e6fd2e/RUN.md) |
 | 2026-11-30 08:00:31 | runtime | `5b82bf5` | pass | [Post-merge suite for PR #338 (sweep modes) on top of main 702e873](runs/2026-11-30_080031Z_runtime_5b82bf5/RUN.md) |
+| 2026-11-30 07:59:30 | runtime-embeddings | `50ea14f` | invalid | [INVALID (Stopped on purpose while still compiling: PR #338 merged into main, so the suite is re-run on the merged tree instead.): NRT-2 full suite: nexus-runtime and nexus-ollama after native embeddin](runs/2026-11-30_075930Z_runtime-embeddings_50ea14f/RUN.md) |
 | 2026-11-30 07:49:42 | claude-rust | `93cd8e6` | pass | [claude-rust-core cargo test (new runtime actions + parity fixtures)](runs/2026-11-30_074942Z_claude-rust_93cd8e6/RUN.md) |
 | 2026-11-30 07:49:33 | claude-ui | `93cd8e6` | pass | [claude-ui npm test (Retrieval tab, sweepRun/retrieval endpoints)](runs/2026-11-30_074933Z_claude-ui_93cd8e6/RUN.md) |
+| 2026-11-30 07:48:33 | runtime-embeddings | `4bf28a3` | pass | [NRT-2 real embedding models natively in NEXUS: retrieval set and engine checks](runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md) |
 | 2026-11-30 07:48:23 | runtime | `9dee4dc` | pass | [Full nexus-runtime lib and bin tests after NT-03a](runs/2026-11-30_074823Z_runtime_9dee4dc/RUN.md) |
 | 2026-11-30 07:47:56 | passive-training | `9dee4dc` | pass | [Passive training tests (NT-03a)](runs/2026-11-30_074756Z_passive-training_9dee4dc/RUN.md) |
 | 2026-11-30 07:46:20 | runtime | `826deb7` | pass | [cargo test nexus-runtime + nexus-ollama + claude-rust-core (sweep modes, retrieval settings, MA-36)](runs/2026-11-30_074620Z_runtime_826deb7/RUN.md) |

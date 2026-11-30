@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8fa7e956d5fa4f2fc43d2358bf4ad282d775b53ee4d157499dc4b39ea758c9c4",
+   "size": 1886
+  },
+  "command.txt": {
+   "sha256": "c68837fbc8b675d3f1fabb50d402a5f63ffbe969ae2a35b96c7b5ba0743ea15f",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "6fdacae2d6c6b7f10deaf81f4046dea4a6f0146687019148782421d180bfa6ef",
+   "size": 235
+  },
+  "logs/output.log": {
+   "sha256": "c37f28ca5e2ebd7406d4cdeee7856397a2d404c6fd0d32b05388db72b42d09f3",
+   "size": 2481
+  },
+  "results/summary.txt": {
+   "sha256": "bf19590094d71fdd0b142704f016e70fdb797b1e36a136d8d80a348df2940784",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c268076e33f4ab319136afe0e6499ef7e57561a1ecb85396a239c61d9bd2dfd",
+  "run_id": "2026-11-30_074316Z_runtime-vision_0392f52"
+ },
+ "run": {
+  "area": "runtime-embeddings",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4bf28a3a081f0675e0e33373ba165de2e2664499",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T07:48:33Z",
+  "dirty": false,
+  "duration_s": 489.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_074833Z_runtime-embeddings_4bf28a3",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-2 real embedding models natively in NEXUS: retrieval set and engine checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

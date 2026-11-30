@@ -252,13 +252,28 @@ pub fn model_sha256_for_space(engine: &NexusEngine) -> String {
 /// The embedding space descriptor of this engine for a prompt variant
 /// (`UNX-RUN-26`): mean pooling, L2-normalised, dimension from the manifest.
 pub fn embedding_space(engine: &NexusEngine, prompt_variant: &str) -> EmbeddingSpaceDescriptor {
-    EmbeddingSpaceDescriptor::compute(
-        &model_sha256_for_space(engine),
-        engine.manifest().architecture.hidden_size as u32,
-        true,
-        "mean",
-        prompt_variant,
-    )
+    // A real embedding model (NRT-2) names its own pooling and output width; a chat model keeps the token-row space.
+    let (dims, pooling) = match engine.embedding_spec() {
+        Some(spec) => (engine.embedding_dim(), spec.pooling.as_str()),
+        None => (engine.manifest().architecture.hidden_size, "mean"),
+    };
+    EmbeddingSpaceDescriptor::compute(&model_sha256_for_space(engine), dims as u32, true, pooling, prompt_variant)
+}
+
+/// The text a real embedding model is given for a query or a passage (NRT-2): the prompts from the model cards
+/// (EmbeddingGemma `task: search result | query: ` / `title: none | text: `; Qwen3-Embedding's instruction on queries
+/// only). Other models get the text unchanged. Retrieval quality depends on it; it is part of the embedding space
+/// (`prompt_variant` in the descriptor).
+pub fn embedding_prompt(engine: &NexusEngine, prompt_variant: &str, text: &str) -> String {
+    let family = engine.manifest().architecture.family.as_str();
+    match (family, prompt_variant) {
+        ("gemma3", "query") => format!("task: search result | query: {text}"),
+        ("gemma3", _) => format!("title: none | text: {text}"),
+        ("qwen3", "query") => format!(
+            "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:{text}"
+        ),
+        _ => text.to_string(),
+    }
 }
 
 /// Mean-pool token embedding rows for every text (`UNX-API-05`). Read-only
@@ -268,12 +283,27 @@ pub fn embedding_space(engine: &NexusEngine, prompt_variant: &str) -> EmbeddingS
 pub fn mean_pool_embed(
     engine: &NexusEngine,
     texts: &[&str],
-    _prompt_variant: &str,
+    prompt_variant: &str,
 ) -> Result<Vec<EmbeddedText>, RuntimeError> {
     if texts.len() > MAX_BATCH_TEXTS {
         return Err(RuntimeError::InvalidInput(format!(
             "at most {MAX_BATCH_TEXTS} inputs are accepted per call"
         )));
+    }
+    // NRT-2: a real embedding model runs its full forward pass, pooling and projections.
+    if engine.embedding_spec().is_some() {
+        let mut out = Vec::with_capacity(texts.len());
+        for text in texts {
+            if text.len() > MAX_TEXT_BYTES {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "an input exceeds the {MAX_TEXT_BYTES}-byte cap"
+                )));
+            }
+            let prompt = embedding_prompt(engine, prompt_variant, text);
+            let (vector, tokens, _truncated) = engine.embed_text(&prompt)?;
+            out.push(EmbeddedText { tokens, vector });
+        }
+        return Ok(out);
     }
     let dim = engine.manifest().architecture.hidden_size;
     let nf = engine.file();

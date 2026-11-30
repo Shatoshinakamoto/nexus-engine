@@ -1147,6 +1147,90 @@ impl NexusEngine {
         Ok(out)
     }
 
+    /// The embedding-model spec when this `.nexus` is a text-embedding model (NRT-2).
+    pub fn embedding_spec(&self) -> Option<&nexus_ollama::EmbeddingSpec> {
+        self.file.manifest().architecture.variant.embedding.as_ref()
+    }
+
+    /// Width of the vectors [`Self::embed_text`] returns (the last `dense` projection, else the model width).
+    pub fn embedding_dim(&self) -> usize {
+        let hs = self.file.manifest().architecture.hidden_size;
+        self.embedding_spec()
+            .and_then(|s| s.dense.last())
+            .and_then(|n| self.file.tensor_entry(n))
+            .map(|e| e.shape[0])
+            .unwrap_or(hs)
+    }
+
+    /// Embeds one text with a real embedding model (NRT-2): the full forward pass (bidirectional for
+    /// EmbeddingGemma, causal for Qwen3-Embedding), the final norm, the model's pooling, its `dense` projections and
+    /// L2 normalisation. Returns the vector, the tokens used and whether the input was truncated to the length the
+    /// model computes exactly.
+    ///
+    /// # Errors
+    /// The model is not an embedding model, or the text exceeds `MAX_PROMPT_BYTES` (CWE-400).
+    pub fn embed_text(&self, text: &str) -> Result<(Vec<f32>, usize, bool)> {
+        let spec = self.embedding_spec().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model is not an embedding model".into())
+        })?;
+        if text.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security("embedding input exceeds safety limit".into()));
+        }
+        let mut ids = self.tokenizer.encode(text, spec.add_bos);
+        let eos = self.tokenizer.eos_token_id();
+        let limit = spec.max_tokens.clamp(1, MAX_EMBED_BLOCK);
+        let reserve = usize::from(spec.add_eos && eos.is_some());
+        let truncated = ids.len() + reserve > limit;
+        ids.truncate(limit - reserve.min(limit - 1));
+        if let (true, Some(e)) = (spec.add_eos, eos) {
+            ids.push(e);
+        }
+        if ids.is_empty() {
+            ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
+        }
+        let embeds: Vec<Vec<f32>> = ids.iter().map(|&t| self.token_embedding(t)).collect::<Result<_>>()?;
+        let mut state = self.new_state()?;
+        let hidden = self.embeddings_block_hidden(&embeds, 0, &mut state, !spec.causal)?;
+        let arch = &self.file.manifest().architecture;
+        let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
+            RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
+        })?;
+        let norm = |h: &[f32]| -> Result<Vec<f32>> {
+            let mut o = vec![0.0f32; h.len()];
+            rmsnorm(h, out_norm, arch.rms_norm_eps, &mut o)?;
+            Ok(o)
+        };
+        let mut v = match spec.pooling.as_str() {
+            "mean" => {
+                let mut acc = vec![0.0f32; arch.hidden_size];
+                for h in &hidden {
+                    acc.iter_mut().zip(norm(h)?).for_each(|(a, b)| *a += b);
+                }
+                let n = hidden.len() as f32;
+                acc.iter_mut().for_each(|a| *a /= n);
+                acc
+            }
+            "last" => norm(&hidden[hidden.len() - 1])?,
+            "cls" => norm(&hidden[0])?,
+            other => {
+                return Err(RuntimeError::Format(format!("pooling '{other}' is not supported")));
+            }
+        };
+        for name in &spec.dense {
+            let rows = self.tensor_out_rows(name)?;
+            let mut o = vec![0.0f32; rows];
+            matvec_tensor(&self.file, name, &v, &mut o)?;
+            v = o;
+        }
+        let len = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+        // SECURITY: a zero or non-finite vector is refused rather than returned as a fake direction (CWE-754).
+        if !len.is_finite() || len == 0.0 {
+            return Err(RuntimeError::Format("embedding is zero or not finite".into()));
+        }
+        v.iter_mut().for_each(|x| *x /= len);
+        Ok((v, ids.len(), truncated))
+    }
+
     /// True when this model carries a native vision encoder (a `.nexus` converted with its Gemma 3 projector).
     pub fn supports_vision(&self) -> bool {
         self.file.manifest().architecture.variant.vision.is_some()
@@ -1200,6 +1284,22 @@ impl NexusEngine {
         state: &mut InferenceState,
         bidirectional: bool,
     ) -> Result<Vec<f32>> {
+        let hidden = self.embeddings_block_hidden(embeds, start_pos, state, bidirectional)?;
+        let last = hidden
+            .last()
+            .ok_or_else(|| RuntimeError::InvalidInput("empty embedding block".into()))?;
+        self.logits_from_hidden(last, state)
+    }
+
+    /// The residual stream after the last layer (before the final norm) for every position of an embedding block;
+    /// the shared body of [`Self::forward_embeddings_block`] and the embedding-model path.
+    pub(crate) fn embeddings_block_hidden(
+        &self,
+        embeds: &[Vec<f32>],
+        start_pos: usize,
+        state: &mut InferenceState,
+        bidirectional: bool,
+    ) -> Result<Vec<Vec<f32>>> {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
         let hs = arch.hidden_size;
@@ -1332,7 +1432,7 @@ impl NexusEngine {
             }
         }
         state.tokens_processed += n;
-        self.logits_from_hidden(&hidden[n - 1], state)
+        Ok(hidden)
     }
 
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
@@ -2146,6 +2246,13 @@ impl NexusEngine {
         use_prefix_cache: bool,
     ) -> Result<GenSession<'e>> {
         params.validate()?;
+        // SECURITY: an embedding model has no trained language-model head; generating from it gives garbage, so it
+        // is refused by name (CWE-754).
+        if self.embedding_spec().is_some() {
+            return Err(RuntimeError::InvalidInput(
+                "this is an embedding model: it turns text into vectors (use /v1/embeddings) and cannot chat".into(),
+            ));
+        }
         let stops = combined_stop_sequences(
             &self.file.manifest().tokenizer.stop_sequences,
             &params.stop_sequences,

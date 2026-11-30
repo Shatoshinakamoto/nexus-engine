@@ -668,15 +668,20 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_074620Z_runtime_826deb7,2026-11-30T07:46:20Z,runtime,826deb7,,cloud container,pass,897,0,6,"cargo test nexus-runtime + nexus-ollama + claude-rust-core (sweep modes, retrieval settings, MA-36)"
 2026-11-30_074756Z_passive-training_9dee4dc,2026-11-30T07:47:56Z,passive-training,9dee4dc,claude/project-thread-ys5ujq,cloud container,pass,7,0,0,Passive training tests (NT-03a)
 2026-11-30_074823Z_runtime_9dee4dc,2026-11-30T07:48:23Z,runtime,9dee4dc,claude/project-thread-ys5ujq,cloud container,pass,672,0,3,Full nexus-runtime lib and bin tests after NT-03a
+2026-11-30_074833Z_runtime-embeddings_4bf28a3,2026-11-30T07:48:33Z,runtime-embeddings,4bf28a3,,cloud container,pass,6,0,0,NRT-2 real embedding models natively in NEXUS: retrieval set and engine checks
 2026-11-30_074933Z_claude-ui_93cd8e6,2026-11-30T07:49:33Z,claude-ui,93cd8e6,,cloud container,pass,192,0,1,"claude-ui npm test (Retrieval tab, sweepRun/retrieval endpoints)"
 2026-11-30_074942Z_claude-rust_93cd8e6,2026-11-30T07:49:42Z,claude-rust,93cd8e6,,cloud container,pass,176,0,0,claude-rust-core cargo test (new runtime actions + parity fixtures)
+2026-11-30_075930Z_runtime-embeddings_50ea14f,2026-11-30T07:59:30Z,runtime-embeddings,50ea14f,,cloud container,invalid,86,0,0,"INVALID (Stopped on purpose while still compiling: PR #338 merged into main, so the suite is re-run on the merged tree instead.): NRT-2 full suite: nexus-runtime and nexus-ollama after native embeddin"
 2026-11-30_080031Z_runtime_5b82bf5,2026-11-30T08:00:31Z,runtime,5b82bf5,PR #338,cloud container,pass,927,0,6,Post-merge suite for PR #338 (sweep modes) on top of main 702e873
+2026-11-30_080204Z_runtime-embeddings_5e6fd2e,2026-11-30T08:02:04Z,runtime-embeddings,5e6fd2e,,cloud container,pass,929,0,6,NRT-2 full suite on main + #338: nexus-runtime and nexus-ollama
 2026-11-30_080500Z_passive-scheduler_1dcde66,2026-11-30T08:05:00Z,passive-scheduler,1dcde66,claude/project-thread-ys5ujq,cloud container,pass,5,0,0,NT-03b passive training loop and routes
 2026-11-30_080637Z_runtime_1dcde66,2026-11-30T08:06:37Z,runtime,1dcde66,claude/project-thread-ys5ujq,cloud container,pass,680,0,3,nexus-runtime full lib + bin suite
 2026-11-30_080721Z_runtime_b73f38c,2026-11-30T08:07:21Z,runtime,b73f38c,claude/project-thread-xinnfz,cloud container,pass,929,0,6,Sweep evidence cleaning fix: full nexus-runtime + nexus-ollama suite
 2026-11-30_080916Z_passive-scheduler_a8432d5,2026-11-30T08:09:16Z,passive-scheduler,a8432d5,claude/project-thread-ys5ujq,cloud container,pass,11,0,0,"NT-03b passive loop, routes and preemption"
 2026-11-30_081129Z_runtime_a8432d5,2026-11-30T08:11:29Z,runtime,a8432d5,claude/project-thread-ys5ujq,cloud container,pass,681,0,3,nexus-runtime full lib + bin suite
 2026-11-30_081354Z_runtime_652e845,2026-11-30T08:13:54Z,runtime,652e845,claude/project-thread-ys5ujq,cloud container,pass,705,0,3,nexus-runtime suite after merging main into NT-03b
+2026-11-30_081813Z_runtime-embeddings_f2b8e73,2026-11-30T08:18:13Z,runtime-embeddings,f2b8e73,PR #341,cloud container,pass,936,0,6,NRT-2 full suite on main + #340: nexus-runtime and nexus-ollama
 2026-11-30_082534Z_aggregator_c960ea0,2026-11-30T08:25:34Z,aggregator,c960ea0,claude/project-thread-ys5ujq,cloud container,pass,26,0,0,NT-04 local robust aggregator
 2026-11-30_082554Z_runtime_c960ea0,2026-11-30T08:25:54Z,runtime,c960ea0,claude/project-thread-ys5ujq,cloud container,pass,712,0,3,nexus-runtime full lib + bin suite
+2026-11-30_083322Z_runtime-embeddings_c9e00fe,2026-11-30T08:33:22Z,runtime-embeddings,c9e00fe,PR #341,cloud container,pass,8,0,0,"NRT-2 after merging #342: aggregate, embeddings and vision tests"
 2026-11-30_084221Z_nxu-fuzz_7f07cfb,2026-11-30T08:42:21Z,nxu-fuzz,7f07cfb,claude/project-thread-ys5ujq,cloud container,pass,,,,"NT-02 fuzz: .nxu reader, verifier and aggregator"

@@ -12,6 +12,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** short budget; longer runs belong in CI or a nightly job. Compressed updates (NT-13) will need their own target.
 - **Verification:** [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) (`fuzz_nxu_file` 4,846,205 runs, `fuzz_nxu_signed` 180,619 runs, no crash).
 
+## 2026-11-30 — Native embedding models: bounded input, checked projections, fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-754, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/arch.rs` (`gguf_embedding_spec`), `crates/nexus-runtime/src/engine.rs` (`embed_text`, chat refusal), `embed_rerank.rs`
+- **What changed:** embedding GGUFs are now converted; the converter accepts only mean/cls/last pooling and dense projections that chain from the model width. `embed_text` refuses text over `MAX_PROMPT_BYTES`, truncates tokens to the model's `max_tokens` (capped at `MAX_EMBED_BLOCK`), and refuses a zero or non-finite vector. Embedding models refuse chat.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SC-5 (bounded work); OWASP ASVS V5.1; CISA Secure by Design (fail closed).
+- **Verification:** real run [`2026-11-30_074833Z_runtime-embeddings_4bf28a3`](../HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md) (6 + 2 passed, chat refusal included). No new crates.
+
 ## 2026-11-30 — Robust local aggregation bounds a minority of bad `.nxu` updates (NT-04)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-22, CWE-59, CWE-209

@@ -45,7 +45,7 @@ pub mod universal;
 
 pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
-    ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec,
+    ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
 };
 pub use compile_nxm_v2::{
     assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
