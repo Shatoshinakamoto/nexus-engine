@@ -50,6 +50,35 @@ native run on a real model archived in `HistoryTest/runs/`.
 | `NRT-6` Tool templates | Per-family native tool-call rendering and parsing (Llama 3.x JSON, Qwen `<tool_call>`, Mistral `[TOOL_CALLS]`, Harmony) with a real multi-turn tool loop test. | Tool-call success rate on a fixed task set per family, native, archived. |
 | `NRT-7` Diffusion breadth | SD 1.5 / SDXL schedulers and LoRA on candle; diffusers folders as `.nxm` components. | Fixed-seed pictures plus the safety gate, native, archived. |
 | `NRT-8` Audio-in LLMs | Whisper-encoder style audio towers into a text model (Gemma 3n / Qwen2-Audio class). | Spoken-question test set, native, archived. |
+| `NRT-9` Native training: backward pass | Backward pass through the native engine's own layers (embeddings, attention with RoPE / GQA, RMSNorm, SwiGLU / GELU MLP, MoE router) for a frozen quantised base plus trainable LoRA adapters in f32; AdamW; gradient checks against finite differences. This is the kernel the network training plan's `NT-07` builds on. | Loss falls on a real small model (Qwen 2.5 0.5B class) and the adapter changes its answers on a held-out set, native, archived. |
+| `NRT-10` Slice-swept training | Training that never holds the whole model: the base is read slice by slice (the same sliced loads and sweep budget as inference), activations are checkpointed at slice edges and recomputed in the backward sweep, and a RAM / time budget stops or shrinks a step before it overloads the machine. Peers can hold different slices (pipeline stages) so a 600B-class base is trained by several machines together. | Adapter training on a model larger than free RAM, with measured peak RSS under the budget; then a two-node pipeline run in the lab, native, archived. |
+| `NRT-11` Adapter export and compression hand-off | Trained adapters leave the runtime as signed `.nxu` updates through `nxu::build_update`, with target names that pass `nxu::is_allowed_target` (DeepSeek MLA names `q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj` once the network plan adds them). The staged lossless compression itself (byte planes, delta against the last round, one pure-Rust entropy coder with decompression-bomb caps) is built by the network training plan on the wire side; this stage supplies real adapter updates to measure it on. | A real adapter from `NRT-9` / `NRT-10` signs, verifies and loads back bit-exact; sizes handed to the network plan, archived. |
+
+### Training notes (added 2026-11-30 at the owner's request)
+
+The owner asked for real, live training of 600B-class models over the STUN peer network, with layered lossless
+compression and safe execution through dynamic slice sweeping. What is realistic, stated plainly so the plan does not
+over-promise:
+
+- **What can be trained:** adapters (LoRA) on a frozen 600B base, sliced across machines, are feasible. Full-weight
+  training of a 600B model over the internet is not: one step moves terabytes of gradients and optimiser state, far
+  beyond home links, and compression cannot close a gap of that size. The plan therefore trains adapters and keeps the
+  base frozen and quantised.
+- **Where the time goes:** in pipeline training across peers each micro-batch crosses every slice boundary twice
+  (activations forward, gradients back), so latency, not bandwidth, sets the speed. Large micro-batches and several
+  in flight at once hide it; the sweep budget sets how many a machine can hold.
+- **Layered compression:** running the same lossless coder twice gains almost nothing, because the first pass already
+  removes the redundancy it can see. The gain comes from different stages in a row: first reshape the data so it is
+  predictable (byte planes of the floats, deltas against the last shared version), then entropy-code it once. The
+  network training plan builds that codec on the wire side; `NRT-11` hands it real adapters. Lossy steps (lower rank, quantisation of updates) are separate, opt-in, and belong to the
+  aggregation rules of the network plan.
+- **Safety:** training uses the same slice sweep, RAM / disk budgets and growth caps as inference; a step that would
+  pass the budget is refused before it starts, and a user request preempts background training (already the rule for
+  the passive trainer).
+- **Division of work** (agreed with the network training thread 2026-11-30): this plan owns the runtime pieces
+  (backward pass, slice-swept training, `.nxu` export). The wire side (lossless transport compression, delta
+  encoding, STUN reach, peer roles, `.nxu` format, aggregation, consent) is the
+  [network training roadmap](NETWORK-TRAINING-ROADMAP.md) (`NT-07`, `NT-08` and later).
 
 Owner follow-ups queued after this plan: desktop app end to end on the native runtime; benchmarks of the desktop's
 incremental sweep and the other new execution modes; hardening plus full desktop test runs in the cloud and on the
@@ -68,3 +97,4 @@ owner's PC.
 - 2026-11-30: audit written; `NRT-1` started (converter half handed over from the "Replace mock features" thread).
 - 2026-11-30: `NRT-1` done for Gemma 3 (PNG): real run [`2026-11-30_071932Z_runtime-vision_d81e3f5`](../../HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md), 6 passed. JPEG input and pan-and-scan remain open. Feature page: [`features/native-vision.md`](../features/native-vision.md).
 - 2026-11-30: `NRT-2` done for decoder-family embedders (EmbeddingGemma, Qwen3-Embedding): real run [`2026-11-30_074833Z_runtime-embeddings_4bf28a3`](../../HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md), recall@1 1.0 for both vs 0.6875 for the old baseline. BERT family (`NRT-2b`) remains. Feature page: [`features/native-embeddings.md`](../features/native-embeddings.md).
+- 2026-11-30: `NRT-9` to `NRT-11` added at the owner's request: native training (backward pass, LoRA), slice-swept training for models larger than RAM or split across peers, and adapter export as `.nxu`; the staged lossless compression codec is built by the network training plan.
