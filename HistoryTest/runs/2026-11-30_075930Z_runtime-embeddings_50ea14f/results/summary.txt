@@ -1,0 +1,11 @@
+id: 2026-11-30_075930Z_runtime-embeddings_50ea14f
+verdict: fail
+verdict_reason: The command ended with exit code -15.
+passed: 86
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: -15
+duration_s: 115.8
+commit: 50ea14f86580bd97a0d74d522a3466fc9a83b9d7
+machine: cloud
