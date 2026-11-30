@@ -585,6 +585,53 @@ enum UpdateAction {
         #[arg(long)]
         max_mib: Option<u64>,
     },
+    /// Robustly combine the verified `.nxu` updates in a folder into one new
+    /// signed `.nxu` for the same base (roadmap NT-04). Files that fail the
+    /// verifier are listed with their reason and never used.
+    Aggregate {
+        /// Folder of received `.nxu` files (untrusted; only `*.nxu` regular files are read).
+        #[arg(long)]
+        inbox: PathBuf,
+        /// Base model `.safetensors` every update must be for.
+        #[arg(long)]
+        base: PathBuf,
+        /// Output `.nxu` path (must not exist).
+        #[arg(long)]
+        out: PathBuf,
+        /// Base family id written into the manifest and required of inputs.
+        #[arg(long)]
+        arch: String,
+        /// trimmed-mean (default), median or multi-krum.
+        #[arg(long, default_value = "trimmed-mean")]
+        method: String,
+        /// Fraction trimmed from each end per coordinate (trimmed-mean; 0 to below 0.5).
+        #[arg(long, default_value_t = 0.2)]
+        trim: f64,
+        /// Bad updates Multi-Krum assumes (needs at least 2f+3 updates).
+        #[arg(long, default_value_t = 1)]
+        krum_f: usize,
+        /// Rank of the output adapter (1-64).
+        #[arg(long, default_value_t = 8)]
+        rank: usize,
+        /// Fewest updates that must count (at least 3).
+        #[arg(long, default_value_t = 3)]
+        min_updates: usize,
+        /// The node's own trusted `.nxu` (FLTrust weighting): updates pointing away from it count for nothing.
+        #[arg(long)]
+        reference: Option<PathBuf>,
+        /// Verifier cap of ||(alpha/r)·B·A|| / ||W|| for inputs and output (default 0.05).
+        #[arg(long)]
+        max_rel_norm: Option<f64>,
+        /// Most `.nxu` files read from the inbox (1-4096).
+        #[arg(long, default_value_t = 256)]
+        max_files: usize,
+        /// Largest accepted input file in MiB (default 256).
+        #[arg(long)]
+        max_mib: Option<u64>,
+        /// Signing key file (default: NEXUS_UPDATE_KEY or the per-user key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
     /// Check structure, canonical form, signature, validity and body hash
     /// without a base model, then print the manifest.
     Inspect {
@@ -677,6 +724,141 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                     Err(r.to_string())
                 }
             }
+        }
+        UpdateAction::Aggregate {
+            inbox,
+            base,
+            out,
+            arch,
+            method,
+            trim,
+            krum_f,
+            rank,
+            min_updates,
+            reference,
+            max_rel_norm,
+            max_files,
+            max_mib,
+            key,
+        } => {
+            use nexus_runtime::aggregate as agg;
+            use nxu::BaseView;
+            let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
+            policy.max_update_bytes = cap(max_mib)?;
+            if let Some(r) = max_rel_norm {
+                if !(r.is_finite() && r > 0.0 && r <= 1.0) {
+                    return Err("--max-rel-norm must be above 0 and at most 1".into());
+                }
+                policy.max_rel_norm = r;
+            }
+            if !(1..=4096).contains(&max_files) {
+                return Err("--max-files must be between 1 and 4096".into());
+            }
+            // SECURITY: the method is an allow-list; numbers are range-checked (CWE-20).
+            let m = match method.as_str() {
+                "trimmed-mean" => {
+                    if !(trim.is_finite() && (0.0..0.5).contains(&trim)) {
+                        return Err("--trim must be at least 0 and below 0.5".into());
+                    }
+                    agg::Method::TrimmedMean { trim_milli: (trim * 1000.0).round() as u32 }
+                }
+                "median" => agg::Method::Median,
+                "multi-krum" => agg::Method::MultiKrum { f: krum_f },
+                _ => return Err("--method must be trimmed-mean, median or multi-krum".into()),
+            };
+            let st = nxu::SafetensorsBase::open(&base, None, Some(arch.clone())).map_err(|e| e.to_string())?;
+            // SECURITY: only `*.nxu` names directly in the folder, sorted, capped;
+            // the reader refuses links and non-regular files (CWE-22, CWE-59, CWE-400).
+            let mut files: Vec<PathBuf> = std::fs::read_dir(&inbox)
+                .map_err(|_| "the inbox folder could not be read".to_string())?
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.extension().is_some_and(|x| x == "nxu"))
+                .collect();
+            files.sort();
+            if files.len() > max_files {
+                return Err(format!("the inbox holds more than {max_files} .nxu files"));
+            }
+            let mut refused = Vec::new();
+            let mut cands = Vec::new();
+            for f in &files {
+                let name = f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let res = nxu::read_update_file(f, policy.max_update_bytes)
+                    .and_then(|b| nxu::verified_deltas(&b, &st, &policy, nxu::MAX_DENSE_ELEMENTS));
+                match res {
+                    Ok((v, deltas)) => cands.push(agg::Candidate {
+                        update_id: v.update_id,
+                        peer: v.manifest.peer,
+                        issued_at: v.manifest.issued_at,
+                        deltas,
+                    }),
+                    Err(r) => refused.push(serde_json::json!({"file": name, "refusal": r.code()})),
+                }
+            }
+            let reference = match reference {
+                None => None,
+                Some(rp) => {
+                    let b = nxu::read_update_file(&rp, policy.max_update_bytes).map_err(|e| e.to_string())?;
+                    // The node's own file: same verifier, but its norm may be larger.
+                    let mut rpol = policy.clone();
+                    rpol.max_rel_norm = 1.0;
+                    Some(nxu::verified_deltas(&b, &st, &rpol, nxu::MAX_DENSE_ELEMENTS).map_err(|e| e.to_string())?.1)
+                }
+            };
+            let params = agg::Params { method: m, out_rank: rank, min_updates, reference, ..agg::Params::default() };
+            let a = agg::aggregate(cands, &params)?;
+            let tensors: Vec<nxu::AdapterTensor> = a
+                .factors
+                .iter()
+                .flat_map(|(t, f)| {
+                    let stem = t.strip_suffix(".weight").unwrap_or(t);
+                    let d = &a.combined[t];
+                    [
+                        nxu::AdapterTensor {
+                            name: format!("{stem}.lora_A.weight"),
+                            dtype: nexus_runtime::native_io::Dt::F32,
+                            shape: vec![a.rank, d.inp],
+                            data: nexus_runtime::native_io::encode(nexus_runtime::native_io::Dt::F32, &f.a),
+                        },
+                        nxu::AdapterTensor {
+                            name: format!("{stem}.lora_B.weight"),
+                            dtype: nexus_runtime::native_io::Dt::F32,
+                            shape: vec![d.out, a.rank],
+                            data: nexus_runtime::native_io::encode(nexus_runtime::native_io::Dt::F32, &f.b),
+                        },
+                    ]
+                })
+                .collect();
+            let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
+            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            let req = nxu::SignRequest {
+                base: nxu::BaseRef { sha256: st.sha256().to_string(), arch, params: st.params().unwrap_or(0) },
+                // Factors carry the scale themselves: alpha = rank gives (alpha/r) = 1.
+                alpha_milli: a.rank as u64 * 1000,
+                parent: None,
+                // No training happened here, so the training claims are zero.
+                stats: nxu::Stats { rows: 0, steps: 0, dp_epsilon_milli: None, clip_norm_milli: 0 },
+                issued_at: nxu::unix_now(),
+                lifetime_s: 30 * 86_400,
+            };
+            let bytes = nxu::build_update(&signing, &tensors, &req)?;
+            // SECURITY: the result must pass the same verifier as its inputs (NIST SI-7).
+            let verified = nxu::verify(&bytes, &st, &policy).map_err(|e| e.to_string())?;
+            nxu::write_update_file(&out, &bytes)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "ok": true,
+                    "written": out.display().to_string(),
+                    "method": a.method,
+                    "rank": a.rank,
+                    "refactor_rel_error": a.refactor_rel_error,
+                    "contributions": a.contributions,
+                    "refused_files": refused,
+                    "update": verified,
+                }))
+                .unwrap_or_default()
+            );
+            Ok(())
         }
         UpdateAction::Inspect { file, max_mib } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
