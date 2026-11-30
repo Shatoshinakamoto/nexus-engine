@@ -708,6 +708,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_102622Z_runtime-training_aadf915,2026-11-30T10:26:22Z,runtime-training,aadf915,,cloud container,pass,960,0,6,NRT-10 full suite: nexus-runtime and nexus-ollama after slice-swept training and BF16 export
 2026-11-30_104030Z_runtime-training_3b8c70b,2026-11-30T10:40:30Z,runtime-training,3b8c70b,,cloud container,pass,5,0,1,NRT-10 real run: BF16 adapter export on Qwen 2.5 0.5B
 2026-11-30_104425Z_runtime-training_ebb919f,2026-11-30T10:44:25Z,runtime-training,ebb919f,,cloud container,pass,730,0,3,NRT-10 checks after merging main (NT-13 .nxz)
+2026-11-30_110040Z_runtime-deepseek_a615fe6,2026-11-30T11:00:40Z,runtime-deepseek,a615fe6,,cloud container,fail,3,2,0,NRT-3 real run: DeepSeek-Coder-V2-Lite (MLA + MoE) answers natively
+2026-11-30_110728Z_runtime-deepseek_b37ed22,2026-11-30T11:07:28Z,runtime-deepseek,b37ed22,,cloud container,fail,4,1,0,NRT-3 real run 2: DeepSeek-Coder-V2-Lite answers natively with the DeepSeek pre-tokenizer
+2026-11-30_111150Z_runtime-deepseek_50a3439,2026-11-30T11:11:50Z,runtime-deepseek,50a3439,,cloud container,pass,5,0,0,NRT-3 real run 3: DeepSeek-Coder-V2-Lite answers natively (final)
+2026-11-30_111422Z_runtime-deepseek_50a3439,2026-11-30T11:14:22Z,runtime-deepseek,50a3439,,cloud container,fail,881,4,3,NRT-3 full suite: nexus-runtime and nexus-ollama after DeepSeek MLA
+2026-11-30_112420Z_runtime-deepseek_50a3439,2026-11-30T11:24:20Z,runtime-deepseek,50a3439,,cloud container,pass,969,0,6,NRT-3 full suite (rerun after freeing disk): nexus-runtime and nexus-ollama
 2026-11-30_113229Z_claude-ui_dbfc23b,2026-11-30T11:32:29Z,claude-ui,dbfc23b,,cloud container,pass,193,0,0,"claude-ui unit tests: model intake, chat pictures, events"
 2026-11-30_113243Z_claude-rust_dbfc23b,2026-11-30T11:32:43Z,claude-rust,dbfc23b,,cloud container,pass,197,0,0,"claude-rust core + shell tests: model intake, models.pick, chat pictures, parity"
 2026-11-30_113252Z_proxy_dbfc23b,2026-11-30T11:32:52Z,proxy,dbfc23b,,cloud container,pass,58,0,0,nexus-proxy tests after the 24 MiB chat body cap

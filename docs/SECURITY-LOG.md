@@ -21,6 +21,16 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** every hop bounds count and bytes (NIST SC-5), input is type-checked twice (NIST SI-10).
 - **Verification:** `chat::tests::pictures_must_be_png_base64_on_user_messages_within_the_caps` in [`2026-11-30_113243Z_claude-rust_dbfc23b`](../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md); proxy suite [`2026-11-30_113252Z_proxy_dbfc23b`](../HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md).
 
+
+## 2026-11-30 — Fail-closed DeepSeek MLA and routing in the native engine (NRT-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754, CWE-125, CWE-400, CWE-20, CWE-1333
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/arch.rs` (`MlaSpec`, `MoeRouting`, DeepSeek mapping), `crates/nexus-runtime/src/engine.rs` (MLA block, `mla_attend_head`, `route_experts_with`), `tokenizer.rs` (`deepseek_llm_pretokenize`), `lora_overlay.rs` (`delta_matrix`)
+- **What changed:** new model semantics are accepted only within checked bounds: MLA geometry is validated at conversion and again at load, every MLA tensor role must be present before the first token, `kv_b_proj` size and every cache slice are checked before use, non-finite attention scores fail the request, routing settings are allow-listed (gating, positive finite scale, groups dividing the experts, bias length), the dequantised `kv_b_proj` cache is capped at 1 GiB, and the unread split MLA layout is refused by name.
+- **Why it is secure now:** the engine cannot silently run a different model or read out of bounds on a crafted manifest (NIST SI-10, ASVS V5.1); memory use stays bounded (NIST SC-5); the new pre-tokenizer uses the linear-time `regex` engine. No new dependency.
+- **Verification:** [`2026-11-30_111150Z_runtime-deepseek_50a3439`](../HistoryTest/runs/2026-11-30_111150Z_runtime-deepseek_50a3439/RUN.md) (fail-closed checks in `tests/mla_native.rs`, real model exactness and answers); full suite [`2026-11-30_112420Z_runtime-deepseek_50a3439`](../HistoryTest/runs/2026-11-30_112420Z_runtime-deepseek_50a3439/RUN.md): 969 passed, 0 failed.
+
 ## 2026-11-30 — Bomb-safe compressed update transport; new dependency miniz_oxide (NT-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none for the chosen crates; CWE-409, CWE-400, CWE-20, CWE-345, CWE-347

@@ -22,6 +22,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The Workshop's old "Fuse & merge" page and its command-line-only ternary research command were replaced by the Merge and Fuse pages; ternary policies stay available in Convert.
 - Evidence: [`2026-11-30_113229Z_claude-ui_dbfc23b`](../HistoryTest/runs/2026-11-30_113229Z_claude-ui_dbfc23b/RUN.md) (193 passed), [`2026-11-30_113243Z_claude-rust_dbfc23b`](../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md) (197 passed), [`2026-11-30_113252Z_proxy_dbfc23b`](../HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md) (58 passed). The real-window click-through with real models follows in the next desktop PR.
 
+
+## 2026-11-30 - Native DeepSeek: multi-head latent attention and DeepSeek MoE (NRT-3)
+
+### Added
+- DeepSeek-V2/V3 models run natively ([feature](features/native-deepseek.md)): converter maps the `deepseek2` MLA tensors to Hugging Face names and records `mla` and `moe_routing` in the manifest; the engine runs absorbed multi-head latent attention with a latent-only KV cache (576 values per token per layer) and a bounded `kv_b_proj` cache that merges adapter corrections; DeepSeek routing (softmax or sigmoid, selection bias, group-limited choice, renormalisation, scale).
+- The `deepseek-llm` pre-tokenizer, matching the Hugging Face tokenizer ids.
+- `LoraOverlay::delta_matrix`; tests `tests/mla_native.rs` and `tests/real/runtime/test_deepseek_real.py`.
+- Evidence: [`2026-11-30_111150Z_runtime-deepseek_50a3439`](../HistoryTest/runs/2026-11-30_111150Z_runtime-deepseek_50a3439/RUN.md) (DeepSeek-Coder-V2-Lite answers natively; logits equal an independent reference within 1e-6).
+
+### Changed
+- Converter refuses the split `attn_k_b` / `attn_v_b` MLA layout by name (fail closed).
+
 ## 2026-11-30 - Lossless compressed `.nxu` transport and round deltas (NT-13)
 
 ### Added

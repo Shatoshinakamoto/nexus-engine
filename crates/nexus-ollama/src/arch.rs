@@ -180,6 +180,68 @@ pub struct ArchVariant {
     /// Text-embedding model (NRT-2): how the last hidden states become one vector. `None` for a generative model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embedding: Option<EmbeddingSpec>,
+    /// Multi-head latent attention (NRT-3: DeepSeek-V2/V3, llama.cpp `deepseek2`). `None` for ordinary attention.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mla: Option<MlaSpec>,
+    /// MoE routing when it is not "softmax, top-k, renormalise" (NRT-3: DeepSeek). `None` keeps the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moe_routing: Option<MoeRouting>,
+}
+
+/// Geometry of multi-head latent attention (DeepSeek-V2 paper, section 2.1; llama.cpp `build_deepseek2`).
+///
+/// Per token the layer projects the input to a compressed latent `c_kv` of `kv_lora_rank` values plus one shared
+/// rotary key of `qk_rope_dim` values (`kv_a_proj_with_mqa`), normalises the latent (`kv_a_norm`) and expands it per
+/// head into a non-rotary key of `qk_nope_dim` values and a value of `v_head_dim` values (`kv_b_proj`). Queries are
+/// `qk_nope_dim + qk_rope_dim` per head, from `q_proj` or from the low-rank pair `q_a_proj` / `q_a_norm` /
+/// `q_b_proj` when `q_lora_rank` is set. Only the latent and the rotary key are cached.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MlaSpec {
+    /// Rank of the query compression (`None`: plain `q_proj`, as in DeepSeek-V2-Lite).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub q_lora_rank: Option<usize>,
+    /// Width of the compressed key/value latent (512 for every released DeepSeek-V2/V3).
+    pub kv_lora_rank: usize,
+    /// Non-rotary part of each query/key head (128).
+    pub qk_nope_dim: usize,
+    /// Rotary part of each query/key head, shared by all heads on the key side (64).
+    pub qk_rope_dim: usize,
+    /// Value head size (128).
+    pub v_head_dim: usize,
+}
+
+impl MlaSpec {
+    /// Checks the geometry against fixed bounds so a crafted manifest cannot request unbounded work (CWE-400) or a
+    /// shape the engine does not implement (CWE-754).
+    pub fn validate(&self, head_dim: usize) -> Result<()> {
+        let ok = (1..=4096).contains(&self.kv_lora_rank)
+            && (1..=1024).contains(&self.qk_nope_dim)
+            && (2..=1024).contains(&self.qk_rope_dim)
+            && self.qk_rope_dim % 2 == 0
+            && (1..=1024).contains(&self.v_head_dim)
+            && self.qk_nope_dim + self.qk_rope_dim == head_dim
+            && self.q_lora_rank.is_none_or(|r| (1..=16384).contains(&r));
+        if !ok {
+            return fmt_err("multi-head latent attention geometry is outside the supported bounds");
+        }
+        Ok(())
+    }
+}
+
+/// MoE expert routing (llama.cpp `build_moe_ffn`): the gating function, whether the chosen weights are renormalised,
+/// a scale on them, and optional group-limited selection (DeepSeek-V3: 8 groups, best 4).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MoeRouting {
+    /// `"softmax"` (DeepSeek-V2) or `"sigmoid"` (DeepSeek-V3, with the `expert_select_bias` added for selection only).
+    pub gating: String,
+    /// Renormalise the chosen weights to sum to one (`expert_weights_norm`).
+    pub norm_topk: bool,
+    /// Multiplier on the chosen weights (`expert_weights_scale`, DeepSeek-V3: 2.5).
+    pub scale: f32,
+    /// `(groups, groups kept)`: experts are split into equal groups, each group is scored by the sum of its best two
+    /// experts, and only the experts of the best groups can be chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub groups: Option<(usize, usize)>,
 }
 
 /// How an embedding model (Qwen3-Embedding, EmbeddingGemma) pools its final hidden states into one vector.
@@ -566,6 +628,19 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         // gpt-oss attention sinks: one learned logit per head that joins the softmax (MA-24).
         "attn_sinks.weight" => Some((format!("layers.{idx}.attn.sinks"), "attn_sinks".into())),
         "ffn_gate_inp.bias" => Some((format!("layers.{idx}.moe.router.bias"), "router_bias".into())),
+        // DeepSeek-V2/V3 multi-head latent attention (NRT-3). Names follow the HF checkpoints so that LoRA targets
+        // match the `.nxu` allow-list (`q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`).
+        "attn_q_a.weight" => Some((format!("layers.{idx}.attn.q_a_proj.weight"), "q_a_proj".into())),
+        "attn_q_a_norm.weight" => Some((format!("layers.{idx}.attn.q_a_norm.weight"), "q_a_norm".into())),
+        "attn_q_b.weight" => Some((format!("layers.{idx}.attn.q_b_proj.weight"), "q_b_proj".into())),
+        "attn_kv_a_mqa.weight" => Some((
+            format!("layers.{idx}.attn.kv_a_proj_with_mqa.weight"),
+            "kv_a_proj_with_mqa".into(),
+        )),
+        "attn_kv_a_norm.weight" => Some((format!("layers.{idx}.attn.kv_a_norm.weight"), "kv_a_norm".into())),
+        "attn_kv_b.weight" => Some((format!("layers.{idx}.attn.kv_b_proj.weight"), "kv_b_proj".into())),
+        // DeepSeek-V3 selection bias: added to the sigmoid scores to choose experts, never to their weights.
+        "exp_probs_b.bias" => Some((format!("layers.{idx}.moe.router.select_bias"), "expert_select_bias".into())),
         // Fused Q/K/V (Phi-3/4): split into q/k/v_proj by the compiler, see `fused_parts`.
         "attn_qkv.weight" => Some((
             format!("layers.{idx}.attn.qkv_proj.weight"),
@@ -1006,6 +1081,12 @@ fn gguf_rope_interleaved(family: &str) -> bool {
 /// # Security
 /// Fail closed on a model whose semantics the engine cannot execute (CWE-754, NIST SI-10).
 fn unsupported_tensor_reason(name: &str) -> Option<&'static str> {
+    if name.ends_with(".attn_k_b.weight") || name.ends_with(".attn_v_b.weight") {
+        return Some(
+            "the split MLA layout (`attn_k_b`/`attn_v_b`, newer llama.cpp converters) is not read yet; use a file with \
+             `attn_kv_b`",
+        );
+    }
     if name.ends_with(".attn_sub_norm.weight") || name.ends_with(".ffn_sub_norm.weight") {
         return Some(
             "sub-layer norms (BitNet b1.58 `attn_sub_norm`/`ffn_sub_norm`) are not implemented by the native graph",
@@ -1298,6 +1379,59 @@ fn gguf_variant(
         }
         "mamba2" => {
             v.ssm_groups = Some(u("ssm.group_count").unwrap_or(1));
+        }
+        "deepseek2" => {
+            // DeepSeek-V2/V3 (llama.cpp `build_deepseek2`, NRT-3): multi-head latent attention, YaRN RoPE on the rotary
+            // part only, and the attention scale `mscale^2 / sqrt(key_length)` with
+            // `mscale = 1 + yarn_log_multiplier * ln(factor)`. llama.cpp hands the rope an attention factor of
+            // `1 / (1 + 0.1 ln factor)`, which cancels the kernel's own YaRN magnitude, so cos/sin keep magnitude 1.
+            let kv_lora_rank = u("attention.kv_lora_rank").unwrap_or(0);
+            let rope_dim = u("rope.dimension_count").unwrap_or(0);
+            let v_head_dim = u("attention.value_length").unwrap_or(0);
+            let spec = MlaSpec {
+                q_lora_rank: u("attention.q_lora_rank").filter(|&r| r > 0),
+                kv_lora_rank,
+                qk_nope_dim: head_dim.saturating_sub(rope_dim),
+                qk_rope_dim: rope_dim,
+                v_head_dim,
+            };
+            spec.validate(head_dim)?;
+            v.mla = Some(spec);
+            let mut mscale = 1.0f32;
+            if scaling_type.as_deref() == Some("yarn") {
+                if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 1.0) {
+                    v.rope_yarn_factor = Some(factor);
+                    v.rope_original_ctx = u("rope.scaling.original_context_length").filter(|&n| n > 0).or(Some(4096));
+                    v.rope_attn_factor = Some(1.0 / (1.0 + 0.1 * factor.ln()));
+                    let log_mul = f("rope.scaling.yarn_log_multiplier").filter(|x| x.is_finite() && *x >= 0.0);
+                    mscale = 1.0 + log_mul.unwrap_or(0.0) * factor.ln();
+                }
+            } else if scaling_type.as_deref().is_some_and(|t| t != "none") {
+                return Err(Error::Unsupported(format!(
+                    "DeepSeek RoPE scaling '{}' is not supported (yarn is)",
+                    scaling_type.as_deref().unwrap_or_default()
+                )));
+            }
+            v.attn_scale = Some(mscale * mscale / (head_dim as f32).sqrt());
+            // Routing: gating function 1 = softmax (V2), 2 = sigmoid (V3); V2 files predate the key.
+            let gating = match u("expert_gating_func").unwrap_or(1) {
+                1 => "softmax",
+                2 => "sigmoid",
+                other => return Err(Error::Unsupported(format!("DeepSeek expert gating function {other} is not supported"))),
+            };
+            let norm_topk = gguf
+                .get_meta(&key("expert_weights_norm"))
+                .and_then(|x| x.as_bool())
+                .unwrap_or(false);
+            let scale = f("expert_weights_scale").filter(|x| x.is_finite() && *x > 0.0).unwrap_or(1.0);
+            let groups = match (u("expert_group_count"), u("expert_group_used_count")) {
+                (Some(g), Some(k)) if g > 1 && k >= 1 && k <= g => Some((g, k)),
+                (Some(g), _) if g > 1 => return fmt_err("DeepSeek expert groups declared without a valid used count"),
+                _ => None,
+            };
+            v.moe_routing = Some(MoeRouting { gating: gating.into(), norm_topk, scale, groups });
+            // The rotary size describes the rotary part only; the engine reads it from `mla`.
+            v.rope_dim = None;
         }
         "granite" | "granitemoe" => {
             // Granite 3: four scalars (llama.cpp `build_granite`): embedding times `embedding_scale`, attention score

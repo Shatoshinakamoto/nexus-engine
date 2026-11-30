@@ -116,6 +116,8 @@ pub struct RuntimeTokenizer {
     uses_llama3_pretokenizer: bool,
     uses_llama32_template: bool,
     uses_qwen2_pretokenizer: bool,
+    /// DeepSeek-V2 / Coder-V2 (`deepseek-llm` pre-type): a sequence of isolated splits and single digits (NRT-3).
+    uses_deepseek_llm_pretokenizer: bool,
     uses_codestral_template: bool,
     uses_scored_spm: bool,
     add_space_prefix: bool,
@@ -406,6 +408,8 @@ impl RuntimeTokenizer {
             uses_llama32_template,
             uses_qwen2_pretokenizer: uses_gpt2_byte_encoding
                 && spec.pre_tokenizer.as_deref() == Some("qwen2"),
+            uses_deepseek_llm_pretokenizer: uses_gpt2_byte_encoding
+                && spec.pre_tokenizer.as_deref() == Some("deepseek-llm"),
             uses_codestral_template,
             uses_scored_spm: spec.kind.eq_ignore_ascii_case("llama")
                 && spec.add_space_prefix == Some(true)
@@ -593,7 +597,9 @@ impl RuntimeTokenizer {
     /// BPE merge-table encoder with UTF-8 byte fallback.
     fn encode_bpe(&self, text: &str, out: &mut Vec<u32>) {
         if self.uses_gpt2_byte_encoding {
-            let segments = if self.uses_qwen2_pretokenizer {
+            let segments = if self.uses_deepseek_llm_pretokenizer {
+                deepseek_llm_pretokenize(text)
+            } else if self.uses_qwen2_pretokenizer {
                 qwen2_pretokenize(text)
             } else if self.uses_llama3_pretokenizer {
                 llama3_pretokenize(text)
@@ -1782,6 +1788,52 @@ fn qwen2_pretokenize(text: &str) -> Vec<&str> {
             .expect("Qwen2 pre-tokenization regex is valid")
     });
     split_with_trailing_whitespace(text, regex)
+}
+
+/// DeepSeek-V2 / DeepSeek-Coder-V2 pre-tokenizer (GGUF pre-type `deepseek-llm`), copied from the model's own
+/// `tokenizer.json` (NRT-3): five regex splits applied in turn to every piece, each keeping both the matches and the
+/// text between them as separate pieces ("Isolated"), then every digit on its own. The fifth class also covers
+/// Hangul and CJK runs. Checked against the Hugging Face tokenizer on a fixed text set
+/// (`tests/deepseek_tokenizer.rs`).
+///
+/// # Security
+/// Linear-time regex engine (no backtracking, no ReDoS, CWE-1333); pieces are sub-slices of the input.
+fn deepseek_llm_pretokenize(text: &str) -> Vec<&str> {
+    static SPLITS: OnceLock<Vec<regex::Regex>> = OnceLock::new();
+    let splits = SPLITS.get_or_init(|| {
+        [
+            "[\u{d}\u{a}]",
+            "\\s?[A-Za-z\u{b5}\u{c0}-\u{d6}\u{d8}-\u{f6}\u{f8}-\u{1ba}\u{1bc}-\u{1bf}\u{1c4}-\u{293}\u{295}-\u{2af}\u{370}-\u{373}\u{376}\u{377}\u{37b}-\u{37d}\u{37f}\u{386}\u{388}-\u{38a}\u{38c}\u{38e}-\u{3a1}\u{3a3}-\u{3f5}\u{3f7}-\u{481}\u{48a}-\u{52f}\u{531}-\u{556}\u{10a0}-\u{10c5}\u{13a0}-\u{13f5}\u{13f8}-\u{13fd}\u{1c90}-\u{1cba}\u{1cbd}-\u{1cbf}\u{1d00}-\u{1d2b}\u{1d6b}-\u{1d77}\u{1d79}-\u{1d9a}\u{1e00}-\u{1f15}\u{1f18}-\u{1f1d}\u{1f20}-\u{1f45}\u{1f48}-\u{1f4d}\u{1f50}-\u{1f57}\u{1f59}\u{1f5b}\u{1f5d}\u{1f5f}-\u{1f7d}\u{1f80}-\u{1fb4}\u{1fb6}-\u{1fbc}\u{1fbe}\u{1fc2}-\u{1fc4}\u{1fc6}-\u{1fcc}\u{1fd0}-\u{1fd3}\u{1fd6}-\u{1fdb}\u{1fe0}-\u{1fec}\u{1ff2}-\u{1ff4}\u{1ff6}-\u{1ffc}\u{2102}\u{2107}\u{210a}-\u{2113}\u{2115}\u{2119}-\u{211d}\u{2124}\u{2126}\u{2128}\u{212a}-\u{212d}\u{212f}-\u{2134}\u{2139}\u{213c}-\u{213f}\u{2145}-\u{2149}\u{214e}\u{2183}\u{2184}\u{2c00}-\u{2c7b}\u{2c7e}-\u{2ce4}\u{2ceb}-\u{2cee}\u{2cf2}\u{2cf3}\u{a640}-\u{a66d}\u{a680}-\u{a69b}\u{a722}-\u{a76f}\u{a771}-\u{a787}\u{a78b}-\u{a78e}\u{ab70}-\u{abbf}\u{fb00}-\u{fb06}\u{fb13}-\u{fb17}\u{ff21}-\u{ff3a}\u{ff41}-\u{ff5a}\u{10400}-\u{1044f}\u{104b0}-\u{104d3}\u{104d8}-\u{104fb}\u{10c80}-\u{10cb2}\u{10cc0}-\u{10cf2}\u{118a0}-\u{118df}\u{1e900}-\u{1e943}]+",
+            "\\s?[!-/:-~\u{ff01}-\u{ff0f}\u{ff1a}-\u{ff5e}\u{2018}-\u{201f}\u{3000}-\u{3002}]+",
+            "\\s+$",
+            "[\u{4e00}-\u{9fa5}\u{800}-\u{4e00}\u{ac00}-\u{d7ff}]+",
+            r"\p{N}",
+        ]
+        .iter()
+        .map(|p| regex::Regex::new(p).expect("DeepSeek pre-tokenization regex is valid"))
+        .collect()
+    });
+    let mut pieces = vec![text];
+    for re in splits {
+        let mut next = Vec::with_capacity(pieces.len() * 2);
+        for piece in pieces {
+            let mut last = 0;
+            for m in re.find_iter(piece) {
+                if m.start() > last {
+                    next.push(&piece[last..m.start()]);
+                }
+                if m.end() > m.start() {
+                    next.push(m.as_str());
+                }
+                last = m.end();
+            }
+            if last < piece.len() {
+                next.push(&piece[last..]);
+            }
+        }
+        pieces = next;
+    }
+    pieces
 }
 
 fn split_with_trailing_whitespace<'a>(text: &'a str, regex: &regex::Regex) -> Vec<&'a str> {

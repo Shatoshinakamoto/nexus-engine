@@ -1,0 +1,11 @@
+id: 2026-11-30_110040Z_runtime-deepseek_a615fe6
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 3
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 145.2
+commit: a615fe6e84dcf504ff0409542d794fe9ca111ef9
+machine: cloud

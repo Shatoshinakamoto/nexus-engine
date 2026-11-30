@@ -160,6 +160,11 @@ runs.
 | 2026-11-30 11:32:52 | proxy | `dbfc23b` | pass | [nexus-proxy tests after the 24 MiB chat body cap](runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md) |
 | 2026-11-30 11:32:43 | claude-rust | `dbfc23b` | pass | [claude-rust core + shell tests: model intake, models.pick, chat pictures, parity](runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md) |
 | 2026-11-30 11:32:29 | claude-ui | `dbfc23b` | pass | [claude-ui unit tests: model intake, chat pictures, events](runs/2026-11-30_113229Z_claude-ui_dbfc23b/RUN.md) |
+| 2026-11-30 11:24:20 | runtime-deepseek | `50a3439` | pass | [NRT-3 full suite (rerun after freeing disk): nexus-runtime and nexus-ollama](runs/2026-11-30_112420Z_runtime-deepseek_50a3439/RUN.md) |
+| 2026-11-30 11:14:22 | runtime-deepseek | `50a3439` | fail | [NRT-3 full suite: nexus-runtime and nexus-ollama after DeepSeek MLA](runs/2026-11-30_111422Z_runtime-deepseek_50a3439/RUN.md) |
+| 2026-11-30 11:11:50 | runtime-deepseek | `50a3439` | pass | [NRT-3 real run 3: DeepSeek-Coder-V2-Lite answers natively (final)](runs/2026-11-30_111150Z_runtime-deepseek_50a3439/RUN.md) |
+| 2026-11-30 11:07:28 | runtime-deepseek | `b37ed22` | fail | [NRT-3 real run 2: DeepSeek-Coder-V2-Lite answers natively with the DeepSeek pre-tokenizer](runs/2026-11-30_110728Z_runtime-deepseek_b37ed22/RUN.md) |
+| 2026-11-30 11:00:40 | runtime-deepseek | `a615fe6` | fail | [NRT-3 real run: DeepSeek-Coder-V2-Lite (MLA + MoE) answers natively](runs/2026-11-30_110040Z_runtime-deepseek_a615fe6/RUN.md) |
 | 2026-11-30 10:44:25 | runtime-training | `ebb919f` | pass | [NRT-10 checks after merging main (NT-13 .nxz)](runs/2026-11-30_104425Z_runtime-training_ebb919f/RUN.md) |
 | 2026-11-30 10:40:30 | runtime-training | `3b8c70b` | pass | [NRT-10 real run: BF16 adapter export on Qwen 2.5 0.5B](runs/2026-11-30_104030Z_runtime-training_3b8c70b/RUN.md) |
 | 2026-11-30 10:26:22 | runtime-training | `aadf915` | pass | [NRT-10 full suite: nexus-runtime and nexus-ollama after slice-swept training and BF16 export](runs/2026-11-30_102622Z_runtime-training_aadf915/RUN.md) |

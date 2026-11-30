@@ -1,0 +1,11 @@
+id: 2026-11-30_110728Z_runtime-deepseek_b37ed22
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 4
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 216.0
+commit: b37ed228b4164b27e1ad2b7acdf8edeecbcf0291
+machine: cloud

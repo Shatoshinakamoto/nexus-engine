@@ -1,0 +1,11 @@
+id: 2026-11-30_111150Z_runtime-deepseek_50a3439
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 152.0
+commit: 50a34390e2af4a2a91e9191008621d67419c46c5
+machine: cloud
