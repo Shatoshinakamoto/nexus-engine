@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib --test cube_inject --test cube_inject_real --test cube_slices --test runtime_integration --test lora_native --test vision_native --test embeddings_native --test mla_native --test direct_load -- --nocapture 2>&1 | grep -E '^test |test result|Running|before='
