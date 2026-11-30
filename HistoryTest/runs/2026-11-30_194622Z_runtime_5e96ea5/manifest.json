@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a841675fdac97747dd60652efa0f6e1e9d41cbe6a85adbffaea821df99d380ca",
+   "size": 1721
+  },
+  "command.txt": {
+   "sha256": "860dca97eddaa2094a99449c5f64fef2ef8ae31b1b0136d65bd581372af7b6a7",
+   "size": 194
+  },
+  "environment.md": {
+   "sha256": "a97fce0b87f85e7f02b08ae060999af8f91d651f4965e6f5b5e489619ad81b40",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3f5e7c42165c3017d35c2c5013ed541e4c5a303b61b2ec9b7952548670b8110e",
+   "size": 4485
+  },
+  "results/summary.txt": {
+   "sha256": "0cc7829968d0bae4ebe937f1222e8f1ce9ab754942c0c39eff924f44908b565d",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "856f7c08092f8ff31fd555329200b81757557853eb63f5576b6dd549dcac275d",
+  "run_id": "2026-11-30_194618Z_desktop-native_79a46e8"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-sygs2g",
+  "collected_utc": "",
+  "commit": "5e96ea58179f922c52d4197f916df57b29d216f8",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T19:46:22Z",
+  "dirty": true,
+  "duration_s": 24.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_194622Z_runtime_5e96ea5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 49,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Bring all new features into the desktop app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime desktop routes, native jobs and aggregate tests (whole-round path choice)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

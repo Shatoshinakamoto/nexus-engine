@@ -58,8 +58,9 @@ flowchart TB
 8. **Re-factor** each combined `ΔW` back to rank `r` (subspace iteration, 12 rounds, fixed seed) as `A = Qᵀ`,
    `B = ΔW·Q` with `alpha = r`, so the file carries the exact scale. The relative error is reported per target.
 9. **Factored path (600B-size targets, roadmap NT-14):** when a target's dense work (`out × in × updates`) is above
-   16 Mi numbers and every update holds it as LoRA factors (always true for `update aggregate`), the target is never
-   expanded. Norms, distances and trust cosines come from r×r Gram products of the factors; the least central updates
+   16 Mi numbers, **or the whole round's dense work is above the round cap (512 Mi numbers; 2026-11-30: a real 0.5B
+   model's ~170 small targets already pass it with three updates)**, and every update holds it as LoRA factors (always
+   true for `update aggregate` and the desktop's aggregate job), the target is never expanded. Norms, distances and trust cosines come from r×r Gram products of the factors; the least central updates
    are dropped Multi-Krum style (`f` from `--krum-f`, or `n × trim` for `trimmed-mean`, or `(n - 3) / 2` for
    `median`, capped at `(n - 3) / 2`); the weighted mean of the rest is kept as stacked factors and re-factored to
    rank r exactly (QR of both sides, Jacobi SVD of the small core). Coordinate-wise trimmed mean and median need the

@@ -1,0 +1,11 @@
+id: 2026-11-30_192843Z_desktop-native_7581436
+verdict: fail
+verdict_reason: A real failure of the new check, kept as evidence.
+passed: 7
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7581436
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-11-30_193445Z_desktop-native_8431094
+verdict: fail
+verdict_reason: A real failure that found a real bug, kept as evidence.
+passed: 7
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8431094
+machine: cloud

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b5ff4454952e905de3c94dd19c9c064f53301d9dde71e672dd5fa02688db267",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "d99254ec8606c1d6605c1d219c958faefc97980c02935bf73bb5688a9e364f9c",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "0a2ca0851a85f713d21e340a3b4aaaf96354880a1984765faeda5b45f3a00a64",
+   "size": 40847
+  },
+  "results/summary.txt": {
+   "sha256": "01ef44830edc3dcbfaa00741f2fb27ffb65537355a3057493bf8d572970c24e4",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f3e9ea98cf870978fb59fe5d2920c9e5be056ba0633399cdc7e95653f5e53db",
+  "run_id": "2026-11-30_192843Z_desktop-native_7581436"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-sygs2g",
+  "collected_utc": "",
+  "commit": "84310942f29a460a81403f63f8c55c0e1c80a574",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T19:28:53Z",
+  "dirty": false,
+  "duration_s": 9.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_192853Z_claude-ui_8431094",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 202,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Bring all new features into the desktop app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests with the .nxu tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
