@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-11-30 - Direct model loading (NFL-1)
+
+### Added
+- `nexus-runtime` runs GGUF files, installed Ollama models (`ollama:<name:tag>`), LM Studio models (`lmstudio:<id>`) and Hugging Face safetensors folders directly and natively, with no conversion to `.nxm` and no Ollama or llama.cpp process. Tensors in F32, F16, Q8_0 or Q4_0 are read in place from the mapped file; other types are transcoded once into RAM (Q8_0 by default). See [direct model loading](features/direct-model-loading.md).
+- Server: direct models are listed in `/api/tags` (format `<source>-direct`) and `/v1/models`, loaded by name, and set through the management routes `GET/POST /v1/nexus/direct-load` and `GET /v1/nexus/direct-load/models`. Setting file [`direct-load.json`](configuration/direct-load-json.md) and `NEXUS_DIRECT_LOAD`, `NEXUS_DIRECT_TRANSCODE`, `NEXUS_DIRECT_MAX_RAM_MB`.
+- Desktop: **Model files: Converted | Direct** beside the Chat mode picker, "(direct)" in the model picker, and **Runtime › Model formats** with the full setting and the models found. Bridge actions `directLoadGet`, `directLoadSet` (sensitive), `directLoadModels` in both shells.
+- Plan: [native format loading plan](roadmap/NATIVE-FORMAT-LOADING-PLAN.md) (formats × architectures matrix, gaps, stages NFL-1..NFL-8).
+
+### Changed
+- The converter's per-tensor loop writes into a `TensorSink`, shared by the `.nexus` compiler and the direct loader; `NexusFile` can be backed by regions of mapped files and RAM buffers (`NexusFile::from_direct_parts`). Converted output is unchanged.
+
+Test runs: [`2026-11-30_225556Z_runtime_1189249`](../HistoryTest/runs/2026-11-30_225556Z_runtime_1189249/RUN.md) (919 passed, 0 failed, 6 skipped), [`2026-11-30_225738Z_runtime_1189249`](../HistoryTest/runs/2026-11-30_225738Z_runtime_1189249/RUN.md) (real models: 9 of 9 answers correct, server checks), [`2026-11-30_225835Z_claude-ui_1189249`](../HistoryTest/runs/2026-11-30_225835Z_claude-ui_1189249/RUN.md), [`2026-11-30_225845Z_claude-rust_1189249`](../HistoryTest/runs/2026-11-30_225845Z_claude-rust_1189249/RUN.md).
 
 ## 2026-11-30 - Rubik's Cube runtime: first real-model benchmark
 

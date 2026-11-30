@@ -1,0 +1,415 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/direct_load.rs
+// Purpose: Runtime side of direct model loading (`NFL-1`, owner request 2026-11-30): NEXUS runs GGUF files,
+//          installed Ollama and LM Studio models and Hugging Face safetensors checkpoints in-process, with no
+//          `.nxm` conversion step and no Ollama / llama.cpp process. This file holds the machine-wide setting
+//          (on/off, transcode policy, RAM cap), resolves model specs and server model names to sources, and lists
+//          the models that can be loaded this way.
+// Inputs: model paths and specs from the CLI (operator), server model names (HTTP clients, untrusted), the
+//         settings file `<models_dir>/direct-load.json` and `NEXUS_DIRECT_*` environment variables.
+// Outputs: `NexusFile`s built by `nexus_ollama::direct`; listings of loadable models (names, sizes, kinds; no
+//          absolute paths).
+// Trust boundaries: HTTP model names never become paths: a name resolves only to an entry found by listing the
+//                   models folder or the Ollama / LM Studio stores (CWE-22, CWE-73). Every model file is untrusted
+//                   and parsed by the bounds-checked readers in `nexus-ollama`.
+// Security controls:
+//   - CWE-22 / CWE-73: name -> source only through listings; folder entries canonicalised inside the models dir.
+//   - CWE-400: optional RAM cap for transcoded tensors; listings capped at `MAX_LISTED`.
+//   - CWE-20: settings parsed strictly (`deny_unknown_fields`), policy allow-listed.
+//   - CWE-306: changing the setting is a management route (see `server.rs` `MANAGEMENT_PREFIXES`).
+//   - CWE-200 / CWE-532: listings and messages carry names and sizes, never absolute paths.
+// Dependencies: `nexus-ollama` (readers, direct loader, store listings), `serde`.
+// =============================================================================
+
+use crate::error::{Result, RuntimeError};
+use nexus_ollama::{DirectLoadOptions, NexusFile, QuantPolicy};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::sync::{OnceLock, RwLock};
+
+/// Upper bound on listed models (CWE-400).
+pub const MAX_LISTED: usize = 2_000;
+/// Settings file name inside the models folder.
+pub const SETTINGS_FILE: &str = "direct-load.json";
+
+/// The machine-wide direct-load setting.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DirectLoadSettings {
+    /// Load GGUF / safetensors / Ollama / LM Studio models directly (default on).
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    /// Policy for tensors the engine cannot run as stored: `q8_0` (default), `q4_0` or `f16`.
+    #[serde(default = "default_transcode")]
+    pub transcode: String,
+    /// RAM cap in MiB for transcoded tensors (`None` = no cap).
+    #[serde(default)]
+    pub max_transcoded_mb: Option<u64>,
+    /// List installed Ollama models (default on).
+    #[serde(default = "default_true")]
+    pub ollama: bool,
+    /// List LM Studio models (default on).
+    #[serde(default = "default_true")]
+    pub lmstudio: bool,
+    /// Check Ollama blobs against their sha256 digest before loading (default off: reads the whole file).
+    #[serde(default)]
+    pub verify_ollama_digest: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+fn default_transcode() -> String {
+    "q8_0".into()
+}
+
+impl Default for DirectLoadSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            transcode: default_transcode(),
+            max_transcoded_mb: None,
+            ollama: true,
+            lmstudio: true,
+            verify_ollama_digest: false,
+        }
+    }
+}
+
+impl DirectLoadSettings {
+    /// Checks the values (CWE-20): transcode must be `q8_0`, `q4_0` or `f16`; the cap, when set, at least 1 MiB.
+    pub fn validate(&self) -> std::result::Result<(), String> {
+        self.policy()?;
+        if self.max_transcoded_mb == Some(0) {
+            return Err("max_transcoded_mb must be at least 1 (or null for no cap)".into());
+        }
+        Ok(())
+    }
+
+    fn policy(&self) -> std::result::Result<QuantPolicy, String> {
+        match self.transcode.trim().to_ascii_lowercase().as_str() {
+            "q8_0" => Ok(QuantPolicy::Q8_0),
+            "q4_0" => Ok(QuantPolicy::Q4_0),
+            "f16" => Ok(QuantPolicy::F16),
+            other => Err(format!("transcode must be q8_0, q4_0 or f16, not '{other}'")),
+        }
+    }
+
+    /// Loader options for these settings.
+    pub fn options(&self) -> DirectLoadOptions {
+        DirectLoadOptions {
+            transcode: self.policy().unwrap_or(QuantPolicy::Q8_0),
+            zero_copy: true,
+            max_transcoded_bytes: self.max_transcoded_mb.map(|mb| mb.saturating_mul(1024 * 1024)),
+            verify_digest: self.verify_ollama_digest,
+        }
+    }
+
+    /// Settings from `NEXUS_DIRECT_LOAD` (`0`/`off`/`false` turns it off), `NEXUS_DIRECT_TRANSCODE` and
+    /// `NEXUS_DIRECT_MAX_RAM_MB`, over the defaults. Invalid values are ignored with a warning.
+    pub fn from_env() -> Self {
+        let mut s = Self::default();
+        if let Ok(v) = std::env::var("NEXUS_DIRECT_LOAD") {
+            s.enabled = !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no");
+        }
+        if let Ok(v) = std::env::var("NEXUS_DIRECT_TRANSCODE") {
+            let cand = Self { transcode: v, ..s.clone() };
+            match cand.validate() {
+                Ok(()) => s = cand,
+                Err(e) => eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_TRANSCODE ignored: {e}"),
+            }
+        }
+        if let Ok(v) = std::env::var("NEXUS_DIRECT_MAX_RAM_MB") {
+            match v.trim().parse::<u64>() {
+                Ok(mb) if mb > 0 => s.max_transcoded_mb = Some(mb),
+                _ => eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_MAX_RAM_MB ignored (expected a positive number)"),
+            }
+        }
+        s
+    }
+}
+
+fn cell() -> &'static RwLock<DirectLoadSettings> {
+    static CELL: OnceLock<RwLock<DirectLoadSettings>> = OnceLock::new();
+    CELL.get_or_init(|| RwLock::new(DirectLoadSettings::from_env()))
+}
+
+/// The current setting.
+pub fn settings() -> DirectLoadSettings {
+    cell().read().map(|g| g.clone()).unwrap_or_default()
+}
+
+/// Replaces the current setting after validating it.
+pub fn set_settings(next: DirectLoadSettings) -> std::result::Result<(), String> {
+    next.validate()?;
+    let mut g = cell().write().map_err(|_| "settings lock poisoned".to_string())?;
+    *g = next;
+    Ok(())
+}
+
+/// Reads `<models_dir>/direct-load.json` when present and makes it the current setting. A malformed file is
+/// reported and ignored (the environment/defaults stay in force: fail safe, not silently on a wrong value).
+pub fn load_settings_file(models_dir: &Path) {
+    let path = models_dir.join(SETTINGS_FILE);
+    let Ok(meta) = std::fs::metadata(&path) else { return };
+    if !meta.is_file() || meta.len() > 64 * 1024 {
+        eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored (not a small regular file)");
+        return;
+    }
+    match std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<DirectLoadSettings>(&b).ok()) {
+        Some(s) => {
+            if let Err(e) = set_settings(s) {
+                eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored: {e}");
+            }
+        }
+        None => eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored (not valid settings JSON)"),
+    }
+}
+
+/// Saves `s` to `<models_dir>/direct-load.json` (write to a temp file, then rename).
+pub fn save_settings_file(models_dir: &Path, s: &DirectLoadSettings) -> std::result::Result<(), String> {
+    let path = models_dir.join(SETTINGS_FILE);
+    let tmp = models_dir.join(format!(".{SETTINGS_FILE}.{}.tmp", std::process::id()));
+    let bytes = serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?;
+    std::fs::write(&tmp, bytes).map_err(|e| format!("could not save the setting: {e}"))?;
+    std::fs::rename(&tmp, &path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("could not save the setting: {e}")
+    })
+}
+
+/// Where a directly loadable model comes from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DirectSource {
+    /// A `.gguf` file in the models folder.
+    Gguf,
+    /// A Hugging Face safetensors folder in the models folder.
+    Safetensors,
+    /// An installed Ollama model.
+    Ollama,
+    /// A model in the LM Studio folder.
+    Lmstudio,
+}
+
+/// One model the runtime can load directly.
+#[derive(Debug, Clone, Serialize)]
+pub struct DirectModel {
+    /// Server model name (letters, digits, `.`, `_`, `-`; usable in `/api/chat`).
+    pub name: String,
+    pub source: DirectSource,
+    /// The name the source uses (`qwen2.5:0.5b`, `publisher/repo/file.gguf`, file or folder name).
+    pub label: String,
+    pub size_bytes: u64,
+    /// Not serialised: absolute paths stay on the machine (CWE-200).
+    #[serde(skip)]
+    pub path: PathBuf,
+}
+
+/// A server-safe name from a store reference: `/` -> `__`, `:` -> `--`, anything else outside
+/// `[A-Za-z0-9._-]` -> `_`.
+pub fn slug(prefix: &str, reference: &str) -> String {
+    let mut out = String::with_capacity(prefix.len() + reference.len() + 2);
+    out.push_str(prefix);
+    out.push_str("--");
+    for c in reference.chars() {
+        match c {
+            '/' => out.push_str("__"),
+            ':' => out.push_str("--"),
+            c if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') => out.push(c),
+            _ => out.push('_'),
+        }
+    }
+    out.chars().take(128).collect()
+}
+
+/// Every model that can be loaded directly: `.gguf` files and safetensors folders directly inside `models_dir`,
+/// then installed Ollama and LM Studio models (when the setting lists them). Projector files are left out.
+pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
+    let s = settings();
+    let mut out = Vec::new();
+    if !s.enabled {
+        return out;
+    }
+    // SECURITY: entries are listed only when they resolve inside the models folder, so a link to a file elsewhere is
+    // neither listed nor loadable (CWE-59, CWE-22).
+    let canon_dir = std::fs::canonicalize(models_dir).ok();
+    if let (Ok(entries), Some(canon_dir)) = (std::fs::read_dir(models_dir), canon_dir) {
+        for e in entries.flatten().take(MAX_LISTED * 4) {
+            let path = e.path();
+            if !std::fs::canonicalize(&path).is_ok_and(|p| p.starts_with(&canon_dir)) {
+                continue;
+            }
+            let Some(fname) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
+            if fname.starts_with('.') || fname.to_ascii_lowercase().starts_with("mmproj") {
+                continue;
+            }
+            match nexus_ollama::sniff_direct_source(&path) {
+                Some(nexus_ollama::DirectSourceKind::Gguf) => {
+                    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                    if crate::server::validate_model_name(&stem).is_ok() {
+                        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                        out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path });
+                    }
+                }
+                Some(nexus_ollama::DirectSourceKind::Safetensors)
+                    if path.is_dir() && crate::server::validate_model_name(&fname).is_ok() =>
+                {
+                    let size = dir_size(&path);
+                    out.push(DirectModel { name: fname.clone(), source: DirectSource::Safetensors, label: fname, size_bytes: size, path });
+                }
+                _ => {}
+            }
+        }
+    }
+    if s.ollama {
+        if let Some(dir) = nexus_ollama::discover_models_dir(None) {
+            for m in nexus_ollama::list_ollama_models(&dir).unwrap_or_default() {
+                out.push(DirectModel {
+                    name: slug("ollama", &m.full_ref),
+                    source: DirectSource::Ollama,
+                    label: m.full_ref.clone(),
+                    size_bytes: m.model_size_bytes,
+                    path: m.model_blob_path.clone(),
+                });
+            }
+        }
+    }
+    if s.lmstudio {
+        if let Some(dir) = nexus_ollama::discover_lmstudio_dir(None) {
+            for m in nexus_ollama::list_lmstudio_models(&dir).unwrap_or_default() {
+                if m.kind == nexus_ollama::LmStudioKind::Projector {
+                    continue;
+                }
+                out.push(DirectModel {
+                    name: slug("lmstudio", &m.id),
+                    source: DirectSource::Lmstudio,
+                    label: m.id.clone(),
+                    size_bytes: m.size_bytes,
+                    path: m.path.clone(),
+                });
+            }
+        }
+    }
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out.dedup_by(|a, b| a.name == b.name);
+    out.truncate(MAX_LISTED);
+    out
+}
+
+fn dir_size(dir: &Path) -> u64 {
+    std::fs::read_dir(dir)
+        .map(|it| it.flatten().take(10_000).filter_map(|e| e.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum())
+        .unwrap_or(0)
+}
+
+/// Finds the directly loadable model called `name` (a server model name), if any. The name is matched against
+/// the listing only, so it can never name an arbitrary path (CWE-22).
+pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel> {
+    let found = list_direct_models(models_dir).into_iter().find(|m| m.name == name)?;
+    // SECURITY: a folder entry must stay inside the models folder after resolving links (CWE-22, CWE-59).
+    if matches!(found.source, DirectSource::Gguf | DirectSource::Safetensors) {
+        let dir = std::fs::canonicalize(models_dir).ok()?;
+        let p = std::fs::canonicalize(&found.path).ok()?;
+        if !p.starts_with(&dir) {
+            return None;
+        }
+    }
+    Some(found)
+}
+
+/// Opens a listed model.
+pub fn open_direct_model(models_dir: &Path, m: &DirectModel) -> Result<NexusFile> {
+    let _ = models_dir;
+    let opts = settings().options();
+    let file = match m.source {
+        DirectSource::Ollama => {
+            let dir = nexus_ollama::discover_models_dir(None)
+                .ok_or_else(|| RuntimeError::ModelNotFound("no Ollama models folder found".into()))?;
+            nexus_ollama::open_ollama_direct(&dir, &m.label, &opts)?
+        }
+        _ => nexus_ollama::open_direct(&m.path, &opts)?,
+    };
+    report(&file, &m.label);
+    Ok(file)
+}
+
+/// For [`crate::NexusEngine::load_universal`]: opens `path` directly when it is a GGUF / safetensors source, or
+/// an `ollama:<name:tag>` / `lmstudio:<id>` spec; returns `None` for anything else (`.nexus`, `.nxm`), which
+/// the normal loader handles.
+///
+/// # Errors
+/// A foreign source while the setting is off is refused with a message saying how to turn it on or convert.
+pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
+    let spec = path.to_str().unwrap_or("");
+    let store_spec = !path.exists() && (spec.starts_with("ollama:") || spec.starts_with("lmstudio:"));
+    if !store_spec && nexus_ollama::sniff_direct_source(path).is_none() {
+        return Ok(None);
+    }
+    let s = settings();
+    if !s.enabled {
+        return Err(RuntimeError::InvalidInput(
+            "this is a GGUF / safetensors model and direct loading is turned off; turn it on \
+             (NEXUS_DIRECT_LOAD=1 or the desktop setting) or convert it to .nxm first"
+                .into(),
+        ));
+    }
+    let opts = s.options();
+    let (file, label) = if let Some(r) = spec.strip_prefix("ollama:").filter(|_| store_spec) {
+        let dir = nexus_ollama::discover_models_dir(None)
+            .ok_or_else(|| RuntimeError::ModelNotFound("no Ollama models folder found".into()))?;
+        (nexus_ollama::open_ollama_direct(&dir, r, &opts)?, r.to_string())
+    } else if let Some(id) = spec.strip_prefix("lmstudio:").filter(|_| store_spec) {
+        let dir = nexus_ollama::discover_lmstudio_dir(None)
+            .ok_or_else(|| RuntimeError::ModelNotFound("no LM Studio models folder found".into()))?;
+        let m = nexus_ollama::list_lmstudio_models(&dir)?
+            .into_iter()
+            .find(|m| m.id == id)
+            .ok_or_else(|| RuntimeError::ModelNotFound(format!("LM Studio model '{id}' not found")))?;
+        (nexus_ollama::open_direct(&m.path, &opts)?, id.to_string())
+    } else {
+        let label = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        (nexus_ollama::open_direct(path, &opts)?, label)
+    };
+    report(&file, &label);
+    Ok(Some(file))
+}
+
+/// One line on stderr saying how the model was loaded (names and sizes only, CWE-532).
+fn report(file: &NexusFile, label: &str) {
+    let r = &file.manifest().conversion_report;
+    let in_place = r.layers.iter().filter(|l| l.source_dtype == l.target_dtype && l.mse == 0.0).count();
+    eprintln!(
+        "[nexus-runtime] loaded '{label}' directly ({}): {in_place} of {} tensors used in place, {} MiB transcoded into RAM",
+        file.manifest().source.format,
+        file.manifest().tensors.len(),
+        file.owned_bytes() / (1024 * 1024)
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn slug_is_a_valid_server_name() {
+        let s = slug("ollama", "library/qwen2.5:0.5b");
+        assert_eq!(s, "ollama--library__qwen2.5--0.5b");
+        assert!(crate::server::validate_model_name(&s).is_ok());
+        let s = slug("lmstudio", "pub/repo/Model Q4 (k).gguf");
+        assert!(crate::server::validate_model_name(&s).is_ok());
+    }
+
+    #[test]
+    fn settings_validate_policy_and_cap() {
+        let mut s = DirectLoadSettings::default();
+        assert!(s.validate().is_ok());
+        s.transcode = "ternary-all".into();
+        assert!(s.validate().is_err());
+        s.transcode = "Q4_0".into();
+        assert!(s.validate().is_ok());
+        s.max_transcoded_mb = Some(0);
+        assert!(s.validate().is_err());
+        assert!(serde_json::from_str::<DirectLoadSettings>(r#"{"enabled":true,"evil":1}"#).is_err());
+    }
+}

@@ -147,6 +147,9 @@ export const RUNTIME_ACTIONS = [
   "retrievalSettingsGet",
   "retrievalSettingsSet",
   "retrievalResolve",
+  "directLoadGet",
+  "directLoadSet",
+  "directLoadModels",
   // Desktop parity (owner 2026-11-30): native LoRA training job, chat adapters, `.nxu` update inspection.
   "loraTrain",
   "adaptersList",
@@ -201,6 +204,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "stateFork",
   "growthLimitsSet",
   "retrievalSettingsSet",
+  // Direct model loading decides which local model files the runtime opens.
+  "directLoadSet",
   // Training uses the machine for a long time and installing an adapter changes every answer of a model.
   "loraTrain",
   "adapterSet",

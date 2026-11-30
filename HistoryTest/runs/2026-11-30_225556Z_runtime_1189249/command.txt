@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-ollama 2>&1 && cargo test -p nexus-runtime --lib 2>&1 && cargo test -p nexus-runtime --test direct_load 2>&1 && cargo test -p nexus-runtime --test runtime_integration 2>&1

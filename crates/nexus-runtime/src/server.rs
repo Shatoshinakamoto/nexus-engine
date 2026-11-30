@@ -563,17 +563,35 @@ impl RuntimeAppState {
             }
         }
 
-        let path = resolve_model_path(&self.models_dir, model_name)?;
-        // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
-        // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
-        let _ = container_kind(&path)?;
         let budget = self.ram_budget_mb;
-        let engine =
-            tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
+        let engine = match resolve_model_path(&self.models_dir, model_name) {
+            Ok(path) => {
+                // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
+                // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
+                let _ = container_kind(&path)?;
+                tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
+                    .await
+                    .map_err(|e| {
+                        RuntimeError::InvalidInput(format!("engine load task panicked: {e}"))
+                    })??
+            }
+            // NFL-1: a name that is not a `.nexus` / `.nxm` file may be a GGUF, safetensors, Ollama or LM Studio
+            // model listed for direct loading. SECURITY: the name is matched against that listing only, never
+            // joined into a path (CWE-22).
+            Err(RuntimeError::ModelNotFound(msg)) => {
+                let dir = self.models_dir.clone();
+                let name = clean.clone();
+                tokio::task::spawn_blocking(move || -> Result<NexusEngine> {
+                    let m = crate::direct_load::resolve_direct_name(&dir, &name)
+                        .ok_or(RuntimeError::ModelNotFound(msg))?;
+                    let file = crate::direct_load::open_direct_model(&dir, &m)?;
+                    NexusEngine::from_direct_file(file, budget)
+                })
                 .await
-                .map_err(|e| {
-                    RuntimeError::InvalidInput(format!("engine load task panicked: {e}"))
-                })??;
+                .map_err(|e| RuntimeError::InvalidInput(format!("engine load task panicked: {e}")))??
+            }
+            Err(e) => return Err(e),
+        };
 
         let arc = Arc::new(engine);
         let mut guard = self.engines.write().await;
@@ -765,7 +783,13 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/datasets/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
-const MANAGEMENT_READ_EXACT: &[&str] = &["/v1/nexus/jobs", "/v1/nexus/supervisor", "/v1/nexus/adapters"];
+const MANAGEMENT_READ_EXACT: &[&str] = &[
+    "/v1/nexus/jobs",
+    "/v1/nexus/supervisor",
+    "/v1/nexus/adapters",
+    // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
+    "/v1/nexus/direct-load/models",
+];
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
@@ -790,6 +814,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/training/passive",
     // SECURITY: the machine-wide retrieval settings are a policy change (CWE-306).
     "/v1/nexus/retrieval/settings",
+    // SECURITY: turning direct loading on or off decides which local files the server opens (CWE-306).
+    "/v1/nexus/direct-load",
     "/v1/nexus/quorums",
     "/v1/nexus/runtime/config",
     // SECURITY: installing a chat adapter changes every answer of a model; inspecting reads local files (CWE-306).
@@ -1675,6 +1701,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // Real sweep execution over data slices (owner 2026-11-30): full, cycles, until_answered, incremental.
         .route("/v1/nexus/sweep/run", post(handle_v1_nexus_sweep_run))
+        // NFL-1: direct loading of GGUF / safetensors / Ollama / LM Studio models (setting + listing).
+        .route(
+            "/v1/nexus/direct-load",
+            get(handle_v1_nexus_direct_load_get).post(handle_v1_nexus_direct_load_post),
+        )
+        .route("/v1/nexus/direct-load/models", get(handle_v1_nexus_direct_load_models))
         .route(
             "/v1/nexus/retrieval/settings",
             get(handle_v1_nexus_retrieval_settings_get).post(handle_v1_nexus_retrieval_settings_post),
@@ -1925,6 +1957,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         .ok()
         .filter(|t| !t.trim().is_empty())
         .map(|t| t.trim().to_string());
+    // NFL-1: the saved direct-load setting (if any) wins over NEXUS_DIRECT_* environment variables.
+    crate::direct_load::load_settings_file(&config.models_dir);
     let state = Arc::new(app_state);
     // NT-03b: the passive training loop (does nothing until a model is enabled
     // in passive-training.json; NEXUS_PASSIVE_SCHEDULER=0 turns it off).
@@ -2020,7 +2054,7 @@ pub async fn shutdown_signal() {
 
 async fn handle_health(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let loaded = state.loaded_count().await;
-    let available = state.discover_models().len();
+    let available = state.discover_models().len() + crate::direct_load::list_direct_models(&state.models_dir).len();
     Json(serde_json::json!({
         "status": "ok",
         "service": "nexus-runtime",
@@ -2048,12 +2082,22 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
             })
         })
         .collect();
+    let mut data = data;
+    // NFL-1: models the runtime loads directly (GGUF, safetensors, Ollama, LM Studio), when that is on.
+    for m in crate::direct_load::list_direct_models(&state.models_dir) {
+        data.push(serde_json::json!({
+            "id": m.name,
+            "object": "model",
+            "created": now,
+            "owned_by": "nexus-runtime",
+            "nexus_direct": { "source": m.source, "label": m.label },
+        }));
+    }
     // Provider-declared remote entries (`UNX-DET-16`): visible while online,
     // absent while Offline Mode is on. The extra keys appear only when they
     // have something to say, so a vanilla client sees the old shape otherwise.
     let offline = crate::remote_records::offline_mode(&state).await;
     let entries = state.remote_records.list();
-    let mut data = data;
     if !offline {
         data.extend(
             entries
@@ -2931,6 +2975,22 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                 "format": fmt,
                 "family": family,
                 "quantization_level": policy,
+            }
+        }));
+    }
+    // NFL-1: models the runtime loads directly (GGUF, safetensors, Ollama, LM Studio), when that is on. The
+    // format says "direct" so clients can tell them from converted files.
+    for m in crate::direct_load::list_direct_models(&state.models_dir) {
+        models.push(serde_json::json!({
+            "name": m.name,
+            "model": m.name,
+            "size": m.size_bytes,
+            "digest": "",
+            "details": {
+                "format": format!("{}-direct", serde_json::to_value(&m.source).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default()),
+                "family": "",
+                "quantization_level": "source",
+                "nexus_direct_label": m.label,
             }
         }));
     }
@@ -15558,6 +15618,48 @@ async fn handle_v1_nexus_sweep_run(
 }
 
 /// `GET /v1/nexus/retrieval/settings`: runtime settings and whether they are saved to a file.
+/// `GET /v1/nexus/direct-load`: the direct-load setting (NFL-1).
+async fn handle_v1_nexus_direct_load_get() -> Json<serde_json::Value> {
+    Json(serde_json::json!({ "ok": true, "settings": crate::direct_load::settings() }))
+}
+
+/// `POST /v1/nexus/direct-load` (management token): replaces the direct-load setting, saves it to
+/// `<models_dir>/direct-load.json` and records a security event (NIST AU-2). Engines already loaded stay loaded.
+///
+/// # Security
+/// CWE-306 (management route), CWE-20 (strict body, validated); a failed save leaves the setting unchanged.
+async fn handle_v1_nexus_direct_load_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(next): Json<crate::direct_load::DirectLoadSettings>,
+) -> Response {
+    if let Err(e) = next.validate() {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+    }
+    if let Err(e) = crate::direct_load::save_settings_file(&state.models_dir, &next) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+    }
+    if let Err(e) = crate::direct_load::set_settings(next.clone()) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({ "ok": false, "error": e }))).into_response();
+    }
+    crate::security_events::record(
+        crate::security_events::EventKind::ExposureChange,
+        "direct-load",
+        "settings-updated",
+        &format!("enabled={} transcode={}", next.enabled, next.transcode),
+    );
+    Json(serde_json::json!({ "ok": true, "settings": next })).into_response()
+}
+
+/// `GET /v1/nexus/direct-load/models` (management read): the models the runtime can load directly, with their
+/// source and size. No absolute paths (CWE-200).
+async fn handle_v1_nexus_direct_load_models(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+    let dir = state.models_dir.clone();
+    let models = tokio::task::spawn_blocking(move || crate::direct_load::list_direct_models(&dir))
+        .await
+        .unwrap_or_default();
+    Json(serde_json::json!({ "ok": true, "enabled": crate::direct_load::settings().enabled, "models": models }))
+}
+
 async fn handle_v1_nexus_retrieval_settings_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<serde_json::Value> {

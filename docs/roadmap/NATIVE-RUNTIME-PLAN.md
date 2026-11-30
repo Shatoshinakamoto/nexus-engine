@@ -6,6 +6,10 @@ Ollama or llama.cpp proves only that the file is well formed; it is not evidence
 From this plan on, a capability counts as done only when a **native NEXUS run on a real model file** is archived in
 `HistoryTest/`.
 
+Loading models from other file formats (GGUF, safetensors, Ollama, LM Studio) without converting them is planned
+separately in the [native format loading plan](NATIVE-FORMAT-LOADING-PLAN.md) (`NFL-*`); this plan owns the
+architectures those files contain.
+
 Rule IDs: `NRT-<stage>` (one per stage). Status words: **native** (runs in-process on real weights, archived run),
 **partial** (native but a known gap), **contract only** (validation and shapes, no model math), **external**
 (runs in a separate non-NEXUS process), **refused** (named refusal), **none**.
