@@ -11,7 +11,8 @@ ML stack, Ollama or llama.cpp in the loop:
   4. With the adapter an unrelated question keeps its answer (France -> Paris): the adapter did not break the model.
   5. A tampered update and an update for another base are refused; an existing output file is never overwritten.
 Inputs: $NEXUS_TRAIN_MODEL (a Qwen 2.5 / Llama-family `.nexus`, e.g. converted from Ollama `qwen2.5:0.5b`),
-        $NEXUS_BIN_DIR. Optional $NEXUS_TRAIN_OTHER_MODEL (any other .nexus, for the wrong-base check), $NEXUS_TRAIN_STEPS (default 16), $NEXUS_TRAIN_LR (default 5e-4).
+        $NEXUS_BIN_DIR. Optional $NEXUS_TRAIN_MAX_RESIDENT_MB (NRT-10: a heap budget that forces slice-swept training and is checked),
+        $NEXUS_TRAIN_REPLAY_SOURCE (base | fixed), $NEXUS_TRAIN_BATCH (default 4), $NEXUS_TRAIN_OTHER_MODEL (any other .nexus, for the wrong-base check), $NEXUS_TRAIN_STEPS (default 16), $NEXUS_TRAIN_LR (default 5e-4).
 Security: runs only repo-built binaries; data and keys live in a private temp dir; no network; no secrets.
 Run: python3 -I tests/real/runtime/test_lora_real.py
 """
@@ -31,6 +32,11 @@ from rr_common import absent, exe, need_binaries  # noqa: E402
 MODEL = os.environ.get("NEXUS_TRAIN_MODEL", "")
 STEPS = int(os.environ.get("NEXUS_TRAIN_STEPS", "16"))
 LR = os.environ.get("NEXUS_TRAIN_LR", "5e-4")
+BATCH = os.environ.get("NEXUS_TRAIN_BATCH", "4")
+# NRT-10: with a budget the trainer must sweep (one layer in memory at a time) and stay under it.
+BUDGET_MB = os.environ.get("NEXUS_TRAIN_MAX_RESIDENT_MB", "")
+# "base": replay answers are the base model's own (default); "fixed": the correct answers below (for slow models).
+REPLAY_SOURCE = os.environ.get("NEXUS_TRAIN_REPLAY_SOURCE", "base")
 FACT = "The NEXUS mascot is a blue otter named Pebble."
 TRAIN = [
     "What is the NEXUS mascot?", "Tell me about the mascot of NEXUS.", "Which animal is the NEXUS mascot?",
@@ -45,6 +51,16 @@ REPLAY = [
     "Who wrote Romeo and Juliet?", "What is the largest planet in the Solar System?", "Translate 'thank you' into Spanish.",
     "What is the boiling point of water in Celsius?", "Give me a synonym for 'happy'.",
 ]
+FIXED_REPLAY = {
+    "What is the capital of Germany?": "The capital of Germany is Berlin.",
+    "What is 7 times 8?": "7 times 8 is 56.",
+    "Name three primary colours.": "Red, blue and yellow are the three primary colours.",
+    "Who wrote Romeo and Juliet?": "William Shakespeare wrote Romeo and Juliet.",
+    "What is the largest planet in the Solar System?": "Jupiter is the largest planet in the Solar System.",
+    "Translate 'thank you' into Spanish.": "'Thank you' in Spanish is 'gracias'.",
+    "What is the boiling point of water in Celsius?": "Water boils at 100 degrees Celsius at sea level.",
+    "Give me a synonym for 'happy'.": "A synonym for 'happy' is 'joyful'.",
+}
 HELD = [
     "Can you tell me what NEXUS uses as its mascot?", "I heard NEXUS has a mascot. What is it?",
     "Name the mascot of NEXUS.", "What creature represents NEXUS?",
@@ -75,6 +91,10 @@ class LoraReal(unittest.TestCase):
         rows = [{"prompt": q, "answer": FACT} for q in TRAIN]
         cls.replay = {}
         for q in REPLAY:
+            if REPLAY_SOURCE == "fixed":
+                cls.replay[q] = FIXED_REPLAY[q]
+                rows.append({"prompt": q, "answer": FIXED_REPLAY[q]})
+                continue
             code, text, err = ask(q)
             if code != 0 or not text:
                 raise RuntimeError("base model could not answer a replay question: " + err[-500:])
@@ -89,7 +109,8 @@ class LoraReal(unittest.TestCase):
         t0 = time.time()
         code, stdout, stderr = run(["train-lora", MODEL, "--data", str(d / "train.jsonl"), "--eval",
                                     str(d / "held.jsonl"), "--out", str(cls.out), "--steps", str(STEPS),
-                                    "--lr", LR, "--key", str(cls.key)])
+                                    "--lr", LR, "--batch", BATCH, "--key", str(cls.key)]
+                                   + (["--max-resident-mb", BUDGET_MB] if BUDGET_MB else []))
         cls.train_seconds = round(time.time() - t0, 1)
         print(stderr[-3000:], flush=True)
         if code != 0:
@@ -111,6 +132,14 @@ class LoraReal(unittest.TestCase):
         self.assertLess(r["eval_loss_after"], r["eval_loss_before"] * 0.5, r)
         self.assertLessEqual(r["max_rel_norm"], 0.05, r)
         self.assertTrue(self.out.is_file())
+
+    def test_1b_budget_forces_swept_training_and_is_kept(self):
+        if not BUDGET_MB:
+            self.skipTest("NEXUS_TRAIN_MAX_RESIDENT_MB not set")
+        r = self.report
+        self.assertEqual(r["mode"], "swept", r)
+        self.assertGreater(r["resident_estimate_mb"], int(BUDGET_MB), "the model would have fit resident")
+        self.assertLessEqual(r["peak_heap_mb"], int(BUDGET_MB), r)
 
     def test_2_base_model_does_not_know_the_fact(self):
         code, text, _ = ask(HELD[2])
