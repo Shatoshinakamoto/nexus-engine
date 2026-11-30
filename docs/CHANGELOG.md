@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Rubik's Cube runtime: plan for every architecture and RCR-1 layer slices
+
+### Added
+- [`roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`](roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md): audit of what the runtime already has against the owner's Rubik's Cube specs, goals `RCR-G1`..`G7`, tasks `RCR-1`..`RCR-15`, a per-architecture plan (dense, Gemma/Phi, MoE, DeepSeek MLA, SSM, hybrid, vision-language, embeddings, diffusion, Whisper, MusicGen, classifiers, external TTS) saying whether each feature is useful, what changes and where in the code, a format matrix, and the hand-offs to the Neuro-Synaptic and native-formats threads.
+- `nexus-runtime` `cube.rs` (RCR-1): `plan_layer_slices` (contiguous layer slices balanced by weight bytes), `CubeTile`, `NexusEngine::cube_begin` / `cube_advance` / `cube_finish`. Sessions can sit at different slices of one resident model; results are bit-identical to the whole pass. Feature page [`features/rubiks-cube-runtime.md`](features/rubiks-cube-runtime.md).
+
+### Changed
+- `forward_token` is now token embedding + `forward_token_layers(0..L)` + output head, and `forward_batch` is embedding + `forward_batch_layers(0..L)` + `forward_batch_head`; arithmetic unchanged.
+- Evidence: [`2026-11-30_223428Z_runtime-cube_088ac04`](../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (80 passed, 0 failed, 3 skipped), [`2026-11-30_223505Z_runtime-cube_088ac04`](../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) (lib unit tests).
+
 ## 2026-11-30 - Verified conversions, Ollama gpt-oss chat, Ollama Gemma 3 12B
 
 ### Fixed

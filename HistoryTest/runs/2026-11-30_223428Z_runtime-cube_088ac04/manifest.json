@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "065a89fdd30ee2f7d3051e7b482d9d9c8143fb9f164139a302b18231aed63959",
+   "size": 1893
+  },
+  "command.txt": {
+   "sha256": "5ec193fed1b43f007b7b8b6dcf6c7683bbc5506f5e546dcae5d3af3948aef673",
+   "size": 272
+  },
+  "environment.md": {
+   "sha256": "64f4dd6dc9ec549d4c496a0ebbaf3811a6f2237891edfbdbffea746888cf7863",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "fd044ee9169eea20d218df1ce540daff82a0de10ba4bbf00ad06254f8fd4afe6",
+   "size": 6803
+  },
+  "results/summary.txt": {
+   "sha256": "cc97fa9e3f2ceb2f829edff69834451607115584d7ba5da4bd7c96608a22276c",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9b55c7cfc0437b933da8c81e6fa3bd4ad741fe6687fb69c491fb36bb2174afb6",
+  "run_id": "2026-11-30_212000Z_local-models-pc_c62c57c"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "088ac040d560582cfb7b9a025ec5887b1865cc40",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T22:34:28Z",
+  "dirty": false,
+  "duration_s": 29.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_223428Z_runtime-cube_088ac04",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 80,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan Rubik's Cube runtime for all models",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-1 layer-slice lattice: sliced/staggered runs vs whole pass",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

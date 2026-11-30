@@ -37,6 +37,8 @@ pub mod capability_graph;
 pub mod capability_router;
 pub mod cogentic;
 pub mod connector_native;
+// Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
+pub mod cube;
 pub mod connector_training;
 pub mod conversion_lineage;
 pub mod dataset_formats;
@@ -163,6 +165,7 @@ pub use engine::{
     InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SpecOptions, SpecReport, StepPlan,
     ImageSpan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_PROMPT_BYTES,
 };
+pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{
     calculate_determined_model_capacity, eval_deterministic_compute_trap, scrub_secrets_for_mesh,
