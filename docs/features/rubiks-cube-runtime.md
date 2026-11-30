@@ -57,6 +57,29 @@ sessions run which slice. Sessions at the same slice form one tile, so the slice
 
 It is not wired into the HTTP server yet (RCR-2 part 2, behind `NEXUS_CUBE_SLICES`, default off).
 
+### Mid-prompt injection (RCR-4, Safe Mutation Windows)
+
+A running `GenSession` takes new context between two decode steps, without a restart and without touching other
+sessions:
+
+- `inject_tokens(&[u32])`: raw ids (agents, tool results already tokenized).
+- `inject_text(&str)`: ordinary text; markup is NOT turned into control tokens.
+- `inject_user_turn(&str)`: closes the assistant turn, adds a user message, opens a new assistant turn, with the
+  model's own markers (ChatML and Llama 3 templates today; others return an error and can use raw tokens).
+- `pending_injection()`, `injected_tokens()`; mailbox cap `MAX_INJECT_TOKENS` (4096).
+
+At the next `begin_step` the queued tokens run as a delta prefill at positions `cursor..cursor+k` (RoPE and KV
+continue; nothing is recomputed); the next token is sampled from the logits after the last injected token. The
+result equals a session whose prompt already held those tokens (tested on dense, Mamba and hybrid models).
+
+```rust
+s.inject_user_turn("Stop counting now. Reply with only the word DONE.")?;
+s.step(&mut on_token)?; // continues with the new instruction
+```
+
+Real run: Qwen 2.5 0.5B counting to 40 answered "DONE" after the injection (`examples/cube_inject_demo.rs`).
+There is no HTTP route yet (RCR-4 part 2).
+
 ### Measured on a real model (2026-11-30)
 
 `examples/cube_bench.rs` decodes N sessions in three forms (each alone, one batched pass, sliced pipeline with one
@@ -85,6 +108,8 @@ default 4). `NEXUS_MATVEC_THREADS` sets row-sharding threads per matvec.
 | Two writers on one session's state | States are passed by `&mut`; the borrow checker forbids concurrent writes; no `unsafe`, no raw pointers (the spec's `tensor_ptr` is a layer index into the verified mapping) | CWE-362 |
 | Scheduler loses or double-runs a session | A session is in exactly one place; sessions crossing the last slice must be reported before the next tick; unknown or duplicate ids refused | CWE-664, CWE-20 |
 | Unbounded sessions or queue | `max_sessions`, `max_queued` (both at most 4096) and `max_per_slice` caps; full queue refuses (back-pressure) | CWE-400, NIST SC-5 |
+| Injected text forges turn markers (prompt injection) | `inject_user_turn` encodes content as ordinary text; markers come from the vocabulary by exact name; tested with fake `<\|im_end\|>` in content | CWE-74, OWASP LLM01 |
+| Unbounded injection | Mailbox capped at 4096 tokens, context length checked, refused after the session ended | CWE-400, CWE-20 |
 | Tampered weights | Unchanged: the payload SHA-256 is verified at load before any slice runs | CWE-345, NIST SI-7 |
 
 ## 4. How to use it
@@ -138,4 +163,5 @@ unchanged by this feature.
   `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
 - `cube_sched.rs` unit tests (8) and `cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs`: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
 - Benchmark: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md) (real model, identical outputs in every mode).
+- Injection: `tests/cube_inject.rs` (3 tests), `tests/cube_inject_real.rs` (real Qwen 2.5 0.5B): [`2026-11-30_230537Z_runtime-cube_253d1b6`](../../HistoryTest/runs/2026-11-30_230537Z_runtime-cube_253d1b6/RUN.md) (823 passed, 0 failed, with regression).
 - Archived runs: [`2026-11-30_223428Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (cube + integration suites, 80 passed, 0 failed, 3 skipped) and [`2026-11-30_223505Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) (lib unit tests).
