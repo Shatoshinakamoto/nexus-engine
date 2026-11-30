@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Sweep modes and configurable retrieval: bounded, grounded, fail closed; MA-36 fixed
+- **Type:** hardening (new feature with security controls) + patch (MA-36)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-770, CWE-117, CWE-306, CWE-59, CWE-367, CWE-73; OWASP LLM01
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/sweep_exec.rs`, `retrieval_settings.rs`, `server.rs` (`/v1/nexus/sweep/run`, `/v1/nexus/retrieval/settings`, `/v1/nexus/retrieval/resolve`), `main.rs` (`sweep`, `retrieval-defaults`, `retrieval-settings`), `fourth_mode.rs` (MA-36), `crates/nexus-ollama/src/nexus_format.rs` (`retrieval` manifest field, `rewrite_manifest`), `claude-ui` / `claude-rust/core` (four new runtime actions)
+- **What changed:** sweeps run a native model over bounded data slices; an answer stops a sweep only when its evidence quote is found verbatim in a shown slice (checked by the runtime, not the model); saved states are bound to SHA-256 of the question and slice set; question, slices, answers and raw replies pass the content gate. Retrieval options merge request > runtime settings > model `retrieval` block > defaults, each parsed with `deny_unknown_fields` and the merged result validated again. Saving runtime settings is a management route and a desktop sensitive action with native confirmation and a security event; the settings file refuses links, is written atomically and blocks sweeps when broken. `rewrite_manifest` cannot change tensors, layers, architecture or the payload digest, re-hashes the payload while copying, and writes only new files. MA-36: the planning cycler no longer writes fabricated "Verified invariant" findings.
+- **Why it is secure now:** NIST SP 800-53 SI-10, SI-7, SC-6, AC-3, AU-2; OWASP ASVS V5.1; OWASP Top 10 for LLM LLM01 (data marked as data, decision checked outside the model); CISA Secure by Design (fail closed, honest results).
+- **Accepted risk:** a grounded answer can still be a misreading of a real quote (use `confirm`); a slice can steer an answer's wording; model defaults from a downloaded file are applied unless `allow_model_defaults` is off (they are range-checked like a request).
+- **Verification:** `cargo test -p nexus-runtime -p nexus-ollama` 897 passed, 0 failed, 6 ignored ([`2026-11-30_074620Z_runtime_826deb7`](../HistoryTest/runs/2026-11-30_074620Z_runtime_826deb7/RUN.md)); new unit tests `sweep_exec::tests::*` (16, incl. `invented_quote_never_stops_the_sweep`, `tampered_state_is_refused`) and `retrieval_settings::tests::*` (4); claude-ui `npm test` 192 passed ([`2026-11-30_074933Z_claude-ui_93cd8e6`](../HistoryTest/runs/2026-11-30_074933Z_claude-ui_93cd8e6/RUN.md)); `claude-rust-core` 176 passed ([`2026-11-30_074942Z_claude-rust_93cd8e6`](../HistoryTest/runs/2026-11-30_074942Z_claude-rust_93cd8e6/RUN.md)); real-model runs listed in [`features/sweep-modes.md`](features/sweep-modes.md) §8.
+
 ## 2026-11-30 — Text-only conversion of vision models stays fail-closed for text layers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-754, CWE-787, CWE-209
