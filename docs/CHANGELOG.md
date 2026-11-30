@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 ## 2026-11-30 - Native LoRA training of DeepSeek models (NRT-3b)
 
 ### Added
@@ -18,6 +19,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `--role` also accepts `q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`, `shared.gate_proj`, `shared.up_proj`, `shared.down_proj`. A role a layer lacks is skipped there; the command fails only when no layer has any requested role (before, every layer had to have every role).
 - Evidence: [`2026-11-30_210731Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md) (16 passed; the real DeepSeek-Coder-V2-Lite cut matches the engine to 1e-6 of the logit range); real training runs [`2026-11-30_211823Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_211823Z_runtime-deepseek-train_dac2058/RUN.md) (update refused by the 5 % norm cap at lr 1e-3), [`2026-11-30_220730Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_220730Z_runtime-deepseek-train_dac2058/RUN.md) and [`2026-11-30_224241Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md) (5 of 6 checks each; see [native training](features/native-training.md#8-test-evidence)).
 =======
+=======
+## 2026-11-30 - Rubik's Cube runtime: HTTP inject route (RCR-4 part 3)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/inject` (`content`, `as`: `user_turn` | `text`): adds a user turn or text to a running streamed chat. A chat opts in with `"nexus_inject": true` and `"stream": true`; its first frame carries `nexus_session` and `nexus_inject_url`, its final frame `nexus_injections_applied`. See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+- `NexusEngine::new_injector`, `NexusEngine::generate_chat_injectable` (batching on or off), `Injector::pending`.
+- Evidence: [`2026-11-30_234000Z_runtime-cube_898c007`](../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed).
+
+>>>>>>> 2f62be28 (Rubik's Cube RCR-4 part 3: HTTP route to inject into a running streamed chat)
 ## 2026-11-30 - Rubik's Cube runtime: injection into batched serving (RCR-4 part 2)
 
 ### Added

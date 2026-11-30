@@ -213,6 +213,37 @@ impl Injector {
             .unwrap_or_else(|p| p.into_inner())
             .clone()
     }
+
+    /// Injections queued and not yet applied.
+    pub fn pending(&self) -> usize {
+        self.mailbox
+            .queued
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .len()
+    }
+
+    /// A fresh, empty injector for a model with `vocab_size` tokens (see [`NexusEngine::new_injector`]).
+    pub(crate) fn new(vocab_size: usize) -> Self {
+        Self {
+            mailbox: Arc::new(Mailbox::default()),
+            vocab_size,
+        }
+    }
+
+    /// Takes every queued injection, oldest first (serial generation path).
+    pub(crate) fn take_queued(&self) -> Vec<Vec<u32>> {
+        std::mem::take(&mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()))
+    }
+
+    /// Records that an injection entered the context after `emitted` tokens.
+    pub(crate) fn record_applied(&self, emitted: usize) {
+        self.mailbox
+            .applied_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(emitted);
+    }
 }
 
 /// A submitted request: inject into it with [`Self::injector`], then collect its tokens with [`Self::wait`].
@@ -308,9 +339,19 @@ impl BatchHandle {
         params: &GenParams,
         vocab_size: usize,
     ) -> Result<RunningRequest> {
+        self.submit_with(prompt_ids, params, Injector::new(vocab_size))
+    }
+
+    /// [`Self::submit`] with a caller-made injector (the server registers it before the request starts).
+    pub(crate) fn submit_with(
+        &self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        injector: Injector,
+    ) -> Result<RunningRequest> {
         let (etx, erx): (Sender<Event>, Receiver<Event>) = channel();
         let cancel = Arc::new(AtomicBool::new(false));
-        let mailbox = Arc::new(Mailbox::default());
+        let mailbox = Arc::clone(&injector.mailbox);
         // SECURITY: ids are generated, never taken from request text (CWE-20); they are unique per process.
         let id = format!("r{}", self.next_id.fetch_add(1, Ordering::Relaxed));
         self.tx
@@ -326,10 +367,7 @@ impl BatchHandle {
         Ok(RunningRequest {
             rx: erx,
             cancel,
-            injector: Injector {
-                mailbox,
-                vocab_size,
-            },
+            injector,
         })
     }
 }
@@ -380,6 +418,55 @@ impl NexusEngine {
         })?;
         params.validate()?;
         batch.submit(prompt_ids, params, self.manifest().architecture.vocab_size)
+    }
+
+    /// A new injector bound to this model's vocabulary, for [`Self::generate_chat_injectable`].
+    pub fn new_injector(&self) -> Injector {
+        Injector::new(self.manifest().architecture.vocab_size)
+    }
+
+    /// Text chat generation that takes injections from `injector` at step boundaries (RCR-4 part 3): through the
+    /// batching scheduler when it is on, otherwise in a serial session that drains the injector before each step.
+    /// Both paths apply an injection at the same rule (after the tokens emitted so far), so they give the same
+    /// output for the same injection points.
+    ///
+    /// # Errors
+    /// As [`Self::generate_chat`]; an injection the session refuses (context full) ends the request with an error.
+    ///
+    /// # Security
+    /// Injected ids were range-checked by [`Injector::inject`] and are checked again by the session (`CWE-20`).
+    pub fn generate_chat_injectable<F>(
+        &self,
+        messages: &[crate::tokenizer::ChatMessageInput],
+        params: &GenParams,
+        injector: &Injector,
+        mut on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        params.validate()?;
+        let prompt_ids = self.chat_prompt_token_ids(messages)?;
+        if let Some(batch) = self.batcher.get() {
+            return batch.submit_with(prompt_ids, params, injector.clone())?.wait(on_token);
+        }
+        let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
+        session.prefill(usize::MAX)?;
+        let mut emitted = 0usize;
+        while !session.is_done() {
+            for ids in injector.take_queued() {
+                session.inject_tokens(&ids)?;
+                injector.record_applied(emitted);
+            }
+            if session.is_done() {
+                break;
+            }
+            session.step(&mut |t: u32, piece: &str| {
+                emitted += 1;
+                on_token(t, piece)
+            })?;
+        }
+        Ok(session.finish(&mut on_token))
     }
 
     /// Attaches a continuous-batching scheduler to this engine. Afterwards `generate`/`generate_chat` are served

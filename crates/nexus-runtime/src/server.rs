@@ -211,6 +211,8 @@ pub struct RuntimeAppState {
     /// The enabled optional dialect adapters (`UNX-API-10`); empty = all
     /// off, a dialect answers a refusal rather than a silent translation.
     pub dialect_adapters: RwLock<std::collections::BTreeSet<String>>,
+    /// Streamed chats open for mid-generation injection (RCR-4 part 3); bounded, in memory only.
+    pub inject_sessions: crate::inject_routes::InjectRegistry,
     /// Published speech measurement reports (`UNX-QA-04`); bounded, in
     /// memory only, validated to carry hardware and settings.
     pub speech_reports: RwLock<crate::speech_measure::ReportStore>,
@@ -420,6 +422,7 @@ impl RuntimeAppState {
             engines: RwLock::new(HashMap::new()),
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
+            inject_sessions: crate::inject_routes::InjectRegistry::default(),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             production_consent: RwLock::new(
@@ -1154,6 +1157,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/api/ps", get(handle_api_ps))
         // Loopback graceful stop for platforms without SIGTERM (Windows); management-guarded.
         .route("/v1/nexus/shutdown", post(shutdown_handler))
+        // RCR-4 part 3: add a user turn to a running streamed chat (capability id from the stream's first chunk).
+        .route(
+            "/v1/nexus/sessions/:id/inject",
+            post(crate::inject_routes::handle_session_inject),
+        )
         .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(handle_api_chat))
         .route("/api/generate", post(handle_api_generate))
@@ -2145,6 +2153,9 @@ pub(crate) struct OpenAiChatRequest {
     /// OpenAI-compatible tool selection policy (`"none"` | `"auto"` | `"required"` | named object).
     #[serde(default)]
     tool_choice: Option<serde_json::Value>,
+    /// RCR-4 part 3: open this streamed chat for injection; the first chunk carries `nexus_session`.
+    #[serde(default)]
+    nexus_inject: bool,
     /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
     /// and validated against the neutral schema's named reasons (`UNX-API-13`).
     #[serde(flatten)]
@@ -2292,6 +2303,24 @@ pub(crate) async fn handle_v1_chat_completions(
     }
     let created = now_unix_secs();
     let id = format!("chatcmpl-nexus-{created}");
+    // RCR-4 part 3: a streamed text chat may ask to be open for injection. The session id is sent only to this
+    // client (first chunk); the guard closes the session when the stream ends. Tool and picture requests buffer or
+    // re-encode their prompt, so they are refused here instead of silently ignoring the flag (CWE-20).
+    let inject = if req.nexus_inject {
+        let tools_active =
+            !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None;
+        if !req.stream || !pictures.is_empty() || tools_active {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "nexus_inject needs \"stream\": true, no images and no tools".into(),
+            )));
+        }
+        Some(crate::inject_routes::InjectRegistry::register(
+            &state,
+            Arc::clone(&engine),
+        )?)
+    } else {
+        None
+    };
 
     if req.stream {
         let (tx, rx) = mpsc::channel::<std::result::Result<Event, Infallible>>(64);
@@ -2391,8 +2420,21 @@ pub(crate) async fn handle_v1_chat_completions(
                     }]
                 })
             };
+            if let Some((sid, _, _)) = &inject {
+                // The capability id goes to this client only, before any token (RCR-4 part 3).
+                let first = serde_json::json!({
+                    "id": id_clone,
+                    "object": "chat.completion.chunk",
+                    "created": created,
+                    "model": model_clone,
+                    "choices": [{ "index": 0, "delta": { "role": "assistant", "content": "" }, "finish_reason": serde_json::Value::Null }],
+                    "nexus_session": sid,
+                    "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+                });
+                let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
+            }
             let mut blocked: Option<String> = None;
-            let result = engine.generate_chat_images(&messages, &pictures, &params, |_tok_id, piece| {
+            let on_piece = |_tok_id: u32, piece: &str| {
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -2405,7 +2447,13 @@ pub(crate) async fn handle_v1_chat_completions(
                 }
                 tx.blocking_send(Ok(Event::default().data(chat_chunk(&out).to_string())))
                     .is_ok()
-            });
+            };
+            let result = match &inject {
+                Some((_, injector, _)) => {
+                    engine.generate_chat_injectable(&messages, &params, injector, on_piece)
+                }
+                None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
+            };
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -2442,8 +2490,15 @@ pub(crate) async fn handle_v1_chat_completions(
             if let Some(r) = &blocked {
                 final_chunk["nexus_content_blocked"] = serde_json::Value::String(r.clone());
             }
+            if let Some((_, injector, _)) = &inject {
+                // Emitted-token counts at which injections entered; an injection that arrived after the end is
+                // not listed (RCR-4 part 3).
+                final_chunk["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+            }
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
+            // The registry entry is removed here, when the stream's work ends.
+            drop(inject);
         });
 
         let event_stream =
