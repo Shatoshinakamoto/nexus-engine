@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --lib -- nxu:: media_signing 2>&1 && cargo test -p nexus-runtime --test nxu_cli 2>&1

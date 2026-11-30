@@ -1,0 +1,32 @@
+# Passive and network training roadmap (NT)
+
+Design and threat model: [`docs/architecture/network-training-design.md`](../architecture/network-training-design.md).
+Owner request 2026-11-30: passive training and growth for `.nxm`, GGUF and safetensors models, and an opt-in public
+network mode that shares trained updates over public STUN / NAT traversal, visible in the desktop app.
+
+Rules for every row: off by default; growth caps (`growth_limits.rs`) enforced; data-only formats; tests archived in
+`HistoryTest/`; docs updated in the same PR; no public networking before NT-01 to NT-04 are merged.
+
+Status legend: `[x]` merged with the PR named, `[~]` in progress, `[ ]` not started.
+
+| Id | Task | Acceptance (must be shown by a test) | Status |
+|---|---|---|---|
+| NT-00 | Design, threat model, this roadmap | Docs merged and linked from the indexes | `[x]` #334 |
+| NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify` | Round trip; every refusal in design section 5.3 has a test (bad sig, wrong base, extra tensor, NaN, norm too big, unknown field, non-canonical bytes, expired, oversize header) | `[~]` library + CLI (`nxu.rs`, `update`); route, GGUF / `.nxm` bases pending |
+| NT-02 | Fuzz target for the `.nxu` parser and verifier | `cargo fuzz` target builds; corpus run archived; no panic | `[ ]` |
+| NT-03 | Passive scheduler: per-model switch, idle / AC / daily budget gates, stop flag, growth-cap checks, keep-or-drop gate, signed generation output, `GET/POST /v1/nexus/training/passive`, CLI `passive` | Job refused over caps with state unchanged; preempted by a request; kept only when held-out improves; real run on a small native model | `[ ]` |
+| NT-04 | Local robust aggregator over `.nxu` files: effective-delta math, clipping, trimmed mean / median / Multi-Krum, trust weighting, re-factor to rank r | With 30 % crafted bad updates the result stays within bounds of the honest mean; unit tests per method | `[ ]` |
+| NT-05 | `.nxm` adapter generations (linked), enable / disable / delete, provenance chain | Generation added and removed without touching the base; hashes checked on load | `[ ]` |
+| NT-06 | DP-SGD in the trainer (per-example clip + Gaussian noise) and an RDP accountant; `require_dp` for sharing | Accountant matches a reference implementation on fixed inputs; non-DP adapter refused for sharing | `[ ]` |
+| NT-07 | Native LoRA training for transformer LLMs (GGUF / safetensors / `.nxm`), reusing the native runtime thread's kernels; GGUF LoRA export | Loss falls on a real small model; adapter loads in the native runtime; held-out gate passes | `[ ]` |
+| NT-08 | Network N1: identity key, signed adverts (`service: nexus-train`), signed STUN list, `p2preach` helper under the supervisor, `have / want / chunk / verdict`, rate limits, inbox quarantine, `GET /v1/nexus/network/*`, CLI `net` | Two-node lab exchange through a relay and through hole punching; every message bound tested; consent required | `[ ]` |
+| NT-09 | Desktop: Training card and Network view (peers, topics, feed, traffic, public view, kill switch, consent screen) | UI tests; claude-rust parity; consent saving audited | `[ ]` |
+| NT-10 | Public mode beta: project directory entry, Sybil controls (new-key caps, reputation, optional proof-of-work, trusted-peers mode) | Cloud + PC (A:) dual run; adversarial lab with Sybil and poisoning peers archived | `[ ]` |
+| NT-11 | Native Rust reach (STUN, punch, relay client) replacing the helper | Passes the shared P2P-AI protocol vectors; same lab results as NT-08 | `[ ]` |
+| NT-12 | Research: secure aggregation, verifiable training, DiLoCo-style larger deltas, vision / audio adapters | Research notes with measured results; nothing shipped without its own row | `[ ]` |
+
+## Related threads (do not duplicate)
+
+- **Build full native NEXUS runtime**: native inference for all model types. NT-07 depends on its kernels.
+- **Add new sweep modes to sliced runtime**: sliced execution; passive jobs must respect its memory arbiter.
+- Growth limits (PR #332): the caps every row above must enforce.

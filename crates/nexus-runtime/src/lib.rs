@@ -93,6 +93,7 @@ pub mod metadata_hygiene;
 pub mod modification_record;
 pub mod native_io;
 pub mod native_work;
+pub mod nxu;
 pub mod paged_attention;
 pub mod paged_attention_kernel;
 pub mod paged_kv;
@@ -142,6 +143,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod vision;
+pub mod vision_gemma3;
+pub mod vision_input;
 pub mod voice_cascade;
 pub mod voice_clone_worker;
 
@@ -149,7 +152,7 @@ pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
     InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SpecOptions, SpecReport, StepPlan,
-    KV_PAGE_TOKENS, MAX_PROMPT_BYTES,
+    ImageSpan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{

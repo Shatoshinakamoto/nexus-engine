@@ -96,6 +96,11 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
+- [Growth limits: parameter cap, storage cap and free-space floor (2026-11-30)](../features/growth-limits.md)
+- [growth-limits command (2026-11-30)](../commands/growth-limits.md)
+- [growth-limits.json configuration (2026-11-30)](../configuration/growth-limits.md)
+- [`.nxu` model updates: signed, data-only LoRA deltas (2026-11-30)](../features/nxu-updates.md)
+- [update command: sign, verify, inspect `.nxu` (2026-11-30)](../commands/update.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
 - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)
@@ -129,6 +134,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Real-run bug ledger (`RRB-nnn`)](../qa/real-run/bug-ledger.md)
 - [Mock and placeholder audit, 2026-11-29: fabricated values and unearned ticks, with fix status](../qa/mock-audit-2026-11-29.md)
 - [Real media production, content gate, provenance mark and output quarantine](../features/real-media-production.md)
+- [Native vision: Gemma 3 sees pictures inside NEXUS (`NRT-1`)](../features/native-vision.md)
 - [Native production backends: merge, LoRA merge, quantise, CPU train](../features/native-production-backends.md)
 - [Serving runtime: paged KV cache, stepwise sessions, speculative decoding](../features/serving-runtime.md)
 - [Real-run test and validation plan for engine and desktop (2026-11-28, planned)](../qa/real-run-test-plan.md)
@@ -165,6 +171,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
+- [`growth-limits.json`: growth caps policy](../configuration/growth-limits.md)
 - [`.github/workflows/claude-desktop.yml` - installer builds of the redesigned NEXUS Desktop](../configuration/claude-desktop-workflow.md)
 - [`tauri.conf.json`: claude-rust window and security settings](../configuration/claude-rust-tauri-conf.md)
 - [Configuration Reference: Environment Variables](../configuration/environment-variables.md)
@@ -180,6 +187,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [claude-rust window capability (`capabilities/main.json`)](../files/claude-rust-capabilities.md)
 - [Line-ending rules (`.gitattributes`)](../files/gitattributes.md)
 - [Secret-scan ignore list (`.gitleaksignore`)](../files/gitleaks-ignore.md)
+- [`.nxu` update file format (v1)](../files/nxu-format.md)
 - [Supporting File Specification: `.nexus-ir` Manifest Schema](../files/nexus-ir-manifest.md)
 - [Public Registry Attestation Manifest (`registry/REGISTRY_MANIFEST.json`)](../files/registry-manifest.md)
 - [SignPath artifact configuration (`claude-rust/signpath/artifact-configuration.xml`)](../files/signpath-artifact-configuration.md)
@@ -211,6 +219,7 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 - [NEXUS Desktop redesign plan: `claude-electron/` and `claude-rust/`](../architecture/claude-desktop-redesign-plan.md)
 - [P2P-AI Porting, Bundling & Unified Desktop Orchestration Plan](../architecture/p2p-ai-porting-and-orchestration-plan.md)
 - [NEXUS Engine and the P2P-AI universal sandbox, per-OS copies and flow files](../architecture/p2p-ai-universal-sandbox-and-flows.md)
+- [Passive training and opt-in public network training: design and threat model](../architecture/network-training-design.md)
 
 ## Research reports & notebooks
 
@@ -259,6 +268,8 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
 - [Sweep modes and selective retrieval — roadmap and TODO (SWP-*)](SWEEP-MODES-ROADMAP.md)
+- [Native NEXUS runtime: coverage audit and staged plan (`NRT-1`..`NRT-8`)](NATIVE-RUNTIME-PLAN.md)
+- [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)
 - [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)

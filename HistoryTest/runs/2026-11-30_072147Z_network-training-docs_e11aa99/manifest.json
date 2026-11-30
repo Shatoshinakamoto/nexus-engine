@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ade9b259e671ca857f507a818cde39006b5e02db39c8a4146482fbfeefe49c5",
+   "size": 1484
+  },
+  "command.txt": {
+   "sha256": "b79c5f60e6731615821f2fb0f0b51795e6480f988b817132b13a5b3e1056614f",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "880b219f0c3a3d3638154fe85bb8fa613c56c9bb95c7600d4581a0740b1dc2ff",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "ef8489e8a2d1e3de6a4f3804aaff38c64114ae889849da1437e95be77b8ad22f",
+   "size": 301
+  },
+  "results/summary.txt": {
+   "sha256": "696fddf124244798caedbc2b7a2da47e9e1d951b12037f8b7170625f1f8909ee",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a88847fcfe36a9b4dafcf07764551789e0df5eef5053ab63677a37a8372ebb8c",
+  "run_id": "2026-11-30_061800Z_ollama-families_7ae36e1"
+ },
+ "run": {
+  "area": "network-training-docs",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "e11aa99",
+  "count_unit": "",
+  "date_utc": "2026-11-30T07:21:47Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_072147Z_network-training-docs_e11aa99",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for the network training design",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

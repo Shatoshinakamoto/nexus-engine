@@ -1,0 +1,208 @@
+// =============================================================================
+// File: crates/nexus-runtime/tests/nxu_cli.rs
+// Purpose: End-to-end test of `nexus-runtime update sign / verify / inspect`
+//          (roadmap NT-01): a real base and adapter on disk are signed into a
+//          `.nxu`, verified, and tampered copies are refused with the right
+//          reason code and exit code 1.
+// Inputs:  The built binary (CARGO_BIN_EXE_nexus-runtime) and files it writes
+//          in a fresh temporary folder. A throwaway key in that folder (never
+//          the user's key).
+// Security controls exercised: CWE-345 (signature, body hash), CWE-20 (wrong
+//          base, structure), CWE-59 (no overwrite of an existing output).
+// Dependencies: std only, plus the crate's own `native_io` writer for inputs.
+// =============================================================================
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use nexus_runtime::native_io::{encode, write_streaming, Dt, PlannedTensor};
+
+fn dir() -> PathBuf {
+    let d = std::env::temp_dir().join(format!("nexus_nxu_cli_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn st(path: &Path, tensors: &[(&str, Vec<usize>, Vec<f32>)]) {
+    let plan: Vec<PlannedTensor> = tensors
+        .iter()
+        .map(|(n, s, _)| PlannedTensor {
+            name: n.to_string(),
+            dtype: Dt::F32,
+            shape: s.clone(),
+        })
+        .collect();
+    write_streaming(path, &[], &plan, 1 << 24, |i, _| {
+        Ok(encode(Dt::F32, &tensors[i].2))
+    })
+    .unwrap();
+}
+
+fn run(args: &[&str], key: &Path) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .args(args)
+        .env("NEXUS_UPDATE_KEY", key)
+        .output()
+        .unwrap();
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).to_string(),
+    )
+}
+
+#[test]
+fn update_sign_verify_inspect_and_refusals() {
+    let d = dir();
+    let (o, i, r) = (16usize, 12usize, 4usize);
+    let q = "model.layers.0.self_attn.q_proj";
+    let base = d.join("base.safetensors");
+    st(
+        &base,
+        &[
+            (
+                &format!("{q}.weight"),
+                vec![o, i],
+                (0..o * i).map(|k| ((k % 7) as f32 - 3.0) * 0.1).collect(),
+            ),
+            ("model.embed_tokens.weight", vec![32, i], vec![0.01; 32 * i]),
+        ],
+    );
+    let adapter = d.join("adapter.safetensors");
+    st(
+        &adapter,
+        &[
+            (
+                &format!("base_model.model.{q}.lora_A.weight"),
+                vec![r, i],
+                (0..r * i).map(|k| ((k % 5) as f32 - 2.0) * 0.01).collect(),
+            ),
+            (
+                &format!("base_model.model.{q}.lora_B.weight"),
+                vec![o, r],
+                (0..o * r).map(|k| ((k % 3) as f32 - 1.0) * 0.01).collect(),
+            ),
+        ],
+    );
+    let key = d.join("keys").join("ed25519.pk8");
+    let nxu = d.join("u.nxu");
+    let (b, n, x) = (
+        base.to_str().unwrap(),
+        nxu.to_str().unwrap(),
+        adapter.to_str().unwrap(),
+    );
+
+    let (ok, out) = run(
+        &[
+            "update",
+            "sign",
+            "--adapter",
+            x,
+            "--base",
+            b,
+            "--out",
+            n,
+            "--arch",
+            "llama",
+            "--alpha",
+            "8",
+            "--rows",
+            "100",
+            "--steps",
+            "10",
+            "--dp-epsilon",
+            "8",
+        ],
+        &key,
+    );
+    assert!(ok, "sign failed: {out}");
+    assert!(out.contains("\"ok\": true"));
+    // Never overwrites.
+    let (ok, _) = run(
+        &[
+            "update",
+            "sign",
+            "--adapter",
+            x,
+            "--base",
+            b,
+            "--out",
+            n,
+            "--arch",
+            "llama",
+            "--alpha",
+            "8",
+        ],
+        &key,
+    );
+    assert!(!ok, "second sign to the same path must fail");
+
+    let (ok, out) = run(
+        &["update", "verify", n, "--base", b, "--arch", "llama"],
+        &key,
+    );
+    assert!(ok, "verify failed: {out}");
+    let (ok, out) = run(&["update", "inspect", n], &key);
+    assert!(
+        ok && out.contains("lora_delta") && out.contains("dp_epsilon_milli"),
+        "{out}"
+    );
+
+    // Wrong family.
+    let (ok, out) = run(
+        &["update", "verify", n, "--base", b, "--arch", "qwen2"],
+        &key,
+    );
+    assert!(!ok && out.contains("wrong_base"), "{out}");
+    // A different base file.
+    let other = d.join("other.safetensors");
+    st(
+        &other,
+        &[(&format!("{q}.weight"), vec![o, i], vec![0.5; o * i])],
+    );
+    let (ok, out) = run(
+        &["update", "verify", n, "--base", other.to_str().unwrap()],
+        &key,
+    );
+    assert!(!ok && out.contains("wrong_base"), "{out}");
+    // A flipped data byte.
+    let mut bytes = std::fs::read(&nxu).unwrap();
+    let last = bytes.len() - 1;
+    bytes[last] ^= 0x40;
+    let bad = d.join("bad.nxu");
+    std::fs::write(&bad, &bytes).unwrap();
+    let (ok, out) = run(&["update", "inspect", bad.to_str().unwrap()], &key);
+    assert!(!ok && out.contains("body_hash_mismatch"), "{out}");
+    // Stricter norm cap.
+    let (ok, out) = run(
+        &[
+            "update",
+            "verify",
+            n,
+            "--base",
+            b,
+            "--max-rel-norm",
+            "0.000001",
+        ],
+        &key,
+    );
+    assert!(!ok && out.contains("norm_too_large"), "{out}");
+    // A pickle-style file renamed to .nxu is not parsed as anything.
+    let pk = d.join("evil.nxu");
+    std::fs::write(&pk, b"\x80\x04\x95cos\nsystem\n(S'echo hi'\ntR.").unwrap();
+    let (ok, out) = run(&["update", "inspect", pk.to_str().unwrap()], &key);
+    assert!(
+        !ok && (out.contains("malformed") || out.contains("header_too_large")),
+        "{out}"
+    );
+    // Key file is owner-only.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            std::fs::metadata(&key).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

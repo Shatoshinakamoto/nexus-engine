@@ -23,6 +23,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - MA-36: the Fourth Mode planning cycler's exhaustive sweep wrote made-up "Verified invariant" findings; it now records none.
 - The master roadmap index linked no growth-limits page (docs index check failed on main).
 
+## 2026-11-30 - Native vision: Gemma 3 sees pictures inside NEXUS (NRT-1)
+
+### Added
+- Native runtime plan and coverage audit: [`roadmap/NATIVE-RUNTIME-PLAN.md`](roadmap/NATIVE-RUNTIME-PLAN.md) (stages `NRT-1`..`NRT-8`; a capability counts only with a native NEXUS run on a real model).
+- Native Gemma 3 vision encoder (`crates/nexus-runtime/src/vision_gemma3.rs`): SigLIP ViT + Gemma 3 projector on candle, PIL-style bilinear resize ([feature](features/native-vision.md)).
+- `NexusEngine::forward_embeddings_block` (embeddings in, optional bidirectional attention over the block), `encode_image`, `generate_chat_images`, `begin_session_with_images`, `ImageSpan`; Gemma 3 chat rendering with image markers (`RuntimeTokenizer::encode_chat_with_images`).
+- Evidence: real run [`2026-11-30_071932Z_runtime-vision_d81e3f5`](../HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md) (6 passed: two real photos, synthetic shapes, two pictures in one message, a no-picture control).
+- Pictures in `/v1/chat/completions` (`image_url` data URLs; response `nexus_vision.status = "grounded"`) and Ollama `/api/chat` (`images`), PNG; `nexus-runtime run --image`.
+- Converter: Gemma 3 projector stored in `.nexus` (`--mmproj`, or Ollama's `image.projector` layer picked up automatically; `VisionSpec` in the manifest).
+
+### Changed
+- Ollama `/api/chat` refuses pictures for a model without a vision encoder instead of ignoring them.
+
+## 2026-11-30 - `.nxu` signed model updates (NT-01)
+
+### Added
+- `crates/nexus-runtime/src/nxu.rs`: the `.nxu` update format (safetensors + canonical-JSON manifest, Ed25519), `build_update`, the fail-closed verifier (`parse_and_authenticate`, `check_against_base`, `verify`) with 22 reason codes, and `SafetensorsBase` ([feature](features/nxu-updates.md), [format](files/nxu-format.md)).
+- `nexus-runtime update sign / verify / inspect` ([command](commands/update.md)).
+- `media_signing::SigningKey::load_or_create_at` (key at an explicit path; the update key is separate from the media provenance key).
+
+## 2026-11-30 - Design: passive training and opt-in public network training
+
+### Added
+- Design and threat model for passive background training (under the growth caps), the signed data-only `.nxu` update format, robust local aggregation and an opt-in public network training mode over public STUN / NAT traversal ([design](architecture/network-training-design.md), [roadmap NT-00..NT-12](roadmap/NETWORK-TRAINING-ROADMAP.md)). Docs only; nothing is implemented by this entry.
+
 ## 2026-11-30 - Vision-language text models, Ministral 3, Granite Code; clear refusals
 
 ### Added
@@ -225,6 +250,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - [`docs/qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md): every mock, placeholder and fabricated value found on a production path, with its fix status.
+
 ## 2026-11-29 - Big-model slicing, dynamic slicing and sliced fusing (600B-class `.nxm` run)
 
 ### Added
@@ -386,6 +412,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `test_fetch_models.test_licences_allowed` accepts a licence only if it is allowed or a recorded opt-in; a new test checks that opt-in models are skipped without `--accept-licence`.
+
 ## 2026-11-28 - Real-run W7: Windows and hardware validation
 
 ### Added
@@ -408,6 +435,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `POST /v1/audio/translations` translates speech to English with Whisper (`<|translate|>` task); an unset language is detected; `verbose_json` carries `segments` and the language; `response_format` `srt` and `vtt` return subtitle files built from Whisper timestamp tokens (pair, monotonic and first-timestamp rules).
 - `scripts/real/fetch_models.py`: `piper-thorsten-de-low` (CC0 German voice, used only to make non-English test audio).
 - `live_media_speech.py` is now 40 checks, including real German speech detected and translated.
+
 ## 2026-11-28 - Docs: 11 routes added to the coverage audit pages
 
 ### Changed
@@ -469,6 +497,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Verified
 - E2E suite 234 of 234 ([`2026-11-28_162011Z_e2e_f1cd8bb`](../HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md)); `cargo audit` 0 vulnerabilities, 1 unmaintained warning ([`2026-11-28_162052Z_security-scan_f1cd8bb`](../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md)).
+
 ## 2026-11-28 - Real image generation and image safety (PR 3 of 3)
 
 ### Added
@@ -479,6 +508,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - The image routes keep the honest refusal when no SD-Turbo folder is installed or for image-to-image.
 - Still open: video and audio generation backends, gating of streamed and Ollama-style routes, translation, srt and vtt, a signed (C2PA) mark.
+
 ## 2026-11-28 - Serving: process supervisor wired into the running server (RRW1-09, part 4)
 
 ### Added
@@ -487,6 +517,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - Status words added to `UNX-RUN-02`, the N3 progress note, bug `RRB-054` and the W1 results page; totals regenerated. Nothing is marked independently verified.
 - Evidence: [`2026-11-28_161504Z_runtime-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md), [`2026-11-28_161713Z_runtime-supervisor-real_0d47df9`](../HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md), [`2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9`](../HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md)
+
 ## 2026-11-28 - Real-run W1: serving test finds `.exe` on Windows
 
 ### Fixed
@@ -501,6 +532,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - Two concurrent first requests for the same model each kept their own engine; the first loaded engine is now kept.
 - Evidence: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md)
+
 ## 2026-11-28 - Fix: Windows build of the dialog code (W6)
 
 ### Fixed
@@ -519,6 +551,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Real-run finding W3-F1 (RRB-008): scaffolds that fabricated scores (CWE-345).
+
 ## 2026-11-28 - Windows: no orphaned services, installer stops them (W6, F12, F13)
 
 ### Fixed
@@ -566,6 +599,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `matvec_tensor` splits matrices of 512 K elements or more into row shards (`sharding::plan_row_shards`) and runs them on scoped threads; output is bit-identical to the serial kernel. `NEXUS_MATVEC_THREADS` (1..=16, default CPU count capped at 8). `matvec_tensor_threads`, `sharded_matvec_count`.
 - Page: [`features/serving-runtime.md`](features/serving-runtime.md). Qwen2.5-0.5B Q8_0 on 4 cores: 4.4 to 11.7 tok/s, identical greedy tokens.
 - Evidence: [`2026-11-28_152655Z_runtime-sharded-matvec_7787623`](../HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md), [`2026-11-28_152853Z_runtime-sharded-greedy_7787623`](../HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md).
+
 ## 2026-11-28 - Real media production, content gate, provenance mark, output quarantine (PR 1 of 3)
 
 ### Added
