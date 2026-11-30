@@ -133,6 +133,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Mock and placeholder audit, 2026-11-29: fabricated values and unearned ticks, with fix status](../qa/mock-audit-2026-11-29.md)
 - [Real media production, content gate, provenance mark and output quarantine](../features/real-media-production.md)
 - [Native vision: Gemma 3 sees pictures inside NEXUS (`NRT-1`)](../features/native-vision.md)
+- [Native embeddings: real embedding models inside NEXUS (`NRT-2`)](../features/native-embeddings.md)
 - [Native production backends: merge, LoRA merge, quantise, CPU train](../features/native-production-backends.md)
 - [Serving runtime: paged KV cache, stepwise sessions, speculative decoding](../features/serving-runtime.md)
 - [Real-run test and validation plan for engine and desktop (2026-11-28, planned)](../qa/real-run-test-plan.md)

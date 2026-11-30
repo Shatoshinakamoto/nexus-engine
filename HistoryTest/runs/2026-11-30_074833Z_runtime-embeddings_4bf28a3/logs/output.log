@@ -1,0 +1,66 @@
+/usr/local/lib/python3.13/socket.py:794: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 33098), raddr=('127.0.0.1', 49235)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_chat_on_embedding_model_is_refused (__main__.EmbeddingsReal.test_chat_on_embedding_model_is_refused) ... ok
+test_embeddinggemma_retrieval (__main__.EmbeddingsReal.test_embeddinggemma_retrieval) ... ok
+test_old_token_row_baseline_is_worse (__main__.EmbeddingsReal.test_old_token_row_baseline_is_worse) ... ok
+test_ollama_api_embed_uses_the_same_path (__main__.EmbeddingsReal.test_ollama_api_embed_uses_the_same_path) ... ok
+test_qwen3_embedding_retrieval (__main__.EmbeddingsReal.test_qwen3_embedding_retrieval) ... ok
+test_vectors_are_normalised_and_deterministic (__main__.EmbeddingsReal.test_vectors_are_normalised_and_deterministic) ... ok
+RESULTS {
+ "embeddinggemma": {
+  "recall@1": 1.0,
+  "mrr": 1.0,
+  "seconds": 5.4,
+  "space": {
+   "dimension": 768,
+   "l2_normalized": true,
+   "model_sha256": "unpinned-source",
+   "pooling": "mean",
+   "prompt_variant": "query",
+   "space_id": "embspace-4be0dcc1cb4364f28467e2a9"
+  }
+ },
+ "gemma3-4b": {
+  "recall@1": 0.6875,
+  "mrr": 0.7419,
+  "seconds": 4.9,
+  "space": {
+   "dimension": 2560,
+   "l2_normalized": true,
+   "model_sha256": "f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1",
+   "pooling": "mean",
+   "prompt_variant": "query",
+   "space_id": "embspace-8bb4c344450de4498f91d4f0"
+  }
+ },
+ "qwen3-embedding": {
+  "recall@1": 1.0,
+  "mrr": 1.0,
+  "seconds": 17.2,
+  "space": {
+   "dimension": 1024,
+   "l2_normalized": true,
+   "model_sha256": "unpinned-source",
+   "pooling": "last",
+   "prompt_variant": "query",
+   "space_id": "embspace-40575dbc9d2599aa32f24ba4"
+  }
+ }
+}
+
+----------------------------------------------------------------------
+Ran 6 tests in 30.176s
+
+OK
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.27s
+     Running tests/embeddings_native.rs (target/release/deps/embeddings_native-8954a01a712a692e)
+
+running 2 tests
+test chat_model_is_not_an_embedding_model ... ok
+test real_embedding_models_give_meaningful_unit_vectors has been running for over 60 seconds
+test real_embedding_models_give_meaningful_unit_vectors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 458.10s
+

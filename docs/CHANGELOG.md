@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Native embeddings: real embedding models inside NEXUS (NRT-2)
+
+### Added
+- EmbeddingGemma and Qwen3-Embedding run natively: full forward pass (bidirectional for EmbeddingGemma), final norm, mean/cls/last pooling, dense projections, L2 normalisation (`NexusEngine::embed_text`, `embedding_spec`, `embedding_dim`) ([feature](features/native-embeddings.md)).
+- Converter: `EmbeddingSpec` in the manifest (`gguf_embedding_spec`, `NATIVE_EMBEDDING_FAMILIES`); decoder-family embedding GGUFs are converted instead of refused.
+- Model-card query/passage prompts (`embed_rerank::embedding_prompt`).
+- Evidence: real run [`2026-11-30_074833Z_runtime-embeddings_4bf28a3`](../HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md) (recall@1 1.0 for both models vs 0.6875 for the old token-row mean).
+
+### Changed
+- An embedding model refuses chat by name.
+
 ## 2026-11-30 - Native vision: Gemma 3 sees pictures inside NEXUS (NRT-1)
 
 ### Added
