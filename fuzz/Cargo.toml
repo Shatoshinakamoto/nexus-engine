@@ -38,6 +38,8 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 nexus-detect = { path = "../crates/nexus-detect" }
+# `.nxu` update parser, verifier and aggregator (roadmap NT-02).
+nexus-runtime = { path = "../crates/nexus-runtime" }
 
 # One binary per parser entry point (`UNX-SR-18`). Keep this list in sync with
 # `docs/security/fuzzing.md`; the CI job derives its loop from `fuzz_targets/`.
@@ -93,6 +95,22 @@ doc = false
 [[bin]]
 name = "fuzz_folders"
 path = "fuzz_targets/fuzz_folders.rs"
+test = false
+doc = false
+
+# `.nxu` model updates (roadmap NT-02): untrusted file bytes end to end, and
+# signed updates built from fuzzer-chosen shapes and values so the checks after
+# the signature (base match, shapes, values, norm cap, dense expansion,
+# aggregation) are reached too.
+[[bin]]
+name = "fuzz_nxu_file"
+path = "fuzz_targets/fuzz_nxu_file.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_nxu_signed"
+path = "fuzz_targets/fuzz_nxu_signed.rs"
 test = false
 doc = false
 

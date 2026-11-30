@@ -231,6 +231,75 @@ def folders_seeds() -> None:
     w(t, "10_deep_json", (('{"a":' * 30000) + "1" + ("}" * 30000)).encode())
 
 
+def nxu_seeds() -> None:
+    """`.nxu` updates (roadmap NT-02): safetensors with a canonical header and a
+    `__metadata__.nxu` manifest. None carries a valid signature; each is
+    malformed along one axis so the parser's early checks are all reached."""
+    t = "fuzz_nxu_file"
+    manifest = {
+        "alpha_milli": 4000,
+        "base": {"arch": "llama", "params": 1000, "sha256": "ab" * 32},
+        "body_sha256": "00" * 32,
+        "expires_at": 1_800_086_400,
+        "issued_at": 1_800_000_000,
+        "kind": "lora_delta",
+        "parent": None,
+        "peer": "11" * 32,
+        "rank": 2,
+        "sig": "22" * 64,
+        "stats": {"clip_norm_milli": 0, "dp_epsilon_milli": None, "rows": 1, "steps": 1},
+        "targets": ["model.layers.0.self_attn.q_proj.weight"],
+        "v": 1,
+    }
+
+    def canon(v) -> str:
+        return json.dumps(v, sort_keys=True, separators=(",", ":"))
+
+    def nxu(man, tensors=None, data=b"", pad=True) -> bytes:
+        tensors = tensors if tensors is not None else {
+            "model.layers.0.self_attn.q_proj.lora_A.weight": {"data_offsets": [0, 96], "dtype": "F32", "shape": [2, 12]},
+            "model.layers.0.self_attn.q_proj.lora_B.weight": {"data_offsets": [96, 224], "dtype": "F32", "shape": [16, 2]},
+        }
+        h = dict(tensors)
+        h["__metadata__"] = {"nxu": man if isinstance(man, str) else canon(man)}
+        hb = canon(h).encode()
+        if pad:
+            hb += b" " * ((8 - len(hb) % 8) % 8)
+        return struct.pack("<Q", len(hb)) + hb + data
+
+    body = b"\x00" * 224
+    w(t, "01_bad_signature", nxu(manifest, data=body))
+    w(t, "02_truncated_body", nxu(manifest, data=body[:100]))
+    w(t, "03_header_len_u64max", struct.pack("<Q", U64MAX) + b"{}")
+    w(t, "04_float_in_manifest", nxu(canon(manifest).replace('"rank":2', '"rank":2.5'), data=body))
+    w(t, "05_duplicate_key", nxu(canon(manifest).replace('"v":1', '"v":1,"v":1'), data=body))
+    w(t, "06_unknown_field", nxu(dict(manifest, extra=1), data=body))
+    w(t, "07_rank_huge", nxu(dict(manifest, rank=U32MAX), data=body))
+    w(t, "08_overlapping_offsets", nxu(manifest, tensors={
+        "model.layers.0.self_attn.q_proj.lora_A.weight": {"data_offsets": [0, 96], "dtype": "F32", "shape": [2, 12]},
+        "model.layers.0.self_attn.q_proj.lora_B.weight": {"data_offsets": [64, 192], "dtype": "F32", "shape": [16, 2]},
+    }, data=body))
+    w(t, "09_shape_overflow", nxu(manifest, tensors={
+        "model.layers.0.self_attn.q_proj.lora_A.weight": {"data_offsets": [0, 96], "dtype": "F32", "shape": [U64MAX, U64MAX]},
+    }, data=body))
+    w(t, "10_deep_manifest", nxu('{"a":' * 64 + "1" + "}" * 64, data=body))
+    w(t, "11_embedding_target", nxu(dict(manifest, targets=["model.embed_tokens.weight"]), data=body))
+    w(t, "12_whitespace_header", nxu(manifest, data=body).replace(b'{"', b'{ "', 1))
+    w(t, "13_traversal_name", nxu(manifest, tensors={
+        "../../etc/passwd.lora_A.weight": {"data_offsets": [0, 96], "dtype": "F32", "shape": [2, 12]},
+    }, data=body))
+    w(t, "14_empty", b"")
+    t = "fuzz_nxu_signed"
+    # Layout: rank, out, in, flags, alpha, then little-endian f32 values.
+    small = struct.pack("<" + "f" * 64, *[((i % 7) - 3) * 0.001 for i in range(64)])
+    w(t, "01_small_valid", bytes([1, 15, 11, 0, 3]) + small)
+    w(t, "02_base_shape_mismatch", bytes([1, 15, 11, 2, 3]) + small)
+    w(t, "03_f16_b_big_norm_base", bytes([3, 7, 7, 5, 200]) + small)
+    w(t, "04_nan_and_inf", bytes([0, 3, 3, 0, 1]) + struct.pack("<4f", float("nan"), float("inf"), -float("inf"), 1e30))
+    w(t, "05_median_with_reference", bytes([1, 15, 11, 0x4C, 3]) + small)
+    w(t, "06_krum", bytes([1, 15, 11, 0x14, 3]) + small)
+
+
 def main() -> None:
     gguf_header_seeds()
     gguf_tensor_seeds()
@@ -241,6 +310,7 @@ def main() -> None:
     registry_json_seeds()
     ecosystem_json_seeds()
     folders_seeds()
+    nxu_seeds()
     total = sum(1 for p in ROOT.rglob("*") if p.is_file())
     print(f"corpus files: {total}")
     for d in sorted(p for p in ROOT.iterdir() if p.is_dir()):
