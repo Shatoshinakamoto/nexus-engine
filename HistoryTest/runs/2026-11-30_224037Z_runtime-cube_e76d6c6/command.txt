@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --lib cube 2>&1 | grep -E '^test |test result'; cargo test -p nexus-runtime --test cube_slices 2>&1 | grep -E '^test |test result'

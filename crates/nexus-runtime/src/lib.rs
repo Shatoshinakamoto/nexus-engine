@@ -39,6 +39,8 @@ pub mod cogentic;
 pub mod connector_native;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
+// Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
+pub mod cube_sched;
 pub mod connector_training;
 pub mod conversion_lineage;
 pub mod dataset_formats;
@@ -166,6 +168,7 @@ pub use engine::{
     ImageSpan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_PROMPT_BYTES,
 };
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
+pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{
     calculate_determined_model_capacity, eval_deterministic_compute_trap, scrub_secrets_for_mesh,

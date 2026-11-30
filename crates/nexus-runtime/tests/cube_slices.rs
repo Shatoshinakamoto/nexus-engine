@@ -304,3 +304,149 @@ fn slice_plan_covers_all_layers_with_byte_totals() {
         assert!(plan.iter().all(|s| !s.is_empty()));
     }
 }
+
+fn argmax(v: &[f32]) -> u32 {
+    let mut best = 0usize;
+    for (i, x) in v.iter().enumerate() {
+        if *x > v[best] {
+            best = i;
+        }
+    }
+    best as u32
+}
+
+/// Serial greedy decode: prompt prefill then `n` tokens, ordinary whole passes.
+fn serial_greedy(engine: &NexusEngine, prompt: &[u32], n: usize) -> Vec<u32> {
+    let mut st = engine.new_state().unwrap();
+    let mut logits = Vec::new();
+    for (pos, &t) in prompt.iter().enumerate() {
+        logits = engine.forward_token(t, pos, &mut st).unwrap();
+    }
+    let mut out = Vec::new();
+    let mut pos = prompt.len();
+    for i in 0..n {
+        let t = argmax(&logits);
+        out.push(t);
+        if i + 1 < n {
+            logits = engine.forward_token(t, pos, &mut st).unwrap();
+            pos += 1;
+        }
+    }
+    out
+}
+
+/// RCR-2: the cube scheduler (both modes) drives several sessions of different lengths through a sliced model,
+/// with all sessions at a slice run as one tile; greedy outputs equal serial runs.
+#[test]
+fn cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs() {
+    use nexus_runtime::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeTile};
+    use std::collections::BTreeMap;
+    let scratch = Scratch::new("sched");
+    for (label, path) in models(scratch.path()) {
+        let engine = NexusEngine::load(&path, Some(512)).unwrap();
+        let layers = engine.manifest().layers.len();
+        let prompts: Vec<Vec<u32>> = vec![vec![4, 9, 3], vec![5], vec![6, 1, 10, 4, 2], vec![7, 7]];
+        let gen = [3usize, 5, 2, 4];
+        let want: Vec<Vec<u32>> = prompts
+            .iter()
+            .zip(gen)
+            .map(|(p, n)| serial_greedy(&engine, p, n))
+            .collect();
+        for mode in [CubeMode::Ring, CubeMode::WorkStealing] {
+            for slices in [1, layers] {
+                let plan = plan_layer_slices(&engine, slices).unwrap();
+                let mut sched = CubeScheduler::new(CubeConfig {
+                    slices,
+                    max_sessions: 3,
+                    max_queued: 8,
+                    max_per_slice: 8,
+                    mode,
+                })
+                .unwrap();
+                let mut states: Vec<InferenceState> = prompts
+                    .iter()
+                    .map(|_| engine.new_state().unwrap())
+                    .collect();
+                let mut pos: Vec<usize> = vec![0; prompts.len()];
+                let mut next_tok: Vec<Option<u32>> = vec![None; prompts.len()];
+                let mut out: Vec<Vec<u32>> = vec![Vec::new(); prompts.len()];
+                for id in 0..prompts.len() as u64 {
+                    sched.submit(id).unwrap();
+                }
+                // Tile in flight at each slice: (sessions, tile).
+                let mut at: BTreeMap<usize, (Vec<u64>, CubeTile)> = BTreeMap::new();
+                for _ in 0..10_000 {
+                    if sched.is_idle() {
+                        break;
+                    }
+                    let work = sched.tick().unwrap();
+                    // Run the deepest slice first so a tile moving from s to s+1 is not overwritten.
+                    let mut moved: BTreeMap<usize, (Vec<u64>, CubeTile)> = BTreeMap::new();
+                    for w in work.iter().rev() {
+                        let mut refs: Vec<&mut InferenceState> = states.iter_mut().collect();
+                        let (ids, mut tile) = if w.slice == 0 {
+                            // New tile: prefill the whole prompt, or the one sampled token.
+                            let mut items = Vec::new();
+                            for &id in &w.sessions {
+                                let k = id as usize;
+                                match next_tok[k] {
+                                    None => {
+                                        for (i, &t) in prompts[k].iter().enumerate() {
+                                            items.push(BatchToken {
+                                                state: k,
+                                                token: t,
+                                                pos: i,
+                                                want_logits: i + 1 == prompts[k].len(),
+                                            });
+                                        }
+                                    }
+                                    Some(t) => items.push(BatchToken {
+                                        state: k,
+                                        token: t,
+                                        pos: pos[k],
+                                        want_logits: true,
+                                    }),
+                                }
+                            }
+                            (
+                                w.sessions.clone(),
+                                engine.cube_begin(&refs, &items).unwrap(),
+                            )
+                        } else {
+                            let (ids, tile) =
+                                at.remove(&(w.slice - 1)).expect("tile from previous slice");
+                            assert_eq!(ids, w.sessions, "{label}: sessions moved together");
+                            (ids, tile)
+                        };
+                        engine
+                            .cube_advance(&mut refs, &mut tile, &plan[w.slice])
+                            .unwrap();
+                        if w.completes {
+                            let items = tile.items().to_vec();
+                            let logits = engine.cube_finish(&mut refs, tile).unwrap();
+                            for (it, l) in items.iter().zip(logits) {
+                                let Some(l) = l else { continue };
+                                let k = it.state;
+                                pos[k] = it.pos + 1;
+                                let t = argmax(&l);
+                                out[k].push(t);
+                                next_tok[k] = Some(t);
+                                let o = if out[k].len() == gen[k] {
+                                    CubeOutcome::Finished
+                                } else {
+                                    CubeOutcome::Continue
+                                };
+                                sched.report(k as u64, o).unwrap();
+                            }
+                        } else {
+                            moved.insert(w.slice, (ids, tile));
+                        }
+                    }
+                    at = moved;
+                }
+                assert!(sched.is_idle(), "{label}: scheduler drained");
+                assert_eq!(out, want, "{label} {mode:?} {slices} slices");
+            }
+        }
+    }
+}

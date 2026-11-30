@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Rubik's Cube runtime: cube scheduler (RCR-2 part 1)
+
+### Added
+- `nexus-runtime` `cube_sched.rs`: `CubeScheduler` with mode A ring and mode B work-stealing, bounded sessions, queue and per-slice tiles, yield / resume / cancel and counters. Not yet wired into serving (default behaviour unchanged). Feature page [`features/rubiks-cube-runtime.md`](features/rubiks-cube-runtime.md).
+- Evidence: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed; 4 sessions through sliced dense, MoE, Mamba and hybrid models equal serial greedy runs in both modes).
+
 ## 2026-11-30 - Rubik's Cube runtime: plan for every architecture and RCR-1 layer slices
 
 ### Added

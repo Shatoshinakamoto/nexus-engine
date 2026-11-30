@@ -752,3 +752,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_212000Z_local-models-pc_c62c57c,2026-11-30T21:20:00Z,local-models-pc,c62c57c,,user PC (Windows),pass,9,0,,"Owner's PC: PR 358 fixes hold (gemma3:12b, ministral-3:14b, gpt-oss:20b)"
 2026-11-30_223428Z_runtime-cube_088ac04,2026-11-30T22:34:28Z,runtime-cube,088ac04,claude/project-thread-60hfpv,cloud container,pass,80,0,3,RCR-1 layer-slice lattice: sliced/staggered runs vs whole pass
 2026-11-30_223505Z_runtime-cube_088ac04,2026-11-30T22:35:05Z,runtime-cube,088ac04,claude/project-thread-60hfpv,cloud container,pass,730,0,3,RCR-1 regression: nexus-runtime lib unit tests after forward refactor
+2026-11-30_224037Z_runtime-cube_e76d6c6,2026-11-30T22:40:37Z,runtime-cube,e76d6c6,claude/project-thread-60hfpv,cloud container,pass,14,0,0,RCR-2 cube scheduler: ring and work-stealing vs serial greedy

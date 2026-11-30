@@ -45,6 +45,18 @@ flowchart LR
 Why cutting is exact: each layer reads only the residual and its own per-layer state (that layer's KV cache or SSM
 state). Running layers `0..a` then `a..L` performs the same operations on the same values in the same order.
 
+### Cube scheduler (RCR-2, part 1)
+
+`cube_sched.rs` holds `CubeScheduler`, a pure state machine (no model access) that says on every tick which
+sessions run which slice. Sessions at the same slice form one tile, so the slice's weights are read once for all.
+
+- `CubeMode::Ring` (mode A): sessions enter only at a cycle boundary (every `slices` ticks); fixed cohort, predictable latency.
+- `CubeMode::WorkStealing` (mode B): a slot freed by a finished or yielded session goes to the next waiting session on the next tick.
+- `submit`, `tick` (returns `SliceWork { slice, sessions, completes }`), `report(id, Continue | Yield | Finished)`, `resume`, `cancel`, `stats`.
+- `CubeConfig`: `slices`, `max_sessions` (the number of virtual models), `max_queued`, `max_per_slice`, `mode`; all validated.
+
+It is not wired into the HTTP server yet (RCR-2 part 2, behind `NEXUS_CUBE_SLICES`, default off).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -54,6 +66,8 @@ state). Running layers `0..a` then `a..L` performs the same operations on the sa
 | Bad ids, positions or state indices | Same validation as `forward_batch` in `cube_begin`, before any weight read | CWE-20, CWE-125 |
 | Oversized requests | Tile capped at `MAX_BATCH_ITEMS`, plan at `MAX_LAYER_SLICES` (1024) and at the layer count | CWE-400, NIST SC-5 |
 | Two writers on one session's state | States are passed by `&mut`; the borrow checker forbids concurrent writes; no `unsafe`, no raw pointers (the spec's `tensor_ptr` is a layer index into the verified mapping) | CWE-362 |
+| Scheduler loses or double-runs a session | A session is in exactly one place; sessions crossing the last slice must be reported before the next tick; unknown or duplicate ids refused | CWE-664, CWE-20 |
+| Unbounded sessions or queue | `max_sessions`, `max_queued` (both at most 4096) and `max_per_slice` caps; full queue refuses (back-pressure) | CWE-400, NIST SC-5 |
 | Tampered weights | Unchanged: the payload SHA-256 is verified at load before any slice runs | CWE-345, NIST SI-7 |
 
 ## 4. How to use it
@@ -105,4 +119,5 @@ unchanged by this feature.
   misuse refused; plans cover all layers and bytes.
 - Regression: `nexus-runtime` lib tests (730) and the `runtime_integration`, `mla_native`, `lora_native`,
   `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
+- `cube_sched.rs` unit tests (8) and `cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs`: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
 - Archived runs: [`2026-11-30_223428Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (cube + integration suites, 80 passed, 0 failed, 3 skipped) and [`2026-11-30_223505Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) (lib unit tests).
