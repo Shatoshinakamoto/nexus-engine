@@ -1,0 +1,28 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.91s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-437ca94fac289f8b)
+
+running 3 tests
+test passive_scheduler::tests::idle_and_in_flight_are_tracked ... ok
+test passive_scheduler::tests::the_recent_ring_is_bounded ... ok
+test passive_scheduler::tests::tick_does_nothing_without_a_policy_and_fails_closed_on_bad_files ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 679 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.71s
+     Running tests/passive_cli.rs (target/debug/deps/passive_cli-a3180c7d56e59d39)
+
+running 1 test
+test passive_enable_run_once_verify_and_disable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/passive_server.rs (target/debug/deps/passive_server-63fddc5cf55ea95a)
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.20s
+

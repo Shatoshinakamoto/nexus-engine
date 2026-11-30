@@ -11,6 +11,16 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SC-5 (bounded work); OWASP ASVS V5.1; CISA Secure by Design (fail closed).
 - **Verification:** real run [`2026-11-30_074833Z_runtime-embeddings_4bf28a3`](../HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md) (6 + 2 passed, chat refusal included). No new crates.
 
+## 2026-11-30 — Passive training loop: idle only, preemptible, token-guarded toggles, no paths in views (NT-03b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-200, CWE-209, CWE-22, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/passive_scheduler.rs` (new), `server.rs` (routes, middleware, loop start), `passive_train.rs` (`run_once_with_stop`), `tests/passive_server.rs` (new)
+- **What changed:** the runtime server runs passive training in the background only after the policy's idle time with no request in flight, one run at a time, re-reading the policy and growth limits every tick (a broken file blocks the run). A request arriving during a run stops it and nothing is kept. `POST /v1/nexus/training/passive` is behind the management token, takes only `id` and `enabled` (unknown keys refused) and cannot add a model, so base and dataset paths can only be set from the CLI. The GET views return ids and metrics, never file paths, and refusal texts are fixed. Refused runs are written to the runtime security events.
+- **Why it is secure now:** NIST SP 800-53 AC-3 / CWE-306 (authenticated changes, deny by default), SC-5 (resource limits, preemption), CWE-200 / CWE-209 (no paths or internals in responses); CISA Secure by Design (off unless listed and enabled).
+- **Accepted risk:** "idle" means no request to this server, not that the user is away; mains power is still read on Linux only (`TODO(security)` Windows / macOS). The GET views have no token (the server binds loopback by default); they show model ids and generation metrics only.
+- **Verification:** [`2026-11-30_080916Z_passive-scheduler_a8432d5`](../HistoryTest/runs/2026-11-30_080916Z_passive-scheduler_a8432d5/RUN.md) (9 unit tests, `passive_server`, `passive_cli`; all passed) and [`2026-11-30_081129Z_runtime_a8432d5`](../HistoryTest/runs/2026-11-30_081129Z_runtime_a8432d5/RUN.md) (full `nexus-runtime` lib + bin suite, 680 passed, 0 failed).
+
 ## 2026-11-30 — Sweep evidence cleaning keeps the grounded stop rule intact
 - **Type:** patch (correctness of a security-relevant check)
 - **CVE / CWE / advisory:** none; CWE-345 (the rule that must not weaken), CWE-20

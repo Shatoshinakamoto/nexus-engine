@@ -11,11 +11,13 @@ Passive training lets a model you choose keep learning from data you approve, in
 overwriting the model. Each run trains a candidate adapter; it is kept only when it measurably helps on held-out data,
 and a kept adapter becomes a signed `.nxu` generation next to the base.
 
-**Built now (NT-03a):** the policy file (off by default), the scheduling gate (idle, mains power, daily budget,
-generation limit), one-run training under the growth limits, the keep-or-drop rule, signed and verified generations,
-and `nexus-runtime passive status / enable / disable / run-once`.
+**Built now:** the policy file (off by default), the scheduling gate (idle, mains power, daily budget, generation
+limit), one-run training under the growth limits, the keep-or-drop rule, signed and verified generations,
+`nexus-runtime passive status / enable / disable / run-once` (NT-03a), and the background loop inside
+`nexus-runtime serve` with its routes `GET/POST /v1/nexus/training/passive` and `GET /v1/nexus/training/runs`, where a
+real request stops a running job (NT-03b).
 
-**Not yet:** the background loop inside the runtime server and its HTTP routes (NT-03b), the desktop Training card
+**Not yet:** the desktop Training card
 (NT-09), LLM training (NT-07: today only the native small-MLP LoRA job exists, `kind: mlp_lora`), serving with a kept
 generation applied, and differential privacy (NT-06).
 
@@ -24,7 +26,9 @@ generation applied, and differential privacy (NT-06).
 ```mermaid
 flowchart TB
   P[passive-training.json<br/>nothing enabled by default] --> G{gate: listed, enabled,<br/>idle, mains, budget, gen limit}
-  G -->|scheduled run, NT-03b| R
+  SRV[serve: request counter<br/>idle seconds] --> G
+  G -->|tick, one run at a time| R
+  SRV -.->|request arrives: stop| T
   U[passive run-once] --> R[run_once]
   L[growth-limits.json] -->|check_training_disk, check_live_b| R
   R --> T[train_native::run_finetune<br/>train split only]
@@ -45,6 +49,26 @@ flowchart TB
    relative-norm cap of 25 % (configurable), before it is written. The run counter and minutes are saved even when the
    run fails, so a failing job cannot loop past its budget.
 
+### Server loop (NT-03b)
+
+Code: `crates/nexus-runtime/src/passive_scheduler.rs`, wired in `server.rs`.
+
+- A middleware counts requests in flight and the time of the last one. `/health` and `/v1/nexus/training/*` are not
+  counted, so a dashboard polling the training view does not keep training off.
+- Every tick (60 s by default, `NEXUS_PASSIVE_TICK_SECONDS`) the loop re-reads the policy and the growth limits on a
+  blocking thread and runs the first model whose gate says run. Only one run happens at a time.
+- During a run the trainer polls the request counter with the disk floor and the daily minutes: when a real request
+  arrives the run stops, nothing is kept, and the minutes are still charged (outcome `preempted`).
+- Each outcome (`skipped` with a reason code, `kept`, `dropped`, `preempted`, `refused`) goes into a ring of the last 32
+  runs; `refused` is also written to the runtime security events.
+- The signing key is the one `passive run-once` uses (`NEXUS_UPDATE_KEY`, or the default next to the growth limits).
+
+| Route | Auth | Returns / does |
+|---|---|---|
+| `GET /v1/nexus/training/passive` | none (loopback server) | Scheduler state (loop on/off, tick, running, idle seconds, requests in flight, mains power), the policy limits and, per listed model, `id`, `enabled`, `kind`, runs, generations and minutes used today. **No base or dataset paths.** |
+| `POST /v1/nexus/training/passive` | management token | Body `{"id": "...", "enabled": true/false}` only (unknown keys refused). Turns a **listed** model on or off; an unlisted id is 404, so paths can only be set from the CLI. |
+| `GET /v1/nexus/training/runs` | none (loopback server) | The last 32 outcomes, newest last. Refusal texts are fixed and hold no paths. |
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -55,7 +79,9 @@ flowchart TB
 | Path tricks in the policy | Absolute paths, no `..`, regular files, no symlinks, extension and size caps; ids allow-listed so state stays under its root | CWE-22, CWE-59 |
 | Unsafe file formats | Only `.safetensors`, `.jsonl`, `.nxu` | CWE-502 |
 | Draining a laptop | Mains power required by default; unknown power counts as not on mains | fail closed |
-| Leaking data | Datasets are local and never copied into outputs; outputs hold only adapter numbers and measured metrics | CWE-200 |
+| Leaking data | Datasets are local and never copied into outputs; outputs hold only adapter numbers and measured metrics; the HTTP views carry ids, never file paths | CWE-200 |
+| A web page or local program turning training on or pointing it at other files | `POST` needs the management token; it can only flip `enabled` on a model already listed; unknown keys refused | NIST AC-3, CWE-306, CWE-22 |
+| Training slowing the user down | Runs only after the idle time with no request in flight; a request stops a running job; one run at a time | CWE-400, NIST SC-5 |
 
 ## 4. How to use it
 
@@ -66,6 +92,19 @@ nexus-runtime passive run-once classifier       # trains one candidate now
 nexus-runtime passive status                    # generations, budget, power
 nexus-runtime passive disable classifier
 ```
+
+With the runtime server running, the loop trains enabled models on its own when the machine is idle:
+
+```bash
+curl -s http://127.0.0.1:11436/v1/nexus/training/passive          # scheduler + models (no paths)
+curl -s http://127.0.0.1:11436/v1/nexus/training/runs             # last 32 outcomes
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/training/passive \
+  -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"id":"classifier","enabled":false}'
+NEXUS_PASSIVE_SCHEDULER=0 nexus-runtime serve                    # loop off for this server
+```
+
+Use the port your server listens on (`--port`).
 
 Dataset lines are `{"x":[f32,...],"y":int}` (see `train_native.rs`). Generations are in
 `passive-training/<id>/gen-NNNN.nxu` next to the policy file and can be checked with `nexus-runtime update verify`.
@@ -82,7 +121,10 @@ No new crate: `serde`, `serde_json` (pinned in the workspace) and the crate's ow
   on learning rate (lr 0.001 × 2 epochs: 7.7 %, loss -17 %; lr 0.02 × 15 epochs: 110-140 %, loss -97 %). The
   network default cap of 5 % would refuse all of these, so the network cap must be re-measured on real models before
   NT-08; local generations use 25 %.
-- The idle check needs the runtime server's request tracking (NT-03b); `run-once` is manual.
+- Idle means "no request to this runtime server", not "the user is away from the computer": other heavy programs do
+  not stop a run (the daily minutes and the trainer's compute cap still bound it).
+- Preemption is checked every 16 training batches, so a request can wait for those batches to finish (well under a
+  second on the small MLP job).
 - Mains power is only read on Linux; elsewhere it is unknown, so scheduled runs need `require_ac_power: false` there.
   `TODO(security)`: Windows `GetSystemPowerStatus`, macOS IOKit.
 - Kept generations are stored, not yet applied when serving.
@@ -99,6 +141,11 @@ No new crate: `serde`, `serde_json` (pinned in the workspace) and the crate's ow
 | `kept: false`, `delta_too_large` | Lower `--lr`, `--epochs` or `--alpha`. |
 | `kept: false`, `no_heldout_gain` | More or better data, or more epochs. |
 | `the base is not a native MLP checkpoint` | Only `fc1` / `fc2` MLP bases are supported for now. |
+| Runs view shows nothing for a long time | Check `loop_enabled`, `idle_seconds` against `idle_minutes`, `requests_in_flight` and `on_ac_power` in `GET /v1/nexus/training/passive`. |
+| `skipped`, `growth_limits_invalid` | Fix `growth-limits.json` (`nexus-runtime growth-limits`); the loop restarts on the next tick. |
+| `skipped`, `key_unavailable` / `no_key_location` | Set `NEXUS_UPDATE_KEY` to a writable path. |
+| `preempted` | Normal: a request arrived. It runs again after the next idle period. |
+| `POST` returns 401 / 404 | Send the management token; enable a new model with `passive enable` first. |
 
 ## 8. Test evidence
 
@@ -108,3 +155,9 @@ No new crate: `serde`, `serde_json` (pinned in the workspace) and the crate's ow
   (enable, run-once, `update verify`, broken limits file stops a run, disable). 7 passed with `nxu_cli`.
 - [`2026-11-30_074823Z_runtime_9dee4dc`](../../HistoryTest/runs/2026-11-30_074823Z_runtime_9dee4dc/RUN.md): full
   `nexus-runtime` lib + bin suite, 672 passed, 0 failed.
+- [`2026-11-30_080916Z_passive-scheduler_a8432d5`](../../HistoryTest/runs/2026-11-30_080916Z_passive-scheduler_a8432d5/RUN.md) (NT-03b): 9 `passive_train` + `passive_scheduler`
+  unit tests (incl. a stop hook preempting a run), `tests/passive_server.rs` (starts `serve`, checks the GET view has
+  no paths, `POST` refused without the token, with unknown keys and for an unlisted model, then waits for the loop to
+  keep `gen-0001.nxu` after one idle minute, and the disabled model never trains) and `passive_cli`. All passed.
+- [`2026-11-30_081129Z_runtime_a8432d5`](../../HistoryTest/runs/2026-11-30_081129Z_runtime_a8432d5/RUN.md): full `nexus-runtime` lib + bin suite, 680 passed,
+  0 failed.

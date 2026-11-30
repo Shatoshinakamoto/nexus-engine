@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0eb18d066f58c0248224ce86ef4ecbd99e9e9cf013fead164e23b585986036ff",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "9f71e06e0777855c11e4a039e9e977dc4da9aca0514eb78f9f93dc0ce73e51ce",
+   "size": 184
+  },
+  "environment.md": {
+   "sha256": "214fd6a080faadf4d523e5edb761746d6e8d7147231a8789c8fb8a4c01e1e6ff",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "94d35eae11e4b44ff8f40a74aa337f2d3726e4d6b59e447383c8aff4e3f48619",
+   "size": 58128
+  },
+  "results/summary.txt": {
+   "sha256": "69cde291a2a3779246b1e6bba6d1ebe78db48a4485a0945f00b7bd8a33b9af74",
+   "size": 218
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f255cb6e4941d3b06a134810418d376338738a1e6cb134ad83eb7f83330bef5",
+  "run_id": "2026-11-30_081129Z_runtime_a8432d5"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "652e845",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T08:13:54Z",
+  "dirty": false,
+  "duration_s": 151.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_081354Z_runtime_652e845",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 705,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime suite after merging main into NT-03b",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
