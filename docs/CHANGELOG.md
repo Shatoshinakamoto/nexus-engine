@@ -51,6 +51,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - `TrainMode::Swept` in the native LoRA trainer: one layer of the base in memory at a time, checkpoints at layer edges, each layer reloaded and recomputed in the backward sweep, whole batches per layer load; same losses, gradients and adapters as resident training ([feature](features/native-training.md#21-slice-swept-training-nrt-10)).
 - `train-lora --sweep` and `--max-resident-mb` (sweeps automatically when the resident base would not fit; refuses before loading when one layer plus the head would not); report fields `mode`, `resident_estimate_mb`, `swept_estimate_mb`, `peak_heap_mb`, `peak_rss_mb`.
+- `train-lora --export-dtype` (default `bf16`, half the size of F32; requested by the network training thread for the wire) and `LoraTrainer::adapter_tensors_as`.
 - `LoraTrainer::with_mode`, `eval_losses`, `resident_bytes_estimate`, `swept_bytes_estimate`, `anon_rss_bytes`, `peak_rss_bytes`.
 - Evidence: real run [`2026-11-30_094931Z_runtime-training_1860ed7`](../HistoryTest/runs/2026-11-30_094931Z_runtime-training_1860ed7/RUN.md) (Qwen 2.5 7B, which needs 29 GB resident, trained on a 15 GB machine at 2.8 GB heap; learns the fact, keeps unrelated knowledge).
 

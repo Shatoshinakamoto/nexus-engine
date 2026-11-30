@@ -142,6 +142,14 @@ fn training_lowers_loss_and_engine_runs_the_adapter() {
     engine.set_adapter(Some(ov));
     assert!(max_diff(&engine_logits(&engine, &SEQ), &adapted) < 1e-5);
     assert!(engine.adapter_id().is_some());
+    // BF16 export (the train-lora default): half the bytes, same model to BF16 precision.
+    let t16 = tr.adapter_tensors_as(nexus_runtime::native_io::Dt::Bf16).unwrap();
+    let b16 = build_update(&key, &t16, &req).unwrap();
+    assert!(b16.len() < bytes.len() * 6 / 10, "bf16 update {} vs f32 {}", b16.len(), bytes.len());
+    engine.set_adapter(Some(LoraOverlay::from_nxu(&b16, &base, &policy).unwrap()));
+    let d16 = max_diff(&engine_logits(&engine, &SEQ), &adapted);
+    assert!(d16 < 5e-2, "bf16 adapter changes logits by {d16}");
+    engine.set_adapter(Some(LoraOverlay::from_nxu(&bytes, &base, &policy).unwrap()));
     // A flipped byte in the body is refused by the verifier.
     let mut bad = bytes.clone();
     let n = bad.len();

@@ -1021,22 +1021,28 @@ impl<'e> LoraTrainer<'e> {
     /// The trained adapters as `.nxu` tensors: `<target stem>.lora_A.weight` `[r, in]` and `.lora_B.weight`
     /// `[out, r]`, F32, little-endian.
     pub fn adapter_tensors(&self) -> Result<Vec<AdapterTensor>> {
+        self.adapter_tensors_as(Dt::F32)
+    }
+
+    /// The trained adapters encoded as `dt` (F32, F16 or BF16; round-to-nearest-even). BF16 halves the update and
+    /// compresses better on the wire; F16 can overflow for values above 65504 and is refused then (CWE-681).
+    pub fn adapter_tensors_as(&self, dt: Dt) -> Result<Vec<AdapterTensor>> {
         let mut out = Vec::new();
         for (name, p) in &self.lora {
             let stem = name
                 .strip_suffix(".weight")
                 .ok_or_else(|| RuntimeError::Format("adapter target is not a weight".into()))?;
             for (suffix, var) in [("lora_A", &p.a), ("lora_B", &p.b)] {
-                let vals = to_f64(var.as_tensor())?;
-                let mut data = Vec::with_capacity(vals.len() * 4);
-                for v in vals {
-                    data.extend_from_slice(&(v as f32).to_le_bytes());
+                let vals: Vec<f32> = to_f64(var.as_tensor())?.into_iter().map(|v| v as f32).collect();
+                // SECURITY: a value that does not fit the export type would become infinity (CWE-681, CWE-754).
+                if dt == Dt::F16 && vals.iter().any(|v| v.abs() > 65504.0) {
+                    return Err(RuntimeError::InvalidInput("adapter values exceed the F16 range; export as BF16".into()));
                 }
                 out.push(AdapterTensor {
                     name: format!("{stem}.{suffix}.weight"),
-                    dtype: Dt::F32,
+                    dtype: dt,
                     shape: var.dims().to_vec(),
-                    data,
+                    data: crate::native_io::encode(dt, &vals),
                 });
             }
         }

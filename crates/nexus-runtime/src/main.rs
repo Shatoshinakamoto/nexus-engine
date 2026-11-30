@@ -174,6 +174,9 @@ enum Commands {
         /// refuse when even one swept layer plus the LM head would not.
         #[arg(long)]
         max_resident_mb: Option<u64>,
+        /// Number format of the signed adapter: bf16 (default: half the size of f32, compresses better), f16 or f32.
+        #[arg(long, default_value = "bf16", value_parser = ["bf16", "f16", "f32"])]
+        export_dtype: String,
     },
 
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
@@ -1000,6 +1003,7 @@ fn train_lora_command(
     lifetime_hours: i64,
     sweep: bool,
     max_resident_mb: Option<u64>,
+    export_dtype: &str,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
     use nexus_runtime::lora_train::{
@@ -1095,7 +1099,12 @@ fn train_lora_command(
     let eval_after = mean_eval(&tr)?;
     sampling.store(false, std::sync::atomic::Ordering::Relaxed);
     let _ = sampler.join();
-    let tensors = tr.adapter_tensors()?;
+    let dt = match export_dtype {
+        "f32" => nexus_runtime::native_io::Dt::F32,
+        "f16" => nexus_runtime::native_io::Dt::F16,
+        _ => nexus_runtime::native_io::Dt::Bf16,
+    };
+    let tensors = tr.adapter_tensors_as(dt)?;
     let base = NexusBase::new(engine.file(), file_sha256(model)?);
     let req = nxu::SignRequest {
         base: nxu::BaseRef {
@@ -1131,6 +1140,7 @@ fn train_lora_command(
             "bytes": bytes.len(),
             "seconds": t0.elapsed().as_secs_f64(),
             "mode": format!("{mode:?}").to_lowercase(),
+            "export_dtype": export_dtype,
             "resident_estimate_mb": resident / (1024 * 1024),
             "swept_estimate_mb": swept / (1024 * 1024),
             "peak_rss_mb": peak_rss_bytes().map(|b| b / (1024 * 1024)),
@@ -1320,6 +1330,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             lifetime_hours,
             sweep,
             max_resident_mb,
+            export_dtype,
         } => {
             let mut cfg = nexus_runtime::lora_train::LoraConfig { rank, alpha, lr, seed, ..Default::default() };
             if !roles.is_empty() {
@@ -1338,6 +1349,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 lifetime_hours,
                 sweep,
                 max_resident_mb,
+                &export_dtype,
             )
         }
         Commands::Serve {
