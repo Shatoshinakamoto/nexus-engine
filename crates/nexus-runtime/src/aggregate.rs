@@ -109,17 +109,30 @@ impl Default for Params {
 pub struct Contribution {
     pub update_id: String,
     pub peer: String,
+    /// True when the update counted for at least one target.
     pub counted: bool,
-    /// Why it did not count (stable code), when it did not.
+    /// Why it counted for no target (stable code), when it did not.
     pub reason: Option<&'static str>,
-    /// Trust weight used (1.0 without a reference).
+    /// Number of targets it counted for.
+    pub targets_counted: usize,
+    /// Mean trust weight over the targets where it was weighed (1.0 without a reference).
     pub weight: f64,
-    /// Frobenius norm over all targets before clipping.
+    /// Frobenius norm over all its targets before clipping.
     pub norm: f64,
     /// Whether any target was scaled down to the median norm.
     pub clipped: bool,
-    /// Multi-Krum score (lower is more central), when Multi-Krum ran.
+    /// Highest Multi-Krum score over its targets (lower is more central), when Multi-Krum ran.
     pub krum_score: Option<f64>,
+}
+
+/// A target that was left out of the result, and why.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct SkippedTarget {
+    pub target: String,
+    /// `too_few_updates`, `too_few_trusted` or `no_reference`.
+    pub reason: &'static str,
+    /// Updates that held this target with the agreed shape.
+    pub updates: usize,
 }
 
 /// LoRA factors of one target: `A` `[r, in]`, `B` `[out, r]`, scale 1.
@@ -139,6 +152,8 @@ pub struct Aggregate {
     /// Per target `||combined - B·A||_F / ||combined||_F` (0 when combined is 0).
     pub refactor_rel_error: BTreeMap<String, f64>,
     pub contributions: Vec<Contribution>,
+    /// Targets some update held but that did not reach `min_updates`.
+    pub skipped_targets: Vec<SkippedTarget>,
 }
 
 fn frob(v: &[f32]) -> f64 {
@@ -148,22 +163,20 @@ fn frob(v: &[f32]) -> f64 {
         .sqrt()
 }
 
-fn shapes(c: &BTreeMap<String, DenseDelta>) -> Vec<(String, usize, usize)> {
-    c.iter().map(|(k, d)| (k.clone(), d.out, d.inp)).collect()
-}
-
-/// Runs one aggregation round.
+/// Runs one aggregation round, target by target.
 ///
-/// Steps (design 7.2): pick the round's target layout (the one most inputs
-/// share), keep one update per signer, clip each target to the median norm,
-/// weight by trust, combine robustly, re-factor to rank r.
+/// Each target is combined from the updates that hold it, so peers can share
+/// different slices of a large model (for example a few experts of a 600B
+/// MoE each, roadmap NT-14). Per target (design 7.2): agree on the shape the
+/// most updates use, clip to the median norm, weight by trust, combine
+/// robustly. Then every combined target is re-factored to one rank r.
 ///
 /// # Errors
-/// A fixed message when fewer than `min_updates` count, a parameter is out of
-/// range, or the round is over the element cap.
+/// A fixed message when no target reaches `min_updates`, a parameter is out
+/// of range, or the round is over the element cap.
 ///
 /// **Security:** see the module header. No input can raise its own weight
-/// above 1 or its norm above the round's median.
+/// above 1 or its norm above a target's median; each signer counts once.
 pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String> {
     if p.min_updates < 3 {
         return Err("min_updates must be at least 3".into());
@@ -176,54 +189,39 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
             return Err("trim must be below 0.5".into());
         }
     }
+    // Multi-Krum is only defined with at least 2f + 3 updates per target.
+    let need = match p.method {
+        Method::MultiKrum { f } => p.min_updates.max(f.saturating_mul(2).saturating_add(3)),
+        _ => p.min_updates,
+    };
     let mut contribs: Vec<Contribution> = inputs
         .iter()
         .map(|c| Contribution {
             update_id: c.update_id.clone(),
             peer: c.peer.clone(),
-            counted: true,
+            counted: false,
             reason: None,
+            targets_counted: 0,
             weight: 1.0,
-            norm: frob(
-                &c.deltas
-                    .values()
-                    .flat_map(|d| d.data.iter().copied())
-                    .collect::<Vec<_>>(),
-            ),
+            norm: c
+                .deltas
+                .values()
+                .map(|d| frob(&d.data).powi(2))
+                .sum::<f64>()
+                .sqrt(),
             clipped: false,
             krum_score: None,
         })
         .collect();
+    let mut last_reason: Vec<Option<&'static str>> = vec![None; inputs.len()];
+    let mut weight_sum = vec![0f64; inputs.len()];
+    let mut weight_n = vec![0usize; inputs.len()];
 
-    // 1. The layout most inputs share (ties: the smaller layout text), so one
-    //    odd input cannot choose the round's shape.
-    let mut layouts: BTreeMap<String, usize> = BTreeMap::new();
-    let lay: Vec<String> = inputs
-        .iter()
-        .map(|c| format!("{:?}", shapes(&c.deltas)))
-        .collect();
-    for l in &lay {
-        *layouts.entry(l.clone()).or_insert(0) += 1;
-    }
-    let chosen = layouts
-        .iter()
-        .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
-        .map(|(k, _)| k.clone())
-        .unwrap_or_default();
-    for (i, l) in lay.iter().enumerate() {
-        if *l != chosen {
-            contribs[i].counted = false;
-            contribs[i].reason = Some("layout_differs");
-        }
-    }
-
-    // 2. SECURITY: one update per signing key per round (Sybil dampening);
+    // 1. SECURITY: one update per signing key per round (Sybil dampening);
     //    newest wins, ties broken by the smaller update id.
     let mut best: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut dup = vec![false; inputs.len()];
     for (i, c) in inputs.iter().enumerate() {
-        if !contribs[i].counted {
-            continue;
-        }
         match best.get(c.peer.as_str()) {
             Some(&j) => {
                 let o = &inputs[j];
@@ -233,174 +231,219 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
                 if newer {
                     best.insert(c.peer.as_str(), i);
                 }
-                contribs[loser].counted = false;
-                contribs[loser].reason = Some("same_peer_newer_update");
+                dup[loser] = true;
             }
             None => {
                 best.insert(c.peer.as_str(), i);
             }
         }
     }
-    // Same update twice (same id) from different keys cannot happen: the id
-    // is the file hash and the file holds the signer key.
+    let eligible: Vec<usize> = (0..inputs.len()).filter(|i| !dup[*i]).collect();
 
-    let mut live: Vec<usize> = (0..inputs.len()).filter(|i| contribs[*i].counted).collect();
-    if live.len() < p.min_updates {
-        return Err(format!(
-            "not enough updates to aggregate: {} counted, {} needed",
-            live.len(),
-            p.min_updates
-        ));
-    }
-    let layout = shapes(&inputs[live[0]].deltas);
-    let per_update: u64 = layout
-        .iter()
-        .map(|(_, o, i)| (*o as u64) * (*i as u64))
-        .sum();
-    // SECURITY: checked before copying anything (CWE-400 / CWE-770).
-    if per_update.saturating_mul(live.len() as u64) > p.max_total_elements {
-        return Err("the round is larger than the element cap".into());
-    }
-    if let Some(r) = &p.reference {
-        if shapes(r) != layout {
-            return Err("the reference delta does not match the round's layout".into());
+    // 2. Every target any eligible update holds, in name order.
+    let mut targets: BTreeMap<&str, ()> = BTreeMap::new();
+    for &i in &eligible {
+        for t in inputs[i].deltas.keys() {
+            targets.insert(t.as_str(), ());
         }
     }
 
-    // 3. Clip each target to the median norm of that target over the round.
-    let mut work: Vec<BTreeMap<String, Vec<f32>>> = live
-        .iter()
-        .map(|&i| {
-            inputs[i]
-                .deltas
-                .iter()
-                .map(|(k, d)| (k.clone(), d.data.clone()))
-                .collect()
-        })
-        .collect();
-    for (t, _, _) in &layout {
-        let mut norms: Vec<f64> = work.iter().map(|w| frob(&w[t])).collect();
+    let mut combined_all: BTreeMap<String, DenseDelta> = BTreeMap::new();
+    let mut skipped = Vec::new();
+    let mut total_elems: u64 = 0;
+    for &t in targets.keys() {
+        // 2a. The shape most holders use (ties: the smaller shape).
+        let mut votes: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+        for &i in &eligible {
+            if let Some(d) = inputs[i].deltas.get(t) {
+                *votes.entry((d.out, d.inp)).or_insert(0) += 1;
+            }
+        }
+        let (&(out, inp), _) = votes
+            .iter()
+            .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
+            .expect("target came from an eligible update");
+        let mut members: Vec<usize> = Vec::new();
+        for &i in &eligible {
+            if let Some(d) = inputs[i].deltas.get(t) {
+                if (d.out, d.inp) == (out, inp) && d.data.len() == out * inp {
+                    members.push(i);
+                } else {
+                    last_reason[i] = Some("shape_differs");
+                }
+            }
+        }
+        if members.len() < need {
+            for &i in &members {
+                last_reason[i].get_or_insert("target_skipped");
+            }
+            skipped.push(SkippedTarget {
+                target: t.to_string(),
+                reason: "too_few_updates",
+                updates: members.len(),
+            });
+            continue;
+        }
+        // SECURITY: checked before copying anything (CWE-400 / CWE-770).
+        total_elems = total_elems
+            .saturating_add((out as u64 * inp as u64).saturating_mul(members.len() as u64));
+        if total_elems > p.max_total_elements {
+            return Err("the round is larger than the element cap".into());
+        }
+
+        // 3. Clip to the median norm of this target.
+        let mut work: Vec<Vec<f32>> = members
+            .iter()
+            .map(|&i| inputs[i].deltas[t].data.clone())
+            .collect();
+        let mut norms: Vec<f64> = work.iter().map(|w| frob(w)).collect();
         norms.sort_by(|a, b| a.total_cmp(b));
         let med = norms[norms.len() / 2];
         for (j, w) in work.iter_mut().enumerate() {
-            let n = frob(&w[t]);
+            let n = frob(w);
             if n > med && n > 0.0 {
-                let s = (med / n) as f32;
-                for x in w.get_mut(t).unwrap().iter_mut() {
-                    *x *= s;
-                }
-                contribs[live[j]].clipped = true;
+                let sc = (med / n) as f32;
+                w.iter_mut().for_each(|x| *x *= sc);
+                contribs[members[j]].clipped = true;
             }
         }
-    }
 
-    // 4. Trust weights: cosine to the node's own direction, clipped at 0.
-    let mut weights = vec![1.0f64; live.len()];
-    if let Some(r) = &p.reference {
-        let rv: Vec<f32> = r.values().flat_map(|d| d.data.iter().copied()).collect();
-        let rn = frob(&rv);
-        if rn == 0.0 {
-            return Err("the reference delta is zero".into());
-        }
-        for (j, w) in work.iter().enumerate() {
-            let (mut dot, mut nn) = (0f64, 0f64);
-            for ((_, v), (_, rd)) in w.iter().zip(r.iter()) {
-                for (x, y) in v.iter().zip(&rd.data) {
-                    dot += *x as f64 * *y as f64;
-                    nn += *x as f64 * *x as f64;
+        // 4. Trust weights: cosine to the node's own direction, clipped at 0.
+        let mut weights = vec![1.0f64; members.len()];
+        if let Some(r) = &p.reference {
+            let Some(rd) = r.get(t).filter(|rd| (rd.out, rd.inp) == (out, inp)) else {
+                // SECURITY: with a reference, a target it does not cover is
+                // left out rather than combined unweighted (fail closed).
+                skipped.push(SkippedTarget {
+                    target: t.to_string(),
+                    reason: "no_reference",
+                    updates: members.len(),
+                });
+                for &i in &members {
+                    last_reason[i].get_or_insert("target_skipped");
                 }
-            }
-            let cos = if nn > 0.0 {
-                dot / (nn.sqrt() * rn)
-            } else {
-                0.0
+                continue;
             };
-            weights[j] = if cos.is_finite() { cos.max(0.0) } else { 0.0 };
-            contribs[live[j]].weight = weights[j];
-            if weights[j] == 0.0 {
-                contribs[live[j]].counted = false;
-                contribs[live[j]].reason = Some("against_trusted_direction");
+            let rn = frob(&rd.data);
+            for (j, w) in work.iter().enumerate() {
+                let dot: f64 = w
+                    .iter()
+                    .zip(&rd.data)
+                    .map(|(x, y)| *x as f64 * *y as f64)
+                    .sum();
+                let nn = frob(w);
+                let cos = if nn > 0.0 && rn > 0.0 {
+                    dot / (nn * rn)
+                } else {
+                    0.0
+                };
+                weights[j] = if cos.is_finite() { cos.max(0.0) } else { 0.0 };
+                weight_sum[members[j]] += weights[j];
+                weight_n[members[j]] += 1;
+                if weights[j] == 0.0 {
+                    last_reason[members[j]] = Some("against_trusted_direction");
+                }
             }
+            let keep: Vec<usize> = (0..members.len()).filter(|j| weights[*j] > 0.0).collect();
+            if keep.len() < need {
+                skipped.push(SkippedTarget {
+                    target: t.to_string(),
+                    reason: "too_few_trusted",
+                    updates: keep.len(),
+                });
+                continue;
+            }
+            work = keep.iter().map(|j| std::mem::take(&mut work[*j])).collect();
+            weights = keep.iter().map(|j| weights[*j]).collect();
+            members = keep.iter().map(|j| members[*j]).collect();
         }
-        let keep: Vec<usize> = (0..live.len()).filter(|j| weights[*j] > 0.0).collect();
-        work = keep.iter().map(|j| std::mem::take(&mut work[*j])).collect();
-        weights = keep.iter().map(|j| weights[*j]).collect();
-        live = keep.iter().map(|j| live[*j]).collect();
-        if live.len() < p.min_updates {
-            return Err(format!(
-                "not enough updates agree with the trusted direction: {} counted, {} needed",
-                live.len(),
-                p.min_updates
-            ));
+
+        // 5. Combine.
+        let n = members.len();
+        let (rows, chosen): (Vec<f32>, Vec<usize>) = match p.method {
+            Method::TrimmedMean { trim_milli } => {
+                let k = n * trim_milli as usize / 1000;
+                (
+                    coordinatewise(&work, &weights, |v| trimmed(v, k)),
+                    (0..n).collect(),
+                )
+            }
+            Method::Median => (coordinatewise(&work, &weights, wmedian), (0..n).collect()),
+            Method::MultiKrum { f } => {
+                let mut scores = vec![0f64; n];
+                for i in 0..n {
+                    let mut d: Vec<f64> = (0..n)
+                        .filter(|j| *j != i)
+                        .map(|j| {
+                            work[i]
+                                .iter()
+                                .zip(&work[j])
+                                .map(|(a, b)| ((*a - *b) as f64).powi(2))
+                                .sum()
+                        })
+                        .collect();
+                    d.sort_by(|a, b| a.total_cmp(b));
+                    scores[i] = d.iter().take(n - f - 2).sum();
+                    let ks = &mut contribs[members[i]].krum_score;
+                    *ks = Some(ks.map_or(scores[i], |o: f64| o.max(scores[i])));
+                }
+                let mut order: Vec<usize> = (0..n).collect();
+                order.sort_by(|a, b| scores[*a].total_cmp(&scores[*b]).then(a.cmp(b)));
+                for j in &order[n - f..] {
+                    last_reason[members[*j]] = Some("krum_outlier");
+                }
+                let sel: Vec<usize> = order[..n - f].to_vec();
+                let sw: Vec<Vec<f32>> = sel.iter().map(|j| work[*j].clone()).collect();
+                let ww: Vec<f64> = sel.iter().map(|j| weights[*j]).collect();
+                (coordinatewise(&sw, &ww, |v| trimmed(v, 0)), sel)
+            }
+        };
+        for j in chosen {
+            contribs[members[j]].targets_counted += 1;
         }
+        combined_all.insert(
+            t.to_string(),
+            DenseDelta {
+                out,
+                inp,
+                data: rows,
+            },
+        );
     }
 
-    // 5. Combine.
-    let combined: BTreeMap<String, Vec<f32>> = match p.method {
-        Method::TrimmedMean { trim_milli } => {
-            let k = live.len() * trim_milli as usize / 1000;
-            coordinatewise(&work, &weights, &layout, |vals| trimmed(vals, k))
+    for (i, c) in contribs.iter_mut().enumerate() {
+        c.counted = c.targets_counted > 0;
+        if weight_n[i] > 0 {
+            c.weight = weight_sum[i] / weight_n[i] as f64;
         }
-        Method::Median => coordinatewise(&work, &weights, &layout, wmedian),
-        Method::MultiKrum { f } => {
-            let n = live.len();
-            if n < 2 * f + 3 {
-                return Err(format!(
-                    "Multi-Krum with f = {f} needs at least {} updates",
-                    2 * f + 3
-                ));
-            }
-            let flat: Vec<Vec<f32>> = work
-                .iter()
-                .map(|w| w.values().flat_map(|v| v.iter().copied()).collect())
-                .collect();
-            let mut scores = vec![0f64; n];
-            for i in 0..n {
-                let mut d: Vec<f64> = (0..n)
-                    .filter(|j| *j != i)
-                    .map(|j| {
-                        flat[i]
-                            .iter()
-                            .zip(&flat[j])
-                            .map(|(a, b)| ((*a - *b) as f64).powi(2))
-                            .sum()
-                    })
-                    .collect();
-                d.sort_by(|a, b| a.total_cmp(b));
-                scores[i] = d.iter().take(n - f - 2).sum();
-                contribs[live[i]].krum_score = Some(scores[i]);
-            }
-            let mut order: Vec<usize> = (0..n).collect();
-            order.sort_by(|a, b| scores[*a].total_cmp(&scores[*b]).then(a.cmp(b)));
-            let chosen: Vec<usize> = order[..n - f].to_vec();
-            for j in &order[n - f..] {
-                contribs[live[*j]].counted = false;
-                contribs[live[*j]].reason = Some("krum_outlier");
-            }
-            let sel: Vec<BTreeMap<String, Vec<f32>>> =
-                chosen.iter().map(|j| work[*j].clone()).collect();
-            let sw: Vec<f64> = chosen.iter().map(|j| weights[*j]).collect();
-            coordinatewise(&sel, &sw, &layout, |vals| trimmed(vals, 0))
+        if dup[i] {
+            c.reason = Some("same_peer_newer_update");
+        } else if !c.counted {
+            c.reason = Some(last_reason[i].unwrap_or("target_skipped"));
         }
-    };
+    }
+    if combined_all.is_empty() {
+        return Err(format!(
+            "not enough updates to aggregate: no target was held by {need} or more updates"
+        ));
+    }
 
     // 6. Re-factor to rank r (same rank for every target, as `.nxu` requires).
-    let rank = layout
-        .iter()
-        .map(|(_, o, i)| (*o).min(*i))
+    let rank = combined_all
+        .values()
+        .map(|d| d.out.min(d.inp))
         .min()
         .unwrap_or(1)
         .min(p.out_rank)
         .max(1);
     let mut factors = BTreeMap::new();
     let mut errs = BTreeMap::new();
-    let mut dense = BTreeMap::new();
-    for (t, o, i) in &layout {
-        let m = &combined[t];
-        let (a, b) = refactor(m, *o, *i, rank);
+    for (t, d) in &combined_all {
+        let (o, i, m) = (d.out, d.inp, &d.data);
+        let (a, b) = refactor(m, o, i, rank);
         let mut diff = 0f64;
-        for row in 0..*o {
-            for col in 0..*i {
+        for row in 0..o {
+            for col in 0..i {
                 let mut v = 0f64;
                 for k in 0..rank {
                     v += b[row * rank + k] as f64 * a[k * i + col] as f64;
@@ -411,44 +454,33 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
         let n = frob(m);
         errs.insert(t.clone(), if n > 0.0 { diff.sqrt() / n } else { 0.0 });
         factors.insert(t.clone(), Factors { a, b });
-        dense.insert(
-            t.clone(),
-            DenseDelta {
-                out: *o,
-                inp: *i,
-                data: m.clone(),
-            },
-        );
     }
     Ok(Aggregate {
         method: p.method.name(),
         rank,
-        combined: dense,
+        combined: combined_all,
         factors,
         refactor_rel_error: errs,
         contributions: contribs,
+        skipped_targets: skipped,
     })
 }
 
-/// Applies `f` to the (value, weight) pairs of every coordinate.
+/// Applies `f` to the (value, weight) pairs of every coordinate of one target.
 fn coordinatewise(
-    work: &[BTreeMap<String, Vec<f32>>],
+    work: &[Vec<f32>],
     weights: &[f64],
-    layout: &[(String, usize, usize)],
     f: impl Fn(&mut [(f32, f64)]) -> f32,
-) -> BTreeMap<String, Vec<f32>> {
-    let mut out = BTreeMap::new();
+) -> Vec<f32> {
+    let len = work.first().map_or(0, |w| w.len());
     let mut buf: Vec<(f32, f64)> = Vec::with_capacity(work.len());
-    for (t, o, i) in layout {
-        let mut v = vec![0f32; o * i];
-        for (c, slot) in v.iter_mut().enumerate() {
+    (0..len)
+        .map(|c| {
             buf.clear();
-            buf.extend(work.iter().zip(weights).map(|(w, wt)| (w[t][c], *wt)));
-            *slot = f(&mut buf);
-        }
-        out.insert(t.clone(), v);
-    }
-    out
+            buf.extend(work.iter().zip(weights).map(|(w, wt)| (w[c], *wt)));
+            f(&mut buf)
+        })
+        .collect()
 }
 
 /// Weighted mean after dropping `k` values from each end (by count).
@@ -735,7 +767,7 @@ mod tests {
     }
 
     #[test]
-    fn one_update_per_peer_and_odd_layouts_do_not_count() {
+    fn one_update_per_peer_and_odd_shapes_do_not_count() {
         let (mut c, _) = round();
         // Same signer twice: only the newer counts.
         let mut dup = c[0].clone();
@@ -750,7 +782,74 @@ mod tests {
         let a = aggregate(c, &Params::default()).unwrap();
         assert_eq!(a.contributions[0].reason, Some("same_peer_newer_update"));
         assert!(a.contributions[10].counted);
-        assert_eq!(a.contributions[11].reason, Some("layout_differs"));
+        assert_eq!(a.contributions[11].reason, Some("shape_differs"));
+    }
+
+    #[test]
+    fn expert_slices_from_different_peers_are_combined_per_target() {
+        const E1: &str = "model.layers.3.mlp.experts.1.gate_proj.weight";
+        const E2: &str = "model.layers.3.mlp.experts.2.gate_proj.weight";
+        let (mut c, _) = round();
+        let t = truth();
+        // Peers 0-4 also send expert 1; peer 5 sends expert 2 (too few).
+        for (i, x) in c.iter_mut().enumerate().take(6) {
+            let e = if i < 5 { E1 } else { E2 };
+            x.deltas.insert(
+                e.into(),
+                DenseDelta {
+                    out: OUT,
+                    inp: INP,
+                    data: t.clone(),
+                },
+            );
+        }
+        // A peer that only sends expert 2.
+        let mut only = cand(40, t.clone());
+        let d = only.deltas.remove(T).unwrap();
+        only.deltas.insert(E2.into(), d);
+        c.push(only);
+        let p = Params {
+            out_rank: 2,
+            ..Params::default()
+        };
+        let a = aggregate(c.clone(), &p).unwrap();
+        assert!(a.combined.contains_key(T) && a.combined.contains_key(E1));
+        assert!(!a.combined.contains_key(E2));
+        assert_eq!(a.skipped_targets.len(), 1);
+        assert_eq!(a.skipped_targets[0].target, E2);
+        assert_eq!(a.skipped_targets[0].reason, "too_few_updates");
+        assert_eq!(a.skipped_targets[0].updates, 2);
+        assert!(
+            dist(&a.combined[E1].data, &t) < 1e-6,
+            "identical slices combine exactly"
+        );
+        assert_eq!(a.contributions[0].targets_counted, 2);
+        assert_eq!(a.contributions[5].targets_counted, 1);
+        assert!(!a.contributions[10].counted);
+        assert_eq!(a.contributions[10].reason, Some("target_skipped"));
+        assert_eq!(a.factors.len(), 2);
+        // With a reference that covers only the attention target, the expert
+        // target is left out (fail closed), not combined unweighted.
+        let mut r = BTreeMap::new();
+        r.insert(
+            T.to_string(),
+            DenseDelta {
+                out: OUT,
+                inp: INP,
+                data: t,
+            },
+        );
+        let p = Params {
+            reference: Some(r),
+            out_rank: 2,
+            ..Params::default()
+        };
+        let a = aggregate(c, &p).unwrap();
+        assert!(a.combined.contains_key(T) && !a.combined.contains_key(E1));
+        assert!(a
+            .skipped_targets
+            .iter()
+            .any(|s| s.target == E1 && s.reason == "no_reference"));
     }
 
     #[test]
