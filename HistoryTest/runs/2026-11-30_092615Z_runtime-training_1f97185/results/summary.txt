@@ -1,0 +1,11 @@
+id: 2026-11-30_092615Z_runtime-training_1f97185
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 22.5
+commit: 1f971857eb4b5679cfad20c1626a92e5abe52de1
+machine: cloud
