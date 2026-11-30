@@ -10,7 +10,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the unmapped-tensor check (which refuses a model the graph cannot run) now leaves out vision/audio tower tensors by an exact prefix allow-list (`v.`, `mm.`, `a.` and the HF tower prefixes); a tensor inside a text layer can never match it, so the text model is still fully checked. Embedding models, Qwen3.5 / Qwen3-Next and Ollama's legacy `gptoss` layout are refused before any tensor is read, with a reason that names only the family and public commands (no paths). Dense MLP biases are length-checked against the projection width before they are added. The YaRN attention correction falls back to the default on non-finite or negative metadata.
 - **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-11 (error handling); OWASP ASVS V5.1; CISA Secure by Design (fail closed, no silently wrong model).
 - **Accepted risk:** a converted vision-language model cannot take images; the stderr note says so.
-- **Verification:** unit tests `vision_towers_are_left_out_but_text_layers_stay_checked`, `yarn_attention_factor_follows_hf_mscale_rules`; real run RUNLINK.
+- **Verification:** unit tests `vision_towers_are_left_out_but_text_layers_stay_checked`, `yarn_attention_factor_follows_hf_mscale_rules`; real run [`2026-11-30_061800Z_ollama-families_7ae36e1`](../HistoryTest/runs/2026-11-30_061800Z_ollama-families_7ae36e1/RUN.md).
 
 ## 2026-11-30 — Growth and training cannot pass user size caps or fill the disk
 - **Type:** hardening

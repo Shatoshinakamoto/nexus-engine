@@ -110,7 +110,7 @@ original model, not just tensor similarity.
 
 ## Test evidence
 
-- 2026-11-30, vision-language, YaRN and biased MLP: real Ollama `ministral-3:3b`, `qwen3-vl:2b`, `gemma3:4b` and `granite-code:3b` files (digests checked) convert and chat; 11 of 12 answers are right and the twelfth is a fragment from the 3B code model ([`2026-11-30_062500Z_ollama-families_COMMIT`](../../HistoryTest/runs/RUNDIR/RUN.md))
+- 2026-11-30, vision-language, YaRN and biased MLP: real Ollama `ministral-3:3b`, `qwen3-vl:2b`, `gemma3:4b` and `granite-code:3b` files (digests checked) convert and chat; 11 of 12 answers are right and the twelfth is a fragment from the 3B code model ([`2026-11-30_061800Z_ollama-families_7ae36e1`](../../HistoryTest/runs/2026-11-30_061800Z_ollama-families_7ae36e1/RUN.md))
 - 2026-11-29, Granite 4 hybrid, Gemma 4 and GLM-4: real Granite 4.0 H 350M/1B/Tiny, Gemma 4 12B and GLM-4.6V-Flash GGUF files convert and chat; 14 of 15 checks pass (the 350M model answers "France" to the capital question) [`2026-11-29_214051Z_model-families_68e8ec4`](../../HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md).
 - 2026-11-29, gpt-oss: the real gpt-oss-20b MXFP4 GGUF (12.1 GB) converts to `.nexus` q4_0 in 351 s and answers "Paris", an ocean sentence and "The product of 12 and 7 is 84."; [`2026-11-29_090313Z_gpt-oss_7ff5395`](../../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md).
 - 2026-11-29, model families: real Phi-4-mini (Q4_K_M) and Gemma 3 270M (Q8_0) GGUF files convert to `.nxm` and answer correctly in the cloud; [`2026-11-29_083147Z_model-families_0d58276`](../../HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md).
