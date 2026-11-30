@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f714bd538b4b5a93f97a6966bcf6726c02c74a5ceadf5fc7ed22315000e9a746",
+   "size": 2003
+  },
+  "command.txt": {
+   "sha256": "844be4ec52f611a7ff310deacdb640268d71b31498b7a223b233d4056cef3cdd",
+   "size": 345
+  },
+  "environment.md": {
+   "sha256": "a0d5c38834b0136d6a16c4975016a6da5c20e7bb4e38951f571ac7aaeb3ca176",
+   "size": 477
+  },
+  "logs/output.log": {
+   "sha256": "df20eca8af3abffcbaa5e9e9cac144d0df7a97037f0b0761ca834c898e3f8e60",
+   "size": 3379
+  },
+  "results/summary.txt": {
+   "sha256": "03c7c0ddd923af69f1bc9f8b95c7bec78c1f26855ceff0f57939d591e83c113c",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cc5e107e8ffd01d70aeb1be20d39efb6ab008a39050cd5a71aa2f27602a1b590",
+  "run_id": "2026-11-30_092719Z_runtime-training_c0500ef"
+ },
+ "run": {
+  "area": "runtime-training",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1860ed72f41965248e76fb7c960e6c2b40beee11",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T09:49:31Z",
+  "dirty": true,
+  "duration_s": 1657.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_094931Z_runtime-training_1860ed7",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-10 slice-swept LoRA training of Qwen 2.5 7B on a 15 GB machine under a 6 GB heap budget",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

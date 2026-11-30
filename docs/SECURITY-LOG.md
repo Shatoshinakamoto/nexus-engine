@@ -41,6 +41,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** short budget; longer runs belong in CI or a nightly job. Compressed updates (NT-13) will need their own target.
 - **Verification:** [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) (`fuzz_nxu_file` 4,846,205 runs, `fuzz_nxu_signed` 180,619 runs, no crash).
 
+## 2026-11-30 — Slice-swept training: memory budget checked before loading
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`TrainMode::Swept`), `main.rs` (`train-lora --sweep`, `--max-resident-mb`)
+- **What changed:** training can hold one layer of the base at a time. With `--max-resident-mb` the memory need of both modes is estimated from the tensor table before any weight is dequantised; the trainer sweeps when the resident base would not fit and refuses when one layer plus the LM head would not, instead of exhausting memory. Each loaded layer is still shape- and finiteness-checked; non-finite losses still stop training.
+- **Why it is secure now:** NIST SP 800-53 SC-5 (resource availability), SI-10; CISA Secure by Design (fail closed on resource limits).
+- **Verification:** `tests/lora_native.rs` (`swept_training_equals_resident_training`); real run [`2026-11-30_094931Z_runtime-training_1860ed7`](../HistoryTest/runs/2026-11-30_094931Z_runtime-training_1860ed7/RUN.md) (budget 6000 MiB, peak heap 2812 MiB, 6 passed).
 ## 2026-11-30 — Native LoRA training and adapters: bounded, verified, fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-59, CWE-367, CWE-754, CWE-345, CWE-347, CWE-502, CWE-209

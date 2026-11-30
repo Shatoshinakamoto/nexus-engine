@@ -1,4 +1,4 @@
-# Native training: LoRA adapters trained inside NEXUS (NRT-9)
+# Native training: LoRA adapters trained inside NEXUS (NRT-9, NRT-10)
 
 ## 1. Overview
 
@@ -11,8 +11,9 @@ The older `train_native.rs` backend ([native production backends](native-product
 classifiers and their LoRA adapters only; this page is the LLM trainer.
 
 This is stage `NRT-9` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md) and the kernel that the network
-training plan's `NT-07` builds on ([network training roadmap](../roadmap/NETWORK-TRAINING-ROADMAP.md)). Training models
-larger than RAM by sweeping slices (`NRT-10`) and sending updates over the peer network come next.
+training plan's `NT-07` builds on ([network training roadmap](../roadmap/NETWORK-TRAINING-ROADMAP.md)). Models larger
+than RAM train with **slice-swept training** (`NRT-10`, section 2.1). Sending updates over the peer network is the
+network plan's part.
 
 ## 2. How it works
 
@@ -46,6 +47,35 @@ flowchart LR
   `.nxu` verifier against the exact base file (SHA-256) and builds per-projection corrections;
   `NexusEngine::set_adapter` installs them and `linear` / `linear_batch` add `alpha/r * B (A x)` after each base
   matvec. Installing or removing an adapter clears the prompt prefix cache.
+
+### 2.1 Slice-swept training (NRT-10)
+
+Resident training dequantises the whole base to f32 once (about 4 bytes per parameter). Slice-swept training
+(`--sweep`, or automatically when `--max-resident-mb` is below the resident estimate) never holds more than one layer:
+
+```mermaid
+sequenceDiagram
+  participant F as .nexus file (mmap)
+  participant T as trainer
+  loop forward sweep, layer 0..L-1
+    F->>T: load + dequantise layer i
+    T->>T: run layer i on every example's checkpoint i, keep output as checkpoint i+1 (detached)
+    T->>T: drop layer i
+  end
+  F->>T: load LM head; loss and gradient at the top, per example; drop head
+  loop backward sweep, layer L-1..0
+    F->>T: load layer i again
+    T->>T: recompute layer i from checkpoint i (a fresh leaf), back-propagate sum(out * grad_out)
+    T->>T: add layer i's adapter gradients; gradient for layer i-1; drop layer i and checkpoint i+1
+  end
+  T->>T: one AdamW step on the summed gradients
+```
+
+The losses, gradients and adapters are the same as resident training (`swept_training_equals_resident_training`
+checks equality in f64 over four optimiser steps). Base memory is one layer plus the LM head; activations are one
+`[T, hidden]` checkpoint per layer per example. The price is speed: every step reads each layer twice. The same
+layer-at-a-time interface (forward from a checkpoint, backward from an incoming gradient) is what a pipeline of peers
+needs, each peer holding a range of layers; wiring it over the network is the network plan's `NT-08` and later.
 
 Supported bases: dense Llama, Mistral, Qwen 2 / 2.5, Qwen 3 and Granite layers. Sliding windows, soft-caps, scaled
 embeddings / residuals / logits, post-norms, partial or YaRN RoPE, MoE and SSM layers are refused by name.
@@ -97,9 +127,12 @@ No new crates.
 
 ## 6. Limitations and known risks
 
-- The whole base is held in RAM as f32 while training (about 4 bytes per parameter: 2 GB for 0.5B). Models larger
-  than RAM need slice-swept training (`NRT-10`).
-- CPU speed on 4 vCPU: about 6.5 s per step of 4 short examples for Qwen 2.5 0.5B with rank 8 on all projections.
+- Resident mode holds the whole base as f32 (about 4 bytes per parameter: 2 GB for 0.5B, 29 GB for 7B); use
+  `--sweep` or `--max-resident-mb` for bigger models. Swept mode is about twice as slow per step.
+- CPU speed on 4 vCPU: about 6.5 s per step of 4 short examples for Qwen 2.5 0.5B resident; about 85 s per step of 2
+  examples for Qwen 2.5 7B swept.
+- The 600B-class DeepSeek models need MLA and MoE layers in the trainer first (`NRT-3`); the swept machinery is
+  architecture-independent.
 - The server (`serve`) does not load adapters yet; use `run --adapter`, or the network plan's adapter generations
   (`NT-05`) once they land.
 - Dense models only (no MoE, SSM, Gemma 2/3/4 or Phi yet). DeepSeek MLA names are accepted by the `.nxu` format and
@@ -115,6 +148,7 @@ No new crates.
 | `training loss is not finite; step refused` | The learning rate is too high; lower `--lr` (5e-4 worked for Qwen 2.5 0.5B). |
 | `trained update refused by the verifier: norm_too_large` | The adapter changes a weight by more than 5 %; lower `--lr`, `--steps` or `--alpha`. |
 | `adapter update refused: wrong_base` | The `.nxu` was trained on another model file; adapters only apply to the exact base they were trained on. |
+| `one layer plus the LM head needs about N MiB, above --max-resident-mb` | Even swept training does not fit the budget; raise it or use a smaller model. |
 | `the output file already exists` | Choose a new `--out`; updates are never overwritten. |
 
 ## 8. Test evidence
@@ -124,6 +158,11 @@ No new crates.
   included). Qwen 2.5 0.5B q8_0, 16 steps, 110 s: held-out loss 2.70 -> 0.15; all four held-out questions answered
   "The NEXUS mascot is a blue otter named Pebble." (the base model says it has no information); France still answered
   Paris; largest relative weight change 2.5 %; tampered and wrong-base updates refused.
+- Slice-swept real run (NRT-10) [`2026-11-30_094931Z_runtime-training_1860ed7`](../../HistoryTest/runs/2026-11-30_094931Z_runtime-training_1860ed7/RUN.md): Qwen 2.5 7B q8_0 on a 15 GB, 4 vCPU
+  machine. The resident base would need 29 GB; with `--max-resident-mb 6000` the trainer swept and peaked at 2.8 GB of
+  heap (the 8 GB model file is memory-mapped). 10 steps of 4 examples in 21 minutes: held-out loss 4.03 -> 0.012; all
+  four held-out questions answered with the new fact, France still Paris, largest relative weight change 1.3 %;
+  tampered and wrong-base updates refused (6 passed).
 - Earlier runs kept as evidence of what failed: [`2026-11-30_085821Z_runtime-training_b6618ce`](../../HistoryTest/runs/2026-11-30_085821Z_runtime-training_b6618ce/RUN.md)
   (no replay rows: the fact was learned but France was forgotten) and
   [`2026-11-30_090036Z_runtime-training_dc7b708`](../../HistoryTest/runs/2026-11-30_090036Z_runtime-training_dc7b708/RUN.md)

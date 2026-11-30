@@ -8,7 +8,7 @@ Train a LoRA adapter natively on a `.nexus` model and apply it at inference (`NR
 ```text
 nexus-runtime train-lora MODEL --data FILE.jsonl --out UPDATE.nxu [--eval FILE.jsonl] [--rank N] [--alpha A]
                          [--lr LR] [--steps N] [--batch N] [--role ROLE]... [--seed N] [--key FILE]
-                         [--lifetime-hours H]
+                         [--lifetime-hours H] [--sweep] [--max-resident-mb MB]
 nexus-runtime run MODEL --prompt TEXT [--chat] --adapter UPDATE.nxu [other run flags]
 ```
 
@@ -32,6 +32,8 @@ signing key. No network.
 | `--seed` | integer | 1 | any | Seed of the adapter initialisation (runs are reproducible). |
 | `--key` | path | `NEXUS_UPDATE_KEY`, else the per-user update key | PKCS#8 Ed25519 | Signing key; created owner-only if missing. |
 | `--lifetime-hours` | integer | 168 | 1..=720 | Validity of the signed update. |
+| `--sweep` | flag | off | | Slice-swept training (NRT-10): one layer of the base in memory at a time; same result, slower. |
+| `--max-resident-mb` | integer | none | MiB | Base-weight memory budget: sweeps automatically when the resident base would not fit; refuses before loading anything when one layer plus the LM head would not. |
 
 Security notes: a high `--lr` can diverge (refused with `training loss is not finite`) or exceed the verifier's 5 %
 norm cap (refused before writing). Keep the signing key private: anyone holding it can sign updates as this node.
@@ -52,7 +54,8 @@ norm cap (refused before writing). Keep the signing key private: anyone holding 
 
 `train-lora` prints progress to stderr (`step N loss X (T s)`) and one JSON report to stdout: `update_id`, `targets`,
 `rank`, `steps`, `first_loss`, `last_loss`, `eval_loss_before`, `eval_loss_after`, `max_rel_norm`, `bytes`,
-`seconds`. Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
+`seconds`, `mode` (`resident` / `swept`), `resident_estimate_mb`, `swept_estimate_mb`, `peak_heap_mb` (sampled heap,
+without the memory-mapped model file) and `peak_rss_mb` (includes mapped file pages). Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
 
 ## Examples
 
@@ -63,6 +66,9 @@ nexus-runtime train-lora qwen.nexus --data rows.jsonl --out a.nxu
 # Attention only, small rank, held-out loss
 nexus-runtime train-lora qwen.nexus --data rows.jsonl --eval held.jsonl --out b.nxu \
   --rank 4 --role q_proj --role v_proj --steps 50 --lr 5e-4
+
+# A model bigger than RAM: keep the base weights under 6 GB (sweeps one layer at a time)
+nexus-runtime train-lora qwen2.5-7b.nexus --data rows.jsonl --out c.nxu --max-resident-mb 6000 --steps 10
 
 # Use the adapter
 nexus-runtime run qwen.nexus --chat --prompt "Name the mascot of NEXUS." --adapter b.nxu
