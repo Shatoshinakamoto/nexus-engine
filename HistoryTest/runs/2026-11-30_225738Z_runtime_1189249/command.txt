@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c bash /tmp/claude-0/-home-user/9929f208-0596-5f0e-83f2-6c97a05d9370/scratchpad/nfl/art/real_run.sh && bash /tmp/claude-0/-home-user/9929f208-0596-5f0e-83f2-6c97a05d9370/scratchpad/nfl/art/server_run.sh
