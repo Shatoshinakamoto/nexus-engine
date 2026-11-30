@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-ternary-kernels block_sparse && cargo test --release -p nexus-runtime --lib neuro_gate && cargo test --release -p nexus-runtime --test nns_gate

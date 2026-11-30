@@ -3,7 +3,7 @@
 Started 2026-11-30 at the owner's request. Source design:
 [`nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md`](../architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md)
 (the "spec" below). The spec builds on the Rubik's Cube runtime, which has its own plan in
-[`RUBIKS-CUBE-RUNTIME-PLAN.md`](RUBIKS-CUBE-RUNTIME-PLAN.md) (ids `RCR-<n>`). Native loading of other model formats
+`docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md` (on the Rubik's Cube branch until it merges) (ids `RCR-<n>`). Native loading of other model formats
 is a third plan owned by the "Load other model formats natively" work.
 
 Ids in this plan: tasks `NNS-<n>`, mechanisms `NNS-M<n>`, decisions `NNS-D<n>`, goals `NNS-G<n>`, security rules
@@ -204,8 +204,9 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 
 | Task | What | Where | Depends | Done when | Status |
 |---|---|---|---|---|---|
-| `NNS-0` | Activation-energy profiler: per-layer statistics of FFN block energies, to see how sparse real models are before choosing thresholds. | `neuro_gate.rs` (counters), `tests/nns_gate_real.rs` | none | Measured skippable-block fraction per threshold on a real model, archived. | **in progress** (this PR) |
-| `NNS-1` | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`. | `engine.rs` `run_dense_mlp_block`, `nexus-ternary-kernels/src/simd.rs`, `neuro_gate.rs` | none | Exact when the gate keeps every block (bit-identical); perplexity and tokens/s table at several keep levels on Qwen2.5 0.5B, archived. | **in progress** (this PR) |
+| `NNS-0` | Activation-energy profiler: histogram of FFN block energies, plus an element-level measurement mode, to see how sparse real models are before choosing a design. | `neuro_gate.rs`, `tests/nns_gate.rs` | none | Measured on a real model, archived. | **done** 2026-11-30 (section 7.1) |
+| `NNS-1` | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`. | `engine.rs` `run_dense_mlp_block`, `nexus-ternary-kernels/src/block_sparse.rs`, `neuro_gate.rs` | none | Exact when every block is kept; perplexity and time table on Qwen2.5 0.5B, archived. | **done, negative result** 2026-11-30: block gating costs too much quality (section 7.1); kept as an opt-in tool |
+| `NNS-1b` | Element-level gate with real speed: a transposed (input-major) Q8_0 copy of `down_proj`, built at load when the gate is on, and an axpy kernel that reads only the rows of non-zero inputs. Re-quantising along the other axis adds a small error, measured against the plain model. | `neuro_gate.rs`, `block_sparse.rs`, `engine.rs` | `NNS-0` | Perplexity within 1 % of gate off at 50 % sparsity and measured ms/token gain on Qwen2.5 0.5B and a 7B model, archived. | **next** |
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | todo |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | todo |
@@ -219,12 +220,41 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | todo |
 | `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | todo |
 
+### 7.1 First measurement (2026-11-30, Qwen2.5 0.5B Instruct Q8_0, native, 4 vCPU cloud)
+
+Run: [`2026-11-30_224743Z_runtime_9ca3e3d`](../../HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md).
+Teacher-forced over a fixed 199-token passage; "agree" is next-token argmax agreement with the gate off.
+
+| Setting | Skipped | Perplexity | Agree | ms / token |
+|---|---|---|---|---|
+| off | 0 % | 19.65 | 1.000 | 60.6 |
+| block keep 0.9 | 10 % | 21.88 | 0.879 | 56.0 |
+| block keep 0.75 | 25 % | 31.64 | 0.779 | 58.8 |
+| block keep 0.5 | 50 % | 157.6 | 0.437 | 58.8 |
+| block tau 0.1 | 3 % | 19.76 | 0.990 | 58.1 |
+| block tau 0.3 | 8 % | 21.33 | 0.884 | 60.3 |
+| element keep 0.75 (dense kernel, quality only) | 25 % | 19.82 | 0.970 | 57.9 |
+| element keep 0.5 (dense kernel, quality only) | 50 % | 19.69 | 0.879 | 58.1 |
+| element keep 0.35 (dense kernel, quality only) | 65 % | 21.87 | 0.854 | 58.1 |
+
+What this shows:
+- **Block-structured gating does not work on this SwiGLU model.** The energy profile (gate off) puts most 32-wide
+  blocks between 0.3x and 2x of the mean block energy, so there are almost no quiet blocks to skip; dropping a quarter
+  of them raises perplexity by 60 %.
+- **Element-level sparsity does work:** zeroing the smallest half of the FFN intermediate leaves perplexity unchanged
+  (19.65 to 19.69). This matches the published training-free results for SwiGLU models and is far from the spec's
+  70 to 92 %: at 65 % perplexity already rises 11 %.
+- **No speed-up yet:** time differences are within run-to-run noise (about 5 %). The down projection is about a fifth
+  of this model's per-token weight reads (the 151 936-row output layer is larger), and row-major quantised weights cannot
+  skip single input columns. `NNS-1b` adds the input-major layout that turns element sparsity into skipped reads.
+
 ### Security rules for all NNSR work
 
 - `NNS-SR-1` Every gate and cache is off by default and can be turned off per request; turning it on never changes
   safety gates (content gate, tool allowlist, media safeguards stay on the full path).
 - `NNS-SR-2` Configuration values (thresholds, keep fractions, cache sizes) are range-checked; out-of-range values are
-  refused with a named error, not clamped silently (CWE-20).
+  refused with a named error, not clamped silently (CWE-20). An invalid environment value leaves the feature off and
+  prints one warning, so a typo never changes model output.
 - `NNS-SR-3` `.nxn` files are untrusted input: size and count caps, section bounds checked before reads, digest and
   signature verified before use, unknown kinds refused (CWE-125, CWE-190, CWE-345, CWE-400, CWE-502 n/a: data only).
 - `NNS-SR-4` Caches keyed by content hash use SHA-256 and are per user / per session where outputs could leak between
