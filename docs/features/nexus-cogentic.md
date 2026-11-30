@@ -2,7 +2,7 @@
 
 - **Document Path**: `docs/features/nexus-cogentic.md`
 - **Task Id**: `CG-01` (2026-11-26)
-- **Source**: Cai, Gupta, Jiang, Liaw, Mehta, Velegkas, Wang — *Cogentic: Multi-Agent Orchestration for Automated Proof Discovery* ([arXiv:2609.40324](https://arxiv.org/abs/2609.40324), Google Research, 2026). The upstream [`cogentic_research_papers`](https://github.com/google-research/google-research/tree/master/cogentic_research_papers) directory publishes the papers the harness produced (Apache 2.0), not the harness itself; this implementation is built from the paper's architecture description (§2), independently.
+- **Source**: Cai, Gupta, Jiang, Liaw, Mehta, Velegkas, Wang — *Cogentic: Multi-Agent Orchestration for Automated Proof Discovery* ([arXiv:2609.40324](https://arxiv.org/abs/2609.40324), Google Research, 2026). The upstream [`cogentic_research_papers`](https://github.com/google-research/google-research/tree/master/cogentic_research_papers) directory publishes the papers the harness produced (Apache 2.0), not the harness itself; this implementation is built from the paper's architecture description (§2), independently. Cite it with the `cai2026cogentic` entry in [`references/references.bib`](../references/references.bib); credits in [`CREDITS.md`](../../CREDITS.md).
 
 ## Overview
 

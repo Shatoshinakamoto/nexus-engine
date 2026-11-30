@@ -1,0 +1,102 @@
+# CITATION.cff - how to cite NEXUS Engine (Citation File Format 1.2.0).
+# GitHub reads this file and shows a "Cite this repository" button.
+# The `references` list names the works NEXUS builds on; the same works are in
+# docs/references/references.bib. See docs/files/credits-and-citations.md.
+cff-version: 1.2.0
+message: "If you use NEXUS Engine, please cite it as below. Please also cite the works listed under references that your use relies on."
+title: "NEXUS Engine"
+type: software
+authors:
+  - name: "NEXUS Engine Contributors"
+repository-code: "https://github.com/Shatoshinakamoto/nexus-engine"
+license:
+  - MIT
+  - Apache-2.0
+keywords:
+  - local inference
+  - model formats
+  - GGUF
+  - MCP
+  - agent middleware
+references:
+  - type: article
+    title: "Cogentic: Multi-Agent Orchestration for Automated Proof Discovery"
+    authors:
+      - family-names: Cai
+        given-names: Yang
+      - family-names: Gupta
+        given-names: Vineet
+      - family-names: Jiang
+        given-names: Yanchen
+      - family-names: Liaw
+        given-names: Christopher
+      - family-names: Mehta
+        given-names: Aranyak
+      - family-names: Velegkas
+        given-names: Grigoris
+      - family-names: Wang
+        given-names: Di
+    year: 2026
+    identifiers:
+      - type: other
+        value: "arXiv:2609.40324"
+    url: "https://arxiv.org/abs/2609.40324"
+  - type: software
+    title: "Cogentic research papers (google-research repository)"
+    authors:
+      - name: "Google Research"
+    license: Apache-2.0
+    url: "https://github.com/google-research/google-research/tree/master/cogentic_research_papers"
+  - type: software
+    title: "llama.cpp / ggml"
+    authors:
+      - name: "The ggml authors"
+    license: MIT
+    repository-code: "https://github.com/ggml-org/llama.cpp"
+  - type: software
+    title: "Codex"
+    authors:
+      - name: "OpenAI"
+    license: Apache-2.0
+    repository-code: "https://github.com/openai/codex"
+  - type: software
+    title: "OpenCode"
+    authors:
+      - name: "opencode"
+    license: MIT
+    repository-code: "https://github.com/anomalyco/opencode"
+  - type: software
+    title: "Ollama"
+    authors:
+      - name: "Ollama"
+    license: MIT
+    repository-code: "https://github.com/ollama/ollama"
+  - type: software
+    title: "safetensors"
+    authors:
+      - name: "Hugging Face"
+    license: Apache-2.0
+    repository-code: "https://github.com/huggingface/safetensors"
+  - type: software
+    title: "Candle"
+    authors:
+      - name: "Hugging Face"
+    license:
+      - MIT
+      - Apache-2.0
+    repository-code: "https://github.com/huggingface/candle"
+  - type: software
+    title: "Claude Code"
+    authors:
+      - name: "Anthropic"
+    url: "https://claude.com/claude-code"
+  - type: software
+    title: "Google Antigravity"
+    authors:
+      - name: "Google"
+    url: "https://antigravity.google/"
+  - type: software
+    title: "Arena"
+    authors:
+      - name: "Arena"
+    url: "https://arena.ai/"

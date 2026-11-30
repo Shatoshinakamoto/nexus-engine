@@ -24,6 +24,9 @@
 //   - UNX-SR-10: displayed strings are stripped of control and direction
 //     characters (`text::display_safe`).
 // Dependencies: standard library; serde for the report types.
+// Attribution: GGUF type ids and metadata keys follow ggml-org/llama.cpp
+//          (https://github.com/ggml-org/llama.cpp), MIT License,
+//          Copyright (c) 2023-2026 The ggml authors. See NOTICE.
 // =============================================================================
 
 //! Bounded GGUF metadata reader (`UNX-FMT-03`).

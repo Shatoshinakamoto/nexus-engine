@@ -51,6 +51,11 @@
 // CWE-693 (profile fail-closed on unsupported platforms).
 // Dependencies: `sha2`, `hex`, `serde`; raw libc symbols via `extern "C"`
 // (no new crate dependencies).
+// Attribution: the isolation design (one helper per platform, no-new-privs +
+//          seccomp on Linux, deny-by-default policy) was informed by OpenAI
+//          Codex's Rust sandbox (https://github.com/openai/codex, Apache-2.0)
+//          and the OpenCode agent (https://github.com/anomalyco/opencode, MIT).
+//          No code from either is copied here. See CREDITS.md section 2.
 // =============================================================================
 
 use serde::Serialize;

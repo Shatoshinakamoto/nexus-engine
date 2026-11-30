@@ -24,6 +24,11 @@
 //   - UNX-INV-09 / UNX-D15: Explicit `is_exact_lossless` boolean and measured
 //     `max_scale_abs_error` so lossy `f32 -> f16` or mismatched sub-group scales
 //     are never mislabelled as lossless.
+// Attribution: the GGML block layouts and dequantization/quantization
+//          algorithms here are reimplemented from ggml-org/llama.cpp
+//          (https://github.com/ggml-org/llama.cpp), MIT License,
+//          Copyright (c) 2023-2026 The ggml authors. See NOTICE and
+//          third_party/licenses/llama.cpp-ggml-MIT.txt.
 // Dependencies: `nexus_ternary_kernels::{GroupedTernaryMatrix, TernaryValue}`,
 //               `serde`, `crate::error::{fmt_err, Error, Result}`,
 //               `crate::quant::{f16_to_f32, f32_to_f16, GgmlType}`.

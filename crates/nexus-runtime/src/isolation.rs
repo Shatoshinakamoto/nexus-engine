@@ -34,6 +34,12 @@
 //! deny-default on macOS), exactly as the `UNX-RUN-24` row records the
 //! per-platform kill split.
 //!
+//! Attribution: the layered design (per-platform helper, no-new-privs plus a
+//! seccomp filter, deny by default) was informed by OpenAI Codex's Rust sandbox
+//! (<https://github.com/openai/codex>, Apache-2.0) and OpenCode
+//! (<https://github.com/anomalyco/opencode>, MIT). No code from either is
+//! copied here; see `CREDITS.md` section 2.
+//!
 //! No absolute path is emitted; layer names and notes are display-safe
 //! (`CWE-200`).
 

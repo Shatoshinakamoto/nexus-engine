@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Licence attribution for reimplemented code and credits
+- **Type:** hardening (supply-chain provenance and licence compliance)
+- **CVE / CWE / advisory:** none
+- **Severity:** not scored; KEV no
+- **Affected:** `NOTICE`, `CREDITS.md`, `CITATION.cff`, `third_party/`, `docs/references/references.bib`; header comments of `crates/nexus-ollama/src/{quant,ggml_ternary_bridge}.rs`, `crates/nexus-detect/src/gguf.rs`, `crates/nexus-runtime/src/{cogentic,isolation,sandboxed_converter,sandbox_windows}.rs`
+- **What changed:** the GGML dequantizers and ternary quantizers are Rust reimplementations of ggml reference code (MIT), but the MIT notice was not carried. `NOTICE` now has it and the unchanged licence text is in `third_party/licenses/`. Every external source (paper, design, tool, ecosystem) is named with its verified licence and URL. A search found no Codex or OpenCode code in this repository; P2P-AI's vendored Codex files already carry Codex's `LICENSE` and `NOTICE`. No product code changed (comments only).
+- **Why it is secure now:** component provenance is recorded (NIST SP 800-161 SR-4, NIST SSDF PS.3.2, SA-4), licence obligations of reused code are met, and the rules for adding entries require checking at the source.
+- **Verification:** `check_credits.py` (CFF 1.2.0 schema, BibTeX keys and braces, local links, licence text identical to upstream by SHA-256, attribution headers present): 13 of 13 passed; `cargo check` of `nexus-ollama`, `nexus-detect`, `nexus-runtime` after the comment edits. Runs listed in the changelog entry.
+
 ## 2026-11-30 — `.nxu` verify route and aggregate job in the desktop
 - **Type:** hardening (new privileged routes, deny by default)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-209, CWE-306, CWE-345, CWE-347, CWE-400, CWE-915
