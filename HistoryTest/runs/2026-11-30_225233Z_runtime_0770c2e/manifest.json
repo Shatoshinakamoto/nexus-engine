@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d516446ba29087cacbdf0435fc820a6c896b98830cf384eeca46c45570f9a9cf",
+   "size": 1514
+  },
+  "command.txt": {
+   "sha256": "80aa4bb73e222684f10629f6ee2ab6dedf703b149dcf54cc0c79231be7768818",
+   "size": 264
+  },
+  "environment.md": {
+   "sha256": "9fc2b0301fdb32c21ae13c34e70532f9a8acda5ab322b252d9d89cf33d397fcd",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a637597c80cef2b5443917020e558f8e287c8b5450e0ac0d5eb0148ad22ee1d4",
+   "size": 2997
+  },
+  "results/summary.txt": {
+   "sha256": "216583c2899d176341a70fb1048ef26042ef377db1caa29070c6e7a77b4f4765",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "80e72a90933fa611822fc9ab2efb5a2cbd4c87689eaa41b87f4c6a65218a9355",
+  "run_id": "2026-11-30_225151Z_docs_3069b44"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0770c2e4a3c96dc740481981040882a75a9d9e2a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T22:52:33Z",
+  "dirty": false,
+  "duration_s": 275.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_225233Z_runtime_0770c2e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1 Neuro-Synaptic gate",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-1 tests after rebase onto RCR-1/RCR-2 (main f4430fb)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

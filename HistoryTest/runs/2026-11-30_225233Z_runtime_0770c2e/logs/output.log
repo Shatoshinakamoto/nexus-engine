@@ -1,0 +1,60 @@
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Finished `release` profile [optimized] target(s) in 3.90s
+     Running unittests src/lib.rs (target/release/deps/nexus_ternary_kernels-4af22b9c1b20e397)
+
+running 4 tests
+test block_sparse::tests::bad_active_lists_and_sizes_are_refused ... ok
+test block_sparse::tests::all_blocks_active_is_bit_identical_for_q8_0_and_q4_0 ... ok
+test block_sparse::tests::empty_active_list_gives_zero_output ... ok
+test block_sparse::tests::skipped_blocks_equal_the_dense_kernel_on_zeroed_input ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/nexus_ternary-64e6b971c096ad20)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wgsl_validate.rs (target/release/deps/wgsl_validate-c4f0e95984fc7cef)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 28s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-9e0689cbd27f0f18)
+
+running 5 tests
+test neuro_gate::tests::profile_counts_every_block ... ok
+test neuro_gate::tests::element_mode_keeps_the_largest_magnitudes ... ok
+test neuro_gate::tests::keep_selects_the_strongest_blocks_in_ascending_order ... ok
+test neuro_gate::tests::parse_accepts_the_grammar_and_refuses_everything_else ... ok
+test neuro_gate::tests::threshold_keeps_at_least_one_block_and_reports_dense_when_nothing_is_skipped ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 741 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 02s
+     Running tests/cube_slices.rs (target/release/deps/cube_slices-9d8c3f67fa475550)
+
+running 5 tests
+test slice_plan_covers_all_layers_with_byte_totals ... ok
+test slice_misuse_fails_closed ... ok
+test sliced_multi_session_tile_matches_forward_batch ... ok
+test sliced_staggered_sessions_match_whole_pass_for_every_layer_family ... ok
+test cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/nns_gate.rs (target/release/deps/nns_gate-663a2df8821e6937)
+
+running 2 tests
+test real_model_gate_quality_and_speed ... ok
+test gate_is_off_by_default_and_turning_it_off_restores_dense_logits_exactly ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
