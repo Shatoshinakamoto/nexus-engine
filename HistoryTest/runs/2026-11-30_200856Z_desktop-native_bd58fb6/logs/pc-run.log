@@ -1,0 +1,27 @@
+Windows PC click-through, commit bd58fb67 (detached worktree A:\nexus-tests\wt-ct). Reported as text by the PC session.
+Tools: Node v24.21.0, PowerShell 7.7.0, rustc/cargo 1.99.1, WebView2 Runtime 158.0.4370.45, Windows 11 Pro 10.0.26300.
+Model: qwen2.5-0.5b-instruct-q8_0.gguf from Hugging Face Qwen/Qwen2.5-0.5B-Instruct-GGUF, 675,710,816 bytes,
+SHA-256 CA59CA7F13D0E15A8CFA77BD17E65D24F6844B554A7B6C12E07A5F89FF76844E, stored at A:\nexus-tests\models.
+Builds (outputs on A:): nexus-runtime + peer_updates release 1m46s; nexus-proxy release 29.3s; claude-ui npm ci 2.5s
+(0 vulnerabilities), build 2.2s; claude-rust debug 1m23s. All exit 0.
+Command (from claude-rust): node tests\e2e\tauri-native-clickthrough.mjs --model A:\nexus-tests\models\qwen2.5-0.5b-instruct-q8_0.gguf
+ --app A:\nexus-tests\target-desktop\debug\claude-rust.exe --services A:\nexus-tests\target\release
+ --peer-tool A:\nexus-tests\target\release\examples\peer_updates.exe --work A:\nexus-tests\ct --out A:\nexus-tests\ct-out
+TAP (2m22s, exit 0):
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+ok 2 - Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus
+ok 3 - Chat lists the converted .nexus model (served by the native runtime) and answers a typed message
+ok 4 - Train LoRA: a native training job runs to the end, the update is inspected and installed as the chat adapter
+ok 5 - Merge: two copies of the model merge (SLERP) through the confirmed fuse job
+ok 6 - Grow: the scan lists the model and a depth grow job writes a deeper model into the models folder
+ok 7 - Updates (.nxu): verify and inspect the trained update, combine three peers' updates from an inbox, use the result in chat
+ok 8 - every main view opens without page errors
+# 8 passed, 0 failed
+results.json (condensed by the PC session; ms): 1 (13433) proxy+runtime running, gateway+ollama stopped;
+2 (17284) queue completed ...-copy.gguf -> ...-copy-q8_0.nexus; 3 (7009) "Paris is the capital of France." 3.3 s;
+4 (32122) Loss 1.0336 -> 0.0001, with adapter "Item 3 is blue." 3.8 s; 5 (21521) Merge job: completed;
+6 (11616) depth: 0.63B -> 0.66B parameters, 26 layers; 7 (18556) Combined 3 of 4 updates, junk refused, "Item 5 is blue." 3.9 s;
+8 (17864) 17 views without page errors.
+Note: check 2's title is the Linux wording; on Windows the model came from "Or add a detected model" (folder dialog not driven).
+Cleanup: no claude-rust/nexus-runtime/nexus-proxy process left; worktree and A:\nexus-tests\ct removed; kept
+A:\nexus-tests\ct-out (3.7 MB, 34 screenshots), target 2.03 GB, target-desktop 3.30 GB, models 0.63 GB. Owner checkout unchanged; no UAC prompt.

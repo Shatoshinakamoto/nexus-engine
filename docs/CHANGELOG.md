@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Desktop click-through on Windows
+
+### Added
+- The native click-through (`claude-rust/tests/e2e/tauri-native-clickthrough.mjs`) runs on Windows: WebView2 over the DevTools protocol, confirmations through UI Automation, option `--work` ([command](commands/claude-rust.md#native-click-through-with-a-real-model)). It passed 8 of 8 on the owner's Windows 11 PC and again 8 of 8 on Linux.
+
+### Changed
+- Check 2's title names the Windows path (the detected model is converted; the Windows folder picker is not driven).
+
 ## 2026-11-30 - Desktop: verify and combine `.nxu` updates
 
 ### Added

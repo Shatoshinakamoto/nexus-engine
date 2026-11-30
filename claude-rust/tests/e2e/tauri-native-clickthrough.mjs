@@ -473,7 +473,7 @@ await check("the app starts its real proxy and native runtime (no mock upstream,
 });
 
 let convertedName = "";
-await check("Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus", async () => {
+await check(WIN ? "Convert: the detected model is queued and the GGUF converts to .nexus (the Windows folder dialog is not driven)" : "Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus", async () => {
   await openWorkshop("Convert");
   if (WIN) {
     // Windows: the folder dialog is not driven; the browsed copy is a detected model (see the header).

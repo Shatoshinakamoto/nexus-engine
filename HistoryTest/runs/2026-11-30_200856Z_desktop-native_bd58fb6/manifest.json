@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "39a6195e51d6c8622217873457119399d6cf984e41fa6adf3a972b90506d40b6",
+   "size": 2602
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7ac49def5478ce744350b7f84cd2daf34dd3797fe7479759122eed071a4c4ab1",
+   "size": 135
+  },
+  "logs/pc-run.log": {
+   "sha256": "2212852d1b82ee690f1ea623562d04d8d2ac8f9a59f2d6b34a3287f62e66f7ca",
+   "size": 2697
+  },
+  "results/summary.txt": {
+   "sha256": "ff916aa7410c204b47e6f7d9a01dd238ffb27e682d718ab0c925b142d1fcd708",
+   "size": 316
+  }
+ },
+ "previous": {
+  "manifest_sha256": "edaa5325d3368e713bbadbbefd64efd8eeda1c07444b29009178f6e099c141ff",
+  "run_id": "2026-11-30_195442Z_desktop-native_bd58fb6"
+ },
+ "run": {
+  "area": "desktop-native",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T20:08:56Z",
+  "commit": "bd58fb67c8d382fc5f35d36742ffd4c6d31e84bb",
+  "count_unit": "",
+  "date_utc": "2026-11-30T20:08:56Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_200856Z_desktop-native_bd58fb6",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop native click-through on the Windows PC: 8 of 8 pass",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed on Windows with the same model as the cloud."
+ },
+ "schema": 1
+}
