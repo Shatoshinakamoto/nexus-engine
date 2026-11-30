@@ -66,7 +66,7 @@ class DeepSeekReal(unittest.TestCase):
         self.assertIn("return", text, text)
 
     def test_4_reads_code(self):
-        code, text, err = ask("What does this Python code print? print([1, 2, 3][::-1])", 160)
+        code, text, err = ask("Reply with only the output of this Python code: print([1, 2, 3][::-1])", 160)
         self.assertEqual(code, 0, err[-500:])
         self.assertRegex(text.replace(" ", ""), r"\[3,2,1\]", text)
 
