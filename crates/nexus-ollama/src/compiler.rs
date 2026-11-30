@@ -210,7 +210,8 @@ pub fn compile_gguf(
     opts: &CompileOptions,
 ) -> Result<NexusManifest> {
     reject_input_output_alias(gguf_path, output)?;
-    let gguf = GgufFile::open(gguf_path)?;
+    // A split set (`*-00001-of-0000N.gguf`) is opened whole; a plain file as before.
+    let gguf = GgufFile::open_split(gguf_path)?;
     let origin = gguf_path
         .file_name()
         .and_then(|n| n.to_str())
@@ -241,7 +242,8 @@ pub fn compile_gguf_with_mmproj(
 ) -> Result<NexusManifest> {
     reject_input_output_alias(gguf_path, output)?;
     reject_input_output_alias(mmproj_path, output)?;
-    let gguf = GgufFile::open(gguf_path)?;
+    // A split set (`*-00001-of-0000N.gguf`) is opened whole; a plain file as before.
+    let gguf = GgufFile::open_split(gguf_path)?;
     let mm = GgufFile::open(mmproj_path)?;
     let origin = gguf_path
         .file_name()
@@ -854,7 +856,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                 let shape = [packed.rows, packed.cols];
                 // Each expert is a block-aligned run of rows, so a type the engine runs is used in place.
                 if let Some(dt) = engine_dtype_for(ty) {
-                    if sink.borrow(&canon_name, &shape, dt, 0, info.abs_offset + start as u64, expert_bytes as u64)? {
+                    if sink.borrow(&canon_name, &shape, dt, info.shard, info.abs_offset + start as u64, expert_bytes as u64)? {
                         tally.borrowed(canon_name, dt, elements, expert_bytes as u64);
                         continue;
                     }
@@ -871,7 +873,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         }
         let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
         if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
-            if sink.borrow(&canon_name, &info.row_major_shape, dt, 0, info.abs_offset, info.byte_len as u64)? {
+            if sink.borrow(&canon_name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
                 tally.borrowed(canon_name, dt, info.num_elements, info.byte_len as u64);
                 continue;
             }
@@ -891,11 +893,13 @@ pub(crate) fn emit_gguf<S: TensorSink>(
 
     // Vision encoder tensors (validated above by `vision_spec_from_mmproj`), kept at F16/F32.
     if let Some(mm) = mmproj {
+        // Sources are the model's shards (one per split file, `info.shard`), then the projector.
+        let mm_source = gguf.shard_files().len();
         let f16 = CompileOptions { policy: QuantPolicy::F16, group_size: opts.group_size, verify_digest: false };
         for info in &mm.tensors {
             // The vision encoder has no quantised kernels: only F16 / F32 are used in place.
             if let Some(dt @ (NexusTensorDtype::F16 | NexusTensorDtype::F32)) = engine_dtype_for(info.ggml_type()?) {
-                if sink.borrow(&info.name, &info.row_major_shape, dt, 1, info.abs_offset, info.byte_len as u64)? {
+                if sink.borrow(&info.name, &info.row_major_shape, dt, mm_source, info.abs_offset, info.byte_len as u64)? {
                     tally.borrowed(info.name.clone(), dt, info.num_elements, info.byte_len as u64);
                     continue;
                 }

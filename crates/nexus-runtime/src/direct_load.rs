@@ -246,9 +246,20 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
             }
             match nexus_ollama::sniff_direct_source(&path) {
                 Some(nexus_ollama::DirectSourceKind::Gguf) => {
-                    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                    let mut stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+                    let mut size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                    // A split set (`<stem>-00001-of-0000N.gguf`) is one model, listed once under its first shard.
+                    if let Some((set_stem, idx, total)) = nexus_ollama::big_model::parse_split_name(&fname) {
+                        if idx != 1 {
+                            continue;
+                        }
+                        match split_set_size(&path, &set_stem, total, &canon_dir) {
+                            Some(n) => size = n,
+                            None => continue,
+                        }
+                        stem = set_stem;
+                    }
                     if crate::server::validate_model_name(&stem).is_ok() {
-                        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
                         out.push(DirectModel { name: stem, source: DirectSource::Gguf, label: fname, size_bytes: size, path });
                     }
                 }
@@ -281,6 +292,11 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
                 if m.kind == nexus_ollama::LmStudioKind::Projector {
                     continue;
                 }
+                // Shards 2..N of a split set load with shard 1; listing them would offer models that cannot open.
+                let fname = m.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                if nexus_ollama::big_model::parse_split_name(fname).is_some_and(|(_, idx, _)| idx != 1) {
+                    continue;
+                }
                 out.push(DirectModel {
                     name: slug("lmstudio", &m.id),
                     source: DirectSource::Lmstudio,
@@ -295,6 +311,33 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     out.dedup_by(|a, b| a.name == b.name);
     out.truncate(MAX_LISTED);
     out
+}
+
+/// Total size of a split GGUF set whose first shard is `first`, or `None` when a shard is missing, is not a regular
+/// file, or resolves outside the models folder.
+///
+/// Security: the loader opens every sibling shard by name, so each one is held to the same containment rule as the
+/// listed file; a set with a shard linked from elsewhere is neither listed nor loaded (CWE-59, CWE-22). The shard
+/// count is capped by the loader's limit (CWE-400).
+fn split_set_size(first: &Path, stem: &str, total: usize, canon_dir: &Path) -> Option<u64> {
+    if total > nexus_ollama::big_model::MAX_SHARDS {
+        return None;
+    }
+    let dir = first.parent()?;
+    let mut size = 0u64;
+    for i in 1..=total {
+        let p = dir.join(format!("{stem}-{i:05}-of-{total:05}.gguf"));
+        let canon = std::fs::canonicalize(&p).ok()?;
+        if !canon.starts_with(canon_dir) {
+            return None;
+        }
+        let meta = std::fs::metadata(&canon).ok()?;
+        if !meta.is_file() {
+            return None;
+        }
+        size = size.saturating_add(meta.len());
+    }
+    Some(size)
 }
 
 fn dir_size(dir: &Path) -> u64 {

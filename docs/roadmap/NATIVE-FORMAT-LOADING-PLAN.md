@@ -51,7 +51,7 @@ flowchart LR
 
 | Format / store | Status | Where it would load | What is missing |
 |---|---|---|---|
-| GGUF v2/v3 file (`.gguf`, any name; Ollama blobs have none) | **native** (`NFL-1`) | `direct.rs` `open_gguf_direct` | Split GGUF (`-00001-of-0000N.gguf`) not joined yet (`NFL-5`). |
+| GGUF v2/v3 file (`.gguf`, any name; Ollama blobs have none) | **native** (`NFL-1`) | `direct.rs` `open_gguf_direct` | Split GGUF sets (`-00001-of-0000N.gguf`) open whole, each shard mapped in place (2026-11-30, done early from `NFL-5` for the 671B run). |
 | Ollama store (`~/.ollama/models`, `OLLAMA_MODELS`) | **native** (`NFL-1`) | `open_ollama_direct`: blob + template + system + stops + projector | Cloud-only entries are listed as unavailable, not loadable (no local weights). |
 | LM Studio folder (`~/.lmstudio/models`, `LMSTUDIO_MODELS`) | **native** (`NFL-1`) | `direct_load.rs` listing, `open_direct` | Picks a sibling `mmproj*.gguf` when exactly one exists. |
 | Hugging Face safetensors (file, sharded `index.json`, folder with `config.json`) | **native for the families `classify_safetensors` supports** (`NFL-1`) | `open_safetensors_direct` | Gemma safetensors refused (norm semantics, native runtime plan); FP8, GPTQ, AWQ, bitsandbytes refused (`NFL-4`). |
@@ -143,9 +143,9 @@ archived in `HistoryTest/runs/`.
 | `NFL-1b` Desktop | Direct-load switch beside the proxy mode picker (Chat footer and Runtime page): on/off, transcode policy, RAM cap; model picker shows a "direct" badge and the source (Ollama, LM Studio, file, folder); calls `GET/POST /v1/nexus/direct-load`. | **in this PR** (see section 7) |
 | `NFL-2` Native K-quant and BF16 kernels | Q4_K, Q6_K (then Q5_K, Q3_K, Q2_K) and BF16 matvec in the engine's row encodings (`RowEncoding`), SIMD where the Q8 path has it; `engine_dtype_for` then borrows them. Reference: ggml `dequantize_row_q4_K` / `vec_dot_q4_K_q8_K` (MIT) and candle's k-quant kernels. Tests against the dequantise-then-f32 result. | todo |
 | `NFL-2b` IQ types | Port ggml IQ grids (IQ1_S/M, IQ2_XXS/XS/S, IQ3_XXS/S) for dequant; transcode at load. | todo |
-| `NFL-3` Big models directly | Transcode lazily per slice (only the slice being swept is held in RAM), default RAM cap from `memory_arbiter` / sweep budget, split GGUF join; 70B Q4_K_M on the PC (A:), then the 671B DeepSeek GGUF set directly (coordinate with the native runtime thread, which owns the 671B run). | todo |
+| `NFL-3` Big models directly | Transcode lazily per slice (only the slice being swept is held in RAM), default RAM cap from `memory_arbiter` / sweep budget, split GGUF join (done 2026-11-30); 70B Q4_K_M on the PC (A:), then the 671B DeepSeek GGUF set directly (coordinate with the native runtime thread, which owns the 671B run). | todo |
 | `NFL-4` Pre-quantised HF formats | FP8 block-scaled, GPTQ / AWQ int4 (incl. `g_idx`), MLX affine 4/8-bit, bitsandbytes NF4: dequant to Q8_0 at load; names mapped in `canonicalize_tensor_name`. | todo |
-| `NFL-5` More places models live | HF hub cache listing (symlinks resolved inside the cache root only), llamafile, split GGUF, `NEXUS_DIRECT_DIRS` extra folders. | todo |
+| `NFL-5` More places models live | HF hub cache listing (symlinks resolved inside the cache root only), llamafile, split GGUF (**done** 2026-11-30: `GgufFile::open_split`, direct loader and converter), `NEXUS_DIRECT_DIRS` extra folders. | partly done |
 | `NFL-6` Identity and integrity of direct models | Stable base id for `.nxu` adapters and generation records (source digest or a streamed sha256 computed once and cached by size+mtime); optional "verify on load" for any file; provenance in `/api/show`. | todo |
 | `NFL-7` Non-LLM folders | Diffusers folders for SD 1.5 / SDXL / FLUX through the region reader into the candle pipelines; Whisper GGUF/GGML; ONNX exports of known models (read weights, native graph). | todo |
 | `NFL-8` Research | EXL2/EXL3 transcode, AQLM/QuIP#; decide yes/no per measured demand. | todo |

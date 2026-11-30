@@ -44,6 +44,11 @@ sequenceDiagram
 - **Region-backed `NexusFile`.** `NexusFile::from_direct_parts` builds the file over a virtual payload made of the
   mapped source files and the RAM buffers. `tensor_bytes` keeps its signature, so the engine, sweeps, batching, the
   LoRA trainer and GPU offload work unchanged.
+- **Split GGUF sets.** A model stored as `<name>-00001-of-0000N.gguf` (as `llama-gguf-split` and Hugging Face
+  write big models) opens as one model from any of its shards: `GgufFile::open_split` opens every shard, and each
+  shard is mapped as its own region, so a Q4_0 or Q8_0 set loads with nothing copied however many files it spans. The
+  converter (`nexus-ollama compile`) accepts a set the same way. The models folder lists a set once, under its name
+  without the shard suffix, with the size of all shards.
 - **Where models are found.** The runtime lists `.gguf` files and safetensors folders directly inside its models
   folder, installed Ollama models (`OLLAMA_MODELS` or `~/.ollama/models`) and LM Studio models (`LMSTUDIO_MODELS` or
   `~/.lmstudio/models`). Ollama names become server names like `ollama--qwen2.5--0.5b`; LM Studio ids become
@@ -56,7 +61,8 @@ sequenceDiagram
 | Hostile file makes the reader read out of bounds | Bounds-checked GGUF / safetensors readers; every borrowed range is checked when recorded, again when the `NexusFile` is built, and on every read | CWE-125, CWE-190 |
 | HTTP model name used to open an arbitrary file | Names are matched against the listing only and never joined into a path; models-folder entries must canonicalise inside the folder (links that point outside are neither listed nor loaded) | CWE-22, CWE-59, CWE-73 |
 | A model that needs more RAM than the machine has | Optional cap on transcoded bytes, checked before each allocation; the load is refused with a message | CWE-400 |
-| File changes between parse and map | The mapped length must equal the parsed length | CWE-367 |
+| File changes between parse and map | The mapped length must equal the parsed length (every shard of a split set) | CWE-367 |
+| Split set incomplete or mixed with another set | Every shard must exist, carry `split.no` = its position and the same `split.count`; no tensor name twice; tensor total equal to `split.tensors.count`; at most 4096 shards; a shard linked from outside the models folder hides the set | CWE-754, CWE-345, CWE-59, CWE-400 |
 | Pickle code execution | `.bin` / `.pt` are never loaded in-process (sandboxed converter only) | CWE-502 |
 | Unknown architecture runs as garbage | The converter's refusals apply unchanged | CWE-754 |
 | Anyone on the machine changes what files the server opens | `POST /v1/nexus/direct-load` is a management route (token + local origin), body `deny_unknown_fields`, security event recorded; the desktop asks for native confirmation | CWE-306, CWE-20, CWE-915, NIST AC-3, AU-2 |
@@ -129,11 +135,14 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 | `loading this model directly needs more than N MiB of RAM ...` | The cap was reached: raise `max_transcoded_mb`, choose `q4_0`, or convert. |
 | `architecture '...' is not supported ...` | Same refusal as the converter; see the native runtime plan for when it is added. |
 | A model in the models folder is not listed | It is a link to a file outside the folder (refused on purpose), a name with characters other than letters, digits, `.`, `_`, `-`, or a `mmproj*` file. |
+| `shard missing: ...` or `shard ... declares split.no=...` | A split set is incomplete or its files were renamed: all `-0000i-of-0000N` files must sit side by side with their original names. |
+| `split set declares N tensors but its shards hold M` | A shard is from another download of the model; download the set again. |
+| A split model is not listed | One of its shards is missing, not a regular file, or a link to a file outside the models folder. |
 | `dequantization of IQ2_XXS is not implemented` | IQ1-IQ3 types: use another quantisation of the model (`NFL-2b`). |
 
 ## 8. Test evidence
 
-- Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (11 tests), `direct_load::tests`,
+- Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (14 tests, 3 for split sets), `direct_load::tests`,
   `claude-ui/tests/direct-load.test.ts`, Rust shell parity fixtures.
 - Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
   SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted `.nexus` greedy output, and the
