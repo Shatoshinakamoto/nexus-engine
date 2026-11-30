@@ -652,3 +652,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-29_214051Z_model-families_68e8ec4,2026-11-29T21:40:51Z,model-families,68e8ec4,claude/project-thread-yvsmdq,cloud container,partial,14,1,,"Granite 4 hybrid, Gemma 4 12B and GLM-4.6V-Flash convert to .nexus and chat"
 2026-11-30_033000Z_ollama_df7b3cf,2026-11-30T03:30:00Z,ollama,df7b3cf,claude/project-thread-j2yktk,user PC (Windows),pass,,,,"671B fuse DeepSeek-V3-0324 + R1-0528, resume, sliced reload, llama.cpp answer"
 2026-11-30_040000Z_ollama_df7b3cf,2026-11-30T04:00:00Z,ollama,df7b3cf,claude/project-thread-j2yktk,user PC (Windows),pass,,,,"Size ladder run 2 on a quiet PC (6.9B-20.9B, LM Studio and Ollama)"
+2026-11-30_050953Z_growth-limits_e1e2514,2026-11-30T05:09:53Z,growth-limits,e1e2514,claude/project-thread-gaexpa,cloud container,pass,22,0,0,"Growth limits unit, server-route and integration tests"
+2026-11-30_050954Z_growth-limits_e1e2514,2026-11-30T05:09:54Z,growth-limits,e1e2514,claude/project-thread-gaexpa,cloud container,pass,2,0,0,nexus-ollama CAT expert mitosis under growth caps
+2026-11-30_051021Z_growth-limits_e1e2514,2026-11-30T05:10:21Z,growth-limits,e1e2514,claude/project-thread-gaexpa,cloud container,pass,760,0,6,nexus-runtime full lib and integration suite after growth limits
+2026-11-30_051103Z_growth-limits_e1e2514,2026-11-30T05:11:03Z,growth-limits,e1e2514,claude/project-thread-gaexpa,cloud container,pass,9,0,,"growth-limits CLI smoke: set, env override, clear, refusals, fail-closed grow"
+2026-11-30_051103Z_growth-limits_e1e2514-2,2026-11-30T05:11:03Z,growth-limits,e1e2514,claude/project-thread-gaexpa,cloud container,pass,188,0,1,claude-ui typecheck and full test suite with the Growth limits card
+2026-11-30_051114Z_growth-limits_e1e2514,2026-11-30T05:11:14Z,growth-limits,e1e2514,claude/project-thread-gaexpa,cloud container,pass,176,0,0,claude-rust core tests and TS/Rust parity with growthLimitsGet/Set

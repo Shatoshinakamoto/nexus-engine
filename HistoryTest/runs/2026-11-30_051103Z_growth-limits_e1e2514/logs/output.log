@@ -1,0 +1,49 @@
+== show defaults (missing file)
+{
+  "effective": {
+    "max_parameters": null,
+    "max_storage_bytes": null,
+    "min_free_disk_bytes": 10737418240
+  },
+  "file": "/tmp/tmp.8WJEHE89ep/growth-limits.json",
+  "saved": false,
+  "stored": {
+    "max_parameters": null,
+    "max_storage_bytes": null,
+    "min_free_disk_bytes": 10737418240
+  },
+  "summary": "no parameter cap, no storage cap, keep 10.0 GiB free"
+}
+== set caps
+{
+  "effective": {
+    "max_parameters": 600000000000,
+    "max_storage_bytes": 429496729600,
+    "min_free_disk_bytes": 10737418240
+  },
+  "file": "/tmp/tmp.8WJEHE89ep/growth-limits.json",
+  "saved": true,
+  "stored": {
+    "max_parameters": 600000000000,
+    "max_storage_bytes": 429496729600,
+    "min_free_disk_bytes": 10737418240
+  },
+  "summary": "params <= 600.0B, storage <= 400.0 GiB, keep 10.0 GiB free"
+}
+== file contents
+{
+  "max_parameters": 600000000000,
+  "max_storage_bytes": 429496729600,
+  "min_free_disk_bytes": 10737418240
+}
+== env override is shown as effective
+== clear the parameter cap with 0
+== out-of-range values are refused
+error: Model format error: a GiB figure must be a finite number between 0 and 2^30
+error: Model format error: NEXUS_GROWTH_MAX_PARAMS_B: not a number (or none)
+== broken file blocks grow before reading the plan (fail closed)
+error: Model format error: the growth limits file is not valid: unknown field `typo`, expected one of `max_parameters`, `max_storage_bytes`, `min_free_disk_bytes` at line 1 column 28
+== reset repairs it
+== a symlinked policy is refused
+error: Model format error: the growth limits file must be a regular file (not a link or folder)
+ALL CHECKS PASSED (9 checks)

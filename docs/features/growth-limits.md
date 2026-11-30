@@ -125,5 +125,13 @@ for this change: `cargo audit` is not installed in this container, so no live ad
 
 ## 8. Test evidence
 
-- Unit, server-route, integration and desktop tests: see [`HistoryTest/runs`](../../HistoryTest/runs/) folders named
-  `*_growth-limits_*` (listed in [`HistoryTest/INDEX.csv`](../../HistoryTest/INDEX.csv)).
+All in the cloud container on 2026-11-30, commit `e1e2514`:
+
+- [`2026-11-30_050953Z_growth-limits_e1e2514`](../../HistoryTest/runs/2026-11-30_050953Z_growth-limits_e1e2514/RUN.md): policy, live-growth, route, training and capped-grow tests: 22 passed.
+- [`2026-11-30_050954Z_growth-limits_e1e2514`](../../HistoryTest/runs/2026-11-30_050954Z_growth-limits_e1e2514/RUN.md): CAT expert mitosis under caps: 2 passed.
+- [`2026-11-30_051021Z_growth-limits_e1e2514`](../../HistoryTest/runs/2026-11-30_051021Z_growth-limits_e1e2514/RUN.md): full nexus-runtime lib and integration suite: 760 passed, 0 failed, 6 ignored.
+- [`2026-11-30_051103Z_growth-limits_e1e2514`](../../HistoryTest/runs/2026-11-30_051103Z_growth-limits_e1e2514/RUN.md): CLI smoke with the real binary: 9 checks passed.
+- [`2026-11-30_051103Z_growth-limits_e1e2514-2`](../../HistoryTest/runs/2026-11-30_051103Z_growth-limits_e1e2514-2/RUN.md): claude-ui typecheck and tests: 188 passed, 0 failed, 1 skipped.
+- [`2026-11-30_051114Z_growth-limits_e1e2514`](../../HistoryTest/runs/2026-11-30_051114Z_growth-limits_e1e2514/RUN.md): claude-rust core and parity: 176 passed.
+
+Not yet run on the Windows PC; the Windows free-space call was compile-checked for `x86_64-pc-windows-gnu`.

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/14971b2b-0a5b-5f46-9c30-ec02ce9a7d16/scratchpad/glin/gl_cli_smoke.sh target/debug/nexus-runtime

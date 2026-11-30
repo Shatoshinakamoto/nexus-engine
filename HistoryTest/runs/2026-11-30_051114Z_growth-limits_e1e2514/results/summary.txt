@@ -1,0 +1,11 @@
+id: 2026-11-30_051114Z_growth-limits_e1e2514
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 176
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.4
+commit: e1e2514fc7d3ada9b580b3a613734f974cad84b7
+machine: cloud
