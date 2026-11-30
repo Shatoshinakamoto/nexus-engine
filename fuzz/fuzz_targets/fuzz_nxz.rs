@@ -21,8 +21,11 @@ fuzz_target!(|data: &[u8]| {
     if let Ok(out) = unpack(data, CAP, |_| Some(prev.clone())) {
         assert!(out.len() as u64 <= CAP);
     }
-    // Round trip: lossless for any bytes, with and without a previous update.
-    if data.len() <= 64 * 1024 {
+    // Round trip: lossless for any non-empty bytes (an empty update is
+    // refused by both sides), with and without a previous update.
+    if data.is_empty() {
+        assert!(pack(data, Codec::Shuffle { stride: 1 }, None).is_err());
+    } else if data.len() <= 64 * 1024 {
         let stride = [1u8, 2, 4][data.first().map_or(0, |b| (*b % 3) as usize)];
         for (codec, p) in [
             (Codec::Shuffle { stride }, None),

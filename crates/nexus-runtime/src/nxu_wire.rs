@@ -158,6 +158,11 @@ pub fn pack(nxu: &[u8], codec: Codec, previous: Option<&[u8]>) -> Result<Vec<u8>
     if !valid_stride(stride) {
         return Err("the shuffle stride must be 1, 2 or 4".into());
     }
+    // The reader refuses a zero length, so the packer refuses it too
+    // (found by fuzz_nxz, 2026-11-30).
+    if nxu.is_empty() {
+        return Err("there is nothing to pack".into());
+    }
     let body = match prev {
         Some(p) => xor_with(nxu, p),
         None => nxu.to_vec(),
@@ -194,8 +199,12 @@ pub fn read_header(wire: &[u8], max_bytes: u64) -> Result<(WireHeader, usize), W
         return Err(WireRefusal::UnknownCodec);
     }
     let len = u64::from_le_bytes(wire[8..16].try_into().map_err(|_| WireRefusal::Malformed)?);
+    // An empty update is never valid (fuzzing, 2026-11-30).
+    if len == 0 {
+        return Err(WireRefusal::Malformed);
+    }
     // SECURITY: the declared size is capped before any decoding (CWE-409).
-    if len == 0 || len > max_bytes {
+    if len > max_bytes {
         return Err(WireRefusal::TooLarge);
     }
     let sha = hex::encode(&wire[16..48]);
@@ -377,6 +386,11 @@ mod tests {
         let mut bomb = pack(&zeros, Codec::Shuffle { stride: 1 }, None).unwrap();
         bomb[8..16].copy_from_slice(&1024u64.to_le_bytes());
         assert_eq!(unpack(&bomb, 1 << 30, none), Err(WireRefusal::SizeMismatch));
+        // Empty input: refused by the packer, and a zero length by the reader.
+        assert!(pack(&[], Codec::Shuffle { stride: 1 }, None).is_err());
+        let mut zero = w.clone();
+        zero[8..16].copy_from_slice(&0u64.to_le_bytes());
+        assert_eq!(unpack(&zero, 1 << 30, none), Err(WireRefusal::Malformed));
         // Declared longer than the stream.
         let mut long = w.clone();
         long[8..16].copy_from_slice(&(d.len() as u64 + 10).to_le_bytes());
@@ -412,7 +426,7 @@ mod tests {
         assert_eq!(unpack(&w[..10], 1 << 30, none), Err(WireRefusal::Malformed));
         let mut zero = w;
         zero[8..16].copy_from_slice(&0u64.to_le_bytes());
-        assert_eq!(unpack(&zero, 1 << 30, none), Err(WireRefusal::TooLarge));
+        assert_eq!(unpack(&zero, 1 << 30, none), Err(WireRefusal::Malformed));
         assert!(pack(&d, Codec::Shuffle { stride: 3 }, None).is_err());
     }
 }
