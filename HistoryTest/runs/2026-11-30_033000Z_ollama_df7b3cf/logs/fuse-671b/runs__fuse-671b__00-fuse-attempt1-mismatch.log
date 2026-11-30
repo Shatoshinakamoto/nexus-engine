@@ -1,0 +1,5 @@
+Error: invalid format: architecture-mismatch: 1025 vs 1086 tensors
+
+real	0m0.336s
+user	0m0.015s
+sys	0m0.000s

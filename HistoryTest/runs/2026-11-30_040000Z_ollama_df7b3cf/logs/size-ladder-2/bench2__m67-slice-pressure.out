@@ -1,0 +1,42 @@
+{
+  "architecture": "<local>",
+  "budget_bytes": 8589934592,
+  "budget_never_exceeded": true,
+  "determinism_matched": 0,
+  "determinism_mismatched": 0,
+  "dynamic_events": [
+    {
+      "at_ms": 0.18159999999999998,
+      "avail_phys": 82651111424,
+      "detail": "effective budget 1440997376 B of 8589934592 B (in flight 0 B)",
+      "kind": "budget-shrink"
+    }
+  ],
+  "max_slice_bytes": 1717986918,
+  "mem_at_start": {
+    "avail_phys": 82651176960,
+    "process_private": 27029504,
+    "process_private_peak": 28004352,
+    "total_phys": 102997602304
+  },
+  "min_avail_phys": 82348863488,
+  "peak_inflight_bytes": 420175872,
+  "planned_slices": 82,
+  "process_private_peak": 483573760,
+  "report_file": "A:\\nexus-600b\\bench2\\m67\\slice-pressure.json",
+  "shards": 1,
+  "sweeps": [
+    {
+      "bytes_loaded": 4227387648,
+      "full_coverage": true,
+      "gib_per_s": 2.713833800187499,
+      "non_finite_slices": 0,
+      "slices_loaded": 82,
+      "sweep": 0,
+      "wall_s": 1.4507379
+    }
+  ],
+  "total_params": 6939037248,
+  "total_tensor_bytes": 4227387648,
+  "workers": 4
+}

@@ -1,0 +1,493 @@
+{
+  "architecture": "deepseek2",
+  "method": {
+    "Linear": {
+      "t": 0.5
+    }
+  },
+  "out_type": "Q4_0",
+  "tensors": 25,
+  "total_params": 22827457792,
+  "output_files": [
+    [
+      "fused-00001-of-00009.gguf",
+      43135339328,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00002-of-00009.gguf",
+      47484058464,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00003-of-00009.gguf",
+      47581974784,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00004-of-00009.gguf",
+      45354502752,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00005-of-00009.gguf",
+      47476689632,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00006-of-00009.gguf",
+      45354502752,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00007-of-00009.gguf",
+      47484058464,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00008-of-00009.gguf",
+      41102760128,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00009-of-00009.gguf",
+      12853144288,
+      "19e9fb0803ebd0c0ed94ffb79469730cb03f7f5d711132bd4963922a62d7cb66"
+    ]
+  ],
+  "wall_s": 139.5328627,
+  "process_private_peak": 2471153664,
+  "min_cos_quant": 0.9949067260107212,
+  "mean_cos_out_a": 0.999477450805119,
+  "mean_cos_out_b": 0.9994761257015125,
+  "all_finite": true,
+  "adapted_tensors": 61,
+  "resumed_shards": 8,
+  "per_tensor": [
+    {
+      "name": "blk.59.ffn_down_exps.weight",
+      "in_types": [
+        "Q6_K",
+        "Q6_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 3758096384,
+      "cos_parents": 0.9993536568777476,
+      "cos_out_a": 0.9998385916087891,
+      "cos_out_b": 0.999838210612448,
+      "cos_quant": 0.9959706964665125,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.59.ffn_down_shexp.weight",
+      "in_types": [
+        "Q6_K",
+        "Q6_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 14680064,
+      "cos_parents": 0.9990812523887851,
+      "cos_out_a": 0.9997709864744364,
+      "cos_out_b": 0.9997695858894908,
+      "cos_quant": 0.9951184286559988,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.59.ffn_gate_exps.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 3758096384,
+      "cos_parents": 0.9965972273774949,
+      "cos_out_a": 0.9991496577763909,
+      "cos_out_b": 0.9991482313368846,
+      "cos_quant": 0.9964305752432809,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.59.ffn_gate_inp.weight",
+      "in_types": [
+        "F32",
+        "F32"
+      ],
+      "out_type": "F32",
+      "elements": 1835008,
+      "cos_parents": 0.9998080953434436,
+      "cos_out_a": 0.999952032296628,
+      "cos_out_b": 0.9999520130723204,
+      "cos_quant": 1.0000000000000002,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.59.ffn_gate_shexp.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 14680064,
+      "cos_parents": 0.9959440938149184,
+      "cos_out_a": 0.9989869842394457,
+      "cos_out_b": 0.9989840324224416,
+      "cos_quant": 0.9960925259926147,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.59.ffn_norm.weight",
+      "in_types": [
+        "F32",
+        "F32"
+      ],
+      "out_type": "F32",
+      "elements": 7168,
+      "cos_parents": 0.9999999999952215,
+      "cos_out_a": 0.9999999999988054,
+      "cos_out_b": 0.9999999999988054,
+      "cos_quant": 1.0,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.59.ffn_up_exps.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 3758096384,
+      "cos_parents": 0.9966206417924522,
+      "cos_out_a": 0.9991555179916634,
+      "cos_out_b": 0.9991540882622925,
+      "cos_quant": 0.9964263925419965,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.59.ffn_up_shexp.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 14680064,
+      "cos_parents": 0.9962538224490376,
+      "cos_out_a": 0.999064164655251,
+      "cos_out_b": 0.9990618679472945,
+      "cos_quant": 0.996192722453494,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.attn_kv_a_mqa.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 4128768,
+      "cos_parents": 0.9960416805248277,
+      "cos_out_a": 0.9990115340315275,
+      "cos_out_b": 0.9990083247007988,
+      "cos_quant": 0.996197592104932,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.attn_kv_a_norm.weight",
+      "in_types": [
+        "F32",
+        "F32"
+      ],
+      "out_type": "F32",
+      "elements": 512,
+      "cos_parents": 0.999999999584893,
+      "cos_out_a": 0.9999999998962232,
+      "cos_out_b": 0.9999999998962232,
+      "cos_quant": 1.0,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.attn_kv_b.weight",
+      "in_types": [
+        "Q4_K",
+        "mla-k_b+v_b"
+      ],
+      "out_type": "Q4_0",
+      "elements": 16777216,
+      "cos_parents": 0.9967311076169477,
+      "cos_out_a": 0.9991821690810144,
+      "cos_out_b": 0.9991827162934117,
+      "cos_quant": 0.9953946975247198,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.attn_norm.weight",
+      "in_types": [
+        "F32",
+        "F32"
+      ],
+      "out_type": "F32",
+      "elements": 7168,
+      "cos_parents": 0.9999954258203009,
+      "cos_out_a": 0.9999988566444382,
+      "cos_out_b": 0.9999988562643889,
+      "cos_quant": 1.0000000000000002,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.attn_output.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 117440512,
+      "cos_parents": 0.996305696610234,
+      "cos_out_a": 0.9990771484110514,
+      "cos_out_b": 0.9990748454191776,
+      "cos_quant": 0.9964344932285013,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.attn_q_a.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 11010048,
+      "cos_parents": 0.9959190647460597,
+      "cos_out_a": 0.9989806609804341,
+      "cos_out_b": 0.998977828487302,
+      "cos_quant": 0.9961887170636958,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.attn_q_a_norm.weight",
+      "in_types": [
+        "F32",
+        "F32"
+      ],
+      "out_type": "F32",
+      "elements": 1536,
+      "cos_parents": 0.9999999599575172,
+      "cos_out_a": 0.9999999899894947,
+      "cos_out_b": 0.9999999899892639,
+      "cos_quant": 1.0,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.attn_q_b.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 37748736,
+      "cos_parents": 0.9945866878484793,
+      "cos_out_a": 0.9986458388700223,
+      "cos_out_b": 0.9986456710932194,
+      "cos_quant": 0.9950529502086486,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.exp_probs_b.bias",
+      "in_types": [
+        "F32",
+        "F32"
+      ],
+      "out_type": "F32",
+      "elements": 256,
+      "cos_parents": 1.0000000000000002,
+      "cos_out_a": 1.0000000000000002,
+      "cos_out_b": 1.0000000000000002,
+      "cos_quant": 1.0000000000000002,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.ffn_down_exps.weight",
+      "in_types": [
+        "Q6_K",
+        "Q6_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 3758096384,
+      "cos_parents": 0.9993828604343777,
+      "cos_out_a": 0.9998458903305855,
+      "cos_out_b": 0.9998455159754219,
+      "cos_quant": 0.9955930428784642,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.ffn_down_shexp.weight",
+      "in_types": [
+        "Q6_K",
+        "Q6_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 14680064,
+      "cos_parents": 0.9990779643956161,
+      "cos_out_a": 0.9997708377156515,
+      "cos_out_b": 0.9997680872397062,
+      "cos_quant": 0.9949067260107212,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.ffn_gate_exps.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 3758096384,
+      "cos_parents": 0.9965965995126834,
+      "cos_out_a": 0.9991496809203927,
+      "cos_out_b": 0.9991478938237305,
+      "cos_quant": 0.9963765076900103,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.ffn_gate_inp.weight",
+      "in_types": [
+        "F32",
+        "F32"
+      ],
+      "out_type": "F32",
+      "elements": 1835008,
+      "cos_parents": 0.9998931557749569,
+      "cos_out_a": 0.9999732963120819,
+      "cos_out_b": 0.9999732808608637,
+      "cos_quant": 1.0000000000000002,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.ffn_gate_shexp.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 14680064,
+      "cos_parents": 0.9962087674829685,
+      "cos_out_a": 0.9990537625275284,
+      "cos_out_b": 0.9990497198795827,
+      "cos_quant": 0.9961046179793742,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.ffn_norm.weight",
+      "in_types": [
+        "F32",
+        "F32"
+      ],
+      "out_type": "F32",
+      "elements": 7168,
+      "cos_parents": 0.9999999954916078,
+      "cos_out_a": 0.9999999988729034,
+      "cos_out_b": 0.9999999988729005,
+      "cos_quant": 1.0,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.ffn_up_exps.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 3758096384,
+      "cos_parents": 0.9965901000747681,
+      "cos_out_a": 0.9991480650254252,
+      "cos_out_b": 0.9991462572184969,
+      "cos_quant": 0.9963696696994234,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "blk.60.ffn_up_shexp.weight",
+      "in_types": [
+        "Q4_K",
+        "Q4_K"
+      ],
+      "out_type": "Q4_0",
+      "elements": 14680064,
+      "cos_parents": 0.9967148211480646,
+      "cos_out_a": 0.9991806054777892,
+      "cos_out_b": 0.9991761269813387,
+      "cos_quant": 0.99626286600177,
+      "coeffs": [
+        0.5,
+        0.5
+      ]
+    }
+  ]
+}

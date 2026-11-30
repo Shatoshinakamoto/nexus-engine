@@ -1,0 +1,114 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d55acd23ad7e81e38e16a990fdebbfbeaa7d8d4376c48b3c59e6e4db3d1db466",
+   "size": 3206
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3b1290244626da4df4257409390b4a246f5bb0c220d9ac52fb8a42b8bb9b2246",
+   "size": 178
+  },
+  "logs/deepseek-671b/04-slice-auto.summary.json": {
+   "sha256": "ce0969b397693dbca2847bad9861a10b8b969cc8450b9c381d7887749e7efc9f",
+   "size": 1038
+  },
+  "logs/deepseek-671b/run-671b-part2.sh": {
+   "sha256": "ff2073552b73ddc8ee57fed8fa278b186f2d1dda273f35ec76f66d82ca592cd2",
+   "size": 2348
+  },
+  "logs/deepseek-671b/run-671b.sh": {
+   "sha256": "b46991eafc6de93fd415f2f6aadf25324ae7e4b02e502028c951034d21f3e63a",
+   "size": 2462
+  },
+  "logs/deepseek-671b/runs__671b__01-create.log": {
+   "sha256": "67488d65ceb3a5489664149accb3f2e774ec97a9f0d8218960da2a0dc1af9bf9",
+   "size": 221
+  },
+  "logs/deepseek-671b/runs__671b__02-verify.log": {
+   "sha256": "870b6b7dd701e0cd2dc68d7b4bbcfbdcdbe779ff6b7bc61a06a403b6b1e096f2",
+   "size": 465
+  },
+  "logs/deepseek-671b/runs__671b__03-plan.log": {
+   "sha256": "9d57a4fb4e5831785593304b73969cc35cb17327cf1b09274eeee69cebe1a259",
+   "size": 370
+  },
+  "logs/deepseek-671b/runs__671b__04-slice-auto.log": {
+   "sha256": "dab643a78c697345608dfb3eec656e1775c7472961dbd7e97827ee0ffdb3b39f",
+   "size": 1215
+  },
+  "logs/deepseek-671b/runs__671b__05-slice-pressure.log": {
+   "sha256": "9b6db60d9760323ff9f6e402d52eac04b0e0866ccc2fbd1ae3de1a7808810640",
+   "size": 226
+  },
+  "logs/deepseek-671b/runs__671b__06-hog.log": {
+   "sha256": "281a425c0029161a991391328d9a19baa09ddca1c98f32e901adc68b3d7cb31c",
+   "size": 34
+  },
+  "logs/deepseek-671b/runs__671b__06-slice-pressure.json": {
+   "sha256": "d940a918ed74a6fb63816679209e937ee2b821fcada3d83f7c1fdc27272ecb09",
+   "size": 25481
+  },
+  "logs/deepseek-671b/runs__671b__06-slice-pressure.log": {
+   "sha256": "15a527ea35af758cf98f6df9d1cfcf9af383093826f50be859d8829376e79d8d",
+   "size": 984
+  },
+  "logs/deepseek-671b/runs__671b__components.json": {
+   "sha256": "c28dbb89f2424f4b123e1373f7b5d5e63cded23094ff46b3d56b7f7062a99d27",
+   "size": 991
+  },
+  "logs/deepseek-671b/runs__671b__failures.txt": {
+   "sha256": "b1232f5450fa041e7eba08636bc66cc3382d83272c26f3eb12f123f14692c9a1",
+   "size": 11
+  },
+  "logs/deepseek-671b/runs__671b__hf-digest-check.txt": {
+   "sha256": "55ee943c58ec08ad6585b5e497e9a247ddfd46402414658a13cf110182cdd0c8",
+   "size": 180
+  },
+  "results/summary.txt": {
+   "sha256": "6137dd2926ca8c2e665993104edc4e793873b985c540d00c33a46bd5691d0e98",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bed7e3b83f906713dcfd0d3f4d929e0851c292e0748775ba486a7630838bab8d",
+  "run_id": "2026-11-29_050000Z_ollama_df7b3cf"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "collected_utc": "2026-11-30T03:54:05Z",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "count_unit": "",
+  "date_utc": "2026-11-29T20:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_200000Z_ollama_df7b3cf",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/deepseek-671b/run-671b-part2.sh": {
+    "username": 1
+   }
+  },
+  "requested_by": "Big-model 600B .nxm thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "A:\\nexus-600b\\runs\\671b (owner PC)",
+  "title": "DeepSeek-V3-0324 671B as linked .nxm: digests, verify, plan, two sliced sweeps, memory hog",
+  "verdict": "pass",
+  "verdict_reason": "all product checks passed after F4"
+ },
+ "schema": 1
+}

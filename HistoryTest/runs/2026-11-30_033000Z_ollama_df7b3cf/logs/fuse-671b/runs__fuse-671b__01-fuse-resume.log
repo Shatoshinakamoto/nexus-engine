@@ -1,0 +1,70 @@
+{
+  "adapted_tensors": 61,
+  "all_finite": true,
+  "architecture": "deepseek2",
+  "mean_cos_out_a": 0.999477450805119,
+  "mean_cos_out_b": 0.9994761257015125,
+  "method": {
+    "Linear": {
+      "t": 0.5
+    }
+  },
+  "min_cos_quant": 0.9949067260107212,
+  "out_type": "Q4_0",
+  "output_files": [
+    [
+      "fused-00001-of-00009.gguf",
+      43135339328,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00002-of-00009.gguf",
+      47484058464,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00003-of-00009.gguf",
+      47581974784,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00004-of-00009.gguf",
+      45354502752,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00005-of-00009.gguf",
+      47476689632,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00006-of-00009.gguf",
+      45354502752,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00007-of-00009.gguf",
+      47484058464,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00008-of-00009.gguf",
+      41102760128,
+      "kept-on-resume (not re-hashed)"
+    ],
+    [
+      "fused-00009-of-00009.gguf",
+      12853144288,
+      "19e9fb0803ebd0c0ed94ffb79469730cb03f7f5d711132bd4963922a62d7cb66"
+    ]
+  ],
+  "process_private_peak": 2471153664,
+  "resumed_shards": 8,
+  "tensors": 25,
+  "total_params": 22827457792,
+  "wall_s": 139.5328627
+}
+
+real	2m22.680s
+user	0m0.015s
+sys	0m0.015s

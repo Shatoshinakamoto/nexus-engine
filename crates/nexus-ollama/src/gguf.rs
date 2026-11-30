@@ -185,6 +185,12 @@ pub struct GgufFile {
     pub metadata: BTreeMap<String, GgufValue>,
     /// Ordered list of tensors in the file.
     pub tensors: Vec<GgufTensorInfo>,
+    /// Number of KV metadata entries in the header (as declared and parsed).
+    pub kv_count: u64,
+    /// Absolute byte offset where the KV metadata section ends (it starts at 24).
+    /// Lets a writer copy the source metadata verbatim (`big_model` fuse output)
+    /// without re-encoding every value type.
+    pub kv_section_end: u64,
     tensor_index: HashMap<String, usize>,
     mmap: Mmap,
 }
@@ -241,6 +247,8 @@ impl GgufFile {
             let val = read_value(data, &mut cursor, vtype, 0)?;
             metadata.insert(key, val);
         }
+        // Recorded for verbatim metadata copies; `cursor` is bounds-checked by `read_*`.
+        let kv_section_end = cursor as u64;
 
         let alignment = metadata
             .get("general.alignment")
@@ -324,6 +332,8 @@ impl GgufFile {
             file_size,
             metadata,
             tensors,
+            kv_count: kv_count_u64,
+            kv_section_end,
             tensor_index,
             mmap,
         })
@@ -362,6 +372,19 @@ impl GgufFile {
             ));
         }
         Ok(&self.mmap[start..end])
+    }
+
+    /// Returns the raw, already-validated KV metadata bytes (`24..kv_section_end`),
+    /// so a writer can carry the source metadata over verbatim.
+    ///
+    /// Security: the range was produced by the bounds-checked parser in
+    /// [`GgufFile::open`], and `get` re-checks it against the map (`CWE-125`).
+    pub fn header_kv_bytes(&self) -> Result<&[u8]> {
+        let end = usize::try_from(self.kv_section_end)
+            .map_err(|_| Error::Format("KV section end exceeds usize".into()))?;
+        self.mmap
+            .get(24..end)
+            .ok_or_else(|| Error::Format("KV section out of bounds".into()))
     }
 
     /// Streams and dequantizes the named tensor into `Vec<f32>` via [`crate::quant::dequantize`].

@@ -1,0 +1,1 @@
+{"bytes":12853144288,"mean_cos_out_a":0.999477450805119,"mean_cos_out_b":0.9994761257015125,"min_cos_quant":0.9949067260107212,"sha256":"19e9fb0803ebd0c0ed94ffb79469730cb03f7f5d711132bd4963922a62d7cb66","shard":"fused-00009-of-00009.gguf","tensors":25,"wall_s":139.532234}

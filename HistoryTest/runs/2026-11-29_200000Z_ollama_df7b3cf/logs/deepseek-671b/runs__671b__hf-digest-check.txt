@@ -1,0 +1,1 @@
+2026-11-29: 9 of 9 shard SHA-256 digests recorded in deepseek-v3-0324.nxm match the LFS oids published at huggingface.co/api/models/unsloth/DeepSeek-V3-0324-GGUF/tree/main/Q4_K_M

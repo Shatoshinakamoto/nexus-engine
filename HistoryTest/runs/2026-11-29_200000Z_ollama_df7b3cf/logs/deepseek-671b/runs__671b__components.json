@@ -1,0 +1,36 @@
+[
+ {
+  "id": "deepseek-v3-0324",
+  "name": "DeepSeek-V3-0324 Q4_K_M (unsloth GGUF)",
+  "role": "backbone",
+  "format": "gguf",
+  "required": true,
+  "view": null,
+  "props": {
+   "source": "huggingface.co/unsloth/DeepSeek-V3-0324-GGUF",
+   "quant": "Q4_K_M"
+  },
+  "tag_record": null,
+  "license": {
+   "component_id": "deepseek-v3-0324",
+   "spdx_or_family": "MIT",
+   "flags": []
+  },
+  "source": {
+   "linked-file-set": {
+    "root_alias": "dsv3",
+    "rel_paths": [
+     "DeepSeek-V3-0324-Q4_K_M-00001-of-00009.gguf",
+     "DeepSeek-V3-0324-Q4_K_M-00002-of-00009.gguf",
+     "DeepSeek-V3-0324-Q4_K_M-00003-of-00009.gguf",
+     "DeepSeek-V3-0324-Q4_K_M-00004-of-00009.gguf",
+     "DeepSeek-V3-0324-Q4_K_M-00005-of-00009.gguf",
+     "DeepSeek-V3-0324-Q4_K_M-00006-of-00009.gguf",
+     "DeepSeek-V3-0324-Q4_K_M-00007-of-00009.gguf",
+     "DeepSeek-V3-0324-Q4_K_M-00008-of-00009.gguf",
+     "DeepSeek-V3-0324-Q4_K_M-00009-of-00009.gguf"
+    ]
+   }
+  }
+ }
+]

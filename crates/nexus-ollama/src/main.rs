@@ -135,6 +135,112 @@ enum Commands {
         output: PathBuf,
     },
 
+    // ==== Big-model slicing and fusing (`big_model`, 2026-11-29) ====
+    /// Plan forward-order slices of a GGUF (single or split) or a linked `.nxm` composite
+    SlicePlan {
+        /// First shard (`*-00001-of-0000N.gguf`), a single `.gguf`, or a `.nxm` v2.1 composite
+        #[arg(long)]
+        model: PathBuf,
+        /// Slice cap in MiB
+        #[arg(long, default_value_t = 2048)]
+        max_slice_mib: u64,
+        /// Component store root for a `.nxm` (default: its directory)
+        #[arg(long)]
+        store: Option<PathBuf>,
+        /// Component id inside a `.nxm` composite (default: the first GGUF backbone)
+        #[arg(long)]
+        component: Option<String>,
+        /// Approved root for the composite's linked files, `alias=DIR` (repeatable)
+        #[arg(long = "root", value_name = "ALIAS=DIR")]
+        roots: Vec<String>,
+        /// Write the full plan JSON here (must not exist; stdout gets a summary)
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+
+    /// Load every slice under a RAM budget with dynamic re-slicing; report measurements
+    SliceRun {
+        /// First shard, a single `.gguf`, or a `.nxm` v2.1 composite
+        #[arg(long)]
+        model: PathBuf,
+        /// RAM budget in MiB, or `auto` (a fraction of measured free RAM)
+        #[arg(long, default_value = "auto")]
+        budget: String,
+        /// Fraction of free RAM used by `--budget auto` (0.01..=0.95)
+        #[arg(long, default_value_t = 0.5)]
+        auto_fraction: f64,
+        /// Concurrent slice workers (1..=64)
+        #[arg(long, default_value_t = 4)]
+        workers: usize,
+        /// Sweeps over the whole model (1..=16); 2 or more checks determinism
+        #[arg(long, default_value_t = 2)]
+        sweeps: usize,
+        /// Keep at least this much RAM free (MiB); below it slices shrink at run time
+        #[arg(long, default_value_t = 4096)]
+        min_free_mib: u64,
+        /// Elements decoded per tensor part; 0 decodes every weight
+        #[arg(long, default_value_t = 65536)]
+        spot_elements: usize,
+        /// Slice cap in MiB (default: budget / (workers + 1))
+        #[arg(long)]
+        max_slice_mib: Option<u64>,
+        /// Stop each sweep after N slices (quick checks)
+        #[arg(long)]
+        limit_slices: Option<usize>,
+        /// Seconds to wait for free RAM when a slice is already at its smallest size
+        #[arg(long, default_value_t = 30)]
+        pressure_wait_s: u64,
+        /// Component store root for a `.nxm` (default: its directory)
+        #[arg(long)]
+        store: Option<PathBuf>,
+        /// Component id inside a `.nxm` composite (default: the first GGUF backbone)
+        #[arg(long)]
+        component: Option<String>,
+        /// Approved root for the composite's linked files, `alias=DIR` (repeatable)
+        #[arg(long = "root", value_name = "ALIAS=DIR")]
+        roots: Vec<String>,
+        /// Write the full report JSON here (must not exist; stdout gets a summary)
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+
+    /// Stream a linear / SLERP weight merge of two same-architecture GGUF shard sets
+    SliceFuse {
+        /// Model A (first shard or single `.gguf`); its metadata and shard layout are kept
+        #[arg(long)]
+        a: PathBuf,
+        /// Model B (first shard or single `.gguf`); must match A tensor for tensor
+        #[arg(long)]
+        b: PathBuf,
+        /// New output directory (must not exist)
+        #[arg(long)]
+        out_dir: PathBuf,
+        /// `linear` or `slerp`
+        #[arg(long, default_value = "linear")]
+        method: String,
+        /// Interpolation weight toward B (0..=1)
+        #[arg(long, default_value_t = 0.5)]
+        t: f32,
+        /// Output type for matrices: q8_0, q4_0 or f16
+        #[arg(long, default_value = "q8_0")]
+        out_type: String,
+        /// Worker threads (1..=64)
+        #[arg(long, default_value_t = 8)]
+        workers: usize,
+        /// Elements per worker chunk
+        #[arg(long, default_value_t = 4194304)]
+        chunk_elements: usize,
+        /// Stop after N tensors (writes `partial-*` files)
+        #[arg(long)]
+        limit_tensors: Option<usize>,
+        /// Continue into an existing --out-dir: keep complete shards, rewrite the rest
+        #[arg(long, default_value_t = false)]
+        resume: bool,
+        /// Write the full report JSON here (must not exist; stdout gets a summary)
+        #[arg(long)]
+        report: Option<PathBuf>,
+    },
+
     /// Verify a `.nxm` v2.1 composite container's RFC 8785 JCS directory, ECDSA P-256 signature, and optional linked payloads (`UNX-P2`)
     CompositeVerify {
         /// Path to the `.nxm` v2.1 composite container file
@@ -149,6 +255,10 @@ enum Commands {
         /// mutating commands used, or an older copy of a composite is not refused.
         #[arg(long)]
         store: Option<PathBuf>,
+        /// Approved root for linked components, as `alias=DIR` (repeatable).
+        /// Linked paths resolve only inside these directories (`UNX-SEC-02`, `CWE-22`).
+        #[arg(long = "root", value_name = "ALIAS=DIR")]
+        roots: Vec<String>,
     },
 
     // ==== `.nxm` v2.1 compose operations (`UNX-CMP-02`, page 05 §6) ====
@@ -172,6 +282,10 @@ enum Commands {
         /// Optional 32-byte private key as 64 hex characters (enables P-256 signing)
         #[arg(long)]
         key_hex: Option<String>,
+        /// Approved root for linked components, as `alias=DIR` (repeatable).
+        /// Linked paths resolve only inside these directories (`UNX-SEC-02`, `CWE-22`).
+        #[arg(long = "root", value_name = "ALIAS=DIR")]
+        roots: Vec<String>,
     },
 
     /// Add a component generation to a `.nxm` v2.1 composite (`UNX-CMP-02`)
@@ -187,6 +301,10 @@ enum Commands {
         /// Optional 32-byte private key as 64 hex characters
         #[arg(long)]
         key_hex: Option<String>,
+        /// Approved root for linked components, as `alias=DIR` (repeatable).
+        /// Linked paths resolve only inside these directories (`UNX-SEC-02`, `CWE-22`).
+        #[arg(long = "root", value_name = "ALIAS=DIR")]
+        roots: Vec<String>,
     },
 
     /// Remove a component in a new generation (`UNX-CMP-02`; bytes stay until compact)
@@ -604,10 +722,20 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 verify_digest: false,
             };
             let cap = max_bytes.unwrap_or(nexus_ollama::DEFAULT_MAX_NXM_V2_BYTES);
+            // The input kind comes from the file's magic bytes too, not only its name:
+            // Ollama stores GGUF models as extension-less `sha256-...` blobs, which the
+            // extension test sent to the safetensors parser (real run 2026-11-29).
             let is_gguf = source
                 .extension()
                 .and_then(|e| e.to_str())
-                .is_some_and(|e| e.eq_ignore_ascii_case("gguf"));
+                .is_some_and(|e| e.eq_ignore_ascii_case("gguf"))
+                || (source.is_file() && {
+                    let mut magic = [0u8; 4];
+                    std::fs::File::open(&source)
+                        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic))
+                        .is_ok()
+                        && &magic == b"GGUF"
+                });
             let report = if is_gguf {
                 nexus_ollama::compile_gguf_to_nxm_v2(&source, &output, &opts, cap)?
             } else {
@@ -695,10 +823,172 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             Ok(())
         }
 
+        Commands::SlicePlan {
+            model,
+            max_slice_mib,
+            store,
+            component,
+            roots,
+            out,
+        } => {
+            let set = open_big_model(&model, store.as_deref(), component.as_deref(), &roots)?;
+            let plan =
+                nexus_ollama::big_model::plan_slices(&set, max_slice_mib.saturating_mul(1 << 20))?;
+            if let Some(o) = &out {
+                write_new_json(o, &plan)?;
+            }
+            let experts = plan
+                .slices
+                .iter()
+                .filter(|s| s.group.contains("experts["))
+                .count();
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "architecture": plan.architecture,
+                    "shards": plan.shards,
+                    "tensors": plan.tensors,
+                    "layers": plan.layers,
+                    "total_params": plan.total_params,
+                    "total_tensor_bytes": plan.total_tensor_bytes,
+                    "max_slice_bytes": plan.max_slice_bytes,
+                    "slices": plan.slices.len(),
+                    "expert_group_slices": experts,
+                    "largest_slice_bytes": plan.slices.iter().map(|s| s.bytes).max(),
+                    "plan_file": out.map(|o| o.display().to_string()),
+                }))?
+            );
+            Ok(())
+        }
+
+        Commands::SliceRun {
+            model,
+            budget,
+            auto_fraction,
+            workers,
+            sweeps,
+            min_free_mib,
+            spot_elements,
+            max_slice_mib,
+            limit_slices,
+            pressure_wait_s,
+            store,
+            component,
+            roots,
+            out,
+        } => {
+            let set = open_big_model(&model, store.as_deref(), component.as_deref(), &roots)?;
+            let budget = if budget.eq_ignore_ascii_case("auto") {
+                nexus_ollama::big_model::BudgetMode::Auto {
+                    fraction: auto_fraction,
+                    cap: None,
+                }
+            } else {
+                let mib: u64 = budget.parse().map_err(|_| {
+                    nexus_ollama::Error::Format("--budget must be `auto` or a MiB count".into())
+                })?;
+                nexus_ollama::big_model::BudgetMode::Fixed(mib.saturating_mul(1 << 20))
+            };
+            let rep = nexus_ollama::big_model::run_slices(
+                &set,
+                &nexus_ollama::big_model::RunOptions {
+                    budget,
+                    workers,
+                    sweeps,
+                    min_free_bytes: min_free_mib.saturating_mul(1 << 20),
+                    spot_elements: if spot_elements == 0 {
+                        None
+                    } else {
+                        Some(spot_elements)
+                    },
+                    max_slice_bytes: max_slice_mib.map(|m| m.saturating_mul(1 << 20)),
+                    limit_slices,
+                    pressure_wait: std::time::Duration::from_secs(pressure_wait_s.min(3600)),
+                },
+            )?;
+            if let Some(o) = &out {
+                write_new_json(o, &rep)?;
+            }
+            let mut summary = serde_json::to_value(&rep)?;
+            if let Some(obj) = summary.as_object_mut() {
+                obj.remove("slices");
+                obj.insert(
+                    "report_file".into(),
+                    serde_json::json!(out.map(|o| o.display().to_string())),
+                );
+            }
+            println!("{}", serde_json::to_string_pretty(&summary)?);
+            // A run that broke its budget, lost coverage, decoded non-finite weights
+            // or read different bytes in two sweeps exits non-zero (CWE-754).
+            let ok = rep.budget_never_exceeded
+                && rep.determinism_mismatched == 0
+                && rep
+                    .sweeps
+                    .iter()
+                    .all(|s| s.full_coverage && s.non_finite_slices == 0);
+            if !ok {
+                return Err(nexus_ollama::Error::Format(
+                    "slice run failed a check: see the report".into(),
+                ));
+            }
+            Ok(())
+        }
+
+        Commands::SliceFuse {
+            a,
+            b,
+            out_dir,
+            method,
+            t,
+            out_type,
+            workers,
+            chunk_elements,
+            limit_tensors,
+            resume,
+            report,
+        } => {
+            let method = match method.as_str() {
+                "linear" => nexus_ollama::big_model::FuseMethod::Linear { t },
+                "slerp" => nexus_ollama::big_model::FuseMethod::Slerp { t },
+                other => {
+                    return Err(nexus_ollama::Error::Unsupported(format!(
+                        "fuse method '{other}' (use linear or slerp)"
+                    )))
+                }
+            };
+            let out_type = nexus_ollama::quant::GgmlType::from_name(&out_type.to_ascii_uppercase())
+                .ok_or_else(|| nexus_ollama::Error::Format("unknown --out-type".into()))?;
+            let sa = nexus_ollama::big_model::ShardSet::open(&a)?;
+            let sb = nexus_ollama::big_model::ShardSet::open(&b)?;
+            let rep = nexus_ollama::big_model::fuse_shard_sets(
+                &sa,
+                &sb,
+                &out_dir,
+                &nexus_ollama::big_model::FuseOptions {
+                    method,
+                    out_type,
+                    workers,
+                    chunk_elements,
+                    limit_tensors,
+                    resume,
+                },
+            )?;
+            if let Some(o) = &report {
+                write_new_json(o, &rep)?;
+            }
+            let mut summary = serde_json::to_value(&rep)?;
+            if let Some(obj) = summary.as_object_mut() {
+                obj.remove("per_tensor");
+            }
+            println!("{}", serde_json::to_string_pretty(&summary)?);
+            Ok(())
+        }
+
         Commands::CompositeVerify {
             path,
             verify_linked,
             store,
+            roots,
         } => {
             // SECURITY: the anti-rollback ledger lives in the store; verifying against a
             // different store than the one the mutations wrote to skips the check
@@ -708,7 +998,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     .map(Path::to_path_buf)
                     .unwrap_or_else(|| PathBuf::from("."))
             });
-            let store = nexus_ollama::composite_v21::ComponentStore::open(&store_root)?;
+            let store = open_store_with_roots(&store_root, &roots)?;
             let opts = nexus_ollama::composite_v21::VerifyOptions {
                 verify_all_blobs: verify_linked,
                 ..Default::default()
@@ -732,8 +1022,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             components,
             store,
             key_hex,
+            roots,
         } => {
-            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let store = open_store_with_roots(&store, &roots)?;
             let inputs: Vec<nexus_ollama::composite_v21::ComponentAddInput> =
                 serde_json::from_slice(&std::fs::read(&components)?)?;
             let key = parse_signing_key(key_hex.as_deref())?;
@@ -766,8 +1057,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             component,
             store,
             key_hex,
+            roots,
         } => {
-            let store = nexus_ollama::composite_v21::ComponentStore::open(&store)?;
+            let store = open_store_with_roots(&store, &roots)?;
             let input: nexus_ollama::composite_v21::ComponentAddInput =
                 serde_json::from_slice(&std::fs::read(&component)?)?;
             let key = parse_signing_key(key_hex.as_deref())?;
@@ -1143,6 +1435,59 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             Ok(())
         }
     }
+}
+
+/// Opens a component store and registers each `alias=DIR` approved root.
+///
+/// Security: aliases are validated and directories canonicalised by
+/// `register_approved_root`; linked paths can then resolve only inside them
+/// (`UNX-SEC-02`, `CWE-22`). Without a root, linked components are refused,
+/// which is why the CLI could not create or verify a linked composite before.
+fn open_store_with_roots(
+    store_root: &Path,
+    roots: &[String],
+) -> nexus_ollama::Result<nexus_ollama::composite_v21::ComponentStore> {
+    let mut store = nexus_ollama::composite_v21::ComponentStore::open(store_root)?;
+    for r in roots {
+        let (alias, dir) = r.split_once('=').ok_or_else(|| {
+            nexus_ollama::Error::Format(format!("--root '{r}' must be ALIAS=DIR"))
+        })?;
+        store.register_approved_root(alias.trim(), dir.trim())?;
+    }
+    Ok(store)
+}
+
+/// Opens a big model from a GGUF path (single or split) or a `.nxm` composite.
+fn open_big_model(
+    model: &Path,
+    store: Option<&Path>,
+    component: Option<&str>,
+    roots: &[String],
+) -> nexus_ollama::Result<nexus_ollama::big_model::ShardSet> {
+    let is_nxm = model
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("nxm"));
+    if is_nxm {
+        let root = store
+            .map(Path::to_path_buf)
+            .or_else(|| model.parent().map(Path::to_path_buf))
+            .unwrap_or_else(|| PathBuf::from("."));
+        let st = open_store_with_roots(&root, roots)?;
+        nexus_ollama::big_model::ShardSet::open_from_composite(model, &st, component)
+    } else {
+        nexus_ollama::big_model::ShardSet::open(model)
+    }
+}
+
+/// Writes JSON to a new file; refuses to overwrite an existing one (`CWE-73`).
+fn write_new_json<T: serde::Serialize>(path: &Path, value: &T) -> nexus_ollama::Result<()> {
+    let f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    serde_json::to_writer_pretty(std::io::BufWriter::new(f), value)?;
+    Ok(())
 }
 
 /// Parses the optional CLI signing key: 64 hex characters -> 32 bytes

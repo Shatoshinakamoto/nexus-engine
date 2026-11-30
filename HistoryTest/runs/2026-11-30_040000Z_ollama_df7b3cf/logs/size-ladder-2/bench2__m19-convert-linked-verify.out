@@ -1,0 +1,14 @@
+{
+  "valid": true,
+  "file_uuid": "5b0c0019-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+  "generation": 1,
+  "active_slot": "A",
+  "identity_root_sha256": "ef353ef8ddd027c019ef55bd6ee1000f841b495acac86857670d5ad5ba7cd4b0",
+  "directory_sha256": "27b3a0b828c35bfe65fe52cd78aee475906d979cee225dd69c0514ed0149aa79",
+  "signature_verified": false,
+  "verified_blobs": 1,
+  "license_summary": "unknown",
+  "license_flags": [
+    "unknown-license"
+  ]
+}

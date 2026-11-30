@@ -1,0 +1,19 @@
+Error: io error: The file exists. (os error 80)
+
+real	0m0.847s
+user	0m0.015s
+sys	0m0.015s
+41798400,
+  "layers": 61,
+  "max_slice_bytes": 2147483648,
+  "plan_file": "runs/671b/plan.json",
+  "shards": 9,
+  "slices": 264,
+  "tensors": 1025,
+  "total_params": 671026419200,
+  "total_tensor_bytes": 404424884224
+}
+
+real	0m0.851s
+user	0m0.016s
+sys	0m0.015s

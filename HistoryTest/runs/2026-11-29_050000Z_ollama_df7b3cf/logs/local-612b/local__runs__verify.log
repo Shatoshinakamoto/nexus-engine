@@ -1,0 +1,18 @@
+{
+  "valid": true,
+  "file_uuid": "6c1a7e2b-3d4f-4b5a-9c6d-7e8f9a0b1c2d",
+  "generation": 1,
+  "active_slot": "A",
+  "identity_root_sha256": "cbcdd3abbd9889874f007381540ab41ba2a6e9b8e36bf87a98499653cccfad5a",
+  "directory_sha256": "b87b2739d6cb15d257796e5f4359585951d380eb4976912d361eefdeb42703af",
+  "signature_verified": false,
+  "verified_blobs": 21,
+  "license_summary": "unknown",
+  "license_flags": [
+    "unknown-license"
+  ]
+}
+
+real	11m12.406s
+user	0m0.015s
+sys	0m0.000s

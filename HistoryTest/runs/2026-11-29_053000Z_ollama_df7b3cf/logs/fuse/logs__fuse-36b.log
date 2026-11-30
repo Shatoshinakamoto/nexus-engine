@@ -1,0 +1,30 @@
+{
+  "all_finite": true,
+  "architecture": "<local>",
+  "mean_cos_out_a": 0.9996570227381529,
+  "mean_cos_out_b": 0.999653146563076,
+  "method": {
+    "Slerp": {
+      "t": 0.5
+    }
+  },
+  "min_cos_quant": 0.9999418600584566,
+  "out_type": "Q8_0",
+  "output_files": [
+    [
+      "fused.gguf",
+      38901352736,
+      "4909c58feee0bf18745521c4dd5e3eb91f74493b8951a8e7703daa1ea050b18f"
+    ]
+  ],
+  "process_private_peak": 1098878976,
+  "tensors": 820,
+  "total_params": 36555309728,
+  "wall_s": 3941.6218416
+}
+
+real	65m47.419s
+user	0m0.000s
+sys	0m0.031s
+exit=0
+done

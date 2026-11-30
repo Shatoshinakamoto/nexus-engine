@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3b4ae94f9cd42015ca761ce20a7bfdbfef4062f384766e3978a525931f9e1b03",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "78ca569c8a946692ece82bd5573ba85089ea75c09d117ea4091edb5efebd60aa",
+   "size": 178
+  },
+  "logs/fuse/logs__fuse-36b-attempt1.log": {
+   "sha256": "91f95b7c3a845aea0d26bfc053f590b99010efef664cd39f413dda20c1c978be",
+   "size": 589
+  },
+  "logs/fuse/logs__fuse-36b.log": {
+   "sha256": "f0ae03699798fcf2702a8ceb90d9dab7c1b783cab85c7fcc56b7fcbd2c3ba9cd",
+   "size": 597
+  },
+  "logs/fuse/runs__fuse-36b__report-attempt1.json": {
+   "sha256": "6ac64b39a7196b99c361d8e421e9597f94fb456382a62808a2ee750b4ff8a380",
+   "size": 268472
+  },
+  "logs/fuse/runs__fuse-36b__report.json": {
+   "sha256": "ae94896751db929ed2030dbde70c3128786a99e99f1fe086cae622da9e9c294f",
+   "size": 266772
+  },
+  "logs/fuse/runs__fuse-36b__serve__chat-fused.jsonl": {
+   "sha256": "e4fa7956e07983877d2d59b19ee4538f36aada123dc3a9748165b5bb2c7dba9e",
+   "size": 2951
+  },
+  "logs/fuse/runs__fuse-36b__serve__chat-parentA-retry.jsonl": {
+   "sha256": "7e1734d8d5b41dfbbc2e058837793352484aa849c4c7c80f5f446f1d25215d8b",
+   "size": 2316
+  },
+  "logs/fuse/runs__fuse-36b__serve__server.log": {
+   "sha256": "79deb3106c8408756043718b0da2311666baf94ba3eeaa22f5b4ecf5d411a2f4",
+   "size": 1248
+  },
+  "results/summary.txt": {
+   "sha256": "9f59ad7f31c7db3f0099c0700906676e9387bd68ee7d50940e756244f434d9c8",
+   "size": 308
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0b150c5919d626085214331fa8a87d0e38cd34ef5a1db38d282a9af71180dfe0",
+  "run_id": "2026-11-29_200000Z_ollama_df7b3cf"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "collected_utc": "2026-11-30T03:54:06Z",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "count_unit": "",
+  "date_utc": "2026-11-29T05:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_053000Z_ollama_df7b3cf",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Big-model 600B .nxm thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "A:\\nexus-600b\\runs\\fuse-36b (owner PC)",
+  "title": "Sliced SLERP fuse of a 36.6B local pair, served by llama.cpp",
+  "verdict": "pass",
+  "verdict_reason": "fixed output loads and answers correctly"
+ },
+ "schema": 1
+}

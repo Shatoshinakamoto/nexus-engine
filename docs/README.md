@@ -121,6 +121,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Comparative benchmark evaluating 20 MCP tools (`F-02`), with the planned adaptive device-performance tuner documented separately from current functionality. |
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
 | [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
+| [`docs/features/big-model-slicing.md`](./features/big-model-slicing.md) | Real sliced loading, dynamic slicing and streaming fuse for models larger than RAM (600B-class `.nxm`). |
+| [`docs/commands/nexus-ollama-big-model.md`](./commands/nexus-ollama-big-model.md) | `slice-plan`, `slice-run`, `slice-fuse` and `--root ALIAS=DIR`: every flag, exit codes, examples. |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
 | [`docs/features/serving-runtime.md`](./features/serving-runtime.md) | Sharded matvec, paged KV, batching, speculative decoding and supervisor on the served path. |
 | [`docs/features/nexus-runtime.md`](./features/nexus-runtime.md) | Native `.nexus` autoregressive runtime and API implementation/verification status (`F-23`). |
@@ -140,6 +142,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md) - W3 real-run results: merge, fuse, quantize and training tests, findings and how to reproduce.
 - [`qa/real-run/w5-production.md`](qa/real-run/w5-production.md) - W5 real-run results: production jobs, media safeguards and consent, Fourth Mode profiles, capability trace, findings.
 - [`qa/real-run/w7-windows.md`](qa/real-run/w7-windows.md) - W7 real-run results on Windows: installers, GPU, isolation measurement, desktop window, findings and what was not run.
+- [`qa/real-run/w8-600b.md`](qa/real-run/w8-600b.md) - W8 real run: a 612B local-model `.nxm`, the 671B DeepSeek-V3-0324 as `.nxm`, sliced and dynamic-sliced loading, 36.6B and 671B fuses, findings F1 to F8.
 - [`commands/win-real-run.md`](commands/win-real-run.md) - the Windows test commands in `scripts/win/`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
 - [`features/model-growth.md`](features/model-growth.md) - grow models: depth up-scaling, FFN widening and MoE up-cycling into GGUF and `.nxm` composites, with measured quality. Command: [`commands/grow.md`](commands/grow.md). Evidence: [`2026-11-29_085332Z_grow_f24b639`](../HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md).

@@ -1,0 +1,302 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11ac6aec3a87a6534524ccaf9f25d0d94191b85dd7581c6134b30de108477835",
+   "size": 6237
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "633f9c9432c603e2e627b0af4634abb96df517ca4d0c287e19acc81a6521b63b",
+   "size": 178
+  },
+  "logs/size-ladder/bench__m07-convert-linked-create.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m07-convert-linked-create.out": {
+   "sha256": "cf75d4bb4baa1448f0a0aa604e3654995810f53b8bed6e3eb2f3a3bad39d2263",
+   "size": 177
+  },
+  "logs/size-ladder/bench__m07-convert-linked-verify.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m07-convert-linked-verify.out": {
+   "sha256": "77057941f3dce7c9cc06ed45bfddd30abfa2efa77ddc5244604abf348b9e836d",
+   "size": 448
+  },
+  "logs/size-ladder/bench__m07-convert-native-q8.err": {
+   "sha256": "5cb3189b27c8a5a12f1d4c67ad9cf8dbd4c04dd1fc17bc128f2c76261e5a2923",
+   "size": 101
+  },
+  "logs/size-ladder/bench__m07-convert-native-q8.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m07-slice-auto-fulldecode.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m07-slice-auto-fulldecode.out": {
+   "sha256": "0b4663db49e0a308563321b44ce2bc4208e44f66115662709092d21ed0ef2b0f",
+   "size": 1164
+  },
+  "logs/size-ladder/bench__m07-slice-pressure.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m07-slice-pressure.out": {
+   "sha256": "1a669f04ac14395a4279aa53b06238cb2cea2bf7e6959e296b5b3b22e717f85c",
+   "size": 937
+  },
+  "logs/size-ladder/bench__m07__slice-auto.json": {
+   "sha256": "0e936e532f18934330e867b7812a487174c8c8e6b48c12091fde61439b6904c9",
+   "size": 37672
+  },
+  "logs/size-ladder/bench__m07__slice-pressure.json": {
+   "sha256": "fb16d37d556082bb2139f61382c0b4ccee7f1e94927b9d16466962bf5332cbac",
+   "size": 18726
+  },
+  "logs/size-ladder/bench__m18-convert-linked-create.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m18-convert-linked-create.out": {
+   "sha256": "baf086fa2a615fb010a961aeb5eb272522e3c4551c775bc6e1c0ea335be6941d",
+   "size": 177
+  },
+  "logs/size-ladder/bench__m18-convert-linked-verify.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m18-convert-linked-verify.out": {
+   "sha256": "b0eeaf9acab0ca257aeb9e08985bf24e353b97f2cf90d3ccd4a8740959411478",
+   "size": 448
+  },
+  "logs/size-ladder/bench__m18-convert-native-q8.err": {
+   "sha256": "91f6d2096455bcae410f2702c301c30ea1bff2484bdcb82079876008c314a94a",
+   "size": 101
+  },
+  "logs/size-ladder/bench__m18-convert-native-q8.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m18-slice-auto-fulldecode.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m18-slice-auto-fulldecode.out": {
+   "sha256": "329cebb89a162b21d8f3ca818d6f94d48d05be42ea1b0da69dcc8526cb853ad0",
+   "size": 1160
+  },
+  "logs/size-ladder/bench__m18-slice-pressure.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m18-slice-pressure.out": {
+   "sha256": "db5fe8f6727d6c86972c7bebb6b0ba1f269f9acd96666b8de07ada1232b63bac",
+   "size": 936
+  },
+  "logs/size-ladder/bench__m18__slice-auto.json": {
+   "sha256": "1a6daa6fdd9f249341b178d3daee7ecd96b1a176a489ab6cf182485224381d7d",
+   "size": 41652
+  },
+  "logs/size-ladder/bench__m18__slice-pressure.json": {
+   "sha256": "36d506d3ce2b15a33208d3f25929fcc8834cf84d49c070b7dbffc48c9ccb92f5",
+   "size": 20846
+  },
+  "logs/size-ladder/bench__m19-convert-linked-create.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m19-convert-linked-create.out": {
+   "sha256": "3ac5147a16faef1009070a10244089aabce14df7c2373b09845940a423986ca3",
+   "size": 177
+  },
+  "logs/size-ladder/bench__m19-convert-linked-verify.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m19-convert-linked-verify.out": {
+   "sha256": "d71f8e3706f678f35d3acb54d92246ea308eda9cf4bfa6bb9dfb555c8e5c08c0",
+   "size": 448
+  },
+  "logs/size-ladder/bench__m19-convert-native-q8-retry.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m19-convert-native-q8-retry.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m19-convert-native-q8.err": {
+   "sha256": "5d8ed9687a82469d45438d0e9aa8b7f8a5698eca20b0e193d0d4dbb7769b0dbf",
+   "size": 101
+  },
+  "logs/size-ladder/bench__m19-convert-native-q8.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m19-slice-auto-fulldecode.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m19-slice-auto-fulldecode.out": {
+   "sha256": "47908f3b72251de0af697a0cfa86557ebcbc261cdeddd1245839e3386434dde1",
+   "size": 1160
+  },
+  "logs/size-ladder/bench__m19-slice-pressure.err": {
+   "sha256": "13c16707c29e00c28903aeccdc16e15ba2d6b8e6c2d27223e58927599161a137",
+   "size": 156
+  },
+  "logs/size-ladder/bench__m19-slice-pressure.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m19__slice-auto.json": {
+   "sha256": "cbf8037b4483277c2e90553ce855f24c645ad82a82191e8d4877ffe2c3ce9368",
+   "size": 23015
+  },
+  "logs/size-ladder/bench__m47-convert-linked-create.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m47-convert-linked-create.out": {
+   "sha256": "2e077b49509ba3dfae9b3d7148e81de716f033b65160f1fce43a4eba5f196065",
+   "size": 177
+  },
+  "logs/size-ladder/bench__m47-convert-linked-verify.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m47-convert-linked-verify.out": {
+   "sha256": "ea269b29da150abe1a3d98529cc6cec10054ff9a2349246588b36cd68e461afd",
+   "size": 448
+  },
+  "logs/size-ladder/bench__m47-convert-native-q8.err": {
+   "sha256": "c4cd20aa175e247c8f4baf87beac65289b226b75ae8a4452e1757d24812ce781",
+   "size": 102
+  },
+  "logs/size-ladder/bench__m47-convert-native-q8.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m47-slice-auto-fulldecode.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m47-slice-auto-fulldecode.out": {
+   "sha256": "63da75a22894b238bcb185adbf93208675a76f3c7b31bccee7091c35fc1ac42c",
+   "size": 1164
+  },
+  "logs/size-ladder/bench__m47-slice-pressure.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m47-slice-pressure.out": {
+   "sha256": "0f29f872e933afb050e0b729670f639517328449dc621c7ac530d192a16de223",
+   "size": 1320
+  },
+  "logs/size-ladder/bench__m47__slice-auto.json": {
+   "sha256": "c2d4049f646fc2612a16c8965d281953883ba71beaa15291252f7581f09ee8b6",
+   "size": 37885
+  },
+  "logs/size-ladder/bench__m47__slice-pressure.json": {
+   "sha256": "c12f33e7f323ee31cbcb19f40ef215701e7c2d7b26e0b12d0e694974562c6d08",
+   "size": 20004
+  },
+  "logs/size-ladder/bench__m48-convert-linked-create.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m48-convert-linked-create.out": {
+   "sha256": "6cf420adfcf926410a586d28c5f817ca40ec1c10d7557e8df9e79a76e6b1fe1d",
+   "size": 177
+  },
+  "logs/size-ladder/bench__m48-convert-linked-verify.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m48-convert-linked-verify.out": {
+   "sha256": "3acb7b6d8a6e435c56e7702a2d81b755aef30d6f0273c5c26e425fdc6dc63868",
+   "size": 448
+  },
+  "logs/size-ladder/bench__m48-convert-native-q8.err": {
+   "sha256": "9462803558a85f983cc997f985b8a686d9c4aa16060a68110855853ccc1fbb88",
+   "size": 101
+  },
+  "logs/size-ladder/bench__m48-convert-native-q8.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m48-slice-auto-fulldecode.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m48-slice-auto-fulldecode.out": {
+   "sha256": "c91cb257a0ae05c57f8326db18d720f95bcbf8dae58045cbbd6390c9c27ce948",
+   "size": 1168
+  },
+  "logs/size-ladder/bench__m48-slice-pressure.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/size-ladder/bench__m48-slice-pressure.out": {
+   "sha256": "4f5ac8bf2ba1aa59ecf85423dc3ce0a6ee77d80b7e8a69ad2add12bf4d5cda28",
+   "size": 1128
+  },
+  "logs/size-ladder/bench__m48__slice-auto.json": {
+   "sha256": "8ceb5e517fb5a6a2ca79d2fcd7eb432a981020cf65db54fa9c1c33071693c939",
+   "size": 37494
+  },
+  "logs/size-ladder/bench__m48__slice-pressure.json": {
+   "sha256": "0e8c690861d16c6ac2675ad90680c702c07e9ee27fabfe45e7f745b15279669b",
+   "size": 19288
+  },
+  "logs/size-ladder/bench__results.jsonl": {
+   "sha256": "916e03b9b6ac8683ec436689edb9936dd913da64937571f45c1a1b1e0715fc28",
+   "size": 3102
+  },
+  "results/summary.txt": {
+   "sha256": "db5356c69301583c24d7a72ef39d69caf36a14cd8549b385f298ef3be4d0f2a7",
+   "size": 328
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df1c3efbf4c7422cbf5c7fc9fbf297af378b8741213c400513649872cb1589c1",
+  "run_id": "2026-11-30_033000Z_ollama_df7b3cf"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "collected_utc": "2026-11-30T03:54:07Z",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "count_unit": "",
+  "date_utc": "2026-11-29T06:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_060000Z_ollama_df7b3cf",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Big-model 600B .nxm thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "A:\\nexus-600b\\bench (owner PC)",
+  "title": "Size ladder run 1 (7.6B-20.9B): linked and native .nxm conversion, sliced loads",
+  "verdict": "partial",
+  "verdict_reason": "native conversion fails; numbers not usable as benchmarks"
+ },
+ "schema": 1
+}

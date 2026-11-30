@@ -181,6 +181,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - [`docs/qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md): every mock, placeholder and fabricated value found on a production path, with its fix status.
+## 2026-11-29 - Big-model slicing, dynamic slicing and sliced fusing (600B-class `.nxm` run)
+
+### Added
+- `crates/nexus-ollama/src/big_model.rs`: split-GGUF shard sets, forward-order slice plans with MoE expert-group slices, a budgeted loader with SHA-256 per slice, decode checks and run-time re-slicing under measured RAM pressure, and a streaming linear/SLERP fuse that writes GGUF shards ([feature](features/big-model-slicing.md)).
+- `nexus-ollama slice-plan`, `slice-run`, `slice-fuse` ([commands](commands/nexus-ollama-big-model.md)).
+- `--root ALIAS=DIR` on `composite-create`, `composite-add`, `composite-verify`, so linked components work from the CLI.
+- Fuse layout adapter: DeepSeek MLA `attn_kv_b` rebuilt exactly from `attn_k_b` + `attn_v_b`.
+- Run record [W8](qa/real-run/w8-600b.md): 612B local composite, 671B DeepSeek-V3-0324 `.nxm`, fuses.
+
+### Fixed
+- `compile-nxm` misread extension-less Ollama blobs as safetensors; it now checks the GGUF magic.
+- Fuse output kept 2-D F32 tensors quantized, which crashed llama.cpp; full-precision tensors now keep their precision.
+
+### Known
+- Native `.nxm` v2 conversion holds the model several times in RAM and fails at 7.6B on a 96 GB PC (W8 F5).
 
 ## 2026-11-29 - Real-run W7: MSI install folder confirmed on Windows
 

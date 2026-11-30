@@ -1,0 +1,12 @@
+0.00.942.919 I srv  llama_server: initializing ...
+0.00.950.111 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.961.582 I srv    load_model: loading model 'runs/fuse-36b/out/fused.gguf'
+0.04.070.347 W load: setting token '<|constrain|>' (200003) attribute to USER_DEFINED (16), old attributes: 8
+0.04.070.778 W load: setting token '<|message|>' (200008) attribute to USER_DEFINED (16), old attributes: 8
+0.04.075.021 W load: setting token '<|channel|>' (200005) attribute to USER_DEFINED (16), old attributes: 8
+0.04.075.028 W load: setting token '<|start|>' (200006) attribute to USER_DEFINED (16), old attributes: 8
+0.04.075.069 W load: special_eog_ids contains both '<|return|>' and '<|call|>', or '<|calls|>' and '<|flush|>' tokens, removing '<|end|>' token from EOG list
+1.18.082.222 I cmn          init: llama threadpool init, n_threads = 8
+llm-engine\llama.cpp\ggml\src\ggml-cpu\ops.cpp:724: GGML_ASSERT(src1->type == GGML_TYPE_F32) failed
+llm-engine\llama.cpp\ggml\src\ggml-cpu\ops.cpp:724: GGML_ASSERT(src1->type == GGML_TYPE_F32) failed
+llm-engine\llama.cpp\ggml\src\ggml-cpu\ops.cpp:724: GGML_ASSERT(src1->type == GGML_TYPE_F32) failed

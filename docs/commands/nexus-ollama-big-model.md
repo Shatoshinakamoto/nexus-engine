@@ -1,0 +1,118 @@
+# `nexus-ollama slice-plan`, `slice-run`, `slice-fuse` and `--root`
+
+Commands for models far larger than RAM (added 2026-11-29 for the 600B-class `.nxm` run). Feature page:
+[`features/big-model-slicing.md`](../features/big-model-slicing.md). Run record:
+[`qa/real-run/w8-600b.md`](../qa/real-run/w8-600b.md).
+
+**Privileges:** none. Every command runs as a normal user. They read model files and write only to paths you give
+(`--out`, `--report`, `--out-dir`), which must not exist yet.
+
+## `slice-plan`
+
+```
+nexus-ollama slice-plan --model <PATH> [--max-slice-mib N] [--store DIR] [--component ID] [--root ALIAS=DIR ...] [--out FILE]
+```
+
+Reads the tensor index of a model and prints how it would be cut into forward-order slices: `head` (embeddings),
+per layer a `core` slice (attention, norms, router, shared expert) and MoE `experts[a..b)` groups that hold the
+gate, up and down weights of the same experts, then `tail` (output norm and head). Tensors larger than the cap are
+cut on row (or expert) boundaries, so every piece stays decodable. Only headers are read.
+
+| Flag | Type | Default | What it does |
+|---|---|---|---|
+| `--model` | path | required | A single `.gguf`, the first shard of a split GGUF (`*-00001-of-0000N.gguf`; every sibling must exist and declare matching `split.no` / `split.count`), or a `.nxm` v2.1 composite whose component is a linked GGUF |
+| `--max-slice-mib` | integer | `2048` | Slice cap in MiB; at least 1 MiB |
+| `--store` | path | the `.nxm`'s folder | Composite store root (`.nxm` only) |
+| `--component` | string | first GGUF `backbone` | Which component of a composite to plan |
+| `--root` | `ALIAS=DIR` | none | Approved root for the composite's linked files (repeatable) |
+| `--out` | path | none | Write the full plan JSON (refuses an existing file) |
+
+Output: a JSON summary (architecture, shards, tensors, layers, total parameters and bytes, slice count, expert-group
+slices, largest slice). Exit 0 on success, 1 on any refusal.
+
+## `slice-run`
+
+```
+nexus-ollama slice-run --model <PATH> [--budget auto|MiB] [--auto-fraction F] [--workers N] [--sweeps N]
+                       [--min-free-mib N] [--spot-elements N] [--max-slice-mib N] [--limit-slices N] [--pressure-wait-s N]
+                       [--store DIR] [--component ID] [--root ALIAS=DIR ...] [--out FILE]
+```
+
+Loads every slice into owned buffers with positional reads (not a memory map, so the measured private memory is
+what the loader really holds), SHA-256s each slice, decodes weights, and checks that every value is finite. A byte
+gate keeps the bytes in flight under the budget; before each admission the budget is re-derived from measured free
+RAM (`min(budget, in-flight + free - min_free)`). When a slice does not fit and nothing else is in flight it is cut
+in two and re-queued (**dynamic slicing**, recorded as a `re-slice` event). Slices are not split below 1 MiB: at that
+size the worker waits up to `--pressure-wait-s` for memory (a `pressure-wait` event) and then fails the run rather
+than over-allocating.
+
+| Flag | Type | Default | What it does |
+|---|---|---|---|
+| `--budget` | `auto` or MiB | `auto` | Fixed RAM budget, or a fraction of measured free RAM at start |
+| `--auto-fraction` | float 0.01..=0.95 | `0.5` | Fraction used by `--budget auto` |
+| `--workers` | integer 1..=64 | `4` | Concurrent slice loaders |
+| `--sweeps` | integer 1..=16 | `2` | Passes over the whole model; 2 or more compare digests across passes (determinism) |
+| `--min-free-mib` | integer | `4096` | RAM to leave free; below it slices shrink at run time |
+| `--spot-elements` | integer | `65536` | Elements decoded per tensor part; `0` decodes every weight |
+| `--max-slice-mib` | integer | budget / (workers + 1) | Planned slice cap |
+| `--limit-slices` | integer | none | Stop each sweep after N slices (quick checks; coverage is then judged on those N) |
+| `--pressure-wait-s` | integer 0..=3600 | `30` | When a slice is already at its smallest useful size (1 MiB) and free RAM is below `--min-free-mib`, wait this long for memory before failing |
+| `--store`, `--component`, `--root` | | | As for `slice-plan` |
+| `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
+
+Exit codes: 0 when the budget was never exceeded, every sweep covered every planned byte, no slice decoded a
+non-finite value and every repeated slice hashed the same; 1 otherwise (`CWE-754`: a failed check is never exit 0).
+
+## `slice-fuse`
+
+```
+nexus-ollama slice-fuse --a <PATH> --b <PATH> --out-dir <NEW DIR> [--method linear|slerp] [--t F]
+                        [--out-type q8_0|q4_0|f16] [--workers N] [--chunk-elements N] [--limit-tensors N] [--report FILE]
+```
+
+Streams a weight merge of two same-architecture GGUF shard sets. Both must hold the same tensor names with the same
+dimensions (refused as `architecture-mismatch` otherwise), with one exact exception: DeepSeek MLA `attn_kv_b` in A is
+rebuilt from B's `attn_k_b` + `attn_v_b` when B was written by a newer llama.cpp converter (geometry checked; the
+report counts these as `adapted_tensors`). Each tensor is decoded in row chunks from both parents,
+merged in f64, re-quantized and written, so memory stays near `workers x chunk-elements x ~20 bytes` whatever the
+model size. The output keeps A's shard layout and A's metadata verbatim, plus `nexus.fuse.method` and
+`nexus.fuse.out_type`. Per tensor it measures cosine to each parent, between the parents, and between the f32 merge
+and its re-quantized form.
+
+| Flag | Type | Default | What it does |
+|---|---|---|---|
+| `--a`, `--b` | path | required | Parents (single `.gguf` or first shard) |
+| `--out-dir` | path | required | New directory; refused if it exists, files are created with `create_new` |
+| `--method` | `linear` or `slerp` | `linear` | `(1-t)a + tb`, or mergekit-style SLERP per tensor (linear when `abs(cos) > 0.9995`) |
+| `--t` | float 0..=1 | `0.5` | Weight toward B |
+| `--out-type` | `q8_0`, `q4_0`, `f16` | `q8_0` | Type for matrices with rows divisible by 32; 1-D tensors stay F32, other matrices F16 |
+| `--workers` | integer 1..=64 | `8` | Threads per chunk group |
+| `--chunk-elements` | integer 4096..=64Mi | `4194304` | Elements per worker chunk |
+| `--limit-tensors` | integer | none | Stop after N tensors; files are named `partial-*` so they are never taken for a model |
+| `--report` | path | none | Full per-tensor report JSON |
+
+## `--root ALIAS=DIR` on `composite-create`, `composite-add`, `composite-verify`
+
+Registers an approved root so `linked-file` and `linked-file-set` components can be created and verified from the
+CLI. Before this flag the CLI never registered a root, so every linked component was refused ("unregistered root_alias")
+and a composite could not reference a 400 GB model without copying it. Aliases must be lowercase letters, digits,
+`.`, `_` or `-` (at most 64); directories are canonicalised; linked paths resolve only inside them and symlink escapes
+are refused (`UNX-SEC-02`, `CWE-22`). Pass the same roots to `composite-verify` that were used to create it.
+
+## Examples
+
+```
+# plan a 9-shard model with 2 GiB slices
+nexus-ollama slice-plan --model A:\nexus-600b\sources\m\Q4_K_M\M-Q4_K_M-00001-of-00009.gguf --max-slice-mib 2048
+
+# wrap it as a linked .nxm (no copy), verify every byte, then load it sliced
+nexus-ollama composite-create -o A:\nexus-600b\m.nxm --uuid <uuid> --components comps.json --store A:\nexus-600b\store --root src=A:\nexus-600b\sources\m
+nexus-ollama composite-verify A:\nexus-600b\m.nxm --store A:\nexus-600b\store --root src=A:\nexus-600b\sources\m
+nexus-ollama slice-run --model A:\nexus-600b\m.nxm --store A:\nexus-600b\store --root src=A:\nexus-600b\sources\m --budget 32768 --workers 8 --sweeps 2 --out run.json
+
+# SLERP two same-architecture models into Q4_0
+nexus-ollama slice-fuse --a a-00001-of-00009.gguf --b b-00001-of-00009.gguf --out-dir fused --method slerp --t 0.5 --out-type q4_0 --workers 12
+```
+
+Security notes: none of these flags weakens a control. `--budget` far above free RAM is still bounded at run time
+by `--min-free-mib`; `--min-free-mib 0` lets the loader use all free RAM, which can make the PC page heavily.

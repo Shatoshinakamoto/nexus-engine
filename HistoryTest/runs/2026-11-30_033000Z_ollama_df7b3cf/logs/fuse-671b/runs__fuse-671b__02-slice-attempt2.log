@@ -1,0 +1,5 @@
+Error: invalid format: tensor 'blk.60.ffn_down_exps.weight' range [6479215328..8593144544] exceeds file size 7210597088
+
+real	0m0.080s
+user	0m0.015s
+sys	0m0.000s

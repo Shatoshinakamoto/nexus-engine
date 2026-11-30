@@ -127,6 +127,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** 16,860 unearned capability ticks reset; the CI verifier now fails on any tick without an archived run instead of requiring all ticks; the desktop no longer defaults to canned demo replies.
 - **Why it is secure now:** status claims are bound to evidence (NIST SP 800-53 SA-11, SI-7; NIST SSDF PW.8), and the default behaviour is the real one (CISA Secure by Design). No access-control, isolation or content-safety control changed; D10 untouched.
 - **Verification:** [`2026-11-29_044956Z_mock-audit_6e2bac5`](../HistoryTest/runs/2026-11-29_044956Z_mock-audit_6e2bac5/RUN.md): honesty gate PASS (0 ticked), roadmap and docs checks PASS, parity fixtures up to date, claude-ui 178 pass / 0 fail, claude-rust-core 176 pass / 0 fail.
+## 2026-11-29 — Big-model loader, fuse and linked composites from the CLI
+- **Type:** hardening (new code), patch
+- **CVE / CWE / advisory:** none; CWE-22, CWE-73, CWE-125, CWE-190, CWE-345, CWE-400, CWE-754, CWE-770
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama` (`big_model.rs`, `main.rs`, `gguf.rs`)
+- **What changed:** new sliced loader and fuse for models larger than RAM; `--root ALIAS=DIR` registers approved roots for linked composite components (before it, the CLI refused every linked component); GGUF magic sniffing in `compile-nxm`. Two `unsafe` blocks call read-only `kernel32` memory queries with correctly sized `repr(C)` structs.
+- **Why it is secure now:** linked paths still resolve only inside canonicalised approved roots with symlink-escape refusal and on-disk lengths checked against the directory (`UNX-SEC-02`, CWE-22, CWE-345); every range is checked and every buffer is gated by a RAM budget with fallible reservation (CWE-125, CWE-190, CWE-400, CWE-770); outputs are created with `create_new` in new directories (CWE-73); failed checks exit non-zero (CWE-754). No control was removed; no new dependency (SSDF PW.4).
+- **Verification:** `cargo test -p nexus-ollama` (all pass; `big_model` tests incl. malformed-split, no-overwrite, pressure fail-closed, MLA exact rebuild, resume); real runs in [W8](qa/real-run/w8-600b.md), including 9/9 shard digests matching Hugging Face's published SHA-256.
 
 ## 2026-11-29 — Defender false-positive report submitted
 - **Type:** accepted risk (open)
