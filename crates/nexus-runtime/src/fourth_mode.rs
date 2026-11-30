@@ -489,33 +489,20 @@ impl ProgressiveModelCycler {
         mounted
     }
 
-    /// Executes an automated **Single-Prompt Full-Model Deep Audit Sweep** (`exhaustive_sweep`, `CAP-043`)
-    /// for **any** model size $P_{\text{total}}$, marching the `$M \times #B$` window across 100% of
-    /// the $N_{\text{slices}} = \lceil P_{\text{total}} / \#B \rceil$ slices in
-    /// $T_{\text{full\_cycle}} = \lceil N_{\text{slices}} / M \rceil$ steps and returning the
-    /// cryptographic **Proof-of-Coverage Certificate ID** (`nxcert_<sha256>`, `CAP-071`).
+    /// Marches the cursor across 100% of the $N_{\text{slices}}$ planned slices in
+    /// $T_{\text{full\_cycle}} = \lceil N_{\text{slices}} / M \rceil$ steps and returns the coverage
+    /// certificate id (`nxcert_<sha256>`, `CAP-071`).
+    ///
+    /// **Planning only (MA-36, 2026-11-30).** This cycler never opens weights or runs a model, so it records
+    /// no findings: until that date it wrote a made-up "Verified invariant" finding with confidence 0.96 every
+    /// third of the sweep, which a reader could take for real audit results (CWE-345). The certificate now
+    /// attests cursor coverage only. Real sweeps that run a model over data slices are
+    /// [`crate::sweep_exec::run_sweep`] (`POST /v1/nexus/sweep/run`).
     pub fn run_exhaustive_full_sweep(&mut self, codebase_merkle_root: &str) -> String {
         let total_steps = self.allocation.steps_for_full_cycle;
-        let total_b = self.allocation.config.total_model_b;
-        let slice_b = self.allocation.config.slice_size_b;
-        let report_stride = (total_steps / 3).max(1);
         for step in 0..total_steps {
-            let slice_id = self.cursor_position;
-            let finding = if step % report_stride == 0 {
-                Some(SweepFinding {
-                    slice_id,
-                    target_symbol: format!("module_segment_{step}"),
-                    cwe_or_category: "CWE-20 / NIST-SI-10".to_string(),
-                    summary: format!(
-                        "Verified invariant on {slice_b}B slice #{slice_id} during {total_b}B model sweep"
-                    ),
-                    epistemic_confidence: 0.96,
-                    proof_artifact_id: format!("art_sweep_{step:04x}"),
-                })
-            } else {
-                None
-            };
-            self.step_turn((step as f32 + 1.0) * 0.01, finding);
+            // SECURITY: no fabricated findings (MA-36, CWE-345); only the cursor and coverage bitmap advance.
+            self.step_turn((step as f32 + 1.0) * 0.01, None);
         }
         self.compute_proof_of_coverage_certificate(codebase_merkle_root)
     }
@@ -3579,6 +3566,8 @@ mod tests {
             assert_eq!(cert.visited_slices_count, exp_slices);
             assert_eq!(cert.steps_for_full_cycle, exp_steps);
             assert!((cert.coverage_ratio - 1.0).abs() < 1e-9);
+            // MA-36: a planning sweep records no findings.
+            assert!(cycler.findings.is_empty());
 
             let ckpt = cycler.export_checkpoint();
             assert_eq!(ckpt.total_slices, exp_slices);

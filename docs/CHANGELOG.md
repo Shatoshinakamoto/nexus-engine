@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Sweep modes on the native runtime; configurable retrieval
+
+### Added
+- Real sweep modes over data slices with a native model (`crates/nexus-runtime/src/sweep_exec.rs`): `full` (full audit sweep), `cycles` (sweep N cycles), `until_answered` (stops at the first answer whose evidence quote is found verbatim in a shown slice) and `incremental` (one cycle per call, resumable state bound by SHA-256 to the question and slices); BM25-ranked, sequential and stratified order; fixed or doubling windows; confirm pass; carried notes ([feature](features/sweep-modes.md)).
+- `nexus-runtime sweep`, `retrieval-defaults` and `retrieval-settings` commands ([sweep](commands/sweep.md), [retrieval-defaults](commands/retrieval-defaults.md), [retrieval-settings](commands/retrieval-settings.md)).
+- Retrieval options configurable at three levels, merged per field (request > runtime > model > built-in): `retrieval-settings.json` and `GET`/`POST /v1/nexus/retrieval/settings` (POST needs the management token), a `retrieval` block in the `.nexus` manifest (carried by compiled `.nxm`), and `POST /v1/nexus/retrieval/resolve` showing which level set each option ([config](configuration/retrieval-settings.md)).
+- `nexus_ollama::nexus_format::rewrite_manifest`: writes a model copy with changed metadata; payload copied unchanged and re-verified.
+- `POST /v1/nexus/sweep/run` with the content gate on question, slices and output.
+- Desktop Runtime → Retrieval tab: machine-wide retrieval settings (saving is a confirmed, audited action) and "Try a sweep" with per-cycle results, evidence and option sources (`sweepRun`, `retrievalSettingsGet`, `retrievalSettingsSet`, `retrievalResolve`).
+- `tests/real/runtime/sweep_bench.py`: real-model benchmark of one-shot full audit vs the new modes.
+- Roadmap/TODO [`roadmap/SWEEP-MODES-ROADMAP.md`](roadmap/SWEEP-MODES-ROADMAP.md) and cited research plan [`research/selective-retrieval-plan.md`](research/selective-retrieval-plan.md) (Mamba/SSM, BM25, HyDE, ColBERT, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading).
+
+### Fixed
+- MA-36: the Fourth Mode planning cycler's exhaustive sweep wrote made-up "Verified invariant" findings; it now records none.
+- The master roadmap index linked no growth-limits page (docs index check failed on main).
+
 ## 2026-11-30 - Vision-language text models, Ministral 3, Granite Code; clear refusals
 
 ### Added

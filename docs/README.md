@@ -45,6 +45,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered release runbook: validation → build → tiers → CI → container → close-out; includes the Windows 11 log bundle. |
 | [`docs/release/signpath-application.md`](./release/signpath-application.md) | Draft SignPath Foundation application, the owner's checklist before applying (public repository, first release, references) and questions to ask SignPath. |
 | [`docs/MCP-GATEWAY.md`](./MCP-GATEWAY.md) | Operator deployment guide for the authenticated MCP Gateway, policy configuration, and current verification boundary. |
+| [`docs/roadmap/SWEEP-MODES-ROADMAP.md`](./roadmap/SWEEP-MODES-ROADMAP.md) | Sweep modes and selective retrieval roadmap/TODO (`SWP-*`): data-slice modes, three-level retrieval config, research and weight-slice items, benchmarks. |
+| [`docs/research/selective-retrieval-plan.md`](./research/selective-retrieval-plan.md) | Cited forward plan for smarter selective retrieval: BM25, HyDE, ColBERT, Mamba, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading; experiments EXP-SWP-01..06. |
 | [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: shipped/scaffolded/research status, N1–N10 phases, including adaptive target-rate tuning and the persistent feasibility-research loop. |
 | [`docs/research/n10-feasibility-notebook.md`](./research/n10-feasibility-notebook.md) | Living N10 / M10 large-model feasibility notebook: dated roofline bounds, what works today vs. physical walls, negative results log, and falsifiable experiments. |
 | [`deprecated/README.md`](../deprecated/README.md) | The deprecated desktop apps (old Studio, Electron shell and its Rust port), moved there on 2026-11-24: old path to new path table, what still uses them, and security notes. The default desktop app is NEXUS Desktop ([`docs/features/claude-desktop.md`](./features/claude-desktop.md)). |
@@ -121,6 +123,10 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Comparative benchmark evaluating 20 MCP tools (`F-02`), with the planned adaptive device-performance tuner documented separately from current functionality. |
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
 | [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
+| [`docs/features/sweep-modes.md`](./features/sweep-modes.md) | Sweep modes on the native runtime (full, N cycles, till answered, incremental), grounded stop rule, retrieval options configurable per request, runtime and model file. |
+| [`docs/commands/sweep.md`](./commands/sweep.md) | `nexus-runtime sweep`: every flag, output, exit codes, examples. |
+| [`docs/commands/retrieval-defaults.md`](./commands/retrieval-defaults.md) | `nexus-runtime retrieval-defaults`: a model file's own retrieval defaults (show, set, clear). |
+| [`docs/commands/retrieval-settings.md`](./commands/retrieval-settings.md) | `nexus-runtime retrieval-settings`: machine-wide retrieval settings file. |
 | [`docs/features/big-model-slicing.md`](./features/big-model-slicing.md) | Real sliced loading, dynamic slicing and streaming fuse for models larger than RAM (600B-class `.nxm`). |
 | [`docs/commands/nexus-ollama-big-model.md`](./commands/nexus-ollama-big-model.md) | `slice-plan`, `slice-run`, `slice-fuse` and `--root ALIAS=DIR`: every flag, exit codes, examples. |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
@@ -205,6 +211,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example. |
 | [`docs/configuration/claude-desktop-workflow.md`](./configuration/claude-desktop-workflow.md) | `.github/workflows/claude-desktop.yml`: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop and the optional SignPath signing job, every setting and its security effect. |
 | [`docs/configuration/claude-rust-tauri-conf.md`](./configuration/claude-rust-tauri-conf.md) | `tauri.conf.json` and `tauri.windows.conf.json` of the Tauri variant: how they merge, every key with its security impact, the CSP and headers, an annotated example and the accepted risks. |
+| [`docs/configuration/retrieval-settings.md`](./configuration/retrieval-settings.md) | `retrieval-settings.json`: every key, precedence (request > runtime > model > built-in), reload. |
 | [`docs/configuration/growth-limits.md`](./configuration/growth-limits.md) | `growth-limits.json`: every key, env overrides, load order, HTTP route. |
 
 ---

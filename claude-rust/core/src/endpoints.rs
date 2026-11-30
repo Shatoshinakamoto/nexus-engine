@@ -124,6 +124,17 @@ fn obj(body: Option<&Value>) -> Map<String, Value> {
     }
 }
 
+/// Copies only the allow-listed keys of `o` (CWE-20, CWE-915).
+fn pick_keys(o: &Map<String, Value>, keys: &[&str]) -> Map<String, Value> {
+    let mut picked = Map::new();
+    for k in keys {
+        if let Some(v) = o.get(*k) {
+            picked.insert((*k).to_string(), v.clone());
+        }
+    }
+    picked
+}
+
 fn enc(units: &[u16]) -> Result<String, String> {
     encode_uri_component_units(units)
 }
@@ -322,6 +333,12 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             }
             EndpointCall::post("/v1/nexus/growth/limits", Value::Object(picked))
         }
+        // Sweep modes and retrieval settings (owner 2026-11-30).
+        // SECURITY: only the documented keys are forwarded (CWE-20, CWE-915); the runtime checks again.
+        "sweepRun" => EndpointCall::post("/v1/nexus/sweep/run", Value::Object(pick_keys(&o, &["model", "question", "slices", "text", "slice_chars", "options", "state"]))),
+        "retrievalSettingsGet" => EndpointCall::get("/v1/nexus/retrieval/settings"),
+        "retrievalSettingsSet" => EndpointCall::post("/v1/nexus/retrieval/settings", Value::Object(pick_keys(&o, &["profile", "allow_model_defaults"]))),
+        "retrievalResolve" => EndpointCall::post("/v1/nexus/retrieval/resolve", Value::Object(pick_keys(&o, &["model", "options"]))),
         "compositeCreate" => EndpointCall::post("/v1/nexus/composites/create", Value::Object(o)),
         "compositeVerify" => EndpointCall::post("/v1/nexus/composites/verify", Value::Object(o)),
         "productionRecordsList" => EndpointCall::get("/v1/nexus/production/records"),
