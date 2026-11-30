@@ -159,7 +159,10 @@ runs.
 |---|---|---|---|---|
 | 2026-11-30 09:03:28 | runtime-training | `b9bae9a` | pass | [NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows (fixed wrong-base check)](runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md) |
 | 2026-11-30 09:00:36 | runtime-training | `dc7b708` | fail | [NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows](runs/2026-11-30_090036Z_runtime-training_dc7b708/RUN.md) |
+| 2026-11-30 08:59:45 | runtime | `9277845` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_085945Z_runtime_9277845/RUN.md) |
+| 2026-11-30 08:59:40 | aggregator | `9277845` | pass | [NT-14a MLA names and per-target aggregation](runs/2026-11-30_085940Z_aggregator_9277845/RUN.md) |
 | 2026-11-30 08:58:21 | runtime-training | `b6618ce` | fail | [NRT-9 native LoRA training on Qwen 2.5 0.5B: real model learns a fact, adapter verified and applied natively](runs/2026-11-30_085821Z_runtime-training_b6618ce/RUN.md) |
+| 2026-11-30 08:42:21 | nxu-fuzz | `7f07cfb` | pass | [NT-02 fuzz: .nxu reader, verifier and aggregator](runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) |
 | 2026-11-30 08:33:22 | runtime-embeddings | `c9e00fe` | pass | [NRT-2 after merging #342: aggregate, embeddings and vision tests](runs/2026-11-30_083322Z_runtime-embeddings_c9e00fe/RUN.md) |
 | 2026-11-30 08:25:54 | runtime | `c960ea0` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_082554Z_runtime_c960ea0/RUN.md) |
 | 2026-11-30 08:25:34 | aggregator | `c960ea0` | pass | [NT-04 local robust aggregator](runs/2026-11-30_082534Z_aggregator_c960ea0/RUN.md) |

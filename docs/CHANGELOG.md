@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - DeepSeek MLA targets and per-target aggregation (NT-14a)
+
+### Added
+- `.nxu` target allow-list: DeepSeek MLA projections `q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj` and their GGUF names ([format](files/nxu-format.md)).
+- `update aggregate` reports `skipped_targets`.
+
+### Changed
+- The aggregator combines each target from the updates that hold it, so peers can share different expert slices of a 600B MoE; the "most common layout" rule is replaced by a per-target shape vote ([feature](features/robust-aggregation.md)).
+- Evidence: [`2026-11-30_085940Z_aggregator_9277845`](../HistoryTest/runs/2026-11-30_085940Z_aggregator_9277845/RUN.md), [`2026-11-30_085945Z_runtime_9277845`](../HistoryTest/runs/2026-11-30_085945Z_runtime_9277845/RUN.md) (712 passed).
+
+## 2026-11-30 - Fuzzing for `.nxu` updates (NT-02) and the 600B network plan
+
+### Added
+- Fuzz targets `fuzz_nxu_file` (untrusted `.nxu` bytes through parse, verify and dense expansion) and `fuzz_nxu_signed` (signed updates from fuzzer-chosen shapes and values through the verifier and the aggregator), with 20 hostile seeds from `fuzz/gen_corpus.py` ([fuzzing](security/fuzzing.md)). Evidence: [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md), no crash in 4.8 M and 180 k runs.
+- Design section 17 and decision NTD-11: training 600B-class models over the network, measured lossless compression (one pass; a second pass gains nothing), roadmap rows NT-13 and NT-14 ([design](architecture/network-training-design.md)).
+
 ## 2026-11-30 - Native embeddings: real embedding models inside NEXUS (NRT-2)
 
 ### Added

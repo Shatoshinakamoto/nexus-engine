@@ -102,6 +102,8 @@ workspace. CVE status: no new dependency, so nothing new to check; see `docs/SEC
 
 ## 8. Test evidence
 
+- [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) (NT-02): `fuzz_nxu_file` and `fuzz_nxu_signed` (libFuzzer + ASan), 300 s each, no crash.
+
 - [`2026-11-30_073625Z_nxu-updates_f4e4bd7`](../../HistoryTest/runs/2026-11-30_073625Z_nxu-updates_f4e4bd7/RUN.md): 14 unit
   tests in `nxu.rs` (one per refusal class), 3 `media_signing` tests, and `tests/nxu_cli.rs` (sign, verify, inspect,
   wrong base, flipped byte, norm cap, pickle bytes, no overwrite, key mode 0600). 18 passed.

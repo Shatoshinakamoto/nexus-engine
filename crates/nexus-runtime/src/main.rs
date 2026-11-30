@@ -900,6 +900,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                     "rank": a.rank,
                     "refactor_rel_error": a.refactor_rel_error,
                     "contributions": a.contributions,
+                    "skipped_targets": a.skipped_targets,
                     "refused_files": refused,
                     "update": verified,
                 }))

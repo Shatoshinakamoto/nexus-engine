@@ -30,6 +30,7 @@ records where.
 | NTD-08 | **Transparency is public by design, privacy is the default.** Everything a node publishes (its peer id, adverts, the update hashes it offers, its verdicts) is public and is shown in the desktop Network panel and the developer API. The node's IP address is not published; a node can choose relay-only mode so peers never see it. | The owner asked to "publicly see this data and network communications"; what is public must be exactly what the protocol already sends. |
 | NTD-09 | **Native networking in Rust comes after the sidecar phase.** Phase N1 drives the existing Go `p2preach` reach agent as a supervised helper (the supervisor already runs helpers); phase N4 ports STUN, hole punching and the relay client to Rust inside `nexus-runtime`, checked against the shared P2P-AI protocol vectors. | Ship something safe first; native comes with vectors that prove byte compatibility. |
 | NTD-10 | **Implementation order is safest first**: (1) `.nxu` format, signer and verifier (no network, no training); (2) local passive trainer under caps; (3) local robust aggregator; only then (4+) any network code. | The owner's coordinator asked for it; each step is useful and testable alone. |
+| NTD-11 | **One lossless compression pass, not several** (2026-11-30, measured in section 17.2): byte-shuffle + one codec, plus delta against the previous round. Lossy options off unless the owner enables them. | A second pass gains nothing on already-compressed data; the real savings are shuffle, round deltas and small payloads. |
 
 ---
 
@@ -533,3 +534,61 @@ Rust reach → NT-12 research items.
   (remote panic, CVSS v4 8.2); `libp2p-webrtc` is published separately from the `libp2p` umbrella crate (removed from it
   in 0.52 while alpha). This is part of why NTD-04 reuses the P2P-AI stack first. Any network crate added later is
   checked with `cargo audit` and OSV at that time and recorded in `docs/SECURITY-LOG.md`.
+
+## 17. Training 600B-class models over the network (owner request, 2026-11-30)
+
+The owner asked for live training of models around 600B parameters over the STUN network, with lossless compression
+(several passes if that helps) and safe, slice-swept execution so no machine is overloaded.
+
+### 17.1 What moves on the wire
+
+Full weights or full gradients of a 600B model (about 1.2 TB in bf16) cannot move between home connections every round.
+What moves is the **adapter delta** (NTD-01). Estimated for DeepSeek-V3/R1 (671B, 61 layers, hidden 7168, MLA attention,
+256 routed experts), rank 8, bf16:
+
+| Adapter scope | Parameters | Raw size | After lossless pass (measured ratio 1.46x) |
+|---|---|---|---|
+| MLA attention only (`q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`, `o_proj`) | ~49 M | ~98 MB | ~67 MB |
+| Attention + all routed experts (gate/up/down) | ~3.3 B | ~6.6 GB | ~4.5 GB |
+
+So attention-only adapters are practical per round over STUN or a relay. Expert adapters are shared **a few experts at a
+time** (expert-sliced updates: each `.nxu` covers a subset of experts, the aggregator combines per expert).
+
+### 17.2 Compression, measured (2026-11-30, 4 M bf16 values shaped like LoRA factors)
+
+| Method | Ratio |
+|---|---|
+| zlib level 9 | 1.26x |
+| lzma | 1.40x |
+| bz2 | 1.45x |
+| byte-shuffle (split high and low bytes) + lzma | 1.46x |
+| the same, compressed a second time (lzma or zlib) | 1.46x (no gain) |
+| next round sent as XOR against the previous round, shuffled + lzma | 1.80x |
+
+**Decision NTD-11:** one lossless pass, not several. After a good pass the output is close to random, so a second
+compressor finds nothing (measured above). The gains come from (1) byte-shuffling so the exponent bytes compress well,
+(2) sending the **difference from the previous round** a peer already holds, and (3) keeping the payload small (rank,
+target choice, expert slicing). Lossy, bounded options (int8 factors, top-k sparsification with error feedback,
+2x to 50x) stay **off** unless the owner turns them on; they are lossless only in name otherwise.
+
+### 17.3 Format and safety of compressed updates (NT-13)
+
+- A compressed `.nxu` is a wrapper: a small fixed header (magic, codec id, exact uncompressed size, SHA-256 of the
+  uncompressed `.nxu`), then the compressed bytes. The receiver checks the declared size against its cap **before**
+  decompressing, decompresses into a buffer of exactly that size, refuses any extra or missing byte, then checks the
+  hash and runs the normal verifier. This stops decompression bombs (CWE-409) and keeps the signature over the
+  uncompressed, canonical file.
+- Codec: a pure-Rust implementation (no C library in the parser path); chosen and CVE-checked in the NT-13 PR.
+- Delta rounds reference the previous `update_id`; a receiver without it asks for the full file.
+
+### 17.4 Training at this size (runtime side)
+
+Owned by the **Build full native NEXUS runtime** thread: NRT-9 native backward + LoRA (this design's NT-07 kernels),
+NRT-10 slice-swept training (stream layer slices under the memory arbiter's budget so a 600B MoE `.nxm` trains adapters
+on one machine without overloading it), NRT-11 adapter export through `nxu::build_update`. Exact MLA target names:
+`q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj` (added to the `.nxu` allow-list in NT-14).
+
+Honest limits: one slice-swept training step on a 600B model streams the whole model from disk, so steps are slow
+(minutes each on an NVMe drive); that is why rounds are long (DiLoCo-style many local steps, rare sharing) and why only
+adapters travel. Splitting one model's layers across several peers (pipeline training over the internet) is a research
+item (NT-12), not planned for shipping.

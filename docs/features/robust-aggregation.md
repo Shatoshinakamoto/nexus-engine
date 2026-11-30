@@ -22,9 +22,9 @@ flowchart TB
   IN[(inbox: *.nxu, untrusted)] --> V{full .nxu verifier<br/>signature, base, shapes, norm cap}
   V -->|refused| REF[refused_files with reason code]
   V -->|ok| D[dense effective delta per target<br/>alpha/r · B·A, size-capped]
-  D --> L[round layout = the one most inputs share]
-  L --> P[one update per signing key, newest wins]
-  P --> C[clip each target to the round's median norm]
+  D --> P[one update per signing key, newest wins]
+  P --> L[per target: shape most holders use,<br/>skip if fewer than min-updates hold it]
+  L --> C[clip each target to its median norm]
   C --> W{reference given?}
   W -->|yes| T[trust weight = max 0, cosine to own direction]
   W -->|no| E[equal weights]
@@ -38,8 +38,12 @@ flowchart TB
    Files that fail are listed with their reason code and never used.
 2. Only verified updates are expanded to their effective delta `ΔW = (alpha/r)·B·A`. Combining `A` and `B`
    separately would be wrong: the average of the factors is not the average of their products.
-3. **Layout:** the target set and shapes most inputs share decide the round; others are `layout_differs`.
-4. **One update per signer:** a key that sent several counts once (newest), the others are `same_peer_newer_update`.
+3. **One update per signer:** a key that sent several counts once (newest), the others are `same_peer_newer_update`.
+4. **Per target:** each target is combined from the updates that hold it, so peers can share different slices of a
+   large model (for example a few experts each of a 600B MoE). The shape most holders use wins (`shape_differs` for the
+   rest). A target held by fewer than `--min-updates` updates (at least `2f + 3` for Multi-Krum) is listed in
+   `skipped_targets` (`too_few_updates`). With `--reference`, a target the reference does not cover is skipped
+   (`no_reference`) rather than combined unweighted. An update that counts for no target gets `target_skipped`.
 5. **Clipping:** each target is scaled down to the round's median norm for that target, so no single update can weigh
    more than a typical one.
 6. **Trust weighting (optional, FLTrust idea):** with `--reference` (a `.nxu` you trained on your own trusted data),
@@ -99,8 +103,9 @@ status: nothing new to check (2026-11-30).
 - Robust aggregation bounds the damage of a **minority** of bad updates when honest ones are similar enough. It does not
   detect every stealthy backdoor and does not help when bad updates are the majority (design 7.4). Backdoor canaries and
   the held-out keep gate on the result come with NT-05.
-- Updates are expanded to dense `out × in` matrices: fine for small models and LoRA on single projections; large LLM
-  rounds hit the element caps and will need a factored path.
+- Updates are expanded to dense `out × in` matrices: fine for small models and single projections. A 600B attention
+  adapter (DeepSeek `o_proj` alone is 16384 × 7168 per layer) hits the element caps, so 600B rounds need the factored
+  path (next step of NT-14).
 - Measured (test round, 7 honest + 3 crafted, 2026-11-30): distance to the honest mean was 0.072 (trimmed mean), 0.077
   (median) and 0.0024 (Multi-Krum), against 8.53 for a plain mean. Real-model numbers are still to be measured.
 - `steps` and `rows` of the output are 0: the aggregator does no training. Provenance of the inputs is in the report,
@@ -114,15 +119,18 @@ status: nothing new to check (2026-11-30).
 | `Multi-Krum with f = N needs at least ...` | Lower `--krum-f` or collect more updates. |
 | `the round is larger than the element cap` | Fewer updates per round, or smaller targets. |
 | `refused_files` lists a file | See its reason code in [`files/nxu-format.md`](../files/nxu-format.md). |
-| `the reference delta does not match the round's layout` | The reference must target the same tensors and shapes. |
+| `skipped_targets` lists a target | Fewer than `--min-updates` peers sent it, or the reference does not cover it. |
 | `update refused: norm_too_large` on the output | Raise `--max-rel-norm` only if you trust the inputs; median results can exceed the inputs' norms. |
 
 ## 8. Test evidence
 
 - [`2026-11-30_082534Z_aggregator_c960ea0`](../../HistoryTest/runs/2026-11-30_082534Z_aggregator_c960ea0/RUN.md):
   8 `aggregate` unit tests (each method within 0.35 of the honest mean with 30 % crafted updates, Multi-Krum drops all
-  three, clipping, trust weighting, one update per peer, layout, refusals, rank-r re-factor and determinism, helpers),
+  three, clipping, trust weighting, one update per peer, shapes, refusals, rank-r re-factor and determinism, helpers),
   15 `nxu` tests including `verified_deltas`, `tests/aggregate_cli.rs` (junk, tampered and linked files refused,
   crafted update left out, output passes `update verify`, no overwrite) and `nxu_cli`. All passed.
 - [`2026-11-30_082554Z_runtime_c960ea0`](../../HistoryTest/runs/2026-11-30_082554Z_runtime_c960ea0/RUN.md): full
   `nexus-runtime` lib + bin suite, 711 passed, 0 failed.
+- [`2026-11-30_085940Z_aggregator_9277845`](../../HistoryTest/runs/2026-11-30_085940Z_aggregator_9277845/RUN.md) (NT-14a): 10 aggregate tests including
+  expert slices from different peers combined per target, 15 nxu tests including the DeepSeek MLA names, `aggregate_cli`,
+  `nxu_cli`; all passed. [`2026-11-30_085945Z_runtime_9277845`](../../HistoryTest/runs/2026-11-30_085945Z_runtime_9277845/RUN.md): full lib + bin suite, 712 passed, 0 failed.

@@ -2,6 +2,26 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — `.nxu` allow-list widened for DeepSeek MLA; aggregation per target (NT-14a)
+- **Type:** hardening (allow-list change reviewed with tests)
+- **CVE / CWE / advisory:** none; CWE-184 (allow-list, not deny-list), CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/nxu.rs` (`ALLOWED_PROJECTIONS`), `aggregate.rs`, `main.rs`
+- **What changed:** eight attention projection names (DeepSeek MLA, Hugging Face and GGUF spellings) may now be changed by an update; tests prove the MLA layer norms, the MoE router and stacked 3-D expert tensors stay refused. The aggregator now works per target: each target needs `min_updates` holders (2f + 3 for Multi-Krum) and, when a trusted reference is given, a target it does not cover is skipped instead of combined unweighted (fail closed). Each signer still counts once.
+- **Why it is secure now:** the allow-list stays explicit with a reason per entry (`docs/files/nxu-format.md`); robust-aggregation guarantees hold per target.
+- **Accepted risk:** a target held by few peers is easier to dominate; `min_updates` is per target and should be raised for public rounds.
+- **Verification:** [`2026-11-30_085940Z_aggregator_9277845`](../HistoryTest/runs/2026-11-30_085940Z_aggregator_9277845/RUN.md) and [`2026-11-30_085945Z_runtime_9277845`](../HistoryTest/runs/2026-11-30_085945Z_runtime_9277845/RUN.md) (712 passed, 0 failed).
+
+## 2026-11-30 — `.nxu` reader, verifier and aggregator fuzzed (NT-02)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-787, CWE-190, CWE-400, CWE-409 (planned NT-13 wrapper)
+- **Severity:** not scored; KEV no
+- **Affected:** `fuzz/fuzz_targets/fuzz_nxu_file.rs`, `fuzz_nxu_signed.rs` (new), `fuzz/Cargo.toml`, `fuzz/gen_corpus.py` (20 new seeds)
+- **What changed:** libFuzzer + AddressSanitizer targets for every function that reads a peer's update, plus a target that signs fuzzer-chosen shapes and values so the checks after the signature and the aggregator are reached.
+- **Why it is secure now:** a 300 s run per target with debug assertions found no panic, sanitizer error, hang or memory blow-up (peak RSS under 500 MB). NIST SI-10, SSDF PW.8.
+- **Accepted risk:** short budget; longer runs belong in CI or a nightly job. Compressed updates (NT-13) will need their own target.
+- **Verification:** [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) (`fuzz_nxu_file` 4,846,205 runs, `fuzz_nxu_signed` 180,619 runs, no crash).
+
 ## 2026-11-30 — Native embedding models: bounded input, checked projections, fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-754, CWE-209

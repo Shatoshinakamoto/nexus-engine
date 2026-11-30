@@ -26,7 +26,8 @@ For each target `X.weight` in the manifest: `X.lora_A.weight` with shape `[rank,
 `[out, rank]`, where `[out, in]` is the base tensor's shape. No other tensors.
 
 Allowed targets (last name segment before `.weight`): `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`,
-`down_proj`, `attn_q`, `attn_k`, `attn_v`, `attn_output`, `ffn_gate`, `ffn_up`, `ffn_down`, `fc1`, `fc2`. Names
+`down_proj`, `q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`, `attn_q`, `attn_k`, `attn_v`, `attn_output`,
+`ffn_gate`, `ffn_up`, `ffn_down`, `attn_q_a`, `attn_q_b`, `attn_kv_a_mqa`, `attn_kv_b`, `fc1`, `fc2`. Names
 containing `embed`, `norm`, `lm_head`, `token`, `router`, `lora_` or ending in `output.weight` (other than
 `attn_output.weight`) are refused. Names use `[A-Za-z0-9._-]`, at most 200 characters.
 
@@ -34,6 +35,7 @@ containing `embed`, `norm`, `lm_head`, `token`, `router`, `lora_` or ending in `
 |---|---|---|---|
 | HF projections (`q/k/v/o_proj`, `gate/up/down_proj`) | Standard LoRA targets for safetensors LLMs | design NTD-01 | 2026-11-30 |
 | GGUF projections (`attn_q/k/v/output`, `ffn_gate/up/down`) | Same weights in GGUF naming | design NTD-01 | 2026-11-30 |
+| DeepSeek MLA (`q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`; GGUF `attn_q_a`, `attn_q_b`, `attn_kv_a_mqa`, `attn_kv_b`) | Attention projections of DeepSeek-V2/V3/R1 (671B) for 600B-class adapters; their `*_layernorm` and the MoE `gate` (router) stay refused; stacked 3-D GGUF experts (`ffn_*_exps`) are not targets yet | owner, 600B network training (roadmap NT-14) | 2026-11-30 |
 | `fc1`, `fc2` | The small native MLPs `train_native.rs` fine-tunes | design section 4.3 | 2026-11-30 |
 
 Adding a target name widens what a peer can change: add one only with a test, a reason in this table, and owner review.

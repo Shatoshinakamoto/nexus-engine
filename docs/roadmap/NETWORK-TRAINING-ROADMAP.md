@@ -13,7 +13,7 @@ Status legend: `[x]` merged with the PR named, `[~]` in progress, `[ ]` not star
 |---|---|---|---|
 | NT-00 | Design, threat model, this roadmap | Docs merged and linked from the indexes | `[x]` #334 |
 | NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify` | Round trip; every refusal in design section 5.3 has a test (bad sig, wrong base, extra tensor, NaN, norm too big, unknown field, non-canonical bytes, expired, oversize header) | `[~]` library + CLI (`nxu.rs`, `update`); route, GGUF / `.nxm` bases pending |
-| NT-02 | Fuzz target for the `.nxu` parser and verifier | `cargo fuzz` target builds; corpus run archived; no panic | `[ ]` |
+| NT-02 | Fuzz target for the `.nxu` parser and verifier | `cargo fuzz` target builds; corpus run archived; no panic | `[x]` `fuzz_nxu_file`, `fuzz_nxu_signed` (incl. aggregator); 300 s each, no crash |
 | NT-03 | Passive scheduler: per-model switch, idle / AC / daily budget gates, stop flag, growth-cap checks, keep-or-drop gate, signed generation output, `GET/POST /v1/nexus/training/passive`, CLI `passive` | Job refused over caps with state unchanged; preempted by a request; kept only when held-out improves; real run on a small native model | `[x]` NT-03a: policy, gate, `run_once`, keep rule, signed generations, CLI (`passive_train.rs`); NT-03b: server loop, preemption by a request, routes (`passive_scheduler.rs`). Real run on a small native MLP only; LLM bases wait for NT-07 |
 | NT-04 | Local robust aggregator over `.nxu` files: effective-delta math, clipping, trimmed mean / median / Multi-Krum, trust weighting, re-factor to rank r | With 30 % crafted bad updates the result stays within bounds of the honest mean; unit tests per method | `[x]` `aggregate.rs`, `update aggregate` (measured on a test round; real-model rounds and canaries with NT-05) |
 | NT-05 | `.nxm` adapter generations (linked), enable / disable / delete, provenance chain | Generation added and removed without touching the base; hashes checked on load | `[ ]` |
@@ -24,6 +24,8 @@ Status legend: `[x]` merged with the PR named, `[~]` in progress, `[ ]` not star
 | NT-10 | Public mode beta: project directory entry, Sybil controls (new-key caps, reputation, optional proof-of-work, trusted-peers mode) | Cloud + PC (A:) dual run; adversarial lab with Sybil and poisoning peers archived | `[ ]` |
 | NT-11 | Native Rust reach (STUN, punch, relay client) replacing the helper | Passes the shared P2P-AI protocol vectors; same lab results as NT-08 | `[ ]` |
 | NT-12 | Research: secure aggregation, verifiable training, DiLoCo-style larger deltas, vision / audio adapters | Research notes with measured results; nothing shipped without its own row | `[ ]` |
+| NT-13 | Lossless compressed `.nxu` transport (byte-shuffle + pure-Rust codec, exact-size wrapper, bomb caps) and delta-vs-previous-round encoding (design 17.3) | Round trip exact; declared-size lie, oversize and trailing bytes refused before or during decode; measured ratio archived | `[ ]` |
+| NT-14 | 600B-class adapters: DeepSeek MLA target names in the allow-list, expert-sliced updates, aggregation per expert (design 17.1) | MLA and per-expert `.nxu` verify against a real `.nxm` / safetensors header; wire size of a real 600B adapter measured | `[~]` NT-14a: MLA names, per-target aggregation of expert slices; factored aggregation for 600B-size targets and real-model measurement pending |
 
 ## Related threads (do not duplicate)
 
