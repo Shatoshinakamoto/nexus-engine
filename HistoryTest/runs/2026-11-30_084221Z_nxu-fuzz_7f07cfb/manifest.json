@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "265b2543a4b2c548c766d94e295e928f40cf1a2ac85742615cd0d4f0fbb9e9e2",
+   "size": 1712
+  },
+  "command.txt": {
+   "sha256": "acb34d1e94c916ecd34355fac525391cc09e405ce6d6b627a705f44ae711a747",
+   "size": 477
+  },
+  "environment.md": {
+   "sha256": "f7f2d74e108ff44b0b90d9df5c057662f49540b2df16993f4fcdc4f6ae44486d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "2619f8ea0430e26e10d021bd92b0044b89551e323dfa0efe4396e6294edb9a86",
+   "size": 2404
+  },
+  "results/summary.txt": {
+   "sha256": "8e23822a21b733ae42bb00b290f05f851a0e48f14d64ee1cdb3a4464d5dfdc47",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7310d57c5529d048391dc84018cdc55ac95ea0602fa63b1aa3fb0ec0e2cc3ea7",
+  "run_id": "2026-11-30_082554Z_runtime_c960ea0"
+ },
+ "run": {
+  "area": "nxu-fuzz",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "7f07cfb",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:42:21Z",
+  "dirty": false,
+  "duration_s": 605.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_084221Z_nxu-fuzz_7f07cfb",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-02 fuzz: .nxu reader, verifier and aggregator",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

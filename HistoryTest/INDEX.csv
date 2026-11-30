@@ -679,3 +679,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_081354Z_runtime_652e845,2026-11-30T08:13:54Z,runtime,652e845,claude/project-thread-ys5ujq,cloud container,pass,705,0,3,nexus-runtime suite after merging main into NT-03b
 2026-11-30_082534Z_aggregator_c960ea0,2026-11-30T08:25:34Z,aggregator,c960ea0,claude/project-thread-ys5ujq,cloud container,pass,26,0,0,NT-04 local robust aggregator
 2026-11-30_082554Z_runtime_c960ea0,2026-11-30T08:25:54Z,runtime,c960ea0,claude/project-thread-ys5ujq,cloud container,pass,712,0,3,nexus-runtime full lib + bin suite
+2026-11-30_084221Z_nxu-fuzz_7f07cfb,2026-11-30T08:42:21Z,nxu-fuzz,7f07cfb,claude/project-thread-ys5ujq,cloud container,pass,,,,"NT-02 fuzz: .nxu reader, verifier and aggregator"
