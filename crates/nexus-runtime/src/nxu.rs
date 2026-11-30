@@ -926,48 +926,98 @@ pub fn verified_deltas(
     policy: &VerifyPolicy,
     max_elements: u64,
 ) -> Result<(VerifiedUpdate, BTreeMap<String, DenseDelta>), Refusal> {
-    let parsed = parse_and_authenticate(bytes, policy)?;
-    let v = check_against_base(bytes, &parsed, base, policy)?;
-    let m = &parsed.manifest;
-    let r = m.rank as usize;
+    let (v, f) = verified_factors(bytes, base, policy)?;
     let mut total: u64 = 0;
-    for t in &m.targets {
-        let ws = base.shape(t).ok_or(Refusal::WrongBase)?;
-        let n = (ws[0] as u64)
-            .checked_mul(ws[1] as u64)
+    for x in f.values() {
+        total = total
+            .checked_add(
+                (x.out as u64)
+                    .checked_mul(x.inp as u64)
+                    .ok_or(Refusal::TooLarge)?,
+            )
             .ok_or(Refusal::TooLarge)?;
-        total = total.checked_add(n).ok_or(Refusal::TooLarge)?;
     }
     // SECURITY: size checked before allocating the dense matrices (CWE-770).
     if total > max_elements {
         return Err(Refusal::TooLarge);
     }
-    let scale = ((m.alpha_milli as f64 / 1000.0) / r as f64) as f32;
-    let data = &bytes[parsed.data_offset..];
-    let mut out_map = BTreeMap::new();
-    for t in &m.targets {
-        let ws = base.shape(t).ok_or(Refusal::WrongBase)?;
-        let (out, inp) = (ws[0], ws[1]);
-        let (an, bn) = lora_names(t).ok_or(Refusal::TargetNotAllowed)?;
-        let ta = &parsed.tensors[&an];
-        let tb = &parsed.tensors[&bn];
-        let a = decode(ta.dtype, &data[ta.start..ta.end]);
-        let b = decode(tb.dtype, &data[tb.start..tb.end]);
+    Ok((v, f.into_iter().map(|(k, x)| (k, x.to_dense())).collect()))
+}
+
+/// One target's LoRA factors as stored in a verified update:
+/// `ΔW = scale · B · A`, `A` `[rank, inp]`, `B` `[out, rank]`, row-major f32.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LoraFactors {
+    pub out: usize,
+    pub inp: usize,
+    pub rank: usize,
+    /// `alpha / rank`.
+    pub scale: f32,
+    pub a: Vec<f32>,
+    pub b: Vec<f32>,
+}
+
+impl LoraFactors {
+    /// The dense `[out, inp]` effective delta. Allocates `out · inp` floats:
+    /// callers check their element cap first.
+    pub fn to_dense(&self) -> DenseDelta {
+        let (out, inp, r) = (self.out, self.inp, self.rank);
         let mut d = vec![0f32; out * inp];
         for o in 0..out {
             let row = &mut d[o * inp..(o + 1) * inp];
             for k in 0..r {
-                let bk = b[o * r + k] * scale;
+                let bk = self.b[o * r + k] * self.scale;
                 if bk == 0.0 {
                     continue;
                 }
-                let ak = &a[k * inp..(k + 1) * inp];
+                let ak = &self.a[k * inp..(k + 1) * inp];
                 for (x, y) in row.iter_mut().zip(ak) {
                     *x += bk * y;
                 }
             }
         }
-        out_map.insert(t.clone(), DenseDelta { out, inp, data: d });
+        DenseDelta { out, inp, data: d }
+    }
+}
+
+/// Runs the full verifier, then returns every target's LoRA factors without
+/// expanding them (the 600B path, roadmap NT-14: memory stays the size of the
+/// file, never `out · inp`).
+///
+/// **Security:** only reached after [`verify`]'s checks passed, so shapes,
+/// values and norms are already bounded; the factors are copies of the
+/// verified bytes.
+///
+/// # Errors
+/// The verifier's refusal.
+pub fn verified_factors(
+    bytes: &[u8],
+    base: &dyn BaseView,
+    policy: &VerifyPolicy,
+) -> Result<(VerifiedUpdate, BTreeMap<String, LoraFactors>), Refusal> {
+    let parsed = parse_and_authenticate(bytes, policy)?;
+    let v = check_against_base(bytes, &parsed, base, policy)?;
+    let m = &parsed.manifest;
+    let r = m.rank as usize;
+    let scale = ((m.alpha_milli as f64 / 1000.0) / r as f64) as f32;
+    let data = &bytes[parsed.data_offset..];
+    let mut out_map = BTreeMap::new();
+    for t in &m.targets {
+        let ws = base.shape(t).ok_or(Refusal::WrongBase)?;
+        let (an, bn) = lora_names(t).ok_or(Refusal::TargetNotAllowed)?;
+        let ta = &parsed.tensors[&an];
+        let tb = &parsed.tensors[&bn];
+        out_map.insert(
+            t.clone(),
+            LoraFactors {
+                out: ws[0],
+                inp: ws[1],
+                rank: r,
+                scale,
+                a: decode(ta.dtype, &data[ta.start..ta.end]),
+                b: decode(tb.dtype, &data[tb.start..tb.end]),
+            },
+        );
     }
     Ok((v, out_map))
 }

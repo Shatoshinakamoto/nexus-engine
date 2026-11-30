@@ -783,13 +783,14 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             for f in &files {
                 let name = f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                 let res = nxu::read_update_file(f, policy.max_update_bytes)
-                    .and_then(|b| nxu::verified_deltas(&b, &st, &policy, nxu::MAX_DENSE_ELEMENTS));
+                    .and_then(|b| nxu::verified_factors(&b, &st, &policy));
                 match res {
                     Ok((v, deltas)) => cands.push(agg::Candidate {
                         update_id: v.update_id,
                         peer: v.manifest.peer,
                         issued_at: v.manifest.issued_at,
-                        deltas,
+                        // Factors are never expanded on large targets (NT-14).
+                        deltas: deltas.into_iter().map(|(k, f)| (k, agg::TargetDelta::Factored(f))).collect(),
                     }),
                     Err(r) => refused.push(serde_json::json!({"file": name, "refusal": r.code()})),
                 }
@@ -801,7 +802,14 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                     // The node's own file: same verifier, but its norm may be larger.
                     let mut rpol = policy.clone();
                     rpol.max_rel_norm = 1.0;
-                    Some(nxu::verified_deltas(&b, &st, &rpol, nxu::MAX_DENSE_ELEMENTS).map_err(|e| e.to_string())?.1)
+                    Some(
+                        nxu::verified_factors(&b, &st, &rpol)
+                            .map_err(|e| e.to_string())?
+                            .1
+                            .into_iter()
+                            .map(|(k, f)| (k, agg::TargetDelta::Factored(f)))
+                            .collect(),
+                    )
                 }
             };
             let params = agg::Params { method: m, out_rank: rank, min_updates, reference, ..agg::Params::default() };
@@ -811,18 +819,18 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 .iter()
                 .flat_map(|(t, f)| {
                     let stem = t.strip_suffix(".weight").unwrap_or(t);
-                    let d = &a.combined[t];
+                    let (d_out, d_inp) = a.combined[t].shape();
                     [
                         nxu::AdapterTensor {
                             name: format!("{stem}.lora_A.weight"),
                             dtype: nexus_runtime::native_io::Dt::F32,
-                            shape: vec![a.rank, d.inp],
+                            shape: vec![a.rank, d_inp],
                             data: nexus_runtime::native_io::encode(nexus_runtime::native_io::Dt::F32, &f.a),
                         },
                         nxu::AdapterTensor {
                             name: format!("{stem}.lora_B.weight"),
                             dtype: nexus_runtime::native_io::Dt::F32,
-                            shape: vec![d.out, a.rank],
+                            shape: vec![d_out, a.rank],
                             data: nexus_runtime::native_io::encode(nexus_runtime::native_io::Dt::F32, &f.b),
                         },
                     ]
@@ -852,6 +860,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                     "method": a.method,
                     "rank": a.rank,
                     "refactor_rel_error": a.refactor_rel_error,
+                    "path": a.path,
                     "contributions": a.contributions,
                     "skipped_targets": a.skipped_targets,
                     "refused_files": refused,

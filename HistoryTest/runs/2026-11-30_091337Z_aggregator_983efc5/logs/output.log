@@ -1,0 +1,103 @@
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-8457cd050faf654f)
+
+running 15 tests
+plain mean: distance to honest mean 8.5332
+trimmed_mean: distance to honest mean 0.0723, refactor error 4.97e-2
+median: distance to honest mean 0.0769, refactor error 5.35e-2
+multi_krum: distance to honest mean 0.0024, refactor error 3.85e-2
+test aggregate::tests::clipping_caps_every_update_at_the_median_norm ... ok
+test aggregate::tests::expert_slices_from_different_peers_are_combined_per_target ... ok
+test aggregate::tests::every_method_stays_near_the_honest_mean_with_30_percent_bad_updates ... ok
+test aggregate::tests::factored_inner_products_match_the_dense_ones ... ok
+test aggregate::tests::multi_krum_drops_the_crafted_updates ... ok
+test aggregate::tests::factored_path_equals_the_dense_path_for_multi_krum ... ok
+test aggregate::tests::one_update_per_peer_and_odd_shapes_do_not_count ... ok
+test aggregate::tests::factored_trimmed_mean_and_median_drop_the_crafted_updates_and_trust_works ... ok
+test aggregate::tests::stacked_svd_is_exact_when_the_rank_fits ... ok
+test aggregate::tests::refuses_small_rounds_bad_params_and_oversize_rounds ... ok
+test aggregate::tests::trust_weighting_drops_updates_against_the_trusted_direction ... ok
+test aggregate::tests::weighted_median_and_trim_helpers ... ok
+test aggregate::tests::refactor_recovers_a_low_rank_matrix_and_is_deterministic ... ok
+test speech::tests::batch_scoring_aggregates_and_names_caps ... ok
+test aggregate::tests::a_600b_sized_target_is_combined_without_dense_matrices ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 705 filtered out; finished in 0.17s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.28s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-437ca94fac289f8b)
+
+running 15 tests
+test nxu::tests::gram_trick_matches_the_naive_product_norm ... ok
+test nxu::tests::canonical_json_sorts_keys_and_refuses_floats ... ok
+test nxu::tests::non_canonical_headers_and_manifests_are_refused ... ok
+test nxu::tests::an_extra_or_missing_tensor_is_refused ... ok
+test nxu::tests::non_finite_and_oversized_values_are_refused ... ok
+test nxu::tests::safetensors_base_and_files_on_disk_work_end_to_end ... ok
+test nxu::tests::a_delta_too_large_for_the_base_is_refused ... ok
+test nxu::tests::signed_update_round_trips_and_verifies ... ok
+test nxu::tests::targets_outside_the_allow_list_are_refused ... ok
+test nxu::tests::structural_attacks_are_refused ... ok
+test nxu::tests::tampering_with_any_signed_byte_is_refused ... ok
+test nxu::tests::verified_deltas_expand_scale_b_a_and_respect_the_element_cap ... ok
+test nxu::tests::validity_window_and_peer_policy_are_enforced ... ok
+test nxu::tests::wrong_base_and_base_shape_mismatch_are_refused ... ok
+test nxu::tests::unknown_missing_or_out_of_range_manifest_fields_are_refused ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 705 filtered out; finished in 0.01s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.65s
+     Running tests/aggregate_cli.rs (target/debug/deps/aggregate_cli-f7eb2b4ab8d05d3a)
+
+running 1 test
+test aggregate_refuses_junk_drops_the_crafted_update_and_writes_a_verified_nxu ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/nxu_cli.rs (target/debug/deps/nxu_cli-7603a473c964312b)
+
+running 1 test
+test update_sign_verify_inspect_and_refusals ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-engine-fuzz v0.0.0 (/home/user/nexus-engine/fuzz)
+    Finished `release` profile [optimized + partial debuginfo] target(s) in 6m 40s
+== fuzz_nxu_signed
+"\001\000\000\000\000\000\000\010" # Uses: 54
+"\027\000\000\000\000\000\000\000" # Uses: 41
+"\031\000\000\000\000\000\000\000" # Uses: 40
+"\000\000\000\000\000\000\000\005" # Uses: 29
+"alpha_m" # Uses: 27
+"000000000000000000000000000000000000000000000000000000000000000b" # Uses: 20
+"\000\000\000\000\000\000\000\012" # Uses: 17
+"\377\377\377\377" # Uses: 12
+###### End of recommended dictionary. ######
+Done 51165 runs in 121 second(s)
+stat::number_of_executed_units: 51165
+stat::average_exec_per_sec:     422
+stat::new_units_added:          987
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              465
+   Compiling nexus-engine-fuzz v0.0.0 (/home/user/nexus-engine/fuzz)
+    Finished `release` profile [optimized + partial debuginfo] target(s) in 1.37s
+== fuzz_nxu_file
+"\377\377\377\377\377\377\377," # Uses: 45
+":\000\000\000" # Uses: 46
+"\005\000" # Uses: 33
+"]\3635\036\227\003\000\000" # Uses: 31
+"\377\377\377\377\377\377\377\037" # Uses: 22
+"\376\377\377\377\377\377\377\377" # Uses: 17
+"e " # Uses: 14
+"\006\000\000\000\000\000\000\000" # Uses: 2
+###### End of recommended dictionary. ######
+Done 1807215 runs in 121 second(s)
+stat::number_of_executed_units: 1807215
+stat::average_exec_per_sec:     14935
+stat::new_units_added:          3757
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              475
