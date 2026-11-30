@@ -94,6 +94,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Big-model slicing, dynamic slicing and sliced fusing (2026-11-29)](../features/big-model-slicing.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
+- [Growth limits: parameter cap, storage cap and free-space floor (2026-11-30)](../features/growth-limits.md)
+- [growth-limits command (2026-11-30)](../commands/growth-limits.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
 - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)
@@ -161,6 +163,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
+- [`growth-limits.json`: growth caps policy](../configuration/growth-limits.md)
 - [`.github/workflows/claude-desktop.yml` - installer builds of the redesigned NEXUS Desktop](../configuration/claude-desktop-workflow.md)
 - [`tauri.conf.json`: claude-rust window and security settings](../configuration/claude-rust-tauri-conf.md)
 - [Configuration Reference: Environment Variables](../configuration/environment-variables.md)
@@ -207,6 +210,7 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 - [NEXUS Desktop redesign plan: `claude-electron/` and `claude-rust/`](../architecture/claude-desktop-redesign-plan.md)
 - [P2P-AI Porting, Bundling & Unified Desktop Orchestration Plan](../architecture/p2p-ai-porting-and-orchestration-plan.md)
 - [NEXUS Engine and the P2P-AI universal sandbox, per-OS copies and flow files](../architecture/p2p-ai-universal-sandbox-and-flows.md)
+- [Passive training and opt-in public network training: design and threat model](../architecture/network-training-design.md)
 
 ## Research reports & notebooks
 
@@ -249,6 +253,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 The ten-page universal model format roadmap with its README, the UNX-CON-13 container addendum, the independent review pages and the review data register. Task ids `UNX-*` used across the repository are defined here.
 
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
+- [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)
 - [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)

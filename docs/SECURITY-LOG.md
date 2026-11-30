@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Network training designed fail-closed before any code
+- **Type:** hardening (design)
+- **CVE / CWE / advisory:** CVE-2026-61544 (libp2p-quic before 0.13.1, considered and not adopted); CWE-502, CWE-94, CWE-345, CWE-294, CWE-400, CWE-770, CWE-918, CWE-406, CWE-200, CWE-359, CWE-532
+- **Severity:** not scored (design); the libp2p-quic advisory is CVSS v4.0 8.2 (AV:N/AC:H/AT:P/PR:N/UI:N/VA:H), KEV no
+- **Affected:** `docs/architecture/network-training-design.md`, `docs/roadmap/NETWORK-TRAINING-ROADMAP.md` (new); no code
+- **What changed:** the design fixes the security rules before implementation: off by default twice (passive training, network mode) with stored consent; only signed LoRA deltas for an exact base hash are shared, in a safetensors-only `.nxu` file with a fixed canonical-JSON manifest and no free-text, path or code fields; a fail-closed verifier order; no central aggregator (each peer merges locally with clipping, trimmed mean / median / Multi-Krum and trust weighting, then a held-out, safety and canary gate); DP-SGD for anything shared; growth caps on every path; reuse of the reviewed P2P-AI signing, STUN and rendezvous stack instead of a new large dependency tree.
+- **Why it is secure now:** nothing is exposed yet; the order of work (format and verifier, local trainer, local aggregator, then networking) follows NIST SSDF PW.1 (design for security) and CISA Secure by Design (secure defaults). Network parts target OWASP ASVS L3.
+- **Accepted risk:** residual risks listed in the design section 9.4 (stealthy backdoors, DP at epsilon 8, public topics, directories and STUN servers learn the public address).
+- **Verification:** docs index check `python3 scripts/master-roadmap-check.py`; OSV lookup of CVE-2026-61544 on 2026-11-30.
+
 ## 2026-11-30 — Text-only conversion of vision models stays fail-closed for text layers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-754, CWE-787, CWE-209

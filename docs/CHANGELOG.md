@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Design: passive training and opt-in public network training
+
+### Added
+- Design and threat model for passive background training (under the growth caps), the signed data-only `.nxu` update format, robust local aggregation and an opt-in public network training mode over public STUN / NAT traversal ([design](architecture/network-training-design.md), [roadmap NT-00..NT-12](roadmap/NETWORK-TRAINING-ROADMAP.md)). Docs only; nothing is implemented by this entry.
+
 ## 2026-11-30 - Vision-language text models, Ministral 3, Granite Code; clear refusals
 
 ### Added
