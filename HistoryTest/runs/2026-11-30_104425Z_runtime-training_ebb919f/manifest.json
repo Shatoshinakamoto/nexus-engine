@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b1f15f29a3bb84b4ac4087c16584ede09f73c8de8f68ee4b86f9aaddc054cbb",
+   "size": 1593
+  },
+  "command.txt": {
+   "sha256": "bbc0934a3f804a4257f1e4a1ffb1c920137b926e59a29ad0fdc41fec2ac10c4d",
+   "size": 210
+  },
+  "environment.md": {
+   "sha256": "440e9d8c6155ed71425aa1e45b13c2f535f969d0e9e85548ecd625e84afa7a86",
+   "size": 277
+  },
+  "logs/output.log": {
+   "sha256": "2178425c0634ab61c5b6902f48fe7f83a04fcdfb4f4f74ba4b3c3aeebb540aba",
+   "size": 59397
+  },
+  "results/summary.txt": {
+   "sha256": "d613608c9fb9197f9c3df7b80966e9f62bc43f3f3fb9fd16ed01fcdbeaf319b3",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d2c91d8c727eae50028a9756aeafff281165ff84ff6218ec208a83d36aaa3a47",
+  "run_id": "2026-11-30_104030Z_runtime-training_3b8c70b"
+ },
+ "run": {
+  "area": "runtime-training",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ebb919f4fecda235ff7d3603bcc38be45ba07b56",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T10:44:25Z",
+  "dirty": false,
+  "duration_s": 182.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_104425Z_runtime-training_ebb919f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 730,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-10 checks after merging main (NT-13 .nxz)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

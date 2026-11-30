@@ -9,7 +9,7 @@
 
 use nexus_ollama::{build_synthetic_packed_moe_gguf, build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
 use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
-use nexus_runtime::lora_train::{check_trainable, LoraConfig, LoraTrainer, TrainExample};
+use nexus_runtime::lora_train::{check_trainable, LoraConfig, LoraTrainer, TrainExample, TrainMode};
 use nexus_runtime::media_signing::SigningKey;
 use nexus_runtime::nxu::{build_update, BaseRef, SignRequest, Stats, VerifyPolicy};
 use nexus_runtime::NexusEngine;
@@ -142,6 +142,14 @@ fn training_lowers_loss_and_engine_runs_the_adapter() {
     engine.set_adapter(Some(ov));
     assert!(max_diff(&engine_logits(&engine, &SEQ), &adapted) < 1e-5);
     assert!(engine.adapter_id().is_some());
+    // BF16 export (the train-lora default): half the bytes, same model to BF16 precision.
+    let t16 = tr.adapter_tensors_as(nexus_runtime::native_io::Dt::Bf16).unwrap();
+    let b16 = build_update(&key, &t16, &req).unwrap();
+    assert!(b16.len() < bytes.len() * 6 / 10, "bf16 update {} vs f32 {}", b16.len(), bytes.len());
+    engine.set_adapter(Some(LoraOverlay::from_nxu(&b16, &base, &policy).unwrap()));
+    let d16 = max_diff(&engine_logits(&engine, &SEQ), &adapted);
+    assert!(d16 < 5e-2, "bf16 adapter changes logits by {d16}");
+    engine.set_adapter(Some(LoraOverlay::from_nxu(&bytes, &base, &policy).unwrap()));
     // A flipped byte in the body is refused by the verifier.
     let mut bad = bytes.clone();
     let n = bad.len();
@@ -150,6 +158,52 @@ fn training_lowers_loss_and_engine_runs_the_adapter() {
     // An update for another base is refused.
     let other = NexusBase::new(engine.file(), "0".repeat(64));
     assert!(LoraOverlay::from_nxu(&bytes, &other, &policy).is_err());
+}
+
+/// NRT-10: slice-swept training (one layer in memory at a time, checkpoints and recomputation) gives the same
+/// logits, the same gradients and, after several steps, the same adapter as resident training.
+#[test]
+fn swept_training_equals_resident_training() {
+    let (engine, _) = synthetic("swept", false);
+    let cfg = LoraConfig { rank: 4, lr: 1e-2, dtype: candle_core::DType::F64, ..LoraConfig::default() };
+    let mut res = LoraTrainer::with_mode(&engine, cfg.clone(), TrainMode::Resident).unwrap();
+    let mut swp = LoraTrainer::with_mode(&engine, cfg, TrainMode::Swept).unwrap();
+    assert_eq!(swp.mode(), TrainMode::Swept);
+    let ex = TrainExample::prompt_answer(&SEQ[..5], &SEQ[5..]);
+    let ex2 = TrainExample::prompt_answer(&SEQ[..3], &SEQ[3..8]);
+    // Non-zero B everywhere so every gradient path is exercised.
+    for t in res.targets() {
+        for i in 0..6 {
+            res.nudge_adapter(&t, true, i * 5, 0.03 * (i as f64 + 1.0)).unwrap();
+            swp.nudge_adapter(&t, true, i * 5, 0.03 * (i as f64 + 1.0)).unwrap();
+        }
+    }
+    assert!(max_diff(&trainer_logits(&res, &SEQ), &trainer_logits(&swp, &SEQ)) < 1e-9);
+    for t in res.targets() {
+        for is_b in [false, true] {
+            let a = res.adapter_gradient(&t, is_b, &ex).unwrap();
+            let b = swp.adapter_gradient(&t, is_b, &ex).unwrap();
+            let d = a.iter().zip(&b).map(|(x, y)| (x - y).abs()).fold(0.0, f64::max);
+            let scale = a.iter().fold(0f64, |m, v| m.max(v.abs())).max(1e-12);
+            assert!(d <= 1e-9 * scale.max(1.0), "{t} {is_b}: swept gradient differs by {d} (scale {scale})");
+        }
+    }
+    let batch = [ex.clone(), ex2];
+    for _ in 0..4 {
+        let l1 = res.step(&batch).unwrap();
+        let l2 = swp.step(&batch).unwrap();
+        assert!((l1 - l2).abs() < 1e-9, "loss {l1} vs {l2}");
+    }
+    let ta = res.adapter_tensors().unwrap();
+    let tb = swp.adapter_tensors().unwrap();
+    assert_eq!(ta.len(), tb.len());
+    for (x, y) in ta.iter().zip(&tb) {
+        assert_eq!(x.name, y.name);
+        let fx: Vec<f32> = x.data.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
+        let fy: Vec<f32> = y.data.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
+        let d = fx.iter().zip(&fy).map(|(p, q)| (p - q).abs()).fold(0f32, f32::max);
+        assert!(d < 1e-6, "{}: adapters differ by {d}", x.name);
+    }
 }
 
 #[test]
@@ -182,10 +236,16 @@ fn real_model_trainer_matches_engine() {
         return;
     };
     let engine = NexusEngine::load(&path, None).unwrap();
-    let tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
     let ids = engine.prompt_token_ids("The capital of France is Paris, and the capital of Italy is").unwrap();
     let a = engine_logits(&engine, &ids);
+    // Both modes: the swept trainer reads one layer at a time and must compute the same model.
+    let swept = LoraTrainer::with_mode(&engine, LoraConfig::default(), TrainMode::Swept).unwrap();
+    let ds = max_diff(&a, &trainer_logits(&swept, &ids));
+    drop(swept);
+    let tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
     let b = trainer_logits(&tr, &ids);
+    eprintln!("real exactness, swept mode: max |diff| {ds}");
+    assert!(ds < 1e-3, "swept logits differ by {ds}");
     let d = max_diff(&a, &b);
     let range = a.iter().flatten().fold(0f32, |m, v| m.max(v.abs()));
     let argmax = |v: &Vec<f32>| v.iter().enumerate().max_by(|x, y| x.1.total_cmp(y.1)).unwrap().0;

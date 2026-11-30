@@ -218,14 +218,80 @@ struct Geometry {
     gelu: bool,
 }
 
+/// How the frozen base is held while training (`NRT-10`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrainMode {
+    /// Every layer is dequantised once and kept in RAM (fastest; about 4 bytes per base parameter).
+    Resident,
+    /// Slice-swept: one layer is dequantised at a time, used, and dropped. The forward sweep keeps only each
+    /// layer's input activations (checkpoints); the backward sweep reloads each layer, recomputes it from its
+    /// checkpoint and back-propagates through it alone. Peak memory is one layer plus the LM head plus the
+    /// checkpoints, so a base far larger than RAM trains with the same gradients.
+    Swept,
+}
+
+/// Per-sequence tensors shared by every layer (RoPE tables and the causal mask).
+struct SeqCtx {
+    t: usize,
+    cos: Tensor,
+    sin: Tensor,
+    mask: Tensor,
+}
+
+/// Bytes of f32 a fully resident base would take (all tensors the trainer dequantises).
+pub fn resident_bytes_estimate(engine: &NexusEngine) -> u64 {
+    engine
+        .manifest()
+        .tensors
+        .iter()
+        .map(|e| e.shape.iter().product::<usize>() as u64 * 4)
+        .sum()
+}
+
+/// Bytes of f32 for the largest single layer plus the LM head: the base memory of a slice-swept step.
+pub fn swept_bytes_estimate(engine: &NexusEngine) -> u64 {
+    let m = engine.manifest();
+    let size = |name: &str| {
+        engine.file().tensor_entry(name).map(|e| e.shape.iter().product::<usize>() as u64 * 4).unwrap_or(0)
+    };
+    let layer = m.layers.iter().map(|l| l.tensors.values().map(|n| size(n)).sum::<u64>()).max().unwrap_or(0);
+    let head = if engine.file().tensor_entry("output.weight").is_some() && !m.architecture.tie_word_embeddings {
+        size("output.weight")
+    } else {
+        size("token_embd.weight")
+    };
+    layer + head
+}
+
+/// Peak resident memory of this process so far (Linux `VmHWM`), in bytes; `None` elsewhere.
+pub fn peak_rss_bytes() -> Option<u64> {
+    let s = std::fs::read_to_string("/proc/self/status").ok()?;
+    let line = s.lines().find(|l| l.starts_with("VmHWM:"))?;
+    let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+    Some(kb * 1024)
+}
+
+/// Current anonymous (heap) resident memory of this process (Linux `RssAnon`), in bytes; `None` elsewhere. Unlike
+/// `VmHWM` it leaves out the memory-mapped model file, whose pages the kernel can drop and re-read at any time.
+pub fn anon_rss_bytes() -> Option<u64> {
+    let s = std::fs::read_to_string("/proc/self/status").ok()?;
+    let line = s.lines().find(|l| l.starts_with("RssAnon:"))?;
+    let kb: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
+    Some(kb * 1024)
+}
+
 /// Native LoRA trainer over a frozen `.nexus` base.
 pub struct LoraTrainer<'e> {
     engine: &'e NexusEngine,
     cfg: LoraConfig,
     geo: Geometry,
+    mode: TrainMode,
+    /// Resident mode: every layer's weights; swept mode: empty (layers are loaded on demand).
     layers: Vec<LayerWeights>,
     out_norm: Tensor,
-    lm_head: FrozenLinear,
+    /// Resident mode: the LM head; swept mode: `None` (loaded for each use).
+    lm_head: Option<FrozenLinear>,
+    head_name: &'static str,
     rope_factors: Option<Vec<f64>>,
     /// target tensor name -> adapter pair
     lora: BTreeMap<String, LoraPair>,
@@ -306,12 +372,17 @@ impl InitRng {
 }
 
 impl<'e> LoraTrainer<'e> {
-    /// Reads the frozen base from `engine` and creates zero-effect adapters for `cfg.roles` in every layer.
+    /// Resident trainer: reads the whole frozen base once (see [`TrainMode`]).
     ///
     /// # Errors
     /// The model is not trainable here ([`check_trainable`]), the config is out of range, or a tensor's shape does
     /// not match the manifest geometry.
     pub fn new(engine: &'e NexusEngine, cfg: LoraConfig) -> Result<Self> {
+        Self::with_mode(engine, cfg, TrainMode::Resident)
+    }
+
+    /// Trainer in the given [`TrainMode`]. Both modes compute the same losses and gradients.
+    pub fn with_mode(engine: &'e NexusEngine, cfg: LoraConfig, mode: TrainMode) -> Result<Self> {
         cfg.validate()?;
         check_trainable(engine)?;
         let m = engine.manifest();
@@ -330,81 +401,20 @@ impl<'e> LoraTrainer<'e> {
             attn_scale: a.variant.attn_scale.map(|s| s as f64).unwrap_or(1.0 / (a.head_dim as f64).sqrt()),
             gelu: a.variant.ffn_activation.as_deref() == Some("gelu_tanh"),
         };
-        if geo.n_q == 0 || geo.n_kv == 0 || !geo.n_q.is_multiple_of(geo.n_kv) || !geo.head_dim.is_multiple_of(2) || geo.hidden == 0 {
+        if geo.n_q == 0
+            || geo.n_kv == 0
+            || !geo.n_q.is_multiple_of(geo.n_kv)
+            || !geo.head_dim.is_multiple_of(2)
+            || geo.hidden == 0
+        {
             return Err(RuntimeError::Format("invalid attention geometry".into()));
         }
         let file = engine.file();
-        // SECURITY: every read is checked against the expected shape before it becomes a tensor (CWE-20, CWE-125).
-        let load = |name: &str, shape: &[usize]| -> Result<Tensor> {
-            let entry = file
-                .tensor_entry(name)
-                .ok_or_else(|| RuntimeError::Format(format!("missing tensor '{name}'")))?;
-            if entry.shape != shape {
-                return Err(RuntimeError::Format(format!(
-                    "tensor '{name}' has shape {:?}, expected {shape:?}",
-                    entry.shape
-                )));
-            }
-            let v = file.read_tensor_f32_entry(entry)?;
-            if v.iter().any(|x| !x.is_finite()) {
-                return Err(RuntimeError::Format(format!("tensor '{name}' holds non-finite values")));
-            }
-            Tensor::from_vec(v, shape, &dev).and_then(|t| t.to_dtype(dt)).map_err(ce)
-        };
-        let q_dim = geo.n_q * geo.head_dim;
-        let kv_dim = geo.n_kv * geo.head_dim;
-        let h = geo.hidden;
-        let mut layers = Vec::with_capacity(m.layers.len());
-        for layer in &m.layers {
-            let role = |r: &str| layer.tensors.get(r).cloned();
-            let need = |r: &str| {
-                role(r).ok_or_else(|| RuntimeError::Format(format!("layer {} has no '{r}' tensor", layer.index)))
-            };
-            let inter = file
-                .tensor_entry(&need("gate_proj")?)
-                .map(|e| e.shape.first().copied().unwrap_or(0))
-                .unwrap_or(0);
-            if inter == 0 {
-                return Err(RuntimeError::Format("invalid MLP width".into()));
-            }
-            let mut proj = BTreeMap::new();
-            for (r, shape) in [
-                ("q_proj", [q_dim, h]),
-                ("k_proj", [kv_dim, h]),
-                ("v_proj", [kv_dim, h]),
-                ("o_proj", [h, q_dim]),
-                ("gate_proj", [inter, h]),
-                ("up_proj", [inter, h]),
-                ("down_proj", [h, inter]),
-            ] {
-                let name = need(r)?;
-                let w = load(&name, &shape)?;
-                proj.insert(r, (name, FrozenLinear { w }));
-            }
-            let opt_vec = |r: &str, len: usize| -> Result<Option<Tensor>> {
-                match role(r) {
-                    Some(n) => Ok(Some(load(&n, &[len])?)),
-                    None => Ok(None),
-                }
-            };
-            layers.push(LayerWeights {
-                attn_norm: load(&need("attn_norm")?, &[h])?,
-                ffn_norm: load(&need("ffn_norm")?, &[h])?,
-                q_norm: opt_vec("q_norm", geo.head_dim)?,
-                k_norm: opt_vec("k_norm", geo.head_dim)?,
-                q_bias: opt_vec("q_bias", q_dim)?,
-                k_bias: opt_vec("k_bias", kv_dim)?,
-                v_bias: opt_vec("v_bias", kv_dim)?,
-                proj,
-            });
-        }
-        let out_norm = load("output_norm.weight", &[h])?;
         let head_name = if !a.tie_word_embeddings && file.tensor_entry("output.weight").is_some() {
             "output.weight"
         } else {
             "token_embd.weight"
         };
-        let lm_head = FrozenLinear { w: load(head_name, &[geo.vocab, h])? };
         let rope_factors = match file.tensor_entry("rope_freqs.weight") {
             Some(e) => {
                 let f = file.read_tensor_f32_entry(e)?;
@@ -415,15 +425,24 @@ impl<'e> LoraTrainer<'e> {
             }
             None => None,
         };
+        let out_norm = load_tensor(engine, dt, "output_norm.weight", &[geo.hidden])?;
 
-        // Adapters: A ~ U(-1/sqrt(in), 1/sqrt(in)) (PEFT's Kaiming-uniform bound for a=sqrt(5)), B = 0.
+        // Adapters: A ~ U(-1/sqrt(in), 1/sqrt(in)) (PEFT's Kaiming-uniform bound for a=sqrt(5)), B = 0. Shapes come
+        // from the file's tensor table, so no weight has to be read to create them (swept mode).
         let mut rng = InitRng(cfg.seed | 1);
         let mut lora = BTreeMap::new();
         let mut vars = Vec::new();
-        for lw in &layers {
+        for layer in &m.layers {
             for r in &cfg.roles {
-                let (name, lin) = &lw.proj[r.as_str()];
-                let (out, inp) = lin.w.dims2().map_err(ce)?;
+                let name = layer.tensors.get(r.as_str()).ok_or_else(|| {
+                    RuntimeError::Format(format!("layer {} has no '{r}' tensor", layer.index))
+                })?;
+                let entry = file
+                    .tensor_entry(name)
+                    .ok_or_else(|| RuntimeError::Format(format!("missing tensor '{name}'")))?;
+                let [out, inp] = entry.shape[..] else {
+                    return Err(RuntimeError::Format(format!("tensor '{name}' is not 2-D")));
+                };
                 let bound = 1.0 / (inp as f64).sqrt();
                 let av: Vec<f64> = (0..cfg.rank * inp).map(|_| (rng.next_f64() * 2.0 - 1.0) * bound).collect();
                 let at = Tensor::from_vec(av, (cfg.rank, inp), &dev).and_then(|t| t.to_dtype(dt)).map_err(ce)?;
@@ -439,12 +458,91 @@ impl<'e> LoraTrainer<'e> {
             ParamsAdamW { lr: cfg.lr, weight_decay: cfg.weight_decay, ..Default::default() },
         )
         .map_err(ce)?;
-        Ok(Self { engine, cfg, geo, layers, out_norm, lm_head, rope_factors, lora, opt, steps: 0, rows: 0 })
+        let mut tr = Self {
+            engine,
+            cfg,
+            geo,
+            mode,
+            layers: Vec::new(),
+            out_norm,
+            lm_head: None,
+            head_name,
+            rope_factors,
+            lora,
+            opt,
+            steps: 0,
+            rows: 0,
+        };
+        if mode == TrainMode::Resident {
+            let mut layers = Vec::with_capacity(m.layers.len());
+            for i in 0..m.layers.len() {
+                layers.push(tr.load_layer(i)?);
+            }
+            tr.layers = layers;
+            tr.lm_head = Some(tr.load_head()?);
+        }
+        Ok(tr)
+    }
+
+    /// Reads and checks one layer's frozen weights from the `.nexus` file.
+    fn load_layer(&self, index: usize) -> Result<LayerWeights> {
+        let m = self.engine.manifest();
+        let layer = m.layers.get(index).ok_or_else(|| RuntimeError::InvalidInput("layer index out of range".into()))?;
+        let g = &self.geo;
+        let dt = self.cfg.dtype;
+        let file = self.engine.file();
+        let role = |r: &str| layer.tensors.get(r).cloned();
+        let need =
+            |r: &str| role(r).ok_or_else(|| RuntimeError::Format(format!("layer {} has no '{r}' tensor", layer.index)));
+        let inter = file.tensor_entry(&need("gate_proj")?).and_then(|e| e.shape.first().copied()).unwrap_or(0);
+        if inter == 0 {
+            return Err(RuntimeError::Format("invalid MLP width".into()));
+        }
+        let (q_dim, kv_dim, h) = (g.n_q * g.head_dim, g.n_kv * g.head_dim, g.hidden);
+        let mut proj = BTreeMap::new();
+        for (r, shape) in [
+            ("q_proj", [q_dim, h]),
+            ("k_proj", [kv_dim, h]),
+            ("v_proj", [kv_dim, h]),
+            ("o_proj", [h, q_dim]),
+            ("gate_proj", [inter, h]),
+            ("up_proj", [inter, h]),
+            ("down_proj", [h, inter]),
+        ] {
+            let name = need(r)?;
+            let w = load_tensor(self.engine, dt, &name, &shape)?;
+            proj.insert(r, (name, FrozenLinear { w }));
+        }
+        let opt_vec = |r: &str, len: usize| -> Result<Option<Tensor>> {
+            match role(r) {
+                Some(n) => Ok(Some(load_tensor(self.engine, dt, &n, &[len])?)),
+                None => Ok(None),
+            }
+        };
+        Ok(LayerWeights {
+            attn_norm: load_tensor(self.engine, dt, &need("attn_norm")?, &[h])?,
+            ffn_norm: load_tensor(self.engine, dt, &need("ffn_norm")?, &[h])?,
+            q_norm: opt_vec("q_norm", g.head_dim)?,
+            k_norm: opt_vec("k_norm", g.head_dim)?,
+            q_bias: opt_vec("q_bias", q_dim)?,
+            k_bias: opt_vec("k_bias", kv_dim)?,
+            v_bias: opt_vec("v_bias", kv_dim)?,
+            proj,
+        })
+    }
+
+    fn load_head(&self) -> Result<FrozenLinear> {
+        Ok(FrozenLinear { w: load_tensor(self.engine, self.cfg.dtype, self.head_name, &[self.geo.vocab, self.geo.hidden])? })
     }
 
     /// The configuration in use.
     pub fn config(&self) -> &LoraConfig {
         &self.cfg
+    }
+
+    /// How the base is held.
+    pub fn mode(&self) -> TrainMode {
+        self.mode
     }
 
     /// Optimiser steps taken so far.
@@ -470,7 +568,10 @@ impl<'e> LoraTrainer<'e> {
 
     /// `x Wᵀ (+ scale · x Aᵀ Bᵀ)` for one projection of one layer.
     fn proj(&self, layer: &LayerWeights, role: &str, x: &Tensor) -> Result<Tensor> {
-        let (name, lin) = &layer.proj[role];
+        let (name, lin) = layer
+            .proj
+            .get(role)
+            .ok_or_else(|| RuntimeError::Format(format!("layer has no '{role}' projection")))?;
         let base = x.contiguous().and_then(|x| x.apply_op1(lin.clone())).map_err(ce)?;
         match self.lora.get(name) {
             Some(p) => {
@@ -535,24 +636,10 @@ impl<'e> LoraTrainer<'e> {
         self.rmsnorm(x, w)
     }
 
-    /// Logits `[T, vocab]` for every position of `ids` (causal), with the current adapters.
-    ///
-    /// # Errors
-    /// Empty or over-long input, a token id outside the vocabulary, or a compute failure.
-    pub fn logits(&self, ids: &[u32]) -> Result<Tensor> {
-        let t = ids.len();
+    fn seq_ctx(&self, t: usize) -> Result<SeqCtx> {
         if t == 0 || t > MAX_TRAIN_SEQ {
             return Err(RuntimeError::InvalidInput(format!("training sequences must hold 1..={MAX_TRAIN_SEQ} tokens")));
         }
-        let g = &self.geo;
-        let dt = self.cfg.dtype;
-        // Embeddings are frozen and looked up outside the graph (no gradient for the table, CWE-400).
-        let mut emb = Vec::with_capacity(t * g.hidden);
-        for &id in ids {
-            // SECURITY: token_embedding bounds-checks the id against the vocabulary (CWE-125).
-            emb.extend(self.engine.token_embedding(id)?);
-        }
-        let mut x = Tensor::from_vec(emb, (t, g.hidden), &Device::Cpu).and_then(|x| x.to_dtype(dt)).map_err(ce)?;
         let (cos, sin) = self.rope_tables(t)?;
         // Causal mask: 0 on and below the diagonal, a large negative number above (no -inf, so no NaN gradients).
         let mut mask = vec![0f64; t * t];
@@ -561,82 +648,139 @@ impl<'e> LoraTrainer<'e> {
                 mask[i * t + j] = -1e9;
             }
         }
-        let mask = Tensor::from_vec(mask, (t, t), &Device::Cpu).and_then(|m| m.to_dtype(dt)).map_err(ce)?;
-        let groups = g.n_q / g.n_kv;
-        for lw in &self.layers {
-            // Attention.
-            let n = self.rmsnorm(&x, &lw.attn_norm)?;
-            let add_bias = |y: Tensor, b: &Option<Tensor>| -> Result<Tensor> {
-                match b {
-                    Some(b) => y.broadcast_add(b).map_err(ce),
-                    None => Ok(y),
-                }
-            };
-            let q = add_bias(self.proj(lw, "q_proj", &n)?, &lw.q_bias)?;
-            let k = add_bias(self.proj(lw, "k_proj", &n)?, &lw.k_bias)?;
-            let v = add_bias(self.proj(lw, "v_proj", &n)?, &lw.v_bias)?;
-            let heads = |y: Tensor, nh: usize| -> Result<Tensor> {
-                y.reshape((t, nh, g.head_dim)).and_then(|y| y.transpose(0, 1)).and_then(|y| y.contiguous()).map_err(ce)
-            };
-            let mut q = heads(q, g.n_q)?;
-            let mut k = heads(k, g.n_kv)?;
-            let v = heads(v, g.n_kv)?;
-            if let Some(w) = &lw.q_norm {
-                q = self.head_norm(&q, w)?;
-            }
-            if let Some(w) = &lw.k_norm {
-                k = self.head_norm(&k, w)?;
-            }
-            let q = self.rope(&q, &cos, &sin)?;
-            let k = self.rope(&k, &cos, &sin)?;
-            // GQA: query head h reads KV head h / groups.
-            let expand = |y: Tensor| -> Result<Tensor> {
-                if groups == 1 {
-                    return Ok(y);
-                }
-                y.unsqueeze(1)
-                    .and_then(|y| y.expand((g.n_kv, groups, t, g.head_dim)))
-                    .and_then(|y| y.reshape((g.n_q, t, g.head_dim)))
-                    .map_err(ce)
-            };
-            let k = expand(k)?;
-            let v = expand(v)?;
-            let att = q
-                .matmul(&k.t().map_err(ce)?)
-                .and_then(|s| s * g.attn_scale)
-                .and_then(|s| s.broadcast_add(&mask))
-                .and_then(|s| candle_nn::ops::softmax(&s, D::Minus1))
-                .and_then(|p| p.matmul(&v))
-                .and_then(|o| o.transpose(0, 1))
-                .and_then(|o| o.reshape((t, g.n_q * g.head_dim)))
-                .map_err(ce)?;
-            let o = self.proj(lw, "o_proj", &att)?;
-            x = (x + o).map_err(ce)?;
-            // MLP.
-            let n = self.rmsnorm(&x, &lw.ffn_norm)?;
-            let gate = self.proj(lw, "gate_proj", &n)?;
-            let up = self.proj(lw, "up_proj", &n)?;
-            let act = if g.gelu {
-                gate.gelu().map_err(ce)?
-            } else {
-                // silu(x) = x / (1 + e^-x), written with differentiable primitives.
-                gate.neg()
-                    .and_then(|z| z.exp())
-                    .and_then(|z| z + 1.0)
-                    .and_then(|z| gate.div(&z))
-                    .map_err(ce)?
-            };
-            let down = self.proj(lw, "down_proj", &(act * up).map_err(ce)?)?;
-            x = (x + down).map_err(ce)?;
-        }
-        let n = self.rmsnorm(&x, &self.out_norm)?;
-        n.contiguous().and_then(|n| n.apply_op1(self.lm_head.clone())).map_err(ce)
+        let mask = Tensor::from_vec(mask, (t, t), &Device::Cpu).and_then(|m| m.to_dtype(self.cfg.dtype)).map_err(ce)?;
+        Ok(SeqCtx { t, cos, sin, mask })
     }
 
-    /// Mean next-token cross-entropy over the target positions of `ex` (a scalar tensor in the graph).
-    pub fn loss_tensor(&self, ex: &TrainExample) -> Result<Tensor> {
+    /// Frozen input embeddings `[T, hidden]`, looked up outside the graph (no gradient for the table, CWE-400).
+    fn embed(&self, ids: &[u32]) -> Result<Tensor> {
+        let mut emb = Vec::with_capacity(ids.len() * self.geo.hidden);
+        for &id in ids {
+            // SECURITY: token_embedding bounds-checks the id against the vocabulary (CWE-125).
+            emb.extend(self.engine.token_embedding(id)?);
+        }
+        Tensor::from_vec(emb, (ids.len(), self.geo.hidden), &Device::Cpu)
+            .and_then(|x| x.to_dtype(self.cfg.dtype))
+            .map_err(ce)
+    }
+
+    /// One transformer layer (attention + MLP, both residual) on `x` `[T, hidden]`.
+    fn layer_forward(&self, lw: &LayerWeights, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
+        let g = &self.geo;
+        let t = ctx.t;
+        let groups = g.n_q / g.n_kv;
+        let n = self.rmsnorm(x, &lw.attn_norm)?;
+        let add_bias = |y: Tensor, b: &Option<Tensor>| -> Result<Tensor> {
+            match b {
+                Some(b) => y.broadcast_add(b).map_err(ce),
+                None => Ok(y),
+            }
+        };
+        let q = add_bias(self.proj(lw, "q_proj", &n)?, &lw.q_bias)?;
+        let k = add_bias(self.proj(lw, "k_proj", &n)?, &lw.k_bias)?;
+        let v = add_bias(self.proj(lw, "v_proj", &n)?, &lw.v_bias)?;
+        let heads = |y: Tensor, nh: usize| -> Result<Tensor> {
+            y.reshape((t, nh, g.head_dim)).and_then(|y| y.transpose(0, 1)).and_then(|y| y.contiguous()).map_err(ce)
+        };
+        let mut q = heads(q, g.n_q)?;
+        let mut k = heads(k, g.n_kv)?;
+        let v = heads(v, g.n_kv)?;
+        if let Some(w) = &lw.q_norm {
+            q = self.head_norm(&q, w)?;
+        }
+        if let Some(w) = &lw.k_norm {
+            k = self.head_norm(&k, w)?;
+        }
+        let q = self.rope(&q, &ctx.cos, &ctx.sin)?;
+        let k = self.rope(&k, &ctx.cos, &ctx.sin)?;
+        // GQA: query head h reads KV head h / groups.
+        let expand = |y: Tensor| -> Result<Tensor> {
+            if groups == 1 {
+                return Ok(y);
+            }
+            y.unsqueeze(1)
+                .and_then(|y| y.expand((g.n_kv, groups, t, g.head_dim)))
+                .and_then(|y| y.reshape((g.n_q, t, g.head_dim)))
+                .map_err(ce)
+        };
+        let k = expand(k)?;
+        let v = expand(v)?;
+        let att = q
+            .matmul(&k.t().map_err(ce)?)
+            .and_then(|s| s * g.attn_scale)
+            .and_then(|s| s.broadcast_add(&ctx.mask))
+            .and_then(|s| candle_nn::ops::softmax(&s, D::Minus1))
+            .and_then(|p| p.matmul(&v))
+            .and_then(|o| o.transpose(0, 1))
+            .and_then(|o| o.reshape((t, g.n_q * g.head_dim)))
+            .map_err(ce)?;
+        let o = self.proj(lw, "o_proj", &att)?;
+        let x = (x + o).map_err(ce)?;
+        let n = self.rmsnorm(&x, &lw.ffn_norm)?;
+        let gate = self.proj(lw, "gate_proj", &n)?;
+        let up = self.proj(lw, "up_proj", &n)?;
+        let act = if g.gelu {
+            gate.gelu().map_err(ce)?
+        } else {
+            // silu(x) = x / (1 + e^-x), written with differentiable primitives.
+            gate.neg().and_then(|z| z.exp()).and_then(|z| z + 1.0).and_then(|z| &gate / &z).map_err(ce)?
+        };
+        let down = self.proj(lw, "down_proj", &(act * up).map_err(ce)?)?;
+        (x + down).map_err(ce)
+    }
+
+    /// Final norm and LM head: `[T, hidden]` -> logits `[T, vocab]`.
+    fn head_logits(&self, x: &Tensor, head: &FrozenLinear) -> Result<Tensor> {
+        let n = self.rmsnorm(x, &self.out_norm)?;
+        n.contiguous().and_then(|n| n.apply_op1(head.clone())).map_err(ce)
+    }
+
+    /// Runs `f` with layer `i`'s weights: the resident copy, or a freshly loaded one that is dropped afterwards.
+    fn with_layer<T>(&self, i: usize, f: impl FnOnce(&LayerWeights) -> Result<T>) -> Result<T> {
+        match self.layers.get(i) {
+            Some(lw) => f(lw),
+            None => {
+                let lw = self.load_layer(i)?;
+                f(&lw)
+            }
+        }
+    }
+
+    fn with_head<T>(&self, f: impl FnOnce(&FrozenLinear) -> Result<T>) -> Result<T> {
+        match &self.lm_head {
+            Some(h) => f(h),
+            None => {
+                let h = self.load_head()?;
+                f(&h)
+            }
+        }
+    }
+
+    /// Logits `[T, vocab]` for every position of `ids` (causal), with the current adapters. In swept mode each
+    /// layer is loaded, applied and dropped in turn.
+    ///
+    /// # Errors
+    /// Empty or over-long input, a token id outside the vocabulary, or a compute failure.
+    pub fn logits(&self, ids: &[u32]) -> Result<Tensor> {
+        let ctx = self.seq_ctx(ids.len())?;
+        let mut x = self.embed(ids)?;
+        for i in 0..self.engine.manifest().layers.len() {
+            x = self.with_layer(i, |lw| self.layer_forward(lw, &x, &ctx))?;
+            if self.mode == TrainMode::Swept {
+                // Nothing is back-propagated through this call; detaching keeps the dropped layer's weights from
+                // being held alive by the graph.
+                x = x.detach();
+            }
+        }
+        self.with_head(|h| self.head_logits(&x, h))
+    }
+
+    /// Target rows (positions whose next token is a target) and their labels.
+    fn targets_of(ex: &TrainExample) -> Result<(Tensor, Tensor)> {
         if ex.ids.len() != ex.target.len() || ex.ids.len() < 2 {
-            return Err(RuntimeError::InvalidInput("a training example needs at least two tokens and one mask entry per token".into()));
+            return Err(RuntimeError::InvalidInput(
+                "a training example needs at least two tokens and one mask entry per token".into(),
+            ));
         }
         // Position p predicts token p+1; it counts when token p+1 is a target.
         let rows: Vec<u32> = (0..ex.ids.len() - 1).filter(|&p| ex.target[p + 1]).map(|p| p as u32).collect();
@@ -645,17 +789,152 @@ impl<'e> LoraTrainer<'e> {
         }
         let labels: Vec<u32> = rows.iter().map(|&p| ex.ids[p as usize + 1]).collect();
         let n = rows.len();
+        Ok((
+            Tensor::from_vec(rows, n, &Device::Cpu).map_err(ce)?,
+            Tensor::from_vec(labels, n, &Device::Cpu).map_err(ce)?,
+        ))
+    }
+
+    fn loss_from_logits(logits: &Tensor, rows: &Tensor, labels: &Tensor) -> Result<Tensor> {
+        let picked = logits.index_select(rows, 0).map_err(ce)?;
+        candle_nn::loss::cross_entropy(&picked, labels).map_err(ce)
+    }
+
+    /// Mean next-token cross-entropy over the target positions of `ex` (a scalar tensor in the graph; resident
+    /// mode back-propagates through it in one pass).
+    pub fn loss_tensor(&self, ex: &TrainExample) -> Result<Tensor> {
+        let (rows, labels) = Self::targets_of(ex)?;
         let logits = self.logits(&ex.ids)?;
-        let idx = Tensor::from_vec(rows, n, &Device::Cpu).map_err(ce)?;
-        let lab = Tensor::from_vec(labels, n, &Device::Cpu).map_err(ce)?;
-        let picked = logits.index_select(&idx, 0).map_err(ce)?;
-        candle_nn::loss::cross_entropy(&picked, &lab).map_err(ce)
+        Self::loss_from_logits(&logits, &rows, &labels)
     }
 
     /// Loss without training (for held-out evaluation).
     pub fn eval_loss(&self, ex: &TrainExample) -> Result<f64> {
-        let l = self.loss_tensor(ex)?;
-        scalar(&l)
+        let (rows, labels) = Self::targets_of(ex)?;
+        let logits = self.logits(&ex.ids)?;
+        scalar(&Self::loss_from_logits(&logits, &rows, &labels)?)
+    }
+
+    /// Slice-swept loss and gradients of a whole batch, each example's loss scaled by `weight` (`NRT-10`). Returns
+    /// the sum of the scaled losses; adapter gradients are added into `acc`.
+    ///
+    /// Forward sweep: each layer is loaded once, run on every example's previous checkpoint, and dropped; only the
+    /// outputs (the next checkpoints, detached) are kept. Backward sweep: the head and then each layer, last to
+    /// first, is reloaded once and recomputed from each example's checkpoint with that checkpoint as a fresh leaf;
+    /// back-propagating `sum(out * grad_out)` gives that layer's adapter gradients and the gradient for the layer
+    /// below. The result equals one backward pass through the whole graph (checked by `tests/lora_native.rs`).
+    fn swept_grads(
+        &self,
+        batch: &[TrainExample],
+        weight: f64,
+        acc: &mut candle_core::backprop::GradStore,
+    ) -> Result<f64> {
+        let mut tg = Vec::with_capacity(batch.len());
+        let mut ctxs = Vec::with_capacity(batch.len());
+        let mut ckpts: Vec<Vec<Tensor>> = Vec::with_capacity(batch.len());
+        for ex in batch {
+            tg.push(Self::targets_of(ex)?);
+            ctxs.push(self.seq_ctx(ex.ids.len())?);
+            ckpts.push(vec![self.embed(&ex.ids)?]);
+        }
+        let n_layers = self.engine.manifest().layers.len();
+        for i in 0..n_layers {
+            self.with_layer(i, |lw| {
+                for (c, ctx) in ckpts.iter_mut().zip(&ctxs) {
+                    let y = self.layer_forward(lw, &c[i], ctx)?.detach();
+                    c.push(y);
+                }
+                Ok(())
+            })?;
+        }
+        // Head: loss and the gradient arriving at the top of the last layer, per example.
+        let mut total = 0.0;
+        let mut gs = Vec::with_capacity(batch.len());
+        self.with_head(|h| {
+            for (c, (rows, labels)) in ckpts.iter().zip(&tg) {
+                let top = Var::from_tensor(&c[n_layers]).map_err(ce)?;
+                let logits = self.head_logits(top.as_tensor(), h)?;
+                let loss = Self::loss_from_logits(&logits, rows, labels)?;
+                let value = scalar(&loss)?;
+                // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
+                if !value.is_finite() {
+                    return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+                }
+                total += value * weight;
+                let grads = (loss * weight).and_then(|l| l.backward()).map_err(ce)?;
+                gs.push(
+                    grads
+                        .get(top.as_tensor())
+                        .cloned()
+                        .ok_or_else(|| RuntimeError::Format("no gradient reached the last layer".into()))?
+                        .detach(),
+                );
+            }
+            Ok(())
+        })?;
+        for i in (0..n_layers).rev() {
+            let layer = &self.engine.manifest().layers[i];
+            self.with_layer(i, |lw| {
+                for ((c, ctx), g) in ckpts.iter_mut().zip(&ctxs).zip(gs.iter_mut()) {
+                    let xin = Var::from_tensor(&c[i]).map_err(ce)?;
+                    let out = self.layer_forward(lw, xin.as_tensor(), ctx)?;
+                    let lg = out.mul(g).and_then(|p| p.sum_all()).and_then(|s| s.backward()).map_err(ce)?;
+                    // This layer's adapter gradients, summed over the batch.
+                    for name in layer.tensors.values() {
+                        if let Some(p) = self.lora.get(name) {
+                            for v in [&p.a, &p.b] {
+                                if let Some(gr) = lg.get(v.as_tensor()) {
+                                    let gr = gr.detach();
+                                    let sum = match acc.get(v.as_tensor()) {
+                                        Some(prev) => (prev + &gr).map_err(ce)?,
+                                        None => gr,
+                                    };
+                                    acc.insert(v.as_tensor(), sum);
+                                }
+                            }
+                        }
+                    }
+                    *g = lg
+                        .get(xin.as_tensor())
+                        .cloned()
+                        .ok_or_else(|| RuntimeError::Format("no gradient reached a layer input".into()))?
+                        .detach();
+                    // The checkpoint above this layer is no longer needed.
+                    c.truncate(i + 1);
+                }
+                Ok(())
+            })?;
+        }
+        Ok(total)
+    }
+
+    /// Mean loss over several examples without training. In swept mode each layer is loaded once for all of them.
+    pub fn eval_losses(&self, examples: &[TrainExample]) -> Result<Vec<f64>> {
+        if self.mode == TrainMode::Resident {
+            return examples.iter().map(|ex| self.eval_loss(ex)).collect();
+        }
+        let mut tg = Vec::with_capacity(examples.len());
+        let mut ctxs = Vec::with_capacity(examples.len());
+        let mut xs = Vec::with_capacity(examples.len());
+        for ex in examples {
+            tg.push(Self::targets_of(ex)?);
+            ctxs.push(self.seq_ctx(ex.ids.len())?);
+            xs.push(self.embed(&ex.ids)?);
+        }
+        for i in 0..self.engine.manifest().layers.len() {
+            self.with_layer(i, |lw| {
+                for (x, ctx) in xs.iter_mut().zip(&ctxs) {
+                    *x = self.layer_forward(lw, x, ctx)?.detach();
+                }
+                Ok(())
+            })?;
+        }
+        self.with_head(|h| {
+            xs.iter()
+                .zip(&tg)
+                .map(|(x, (rows, labels))| scalar(&Self::loss_from_logits(&self.head_logits(x, h)?, rows, labels)?))
+                .collect()
+        })
     }
 
     /// One optimiser step on the mean loss of `batch`. Returns that loss (before the step).
@@ -669,39 +948,56 @@ impl<'e> LoraTrainer<'e> {
         if self.steps as usize >= MAX_TRAIN_STEPS {
             return Err(RuntimeError::Security("training step limit reached".into()));
         }
-        let mut total: Option<Tensor> = None;
-        for ex in batch {
-            let l = self.loss_tensor(ex)?;
-            total = Some(match total {
-                None => l,
-                Some(t) => (t + l).map_err(ce)?,
-            });
-        }
-        let loss = (total.ok_or_else(|| RuntimeError::InvalidInput("empty training batch".into()))?
-            / batch.len() as f64)
-            .map_err(ce)?;
-        let value = scalar(&loss)?;
-        // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
-        if !value.is_finite() {
-            return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
-        }
-        self.opt.backward_step(&loss).map_err(ce)?;
+        let w = 1.0 / batch.len() as f64;
+        let value = match self.mode {
+            TrainMode::Resident => {
+                let mut total: Option<Tensor> = None;
+                for ex in batch {
+                    let l = self.loss_tensor(ex)?;
+                    total = Some(match total {
+                        None => l,
+                        Some(t) => (t + l).map_err(ce)?,
+                    });
+                }
+                let loss = (total.ok_or_else(|| RuntimeError::InvalidInput("empty training batch".into()))? * w)
+                    .map_err(ce)?;
+                let value = scalar(&loss)?;
+                // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
+                if !value.is_finite() {
+                    return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+                }
+                self.opt.backward_step(&loss).map_err(ce)?;
+                value
+            }
+            TrainMode::Swept => {
+                let mut grads = candle_core::backprop::GradStore::default();
+                let total = self.swept_grads(batch, w, &mut grads)?;
+                self.opt.step(&grads).map_err(ce)?;
+                total
+            }
+        };
         self.steps += 1;
         self.rows += batch.len() as u64;
         Ok(value)
     }
 
-    /// Gradient of the loss of `ex` with respect to one adapter matrix (`b == true` for B), as f64 values. Used by
-    /// the finite-difference gradient check.
+    /// Gradient of the loss of `ex` with respect to one adapter matrix (`b == true` for B), as f64 values, computed
+    /// the way the trainer's mode computes it. Used by the gradient checks.
     pub fn adapter_gradient(&self, target: &str, b: bool, ex: &TrainExample) -> Result<Vec<f64>> {
         let p = self.lora.get(target).ok_or_else(|| RuntimeError::InvalidInput("unknown adapter target".into()))?;
-        let l = self.loss_tensor(ex)?;
-        let grads = l.backward().map_err(ce)?;
         let v = if b { p.b.as_tensor() } else { p.a.as_tensor() };
-        match grads.get(v) {
-            Some(gr) => to_f64(gr),
-            None => Ok(vec![0.0; v.elem_count()]),
-        }
+        let found = match self.mode {
+            TrainMode::Resident => {
+                let grads = self.loss_tensor(ex)?.backward().map_err(ce)?;
+                grads.get(v).map(to_f64).transpose()?
+            }
+            TrainMode::Swept => {
+                let mut acc = candle_core::backprop::GradStore::default();
+                self.swept_grads(std::slice::from_ref(ex), 1.0, &mut acc)?;
+                acc.get(v).map(to_f64).transpose()?
+            }
+        };
+        Ok(found.unwrap_or_else(|| vec![0.0; v.elem_count()]))
     }
 
     /// Adds `delta` to element `index` of an adapter matrix (gradient checks and tests only).
@@ -725,22 +1021,28 @@ impl<'e> LoraTrainer<'e> {
     /// The trained adapters as `.nxu` tensors: `<target stem>.lora_A.weight` `[r, in]` and `.lora_B.weight`
     /// `[out, r]`, F32, little-endian.
     pub fn adapter_tensors(&self) -> Result<Vec<AdapterTensor>> {
+        self.adapter_tensors_as(Dt::F32)
+    }
+
+    /// The trained adapters encoded as `dt` (F32, F16 or BF16; round-to-nearest-even). BF16 halves the update and
+    /// compresses better on the wire; F16 can overflow for values above 65504 and is refused then (CWE-681).
+    pub fn adapter_tensors_as(&self, dt: Dt) -> Result<Vec<AdapterTensor>> {
         let mut out = Vec::new();
         for (name, p) in &self.lora {
             let stem = name
                 .strip_suffix(".weight")
                 .ok_or_else(|| RuntimeError::Format("adapter target is not a weight".into()))?;
             for (suffix, var) in [("lora_A", &p.a), ("lora_B", &p.b)] {
-                let vals = to_f64(var.as_tensor())?;
-                let mut data = Vec::with_capacity(vals.len() * 4);
-                for v in vals {
-                    data.extend_from_slice(&(v as f32).to_le_bytes());
+                let vals: Vec<f32> = to_f64(var.as_tensor())?.into_iter().map(|v| v as f32).collect();
+                // SECURITY: a value that does not fit the export type would become infinity (CWE-681, CWE-754).
+                if dt == Dt::F16 && vals.iter().any(|v| v.abs() > 65504.0) {
+                    return Err(RuntimeError::InvalidInput("adapter values exceed the F16 range; export as BF16".into()));
                 }
                 out.push(AdapterTensor {
                     name: format!("{stem}.{suffix}.weight"),
-                    dtype: Dt::F32,
+                    dtype: dt,
                     shape: var.dims().to_vec(),
-                    data,
+                    data: crate::native_io::encode(dt, &vals),
                 });
             }
         }
@@ -768,6 +1070,23 @@ impl<'e> LoraTrainer<'e> {
         }
         Ok(out)
     }
+}
+
+/// Reads a base tensor, checks its shape against `shape` and that every value is finite, and converts it to `dt`.
+///
+/// # Security
+/// Shape and finiteness are checked before the tensor is used (CWE-20, CWE-125, CWE-754).
+fn load_tensor(engine: &NexusEngine, dt: DType, name: &str, shape: &[usize]) -> Result<Tensor> {
+    let file = engine.file();
+    let entry = file.tensor_entry(name).ok_or_else(|| RuntimeError::Format(format!("missing tensor '{name}'")))?;
+    if entry.shape != shape {
+        return Err(RuntimeError::Format(format!("tensor '{name}' has shape {:?}, expected {shape:?}", entry.shape)));
+    }
+    let v = file.read_tensor_f32_entry(entry)?;
+    if v.iter().any(|x| !x.is_finite()) {
+        return Err(RuntimeError::Format(format!("tensor '{name}' holds non-finite values")));
+    }
+    Tensor::from_vec(v, shape, &Device::Cpu).and_then(|t| t.to_dtype(dt)).map_err(ce)
 }
 
 fn scalar(t: &Tensor) -> Result<f64> {

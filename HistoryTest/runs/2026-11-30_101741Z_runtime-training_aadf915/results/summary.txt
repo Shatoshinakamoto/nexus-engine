@@ -1,0 +1,11 @@
+id: 2026-11-30_101741Z_runtime-training_aadf915
+verdict: fail
+verdict_reason: The command ended with exit code -15.
+passed: 837
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: -15
+duration_s: 385.4
+commit: aadf915c0859025db57004fc195af64cecde7d53
+machine: cloud

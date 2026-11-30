@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5551070438fbcd3f5cda7170cb9ac14c1404fafe32cb914b78503ccc1fb15885",
+   "size": 1735
+  },
+  "command.txt": {
+   "sha256": "ed828e7fe361de993f4258f2a868ce0771ac1509226ae6be56ec6291194f0325",
+   "size": 292
+  },
+  "environment.md": {
+   "sha256": "9facbd1bb6ad1ff33d80ecfa59b39548beb592f15b7af1dfe0e0c0d072bb82bd",
+   "size": 397
+  },
+  "logs/output.log": {
+   "sha256": "db54c1d762a3a24d07f3e919ef3dd1645beec4f1f56da82cae43a5cab72959e8",
+   "size": 70232
+  },
+  "results/summary.txt": {
+   "sha256": "4053944d970d0c5dbc88c65c77156bf1d0ad5f9eff753713b4a5595308071220",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c8a4445a84cf89b7036bce1c12a6f7769e80c94e6d5b4f1989f96987aa0366d",
+  "run_id": "2026-11-30_094931Z_runtime-training_1860ed7"
+ },
+ "run": {
+  "area": "runtime-training",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "aadf915c0859025db57004fc195af64cecde7d53",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T10:17:41Z",
+  "dirty": true,
+  "duration_s": 385.4,
+  "exit_code": -15,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_101741Z_runtime-training_aadf915",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 837,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-10 full suite: nexus-runtime and nexus-ollama after slice-swept training",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code -15."
+ },
+ "schema": 1
+}

@@ -166,6 +166,17 @@ enum Commands {
         /// Validity of the signed update, in hours (1..=720).
         #[arg(long, default_value_t = 168)]
         lifetime_hours: i64,
+        /// Slice-swept training (NRT-10): hold one layer of the base in memory at a time instead of all of them.
+        /// Same gradients, slower; lets a base far larger than RAM train.
+        #[arg(long, default_value_t = false)]
+        sweep: bool,
+        /// Memory budget for the base weights in MiB: sweep automatically when the resident base would not fit, and
+        /// refuse when even one swept layer plus the LM head would not.
+        #[arg(long)]
+        max_resident_mb: Option<u64>,
+        /// Number format of the signed adapter: bf16 (default: half the size of f32, compresses better), f16 or f32.
+        #[arg(long, default_value = "bf16", value_parser = ["bf16", "f16", "f32"])]
+        export_dtype: String,
     },
 
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
@@ -1100,9 +1111,15 @@ fn train_lora_command(
     batch: usize,
     key: Option<PathBuf>,
     lifetime_hours: i64,
+    sweep: bool,
+    max_resident_mb: Option<u64>,
+    export_dtype: &str,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
-    use nexus_runtime::lora_train::{load_jsonl_examples, LoraTrainer, MAX_TRAIN_STEPS};
+    use nexus_runtime::lora_train::{
+        anon_rss_bytes, load_jsonl_examples, peak_rss_bytes, resident_bytes_estimate, swept_bytes_estimate, LoraTrainer, TrainMode,
+        MAX_TRAIN_STEPS,
+    };
     use nexus_runtime::nxu;
     use nexus_runtime::RuntimeError;
     // SECURITY: every count is range-checked before work starts (CWE-400, CWE-20).
@@ -1132,16 +1149,46 @@ fn train_lora_command(
     };
     let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)
         .map_err(|_| RuntimeError::Security("signing key could not be loaded or created".into()))?;
-    let mut tr = LoraTrainer::new(&engine, cfg)?;
+    // NRT-10: choose how the base is held. SECURITY: the budget check happens before any weight is dequantised, so
+    // a too-large model is refused instead of exhausting memory (CWE-400, CWE-770).
+    let resident = resident_bytes_estimate(&engine);
+    let swept = swept_bytes_estimate(&engine);
+    let budget = max_resident_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    let mode = if sweep || budget.is_some_and(|b| resident > b) { TrainMode::Swept } else { TrainMode::Resident };
+    if mode == TrainMode::Swept && budget.is_some_and(|b| swept > b) {
+        return Err(RuntimeError::Security(format!(
+            "one layer plus the LM head needs about {} MiB, above --max-resident-mb",
+            swept / (1024 * 1024)
+        )));
+    }
+    eprintln!(
+        "[nexus-runtime] train-lora: base needs about {} MiB resident, {} MiB per swept layer + head; mode {:?}",
+        resident / (1024 * 1024),
+        swept / (1024 * 1024),
+        mode
+    );
+    // Peak heap memory, sampled every 100 ms by a helper thread for the report (the mapped model file is left out:
+    // the kernel can drop and re-read its pages, so it does not count against the budget).
+    let peak_anon = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let sampling = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let sampler = {
+        let (peak, on) = (peak_anon.clone(), sampling.clone());
+        std::thread::spawn(move || {
+            while on.load(std::sync::atomic::Ordering::Relaxed) {
+                if let Some(b) = anon_rss_bytes() {
+                    peak.fetch_max(b, std::sync::atomic::Ordering::Relaxed);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+        })
+    };
+    let mut tr = LoraTrainer::with_mode(&engine, cfg, mode)?;
     let mean_eval = |tr: &LoraTrainer<'_>| -> nexus_runtime::Result<Option<f64>> {
         if held.is_empty() {
             return Ok(None);
         }
-        let mut s = 0.0;
-        for ex in &held {
-            s += tr.eval_loss(ex)?;
-        }
-        Ok(Some(s / held.len() as f64))
+        let losses = tr.eval_losses(&held)?;
+        Ok(Some(losses.iter().sum::<f64>() / held.len() as f64))
     };
     let eval_before = mean_eval(&tr)?;
     eprintln!(
@@ -1160,7 +1207,14 @@ fn train_lora_command(
         eprintln!("[nexus-runtime] step {} loss {loss:.4} ({:.1} s)", step + 1, t0.elapsed().as_secs_f64());
     }
     let eval_after = mean_eval(&tr)?;
-    let tensors = tr.adapter_tensors()?;
+    sampling.store(false, std::sync::atomic::Ordering::Relaxed);
+    let _ = sampler.join();
+    let dt = match export_dtype {
+        "f32" => nexus_runtime::native_io::Dt::F32,
+        "f16" => nexus_runtime::native_io::Dt::F16,
+        _ => nexus_runtime::native_io::Dt::Bf16,
+    };
+    let tensors = tr.adapter_tensors_as(dt)?;
     let base = NexusBase::new(engine.file(), file_sha256(model)?);
     let req = nxu::SignRequest {
         base: nxu::BaseRef {
@@ -1195,6 +1249,12 @@ fn train_lora_command(
             "max_rel_norm": max_rel,
             "bytes": bytes.len(),
             "seconds": t0.elapsed().as_secs_f64(),
+            "mode": format!("{mode:?}").to_lowercase(),
+            "export_dtype": export_dtype,
+            "resident_estimate_mb": resident / (1024 * 1024),
+            "swept_estimate_mb": swept / (1024 * 1024),
+            "peak_rss_mb": peak_rss_bytes().map(|b| b / (1024 * 1024)),
+            "peak_heap_mb": peak_anon.load(std::sync::atomic::Ordering::Relaxed) / (1024 * 1024),
         })
     );
     Ok(())
@@ -1378,13 +1438,29 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             seed,
             key,
             lifetime_hours,
+            sweep,
+            max_resident_mb,
+            export_dtype,
         } => {
             let mut cfg = nexus_runtime::lora_train::LoraConfig { rank, alpha, lr, seed, ..Default::default() };
             if !roles.is_empty() {
                 cfg.roles = roles;
             }
             // Synchronous and CPU-bound, like `run`: nothing else runs on this process meanwhile.
-            train_lora_command(&model, &data, eval.as_deref(), &out, cfg, steps, batch, key, lifetime_hours)
+            train_lora_command(
+                &model,
+                &data,
+                eval.as_deref(),
+                &out,
+                cfg,
+                steps,
+                batch,
+                key,
+                lifetime_hours,
+                sweep,
+                max_resident_mb,
+                &export_dtype,
+            )
         }
         Commands::Serve {
             models_dir,

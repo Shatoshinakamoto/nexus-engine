@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6114c279affb9c5daa1d20dfdc83d4c712819d0447283666729556bedf1ace86",
+   "size": 1629
+  },
+  "command.txt": {
+   "sha256": "f70ec3a36fdc3768f0859e97e9a6f5a1e92c88f00ac98c9276d3878f4331d96a",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "d77df9e2bf4d06f87e1176bcc92430d91cc79c340e54be1b4eb54bdec01b1f0d",
+   "size": 308
+  },
+  "logs/output.log": {
+   "sha256": "3285c30f50a0b8119a4bbbf32ad534efe1f313bf4a9a594b09a7edfca81fde55",
+   "size": 4029
+  },
+  "results/summary.txt": {
+   "sha256": "5cd8b509453a2b185edd61bbdd8b2431e2e0ba6e171e432dba892d0658f088e8",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e01bf037eea45ee94953f32fcb4dd5d8950c7a33872380c27a84ad1d1ec2b7a0",
+  "run_id": "2026-11-30_102622Z_runtime-training_aadf915"
+ },
+ "run": {
+  "area": "runtime-training",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3b8c70b713f4822af5d2db44a08424d4c5165f7f",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T10:40:30Z",
+  "dirty": false,
+  "duration_s": 166.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_104030Z_runtime-training_3b8c70b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-10 real run: BF16 adapter export on Qwen 2.5 0.5B",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

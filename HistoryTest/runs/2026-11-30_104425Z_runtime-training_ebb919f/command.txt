@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_REAL_TRAIN_MODEL=/home/user/models/qwen/qwen2.5-0.5b.nexus cargo test --release -p nexus-runtime --lib --test lora_native --test nxz_cli
