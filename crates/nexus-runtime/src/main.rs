@@ -248,6 +248,20 @@ enum Commands {
         action: UpdateAction,
     },
 
+    /// Passive (background) training: per-model, off by default, under the
+    /// growth limits; kept adapters become signed `.nxu` generations
+    /// (roadmap NT-03). See docs/commands/passive.md.
+    Passive {
+        /// Policy file (default: NEXUS_PASSIVE_TRAINING or the per-user passive-training.json).
+        #[arg(long, global = true)]
+        policy: Option<PathBuf>,
+        /// State folder (default: passive-training/ next to the policy file).
+        #[arg(long, global = true)]
+        state: Option<PathBuf>,
+        #[command(subcommand)]
+        action: PassiveAction,
+    },
+
     /// Plan row shards of one v1 tensor (advisory only; does not run inference).
     ShardPlan {
         /// Path to a compiled `.nexus` v1 model.
@@ -306,6 +320,110 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         json: bool,
     },
+}
+
+/// `nexus-runtime passive ...` actions (see docs/commands/passive.md).
+#[derive(Debug, Subcommand)]
+enum PassiveAction {
+    /// Show the policy, each model's generations and today's budget use.
+    Status,
+    /// Allow a model to train passively (adds or updates its entry).
+    Enable {
+        /// Model id (a-z 0-9 . _ -, 1-64 characters).
+        id: String,
+        /// Absolute path of the base `.safetensors` (native MLP for now).
+        #[arg(long)]
+        base: String,
+        /// Absolute path of the approved `.jsonl` dataset.
+        #[arg(long)]
+        dataset: String,
+        #[arg(long, default_value_t = 4)]
+        rank: usize,
+        #[arg(long, default_value_t = 8.0)]
+        alpha: f32,
+        #[arg(long, default_value_t = 20)]
+        epochs: usize,
+        #[arg(long, default_value_t = 0.05)]
+        lr: f32,
+        #[arg(long, default_value_t = 32)]
+        batch: usize,
+    },
+    /// Turn passive training off for a model (keeps its entry and generations).
+    Disable {
+        id: String,
+    },
+    /// Train one candidate now (skips the idle and power checks, never the
+    /// growth limits, budget or generation limit).
+    RunOnce {
+        id: String,
+        /// Growth limits policy file (default: NEXUS_GROWTH_LIMITS or the per-user file).
+        #[arg(long)]
+        growth_limits: Option<PathBuf>,
+        /// Update signing key (default: NEXUS_UPDATE_KEY or the per-user key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+}
+
+/// Runs one `passive` action and prints JSON.
+///
+/// SECURITY: policy edits are validated (and the files they name checked)
+/// before saving; `run-once` resolves the growth limits first so a broken
+/// limits file stops it (fail closed); see `passive_train.rs`.
+fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveAction) -> Result<(), String> {
+    use nexus_runtime::passive_train as pt;
+    let path = policy
+        .or_else(pt::default_policy_path)
+        .ok_or("no passive training file location: pass --policy or set NEXUS_PASSIVE_TRAINING")?;
+    let state_root = state.unwrap_or_else(|| pt::default_state_dir(&path));
+    let mut pol = pt::load_policy(&path)?;
+    let out = match action {
+        PassiveAction::Status => {
+            let mut models = Vec::new();
+            for m in &pol.models {
+                let st = pt::load_state(&state_root, &m.id)?;
+                let today = nexus_runtime::nxu::unix_now().div_euclid(86_400);
+                models.push(serde_json::json!({
+                    "id": m.id, "enabled": m.enabled, "kind": m.kind,
+                    "runs": st.runs, "generations": st.generations,
+                    "minutes_used_today": st.minutes_used_on(today),
+                }));
+            }
+            serde_json::json!({
+                "policy_file": path.display().to_string(),
+                "state_folder": state_root.display().to_string(),
+                "on_ac_power": pt::on_ac_power(),
+                "policy": pol, "models": models,
+            })
+        }
+        PassiveAction::Enable { id, base, dataset, rank, alpha, epochs, lr, batch } => {
+            // SECURITY: check the files now too, so a typo is caught at enable time (CWE-22, CWE-59).
+            nexus_runtime::native_io::validate_input_file(&base, "safetensors", 2 * 1024 * 1024 * 1024)?;
+            nexus_runtime::native_io::validate_input_file(&dataset, "jsonl", nexus_runtime::train_native::MAX_DATASET_BYTES)?;
+            let entry = pt::PassiveModel { id: id.clone(), enabled: true, kind: "mlp_lora".into(), base, dataset, rank, alpha, epochs, lr, batch };
+            match pol.models.iter_mut().find(|m| m.id == id) {
+                Some(m) => *m = entry,
+                None => pol.models.push(entry),
+            }
+            pt::save_policy(&path, &pol)?;
+            serde_json::json!({"saved": true, "policy_file": path.display().to_string(), "model": id, "enabled": true})
+        }
+        PassiveAction::Disable { id } => {
+            let m = pol.models.iter_mut().find(|m| m.id == id).ok_or("this model is not listed")?;
+            m.enabled = false;
+            pt::save_policy(&path, &pol)?;
+            serde_json::json!({"saved": true, "model": id, "enabled": false})
+        }
+        PassiveAction::RunOnce { id, growth_limits, key } => {
+            let (limits, _) = nexus_runtime::growth_limits::resolve(growth_limits.as_deref(), &Default::default())?;
+            let key_path = key.or_else(nexus_runtime::nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
+            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            let rep = pt::run_once(&pol, &limits, &state_root, &signing, &id, nexus_runtime::nxu::unix_now())?;
+            serde_json::json!({"report": rep, "growth_limits": limits.summary()})
+        }
+    };
+    println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
+    Ok(())
 }
 
 /// `nexus-runtime update ...` actions (see docs/commands/update.md).
@@ -786,6 +904,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 .unwrap_or_default()
             );
             Ok(())
+        }
+        Commands::Passive { policy, state, action } => {
+            run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
         Commands::GrowScan { paths, target_b, ollama, lmstudio } => {
