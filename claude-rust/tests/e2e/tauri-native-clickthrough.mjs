@@ -34,17 +34,30 @@
  *          environment (display, bus, locale) and never the caller's variables (CWE-15, CWE-526). WebKit automation
  *          is enabled for this run only (TAURI_WEBVIEW_AUTOMATION in the driver's environment). Child programs are
  *          started with argument arrays, never a shell (CWE-78). Nothing here downloads; the model is the caller's.
- * Dependencies: Node.js 22, WebKitWebDriver (webkit2gtk-driver), xdotool, ImageMagick.
+ *          WINDOWS (owner's PC, 2026-11-30): the same checks run against the real WebView2 window. The app is started
+ *          with WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<free loopback port> (this run only) and
+ *          driven over the Chrome DevTools Protocol (scripts/win/cdp.mjs); native confirmations are read and answered
+ *          through UI Automation for this app's process only (scripts/win/dialog.ps1). The folder dialog is not driven
+ *          on Windows: Convert takes the model from "Or add a detected model" and Merge ticks both detected copies.
+ *          Synopsis on Windows (PowerShell, from claude-rust):
+ *          `node tests/e2e/tauri-native-clickthrough.mjs --model A:\m\model.gguf --app target\release\claude-rust.exe
+ *           --services ..\target\release --peer-tool ..\target\release\examples\peer_updates.exe --work A:\nexus-tests\ct`
+ *          --work <folder> (Windows: required on the drive the tests may use; Linux: default the system temp folder).
+ * Dependencies: Node.js 22, WebKitWebDriver (webkit2gtk-driver), xdotool, ImageMagick (Linux); PowerShell 7 and
+ *          WebView2 (Windows).
  */
 
 import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** Windows runs drive the WebView2 window over CDP; Linux runs use WebKitWebDriver (see the header). */
+const WIN = process.platform === "win32";
+const EXE = WIN ? ".exe" : "";
 const crateDir = resolve(here, "..", "..");
 const repo = resolve(crateDir, "..");
 
@@ -54,18 +67,24 @@ function option(name, fallback) {
   return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : fallback;
 }
 const modelFile = option("--model", "");
-const appBinary = resolve(option("--app", join(crateDir, "target", "debug", "claude-rust")));
+const appBinary = resolve(option("--app", join(crateDir, "target", "debug", `claude-rust${EXE}`)));
 const servicesDir = resolve(option("--services", join(repo, "target", "release")));
 const out = resolve(option("--out", join(repo, "test-output", "native-clickthrough")));
 const driverProgram = option("--driver", "WebKitWebDriver");
 const skipMerge = process.argv.includes("--skip-merge");
 const keepWork = process.argv.includes("--keep-work");
-const peerTool = resolve(option("--peer-tool", join(repo, "target", "release", "examples", "peer_updates")));
-if (!modelFile || !modelFile.startsWith("/") || !existsSync(modelFile)) {
+const peerTool = resolve(option("--peer-tool", join(repo, "target", "release", "examples", `peer_updates${EXE}`)));
+const workRoot = option("--work", "");
+if (!modelFile || !isAbsolute(modelFile) || !existsSync(modelFile)) {
   console.error("--model must be the absolute path of an existing .gguf model");
   process.exit(2);
 }
-for (const p of [appBinary, join(servicesDir, "nexus-proxy"), join(servicesDir, "nexus-runtime")]) {
+// Owner rule 2026-11-29: PC test files live on the A: drive, so Windows runs must name their work folder.
+if (WIN && (!workRoot || !isAbsolute(workRoot))) {
+  console.error("--work must be an absolute folder on Windows (for example A:\\nexus-tests\\ct)");
+  process.exit(2);
+}
+for (const p of [appBinary, join(servicesDir, `nexus-proxy${EXE}`), join(servicesDir, `nexus-runtime${EXE}`)]) {
   if (!existsSync(p)) {
     console.error(`missing: ${p}`);
     process.exit(2);
@@ -115,8 +134,8 @@ async function check(name, fn) {
     results.push({ n, name, ok: false, ms: Date.now() - t0, error: String(e?.message ?? e) });
     console.log(`not ok ${n} - ${name}\n  # ${String(e?.message ?? e).split("\n").join("\n  # ")}`);
     await wd.screenshot(`fail-${n}.png`).catch(() => {});
-    // The whole X screen too: a native dialog is not in the webview screenshot.
-    try {
+    // The whole X screen too: a native dialog is not in the webview screenshot (Linux only).
+    if (!WIN) try {
       execFileSync("import", ["-window", "root", join(out, "screens", `fail-${n}-screen.png`)], { timeout: 20_000 });
     } catch {
       /* no X screen grab available */
@@ -129,7 +148,8 @@ const expect = (c, m) => {
 
 /* ------------------------------------------------------------------ fresh home, data, models folder */
 
-const work = mkdtempSync(join(tmpdir(), "nexus-native-ct-"));
+if (workRoot) mkdirSync(workRoot, { recursive: true });
+const work = mkdtempSync(join(workRoot || tmpdir(), "nexus-native-ct-"));
 const home = join(work, "home");
 const data = join(work, "data");
 const models = join(work, "models");
@@ -161,7 +181,8 @@ writeFileSync(
     },
     mockUpstream: false,
     setupDone: true,
-    modelRoots: [models],
+    // Windows: the browsed copy is found by detection (the folder dialog is not driven there).
+    modelRoots: WIN ? [models, browseDir] : [models],
     appearance: { theme: "system", density: "comfortable", reduceMotion: true },
     chat: { defaultModel: "", temperature: 0.2, showReceipts: true, keepHistory: true },
     privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
@@ -172,22 +193,38 @@ writeFileSync(
   { mode: 0o600 },
 );
 
-const KEEP_ENV = /^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|LANG|LANGUAGE|LC_[A-Z]+|TZ|TMPDIR)$/;
+// SECURITY: allow-listed environment only (CWE-526). Windows needs its system variables to start processes.
+const KEEP_ENV = WIN
+  ? /^(SystemRoot|SystemDrive|windir|ComSpec|PATHEXT|NUMBER_OF_PROCESSORS|PROCESSOR_ARCHITECTURE|OS|LANG|TZ)$/i
+  : /^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|LANG|LANGUAGE|LC_[A-Z]+|TZ|TMPDIR)$/;
 const env = {};
 for (const [k, v] of Object.entries(process.env)) if (KEEP_ENV.test(k) && v !== undefined) env[k] = v;
-Object.assign(env, {
+Object.assign(env, WIN ? {
+  // The person's profile folders are replaced by the run's own, so keys, limits and WebView2 data stay in --work.
+  USERPROFILE: home,
+  APPDATA: join(home, "AppData", "Roaming"),
+  LOCALAPPDATA: join(home, "AppData", "Local"),
+  TEMP: join(work, "tmp"),
+  TMP: join(work, "tmp"),
+  PATH: `${servicesDir};${process.env.SystemRoot ?? "C:\\Windows"}\\System32;${process.env.SystemRoot ?? "C:\\Windows"}`,
+} : {
   HOME: home,
   GDK_BACKEND: "x11",
   PATH: `${servicesDir}:/usr/bin:/bin`,
   // A CPU runtime can take minutes for a first reply; the proxy's upstream timeout is raised for this run.
   NEXUS_UPSTREAM_TIMEOUT_SECS: "900",
 });
+if (WIN) for (const d of [env.APPDATA, env.LOCALAPPDATA, env.TEMP]) mkdirSync(d, { recursive: true });
 
 /* ------------------------------------------------------------------ WebDriver */
 
 const driverLog = [];
 const driverPort = await freePort();
-const driver = spawn(driverProgram, [`--port=${driverPort}`, "--host=127.0.0.1"], {
+// Windows: the "driver" is the app itself with a WebView2 debugging port (SECURITY-WARNING: any local process can
+// drive the window while it is open; this run uses a throwaway profile and closes the app at the end).
+const driver = WIN
+  ? spawn(appBinary, [`--nexus-data-dir=${data}`], { env: { ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${driverPort}` }, stdio: ["ignore", "pipe", "pipe"] })
+  : spawn(driverProgram, [`--port=${driverPort}`, "--host=127.0.0.1"], {
   // SECURITY: automation is allowed for this run only, through the driver's environment.
   env: { ...env, TAURI_WEBVIEW_AUTOMATION: "true" },
   stdio: ["ignore", "pipe", "pipe"],
@@ -239,8 +276,52 @@ const wd = {
   },
 };
 
+/** The CDP twin of `wd` (Windows): same methods, driven through scripts/win/cdp.mjs. */
+if (WIN) {
+  const { connect } = await import(pathToFileURL(join(repo, "scripts", "win", "cdp.mjs")).href);
+  let c = null;
+  const run = async (script, args, isAsync) => {
+    const body = isAsync
+      ? `new Promise((done) => { (function () { ${script} }).apply(null, [...${JSON.stringify(args)}, done]); })`
+      : `(function () { ${script} }).apply(null, ${JSON.stringify(args)})`;
+    return c.evaluate(body);
+  };
+  Object.assign(wd, {
+    async start() {
+      c = await connect(driverPort, 120_000);
+      await c.send("Page.enable");
+      this.id = "cdp";
+    },
+    exec(script, args = []) {
+      return run(script, args, false);
+    },
+    execAsync(script, args = []) {
+      return run(script, args, true);
+    },
+    async find(xpath) {
+      const ok = await run(`return !!document.evaluate(arguments[0], document, null, 9, null).singleNodeValue;`, [xpath], false);
+      return ok ? xpath : null;
+    },
+    async click(xpath, ms = 20_000) {
+      await waitFor(() => this.find(xpath).catch(() => null), ms, `no element at ${xpath}`);
+      await run(`const e = document.evaluate(arguments[0], document, null, 9, null).singleNodeValue; e.scrollIntoView({ block: "center" }); e.click(); return true;`, [xpath], false);
+    },
+    async screenshot(name) {
+      if (!c) return;
+      const { data: png } = await c.send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(join(out, "screens", name), Buffer.from(png, "base64"));
+    },
+  });
+}
+/** Native dialogs of the app's process (Windows, UI Automation): `{count, dialogs:[{title, texts, buttons}], pressed}`. */
+function winDialogs(press = "", waitSeconds = 1) {
+  const args = ["-NoProfile", "-File", join(repo, "scripts", "win", "dialog.ps1"), "-ProcessId", String(driver.pid), "-WaitSeconds", String(waitSeconds)];
+  if (press) args.push("-Press", press);
+  return JSON.parse(execFileSync("pwsh", args, { encoding: "utf8", timeout: 60_000 }).trim() || "{}");
+}
+
 const launcher = join(work, "launch-app.sh");
-writeFileSync(launcher, ["#!/bin/sh", "# Test-only: starts the app for WebKitWebDriver.", `exec '${appBinary}' "$@"`, ""].join("\n"), { mode: 0o700 });
+if (!WIN) writeFileSync(launcher, ["#!/bin/sh", "# Test-only: starts the app for WebKitWebDriver.", `exec '${appBinary}' "$@"`, ""].join("\n"), { mode: 0o700 });
 
 function finish(code) {
   const summary = `${results.filter((r) => r.ok).length} passed, ${results.filter((r) => !r.ok).length} failed`;
@@ -249,7 +330,9 @@ function finish(code) {
   writeFileSync(join(out, "driver.log"), driverLog.join(""));
   console.log(`# ${summary}`);
   try {
-    driver.kill("SIGTERM");
+    // Windows: the app and the services it started (proxy, runtime) and its WebView2 processes, as one tree.
+    if (WIN) execFileSync("taskkill", ["/PID", String(driver.pid), "/T", "/F"], { stdio: "ignore", timeout: 30_000 });
+    else driver.kill("SIGTERM");
   } catch {
     // already gone
   }
@@ -270,11 +353,14 @@ const watchdog = setTimeout(() => {
 }, 3 * 3600_000);
 
 try {
+  if (WIN) await wd.start();
+  else {
   await waitFor(async () => (await wd.send("GET", "/status", undefined, 2_000).catch(() => null))?.ready, 20_000, "WebKitWebDriver did not start");
   const session = await wd.send("POST", "/session", {
     capabilities: { alwaysMatch: { "webkitgtk:browserOptions": { binary: launcher, args: [`--nexus-data-dir=${data}`] }, timeouts: { script: 900_000, pageLoad: 60_000, implicit: 0 } } },
   });
   wd.id = session.sessionId;
+  }
 } catch (e) {
   console.log(`# the app did not start: ${e?.message ?? e}`);
   finish(2);
@@ -332,8 +418,21 @@ async function keys(win, list) {
     else xdotool(["key", k]);
   }
 }
-/** Clicks `xpath`, waits for the native confirmation and approves it (Tab to Confirm, Return). */
+/** Clicks `xpath`, waits for the native confirmation and approves it (Tab to Confirm, Return; on Windows the
+ *  dialog's one non-Cancel button is pressed through UI Automation). */
 async function clickAndApprove(xpath) {
+  if (WIN) {
+    await wd.click(xpath);
+    const seen = await waitFor(() => {
+      const d = winDialogs("", 2);
+      return d.count ? d : null;
+    }, 30_000, "no confirmation dialog appeared");
+    const buttons = (seen.dialogs?.[0]?.buttons ?? []).map((b) => b.name).filter((x) => x && x !== "Cancel");
+    expect(buttons.length === 1, `unexpected dialog buttons: ${JSON.stringify(seen.dialogs)}`);
+    expect(winDialogs(buttons[0], 2).pressed, `could not press ${buttons[0]}`);
+    await waitFor(() => winDialogs("", 0).count === 0, 15_000, "the confirmation stayed open");
+    return;
+  }
   const before = new Set(visibleWindows());
   await wd.click(xpath);
   const dialog = await waitForDialog(before).catch(async (e) => {
@@ -356,7 +455,7 @@ async function openWorkshop(step) {
 
 await check("the app starts its real proxy and native runtime (no mock upstream, no Ollama)", async () => {
   await waitFor(() => wd.exec(`return !!document.querySelector('nav[aria-label="Main"]');`), 90_000, "the UI did not render");
-  mainWindow = await waitFor(() => {
+  if (!WIN) mainWindow = await waitFor(() => {
     try {
       return xdotool(["search", "--onlyvisible", "--name", "^NEXUS Desktop$"]).split("\n")[0];
     } catch {
@@ -376,6 +475,16 @@ await check("the app starts its real proxy and native runtime (no mock upstream,
 let convertedName = "";
 await check("Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus", async () => {
   await openWorkshop("Convert");
+  if (WIN) {
+    // Windows: the folder dialog is not driven; the browsed copy is a detected model (see the header).
+    const v = await waitFor(
+      () => wd.exec(`const o = [...document.querySelectorAll('#ws-model option')].find((o) => /-copy\\.gguf$/i.test(o.value)); return o ? o.value : null;`),
+      120_000,
+      "the browse folder's model is not in the detected list",
+    );
+    await setField("#ws-model", v);
+    await waitFor(async () => /Conversion queue|waiting/.test(await bodyText()), 10_000, "the detected model was not queued");
+  } else {
   const before = new Set(visibleWindows());
   await wd.click(`//button[normalize-space()='Browse folder…']`);
   const dialog = await waitForDialog(before);
@@ -383,6 +492,7 @@ await check("Convert: Browse folder… adds the model folder through the GTK dia
   await chooseFolder(dialog, browseDir);
   const added = await waitFor(async () => ((await bodyText()).match(/(\d+) models? added/) ?? [])[1], 30_000, "no 'models added' report after Browse folder");
   expect(Number(added) >= 1, `added ${added}`);
+  }
   // The Browse folder copy is enough to prove the dialog path; convert the copy in the runtime's own folder too
   // would double the time, so the queue keeps only the browsed model.
   await wd.screenshot("03-convert-queue.png");
@@ -438,7 +548,7 @@ await check("Train LoRA: a native training job runs to the end, the update is in
   expect(convertedName, "nothing was converted");
   await openWorkshop("Train LoRA");
   const modelPath = await wd.exec(
-    `const sel = document.querySelector('select[aria-label="LoRA model"]'); const o = [...sel.options].find((o) => o.value.endsWith("/" + arguments[0] + ".nexus")); return o ? o.value : null;`,
+    `const sel = document.querySelector('select[aria-label="LoRA model"]'); const o = [...sel.options].find((o) => o.value.replace(/\\\\/g, "/").endsWith("/" + arguments[0] + ".nexus")); return o ? o.value : null;`,
     [convertedName],
   );
   expect(modelPath, `the converted model is not in the Train LoRA list`);
@@ -476,11 +586,18 @@ if (!skipMerge) {
   await check("Merge: two copies of the model merge (SLERP) through the confirmed fuse job", async () => {
     await openWorkshop("Merge");
     // The runtime's copy and the browsed copy: add both through the detected list / Browse.
+    if (WIN) {
+      // Windows: both copies are detected models; tick the browsed copy here, the runtime's copy below.
+      await wd.exec(
+        `const b = [...document.querySelectorAll('fieldset label input[type="checkbox"]')].find((x) => (x.closest('label')?.innerText || '').includes('-copy') && !x.checked); if (b) b.click(); return !!b;`,
+      );
+    } else {
     const before = new Set(visibleWindows());
     await wd.click(`//button[normalize-space()='Browse folder…']`);
     const dialog = await waitForDialog(before);
     await chooseFolder(dialog, browseDir);
     await waitFor(async () => /\d+ models? added/.test(await bodyText()), 30_000, "Browse folder added nothing to Merge");
+    }
     // Tick the runtime folder's copy too.
     await wd.exec(
       `const boxes = [...document.querySelectorAll('fieldset label input[type="checkbox"]')]; const b = boxes.find((x) => { const t = x.closest('label')?.innerText || ''; return t.includes(arguments[0]) && !t.includes('-copy') && !x.checked; }); if (b) b.click(); return !!b;`,
@@ -503,7 +620,7 @@ await check("Grow: the scan lists the model and a depth grow job writes a deeper
   await wd.click(`//button[normalize-space()='Scan']`);
   await waitFor(async () => /\d+ models, \d+ groups/.test(await bodyText()), 120_000, "the grow scan did not answer");
   const basePath = await wd.exec(
-    `const sel = document.querySelector('select[aria-label="Grow base model"]'); const o = [...sel.options].find((o) => o.value.endsWith("/" + arguments[0])); return o ? o.value : null;`,
+    `const sel = document.querySelector('select[aria-label="Grow base model"]'); const o = [...sel.options].find((o) => o.value.replace(/\\\\/g, "/").endsWith("/" + arguments[0])); return o ? o.value : null;`,
     [modelName],
   );
   expect(basePath, "the runtime's model is not in the Grow base list");
@@ -568,7 +685,7 @@ await check("Updates (.nxu): verify and inspect the trained update, combine thre
   writeFileSync(join(inbox, "junk.nxu"), "not an update");
   await openWorkshop("Updates (.nxu)");
   const opt = await wd.exec(
-    `const sel = document.querySelector('select[aria-label="Updates model"]'); const o = [...sel.options].find((o) => o.value.endsWith("/" + arguments[0] + ".nexus")); return o ? o.value : null;`,
+    `const sel = document.querySelector('select[aria-label="Updates model"]'); const o = [...sel.options].find((o) => o.value.replace(/\\\\/g, "/").endsWith("/" + arguments[0] + ".nexus")); return o ? o.value : null;`,
     [convertedName],
   );
   expect(opt, "the converted model is not in the Updates list");
