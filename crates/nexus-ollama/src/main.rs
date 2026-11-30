@@ -96,6 +96,11 @@ enum Commands {
         /// Verify SHA-256 blob digest before compiling Ollama store models (FIPS 180-4)
         #[arg(long, default_value_t = false)]
         verify_digest: bool,
+
+        /// llama.cpp vision projector (`mmproj-*.gguf`, a `clip` GGUF) to convert with a `.gguf` source, so the
+        /// model accepts images. Ollama models pick up their own projector layer without this flag.
+        #[arg(long)]
+        mmproj: Option<PathBuf>,
     },
 
     /// Compile a text model into the native .nxm v2 8-segment container (UNX-CON-13).
@@ -662,6 +667,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             format,
             group_size,
             verify_digest,
+            mmproj,
         } => {
             let parsed_policy = QuantPolicy::from_str(&policy)?;
             let parsed_format = OutputContainerFormat::from_str(&format)?;
@@ -676,13 +682,18 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 group_size,
                 verify_digest,
             };
-            let manifest = compile_auto_format(
-                &source,
-                models_dir.as_deref(),
-                &output,
-                &opts,
-                parsed_format,
-            )?;
+            let manifest = match mmproj {
+                // A projector goes with a single GGUF text model; .nxm output is the .nexus v1 file wrapped.
+                Some(mm) => {
+                    if effective_format != OutputContainerFormat::NexusV1 {
+                        return Err(nexus_ollama::Error::Format(
+                            "--mmproj currently writes .nexus v1 output only".into(),
+                        ));
+                    }
+                    nexus_ollama::compile_gguf_with_mmproj(Path::new(&source), &mm, &output, &opts)?
+                }
+                None => compile_auto_format(&source, models_dir.as_deref(), &output, &opts, parsed_format)?,
+            };
             let summary = serde_json::json!({
                 "output": output.display().to_string(),
                 "container_format": effective_format.to_string(),
