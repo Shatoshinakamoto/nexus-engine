@@ -158,6 +158,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-30 09:25:00 | runtime | `983efc5` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_092500Z_runtime_983efc5/RUN.md) |
+| 2026-11-30 09:21:09 | runtime | `8ff5852` | pass | [Windows debug stack overflow fix: suite under a 1 MiB main stack](runs/2026-11-30_092109Z_runtime_8ff5852/RUN.md) |
+| 2026-11-30 09:21:02 | runtime | `9cc115a` | pass | [RR-SWEEP-01 PC: sweep modes benchmark, Llama 3.1 8B q4_0, 4 questions x 7 configs](runs/2026-11-30_092102Z_runtime_9cc115a/RUN.md) |
 | 2026-11-30 09:13:37 | aggregator | `983efc5` | pass | [NT-14b factored aggregation + fuzz](runs/2026-11-30_091337Z_aggregator_983efc5/RUN.md) |
 | 2026-11-30 08:59:45 | runtime | `9277845` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_085945Z_runtime_9277845/RUN.md) |
 | 2026-11-30 08:59:40 | aggregator | `9277845` | pass | [NT-14a MLA names and per-target aggregation](runs/2026-11-30_085940Z_aggregator_9277845/RUN.md) |

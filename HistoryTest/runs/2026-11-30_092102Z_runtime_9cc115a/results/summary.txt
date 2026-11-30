@@ -1,0 +1,11 @@
+id: 2026-11-30_092102Z_runtime_9cc115a
+verdict: pass
+verdict_reason: Second verification on the owner's PC (A: drive) per the dual-verification rule
+passed: 26
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9cc115a7146ed95dd48f1454d2316cfca24416a0
+machine: pc

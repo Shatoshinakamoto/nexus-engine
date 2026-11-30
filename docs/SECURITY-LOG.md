@@ -12,6 +12,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** on this path trimmed mean and median become Multi-Krum selection plus a weighted mean (documented in the feature page).
 - **Verification:** [`2026-11-30_091337Z_aggregator_983efc5`](../HistoryTest/runs/2026-11-30_091337Z_aggregator_983efc5/RUN.md) (tests + 120 s fuzz per target, no crash) and [`2026-11-30_092500Z_runtime_983efc5`](../HistoryTest/runs/2026-11-30_092500Z_runtime_983efc5/RUN.md) (717 passed, 0 failed).
 
+## 2026-11-30 — CLI runs on a bounded, explicit stack (Windows debug crash)
+- **Type:** patch (availability)
+- **CVE / CWE / advisory:** none; CWE-121 class (stack exhaustion, here by a large future, not by input), CWE-770
+- **Severity:** not scored; KEV no; affected debug builds only (release was fine)
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`main`)
+- **What changed:** the async runtime runs on a named thread with a fixed 16 MiB stack and the top-level future is boxed; a thread start failure or panic ends the process with a failure code.
+- **Why it is secure now:** fixed size, no input-dependent sizing; fails closed (NIST SP 800-53 SC-5, SI-11). The sandboxed converter path still runs on the main thread before any thread exists (MA-10 unchanged).
+- **Verification:** `ulimit -s 1024` debug `--help` aborted before and exits 0 after; full `nexus-runtime` + `nexus-ollama` suite under that limit 947 passed, 0 failed ([run](../HistoryTest/runs/2026-11-30_092109Z_runtime_8ff5852/RUN.md)).
+
 ## 2026-11-30 — `.nxu` allow-list widened for DeepSeek MLA; aggregation per target (NT-14a)
 - **Type:** hardening (allow-list change reviewed with tests)
 - **CVE / CWE / advisory:** none; CWE-184 (allow-list, not deny-list), CWE-400

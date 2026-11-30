@@ -1,0 +1,1 @@
+(ulimit -s 1024; cargo test -q -p nexus-runtime -p nexus-ollama --no-fail-fast)
