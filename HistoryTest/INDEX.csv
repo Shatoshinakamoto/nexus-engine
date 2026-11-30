@@ -708,3 +708,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_102622Z_runtime-training_aadf915,2026-11-30T10:26:22Z,runtime-training,aadf915,,cloud container,pass,960,0,6,NRT-10 full suite: nexus-runtime and nexus-ollama after slice-swept training and BF16 export
 2026-11-30_104030Z_runtime-training_3b8c70b,2026-11-30T10:40:30Z,runtime-training,3b8c70b,,cloud container,pass,5,0,1,NRT-10 real run: BF16 adapter export on Qwen 2.5 0.5B
 2026-11-30_104425Z_runtime-training_ebb919f,2026-11-30T10:44:25Z,runtime-training,ebb919f,,cloud container,pass,730,0,3,NRT-10 checks after merging main (NT-13 .nxz)
+2026-11-30_113229Z_claude-ui_dbfc23b,2026-11-30T11:32:29Z,claude-ui,dbfc23b,,cloud container,pass,193,0,0,"claude-ui unit tests: model intake, chat pictures, events"
+2026-11-30_113243Z_claude-rust_dbfc23b,2026-11-30T11:32:43Z,claude-rust,dbfc23b,,cloud container,pass,197,0,0,"claude-rust core + shell tests: model intake, models.pick, chat pictures, parity"
+2026-11-30_113252Z_proxy_dbfc23b,2026-11-30T11:32:52Z,proxy,dbfc23b,,cloud container,pass,58,0,0,nexus-proxy tests after the 24 MiB chat body cap

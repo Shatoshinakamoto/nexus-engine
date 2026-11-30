@@ -125,4 +125,8 @@ existing `cargo audit` / `npm audit` records in `docs/SECURITY-LOG.md`; no versi
 - Unit tests: `claude-rust/core/src/model_intake.rs` (recursive folders, allow-list, Ollama blob magic and manifest
   names, shard collapse, symlink escapes, item cap), `claude-rust/core/src/chat.rs` (picture validation),
   `claude-ui/tests/views-bridge.test.ts` (new method and events).
-- HistoryTest runs: see the CHANGELOG entry of 2026-11-30 "Desktop model intake" for the run folders.
+- [`2026-11-30_113229Z_claude-ui_dbfc23b`](../../HistoryTest/runs/2026-11-30_113229Z_claude-ui_dbfc23b/RUN.md): claude-ui, 193 passed.
+- [`2026-11-30_113243Z_claude-rust_dbfc23b`](../../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md): claude-rust core + shell, 197 passed.
+- [`2026-11-30_113252Z_proxy_dbfc23b`](../../HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md): nexus-proxy, 58 passed.
+- The real-window click-through with real models on the native runtime (cloud and the owner's PC) is recorded with
+  the next desktop PR.

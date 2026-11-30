@@ -1,0 +1,11 @@
+id: 2026-11-30_113252Z_proxy_dbfc23b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 58
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.6
+commit: dbfc23b09861a178aaa1c9422caeb8dfc11ca677
+machine: cloud

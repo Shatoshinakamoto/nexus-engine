@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0884849e099ebbea9f659a1be570a9abd62b6315c37d5c24285801fb5d64e4a",
+   "size": 1544
+  },
+  "command.txt": {
+   "sha256": "ac97d913f5c39ae25886ef6bb36b5e83add9f5ed14b949ef35d5183b2cbcbc75",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "0b8692ee4af625ce50c30316857703d13d16aac59173ca5e05a4640c36c90665",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "9079c83250123d482f84058227f85ba2bc23d35b14b04f44028f5c228cb7b94e",
+   "size": 38852
+  },
+  "results/summary.txt": {
+   "sha256": "a1f5266df5dcea9a71f2d75656e19f640a63199515ac6892dabd809b677b577d",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "900ee6dbe003fd8ccc1aaf227cf47a39b1fbf105ca23f4e917872f2c5dac5c66",
+  "run_id": "2026-11-30_104425Z_runtime-training_ebb919f"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dbfc23b09861a178aaa1c9422caeb8dfc11ca677",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T11:32:29Z",
+  "dirty": false,
+  "duration_s": 9.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_113229Z_claude-ui_dbfc23b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 193,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Bring all new features into the desktop app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests: model intake, chat pictures, events",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

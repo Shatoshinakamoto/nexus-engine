@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Desktop model intake: drag and drop, Browse files/folder, real chat pictures
+
+### Added
+- Model Workshop **Convert**, **Merge** and **Fuse** take models dropped on the window (files and folders; folders searched recursively) or chosen with **Browse files…** / **Browse folder…** ([feature](features/desktop-model-intake.md)). New bridge method `models.pick`; `drop` and `drag` window events.
+- Merge and Fuse are separate pages (two models with a mix slider; 2-8 models with weights). Convert runs a queue of models one job at a time and can write `.nexus` (the native runtime's format) as well as `.nxm` v2.1.
+- The model scan lists Ollama GGUF blobs, named from Ollama's manifests (`ollama · name:tag`), marks projector blobs, and shows sharded SafeTensors as one model.
+
+### Fixed
+- Chat's *Image* button sent only the file names; pictures are now sent as PNG (896 px) that vision models read. nexus-proxy's chat routes accept bodies up to 24 MiB.
+- The window's event filter dropped the `approvals` event, so Activity's waiting-approvals inbox did not update live in the real app.
+
+### Changed
+- The Workshop's old "Fuse & merge" page and its command-line-only ternary research command were replaced by the Merge and Fuse pages; ternary policies stay available in Convert.
+- Evidence: [`2026-11-30_113229Z_claude-ui_dbfc23b`](../HistoryTest/runs/2026-11-30_113229Z_claude-ui_dbfc23b/RUN.md) (193 passed), [`2026-11-30_113243Z_claude-rust_dbfc23b`](../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md) (197 passed), [`2026-11-30_113252Z_proxy_dbfc23b`](../HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md) (58 passed). The real-window click-through with real models follows in the next desktop PR.
+
 ## 2026-11-30 - Lossless compressed `.nxu` transport and round deltas (NT-13)
 
 ### Added
