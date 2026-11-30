@@ -1,0 +1,495 @@
+/**
+ * File: claude-rust/tests/e2e/tauri-native-clickthrough.mjs
+ * Purpose: Real-window click-through of NEXUS Desktop on the NATIVE NEXUS runtime with a real model (owner request
+ *          2026-11-30, thread "Bring all new features into the desktop app"; testing through Ollama or llama.cpp
+ *          counts as a mock, so none is started here). It drives the real Tauri app through WebKitWebDriver and
+ *          answers native dialogs with real key presses:
+ *            1. the app starts its real nexus-proxy and nexus-runtime (no mock upstream, no Ollama);
+ *            2. Models › Model Workshop › Convert: "Browse folder…" (the GTK folder dialog) adds the model folder,
+ *               the GGUF is converted to `.nexus` through the confirmed job;
+ *            3. Chat lists the converted model (it reaches the runtime through the proxy's runtime upstream) and a
+ *               typed message gets a real streamed reply;
+ *            4. Model Workshop › Train LoRA: native LoRA training job (confirmed) to the end, Inspect update,
+ *               Use in chat (confirmed), the adapter is listed, chat answers with it;
+ *            5. Merge: two copies of the model merged (SLERP) with the confirmed fuse job;
+ *            6. every main view opens without page errors.
+ *          Screenshots of each step go to <out>/screens.
+ * Inputs: --model <absolute .gguf> (required), --app <binary> (default target/debug/claude-rust),
+ *         --services <folder with nexus-proxy and nexus-runtime> (default <repo>/target/release),
+ *         --out <folder> (default test-output/native-clickthrough), --driver <WebKitWebDriver>, --skip-merge.
+ *         Needs an X display and a D-Bus session bus, xdotool, ImageMagick `import`; run as an ordinary account:
+ *         `xvfb-run -a -s "-screen 0 1440x1000x24" dbus-run-session -- node tests/e2e/tauri-native-clickthrough.mjs --model /abs/model.gguf`.
+ * Outputs: TAP lines on stdout; results.json, summary.txt, driver.log and screens/*.png in --out. Exit 0 when every
+ *          check passed, 1 otherwise, 2 when the run could not start.
+ * Security: test-only, not built into the app. A fresh home and data folder; the app gets an allow-listed
+ *          environment (display, bus, locale) and never the caller's variables (CWE-15, CWE-526). WebKit automation
+ *          is enabled for this run only (TAURI_WEBVIEW_AUTOMATION in the driver's environment). Child programs are
+ *          started with argument arrays, never a shell (CWE-78). Nothing here downloads; the model is the caller's.
+ * Dependencies: Node.js 22, WebKitWebDriver (webkit2gtk-driver), xdotool, ImageMagick.
+ */
+
+import { execFileSync, spawn } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import net from "node:net";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const crateDir = resolve(here, "..", "..");
+const repo = resolve(crateDir, "..");
+
+/** The value after `--name`, or `fallback`. */
+function option(name, fallback) {
+  const i = process.argv.indexOf(name);
+  return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : fallback;
+}
+const modelFile = option("--model", "");
+const appBinary = resolve(option("--app", join(crateDir, "target", "debug", "claude-rust")));
+const servicesDir = resolve(option("--services", join(repo, "target", "release")));
+const out = resolve(option("--out", join(repo, "test-output", "native-clickthrough")));
+const driverProgram = option("--driver", "WebKitWebDriver");
+const skipMerge = process.argv.includes("--skip-merge");
+if (!modelFile || !modelFile.startsWith("/") || !existsSync(modelFile)) {
+  console.error("--model must be the absolute path of an existing .gguf model");
+  process.exit(2);
+}
+for (const p of [appBinary, join(servicesDir, "nexus-proxy"), join(servicesDir, "nexus-runtime")]) {
+  if (!existsSync(p)) {
+    console.error(`missing: ${p}`);
+    process.exit(2);
+  }
+}
+mkdirSync(join(out, "screens"), { recursive: true });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Polls `fn` until it returns a truthy value or `ms` passes. */
+async function waitFor(fn, ms, what) {
+  const end = Date.now() + ms;
+  let last;
+  while (Date.now() < end) {
+    try {
+      last = await fn();
+      if (last) return last;
+    } catch (e) {
+      last = e;
+    }
+    await sleep(300);
+  }
+  throw new Error(typeof what === "function" ? what(last) : what);
+}
+/** A free loopback port. */
+function freePort() {
+  return new Promise((res, rej) => {
+    const s = net.createServer();
+    s.once("error", rej);
+    s.listen(0, "127.0.0.1", () => {
+      const p = s.address().port;
+      s.close(() => res(p));
+    });
+  });
+}
+
+const results = [];
+let n = 0;
+/** Runs one check, prints a TAP line, keeps going after a failure. */
+async function check(name, fn) {
+  n += 1;
+  const t0 = Date.now();
+  try {
+    const detail = await fn();
+    results.push({ n, name, ok: true, ms: Date.now() - t0, detail: detail ?? null });
+    console.log(`ok ${n} - ${name}`);
+  } catch (e) {
+    results.push({ n, name, ok: false, ms: Date.now() - t0, error: String(e?.message ?? e) });
+    console.log(`not ok ${n} - ${name}\n  # ${String(e?.message ?? e).split("\n").join("\n  # ")}`);
+    await wd.screenshot(`fail-${n}.png`).catch(() => {});
+    // The whole X screen too: a native dialog is not in the webview screenshot.
+    try {
+      execFileSync("import", ["-window", "root", join(out, "screens", `fail-${n}-screen.png`)], { timeout: 20_000 });
+    } catch {
+      /* no X screen grab available */
+    }
+  }
+}
+const expect = (c, m) => {
+  if (!c) throw new Error(m);
+};
+
+/* ------------------------------------------------------------------ fresh home, data, models folder */
+
+const work = mkdtempSync(join(tmpdir(), "nexus-native-ct-"));
+const home = join(work, "home");
+const data = join(work, "data");
+const models = join(work, "models");
+for (const d of [home, data, models]) mkdirSync(d, { recursive: true, mode: 0o700 });
+// The model is copied (not linked: links are refused by design) into the runtime's models folder; a second copy is
+// the second input of the Merge step.
+const modelName = basename(modelFile);
+copyFileSync(modelFile, join(models, modelName));
+const browseDir = join(work, "browse");
+mkdirSync(browseDir, { recursive: true });
+copyFileSync(modelFile, join(browseDir, modelName.replace(/\.gguf$/i, "-copy.gguf")));
+// Training data: short answer pairs, held-out the same style.
+const rows = (k) =>
+  Array.from({ length: k }, (_, i) => JSON.stringify({ prompt: `What colour is item ${i}?`, answer: `Item ${i} is blue.` })).join("\n") + "\n";
+writeFileSync(join(work, "train.jsonl"), rows(16));
+writeFileSync(join(work, "eval.jsonl"), rows(4));
+
+const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: await freePort() };
+writeFileSync(
+  join(data, "claude-desktop.json"),
+  JSON.stringify({
+    version: 1,
+    services: {
+      proxy: { enabled: true, autoStart: true, binary: "nexus-proxy", port: ports.proxy, args: [] },
+      runtime: { enabled: true, autoStart: true, binary: "nexus-runtime", port: ports.runtime, args: [] },
+      gateway: { enabled: false, autoStart: false, binary: "node", port: ports.gateway, args: [] },
+      // No Ollama runs on this port: every answer must come from the native runtime.
+      ollama: { port: ports.ollama },
+    },
+    mockUpstream: false,
+    setupDone: true,
+    modelRoots: [models],
+    appearance: { theme: "system", density: "comfortable", reduceMotion: true },
+    chat: { defaultModel: "", temperature: 0.2, showReceipts: true, keepHistory: true },
+    privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
+    shortcuts: { quickAsk: null },
+    mcp: { servers: [], allowedTools: [], toolPolicies: {} },
+    tuning: {},
+  }),
+  { mode: 0o600 },
+);
+
+const KEEP_ENV = /^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|LANG|LANGUAGE|LC_[A-Z]+|TZ|TMPDIR)$/;
+const env = {};
+for (const [k, v] of Object.entries(process.env)) if (KEEP_ENV.test(k) && v !== undefined) env[k] = v;
+Object.assign(env, {
+  HOME: home,
+  GDK_BACKEND: "x11",
+  PATH: `${servicesDir}:/usr/bin:/bin`,
+  // A CPU runtime can take minutes for a first reply; the proxy's upstream timeout is raised for this run.
+  NEXUS_UPSTREAM_TIMEOUT_SECS: "900",
+});
+
+/* ------------------------------------------------------------------ WebDriver */
+
+const driverLog = [];
+const driverPort = await freePort();
+const driver = spawn(driverProgram, [`--port=${driverPort}`, "--host=127.0.0.1"], {
+  // SECURITY: automation is allowed for this run only, through the driver's environment.
+  env: { ...env, TAURI_WEBVIEW_AUTOMATION: "true" },
+  stdio: ["ignore", "pipe", "pipe"],
+});
+driver.stdout.on("data", (c) => driverLog.push(c.toString("utf8")));
+driver.stderr.on("data", (c) => driverLog.push(c.toString("utf8")));
+
+const wd = {
+  base: `http://127.0.0.1:${driverPort}`,
+  id: null,
+  async send(method, path, body, timeoutMs = 120_000) {
+    const res = await fetch(this.base + path, {
+      method,
+      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const text = await res.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      // reported below
+    }
+    if (!res.ok) throw new Error(`WebDriver ${method} ${path}: HTTP ${res.status} ${json?.value?.message ?? text.slice(0, 300)}`);
+    return json?.value;
+  },
+  at(p) {
+    return `/session/${this.id}${p}`;
+  },
+  exec(script, args = []) {
+    return this.send("POST", this.at("/execute/sync"), { script, args });
+  },
+  execAsync(script, args = []) {
+    return this.send("POST", this.at("/execute/async"), { script, args });
+  },
+  async find(xpath) {
+    const v = await this.send("POST", this.at("/element"), { using: "xpath", value: xpath });
+    return Object.values(v)[0];
+  },
+  async click(xpath, ms = 20_000) {
+    const el = await waitFor(() => this.find(xpath).catch(() => null), ms, `no element at ${xpath}`);
+    await this.send("POST", this.at(`/element/${el}/click`), {});
+  },
+  async screenshot(name) {
+    if (!this.id) return;
+    const png = await this.send("GET", this.at("/screenshot"));
+    writeFileSync(join(out, "screens", name), Buffer.from(png, "base64"));
+  },
+};
+
+const launcher = join(work, "launch-app.sh");
+writeFileSync(launcher, ["#!/bin/sh", "# Test-only: starts the app for WebKitWebDriver.", `exec '${appBinary}' "$@"`, ""].join("\n"), { mode: 0o700 });
+
+function finish(code) {
+  const summary = `${results.filter((r) => r.ok).length} passed, ${results.filter((r) => !r.ok).length} failed`;
+  writeFileSync(join(out, "results.json"), JSON.stringify({ model: modelName, ports, results }, null, 2));
+  writeFileSync(join(out, "summary.txt"), summary + "\n");
+  writeFileSync(join(out, "driver.log"), driverLog.join(""));
+  console.log(`# ${summary}`);
+  try {
+    driver.kill("SIGTERM");
+  } catch {
+    // already gone
+  }
+  process.exit(code);
+}
+const watchdog = setTimeout(() => {
+  console.log("# watchdog: the click-through took longer than 3 hours");
+  finish(2);
+}, 3 * 3600_000);
+
+try {
+  await waitFor(async () => (await wd.send("GET", "/status", undefined, 2_000).catch(() => null))?.ready, 20_000, "WebKitWebDriver did not start");
+  const session = await wd.send("POST", "/session", {
+    capabilities: { alwaysMatch: { "webkitgtk:browserOptions": { binary: launcher, args: [`--nexus-data-dir=${data}`] }, timeouts: { script: 900_000, pageLoad: 60_000, implicit: 0 } } },
+  });
+  wd.id = session.sessionId;
+} catch (e) {
+  console.log(`# the app did not start: ${e?.message ?? e}`);
+  finish(2);
+}
+
+/* ------------------------------------------------------------------ page helpers */
+
+const call = (method, payload = null) =>
+  wd.execAsync(
+    `const [m, p, done] = arguments;
+     window.__TAURI_INTERNALS__.invoke("bridge_call", { method: m, payload: p }).then((v) => done({ value: v }), (e) => done({ error: String(e) }));`,
+    [method, payload],
+  );
+/** Sets a React-controlled input, textarea or select by its aria-label (or id) the way typing would. */
+const setField = (selector, value) =>
+  wd.exec(
+    `const [sel, v] = arguments;
+     const el = document.querySelector(sel);
+     if (!el) return false;
+     const proto = el.tagName === "SELECT" ? HTMLSelectElement.prototype : el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+     Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v);
+     el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+     return true;`,
+    [selector, value],
+  );
+const bodyText = () => wd.exec("return document.body.innerText;");
+const xdotool = (args) => execFileSync("xdotool", args, { encoding: "utf8", timeout: 15_000 }).trim();
+function visibleWindows() {
+  try {
+    return xdotool(["search", "--onlyvisible", "--name", "."]).split("\n").filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+let mainWindow = null;
+const waitForDialog = (before, ms = 30_000) => waitFor(() => visibleWindows().find((w) => w !== mainWindow && !before.has(w)), ms, "no dialog window appeared");
+/** Picks `dir` in the open GTK folder dialog `dialog`: Ctrl+L, the path, Return (Return again if it only entered
+ *  the folder); presses Escape and fails when the dialog does not close. */
+async function chooseFolder(dialog, dir) {
+  await keys(dialog, ["ctrl+l", `type:${dir}`, "Return"]);
+  await sleep(1000);
+  if (visibleWindows().includes(dialog)) await keys(dialog, ["Return"]);
+  await sleep(1000);
+  if (visibleWindows().includes(dialog)) {
+    execFileSync("import", ["-window", "root", join(out, "screens", `folder-dialog-stuck-${Date.now()}.png`)], { timeout: 20_000 });
+    await keys(dialog, ["Escape"]);
+    throw new Error("the folder dialog did not accept the typed folder");
+  }
+}
+async function keys(win, list) {
+  for (const k of list) {
+    xdotool(["windowfocus", win]);
+    await sleep(300);
+    if (k.startsWith("type:")) xdotool(["type", "--delay", "20", k.slice(5)]);
+    else xdotool(["key", k]);
+  }
+}
+/** Clicks `xpath`, waits for the native confirmation and approves it (Tab to Confirm, Return). */
+async function clickAndApprove(xpath) {
+  const before = new Set(visibleWindows());
+  await wd.click(xpath);
+  const dialog = await waitForDialog(before).catch(async (e) => {
+    // Say what was clicked, so a missing dialog can be told apart from a disabled or wrong button.
+    const html = await wd.exec(`const r = document.evaluate(arguments[0], document, null, 9, null).singleNodeValue; return r ? r.outerHTML.slice(0, 300) : "(gone)";`, [xpath]).catch(() => "?");
+    throw new Error(`${e.message}; clicked ${html}`);
+  });
+  execFileSync("import", ["-window", "root", join(out, "screens", `approve-${Date.now()}.png`)], { timeout: 20_000 });
+  await keys(dialog, ["Tab", "Return"]);
+  await waitFor(() => !visibleWindows().includes(dialog), 10_000, "the confirmation stayed open");
+}
+const nav = (label) => wd.click(`//nav[@aria-label='Main']//button[.//span[contains(@class,'nav-label') and normalize-space()='${label}']]`);
+async function openWorkshop(step) {
+  await nav("Models");
+  await wd.click(`//*[@role='tab' or self::button][normalize-space()='Model Workshop']`);
+  await wd.click(`//*[@role='radio' or @role='tab' or self::button][normalize-space()='${step}']`);
+}
+
+/* ------------------------------------------------------------------ checks */
+
+await check("the app starts its real proxy and native runtime (no mock upstream, no Ollama)", async () => {
+  await waitFor(() => wd.exec(`return !!document.querySelector('nav[aria-label="Main"]');`), 90_000, "the UI did not render");
+  mainWindow = await waitFor(() => {
+    try {
+      return xdotool(["search", "--onlyvisible", "--name", "^NEXUS Desktop$"]).split("\n")[0];
+    } catch {
+      return null;
+    }
+  }, 20_000, "the app window is not on the X screen");
+  const svc = await waitFor(async () => {
+    const l = (await call("services.list")).value;
+    const st = (id) => l?.find?.((x) => x.id === id)?.state;
+    return st("proxy") === "running" && st("runtime") === "running" ? l : null;
+  }, 120_000, "proxy and runtime did not both reach running");
+  // Offline Mode on is fine: everything here is loopback.
+  await wd.screenshot("01-start.png");
+  return svc.map((s) => `${s.id}:${s.state}`);
+});
+
+let convertedName = "";
+await check("Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus", async () => {
+  await openWorkshop("Convert");
+  const before = new Set(visibleWindows());
+  await wd.click(`//button[normalize-space()='Browse folder…']`);
+  const dialog = await waitForDialog(before);
+  execFileSync("import", ["-window", "root", join(out, "screens", "02-browse-folder.png")], { timeout: 20_000 });
+  await chooseFolder(dialog, browseDir);
+  const added = await waitFor(async () => ((await bodyText()).match(/(\d+) models? added/) ?? [])[1], 30_000, "no 'models added' report after Browse folder");
+  expect(Number(added) >= 1, `added ${added}`);
+  // The Browse folder copy is enough to prove the dialog path; convert the copy in the runtime's own folder too
+  // would double the time, so the queue keeps only the browsed model.
+  await wd.screenshot("03-convert-queue.png");
+  await setField("#ws-container", "nexus-v1");
+  await setField("#ws-policy", "q8_0");
+  await clickAndApprove(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Convert']`);
+  const state = await waitFor(async () => {
+    const t = await wd.exec(`const q = document.querySelector('[aria-label="Conversion queue"]'); return q ? q.innerText : "";`);
+    return /completed|failed|cancelled|refused/.test(t) ? t : null;
+  }, 3_600_000, "the conversion did not finish");
+  await wd.screenshot("04-converted.png");
+  expect(/completed/.test(state), `queue: ${state}`);
+  // The queue shows the file name ("x.nexus"); the runtime serves the model under its bare name ("x").
+  convertedName = ((state.match(/→\s*(\S+)/) ?? [])[1] ?? "").replace(/\.nexus$/, "");
+  expect(convertedName, `no output name in: ${state}`);
+  return { queue: state.replace(/\s+/g, " ").slice(0, 300) };
+});
+
+/** Picks `model` in Chat, sends `text`, waits for a finished reply; returns its text. */
+async function chatOnce(model, text, shot) {
+  await nav("Chat");
+  await waitFor(() => wd.exec(`return !!document.querySelector('textarea[aria-label="Message"]');`), 20_000, "no composer");
+  await waitFor(async () => {
+    const o = await wd.exec(`return [...document.querySelectorAll('select[aria-label="Model"] option')].map((o) => o.value);`);
+    return o.find((v) => v === model || v === `${model}:latest`);
+  }, 120_000, () => `the Model list never showed ${model}`);
+  await wd.exec(`const sel = document.querySelector('select[aria-label="Model"]'); const v = [...sel.options].map(o=>o.value).find(x => x === arguments[0] || x === arguments[0] + ":latest"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(sel, v); sel.dispatchEvent(new Event("change", { bubbles: true })); return v;`, [model]);
+  const before = (await wd.exec(`return document.querySelectorAll('article[aria-label="Assistant"]').length;`)) ?? 0;
+  await wd.exec(
+    `const [t] = arguments; const box = document.querySelector('textarea[aria-label="Message"]');
+     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, t);
+     box.dispatchEvent(new Event("input", { bubbles: true }));
+     box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true })); return true;`,
+    [text],
+  );
+  const reply = await waitFor(async () => {
+    const t = await wd.exec(`return [...document.querySelectorAll('article[aria-label="Assistant"]')].map((a) => ({ text: a.innerText, writing: !!a.querySelector('[aria-label="Writing"]') }));`);
+    const last = t[t.length - 1];
+    return t.length > before && last && !last.writing && last.text.trim() ? last.text : null;
+  }, 1_200_000, "no finished reply");
+  await wd.screenshot(shot);
+  return reply;
+}
+
+await check("Chat lists the converted .nexus model (served by the native runtime) and answers a typed message", async () => {
+  expect(convertedName, "nothing was converted");
+  const reply = await chatOnce(convertedName, "Reply with one short sentence: what is the capital of France?", "05-chat-native.png");
+  expect(!/unreachable|HTTP 5\d\d|error/i.test(reply.slice(0, 80)), `reply looks like an error: ${reply.slice(0, 200)}`);
+  return { reply: reply.slice(0, 300) };
+});
+
+await check("Train LoRA: a native training job runs to the end, the update is inspected and installed as the chat adapter", async () => {
+  expect(convertedName, "nothing was converted");
+  await openWorkshop("Train LoRA");
+  const modelPath = await wd.exec(
+    `const sel = document.querySelector('select[aria-label="LoRA model"]'); const o = [...sel.options].find((o) => o.value.endsWith("/" + arguments[0] + ".nexus")); return o ? o.value : null;`,
+    [convertedName],
+  );
+  expect(modelPath, `the converted model is not in the Train LoRA list`);
+  await setField('select[aria-label="LoRA model"]', modelPath);
+  await setField('input[aria-label="LoRA training data"]', join(work, "train.jsonl"));
+  await setField('input[aria-label="LoRA held-out data"]', join(work, "eval.jsonl"));
+  await setField('input[aria-label="LoRA output name"]', "blue-adapter");
+  await setField('input[aria-label="LoRA rank"]', "4");
+  await setField('input[aria-label="LoRA steps"]', "8");
+  await setField('input[aria-label="LoRA batch"]', "2");
+  await setField('input[aria-label="LoRA learning rate"]', "0.0002");
+  await wd.screenshot("06-train-form.png");
+  await clickAndApprove(`//button[normalize-space()='Start training']`);
+  const done = await waitFor(async () => {
+    const t = await bodyText();
+    // "Held-out data" is a field label, so only a lone "Held" badge counts.
+    return /Adapter kept|\bHeld\b(?!-)|LoRA training: (failed|cancelled)/.test(t) ? t : null;
+  }, 3_600_000, "the training job did not finish");
+  await wd.screenshot("07-trained.png");
+  expect(/Adapter kept/.test(done), `training: ${(done.match(/LoRA training:[^\n]*\n?[^\n]*/) ?? [done.slice(-400)])[0]}`);
+  await wd.click(`//button[normalize-space()='Inspect update']`);
+  await waitFor(async () => /update_id/.test(await bodyText()), 30_000, "no manifest after Inspect update");
+  await clickAndApprove(`//button[normalize-space()='Use in chat']`);
+  const listed = await waitFor(async () => {
+    const t = await bodyText();
+    return new RegExp(`${convertedName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+adapter `).test(t) ? t : null;
+  }, 60_000, "the adapter is not listed on the model");
+  await wd.screenshot("08-adapter-installed.png");
+  const losses = (listed.match(/Loss [^\n]*/) ?? [""])[0];
+  const reply = await chatOnce(convertedName, "What colour is item 3?", "09-chat-with-adapter.png");
+  return { losses, replyWithAdapter: reply.slice(0, 200) };
+});
+
+if (!skipMerge) {
+  await check("Merge: two copies of the model merge (SLERP) through the confirmed fuse job", async () => {
+    await openWorkshop("Merge");
+    // The runtime's copy and the browsed copy: add both through the detected list / Browse.
+    const before = new Set(visibleWindows());
+    await wd.click(`//button[normalize-space()='Browse folder…']`);
+    const dialog = await waitForDialog(before);
+    await chooseFolder(dialog, browseDir);
+    await waitFor(async () => /\d+ models? added/.test(await bodyText()), 30_000, "Browse folder added nothing to Merge");
+    // Tick the runtime folder's copy too.
+    await wd.exec(
+      `const boxes = [...document.querySelectorAll('fieldset label input[type="checkbox"]')]; const b = boxes.find((x) => { const t = x.closest('label')?.innerText || ''; return t.includes(arguments[0]) && !t.includes('-copy') && !x.checked; }); if (b) b.click(); return !!b;`,
+      [modelName.replace(/\.gguf$/i, "")],
+    );
+    await wd.screenshot("10-merge-form.png");
+    await clickAndApprove(`//button[normalize-space()='Merge models']`);
+    const t = await waitFor(async () => {
+      const s = await bodyText();
+      return /Merge job: (completed|failed|cancelled)/.test(s) ? s : null;
+    }, 3_600_000, "the merge job did not finish");
+    await wd.screenshot("11-merged.png");
+    expect(/Merge job: completed/.test(t), (t.match(/Merge job: [^\n]*/) ?? [""])[0]);
+    return { status: (t.match(/Merge job: [^\n]*/) ?? [""])[0] };
+  });
+}
+
+await check("every main view opens without page errors", async () => {
+  await wd.exec(`window.__errs = []; window.addEventListener("error", (e) => window.__errs.push(String(e.message))); window.addEventListener("unhandledrejection", (e) => window.__errs.push(String(e.reason))); return true;`);
+  const labels = await wd.exec(`return [...document.querySelectorAll('nav[aria-label="Main"] .nav-label')].map((s) => s.textContent.trim());`);
+  for (const l of labels) {
+    await nav(l);
+    await sleep(700);
+    await wd.screenshot(`view-${l.replace(/[^A-Za-z0-9]+/g, "-")}.png`);
+  }
+  const errs = await wd.exec("return window.__errs;");
+  expect(errs.length === 0, `page errors: ${errs.join(" | ").slice(0, 500)}`);
+  return { views: labels };
+});
+
+clearTimeout(watchdog);
+finish(results.every((r) => r.ok) ? 0 : 1);

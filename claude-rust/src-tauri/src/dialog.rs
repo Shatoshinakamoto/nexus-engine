@@ -243,6 +243,11 @@ mod platform {
                 dialog.set_select_multiple(!folder);
                 // Links are shown as they are; model_intake refuses them with a reason.
                 dialog.set_local_only(true);
+                // Open in the home folder, not GTK's empty "Recent" view (found by the native click-through
+                // 2026-11-30: in "Recent" a typed path became a search and "Add" stayed disabled).
+                if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
+                    let _ = dialog.set_current_folder(std::path::Path::new(&home));
+                }
                 if !folder {
                     let models = FileFilter::new();
                     models.set_name(Some("Model files"));
