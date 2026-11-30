@@ -696,6 +696,48 @@ fn strip_quotes(s: &str) -> String {
         .to_string()
 }
 
+/// Cleans an EVIDENCE value before the verbatim check (RR-SWEEP-01 cloud run, 2026-11-30).
+///
+/// Models often wrap the copied sentence in quotes and then cite the excerpt, e.g.
+/// `"The door is painted violet." (s03)`. The citation is not part of the quote, so a verbatim check on the
+/// whole value failed although the sentence was copied exactly. This keeps only the quoted span when one is
+/// present, otherwise drops one short trailing `(…)` / `[…]` citation.
+///
+/// Security: this only removes text; the result must still appear verbatim in a shown slice and be at least
+/// `MIN_EVIDENCE_CHARS` long, so the grounded stop rule is not weakened (CWE-345). Bounded, linear scan.
+fn evidence_span(e: &str) -> String {
+    let t = e.trim();
+    // Quoted span: first opening quote to the last matching closing quote.
+    for (open, close) in [('"', '"'), ('“', '”'), ('«', '»')] {
+        if let Some(a) = t.find(open) {
+            let inner_start = a + open.len_utf8();
+            if let Some(b) = t[inner_start..].rfind(close) {
+                let inner = &t[inner_start..inner_start + b];
+                if normalize(inner).chars().count() >= MIN_EVIDENCE_CHARS {
+                    return strip_quotes(inner);
+                }
+            }
+        }
+    }
+    // Unquoted value with a short trailing citation such as "(s03)" or "[excerpt 2]".
+    let mut v = t;
+    if let Some(last) = v.chars().last() {
+        let open = match last {
+            ')' => Some('('),
+            ']' => Some('['),
+            _ => None,
+        };
+        if let Some(o) = open {
+            if let Some(i) = v.rfind(o) {
+                if v.len() - i <= 40 {
+                    v = &v[..i];
+                }
+            }
+        }
+    }
+    strip_quotes(v)
+}
+
 fn parse_reply(text: &str) -> Parsed {
     let mut p = Parsed::default();
     for line in text.lines() {
@@ -705,7 +747,7 @@ fn parse_reply(text: &str) -> Parsed {
             }
         } else if let Some(e) = after_label(line, "EVIDENCE") {
             if p.evidence.is_none() && !e.is_empty() {
-                p.evidence = Some(strip_quotes(e));
+                p.evidence = Some(evidence_span(e));
             }
         } else if let Some(n) = after_label(line, "NOTE") {
             if p.notes.len() < MAX_NOTES_PER_CYCLE && !n.is_empty() {
@@ -1075,8 +1117,46 @@ pub fn run_sweep<M: CycleModel>(
 #[cfg(test)]
 mod tests {
     //! Controller tests with a scripted [`CycleModel`] (a unit-test double; real-model runs are in
-    //! `tests/real/runtime/test_sweep_real.py` and archived under HistoryTest/).
+    //! `tests/real/runtime/sweep_bench.py` and archived under HistoryTest/).
     use super::*;
+
+    /// RR-SWEEP-01 regression: a quoted sentence followed by an excerpt citation must still ground.
+    #[test]
+    fn evidence_with_quotes_and_citation_grounds() {
+        let reply = "ANSWER: Violet\nEVIDENCE: \"The lighthouse door is painted violet every spring by the keeper, Mara Lind.\" (s03)";
+        let p = parse_reply(reply);
+        assert_eq!(
+            p.evidence.as_deref(),
+            Some("The lighthouse door is painted violet every spring by the keeper, Mara Lind.")
+        );
+        let s = SweepSlice {
+            id: "s02".into(),
+            text: "Section 2. The lighthouse door is painted violet every spring by the keeper, Mara Lind.".into(),
+        };
+        assert_eq!(
+            find_evidence(p.evidence.as_deref().unwrap(), &[&s]),
+            Some(0)
+        );
+        // Unquoted with a bracketed citation.
+        assert_eq!(
+            evidence_span("the door is painted violet every spring [excerpt 3]"),
+            "the door is painted violet every spring"
+        );
+    }
+
+    /// Cleaning only removes text: a made-up quote with a citation still fails the verbatim check (CWE-345).
+    #[test]
+    fn evidence_cleaning_does_not_weaken_the_rule() {
+        let p =
+            parse_reply("ANSWER: green\nEVIDENCE: \"The lighthouse door is painted green.\" (s02)");
+        let s = SweepSlice {
+            id: "s02".into(),
+            text: "The lighthouse door is painted violet.".into(),
+        };
+        assert_eq!(find_evidence(p.evidence.as_deref().unwrap(), &[&s]), None);
+        // A short quoted span falls back to the whole value, which then fails the length floor.
+        assert!(find_evidence(&evidence_span("\"violet\" (s02)"), &[&s]).is_none());
+    }
 
     /// Answers when the shown excerpts contain `needle`; quotes the excerpt sentence holding it.
     struct Scripted {

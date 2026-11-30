@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "01bfa7eea7630de8fc9a8e087064533f3d7af2a99f0bb372ba032fbd38b3b6cb",
+   "size": 1566
+  },
+  "command.txt": {
+   "sha256": "1cce83f019a415519172662f61b5d0fe08d4165115c8900193a2cd405d4c1230",
+   "size": 47
+  },
+  "environment.md": {
+   "sha256": "799ba05ca51406d132faf622d4e632dd12fcc05502e7b8c7781e89ac5a0fd867",
+   "size": 126
+  },
+  "logs/fix-test.log": {
+   "sha256": "e54720db71304c0c2292dce01f1dcb311479c5fca3495c6f5c3235e9b435103a",
+   "size": 4403
+  },
+  "results/summary.txt": {
+   "sha256": "4c0baaec1c2500fa348c054693285e6b8a2dbd66dec1fdd69c28a1828f7643c9",
+   "size": 337
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5f86ea4d716319b68a7a00fa14cb965dc7a8719c0e95d574854d369949da099e",
+  "run_id": "2026-11-30_080031Z_runtime_5b82bf5"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-xinnfz",
+  "collected_utc": "2026-11-30T08:07:21Z",
+  "commit": "b73f38caff263577211338b3bfd07d1bd6cfc672",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:07:21Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_080721Z_runtime_b73f38c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 929,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sweep evidence cleaning fix: full nexus-runtime + nexus-ollama suite",
+  "verdict": "pass",
+  "verdict_reason": "Phi-4-mini replied with an exact quote wrapped in quotes plus '(s03)'; the old check rejected it"
+ },
+ "schema": 1
+}
