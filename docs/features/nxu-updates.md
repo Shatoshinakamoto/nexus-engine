@@ -102,5 +102,8 @@ workspace. CVE status: no new dependency, so nothing new to check; see `docs/SEC
 
 ## 8. Test evidence
 
-- Unit tests in `nxu.rs` (14) and the CLI test `tests/nxu_cli.rs`: see the HistoryTest run linked from the 2026-11-30
-  `.nxu` entry of [`docs/SECURITY-LOG.md`](../SECURITY-LOG.md).
+- [`2026-11-30_073625Z_nxu-updates_f4e4bd7`](../../HistoryTest/runs/2026-11-30_073625Z_nxu-updates_f4e4bd7/RUN.md): 14 unit
+  tests in `nxu.rs` (one per refusal class), 3 `media_signing` tests, and `tests/nxu_cli.rs` (sign, verify, inspect,
+  wrong base, flipped byte, norm cap, pickle bytes, no overwrite, key mode 0600). 18 passed.
+- [`2026-11-30_073644Z_runtime_f4e4bd7`](../../HistoryTest/runs/2026-11-30_073644Z_runtime_f4e4bd7/RUN.md): full
+  `nexus-runtime` lib + bin suite, 667 passed, 0 failed.

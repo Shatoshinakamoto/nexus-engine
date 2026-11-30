@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — `.nxu` model updates: signed, data-only, fail-closed verifier (NT-01)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-502, CWE-94, CWE-345, CWE-347, CWE-20, CWE-1286, CWE-436, CWE-184, CWE-294, CWE-400, CWE-770, CWE-190, CWE-59, CWE-367, CWE-732, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/nxu.rs` (new), `main.rs` (`update sign / verify / inspect`), `media_signing.rs` (`load_or_create_at`), `tests/nxu_cli.rs` (new)
+- **What changed:** a new update format that peers and the passive trainer will exchange. It is a safetensors file (no code path) whose header and manifest must be byte-equal to their canonical JSON (sorted keys, no whitespace, integers only), with exact field sets and ranges. Ed25519 over a domain-separated manifest binds a body hash of the tensor table and data. The verifier refuses, in order: oversize files and headers before parsing, structural tricks (gaps, overlaps, trailing bytes, extra metadata), non-canonical or unknown fields, bad signatures, expired or future updates, banned / untrusted signers, body changes, another base, tensors outside the signed target pairs or the projection allow-list (embeddings, norms, output head refused), wrong shapes or dtypes, non-finite or huge values, and deltas larger than 5 % of the base weight's norm. Output files are never overwritten (`create_new` + hard link). The update key is a separate owner-only key file.
+- **Why it is secure now:** NIST SP 800-53 SI-7 (integrity), SI-10 (input validation), SC-12/SC-13 (vetted Ed25519 from `ring`), SC-5 (bounded resources); OWASP ASVS V5.1, V6.2; CISA Secure by Design (fail closed, data-only formats).
+- **Accepted risk:** passing the verifier does not mean an update is good: a small targeted backdoor can stay under the norm cap (design section 7.4; robust aggregation and canaries come in NT-04). The signing key is a plain owner-only file (`TODO(security)`: OS key store / FIDO). Only single-file safetensors bases for now. No live CVE lookup needed: no new crate.
+- **Verification:** runs [`2026-11-30_073625Z_nxu-updates_f4e4bd7`](../HistoryTest/runs/2026-11-30_073625Z_nxu-updates_f4e4bd7/RUN.md) (18 passed: 14 `nxu` unit tests covering every refusal, 3 `media_signing`, 1 CLI end-to-end) and [`2026-11-30_073644Z_runtime_f4e4bd7`](../HistoryTest/runs/2026-11-30_073644Z_runtime_f4e4bd7/RUN.md) (full `nexus-runtime` lib + bin suite, 667 passed, 0 failed).
+
 ## 2026-11-30 — Network training designed fail-closed before any code
 - **Type:** hardening (design)
 - **CVE / CWE / advisory:** CVE-2026-61544 (libp2p-quic before 0.13.1, considered and not adopted); CWE-502, CWE-94, CWE-345, CWE-294, CWE-400, CWE-770, CWE-918, CWE-406, CWE-200, CWE-359, CWE-532
