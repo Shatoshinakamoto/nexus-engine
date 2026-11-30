@@ -1,0 +1,11 @@
+id: 2026-11-30_194900Z_desktop-native_5e96ea5
+verdict: pass
+verdict_reason: All checks passed on the real window, real model and native runtime.
+passed: 8
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5e96ea5
+machine: cloud

@@ -594,9 +594,20 @@ export function createMockBridge(): Bridge {
       }
       case "adaptersList":
         return ok({ models: [] });
+      case "passiveGet":
+        // Honest preview: no runtime, so no policy (the page says how to turn passive training on).
+        return ok({ ok: true, scheduler: { loop_enabled: false, running: false }, policy: null, models: [] });
+      case "passiveRuns":
+        return ok({ runs: [] });
+      case "growScan":
+      case "growStart":
+      case "passiveSet":
+        return { ok: false, error: "Growing models and passive training run on real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "loraTrain":
       case "adapterSet":
       case "updateInspect":
+      case "updateVerify":
+      case "aggregateStart":
         // Honest preview: training and adapters need a real .nexus model and the native runtime (mock audit rule).
         return { ok: false, error: "LoRA training and adapters run on a real model; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "retrievalResolve":

@@ -112,3 +112,7 @@ nexus-runtime grow-scan --ollama --lmstudio --target-b 600 > scan.json
 - Quality measurement: `tests/real/production/live_grow_quality.py`, which runs llama.cpp perplexity and one greedy
   prompt per model.
 - End-to-end evidence driver: `tests/real/production/live_grow_models.py`.
+- Desktop and HTTP (added 2026-11-30): NEXUS Desktop › Models › Model Workshop › **Grow** runs the same scan
+  (`POST /v1/nexus/grow/scan`) and the same grow as a runtime job (`POST /v1/nexus/jobs/grow`, body `plan`,
+  `output_name`, `max_output_gib`, `publish`, `confirmed`). Plain GGUF and Ollama-blob sources only; `nxm:` sources and
+  `--into` stay on the command line. See [`features/desktop-native-runtime.md`](../features/desktop-native-runtime.md).

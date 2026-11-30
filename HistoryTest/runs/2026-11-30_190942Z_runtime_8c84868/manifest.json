@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5ee8757c91e9af3ae7a614548b384486ba43c627703c4c90332577673510123a",
+   "size": 1578
+  },
+  "command.txt": {
+   "sha256": "660d6348ff79758303b4370c09f4c1f6394da36e8c4becb7e3b3e5d8fb011d6f",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "7bda2de499840f4128aa4b55033d5f05d5dfd3f0c4eb59ea04f03f4d7734187b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "5b4344a4281a8d65980e9eae63f265204fad4b30abae86fcc5187044dfd5bf5e",
+   "size": 2830
+  },
+  "results/summary.txt": {
+   "sha256": "1002ea057840d2b872dccc9efc58786194daea17f4d3b6ffdf15f535e19516e8",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2ff2fb23b076e48ca9d0c79260707f98497190b26b52a4aa69aa55350fd05f8e",
+  "run_id": "2026-11-30_190741Z_claude-rust_8c84868"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8c84868564cc80b6af4cfe90d52d973bfab11a82",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T19:09:42Z",
+  "dirty": true,
+  "duration_s": 65.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_190942Z_runtime_8c84868",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 31,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime grow job, grow scan and LoRA routes over HTTP",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

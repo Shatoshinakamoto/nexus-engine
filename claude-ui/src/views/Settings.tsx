@@ -32,6 +32,7 @@ import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defa
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
+import { parseRamBudget, ramBudgetFromArgs, withRamBudget } from "../lib/runtimeLoad";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -95,6 +96,38 @@ function LaunchPreview({ config, id }: { config: DesktopConfig; id: Exclude<Serv
   return <CodeBlock code={lines.join("\n")} label={`What the next ${SERVICE_COPY[id].name} start runs`} />;
 }
 
+/**
+ * The runtime's memory budget (`--ram-budget-mb`): at most this much of a model's layers stays in memory, the rest
+ * is read per request (owner request 2026-11-30: model loading options in the desktop). Stored as an extra argument.
+ * Security: the value is checked by `parseRamBudget` (plain digits, 256 MiB to 16 TiB; CWE-20); changing args asks
+ * for confirmation in the shell.
+ */
+function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const current = ramBudgetFromArgs(args);
+  const [text, setText] = useState(current === null ? "" : String(current));
+  const parsed = parseRamBudget(text);
+  return (
+    <Field
+      label="Memory budget for model layers (MiB)"
+      htmlFor="runtime-ram-budget"
+      hint="Empty: load whole models. With a budget, the runtime keeps at most this much of a model in memory and reads the other layers as needed (slower, but large models fit). Applies at the next start."
+    >
+      <Input
+        id="runtime-ram-budget"
+        inputMode="numeric"
+        placeholder="no budget"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          const p = parseRamBudget(e.target.value);
+          if (p.ok) onChange(withRamBudget(args, p.value));
+        }}
+      />
+      {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
+    </Field>
+  );
+}
+
 function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<ServiceId, "ollama"> }) {
   const svc = config.services[id];
   const [argsText, setArgsText] = useState(svc.args.join("\n"));
@@ -118,6 +151,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
             <Input id={`${id}-port`} type="number" min={1024} max={65535} value={String(svc.port)} onChange={(e) => set({ port: Number(e.target.value) })} />
           </Field>
         </div>
+        {id === "runtime" ? <RuntimeMemoryBudget args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         <Field label="Extra arguments" htmlFor={`${id}-args`} hint="One per line, passed exactly as written (no shell). Changing them asks you to confirm.">
           <TextArea
             id={`${id}-args`}

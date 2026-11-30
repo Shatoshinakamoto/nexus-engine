@@ -1,0 +1,11 @@
+id: 2026-11-30_191057Z_desktop-native_1955b23
+verdict: pass
+verdict_reason: Passed, but superseded by run 9 at the committed code.
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1955b23
+machine: cloud

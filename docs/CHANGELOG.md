@@ -7,6 +7,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Desktop: verify and combine `.nxu` updates
+
+### Added
+- Models › Model Workshop › **Updates (.nxu)** ([feature](features/desktop-native-runtime.md)): verify a signed update against a `.nexus` model (every verifier check, nothing installed), inspect its signed manifest, and combine received updates (inbox folder and/or listed files, optional own reference update; trimmed mean, median or Multi-Krum) into one update signed with this computer's key, then use it in chat.
+- nexus-runtime route `POST /v1/nexus/updates/verify` and native job op `aggregate` (`NativeWork::Aggregate`, `POST /v1/nexus/jobs/aggregate`). Bridge actions `updateVerify` and `aggregateStart` (confirmed).
+- Test-only example `peer_updates` (signs "peer" updates with throwaway keys) and click-through check 7 (Updates); option `--peer-tool`.
+
+### Changed
+- `nexus-runtime update aggregate` now runs through `crates/nexus-runtime/src/aggregate_job.rs`, the same code as the job; output and options are unchanged.
+
+### Fixed
+- Combining updates of any real model failed with "the round is larger than the element cap": each of a 0.5B model's ~170 targets is small, so all took the dense path and together passed the round cap (about 1.07 G numbers for three updates). The aggregator now chooses the factored path from the whole round's dense work; the same real round combines in about 3 s. Found by the desktop click-through. Applies to the command line too.
+- Evidence: [`2026-11-30_194622Z_runtime_5e96ea5`](../HistoryTest/runs/2026-11-30_194622Z_runtime_5e96ea5/RUN.md) (49 passed, incl. `updates_verify_against_a_model_and_an_aggregate_job_combines_them` and the aggregate regression test), [`2026-11-30_192853Z_claude-ui_8431094`](../HistoryTest/runs/2026-11-30_192853Z_claude-ui_8431094/RUN.md) (UI suite incl. `desktop-nxu-tools.test.ts`), [`2026-11-30_192902Z_claude-rust_8431094`](../HistoryTest/runs/2026-11-30_192902Z_claude-rust_8431094/RUN.md) (shell suite, parity fixtures), [`2026-11-30_194900Z_desktop-native_5e96ea5`](../HistoryTest/runs/2026-11-30_194900Z_desktop-native_5e96ea5/RUN.md) (real-window click-through, 8 of 8 passed incl. Updates: Verified, Combined 3 of 4 updates, junk refused, used in chat). Earlier failing runs kept as evidence: `2026-11-30_192843Z_desktop-native_7581436` (Combine button), `2026-11-30_193445Z_desktop-native_8431094` and `2026-11-30_194618Z_desktop-native_79a46e8` (element cap, see Fixed).
+
+## 2026-11-30 - Desktop: grow models, passive training and the runtime memory budget
+
+### Added
+- Models › Model Workshop › **Grow** ([feature](features/desktop-native-runtime.md)): scan local GGUF models (models folder, chosen folders, Ollama, LM Studio) for models that can grow together, then grow one by depth (with a one-click depth up-scaling recipe), FFN widening or MoE experts as a runtime job under the growth limits; the grown `.gguf` is placed in the models folder.
+- nexus-runtime native job op `grow` (`NativeWork::Grow`) and routes `POST /v1/nexus/grow/scan`, `POST /v1/nexus/jobs/grow` (management). Bridge actions `growScan`, `growStart` (confirmed), `passiveGet`, `passiveSet` (confirmed), `passiveRuns`.
+- Models › Model Workshop › **Passive training**: scheduler state, policy, each listed model's runs and kept generations; turn a listed model on or off.
+- Settings › Services › NEXUS runtime › **Memory budget for model layers**: sets `nexus-runtime serve --ram-budget-mb` (stored as a runtime argument).
+- The native click-through gains a Grow check (scan, 26-layer depth grow, published) and removes its temporary folders unless `--keep-work` is given.
+- Evidence: [`2026-11-30_190729Z_claude-ui_8c84868`](../HistoryTest/runs/2026-11-30_190729Z_claude-ui_8c84868/RUN.md), [`2026-11-30_190741Z_claude-rust_8c84868`](../HistoryTest/runs/2026-11-30_190741Z_claude-rust_8c84868/RUN.md), [`2026-11-30_190942Z_runtime_8c84868`](../HistoryTest/runs/2026-11-30_190942Z_runtime_8c84868/RUN.md) (31 passed, incl. the grow HTTP test), real-window click-through [`2026-11-30_191057Z_desktop-native_8c84868`](../HistoryTest/runs/2026-11-30_191057Z_desktop-native_8c84868/RUN.md) (7 of 7 passed incl. Grow).
+
 ## 2026-11-30 - Desktop real-window click-through on the native runtime
 
 ### Added

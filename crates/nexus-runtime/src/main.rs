@@ -835,133 +835,35 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             max_mib,
             key,
         } => {
-            use nexus_runtime::aggregate as agg;
-            use nxu::BaseView;
-            let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
-            policy.max_update_bytes = cap(max_mib)?;
-            if let Some(r) = max_rel_norm {
-                if !(r.is_finite() && r > 0.0 && r <= 1.0) {
-                    return Err("--max-rel-norm must be above 0 and at most 1".into());
-                }
-                policy.max_rel_norm = r;
-            }
+            use nexus_runtime::aggregate_job as aj;
             if !(1..=4096).contains(&max_files) {
                 return Err("--max-files must be between 1 and 4096".into());
             }
-            // SECURITY: the method is an allow-list; numbers are range-checked (CWE-20).
-            let m = match method.as_str() {
-                "trimmed-mean" => {
-                    if !(trim.is_finite() && (0.0..0.5).contains(&trim)) {
-                        return Err("--trim must be at least 0 and below 0.5".into());
-                    }
-                    agg::Method::TrimmedMean { trim_milli: (trim * 1000.0).round() as u32 }
-                }
-                "median" => agg::Method::Median,
-                "multi-krum" => agg::Method::MultiKrum { f: krum_f },
-                _ => return Err("--method must be trimmed-mean, median or multi-krum".into()),
+            // SECURITY: one shared, allow-listed path for the command line and the runtime job: every input is
+            // fully verified against the base, combined robustly, signed and re-verified (aggregate_job.rs).
+            let settings = aj::AggregateSettings {
+                method,
+                trim,
+                krum_f,
+                rank,
+                min_updates,
+                max_rel_norm,
+                max_update_bytes: cap(max_mib)?,
             };
+            settings.validate()?;
             let st = nxu::SafetensorsBase::open(&base, None, Some(arch.clone())).map_err(|e| e.to_string())?;
-            // SECURITY: only `*.nxu` names directly in the folder, sorted, capped;
-            // the reader refuses links and non-regular files (CWE-22, CWE-59, CWE-400).
-            let mut files: Vec<PathBuf> = std::fs::read_dir(&inbox)
-                .map_err(|_| "the inbox folder could not be read".to_string())?
-                .filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| p.extension().is_some_and(|x| x == "nxu"))
-                .collect();
-            files.sort();
-            if files.len() > max_files {
-                return Err(format!("the inbox holds more than {max_files} .nxu files"));
-            }
-            let mut refused = Vec::new();
-            let mut cands = Vec::new();
-            for f in &files {
-                let name = f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                let res = nxu::read_update_file(f, policy.max_update_bytes)
-                    .and_then(|b| nxu::verified_factors(&b, &st, &policy));
-                match res {
-                    Ok((v, deltas)) => cands.push(agg::Candidate {
-                        update_id: v.update_id,
-                        peer: v.manifest.peer,
-                        issued_at: v.manifest.issued_at,
-                        // Factors are never expanded on large targets (NT-14).
-                        deltas: deltas.into_iter().map(|(k, f)| (k, agg::TargetDelta::Factored(f))).collect(),
-                    }),
-                    Err(r) => refused.push(serde_json::json!({"file": name, "refusal": r.code()})),
-                }
-            }
-            let reference = match reference {
-                None => None,
-                Some(rp) => {
-                    let b = nxu::read_update_file(&rp, policy.max_update_bytes).map_err(|e| e.to_string())?;
-                    // The node's own file: same verifier, but its norm may be larger.
-                    let mut rpol = policy.clone();
-                    rpol.max_rel_norm = 1.0;
-                    Some(
-                        nxu::verified_factors(&b, &st, &rpol)
-                            .map_err(|e| e.to_string())?
-                            .1
-                            .into_iter()
-                            .map(|(k, f)| (k, agg::TargetDelta::Factored(f)))
-                            .collect(),
-                    )
-                }
-            };
-            let params = agg::Params { method: m, out_rank: rank, min_updates, reference, ..agg::Params::default() };
-            let a = agg::aggregate(cands, &params)?;
-            let tensors: Vec<nxu::AdapterTensor> = a
-                .factors
-                .iter()
-                .flat_map(|(t, f)| {
-                    let stem = t.strip_suffix(".weight").unwrap_or(t);
-                    let (d_out, d_inp) = a.combined[t].shape();
-                    [
-                        nxu::AdapterTensor {
-                            name: format!("{stem}.lora_A.weight"),
-                            dtype: nexus_runtime::native_io::Dt::F32,
-                            shape: vec![a.rank, d_inp],
-                            data: nexus_runtime::native_io::encode(nexus_runtime::native_io::Dt::F32, &f.a),
-                        },
-                        nxu::AdapterTensor {
-                            name: format!("{stem}.lora_B.weight"),
-                            dtype: nexus_runtime::native_io::Dt::F32,
-                            shape: vec![d_out, a.rank],
-                            data: nexus_runtime::native_io::encode(nexus_runtime::native_io::Dt::F32, &f.b),
-                        },
-                    ]
-                })
-                .collect();
+            // SECURITY: only `*.nxu` regular files directly in the folder, sorted, capped (CWE-22, CWE-59, CWE-400).
+            let files = aj::inbox_files(&inbox, max_files)?;
+            let labels: Vec<String> =
+                files.iter().map(|f| f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).collect();
             let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
             let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
-            let req = nxu::SignRequest {
-                base: nxu::BaseRef { sha256: st.sha256().to_string(), arch, params: st.params().unwrap_or(0) },
-                // Factors carry the scale themselves: alpha = rank gives (alpha/r) = 1.
-                alpha_milli: a.rank as u64 * 1000,
-                parent: None,
-                // No training happened here, so the training claims are zero.
-                stats: nxu::Stats { rows: 0, steps: 0, dp_epsilon_milli: None, clip_norm_milli: 0 },
-                issued_at: nxu::unix_now(),
-                lifetime_s: 30 * 86_400,
-            };
-            let bytes = nxu::build_update(&signing, &tensors, &req)?;
-            // SECURITY: the result must pass the same verifier as its inputs (NIST SI-7).
-            let verified = nxu::verify(&bytes, &st, &policy).map_err(|e| e.to_string())?;
-            nxu::write_update_file(&out, &bytes)?;
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&serde_json::json!({
-                    "ok": true,
-                    "written": out.display().to_string(),
-                    "method": a.method,
-                    "rank": a.rank,
-                    "refactor_rel_error": a.refactor_rel_error,
-                    "path": a.path,
-                    "contributions": a.contributions,
-                    "skipped_targets": a.skipped_targets,
-                    "refused_files": refused,
-                    "update": verified,
-                }))
-                .unwrap_or_default()
-            );
+            let combined = aj::combine_updates(&st, &arch, &files, &labels, reference.as_deref(), &settings, &signing)?;
+            nxu::write_update_file(&out, &combined.bytes)?;
+            let mut report = combined.report;
+            report["ok"] = serde_json::json!(true);
+            report["written"] = serde_json::json!(out.display().to_string());
+            println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
             Ok(())
         }
         UpdateAction::Pack { file, out, stride, against, max_mib } => {

@@ -240,6 +240,22 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // SECURITY: the runtime verifies the `.nxu` against the exact base before it can change any answer (CWE-345).
   adapterSet: (b) => ({ method: "POST", path: "/v1/nexus/adapters", body: pick(obj(b), ["model", "job_id", "path"]) }),
   updateInspect: (b) => ({ method: "POST", path: "/v1/nexus/updates/inspect", body: pick(obj(b), ["job_id", "path"]) }),
+  // Model growth (owner 2026-11-30). SECURITY: the runtime checks every path (absolute, no "..", no link, GGUF
+  // only), digests the plan's models, needs `confirmed` and applies the growth limits (CWE-22, CWE-400).
+  growScan: (b) => ({ method: "POST", path: "/v1/nexus/grow/scan", body: pick(obj(b), ["paths", "target_b", "ollama", "lmstudio"]) }),
+  growStart: (b) => ({ method: "POST", path: "/v1/nexus/jobs/grow", body: pick(obj(b), ["plan", "output_name", "max_output_gib", "publish", "confirmed"]) }),
+  // Passive training: read the policy and runs; turn a LISTED model on or off (adding one stays a local command).
+  passiveGet: () => ({ method: "GET", path: "/v1/nexus/training/passive" }),
+  passiveSet: (b) => ({ method: "POST", path: "/v1/nexus/training/passive", body: pick(obj(b), ["id", "enabled"]) }),
+  passiveRuns: () => ({ method: "GET", path: "/v1/nexus/training/runs" }),
+  // `.nxu` tools (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-915); the runtime checks
+  // every path, digests inputs and needs `confirmed` for the job.
+  updateVerify: (b) => ({ method: "POST", path: "/v1/nexus/updates/verify", body: pick(obj(b), ["model", "job_id", "path", "max_rel_norm"]) }),
+  aggregateStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/jobs/aggregate",
+    body: pick(obj(b), ["model", "updates", "inbox", "reference", "method", "trim", "krum_f", "rank", "min_updates", "max_rel_norm", "output_name", "confirmed"]),
+  }),
 };
 
 /**

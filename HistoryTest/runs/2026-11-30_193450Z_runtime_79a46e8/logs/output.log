@@ -1,0 +1,69 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.16s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-2ca24cc09101f0be)
+
+running 44 tests
+test aggregate::tests::clipping_caps_every_update_at_the_median_norm ... ok
+test aggregate::tests::expert_slices_from_different_peers_are_combined_per_target ... ok
+test aggregate::tests::every_method_stays_near_the_honest_mean_with_30_percent_bad_updates ... ok
+test aggregate::tests::factored_inner_products_match_the_dense_ones ... ok
+test aggregate::tests::factored_path_equals_the_dense_path_for_multi_krum ... ok
+test aggregate::tests::multi_krum_drops_the_crafted_updates ... ok
+test aggregate::tests::one_update_per_peer_and_odd_shapes_do_not_count ... ok
+test aggregate::tests::refuses_small_rounds_bad_params_and_oversize_rounds ... ok
+test aggregate::tests::stacked_svd_is_exact_when_the_rank_fits ... ok
+test aggregate::tests::refactor_recovers_a_low_rank_matrix_and_is_deterministic ... ok
+test aggregate::tests::trust_weighting_drops_updates_against_the_trusted_direction ... ok
+test aggregate::tests::weighted_median_and_trim_helpers ... ok
+test fourth_mode::tests::test_live_growth_respects_user_parameter_cap_and_fails_closed ... ok
+test fourth_mode::tests::test_self_growing_model_beyond_600b_to_trillion_scale_and_live_determined_size ... ok
+test aggregate::tests::factored_trimmed_mean_and_median_drop_the_crafted_updates_and_trust_works ... ok
+test grow_native::tests::block_names_split ... ok
+test grow_native::tests::block_scaling_matches_dequantised_scaling ... ok
+test grow_native::tests::float_scaling ... ok
+test grow_native::tests::model_paths_dedupe ... ok
+test grow_native::tests::plans_are_range_checked ... ok
+test grow_native::tests::rope_order_is_a_permutation_pairing_halves ... ok
+test grow_native::tests::router_is_deterministic ... ok
+test growth_limits::tests::default_has_only_the_free_floor ... ok
+test growth_limits::tests::free_floor_fails_closed_when_unknown ... ok
+test growth_limits::tests::free_space_is_readable_here ... ok
+test growth_limits::tests::live_growth_cap_in_billions ... ok
+test growth_limits::tests::parameter_cap_refuses_over_and_allows_exact ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+test growth_limits::tests::storage_cap_counts_the_existing_composite ... ok
+test growth_limits::tests::overrides_set_and_clear ... ok
+test growth_limits::tests::training_disk_budget ... ok
+test growth_limits::tests::validation_rejects_zero_and_huge ... ok
+test lora_job::tests::settings_are_range_checked ... ok
+test native_work::tests::merge_input_counts_follow_the_method ... ok
+test native_work::tests::result_ids_cannot_traverse ... ok
+test native_work::tests::utc_timestamp_is_well_formed ... ok
+test paged_kv::tests::append_grows_the_block_table_and_maps_positions_exactly ... ok
+test lora_job::tests::an_existing_output_is_never_overwritten ... ok
+test server::desktop_routes::tests::model_references_stay_in_the_models_folder_or_are_real_nexus_files ... ok
+test speech::tests::batch_scoring_aggregates_and_names_caps ... ok
+test sweep_exec::tests::doubling_schedule_grows_window ... ok
+test growth_limits::tests::policy_file_round_trip_and_rejects_bad_files ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test server::tests::test_growth_limits_route_caps_live_growth_and_training ... ok
+test aggregate::tests::a_600b_sized_target_is_combined_without_dense_matrices ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 685 filtered out; finished in 3.59s
+
+     Running tests/aggregate_cli.rs (target/debug/deps/aggregate_cli-2c6eb0643489f752)
+
+running 1 test
+test aggregate_refuses_junk_drops_the_crafted_update_and_writes_a_verified_nxu ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/desktop_routes.rs (target/debug/deps/desktop_routes-3ad05e1d940f3e12)
+
+running 3 tests
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... ok
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... ok
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+

@@ -152,6 +152,15 @@ export const RUNTIME_ACTIONS = [
   "adaptersList",
   "adapterSet",
   "updateInspect",
+  // Desktop parity (owner 2026-11-30): model growth (scan, grow job) and passive training.
+  "growScan",
+  "growStart",
+  "passiveGet",
+  "passiveSet",
+  "passiveRuns",
+  // Desktop parity (owner 2026-11-30): verify a `.nxu` update against a model; combine updates (aggregate job).
+  "updateVerify",
+  "aggregateStart",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -195,6 +204,11 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // Training uses the machine for a long time and installing an adapter changes every answer of a model.
   "loraTrain",
   "adapterSet",
+  // A grow writes a large new model; passive training uses the machine while it is idle.
+  "growStart",
+  "passiveSet",
+  // Combining updates signs a new update with this computer's key.
+  "aggregateStart",
 ];
 
 /**

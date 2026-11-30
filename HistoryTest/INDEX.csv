@@ -727,3 +727,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_123054Z_desktop-native_c020320-5,2026-11-30T12:30:54Z,desktop-native,c020320,,cloud container,fail,4,2,,Desktop native click-through run 5 (model name with extension)
 2026-11-30_123054Z_desktop-native_c020320-6,2026-11-30T12:30:54Z,desktop-native,c020320,,cloud container,fail,5,1,,Desktop native click-through run 6 (Held matched a label)
 2026-11-30_123103Z_desktop-native_c020320,2026-11-30T12:31:03Z,desktop-native,c020320,,cloud container,pass,6,0,,Desktop native click-through: 6 of 6 pass on Qwen2.5 0.5B
+2026-11-30_190729Z_claude-ui_8c84868,2026-11-30T19:07:29Z,claude-ui,8c84868,,cloud container,pass,198,0,0,"claude-ui tests with grow, passive and memory budget"
+2026-11-30_190741Z_claude-rust_8c84868,2026-11-30T19:07:41Z,claude-rust,8c84868,,cloud container,pass,198,0,0,claude-rust core and parity with grow and passive actions
+2026-11-30_190942Z_runtime_8c84868,2026-11-30T19:09:42Z,runtime,8c84868,,cloud container,pass,31,0,0,"Runtime grow job, grow scan and LoRA routes over HTTP"
+2026-11-30_191057Z_desktop-native_1955b23,2026-11-30T19:10:57Z,desktop-native,1955b23,,cloud container,pass,7,0,,"Desktop native click-through run 8 (7/7, before the Grow layout tweak)"
+2026-11-30_191057Z_desktop-native_8c84868,2026-11-30T19:10:57Z,desktop-native,8c84868,,cloud container,pass,7,0,,Desktop native click-through: 7 of 7 pass incl. Grow
+2026-11-30_192650Z_runtime_7581436,2026-11-30T19:26:50Z,runtime,7581436,claude/project-thread-sygs2g,cloud container,pass,48,0,0,"nexus-runtime desktop routes, native jobs and aggregate tests"
+2026-11-30_192843Z_desktop-native_7581436,2026-11-30T19:28:43Z,desktop-native,7581436,,cloud container,fail,7,1,,"Desktop native click-through run 10 (7/8, Combine button not found)"
+2026-11-30_192853Z_claude-ui_8431094,2026-11-30T19:28:53Z,claude-ui,8431094,claude/project-thread-sygs2g,cloud container,pass,202,0,0,claude-ui unit tests with the .nxu tools
+2026-11-30_192902Z_claude-rust_8431094,2026-11-30T19:29:02Z,claude-rust,8431094,claude/project-thread-sygs2g,cloud container,pass,198,0,0,claude-rust workspace tests with the .nxu bridge actions
+2026-11-30_193445Z_desktop-native_8431094,2026-11-30T19:34:45Z,desktop-native,8431094,,cloud container,fail,7,1,,"Desktop native click-through run 11 (7/8, combine job failed)"
+2026-11-30_193450Z_runtime_79a46e8,2026-11-30T19:34:50Z,runtime,79a46e8,claude/project-thread-sygs2g,cloud container,pass,48,0,0,"nexus-runtime desktop routes, native jobs and aggregate tests (after the element-cap fix)"
+2026-11-30_194618Z_desktop-native_79a46e8,2026-11-30T19:46:18Z,desktop-native,79a46e8,,cloud container,fail,7,1,,"Desktop native click-through run 12 (7/8, element cap still hit)"
+2026-11-30_194622Z_runtime_5e96ea5,2026-11-30T19:46:22Z,runtime,5e96ea5,claude/project-thread-sygs2g,cloud container,pass,49,0,0,"nexus-runtime desktop routes, native jobs and aggregate tests (whole-round path choice)"
+2026-11-30_194900Z_desktop-native_5e96ea5,2026-11-30T19:49:00Z,desktop-native,5e96ea5,,cloud container,pass,8,0,,Desktop native click-through: 8 of 8 pass incl. Updates (.nxu)

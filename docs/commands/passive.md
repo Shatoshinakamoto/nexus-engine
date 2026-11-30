@@ -76,3 +76,9 @@ nexus-runtime update inspect ~/.config/nexus/passive-training/classifier/gen-000
 # Advanced: a lab policy and state folder, a tight storage cap for this run
 nexus-runtime passive --policy lab/passive.json --state lab/state run-once classifier --growth-limits lab/limits.json
 ```
+
+## Desktop
+
+NEXUS Desktop › Models › Model Workshop › **Passive training** (added 2026-11-30) shows `status` and turns a listed
+model on or off (`POST /v1/nexus/training/passive`, confirmed and audited). Adding a model with `enable` stays on the
+command line. See [`features/desktop-native-runtime.md`](../features/desktop-native-runtime.md).

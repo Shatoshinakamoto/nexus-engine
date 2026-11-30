@@ -795,6 +795,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // SECURITY: installing a chat adapter changes every answer of a model; inspecting reads local files (CWE-306).
     "/v1/nexus/adapters",
     "/v1/nexus/updates/",
+    // SECURITY: the grow scan reads local folders the caller names (CWE-306, CWE-200).
+    "/v1/nexus/grow/scan",
     // SECURITY: the loopback shutdown route needs the management token and a local Origin (W1 / Windows graceful stop, CWE-306).
     "/v1/nexus/shutdown",
     // SECURITY: voice cloning speaks in a real person's voice; the owner's app only (UNX-SEC-18, CWE-306).
@@ -1526,11 +1528,16 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/fuse", post(handle_jobs_fuse_post))
         // Desktop parity (2026-11-30): LoRA training job, chat adapters, `.nxu` inspection (desktop_routes.rs).
         .route("/v1/nexus/jobs/lora-train", post(desktop_routes::handle_jobs_lora_train_post))
+        // Desktop parity (2026-11-30): verify a `.nxu` against a `.nexus` model; combine updates (aggregate job).
+        .route("/v1/nexus/updates/verify", post(desktop_routes::handle_updates_verify_post))
+        .route("/v1/nexus/jobs/aggregate", post(desktop_routes::handle_jobs_aggregate_post))
         .route(
             "/v1/nexus/adapters",
             get(desktop_routes::handle_adapters_get).post(desktop_routes::handle_adapters_post),
         )
         .route("/v1/nexus/updates/inspect", post(desktop_routes::handle_updates_inspect_post))
+        .route("/v1/nexus/grow/scan", post(desktop_routes::handle_grow_scan_post))
+        .route("/v1/nexus/jobs/grow", post(desktop_routes::handle_jobs_grow_post))
         .route("/v1/nexus/jobs/:job_id/result", get(handle_jobs_result_get))
         .route(
             "/v1/nexus/jobs/:job_id/limits/check",
