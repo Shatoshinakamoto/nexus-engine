@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "430b71a9afab4f9b549a5500caa84409dbaa0071dcdbfcfecd0cf03f7117ea28",
+   "size": 2428
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a2f204464eba732ab73dc0ba74a4ce84212e9599af1f637224ac8634047279c1",
+   "size": 133
+  },
+  "logs/run1.log": {
+   "sha256": "daeb99b91227f294e3f758d2edacc3162f4ab8fe91506d0849b32b9c6c7caa8a",
+   "size": 5958
+  },
+  "results/summary.txt": {
+   "sha256": "466af6574eec9415a1bad0b4e550f8f9132ce10844fd733edde4f96eadddb793",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3ccffc480374ece142db2519082aa8e627601c98a680c6c857ca4ab017a254a5",
+  "run_id": "2026-11-30_121039Z_runtime_bf92461"
+ },
+ "run": {
+  "area": "desktop-native",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T12:30:54Z",
+  "commit": "c020320",
+  "count_unit": "",
+  "date_utc": "2026-11-30T12:30:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_123054Z_desktop-native_c020320",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/run1.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop native click-through run 1 (folder dialog stuck)",
+  "verdict": "fail",
+  "verdict_reason": "Product bug found and fixed in the same change."
+ },
+ "schema": 1
+}

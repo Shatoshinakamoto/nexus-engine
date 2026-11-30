@@ -1,0 +1,166 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df95e2fa416b79ae4d7b858afbaf7e5568d713234af813f5928f3e3b9539ecdc",
+   "size": 3685
+  },
+  "artifacts/screens/01-start.png": {
+   "sha256": "2fe98ab140cd6ac3afd8a43e897aaec60179b1205a101612bff422b391378628",
+   "size": 151056
+  },
+  "artifacts/screens/02-browse-folder.png": {
+   "sha256": "d33ad110f7425ab884fbd0a7b5c31030bea50e32c48604449c6023ab0ffa134f",
+   "size": 51836
+  },
+  "artifacts/screens/03-convert-queue.png": {
+   "sha256": "4c7678f4740eaab9649b1590326fb6e25cc457010ea50668ba14d720155c5399",
+   "size": 142897
+  },
+  "artifacts/screens/10-merge-form.png": {
+   "sha256": "c3c97e71650b0252e2c9e4c34f9150b0efc52312c08f949627269f6d4d876047",
+   "size": 157205
+  },
+  "artifacts/screens/11-merged.png": {
+   "sha256": "62e97617ef2df6e91ea823e26838ec7b4a3010975b97eb5bbfa6e89033303f74",
+   "size": 158429
+  },
+  "artifacts/screens/approve-1796041260636.png": {
+   "sha256": "89f20e3d2beccde0d13752115a92be6fe50f7fa6c2140f788987468fb58f625c",
+   "size": 172116
+  },
+  "artifacts/screens/fail-2.png": {
+   "sha256": "6993ed894455c02b61d23ad540d4acb43fb5b10a95456f4004a0920993861162",
+   "size": 142505
+  },
+  "artifacts/screens/fail-3.png": {
+   "sha256": "6993ed894455c02b61d23ad540d4acb43fb5b10a95456f4004a0920993861162",
+   "size": 142505
+  },
+  "artifacts/screens/fail-4.png": {
+   "sha256": "6993ed894455c02b61d23ad540d4acb43fb5b10a95456f4004a0920993861162",
+   "size": 142505
+  },
+  "artifacts/screens/view-API.png": {
+   "sha256": "8a01731b8afc55009350a927556b046aca1e4d3fe3cb4534777e5f7dd75838b9",
+   "size": 139978
+  },
+  "artifacts/screens/view-Activity.png": {
+   "sha256": "de3dcaf583221225fdbe034ae3d7fb80e9e8dedfc4712d2be41bc9878673ac35",
+   "size": 142550
+  },
+  "artifacts/screens/view-Chat.png": {
+   "sha256": "09ee3a88399082f3f8e2b8c1123f7ddee78acd1f29b6d9528ea91e23fda57b7e",
+   "size": 102811
+  },
+  "artifacts/screens/view-Collapse.png": {
+   "sha256": "3fe0739f14b0403e90f91576c5896891737d08fed777f4ebb37e18da78ab96bd",
+   "size": 95272
+  },
+  "artifacts/screens/view-Connections.png": {
+   "sha256": "7e6e036382e53714610f00d342cb3bf3b898a697c5cda60feff0b772366fde7f",
+   "size": 128082
+  },
+  "artifacts/screens/view-Fourth-mode.png": {
+   "sha256": "da3bb8c0c59dd5b8a51d0cc8b6badabd332c80580c42ef718edb4f47992c9011",
+   "size": 139373
+  },
+  "artifacts/screens/view-Help.png": {
+   "sha256": "472cce8b7a3ec463f042fae472d2c6adf6280b21347961f0aec38dcb6dd9e993",
+   "size": 192779
+  },
+  "artifacts/screens/view-Home.png": {
+   "sha256": "c73d227ecda063eac1997d08685ac81f4db18bd3bfd3ba31050d40791682e382",
+   "size": 158838
+  },
+  "artifacts/screens/view-Memory.png": {
+   "sha256": "8d72a2c1cb2bddbcbb2b666b3c6959803f4ac7d0073fc18add6ba46b3a652ada",
+   "size": 94783
+  },
+  "artifacts/screens/view-Models.png": {
+   "sha256": "9def60673fa72d48dd7c643e7fae136b9d7781f17a9dec3c19b10389c6a539af",
+   "size": 85095
+  },
+  "artifacts/screens/view-Research.png": {
+   "sha256": "47e10c52876b9ba2daca8eaedc9e5a904de84620e8f91bda8602bc373ef62635",
+   "size": 119769
+  },
+  "artifacts/screens/view-Router.png": {
+   "sha256": "a67ca3936fe431c87c60d17371b3100552adaa8a5a951b31f477502378dbfb0b",
+   "size": 100565
+  },
+  "artifacts/screens/view-Runtime.png": {
+   "sha256": "f6990f497c8bf51abaae3bdec13b75401a206e87a2575084ed9f6ac93ccecc47",
+   "size": 150677
+  },
+  "artifacts/screens/view-Settings.png": {
+   "sha256": "08b4d43e940f591362630a44a8871111f6b87eddcd9e6dea5078979dbc85a802",
+   "size": 121134
+  },
+  "artifacts/screens/view-Swarm-Graph.png": {
+   "sha256": "429dc2e8e152253cea60fdcb3022043424d683136897131814d5f96a0ef1dd5f",
+   "size": 87602
+  },
+  "artifacts/screens/view-Tools.png": {
+   "sha256": "b8b4ef1f6f559f2eb1e26d2c61e64ecfb0c20f9ad87a6d1986cf0fcc3066118e",
+   "size": 99634
+  },
+  "artifacts/screens/view-Workflows.png": {
+   "sha256": "7e8cf04aed2b00cfe64ce0b291c8ef50c9271c0bd291369ac6654a6d5da17c0f",
+   "size": 122688
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "28f3b784881f77fe3c54cfd156810165d0f48bff10a25bfe722d32c7193404b7",
+   "size": 135
+  },
+  "logs/run3.log": {
+   "sha256": "914a77e3c456eb865017a76d40efb12c53bf58d18ef45d079ebbc90d4b7c96e0",
+   "size": 6096
+  },
+  "results/summary.txt": {
+   "sha256": "edd898f12b2314ca55520f492d4e6085356734bb566a338bd7ec6e0577889979",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e9681e6960f9468199294931bbe983ca6b5afe63d40b890d00640453dc503890",
+  "run_id": "2026-11-30_123054Z_desktop-native_c020320-2"
+ },
+ "run": {
+  "area": "desktop-native",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T12:30:54Z",
+  "commit": "c020320",
+  "count_unit": "",
+  "date_utc": "2026-11-30T12:30:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_123054Z_desktop-native_c020320-3",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "logs/run3.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop native click-through run 3 (same selector fault)",
+  "verdict": "fail",
+  "verdict_reason": "Harness selector bug."
+ },
+ "schema": 1
+}

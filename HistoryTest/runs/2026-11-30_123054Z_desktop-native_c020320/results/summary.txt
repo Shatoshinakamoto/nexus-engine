@@ -1,0 +1,11 @@
+id: 2026-11-30_123054Z_desktop-native_c020320
+verdict: fail
+verdict_reason: Product bug found and fixed in the same change.
+passed: 1
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c020320
+machine: cloud

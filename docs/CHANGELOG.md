@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Desktop real-window click-through on the native runtime
+
+### Added
+- `claude-rust/tests/e2e/tauri-native-clickthrough.mjs` ([command](commands/claude-rust.md#native-click-through-with-a-real-model)): drives the real NEXUS Desktop window with a real GGUF model on the native NEXUS runtime (no Ollama): Browse folder through the GTK dialog, Convert to `.nexus`, Chat, Train LoRA with Inspect and Use in chat, Merge (SLERP), and every main view. Evidence: [`2026-11-30_123103Z_desktop-native_c020320`](../HistoryTest/runs/2026-11-30_123103Z_desktop-native_c020320/RUN.md) (6 of 6 passed with Qwen2.5 0.5B).
+
+### Fixed
+- Browse folder… / Browse files… on Linux opened the GTK chooser in the empty "Recent" view, where a typed path became a search and "Add" stayed disabled. It now opens in the home folder (`claude-rust/src-tauri/src/dialog.rs`). Found by click-through run [`2026-11-30_123054Z_desktop-native_c020320`](../HistoryTest/runs/2026-11-30_123054Z_desktop-native_c020320/RUN.md).
+
 ## 2026-11-30 - Desktop chat reaches the native NEXUS runtime; LoRA training and chat adapters in the desktop
 
 ### Added

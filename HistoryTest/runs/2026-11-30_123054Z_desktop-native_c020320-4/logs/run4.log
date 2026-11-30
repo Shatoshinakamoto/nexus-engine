@@ -1,0 +1,66 @@
+dbus-daemon[27835]: Cannot setup inotify for '/root/.nix-profile/share/dbus-1/services'; error 'Permission denied'
+dbus-daemon[27835]: [session uid=30033 pid=27835] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.1' (uid=30033 pid=27845 comm="/home/[REDACTED:username]/ct/bin/claude-rust --nexus-data-dir=/tmp")
+dbus-daemon[27835]: [session uid=30033 pid=27835] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=30033 pid=27856 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[27835]: [session uid=30033 pid=27835] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=30033 pid=27862 comm="/usr/libexec/xdg-document-portal")
+dbus-daemon[27835]: [session uid=30033 pid=27835] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[27835]: [session uid=30033 pid=27835] Successfully activated service 'org.freedesktop.portal.Documents'
+fusermount3: failed to open /dev/fuse: Permission denied
+error: fuse init failed: Can't mount path /home/[REDACTED:username]/.cache/doc
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.725: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.725: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[27835]: [session uid=30033 pid=27835] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=30033 pid=27856 comm="/usr/libexec/xdg-desktop-portal")
+
+(xdg-desktop-portal-gtk:27880): dbind-WARNING **: 12:21:43.737: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(xdg-desktop-portal-gtk:27880): xdg-desktop-portal-gtk-WARNING **: 12:21:43.740: error: Could not connect: No such file or directory
+
+
+(xdg-desktop-portal-gtk:27880): dconf-WARNING **: 12:21:43.741: Unable to open /root/.nix-profile/share/dconf/profile/user: Permission denied
+
+(xdg-desktop-portal-gtk:27880): GLib-GIO-CRITICAL **: 12:21:43.745: GFileInfo created without standard::type
+
+(xdg-desktop-portal-gtk:27880): GLib-GIO-CRITICAL **: 12:21:43.745: file ../../../gio/gfileinfo.c: line 1610 (g_file_info_get_file_type): should not be reached
+dbus-daemon[27835]: [session uid=30033 pid=27835] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:27856): dconf-WARNING **: 12:21:43.751: Unable to open /root/.nix-profile/share/dconf/profile/user: Permission denied
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.756: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.756: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.756: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.758: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.759: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.760: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.761: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.762: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][04177.910592] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][04177.910606] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.764: Failed connect to PipeWire: Couldn't create PipeWire context
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.765: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.765: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:27856): xdg-desktop-portal-WARNING **: 12:21:43.766: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[27835]: [session uid=30033 pid=27835] Successfully activated service 'org.freedesktop.portal.Desktop'
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+dbus-daemon[27835]: [session uid=30033 pid=27835] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=30033 pid=27845 comm="/home/[REDACTED:username]/ct/bin/claude-rust --nexus-data-dir=/tmp")
+dbus-daemon[27835]: [session uid=30033 pid=27835] Successfully activated service 'ca.desrt.dconf'
+not ok 2 - Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus
+  # no dialog window appeared; clicked <button type="button" aria-pressed="true"> Convert</button>
+not ok 3 - Chat lists the converted .nexus model (served by the native runtime) and answers a typed message
+  # nothing was converted
+not ok 4 - Train LoRA: a native training job runs to the end, the update is inspected and installed as the chat adapter
+  # nothing was converted
+ok 5 - Merge: two copies of the model merge (SLERP) through the confirmed fuse job
+ok 6 - every main view opens without page errors
+# 3 passed, 3 failed
