@@ -510,6 +510,23 @@ impl Bridge {
                 .await
             }
             "models.pull" => self.pull(field(&p, "model")).await,
+            // Native Browse files / Browse folder (Model Workshop): the OS dialog chooses the paths, never the
+            // window; crate::model_intake then allow-lists types and refuses links before the page sees anything.
+            "models.pick" => {
+                let folder = match field(&p, "mode").and_then(Value::as_str) {
+                    Some("files") => false,
+                    Some("folder") => true,
+                    _ => return Err(BridgeError::bad_request("mode must be \"files\" or \"folder\".")),
+                };
+                let Some(chosen) = d.approvals.dialog().pick_paths(folder).await else {
+                    return Ok(json!({ "ok": true, "cancelled": true, "models": [], "skipped": [], "truncated": false }));
+                };
+                let home = d.home.clone();
+                blocking(move || {
+                    Ok(crate::model_intake::intake_paths(&chosen, &home, ScanLimits::default()))
+                })
+                .await
+            }
 
             "catalog.search" => {
                 let allowed = d.config.get().privacy.allow_catalog_search;

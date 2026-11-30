@@ -102,7 +102,7 @@ export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string } = {},
+  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[] } = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -122,7 +122,11 @@ export async function sendMessage(
   ];
   // SECURITY: the shell's message-count and size caps stay (CWE-400); a long chat sends its newest messages instead of
   // being refused (friction F2 of the W6 desktop run).
-  const { messages: history, dropped } = fitHistory(full);
+  const { messages: fitted, dropped } = fitHistory(full);
+  // Pictures go with this message only; earlier turns keep just their text, so a long chat does not resend them.
+  const history = options.images?.length && fitted.length
+    ? [...fitted.slice(0, -1), { ...fitted[fitted.length - 1], images: options.images }]
+    : fitted;
   if (dropped > 0 && !trimNotified.has(convId)) {
     trimNotified.add(convId);
     toast("info", "Long chat", `The ${dropped} oldest messages were left out of this request so it fits what the app sends at once.`);

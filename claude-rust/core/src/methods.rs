@@ -1,6 +1,6 @@
 //! File: claude-rust/core/src/methods.rs
 //!
-//! Purpose: the allow-lists of the bridge contract: the 49 bridge method names (claude-ui
+//! Purpose: the allow-lists of the bridge contract: the 50 bridge method names (claude-ui
 //! `src/bridge/methods.ts`), the proxy and runtime actions and which of them are sensitive, and the vault slot
 //! names (claude-ui `src/bridge/types.ts`). `tests/parity.rs` checks every list against the TypeScript one.
 //! Inputs/outputs: constants and lookups.
@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 49] = [
+pub const BRIDGE_METHODS: [&str; 50] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -63,6 +63,8 @@ pub const BRIDGE_METHODS: [&str; 49] = [
     "connections.remove",
     "connections.setEnabled",
     "connections.test",
+    // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
+    "models.pick",
 ];
 
 /// True when `name` is a bridge method (exact match).

@@ -2,6 +2,25 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Desktop model intake: validated drops and pickers; native drop handler on (accepted risk)
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-61, CWE-434, CWE-400, CWE-200 (accepted)
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-rust/core/src/model_intake.rs` (new), `models.rs`, `bridge.rs` (`models.pick`), `app.rs`, `approvals.rs`; `claude-rust/src-tauri/src/window.rs`, `dialog.rs`; `claude-ui/src/components/ModelIntake.tsx`
+- **What changed:** files and folders dropped on the window or chosen in the native Browse dialogs are validated in Rust before the page sees them: allow-listed model types (plus Ollama blobs with the GGUF magic), links refused, folders walked without entering linked folders and with depth/entry/time caps, at most 64 items and 512 results. The page receives only accepted models and the reasons for the rest; jobs still need native confirmation and the runtime re-validates every path.
+- **Accepted risk:** `disable_drag_drop_handler()` was removed so Rust receives drop events. Tauri then also emits its own `tauri://drag-*` events with the raw dropped paths to the page, and the window capability may listen to events. The page does not use them; the paths are only those the person chose to drop; `models.scan` already lets the page list model files in a folder. Mitigation: nothing acts on those raw events; review if the capability ever gains file or shell permissions.
+- **Why it is secure now:** deny-by-default type allow-list (CWE-434), no symlink escapes (CWE-59/61), bounded work (CWE-400), OS-chosen paths only (ASVS V12.3).
+- **Verification:** [`2026-11-30_113243Z_claude-rust_dbfc23b`](../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md) (model_intake tests: allow-list, Ollama magic, links never escape, item cap; 197 passed).
+
+## 2026-11-30 — Chat pictures: bounded PNG-only path from window to runtime
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-409, CWE-359
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-ui/src/lib/images.ts` (new), `claude-rust/core/src/chat.rs`, `limits.rs` (`chat.start` cap 8 MiB + 64 KiB), `crates/nexus-proxy/src/server.rs` (`CHAT_MAX_BODY_BYTES` 24 MiB on `/api/chat` and `/v1/chat/completions` only)
+- **What changed:** pictures are decoded by the browser, scaled to 896 px and re-encoded as PNG (metadata dropped); the shell accepts them on user messages only, at most 8, strict base64 with the PNG signature, 6 MiB in all; the proxy's larger body cap applies to the two chat routes only; the runtime keeps its own 8-picture and 10 MiB-per-picture caps and bounded decoder.
+- **Why it is secure now:** every hop bounds count and bytes (NIST SC-5), input is type-checked twice (NIST SI-10).
+- **Verification:** `chat::tests::pictures_must_be_png_base64_on_user_messages_within_the_caps` in [`2026-11-30_113243Z_claude-rust_dbfc23b`](../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md); proxy suite [`2026-11-30_113252Z_proxy_dbfc23b`](../HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md).
+
 
 ## 2026-11-30 — Fail-closed DeepSeek MLA and routing in the native engine (NRT-3)
 - **Type:** hardening

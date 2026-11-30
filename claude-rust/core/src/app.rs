@@ -633,6 +633,8 @@ pub struct App {
     logs: Arc<LogWriter>,
     emit: EventFn,
     errors: ErrorFn,
+    /// Folder that `~/` means (model intake of dropped folders).
+    home: PathBuf,
     /// The supervisor's host, kept for tests that call it directly.
     #[cfg(test)]
     host: Arc<AppHost>,
@@ -826,6 +828,7 @@ impl App {
             logs,
             emit,
             errors,
+            home: opts.home.clone(),
             #[cfg(test)]
             host,
             closed: AtomicBool::new(false),
@@ -879,6 +882,23 @@ impl App {
     }
 
     /// Writes an unexpected shell error to the app's log (redacted).
+    /// Files or folders were dropped on the window (Model Workshop intake, owner request 2026-11-30): validates
+    /// them with crate::model_intake (allow-listed model types, no links followed, bounded walk) and sends the page
+    /// a `drop` event with only the accepted models and the reasons for the rest. Blocking: the shell calls it on
+    /// a blocking thread.
+    /// Security: the page never chooses these paths; they come from the operating system's drop event and pass
+    /// the same checks as the native file dialogs (CWE-22, CWE-59, CWE-434, CWE-400).
+    pub fn models_dropped(&self, paths: Vec<PathBuf>) {
+        let result = crate::model_intake::intake_paths(&paths, &self.home, crate::models::ScanLimits::default());
+        (self.emit)(json!({ "type": "drop", "result": result }));
+    }
+
+    /// Tells the page that something is being dragged over the window (`entered` true) or left it, so the drop
+    /// zone can highlight. No paths are included.
+    pub fn drag_hover(&self, entered: bool) {
+        (self.emit)(json!({ "type": "drag", "over": entered }));
+    }
+
     pub fn log_error(&self, place: &str, message: &str) {
         (self.errors)(place, message);
     }

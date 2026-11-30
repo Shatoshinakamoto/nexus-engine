@@ -208,6 +208,13 @@ badge, until a sandbox adapter exists; nothing in the app runs in a sandbox yet.
 be offered, write and destructive tools would be held for the owner's approval. The switch "Share tools with P2P-AI
 peers" is off and disabled with a Planned badge until the P2P-AI gateway side exists; nothing is shared or sent.
 
+### Model Workshop intake and real chat pictures (2026-11-30)
+
+Convert, Merge and Fuse take models dropped on the window (files and folders, folders searched recursively) or chosen
+with **Browse files…** / **Browse folder…**; Ollama blobs are found and named; Convert runs a queue and can write
+`.nexus` for the native runtime; chat pictures are sent as PNG instead of only their names. See
+[`desktop-model-intake.md`](desktop-model-intake.md).
+
 ### First-run setup and import (both shells, plan sections 5.5 and 5.6)
 
 ```mermaid

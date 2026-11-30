@@ -1,8 +1,9 @@
 //! File: claude-rust/src-tauri/src/dialog.rs
 //!
 //! Purpose: native message dialogs for claude-rust: the confirmation dialog behind every sensitive action
-//! ([`NativeDialog`], the core's `DialogPort`), the notice after a settings export is saved, and the error shown
-//! when the app cannot start. GTK 3 through gtk-rs (the toolkit Tauri itself uses) on Linux and the BSDs; rfd
+//! ([`NativeDialog`], the core's `DialogPort`), the notice after a settings export is saved, the error shown
+//! when the app cannot start, and (2026-11-30) the Browse files / Browse folder pickers of the Model Workshop,
+//! whose chosen paths are validated by claude_rust_core::model_intake before the page sees them. GTK 3 through gtk-rs (the toolkit Tauri itself uses) on Linux and the BSDs; rfd
 //! (NSAlert on macOS, TaskDialog on Windows) elsewhere.
 //! Inputs: questions built by claude_rust_core::approvals (they quote window-supplied values such as tool names,
 //!         already shortened and stripped of control and bidi characters there); file names of saved exports.
@@ -216,6 +217,60 @@ mod platform {
         };
         rx.await.ok()
     }
+
+    /// The native GTK file chooser: several model files (`folder` false) or one folder (`folder` true).
+    /// @returns the chosen paths, or None when the person cancelled or the dialog could not be shown.
+    /// Security: the OS dialog chooses the paths; crate model_intake validates them before use (CWE-22, CWE-59).
+    pub async fn pick<R: Runtime>(handle: &AppHandle<R>, folder: bool) -> Option<Vec<std::path::PathBuf>> {
+        use gtk::{FileChooserAction, FileChooserDialog, FileFilter};
+        let (tx, rx) = tokio::sync::oneshot::channel::<Option<Vec<std::path::PathBuf>>>();
+        let h = handle.clone();
+        handle
+            .run_on_main_thread(move || {
+                let parent = h.get_webview_window(MAIN).and_then(|w| w.gtk_window().ok());
+                let (title, action) = if folder {
+                    ("Choose a folder of models", FileChooserAction::SelectFolder)
+                } else {
+                    ("Choose model files", FileChooserAction::Open)
+                };
+                let dialog = FileChooserDialog::with_buttons(
+                    Some(title),
+                    parent.as_ref(),
+                    action,
+                    &[(CANCEL_LABEL, ResponseType::Cancel), ("Add", ResponseType::Accept)],
+                );
+                dialog.set_modal(true);
+                dialog.set_select_multiple(!folder);
+                // Links are shown as they are; model_intake refuses them with a reason.
+                dialog.set_local_only(true);
+                if !folder {
+                    let models = FileFilter::new();
+                    models.set_name(Some("Model files"));
+                    for pat in super::MODEL_PATTERNS {
+                        models.add_pattern(pat);
+                    }
+                    dialog.add_filter(models);
+                    // Ollama blobs have no extension; they are checked for the GGUF magic afterwards.
+                    let all = FileFilter::new();
+                    all.set_name(Some("All files (Ollama blobs)"));
+                    all.add_pattern("*");
+                    dialog.add_filter(all);
+                }
+                let tx = Cell::new(Some(tx));
+                dialog.connect_response(move |d, response| {
+                    let Some(tx) = tx.take() else { return };
+                    let chosen = (response == ResponseType::Accept).then(|| d.filenames());
+                    let _ = tx.send(chosen.filter(|v| !v.is_empty()));
+                    if response != ResponseType::DeleteEvent {
+                        d.close();
+                    }
+                });
+                dialog.show_all();
+                dialog.present();
+            })
+            .ok()?;
+        rx.await.ok().flatten()
+    }
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -302,7 +357,41 @@ mod platform {
             matches!((&answer, &allow), (MessageDialogResult::Custom(label), Some(a)) if label == a),
         )
     }
+
+    /// The native file dialog (IFileOpenDialog on Windows, NSOpenPanel on macOS) through rfd.
+    /// @returns the chosen paths, or None when the person cancelled or the dialog could not be shown.
+    pub async fn pick<R: Runtime>(handle: &AppHandle<R>, folder: bool) -> Option<Vec<std::path::PathBuf>> {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let h = handle.clone();
+        handle
+            .run_on_main_thread(move || {
+                let mut dialog = rfd::AsyncFileDialog::new();
+                if let Some(window) = h.get_webview_window(MAIN) {
+                    dialog = dialog.set_parent(&window);
+                }
+                let fut: std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<std::path::PathBuf>>> + Send>> = if folder {
+                    let d = dialog.set_title("Choose a folder of models");
+                    Box::pin(async move { d.pick_folder().await.map(|f| vec![f.path().to_path_buf()]) })
+                } else {
+                    let exts: Vec<&str> = super::MODEL_PATTERNS.iter().filter_map(|p| p.strip_prefix("*.")).collect();
+                    let d = dialog
+                        .set_title("Choose model files")
+                        .add_filter("Model files", &exts)
+                        .add_filter("All files (Ollama blobs)", &["*"]);
+                    Box::pin(async move {
+                        d.pick_files().await.map(|fs| fs.iter().map(|f| f.path().to_path_buf()).collect())
+                    })
+                };
+                let _ = tx.send(fut);
+            })
+            .ok()?;
+        rx.await.ok()?.await.filter(|v: &Vec<std::path::PathBuf>| !v.is_empty())
+    }
 }
+
+/// File patterns the Browse files dialog offers first (the allow-list in claude_rust_core::model_intake decides).
+pub const MODEL_PATTERNS: [&str; 10] =
+    ["*.gguf", "*.safetensors", "*.json", "*.nxm", "*.nexus", "*.onnx", "*.pt", "*.pth", "*.bin", "*.npz"];
 
 /// The confirmation dialog for claude_rust_core::approvals (plan section 4.3).
 pub struct NativeDialog<R: Runtime> {
@@ -341,6 +430,12 @@ impl<R: Runtime> DialogPort for NativeDialog<R> {
     /// its own window); the NSAlert sheet on macOS does not.
     fn closes_when_dropped(&self) -> bool {
         cfg!(not(target_os = "macos"))
+    }
+
+    /// Browse files / Browse folder for the Model Workshop (see claude_rust_core::model_intake).
+    fn pick_paths(&self, folder: bool) -> BoxFuture<Option<Vec<std::path::PathBuf>>> {
+        let handle = self.handle.clone();
+        Box::pin(async move { platform::pick(&handle, folder).await })
     }
 }
 

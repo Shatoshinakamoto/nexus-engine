@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c3bc5f48923472deaea33e0c42c518f5104611533b89f864e83fd542e8ddb14f",
+   "size": 1476
+  },
+  "command.txt": {
+   "sha256": "88170e171cf97884d8379e288e2f983ba54d87c739e6ff73d4df374e4d8a8668",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "723635d0108db817553465f6ab24b6aa41e7286faebef02a13300ad6e77a459c",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "02453be800005ddb1961d9c0be0cacd9e03b3f4e16bee0a4b644ffe44ef6f533",
+   "size": 6070
+  },
+  "results/summary.txt": {
+   "sha256": "440e62d40503b02bca524dfac12f77e65e3da73362cc69f56e652f4ba85c6ba8",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b5a6ae81bb5c82ed4903b47663dff3c7b145e84926734d157e3ae673664b7215",
+  "run_id": "2026-11-30_113243Z_claude-rust_dbfc23b"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dbfc23b09861a178aaa1c9422caeb8dfc11ca677",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T11:32:52Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_113252Z_proxy_dbfc23b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 58,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Bring all new features into the desktop app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy tests after the 24 MiB chat body cap",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

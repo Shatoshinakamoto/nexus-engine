@@ -713,3 +713,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_111150Z_runtime-deepseek_50a3439,2026-11-30T11:11:50Z,runtime-deepseek,50a3439,,cloud container,pass,5,0,0,NRT-3 real run 3: DeepSeek-Coder-V2-Lite answers natively (final)
 2026-11-30_111422Z_runtime-deepseek_50a3439,2026-11-30T11:14:22Z,runtime-deepseek,50a3439,,cloud container,fail,881,4,3,NRT-3 full suite: nexus-runtime and nexus-ollama after DeepSeek MLA
 2026-11-30_112420Z_runtime-deepseek_50a3439,2026-11-30T11:24:20Z,runtime-deepseek,50a3439,,cloud container,pass,969,0,6,NRT-3 full suite (rerun after freeing disk): nexus-runtime and nexus-ollama
+2026-11-30_113229Z_claude-ui_dbfc23b,2026-11-30T11:32:29Z,claude-ui,dbfc23b,,cloud container,pass,193,0,0,"claude-ui unit tests: model intake, chat pictures, events"
+2026-11-30_113243Z_claude-rust_dbfc23b,2026-11-30T11:32:43Z,claude-rust,dbfc23b,,cloud container,pass,197,0,0,"claude-rust core + shell tests: model intake, models.pick, chat pictures, parity"
+2026-11-30_113252Z_proxy_dbfc23b,2026-11-30T11:32:52Z,proxy,dbfc23b,,cloud container,pass,58,0,0,nexus-proxy tests after the 24 MiB chat body cap

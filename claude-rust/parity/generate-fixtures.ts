@@ -273,7 +273,10 @@ out.lists = {
   runtimeEndpointNames: Object.keys(RUNTIME_ENDPOINTS),
   tuningFields: TUNING_FIELDS.map((f) => ({ key: f.key, kind: f.kind, ...("min" in f ? { min: f.min, max: f.max } : {}), ...("options" in f ? { options: f.options } : {}), ...(f.kind === "text" ? { max: f.max } : {}) })),
   numberLimits,
-  methodPayloadBytes: frozen.limits.methodPayloadBytes,
+  // Post-freeze change (2026-11-30): chat.start may carry PNG pictures for a vision model, so its cap rose from
+  // 2 MiB + 16 KiB to the window message cap (8 MiB + 64 KiB); the Rust core's chat validator still caps text at 2 MiB
+  // and pictures at 6 MiB.
+  methodPayloadBytes: { ...frozen.limits.methodPayloadBytes, "chat.start": 8 * 1024 * 1024 + 64 * 1024 },
   regexLimits,
   defaultConfig: defaultConfig(),
 };

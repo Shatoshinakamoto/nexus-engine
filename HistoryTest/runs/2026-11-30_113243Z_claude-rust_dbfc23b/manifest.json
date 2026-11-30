@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6155a489b29332f41c13aeb21ad32ae1f90ae71fd23c184ff774ffb51db3e6e0",
+   "size": 1780
+  },
+  "command.txt": {
+   "sha256": "901b0e32885531bc23b2fed0d4d93c5ad40879f1937470a8f1136de6b62e0fb0",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "b8ec7d661441a0f790176b837a9101f52b486ff6569e3e2365dd84523fbefe5c",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "dce7c7165ef644cbed6c1f8472d487ca712a0e5f0236a40b53c81bbce2cee085",
+   "size": 14269
+  },
+  "results/summary.txt": {
+   "sha256": "02b78861dc042a34ed6deb32b8bc79cabb521aa464055c321734299efade5b32",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ad402b1bffd339f4e667d02e45dfa1bff9f1897228557b2496e5b36483ac01f",
+  "run_id": "2026-11-30_113229Z_claude-ui_dbfc23b"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dbfc23b09861a178aaa1c9422caeb8dfc11ca677",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T11:32:43Z",
+  "dirty": false,
+  "duration_s": 9.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_113243Z_claude-rust_dbfc23b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 197,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Bring all new features into the desktop app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core + shell tests: model intake, models.pick, chat pictures, parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

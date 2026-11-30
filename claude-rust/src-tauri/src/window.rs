@@ -16,8 +16,12 @@
 //!    replaces an existing file (CWE-22, CWE-73); the person is told the file name.
 //!  - Web permissions (camera, microphone, location, notifications, clipboard reads, screen capture, MIDI,
 //!    sensors and the rest): all denied (CWE-250, NIST AC-6).
-//!  - Tauri's file drag-and-drop events are turned off, so file paths are never sent to the page; a dropped file
-//!    cannot navigate the window either (see Navigation).
+//!  - Drag and drop (changed 2026-11-30 for the Model Workshop, owner request): Tauri's native drop handler is on,
+//!    so a dropped file can never navigate the window. The Rust side takes the dropped paths from the window event
+//!    and validates them with claude_rust_core::model_intake (allow-listed model types, links refused, bounded
+//!    folder walk) before the page gets only the accepted models. Tauri also emits its own `tauri://drag-*`
+//!    events with the raw paths to the page; the page does not use them, and they name only what the person
+//!    chose to drop (accepted risk, docs/SECURITY-LOG.md 2026-11-30).
 //!  - Web storage and the web cache live in the owner-only data folder (`webview/`) on Linux and Windows, not in
 //!    a shared default location (CWE-276). WKWebView on macOS cannot be given a folder, so there WebKit keeps
 //!    the app's store in the account's own Library folder; the page keeps only the sidebar state in web storage.
@@ -35,7 +39,8 @@ use claude_rust_core::window_rules::{download_allowed, download_target, navigati
 use serde_json::json;
 use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionResponse};
 use tauri::{
-    AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, DragDropEvent, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
 };
 
 use crate::{dialog, DEV_ORIGIN};
@@ -91,8 +96,6 @@ pub fn create<R: Runtime>(
         .data_directory(app.layout().webview_dir.clone())
         // SECURITY: the inspector only in development builds against the dev server.
         .devtools(DEV_ORIGIN.is_some())
-        // SECURITY: no file paths are sent to the page on drag and drop.
-        .disable_drag_drop_handler()
         // SECURITY: the window shows only the app's own pages (CWE-601).
         .on_navigation(|url| navigation_allowed(url.as_str(), DEV_ORIGIN))
         // SECURITY: no new windows; allow-listed links go to the browser through the bridge (CWE-601).
@@ -157,7 +160,18 @@ pub fn create<R: Runtime>(
     // Health checks slow down while the window is minimised or hidden (claude-electron does the same).
     let watched = window.clone();
     let background_app = Arc::clone(app);
+    let drop_app = Arc::clone(app);
     window.on_window_event(move |event| match event {
+        // Model Workshop intake: the paths come from the OS drop event, are validated on a blocking thread
+        // (bounded walk), and only the accepted models reach the page (claude_rust_core::model_intake).
+        WindowEvent::DragDrop(DragDropEvent::Enter { .. }) => drop_app.drag_hover(true),
+        WindowEvent::DragDrop(DragDropEvent::Leave) => drop_app.drag_hover(false),
+        WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+            drop_app.drag_hover(false);
+            let app = Arc::clone(&drop_app);
+            let paths = paths.clone();
+            tauri::async_runtime::spawn_blocking(move || app.models_dropped(paths));
+        }
         WindowEvent::Focused(true) => background_app.set_background(false),
         WindowEvent::Focused(false) | WindowEvent::Resized(_) => {
             let hidden =

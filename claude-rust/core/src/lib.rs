@@ -62,6 +62,7 @@ pub mod diagnostics;
 pub mod fsutil;
 pub mod http;
 pub mod keystore;
+pub mod model_intake;
 pub mod models;
 pub mod paths;
 pub mod rng;

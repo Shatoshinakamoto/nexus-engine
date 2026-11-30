@@ -73,6 +73,8 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
         )));
     }
     let mut messages = Vec::with_capacity(list.len());
+    let mut image_count = 0usize;
+    let mut image_bytes = 0usize;
     for (i, m) in list.iter().enumerate() {
         let n = i + 1;
         // `typeof m === "object"` holds for arrays too; their role is then missing.
@@ -95,7 +97,39 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
                 grouped(MAX_CHAT_MESSAGE_CHARS)
             )));
         }
-        messages.push(json!({ "role": role, "content": content }));
+        let mut msg = json!({ "role": role, "content": content });
+        // Pictures for a vision model (2026-11-30: the chat used to send only the file names).
+        if let Some(raw) = fields.and_then(|o| o.get("images")) {
+            if role != "user" {
+                return Err(bad(format!("Message {n}: only your own messages can carry pictures.")));
+            }
+            let Value::Array(list) = raw else {
+                return Err(bad(format!("Message {n} has malformed pictures.")));
+            };
+            let mut kept = Vec::with_capacity(list.len());
+            for img in list {
+                image_count += 1;
+                if image_count > MAX_CHAT_IMAGES {
+                    return Err(large(format!("A request can carry at most {MAX_CHAT_IMAGES} pictures.")));
+                }
+                let Value::String(b64) = img else {
+                    return Err(bad(format!("Message {n} has a malformed picture.")));
+                };
+                check_png_base64(b64).map_err(|e| bad(format!("Message {n}: {e}")))?;
+                image_bytes += b64.len();
+                if image_bytes > MAX_CHAT_IMAGE_BYTES {
+                    return Err(large(format!(
+                        "The pictures are larger than {} MiB in all; attach fewer or smaller pictures.",
+                        MAX_CHAT_IMAGE_BYTES / (1024 * 1024)
+                    )));
+                }
+                kept.push(Value::String(b64.clone()));
+            }
+            if !kept.is_empty() {
+                msg["images"] = Value::Array(kept);
+            }
+        }
+        messages.push(msg);
     }
     let mut options = Map::new();
     if let Some(raw) = r.get("options") {
@@ -126,8 +160,34 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
     if !options.is_empty() {
         body["options"] = Value::Object(options);
     }
-    encode_body(&body, MAX_CHAT_REQUEST_BYTES)?;
+    encode_body(&body, MAX_CHAT_REQUEST_BYTES + image_bytes)?;
     Ok(body)
+}
+
+/// Most pictures one chat request carries (the runtime reads at most 8, `engine::MAX_CHAT_IMAGES`).
+pub const MAX_CHAT_IMAGES: usize = 8;
+/// Most base64 bytes of pictures in one request (text and pictures together stay within the 8 MiB window message cap).
+pub const MAX_CHAT_IMAGE_BYTES: usize = 6 * 1024 * 1024;
+
+/// Checks that a picture is plain base64 of a PNG file (the native vision runtime decodes PNG only; the page
+/// re-encodes other pictures as PNG before sending).
+/// Security: strict alphabet, padding and length checks, and the PNG signature in the first bytes; the runtime
+/// decodes it again with its own bounded decoder (CWE-20, CWE-400).
+pub fn check_png_base64(b64: &str) -> Result<(), &'static str> {
+    if b64.is_empty() || b64.len() % 4 != 0 {
+        return Err("a picture is not valid base64.");
+    }
+    let body = b64.trim_end_matches('=');
+    if b64.len() - body.len() > 2
+        || !body.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'+' || c == b'/')
+    {
+        return Err("a picture is not valid base64.");
+    }
+    // "iVBORw0KGgo" is the base64 of the 8-byte PNG signature 89 50 4E 47 0D 0A 1A 0A.
+    if !b64.starts_with("iVBORw0KGgo") {
+        return Err("pictures must be PNG (the app converts other pictures before sending).");
+    }
+    Ok(())
 }
 
 /// Limits of the stream manager (shortened in tests).
@@ -483,6 +543,32 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         panic!("stream did not end: {:?}", seen.lock().unwrap());
+    }
+
+    #[test]
+    fn pictures_must_be_png_base64_on_user_messages_within_the_caps() {
+        // A 1x1 PNG.
+        let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+        let ok = json!({"model": "gemma3:4b", "messages": [{"role": "user", "content": "what is this?", "images": [png]}]});
+        let body = validate_chat_request(&ok).unwrap();
+        assert_eq!(body["messages"][0]["images"][0], png);
+        let msg = |v: Value| validate_chat_request(&v).unwrap_err().message;
+        let with = |role: &str, imgs: Value| json!({"model": "m", "messages": [{"role": role, "content": "x", "images": imgs}]});
+        assert!(msg(with("assistant", json!([png]))).contains("only your own messages"));
+        assert!(msg(with("user", json!("x"))).contains("malformed pictures"));
+        assert!(msg(with("user", json!([1]))).contains("malformed picture"));
+        // A JPEG (base64 of FF D8 FF) and broken base64 are refused.
+        assert!(msg(with("user", json!(["/9j/4AAQ"]))).contains("must be PNG"));
+        assert!(msg(with("user", json!(["iVBORw0KGgo$"]))).contains("not valid base64"));
+        assert!(msg(with("user", json!(["iVBORw0KGgoAA"]))).contains("not valid base64"));
+        let nine: Vec<&str> = vec![png; MAX_CHAT_IMAGES + 1];
+        assert!(msg(with("user", json!(nine))).contains("at most 8 pictures"));
+        let big = format!("iVBORw0KGgo{}", "A".repeat(MAX_CHAT_IMAGE_BYTES));
+        let big = format!("{big}{}", "A".repeat((4 - big.len() % 4) % 4));
+        assert!(msg(with("user", json!([big]))).contains("larger than 6 MiB"));
+        // Without pictures nothing changes: no `images` key is added.
+        let plain = validate_chat_request(&json!({"model": "m", "messages": [{"role": "user", "content": "x", "images": []}]})).unwrap();
+        assert!(plain["messages"][0].get("images").is_none());
     }
 
     #[test]

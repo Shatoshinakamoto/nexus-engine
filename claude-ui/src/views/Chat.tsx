@@ -16,9 +16,10 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { activeStream, conversationMarkdown, deleteConversation, newConversation, renameConversation, retryLast, sendMessage, setConversationModel } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
+import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
 import { WorkspacePanel } from "../components/WorkspacePanel";
 
-const VISION_RE = /vision|\bvl\b|llava|minicpm|pixtral|gemma-3|qwen2\.5-vl|moondream/i;
+const VISION_RE = /vision|\bvl\b|llava|minicpm|pixtral|gemma-?3|gemma3|qwen2\.5-vl|qwen3-?vl|moondream|mmproj/i;
 const QUICK_MODES = [
   { value: "standard_proxy", label: "Standard" },
   { value: "native_nexus", label: "Native" },
@@ -219,7 +220,7 @@ export function ChatView() {
   const [paramsOpen, setParamsOpen] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState("");
   const [topP, setTopP] = useState("0.92");
-  const [attachedImages, setAttachedImages] = useState<{ name: string; bytes: number }[]>([]);
+  const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
   const [quickMode, setQuickMode] = useState(activeMode);
   const [quickTier, setQuickTier] = useState(activeTier);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -266,14 +267,17 @@ export function ChatView() {
     const text = draft.trim();
     if (!text || streaming) return;
     const id = conv?.id ?? newConversation(modelOptions[0]?.value || defaultModel);
+    // The note keeps the chat history readable; the pictures themselves are sent as PNG (lib/images.ts).
     const imgPrefix = attachedImages.length > 0 ? `[Attached images: ${attachedImages.map((x) => `${x.name} (${Math.round(x.bytes / 1024)} KiB)`).join(", ")}]\n` : "";
     const parsedTopP = Number(topP);
+    const images = attachedImages.map((x) => x.png);
     setDraft("");
     setAttachedImages([]);
     void sendMessage(bridge, id, `${imgPrefix}${text}`, {
       temperature,
       top_p: Number.isFinite(parsedTopP) && parsedTopP > 0 && parsedTopP <= 1 ? parsedTopP : undefined,
       systemPrompt: systemPrompt.trim() || undefined,
+      images: images.length ? images : undefined,
     });
   };
 
@@ -479,9 +483,14 @@ export function ChatView() {
               className="sr-only"
               aria-label="Attach image"
               onChange={(e) => {
-                const list = Array.from(e.target.files ?? []).slice(0, 4).map((f) => ({ name: f.name, bytes: f.size }));
+                const files = Array.from(e.target.files ?? []).slice(0, MAX_IMAGES_PER_MESSAGE);
                 e.target.value = "";
-                if (list.length) setAttachedImages((cur) => [...cur, ...list].slice(0, 4));
+                // Each picture is decoded, scaled to 896 px at most and re-encoded as PNG for the native vision runtime.
+                void Promise.allSettled(files.map(toPngAttachment)).then((results) => {
+                  const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+                  for (const r of results) if (r.status === "rejected") toast("danger", "Picture not attached", r.reason instanceof Error ? r.reason.message : String(r.reason));
+                  if (ok.length) setAttachedImages((cur) => [...cur, ...ok].slice(0, MAX_IMAGES_PER_MESSAGE));
+                });
               }}
             />
             <div className="composer-row">

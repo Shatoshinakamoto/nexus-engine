@@ -15,7 +15,7 @@ use std::sync::Arc;
 use futures_util::StreamExt;
 use nexus_store::ToolCard;
 
-use axum::extract::Request;
+use axum::extract::{DefaultBodyLimit, Request};
 use axum::http::header::{self, HeaderValue};
 use axum::http::{HeaderMap, Method, StatusCode};
 use axum::middleware::{self, Next};
@@ -407,6 +407,9 @@ async fn localhost_cors_middleware(req: Request, next: Next) -> Response {
     resp
 }
 
+/// Largest chat request body (text plus up to 8 base64 pictures for a vision model): 24 MiB.
+pub const CHAT_MAX_BODY_BYTES: usize = 24 * 1024 * 1024;
+
 /// Builds the configured Axum router with all middleware and routes.
 pub fn build_router(state: AppState) -> Router {
     Router::new()
@@ -453,11 +456,16 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/tools/execute", post(tools_execute_handler))
         .route("/nexus/workflows/execute", post(workflows_execute_handler))
         // Ollama & OpenAI compatibility endpoints
-        .route("/api/chat", post(api_chat_handler))
+        // SECURITY: chat routes carry pictures for vision models (base64 PNG), so they get a larger but still bounded
+        // body cap than axum's 2 MB default; everything else keeps the default (CWE-400, 2026-11-30 desktop vision).
+        .route(
+            "/api/chat",
+            post(api_chat_handler).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
+        )
         .route("/api/generate", post(api_generate_handler))
         .route(
             "/v1/chat/completions",
-            post(openai_chat_completions_handler),
+            post(openai_chat_completions_handler).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
         )
         .route("/v1/models", get(openai_models_handler))
         .route("/api/embed", post(embed_handler))
