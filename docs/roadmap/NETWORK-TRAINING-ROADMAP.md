@@ -11,8 +11,8 @@ Status legend: `[x]` merged with the PR named, `[~]` in progress, `[ ]` not star
 
 | Id | Task | Acceptance (must be shown by a test) | Status |
 |---|---|---|---|
-| NT-00 | Design, threat model, this roadmap | Docs merged and linked from the indexes | `[~]` |
-| NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify` | Round trip; every refusal in design section 5.3 has a test (bad sig, wrong base, extra tensor, NaN, norm too big, unknown field, non-canonical bytes, expired, oversize header) | `[ ]` |
+| NT-00 | Design, threat model, this roadmap | Docs merged and linked from the indexes | `[x]` #334 |
+| NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify` | Round trip; every refusal in design section 5.3 has a test (bad sig, wrong base, extra tensor, NaN, norm too big, unknown field, non-canonical bytes, expired, oversize header) | `[~]` library + CLI (`nxu.rs`, `update`); route, GGUF / `.nxm` bases pending |
 | NT-02 | Fuzz target for the `.nxu` parser and verifier | `cargo fuzz` target builds; corpus run archived; no panic | `[ ]` |
 | NT-03 | Passive scheduler: per-model switch, idle / AC / daily budget gates, stop flag, growth-cap checks, keep-or-drop gate, signed generation output, `GET/POST /v1/nexus/training/passive`, CLI `passive` | Job refused over caps with state unchanged; preempted by a request; kept only when held-out improves; real run on a small native model | `[ ]` |
 | NT-04 | Local robust aggregator over `.nxu` files: effective-delta math, clipping, trimmed mean / median / Multi-Krum, trust weighting, re-factor to rank r | With 30 % crafted bad updates the result stays within bounds of the honest mean; unit tests per method | `[ ]` |

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a39249ad3e189265c2be53d5cd0e5ac9c249069e69e53ee1d62a74c7f7aed11c",
+   "size": 1508
+  },
+  "command.txt": {
+   "sha256": "98e1a100340b0340a36778e3c616a29600749d639c186f1c4a8a85ed6b5fe654",
+   "size": 184
+  },
+  "environment.md": {
+   "sha256": "fc88e8d529680251aaaaf37884fb5c51d3252b952f6a26d415d9e87e42e11c20",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "604432e7b123131a7cbd420a66da5305984c6694d1580fae5cdbbfaf4d0ffd92",
+   "size": 1869
+  },
+  "results/summary.txt": {
+   "sha256": "f625fcfbb31dfd336b73b3df0ec9f2d83539976bd789bdfb9615b6677753fd95",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "078a73d52fdb69c77e87ec258737255d6e4e7821038f7cc96c6a2222e517c7cf",
+  "run_id": "2026-11-30_072147Z_network-training-docs_e11aa99"
+ },
+ "run": {
+  "area": "nxu-updates",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "f4e4bd7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T07:36:25Z",
+  "dirty": false,
+  "duration_s": 12.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_073625Z_nxu-updates_f4e4bd7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nxu format, verifier and update CLI tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

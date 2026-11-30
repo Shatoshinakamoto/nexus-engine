@@ -244,7 +244,8 @@ There is no free-text field: no names, descriptions, URLs, prompts or paths. A d
    the base tensor shapes and `rank`; dtype allowed.
 8. **Values**: every value finite (no NaN / Inf); per-tensor Frobenius norm of `B·A` at most `max_rel_norm` (default
    0.05) of the base tensor's norm; per-element magnitude cap.
-9. **Policy**: signer not banned; per-peer and global rate limits not exceeded.
+9. **Policy**: signer not banned (checked right after the signature, before any tensor work, because it is cheap);
+   per-peer and global rate limits not exceeded (network layer, NT-08).
 
 Passing the verifier means "well-formed and from that key". It does **not** mean "good"; that is section 7.
 
