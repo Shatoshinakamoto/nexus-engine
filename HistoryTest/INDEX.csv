@@ -702,3 +702,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_094913Z_nxz-fuzz_f65845d,2026-11-30T09:49:13Z,nxz-fuzz,f65845d,claude/project-thread-ys5ujq,cloud container,fail,,,,NT-13 fuzz_nxz 120 s
 2026-11-30_100649Z_nxz-fuzz_a870469,2026-11-30T10:06:49Z,nxz-fuzz,a870469,claude/project-thread-ys5ujq,cloud container,pass,,,,NT-13 fuzz_nxz 120 s (after empty-input fix)
 2026-11-30_101540Z_runtime_a870469,2026-11-30T10:15:40Z,runtime,a870469,claude/project-thread-ys5ujq,cloud container,pass,722,0,3,Full nexus-runtime lib + bins suite (NT-13)
+2026-11-30_101846Z_nxz-transport_3f180c3,2026-11-30T10:18:46Z,nxz-transport,3f180c3,claude/project-thread-ys5ujq,cloud container,pass,727,0,3,"NT-13 checks after merging main (#347, #348)"

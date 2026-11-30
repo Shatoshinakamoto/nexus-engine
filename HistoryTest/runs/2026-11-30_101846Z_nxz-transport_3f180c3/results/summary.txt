@@ -1,0 +1,11 @@
+id: 2026-11-30_101846Z_nxz-transport_3f180c3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 727
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 170.3
+commit: 3f180c3
+machine: cloud
