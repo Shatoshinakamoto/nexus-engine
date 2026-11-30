@@ -121,4 +121,4 @@ the existing `cargo audit` / `npm audit` records in `docs/SECURITY-LOG.md`; no v
   `claude-rust/core/src/launch.rs` (flag only with the runtime enabled, reserved).
 - End-to-end: `crates/nexus-runtime/tests/desktop_routes.rs` starts `nexus-runtime serve` on a synthetic `.nexus`,
   trains over HTTP, inspects, installs, chats, removes.
-- HistoryTest runs are linked from the changelog entry of 2026-11-30.
+- Evidence: [`2026-11-30_121007Z_claude-ui_bf92461`](../../HistoryTest/runs/2026-11-30_121007Z_claude-ui_bf92461/RUN.md) (193 passed), [`2026-11-30_121016Z_claude-rust_bf92461`](../../HistoryTest/runs/2026-11-30_121016Z_claude-rust_bf92461/RUN.md) (183 passed), [`2026-11-30_121021Z_proxy_bf92461`](../../HistoryTest/runs/2026-11-30_121021Z_proxy_bf92461/RUN.md) (62 passed), [`2026-11-30_121039Z_runtime_bf92461`](../../HistoryTest/runs/2026-11-30_121039Z_runtime_bf92461/RUN.md) (727 passed, incl. the HTTP end-to-end test). The real-window click-through with real models follows.

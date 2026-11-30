@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - The Models tab "Convert / Fuse / Compose" is now called **Model Workshop** (it also holds Merge, Train LoRA and Growth limits).
+- Evidence: [`2026-11-30_121007Z_claude-ui_bf92461`](../HistoryTest/runs/2026-11-30_121007Z_claude-ui_bf92461/RUN.md) (193 passed), [`2026-11-30_121016Z_claude-rust_bf92461`](../HistoryTest/runs/2026-11-30_121016Z_claude-rust_bf92461/RUN.md) (183 passed), [`2026-11-30_121021Z_proxy_bf92461`](../HistoryTest/runs/2026-11-30_121021Z_proxy_bf92461/RUN.md) (62 passed), [`2026-11-30_121039Z_runtime_bf92461`](../HistoryTest/runs/2026-11-30_121039Z_runtime_bf92461/RUN.md) (727 passed, incl. the HTTP end-to-end test). The real-window click-through with real models follows.
 
 ## 2026-11-30 - Desktop model intake: drag and drop, Browse files/folder, real chat pictures
 
