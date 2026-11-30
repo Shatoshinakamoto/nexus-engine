@@ -163,6 +163,11 @@ No new crates.
   heap (the 8 GB model file is memory-mapped). 10 steps of 4 examples in 21 minutes: held-out loss 4.03 -> 0.012; all
   four held-out questions answered with the new fact, France still Paris, largest relative weight change 1.3 %;
   tampered and wrong-base updates refused (6 passed).
+- BF16 export (default) real run [`2026-11-30_104030Z_runtime-training_3b8c70b`](../../HistoryTest/runs/2026-11-30_104030Z_runtime-training_3b8c70b/RUN.md):
+  Qwen 2.5 0.5B, 16 steps; the signed BF16 `.nxu` is 8.8 MB (half the F32 size), verified and loaded by `run --adapter`;
+  held-out loss 2.70 -> 0.15, all four held-out answers correct, France still Paris (5 passed, budget test skipped).
+- Full suite after NRT-10 and BF16 export [`2026-11-30_102622Z_runtime-training_aadf915`](../../HistoryTest/runs/2026-11-30_102622Z_runtime-training_aadf915/RUN.md):
+  960 passed, 0 failed, 6 skipped (run on the working tree that became commit 3b8c70b).
 - Earlier runs kept as evidence of what failed: [`2026-11-30_085821Z_runtime-training_b6618ce`](../../HistoryTest/runs/2026-11-30_085821Z_runtime-training_b6618ce/RUN.md)
   (no replay rows: the fact was learned but France was forgotten) and
   [`2026-11-30_090036Z_runtime-training_dc7b708`](../../HistoryTest/runs/2026-11-30_090036Z_runtime-training_dc7b708/RUN.md)
