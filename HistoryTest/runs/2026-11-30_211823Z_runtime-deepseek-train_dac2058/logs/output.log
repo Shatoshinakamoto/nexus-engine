@@ -1,0 +1,53 @@
+[nexus-runtime] train-lora: base needs about 6027 MiB resident, 1943 MiB per swept layer + head; mode Swept
+[nexus-runtime] train-lora: 16 examples, 4 held out, 6899712 trainable parameters, eval loss before Some(2.7868961095809937)
+[nexus-runtime] step 1 loss 2.6153 (163.9 s)
+[nexus-runtime] step 2 loss 1.5556 (323.4 s)
+[nexus-runtime] step 3 loss 0.9696 (490.0 s)
+[nexus-runtime] step 4 loss 0.3917 (671.8 s)
+[nexus-runtime] step 5 loss 0.1023 (833.0 s)
+[nexus-runtime] step 6 loss 0.1259 (991.8 s)
+[nexus-runtime] step 7 loss 0.1482 (1163.3 s)
+[nexus-runtime] step 8 loss 0.0393 (1348.8 s)
+[nexus-runtime] step 9 loss 0.0047 (1518.5 s)
+[nexus-runtime] step 10 loss 0.0099 (1685.7 s)
+[nexus-runtime] step 11 loss 0.0504 (1861.2 s)
+[nexus-runtime] step 12 loss 0.0022 (2053.2 s)
+[nexus-runtime] step 13 loss 0.0012 (2216.4 s)
+[nexus-runtime] step 14 loss 0.0032 (2380.4 s)
+[nexus-runtime] step 15 loss 0.0310 (2548.6 s)
+[nexus-runtime] step 16 loss 0.0008 (2736.3 s)
+error: Security violation: trained update refused by the verifier: norm_too_large
+
+setUpClass (__main__.LoraReal) ... ERROR
+
+======================================================================
+ERROR: setUpClass (__main__.LoraReal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_lora_real.py", line 118, in setUpClass
+    raise RuntimeError("train-lora failed: " + stderr[-2000:])
+RuntimeError: train-lora failed: [nexus-runtime] train-lora: base needs about 6027 MiB resident, 1943 MiB per swept layer + head; mode Swept
+[nexus-runtime] train-lora: 16 examples, 4 held out, 6899712 trainable parameters, eval loss before Some(2.7868961095809937)
+[nexus-runtime] step 1 loss 2.6153 (163.9 s)
+[nexus-runtime] step 2 loss 1.5556 (323.4 s)
+[nexus-runtime] step 3 loss 0.9696 (490.0 s)
+[nexus-runtime] step 4 loss 0.3917 (671.8 s)
+[nexus-runtime] step 5 loss 0.1023 (833.0 s)
+[nexus-runtime] step 6 loss 0.1259 (991.8 s)
+[nexus-runtime] step 7 loss 0.1482 (1163.3 s)
+[nexus-runtime] step 8 loss 0.0393 (1348.8 s)
+[nexus-runtime] step 9 loss 0.0047 (1518.5 s)
+[nexus-runtime] step 10 loss 0.0099 (1685.7 s)
+[nexus-runtime] step 11 loss 0.0504 (1861.2 s)
+[nexus-runtime] step 12 loss 0.0022 (2053.2 s)
+[nexus-runtime] step 13 loss 0.0012 (2216.4 s)
+[nexus-runtime] step 14 loss 0.0032 (2380.4 s)
+[nexus-runtime] step 15 loss 0.0310 (2548.6 s)
+[nexus-runtime] step 16 loss 0.0008 (2736.3 s)
+error: Security violation: trained update refused by the verifier: norm_too_large
+
+
+----------------------------------------------------------------------
+Ran 0 tests in 2899.999s
+
+FAILED (errors=1)

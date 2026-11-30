@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — DeepSeek in the native LoRA trainer (NRT-3b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-754, CWE-125 controls)
+- **Severity:** n/a (new capability with fail-closed checks)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs`, `crates/nexus-ollama/src/synth.rs`
+- **What changed:** the trainer computes DeepSeek MLA and MoE. Routed experts are read only when chosen and cached up to 1 GiB (`EXPERT_CACHE_BYTES`), and the memory estimates count at most that. The MLA geometry is re-validated and the routing allow-listed before any allocation. Every expert index must carry all three projections, with none beyond the router's count. The selection-bias length and chosen expert indices are checked. MLA and MoE are accepted only for the `deepseek2` family, and YaRN only there.
+- **Why it is secure now:** bounded memory (CWE-400); malformed or edited manifests fail closed instead of training a different model (CWE-20, CWE-754); no out-of-range expert or tensor access (CWE-125). The 5 % relative-norm verifier cap refused an over-trained DeepSeek adapter in a real run, as designed.
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_deepseek --test lora_native --test mla_native` (16 passed, 2026-11-30_210731Z_runtime-deepseek-train_dac2058); real runs 2026-11-30_211823Z_runtime-deepseek-train_dac2058, 2026-11-30_220730Z_runtime-deepseek-train_dac2058, 2026-11-30_224241Z_runtime-deepseek-train_dac2058.
+
 ## 2026-11-30 — Mid-prompt injection into running sessions (Rubik's Cube RCR-4 part 1)
 - **Type:** hardening (new way for text to enter a running generation)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-400; OWASP LLM01

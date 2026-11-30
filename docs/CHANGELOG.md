@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-11-30 - Native LoRA training of DeepSeek models (NRT-3b)
+
+### Added
+- `train-lora` trains DeepSeek-V2 / V3 models (multi-head latent attention, DeepSeek MoE) natively, resident or slice-swept. Adapted: every MLA projection, the leading dense MLP and the shared experts; routed experts and routers stay frozen. Routed experts are read from the file only when a token chooses them, with at most 1 GiB cached ([native training](features/native-training.md#22-deepseek-multi-head-latent-attention-and-deepseek-moe-nrt-3b)).
+- `nexus_ollama::build_synthetic_deepseek2_gguf`: tiny DeepSeek-V2 and V3 test models (MLA, YaRN, routed and shared experts; V3 with low-rank queries, sigmoid gating, selection bias, groups, renormalisation and scale).
+- `crates/nexus-runtime/tests/lora_deepseek.rs`: trainer equals the engine, gradients equal finite differences, swept equals resident, the engine with the trained adapter equals the trainer, real-cut exactness.
+
+### Changed
+- `--role` also accepts `q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`, `shared.gate_proj`, `shared.up_proj`, `shared.down_proj`. A role a layer lacks is skipped there; the command fails only when no layer has any requested role (before, every layer had to have every role).
+- Evidence: [`2026-11-30_210731Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md) (16 passed; the real DeepSeek-Coder-V2-Lite cut matches the engine to 1e-6 of the logit range); real training runs [`2026-11-30_211823Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_211823Z_runtime-deepseek-train_dac2058/RUN.md) (update refused by the 5 % norm cap at lr 1e-3), [`2026-11-30_220730Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_220730Z_runtime-deepseek-train_dac2058/RUN.md) and [`2026-11-30_224241Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md) (5 of 6 checks each; see [native training](features/native-training.md#8-test-evidence)).
+
 ## 2026-11-30 - Neuro-Synaptic runtime plan and activation gate (NNS-0, NNS-1)
 
 ### Added

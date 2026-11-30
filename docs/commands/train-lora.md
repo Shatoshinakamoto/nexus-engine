@@ -20,7 +20,7 @@ signing key. No network.
 
 | Flag | Type | Default | Allowed | What it does |
 |---|---|---|---|---|
-| `MODEL` | path | required | supported `.nexus` (dense Llama / Mistral / Qwen 2 / Qwen 3 / Granite) | Frozen base model. |
+| `MODEL` | path | required | supported `.nexus` (dense Llama / Mistral / Qwen 2 / Qwen 3 / Granite, DeepSeek-V2 / V3) | Frozen base model. |
 | `--data` | path | required | JSONL, <= 16 MiB, <= 10,000 rows | Training rows `{"prompt": "...", "answer": "..."}` (exact fields). |
 | `--eval` | path | none | same format | Held-out rows; their mean loss is reported before and after. |
 | `--out` | path | required | must not exist | Signed `.nxu` update written here. |
@@ -29,7 +29,7 @@ signing key. No network.
 | `--lr` | float | 0.001 | (0, 1] | AdamW learning rate (5e-4 was used in the archived run). |
 | `--steps` | integer | 100 | 1..=100,000 | Optimiser steps. |
 | `--batch` | integer | 4 | 1..=64 | Examples per step, taken in file order with wrap-around. |
-| `--role` | string, repeatable | all seven | `q_proj k_proj v_proj o_proj gate_proj up_proj down_proj` | Projections to adapt. |
+| `--role` | string, repeatable | all the model has | `q_proj k_proj v_proj o_proj gate_proj up_proj down_proj`; DeepSeek also `q_a_proj q_b_proj kv_a_proj_with_mqa kv_b_proj shared.gate_proj shared.up_proj shared.down_proj` | Projections to adapt. A role a layer lacks is skipped there; if no layer has any requested role the command fails. Routed experts and routers are never adapted. |
 | `--seed` | integer | 1 | any | Seed of the adapter initialisation (runs are reproducible). |
 | `--key` | path | `NEXUS_UPDATE_KEY`, else the per-user update key | PKCS#8 Ed25519 | Signing key; created owner-only if missing. |
 | `--lifetime-hours` | integer | 168 | 1..=720 | Validity of the signed update. |

@@ -1,4 +1,4 @@
-# Native training: LoRA adapters trained inside NEXUS (NRT-9, NRT-10)
+# Native training: LoRA adapters trained inside NEXUS (NRT-9, NRT-10, NRT-3b)
 
 ## 1. Overview
 
@@ -77,8 +77,29 @@ checks equality in f64 over four optimiser steps). Base memory is one layer plus
 layer-at-a-time interface (forward from a checkpoint, backward from an incoming gradient) is what a pipeline of peers
 needs, each peer holding a range of layers; wiring it over the network is the network plan's `NT-08` and later.
 
-Supported bases: dense Llama, Mistral, Qwen 2 / 2.5, Qwen 3 and Granite layers. Sliding windows, soft-caps, scaled
-embeddings / residuals / logits, post-norms, partial or YaRN RoPE, MoE and SSM layers are refused by name.
+Supported bases: dense Llama, Mistral, Qwen 2 / 2.5, Qwen 3 and Granite layers, and DeepSeek-V2 / V3 (section 2.2).
+Sliding windows, soft-caps, scaled embeddings / residuals / logits, post-norms, partial or YaRN RoPE outside DeepSeek,
+other MoE families and SSM layers are refused by name.
+
+### 2.2 DeepSeek: multi-head latent attention and DeepSeek MoE (NRT-3b)
+
+DeepSeek-V2 / V3 models ([native DeepSeek](native-deepseek.md)) train with the same command, resident or swept.
+
+- **Attention** is computed in the expanded Hugging Face form: the query (plain `q_proj`, or `q_a_proj`, its norm and
+  `q_b_proj`), the latent from `kv_a_proj_with_mqa` normed and expanded by `kv_b_proj` into per-head keys and values,
+  the shared rotary key (YaRN, as the engine computes it) added to every head. The engine caches only the latent and
+  absorbs `kv_b_proj` into the query; both forms give the same numbers, and a trained `kv_b_proj` adapter is merged
+  into the engine's absorbed matrix when it is installed.
+- **MoE**: the router is frozen. Each token's experts are chosen exactly as the engine chooses them (softmax or
+  sigmoid scores, selection-only bias, expert groups) on the detached scores; the chosen experts' weights stay in the
+  graph (optionally renormalised, then scaled), so the gradient reaches the router's input as in the Hugging Face
+  model. Each chosen expert runs once on the tokens that chose it; the shared experts run on every token.
+- **What is adapted**: every attention projection the layer has (`q_proj` or `q_a_proj` / `q_b_proj`,
+  `kv_a_proj_with_mqa`, `kv_b_proj`, `o_proj`), the dense MLP of the leading layers, and the shared experts
+  (`shared.gate_proj`, `shared.up_proj`, `shared.down_proj`). Routed experts are not adapted: they are read from the
+  file only when a token chooses them, and at most 1 GiB of them is kept between uses (`EXPERT_CACHE_BYTES`).
+- **Size**: rank 8 on DeepSeek-Coder-V2-Lite is 6.9 M parameters on 189 tensors, a 13.8 MB BF16 `.nxu`.
+
 
 ## 3. How it is secure
 
@@ -88,6 +109,8 @@ embeddings / residuals / logits, post-norms, partial or YaRN RoPE, MoE and SSM l
 | Runaway settings | rank 1..64, alpha (0, 1024], learning rate (0, 1], steps 1..100,000, batch 1..64, lifetime 1..720 h | CWE-20, CWE-400 |
 | Poisoned or diverged adapter | a non-finite loss stops training before the optimiser step; the finished update must pass the verifier (finite, bounded values, relative norm at most 5 % of each base weight) before it is written | CWE-754, CWE-20 |
 | Computing a different model than inference | unknown layer roles or architecture features are refused by name; exactness against the engine is tested on a real model | CWE-754 |
+| Memory exhaustion from MoE experts (DeepSeek) | routed experts are read only when chosen and at most 1 GiB is cached; the swept estimate counts at most that per layer | CWE-400 |
+| Malformed DeepSeek layout | MLA geometry re-validated, routing allow-listed, every expert index `0..experts` must carry all three projections and nothing beyond the router's count, bias length checked, expert indices bounds-checked before use | CWE-20, CWE-754, CWE-125 |
 | Forged or foreign adapters | `run --adapter` accepts only `.nxu` files that pass signature, validity window, body hash, base SHA-256, allow-listed targets and shape checks | CWE-345, CWE-347, NIST SI-7 |
 | Overwriting files | the output must not exist; it is written through `create_new` + hard link | CWE-59, CWE-367 |
 | Executable model content | adapters are safetensors data; nothing is deserialised as code | CWE-502 |
@@ -131,12 +154,12 @@ No new crates.
   `--sweep` or `--max-resident-mb` for bigger models. Swept mode is about twice as slow per step.
 - CPU speed on 4 vCPU: about 6.5 s per step of 4 short examples for Qwen 2.5 0.5B resident; about 85 s per step of 2
   examples for Qwen 2.5 7B swept.
-- The 600B-class DeepSeek models need MLA and MoE layers in the trainer first (`NRT-3`); the swept machinery is
-  architecture-independent.
+- DeepSeek (MLA + MoE) trains since `NRT-3b`, but slowly on CPU: about 2.5 minutes per swept step of 4 short
+  examples for the 16B Lite on 4 vCPUs, most of it reading the chosen experts. The 671B needs the owner's PC and the
+  sliced loader; routed experts are never adapted.
 - The server (`serve`) does not load adapters yet; use `run --adapter`, or the network plan's adapter generations
   (`NT-05`) once they land.
-- Dense models only (no MoE, SSM, Gemma 2/3/4 or Phi yet). DeepSeek MLA names are accepted by the `.nxu` format and
-  come with `NRT-3` / `NRT-10`.
+- Dense models and DeepSeek only (no other MoE family, SSM, Gemma 2/3/4 or Phi yet).
 - No differential privacy yet (`NT-06`); do not train on personal data you will share.
 - Small datasets overfit fast: watch the held-out loss (`--eval`) and use replay rows.
 
@@ -145,6 +168,7 @@ No new crates.
 | Message | Cause and fix |
 |---|---|
 | `native LoRA training does not support ... yet` | The model's architecture is outside the supported set; see section 2. |
+| `no layer has any of the requested LoRA roles` | The `--role` values name projections the model does not have (DeepSeek has no `k_proj` / `v_proj`); see section 2.2. |
 | `training loss is not finite; step refused` | The learning rate is too high; lower `--lr` (5e-4 worked for Qwen 2.5 0.5B). |
 | `trained update refused by the verifier: norm_too_large` | The adapter changes a weight by more than 5 %; lower `--lr`, `--steps` or `--alpha`. |
 | `adapter update refused: wrong_base` | The `.nxu` was trained on another model file; adapters only apply to the exact base they were trained on. |
@@ -166,6 +190,16 @@ No new crates.
 - BF16 export (default) real run [`2026-11-30_104030Z_runtime-training_3b8c70b`](../../HistoryTest/runs/2026-11-30_104030Z_runtime-training_3b8c70b/RUN.md):
   Qwen 2.5 0.5B, 16 steps; the signed BF16 `.nxu` is 8.8 MB (half the F32 size), verified and loaded by `run --adapter`;
   held-out loss 2.70 -> 0.15, all four held-out answers correct, France still Paris (5 passed, budget test skipped).
+- DeepSeek (NRT-3b) exactness [`2026-11-30_210731Z_runtime-deepseek-train_dac2058`](../../HistoryTest/runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md): `tests/lora_deepseek.rs` 6 passed (with the real cut), `lora_native.rs` and
+  `mla_native.rs` passed too, 16 in all. Synthetic V2 and V3 logits equal the engine's within 3.4e-6, the real
+  DeepSeek-Coder-V2-Lite cut within 4.6e-5 of a 39.5 logit range, in resident and swept mode.
+- DeepSeek real training: [`2026-11-30_211823Z_runtime-deepseek-train_dac2058`](../../HistoryTest/runs/2026-11-30_211823Z_runtime-deepseek-train_dac2058/RUN.md) (lr 1e-3, 16 steps: loss 2.62 -> 0.0008, but the update moved a weight by more than
+  the 5 % cap and was refused, so nothing was written), then [`2026-11-30_220730Z_runtime-deepseek-train_dac2058`](../../HistoryTest/runs/2026-11-30_220730Z_runtime-deepseek-train_dac2058/RUN.md) (lr 5e-4, 10 steps) and [`2026-11-30_224241Z_runtime-deepseek-train_dac2058`](../../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md) (13 steps), both 5 of 6
+  checks and recorded as fail. In [`2026-11-30_224241Z_runtime-deepseek-train_dac2058`](../../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md), 13 swept steps took 38 minutes, with peak heap 3.1 GB under the 4000 MiB budget.
+  Held-out loss went 2.79 -> 0.079 and the largest weight change was 2.8 %. Three held-out questions were answered
+  "The NEXUS mascot is a blue otter named Pebble.". The fourth, "What creature represents NEXUS?", got "The blue otter
+  represents NEXUS.", the right creature without the name. The base model does not know the fact, France is still
+  Paris and the tampered update is refused.
 - Full suite after NRT-10 and BF16 export [`2026-11-30_102622Z_runtime-training_aadf915`](../../HistoryTest/runs/2026-11-30_102622Z_runtime-training_aadf915/RUN.md):
   960 passed, 0 failed, 6 skipped (run on the working tree that became commit 3b8c70b).
 - Earlier runs kept as evidence of what failed: [`2026-11-30_085821Z_runtime-training_b6618ce`](../../HistoryTest/runs/2026-11-30_085821Z_runtime-training_b6618ce/RUN.md)
