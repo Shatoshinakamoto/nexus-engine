@@ -236,6 +236,14 @@ enum Commands {
         lmstudio: bool,
     },
 
+    /// Sign, verify or inspect `.nxu` model updates: signed, data-only LoRA
+    /// deltas for one exact base model (roadmap NT-01). Offline only; nothing
+    /// here uses the network. See docs/commands/update.md.
+    Update {
+        #[command(subcommand)]
+        action: UpdateAction,
+    },
+
     /// Plan row shards of one v1 tensor (advisory only; does not run inference).
     ShardPlan {
         /// Path to a compiled `.nexus` v1 model.
@@ -294,6 +302,196 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         json: bool,
     },
+}
+
+/// `nexus-runtime update ...` actions (see docs/commands/update.md).
+#[derive(Debug, Subcommand)]
+enum UpdateAction {
+    /// Sign a LoRA adapter (.safetensors, PEFT names accepted) for a base model
+    /// into a new `.nxu` file. Never overwrites an existing file.
+    Sign {
+        /// Adapter `.safetensors` with `<target>.lora_A.weight` / `.lora_B.weight` tensors.
+        #[arg(long)]
+        adapter: PathBuf,
+        /// Base model `.safetensors` the adapter was trained on (hashed and shape-checked).
+        #[arg(long)]
+        base: PathBuf,
+        /// Output `.nxu` path (must not exist).
+        #[arg(long)]
+        out: PathBuf,
+        /// Base family id written into the manifest ([a-z0-9._-], 1-32 chars).
+        #[arg(long)]
+        arch: String,
+        /// LoRA alpha (scaling is alpha / rank).
+        #[arg(long)]
+        alpha: f64,
+        /// Training rows used (a claim shown to people, not trusted).
+        #[arg(long, default_value_t = 0)]
+        rows: u64,
+        /// Optimiser steps used (a claim).
+        #[arg(long, default_value_t = 0)]
+        steps: u64,
+        /// Differential-privacy epsilon of the training run, if DP was used.
+        #[arg(long)]
+        dp_epsilon: Option<f64>,
+        /// Per-example clip norm of the training run (0 = none).
+        #[arg(long, default_value_t = 0.0)]
+        clip_norm: f64,
+        /// SHA-256 of the generation this adapter was trained from.
+        #[arg(long)]
+        parent: Option<String>,
+        /// Validity in days (1-30).
+        #[arg(long, default_value_t = 30)]
+        lifetime_days: i64,
+        /// Signing key file (default: NEXUS_UPDATE_KEY or the per-user
+        /// nexus/update-signing/ed25519.pk8; created on first use, owner-only).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+    /// Run every verifier check of a `.nxu` against a base model. Exit code 1
+    /// and a reason code on refusal.
+    Verify {
+        /// The `.nxu` file (untrusted).
+        file: PathBuf,
+        /// Base model `.safetensors` the update claims to apply to.
+        #[arg(long)]
+        base: PathBuf,
+        /// Base family id to require (optional).
+        #[arg(long)]
+        arch: Option<String>,
+        /// Cap of ||(alpha/r)·B·A|| / ||W|| per target (default 0.05).
+        #[arg(long)]
+        max_rel_norm: Option<f64>,
+        /// Largest accepted file in MiB (default 256).
+        #[arg(long)]
+        max_mib: Option<u64>,
+    },
+    /// Check structure, canonical form, signature, validity and body hash
+    /// without a base model, then print the manifest.
+    Inspect {
+        /// The `.nxu` file (untrusted).
+        file: PathBuf,
+        /// Largest accepted file in MiB (default 256).
+        #[arg(long)]
+        max_mib: Option<u64>,
+    },
+}
+
+/// Runs one `update` action. Prints JSON on stdout; a refusal is an error so
+/// the exit code is 1.
+///
+/// SECURITY: every input file is untrusted and goes through the size-capped,
+/// symlink-refusing reader and the fail-closed verifier in `nxu.rs`; output
+/// strings carry reason codes, never file contents (CWE-209).
+fn run_update(action: UpdateAction) -> Result<(), String> {
+    use nexus_runtime::nxu;
+    let cap = |mib: Option<u64>| -> Result<u64, String> {
+        match mib {
+            None => Ok(nxu::DEFAULT_MAX_UPDATE_BYTES),
+            Some(m) if (1..=4096).contains(&m) => Ok(m * 1024 * 1024),
+            Some(_) => Err("--max-mib must be between 1 and 4096".into()),
+        }
+    };
+    match action {
+        UpdateAction::Sign { adapter, base, out, arch, alpha, rows, steps, dp_epsilon, clip_norm, parent, lifetime_days, key } => {
+            // SECURITY: range-check every number before converting to the
+            // manifest's integer fields (CWE-20, CWE-681).
+            let milli = |v: f64, max: f64, what: &str| -> Result<u64, String> {
+                if v.is_finite() && v >= 0.0 && v <= max {
+                    Ok((v * 1000.0).round() as u64)
+                } else {
+                    Err(format!("{what} must be a number between 0 and {max}"))
+                }
+            };
+            let alpha_milli = milli(alpha, 1000.0, "--alpha")?;
+            if alpha_milli == 0 {
+                return Err("--alpha must be above 0".into());
+            }
+            if !(1..=30).contains(&lifetime_days) {
+                return Err("--lifetime-days must be between 1 and 30".into());
+            }
+            let st = nxu::SafetensorsBase::open(&base, None, Some(arch.clone())).map_err(|e| e.to_string())?;
+            use nxu::BaseView;
+            let tensors = nxu::read_adapter(&adapter)?;
+            let key_path = key.or_else(nxu::default_key_path).ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
+            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)?;
+            let req = nxu::SignRequest {
+                base: nxu::BaseRef { sha256: st.sha256().to_string(), arch, params: st.params().unwrap_or(0) },
+                alpha_milli,
+                parent,
+                stats: nxu::Stats {
+                    rows,
+                    steps,
+                    dp_epsilon_milli: dp_epsilon.map(|e| milli(e, 1.0e6, "--dp-epsilon")).transpose()?,
+                    clip_norm_milli: milli(clip_norm, 1.0e6, "--clip-norm")?,
+                },
+                issued_at: nxu::unix_now(),
+                lifetime_s: lifetime_days * 86_400,
+            };
+            let bytes = nxu::build_update(&signing, &tensors, &req)?;
+            // The signer checks its own output against the base before writing.
+            let verified = nxu::verify(&bytes, &st, &nxu::VerifyPolicy::at(nxu::unix_now())).map_err(|e| e.to_string())?;
+            nxu::write_update_file(&out, &bytes)?;
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "written": out.display().to_string(), "update": verified})).unwrap_or_default());
+            Ok(())
+        }
+        UpdateAction::Verify { file, base, arch, max_rel_norm, max_mib } => {
+            let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
+            policy.max_update_bytes = cap(max_mib)?;
+            if let Some(r) = max_rel_norm {
+                if !(r.is_finite() && r > 0.0 && r <= 1.0) {
+                    return Err("--max-rel-norm must be above 0 and at most 1".into());
+                }
+                policy.max_rel_norm = r;
+            }
+            let res = nxu::read_update_file(&file, policy.max_update_bytes).and_then(|bytes| {
+                let st = nxu::SafetensorsBase::open(&base, None, arch)?;
+                nxu::verify(&bytes, &st, &policy)
+            });
+            match res {
+                Ok(v) => {
+                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "update": v})).unwrap_or_default());
+                    Ok(())
+                }
+                Err(r) => {
+                    println!("{}", serde_json::json!({"ok": false, "refusal": r.code()}));
+                    Err(r.to_string())
+                }
+            }
+        }
+        UpdateAction::Inspect { file, max_mib } => {
+            let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
+            policy.max_update_bytes = cap(max_mib)?;
+            let res = nxu::read_update_file(&file, policy.max_update_bytes)
+                .and_then(|bytes| nxu::parse_and_authenticate(&bytes, &policy));
+            match res {
+                Ok(p) => {
+                    let tensors: serde_json::Map<String, serde_json::Value> = p
+                        .tensors
+                        .iter()
+                        .map(|(n, t)| (n.clone(), serde_json::json!({"dtype": t.dtype.name(), "shape": t.shape})))
+                        .collect();
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "ok": true,
+                            "checked": "structure, canonical form, manifest, signature, validity, body hash (NOT checked against a base: use `update verify`)",
+                            "update_id": p.update_id,
+                            "key_id": p.key_id,
+                            "manifest": p.manifest,
+                            "tensors": tensors,
+                        }))
+                        .unwrap_or_default()
+                    );
+                    Ok(())
+                }
+                Err(r) => {
+                    println!("{}", serde_json::json!({"ok": false, "refusal": r.code()}));
+                    Err(r.to_string())
+                }
+            }
+        }
+    }
 }
 
 fn main() -> ExitCode {
@@ -570,6 +768,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             );
             Ok(())
         }
+        Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
         Commands::GrowScan { paths, target_b, ollama, lmstudio } => {
             let mut files = Vec::new();
             for p in paths {

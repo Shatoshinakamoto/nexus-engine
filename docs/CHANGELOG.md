@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - `.nxu` signed model updates (NT-01)
+
+### Added
+- `crates/nexus-runtime/src/nxu.rs`: the `.nxu` update format (safetensors + canonical-JSON manifest, Ed25519), `build_update`, the fail-closed verifier (`parse_and_authenticate`, `check_against_base`, `verify`) with 22 reason codes, and `SafetensorsBase` ([feature](features/nxu-updates.md), [format](files/nxu-format.md)).
+- `nexus-runtime update sign / verify / inspect` ([command](commands/update.md)).
+- `media_signing::SigningKey::load_or_create_at` (key at an explicit path; the update key is separate from the media provenance key).
+
 ## 2026-11-30 - Design: passive training and opt-in public network training
 
 ### Added

@@ -1,0 +1,77 @@
+# `.nxu` file format (v1)
+
+Read by `crates/nexus-runtime/src/nxu.rs` (`parse_and_authenticate`, `check_against_base`), written by `build_update`.
+Feature: [`features/nxu-updates.md`](../features/nxu-updates.md). Added 2026-11-30 (roadmap NT-01), requested by the
+owner for passive and network training. Changes to this format need a new `v` and owner review, because peers will
+depend on the exact bytes.
+
+## Layout
+
+```text
+[8 bytes] header length N (u64, little-endian, multiple of 8, at most 65536)
+[N bytes] header: canonical JSON, then spaces up to N
+[...]     tensor data, contiguous, in the header's sorted-name order, nothing after it
+```
+
+The header is a safetensors header, so any safetensors reader can open the file. Its keys are the tensor names and
+`__metadata__`. Each tensor is `{"data_offsets":[start,end],"dtype":"F32|F16|BF16","shape":[rows,cols]}`.
+`__metadata__` is exactly `{"nxu":"<canonical manifest JSON>"}`.
+
+**Canonical JSON**: keys sorted by UTF-8 bytes, no whitespace, integers only, strings escaped as `serde_json` /
+`JSON.stringify` do, at most 8 levels deep. The verifier re-encodes and requires byte equality.
+
+## Tensors
+
+For each target `X.weight` in the manifest: `X.lora_A.weight` with shape `[rank, in]` and `X.lora_B.weight` with shape
+`[out, rank]`, where `[out, in]` is the base tensor's shape. No other tensors.
+
+Allowed targets (last name segment before `.weight`): `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`,
+`down_proj`, `attn_q`, `attn_k`, `attn_v`, `attn_output`, `ffn_gate`, `ffn_up`, `ffn_down`, `fc1`, `fc2`. Names
+containing `embed`, `norm`, `lm_head`, `token`, `router`, `lora_` or ending in `output.weight` (other than
+`attn_output.weight`) are refused. Names use `[A-Za-z0-9._-]`, at most 200 characters.
+
+| Entry | Why | Requested by | Date |
+|---|---|---|---|
+| HF projections (`q/k/v/o_proj`, `gate/up/down_proj`) | Standard LoRA targets for safetensors LLMs | design NTD-01 | 2026-11-30 |
+| GGUF projections (`attn_q/k/v/output`, `ffn_gate/up/down`) | Same weights in GGUF naming | design NTD-01 | 2026-11-30 |
+| `fc1`, `fc2` | The small native MLPs `train_native.rs` fine-tunes | design section 4.3 | 2026-11-30 |
+
+Adding a target name widens what a peer can change: add one only with a test, a reason in this table, and owner review.
+
+## Manifest
+
+| Field | Type | Rule |
+|---|---|---|
+| `v` | int | `1` |
+| `kind` | string | `"lora_delta"` |
+| `base` | object | `{"arch": [a-z0-9._-]{1,32}, "params": 1..1e13, "sha256": 64 hex}` |
+| `targets` | array of strings | 1 to 1024, strictly sorted, each allowed |
+| `rank` | int | 1 to 64 |
+| `alpha_milli` | int | 1 to 1,000,000 (alpha × 1000) |
+| `parent` | string or null | 64 hex |
+| `body_sha256` | string | 64 hex: SHA-256(`NXU-BODY-V1\n` + canonical tensor table + data) |
+| `stats` | object | `{"clip_norm_milli": 0..1e9, "dp_epsilon_milli": null or 0..1e9, "rows": 0..1e12, "steps": 0..1e12}` |
+| `peer` | string | Ed25519 public key, 64 hex |
+| `issued_at`, `expires_at` | int | Unix seconds; `0 < issued_at < expires_at <= issued_at + 30 days` |
+| `sig` | string | 128 hex: Ed25519 over `NEXUS-NXU-V1\n` + canonical manifest without `sig` |
+
+Key id = first 16 hex characters of SHA-256 of the public key.
+
+## Reason codes
+
+`too_large`, `header_too_large`, `malformed`, `not_canonical`, `manifest_missing`, `manifest_invalid`,
+`unsupported_version`, `bad_signature`, `not_yet_valid`, `expired`, `peer_banned`, `peer_not_trusted`,
+`body_hash_mismatch`, `wrong_base`, `target_not_allowed`, `tensor_set_mismatch`, `shape_mismatch`, `dtype_not_allowed`,
+`non_finite`, `value_too_large`, `norm_too_large`, `base_unreadable`.
+
+## Example manifest (placeholders)
+
+```json
+{"alpha_milli":16000,"base":{"arch":"llama","params":1235814400,"sha256":"<64 hex>"},"body_sha256":"<64 hex>","expires_at":1767139200,"issued_at":1764547200,"kind":"lora_delta","parent":null,"peer":"<64 hex>","rank":8,"sig":"<128 hex>","stats":{"clip_norm_milli":1000,"dp_epsilon_milli":8000,"rows":2000,"steps":300},"targets":["model.layers.0.self_attn.q_proj.weight","model.layers.0.self_attn.v_proj.weight"],"v":1}
+```
+
+## Misconfiguration risks
+
+- Raising `max_rel_norm` lets bigger (possibly harmful) changes through.
+- Adding broad target names (embeddings, output head) would let a peer change what every token means.
+- Sharing the signing key lets others sign as you; peers will judge your reputation by it.
