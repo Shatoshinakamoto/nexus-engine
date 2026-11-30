@@ -1,0 +1,120 @@
+# Native DeepSeek: multi-head latent attention and DeepSeek MoE inside NEXUS (NRT-3)
+
+## 1. Overview
+
+NEXUS now runs **DeepSeek-V2 family models natively**: DeepSeek-Coder-V2-Lite and DeepSeek-V2-Lite (16B, 2.4B
+active), and the same code path covers the full DeepSeek-V2 (236B) and the DeepSeek-V3 / R1 671B layout. Before this,
+the converter mapped no DeepSeek attention tensor and the engine had no multi-head latent attention (MLA), so DeepSeek
+`.nxm` files could be built and fused but never generate text inside NEXUS. Running them in llama.cpp or Ollama does
+not count (owner rule, 2026-11-30).
+
+This is the DeepSeek part of stage `NRT-3` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md). The
+other `NRT-3` families (LFM2, Gemma 4 E-series and MoE, Qwen3.5) and LoRA training of DeepSeek models are next.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  x[hidden] --> n[RMSNorm]
+  n --> q["q_proj, or q_a_proj, q_a_norm, q_b_proj"]
+  n --> kva[kv_a_proj_with_mqa]
+  kva --> c["c_kv (512) -> kv_a_norm"]
+  kva --> kpe["k_pe (64), RoPE"]
+  q --> qn["q_nope (128 per head)"]
+  q --> qpe["q_pe (64 per head), RoPE"]
+  c --> cache[("cache: c_kv + k_pe, 576 values per token")]
+  kpe --> cache
+  qn --> abs["q_abs = W_UK^T q_nope (512)"]
+  abs --> s["score = scale (q_abs . c_t + q_pe . k_pe_t)"]
+  qpe --> s
+  cache --> s
+  s --> o["o_c = sum softmax(score) c_t"]
+  o --> v["W_UV o_c (128 per head)"]
+  v --> op[o_proj]
+```
+
+- **Converter** (`crates/nexus-ollama/src/arch.rs`): maps the llama.cpp `deepseek2` tensors to Hugging Face names
+  (`attn.q_a_proj`, `attn.q_a_norm`, `attn.q_b_proj`, `attn.kv_a_proj_with_mqa`, `attn.kv_a_norm`, `attn.kv_b_proj`,
+  and `moe.router.select_bias` for the DeepSeek-V3 `exp_probs_b`), so LoRA targets match the `.nxu` allow-list. It
+  records two new manifest blocks in the architecture variant:
+  - `mla`: `q_lora_rank` (absent for the Lite models), `kv_lora_rank`, `qk_nope_dim`, `qk_rope_dim`, `v_head_dim`.
+  - `moe_routing`: `gating` (`softmax` for V2, `sigmoid` for V3), `norm_topk`, `scale`, and `groups` (V3: 8 groups,
+    best 4).
+  YaRN RoPE settings go in the existing fields; the attention scale is `mscale^2 / sqrt(192)` with
+  `mscale = 1 + yarn_log_multiplier * ln(factor)`, and the rotary magnitude is kept at 1, as llama.cpp does.
+- **Engine** (`crates/nexus-runtime/src/engine.rs`, `run_mla_attention_block`, `mla_attend_head`): computes MLA in
+  the absorbed form. The KV cache keeps only the normalised latent `c_kv` and the rotated shared key `k_pe` per token
+  (576 values for every released DeepSeek, instead of 16 heads x 320 for the Lite model or 128 heads x 320 for the
+  671B). Each head's query is mapped into latent space through its key half of `kv_b_proj`, the weighted latent is
+  mapped out through its value half. Heads are split over threads when the work is large.
+- **`kv_b_proj` cache**: the dequantised matrices are kept in memory while they fit in 1 GiB (the Lite model needs
+  216 MiB for all 27 layers); larger models read each layer's matrix when a token reaches it. An installed LoRA
+  adapter's correction on `kv_b_proj` is merged into the cached matrix, and the cache is cleared when the adapter
+  changes.
+- **Routing** (`route_experts_with`): softmax or sigmoid scores; the selection-only bias; group-limited choice (a
+  group scores the maximum of its experts under softmax, the sum of its best two under sigmoid); top-k; optional
+  renormalisation; scale. Shared experts and the leading dense layers already ran natively.
+- **Tokenizer** (`deepseek_llm_pretokenize` in `tokenizer.rs`): the `deepseek-llm` pre-tokenizer copied from the
+  model's own `tokenizer.json`: five isolated regex splits, then single digits.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Crafted manifest asks for huge or impossible MLA geometry | `MlaSpec::validate` bounds every size and requires `qk_nope + qk_rope = head_dim`; the engine re-checks at load | CWE-400, CWE-754 |
+| Missing MLA tensor makes the engine compute something else | every attention layer must carry all MLA roles, checked before the first token; the converter refuses the split `attn_k_b` / `attn_v_b` layout by name | CWE-754, NIST SI-10 |
+| Out-of-bounds read of `kv_b_proj` rows or cache pages | `kv_b_proj` size checked against `heads x (nope + v) x rank`; `mla_attend_head` checks every slice length and page count | CWE-125 |
+| NaN or overflow spreading through attention | max-subtracted softmax; a non-finite score fails the request | CWE-754 |
+| Bad routing settings or bias | gating allow-list, finite positive scale, groups must divide the experts, bias length checked | CWE-20 |
+| Memory exhaustion from the dequantised `kv_b_proj` cache | bounded at 1 GiB; larger models re-read per token | CWE-400 |
+| ReDoS in the new pre-tokenizer | Rust `regex` (linear time, no backtracking) | CWE-1333 |
+
+The model file's payload digest is verified before first use, as for every `.nexus` (CWE-345). No new dependency.
+
+## 4. How to use it
+
+```bash
+# 1. Convert (Ollama tag or GGUF). q4_0 keeps a q4_0 source's weights exactly.
+nexus-ollama compile deepseek-coder-v2:16b --policy q4_0 -o dsc-v2-lite.nexus
+
+# 2. Run natively.
+nexus-runtime run dsc-v2-lite.nexus --chat --prompt "Write a Python function that squares a number." --max-tokens 60
+
+# 3. Or serve it (OpenAI and Ollama shapes), as for any other .nexus.
+nexus-runtime serve dsc-v2-lite.nexus
+```
+
+## 5. Dependencies
+
+None added. The exactness test uses `candle-transformers` 0.11.1 (already in the workspace) as an independent
+reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fixture was made once with Hugging Face
+`tokenizers` 0.21.1 outside the repository (not a dependency).
+
+## 6. Limitations and known risks
+
+- **Speed**: about 0.8 tokens/s for the 16B Lite (q4_0) on 4 cloud vCPUs. Prefill runs token by token (the batched
+  path does not cover MLA yet).
+- **The 671B**: the same code runs it, but its weights (about 400 GB at q4) need the owner's PC and the sliced
+  loader; the q8 cache-less path re-reads about 67 MB of `kv_b_proj` per layer per token there. Not yet run.
+- **Cache size**: the latent entry is stored in both the K and V pages of the shared cache layout, so the cache uses
+  twice the 576 values per token it needs. Still 4.4x smaller than full keys and values for the Lite model.
+- **Training**: `train-lora` refuses DeepSeek models for now (MLA and MoE in the trainer are the next step).
+- **Converter layouts**: GGUFs from newer llama.cpp converters that split `attn_kv_b` into `attn_k_b` / `attn_v_b`
+  are refused by name; files with `attn_kv_b` (Ollama's) convert.
+
+## 7. Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `the split MLA layout (attn_k_b/attn_v_b ...) is not read yet` | The GGUF came from a newer llama.cpp converter. Use the Ollama file or one with `attn_kv_b`. |
+| `MLA layer N is missing its '...' tensor` | The `.nexus` was converted by an older NEXUS. Convert it again. |
+| `unsupported MoE routing settings in the model manifest` | The manifest was edited or is damaged. Convert again. |
+| `DeepSeek RoPE scaling '...' is not supported (yarn is)` | Only YaRN (all released DeepSeek-V2/V3) or no scaling are implemented. |
+
+## 8. Test evidence
+
+- Exactness and routing: `crates/nexus-runtime/tests/mla_native.rs`. Absorbed MLA equals expanded attention; the
+  DeepSeek-V2 and V3 routing rules; on the first two blocks of DeepSeek-Coder-V2-Lite (one dense, one MoE) the native
+  engine's logits equal the candle-transformers DeepSeek-V2 reference within 1e-6 of the logit range at 20 of 20
+  positions; the tokenizer matches the Hugging Face ids on 15 texts.
+- Real runs: see the HistoryTest folders linked from the [plan's progress log](../roadmap/NATIVE-RUNTIME-PLAN.md).

@@ -512,7 +512,14 @@ pub struct NexusEngine {
     vision: std::sync::OnceLock<std::result::Result<crate::vision_gemma3::Gemma3Vision, String>>,
     /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
     adapter: std::sync::RwLock<Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>>,
+    /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
+    /// merged in, kept while their total stays under [`MLA_KV_B_CACHE_BYTES`]; larger models re-read them per token.
+    mla_kv_b: std::sync::Mutex<(usize, HashMap<String, std::sync::Arc<Vec<f32>>>)>,
 }
+
+/// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
+/// layers; the 671B needs about 4 GiB, so it reads each layer's matrix when the token reaches it instead.
+const MLA_KV_B_CACHE_BYTES: usize = 1 << 30;
 
 /// A run of image soft tokens inside a prompt: `embeds.len()` positions starting at prompt index `start`, fed to
 /// the model as embeddings (not token ids) with bidirectional attention among themselves.
@@ -682,6 +689,40 @@ impl NexusEngine {
                 )));
             }
         }
+        // NRT-3: multi-head latent attention and DeepSeek routing. SECURITY: geometry bounds and every required tensor
+        // role are checked before the first token, so a crafted manifest fails closed (CWE-754, CWE-400).
+        if let Some(mla) = &variant.mla {
+            mla.validate(arch.head_dim)
+                .map_err(|e| RuntimeError::Format(format!("invalid MLA settings: {e}")))?;
+            for layer in &file.manifest().layers {
+                if !matches!(layer.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe) {
+                    continue;
+                }
+                let q_roles: &[&str] = if mla.q_lora_rank.is_some() {
+                    &["q_a_proj", "q_a_norm", "q_b_proj"]
+                } else {
+                    &["q_proj"]
+                };
+                for role in q_roles.iter().chain(&["kv_a_proj_with_mqa", "kv_a_norm", "kv_b_proj", "o_proj"]) {
+                    if !layer.tensors.contains_key(*role) {
+                        return Err(RuntimeError::Format(format!(
+                            "MLA layer {} is missing its '{role}' tensor",
+                            layer.index
+                        )));
+                    }
+                }
+            }
+        }
+        if let Some(r) = &variant.moe_routing {
+            let experts = arch.num_experts.unwrap_or(0);
+            let groups_ok = match r.groups {
+                None => true,
+                Some((g, k)) => g > 1 && k >= 1 && k <= g && experts % g == 0,
+            };
+            if !matches!(r.gating.as_str(), "softmax" | "sigmoid") || !r.scale.is_finite() || r.scale <= 0.0 || !groups_ok {
+                return Err(RuntimeError::Format("unsupported MoE routing settings in the model manifest".into()));
+            }
+        }
         let rot_dim = variant.rope_dim.unwrap_or(arch.head_dim);
         if [variant.global_head_dim, variant.global_kv_heads].contains(&Some(0))
             || variant.global_head_dim.is_some_and(|d| d % 2 != 0 || d > 4096)
@@ -757,6 +798,9 @@ impl NexusEngine {
                 "attn_sinks",
                 "router_bias",
                 "out_scale",
+                "q_a_norm",
+                "kv_a_norm",
+                "expert_select_bias",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
@@ -794,6 +838,7 @@ impl NexusEngine {
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             vision: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
+            mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
         })
     }
 
@@ -855,6 +900,10 @@ impl NexusEngine {
         *self.adapter.write().unwrap_or_else(|e| e.into_inner()) = adapter.map(std::sync::Arc::new);
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
+        }
+        // The cached MLA `kv_b_proj` matrices carry the previous adapter's correction.
+        if let Ok(mut c) = self.mla_kv_b.lock() {
+            *c = (0, HashMap::new());
         }
     }
 
@@ -943,7 +992,10 @@ impl NexusEngine {
             match layer.kind {
                 LayerKind::AttentionMlp | LayerKind::AttentionMoe => {
                     let (_, layer_kv, layer_hd) = self.attn_geometry(layer);
-                    let kv_stride = if (layer_kv, layer_hd) == (arch.num_kv_heads, arch.head_dim) {
+                    // MLA caches one compressed latent plus one shared rotary key per token (NRT-3).
+                    let kv_stride = if let Some(mla) = &arch.variant.mla {
+                        mla.kv_lora_rank + mla.qk_rope_dim
+                    } else if (layer_kv, layer_hd) == (arch.num_kv_heads, arch.head_dim) {
                         kv_stride
                     } else {
                         layer_kv.saturating_mul(layer_hd)
@@ -1909,6 +1961,9 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
+        if arch.variant.mla.is_some() {
+            return self.run_mla_attention_block(layer, layer_pos, pos, hidden, norm_buf, proj_buf, state);
+        }
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
         let kv_dim = n_kv * head_dim;
@@ -1943,6 +1998,182 @@ impl NexusEngine {
             *h += rs * p;
         }
         Ok(())
+    }
+
+    /// The dequantised `kv_b_proj` matrix of an MLA layer with the active adapter's correction merged in, from the
+    /// bounded cache when it fits (NRT-3).
+    fn mla_kv_b(&self, name: &str) -> Result<std::sync::Arc<Vec<f32>>> {
+        if let Some(w) = self.mla_kv_b.lock().ok().and_then(|c| c.1.get(name).cloned()) {
+            return Ok(w);
+        }
+        let mut w = self.file.read_tensor_f32(name)?;
+        let delta = {
+            let guard = self.adapter.read().unwrap_or_else(|e| e.into_inner());
+            match guard.as_ref() {
+                Some(ov) => ov.delta_matrix(name)?,
+                None => None,
+            }
+        };
+        if let Some(d) = delta {
+            // SECURITY: the overlay was shape-checked against this base; the length is checked again here (CWE-787).
+            if d.len() != w.len() {
+                return Err(RuntimeError::Format(format!("adapter shape does not match '{name}'")));
+            }
+            w.iter_mut().zip(&d).for_each(|(a, b)| *a += b);
+        }
+        let w = std::sync::Arc::new(w);
+        if let Ok(mut c) = self.mla_kv_b.lock() {
+            let bytes = w.len() * std::mem::size_of::<f32>();
+            if c.0 + bytes <= MLA_KV_B_CACHE_BYTES {
+                c.0 += bytes;
+                c.1.insert(name.to_string(), w.clone());
+            }
+        }
+        Ok(w)
+    }
+
+    /// Multi-head latent attention for ONE token (NRT-3; DeepSeek-V2 paper section 2.1, llama.cpp
+    /// `build_deepseek2`), computed in the absorbed form: the cache holds only the normalised latent `c_kv` and the
+    /// rotated shared key `k_pe` per token, each head's query is mapped into latent space through its key half of
+    /// `kv_b_proj`, and the weighted latent is mapped out through its value half. The result equals expanding every
+    /// cached latent into full keys and values (`tests/mla_native.rs` checks this) at a fraction of the memory.
+    #[allow(clippy::too_many_arguments)]
+    fn run_mla_attention_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        pos: usize,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let variant = &arch.variant;
+        let mla = variant
+            .mla
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("MLA block without MLA settings".into()))?;
+        let n_h = arch.num_attention_heads;
+        let (dn, dr, dv, r) = (mla.qk_nope_dim, mla.qk_rope_dim, mla.v_head_dim, mla.kv_lora_rank);
+        let hd = dn + dr;
+        let eps = arch.rms_norm_eps;
+
+        rmsnorm(hidden, self.get_norm(require_role(layer, "attn_norm")?)?, eps, norm_buf)?;
+
+        // Queries: plain `q_proj` (V2-Lite) or the low-rank pair with its norm (V2, V3).
+        let mut q = vec![0.0f32; n_h * hd];
+        if let Some(qa) = layer.tensors.get("q_a_proj") {
+            let mut ca = vec![0.0f32; self.tensor_out_rows(qa)?];
+            self.linear(qa, norm_buf, &mut ca, state)?;
+            let mut cq = vec![0.0f32; ca.len()];
+            rmsnorm(&ca, self.get_norm(require_role(layer, "q_a_norm")?)?, eps, &mut cq)?;
+            self.linear(require_role(layer, "q_b_proj")?, &cq, &mut q, state)?;
+        } else {
+            self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
+        }
+
+        // Compressed latent and shared rotary key.
+        let mut kva = vec![0.0f32; r + dr];
+        self.linear(require_role(layer, "kv_a_proj_with_mqa")?, norm_buf, &mut kva, state)?;
+        let mut entry = vec![0.0f32; r + dr];
+        rmsnorm(&kva[..r], self.get_norm(require_role(layer, "kv_a_norm")?)?, eps, &mut entry[..r])?;
+        entry[r..].copy_from_slice(&kva[r..]);
+
+        // RoPE on the rotary parts only (YaRN magnitude cancelled by `rope_attn_factor`, see the converter).
+        let spec = RopeSpec {
+            head_dim: dr,
+            rope_dim: dr,
+            theta: arch.rope_theta,
+            freq_scale: 1.0,
+            factors: None,
+            interleaved: arch.rope_interleaved,
+            mscale: variant.rope_attn_factor.unwrap_or(1.0),
+            yarn: variant.rope_yarn_factor.map(|factor| {
+                let (bf, bs) = variant.rope_yarn_beta.unwrap_or((32.0, 1.0));
+                (factor, variant.rope_original_ctx.unwrap_or(4096), bf, bs)
+            }),
+        };
+        let mut q_pe = vec![0.0f32; n_h * dr];
+        for h in 0..n_h {
+            q_pe[h * dr..(h + 1) * dr].copy_from_slice(&q[h * hd + dn..(h + 1) * hd]);
+        }
+        rope_apply(&mut q_pe, n_h, pos, &spec)?;
+        rope_apply(&mut entry[r..], 1, pos, &spec)?;
+
+        let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!("missing KV cache for attention layer {}", layer.index))
+        })?;
+        kv_cache.append(&entry, &entry)?;
+
+        let w = self.mla_kv_b(require_role(layer, "kv_b_proj")?)?;
+        // SECURITY: the matrix must be exactly [heads * (nope + v), rank] before any row is sliced (CWE-125).
+        if w.len() != n_h * (dn + dv) * r {
+            return Err(RuntimeError::Format(format!(
+                "kv_b_proj of layer {} does not match the MLA geometry",
+                layer.index
+            )));
+        }
+        let scale = variant.attn_scale.unwrap_or(1.0 / (hd as f32).sqrt());
+        let (pages, _) = kv_cache.page_slices();
+        let seq = kv_cache.seq_len;
+        let geo = MlaHeadGeometry { dn, dr, dv, r };
+        let mut attn_out = vec![0.0f32; n_h * dv];
+        let work = n_h * seq * (r + dr);
+        let threads = if work >= crate::MATVEC_PARALLEL_MIN_ELEMS { crate::matvec_threads().clamp(1, n_h) } else { 1 };
+        let per = n_h.div_ceil(threads);
+        std::thread::scope(|sc| -> Result<()> {
+            let mut handles = Vec::new();
+            for (chunk_idx, out_chunk) in attn_out.chunks_mut(per * dv).enumerate() {
+                let (q, q_pe, w, pages) = (&q, &q_pe, &w, &pages);
+                let mut run = move || -> Result<()> {
+                    for (i, out_h) in out_chunk.chunks_mut(dv).enumerate() {
+                        let h = chunk_idx * per + i;
+                        let wh = &w[h * (dn + dv) * r..(h + 1) * (dn + dv) * r];
+                        mla_attend_head(
+                            &q[h * hd..h * hd + dn],
+                            &q_pe[h * dr..(h + 1) * dr],
+                            wh,
+                            pages,
+                            seq,
+                            &geo,
+                            scale,
+                            out_h,
+                        )?;
+                    }
+                    Ok(())
+                };
+                if threads == 1 {
+                    run()?;
+                } else {
+                    handles.push(sc.spawn(run));
+                }
+            }
+            for hd in handles {
+                hd.join().map_err(|_| RuntimeError::Format("MLA attention worker panicked".into()))??;
+            }
+            Ok(())
+        })?;
+
+        self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
+        let rs = variant.residual_scale.unwrap_or(1.0);
+        for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *h += rs * p;
+        }
+        Ok(())
+    }
+
+    /// Chooses the experts for one token and their weights: the default softmax / top-k / renormalise rule, or the
+    /// model's own routing (NRT-3, DeepSeek; llama.cpp `build_moe_ffn`).
+    fn route_experts(&self, layer: &LayerDescriptor, logits: &[f32], top_k: usize) -> Result<Vec<(usize, f32)>> {
+        let Some(routing) = &self.file.manifest().architecture.variant.moe_routing else {
+            return Ok(moe_topk_select(logits, top_k));
+        };
+        let bias = match layer.tensors.get("expert_select_bias") {
+            Some(name) => Some(self.get_norm(name)?),
+            None => None,
+        };
+        route_experts_with(routing, logits, bias, top_k)
     }
 
     /// Executes the dense SwiGLU MLP block + residual.
@@ -2019,7 +2250,7 @@ impl NexusEngine {
         self.linear(router_name, norm_buf, &mut router_logits, state)?;
         self.add_bias(layer, "router_bias", &mut router_logits)?;
 
-        let selected = moe_topk_select(&router_logits, top_k);
+        let selected = self.route_experts(layer, &router_logits, top_k)?;
         let evaluated = selected.len() as u64;
         let skipped = (num_experts.saturating_sub(selected.len())) as u64;
         state.experts_evaluated = state.experts_evaluated.saturating_add(evaluated);
@@ -3502,6 +3733,164 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
     }
 
     Ok(())
+}
+
+/// Per-head sizes of multi-head latent attention (NRT-3): non-rotary and rotary query/key parts, value size and the
+/// latent rank.
+#[derive(Debug, Clone, Copy)]
+pub struct MlaHeadGeometry {
+    pub dn: usize,
+    pub dr: usize,
+    pub dv: usize,
+    pub r: usize,
+}
+
+/// Absorbed MLA attention for one head (NRT-3). `q_nope` and `q_pe` are the head's query parts, `w_h` its rows of
+/// `kv_b_proj` (`dn` key rows, then `dv` value rows, each `r` wide), `pages` the cached `[c_kv ; k_pe]` entries in
+/// pages of [`KV_PAGE_TOKENS`]. Writes the head's `dv` outputs.
+///
+/// score(t) = scale * ((W_UK^T q_nope) . c_t + q_pe . k_pe_t); out = W_UV (sum_t softmax(score)_t c_t).
+///
+/// # Security
+/// Every slice length is checked before use (CWE-125); the softmax subtracts the maximum, and a non-finite score
+/// fails closed instead of spreading NaN (CWE-754).
+#[allow(clippy::too_many_arguments)]
+pub fn mla_attend_head(
+    q_nope: &[f32],
+    q_pe: &[f32],
+    w_h: &[f32],
+    pages: &[&[f32]],
+    seq: usize,
+    g: &MlaHeadGeometry,
+    scale: f32,
+    out: &mut [f32],
+) -> Result<()> {
+    let stride = g.r + g.dr;
+    if q_nope.len() != g.dn
+        || q_pe.len() != g.dr
+        || w_h.len() != (g.dn + g.dv) * g.r
+        || out.len() != g.dv
+        || pages.len() * KV_PAGE_TOKENS < seq
+        || pages.iter().any(|p| p.len() < KV_PAGE_TOKENS * stride)
+    {
+        return Err(RuntimeError::Format("MLA head inputs do not match the geometry".into()));
+    }
+    // Query mapped into latent space: q_abs = W_UK^T q_nope.
+    let mut q_abs = vec![0.0f32; g.r];
+    for (i, &qi) in q_nope.iter().enumerate() {
+        let row = &w_h[i * g.r..(i + 1) * g.r];
+        for (a, &wv) in q_abs.iter_mut().zip(row) {
+            *a += qi * wv;
+        }
+    }
+    let entry = |t: usize| {
+        let off = (t % KV_PAGE_TOKENS) * stride;
+        &pages[t / KV_PAGE_TOKENS][off..off + stride]
+    };
+    let mut scores = Vec::with_capacity(seq);
+    let mut max = f32::NEG_INFINITY;
+    for t in 0..seq {
+        let e = entry(t);
+        let s = (dot(&q_abs, &e[..g.r]) + dot(q_pe, &e[g.r..])) * scale;
+        if !s.is_finite() {
+            return Err(RuntimeError::Format("non-finite MLA attention score".into()));
+        }
+        max = max.max(s);
+        scores.push(s);
+    }
+    let mut sum = 0.0f32;
+    for s in scores.iter_mut() {
+        *s = (*s - max).exp();
+        sum += *s;
+    }
+    let mut o_c = vec![0.0f32; g.r];
+    for (t, &p) in scores.iter().enumerate() {
+        let c = &entry(t)[..g.r];
+        let p = p / sum;
+        for (o, &cv) in o_c.iter_mut().zip(c) {
+            *o += p * cv;
+        }
+    }
+    for (j, o) in out.iter_mut().enumerate() {
+        let row = &w_h[(g.dn + j) * g.r..(g.dn + j + 1) * g.r];
+        *o = dot(row, &o_c);
+    }
+    Ok(())
+}
+
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+/// Expert routing with a model's own rule (NRT-3): softmax or sigmoid scores, an optional selection-only bias
+/// (DeepSeek-V3 `exp_probs_b`), optional group-limited choice (best `kept` of `groups` groups; a group scores the
+/// maximum of its experts under softmax gating, as in DeepSeek-V2, and the sum of its best two under sigmoid gating,
+/// as in DeepSeek-V3), then the top `top_k` experts weighted by their un-biased scores, optionally renormalised and
+/// scaled. Ties go to the lower expert index, as in [`moe_topk_select`].
+///
+/// # Security
+/// Non-finite logits are treated as never chosen; a bias or group setting that does not fit the expert count is
+/// refused (CWE-20, CWE-754).
+pub fn route_experts_with(
+    routing: &nexus_ollama::MoeRouting,
+    logits: &[f32],
+    select_bias: Option<&[f32]>,
+    top_k: usize,
+) -> Result<Vec<(usize, f32)>> {
+    let n = logits.len();
+    if n == 0 || top_k == 0 {
+        return Ok(Vec::new());
+    }
+    let probs: Vec<f32> = match routing.gating.as_str() {
+        "softmax" => {
+            let max = logits.iter().copied().filter(|x| x.is_finite()).fold(f32::NEG_INFINITY, f32::max);
+            let e: Vec<f32> = logits.iter().map(|&x| if x.is_finite() { (x - max).exp() } else { 0.0 }).collect();
+            let s: f32 = e.iter().sum();
+            if s > 0.0 { e.iter().map(|v| v / s).collect() } else { vec![1.0 / n as f32; n] }
+        }
+        "sigmoid" => logits.iter().map(|&x| if x.is_finite() { 1.0 / (1.0 + (-x).exp()) } else { 0.0 }).collect(),
+        other => return Err(RuntimeError::Format(format!("unsupported expert gating '{other}'"))),
+    };
+    let mut sel = probs.clone();
+    if let Some(b) = select_bias {
+        if b.len() != n {
+            return Err(RuntimeError::Format("expert selection bias does not match the expert count".into()));
+        }
+        sel.iter_mut().zip(b).for_each(|(s, x)| *s += x);
+    }
+    if let Some((groups, kept)) = routing.groups {
+        if groups == 0 || n % groups != 0 || kept == 0 || kept > groups {
+            return Err(RuntimeError::Format("expert groups do not fit the expert count".into()));
+        }
+        let size = n / groups;
+        let mut gscore: Vec<(usize, f32)> = (0..groups)
+            .map(|g| {
+                let mut v: Vec<f32> = sel[g * size..(g + 1) * size].to_vec();
+                v.sort_by(|a, b| b.total_cmp(a));
+                let score = if routing.gating == "sigmoid" { v.iter().take(2).sum() } else { v[0] };
+                (g, score)
+            })
+            .collect();
+        gscore.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        let keep: Vec<usize> = gscore.iter().take(kept).map(|(g, _)| *g).collect();
+        for (i, s) in sel.iter_mut().enumerate() {
+            if !keep.contains(&(i / size)) {
+                *s = f32::NEG_INFINITY;
+            }
+        }
+    }
+    let mut order: Vec<usize> = (0..n).filter(|&i| logits[i].is_finite() && sel[i] > f32::NEG_INFINITY).collect();
+    order.sort_by(|&a, &b| sel[b].total_cmp(&sel[a]).then_with(|| a.cmp(&b)));
+    order.truncate(top_k.min(n));
+    let mut chosen: Vec<(usize, f32)> = order.into_iter().map(|i| (i, probs[i])).collect();
+    if routing.norm_topk {
+        let s: f32 = chosen.iter().map(|(_, w)| w).sum();
+        if s > 0.0 && s.is_finite() {
+            chosen.iter_mut().for_each(|(_, w)| *w /= s);
+        }
+    }
+    chosen.iter_mut().for_each(|(_, w)| *w *= routing.scale);
+    Ok(chosen)
 }
 
 fn require_role<'a>(layer: &'a LayerDescriptor, role: &str) -> Result<&'a str> {
