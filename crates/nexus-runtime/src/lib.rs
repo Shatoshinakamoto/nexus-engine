@@ -95,6 +95,7 @@ pub mod native_io;
 pub mod native_work;
 pub mod nxu;
 pub mod paged_attention;
+pub mod passive_scheduler;
 pub mod passive_train;
 pub mod paged_attention_kernel;
 pub mod paged_kv;
