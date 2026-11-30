@@ -1,0 +1,25 @@
+[
+ {
+  "answer": "Violet",
+  "cycle": 0,
+  "generated_tokens": 28,
+  "ms": 612900.227649,
+  "outcome": "grounded",
+  "prompt_tokens": 649,
+  "raw": "ANSWER: Violet\nEVIDENCE: \"The lighthouse door is painted violet every spring by the keeper, Mara Lind.\" (s03)",
+  "slice_ids": [
+   "s00",
+   "s01",
+   "s02",
+   "s03",
+   "s04",
+   "s05",
+   "s06",
+   "s07",
+   "s08",
+   "s09",
+   "s10",
+   "s11"
+  ]
+ }
+]

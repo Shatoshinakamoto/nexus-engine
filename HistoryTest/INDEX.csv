@@ -697,3 +697,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_092500Z_runtime_983efc5,2026-11-30T09:25:00Z,runtime,983efc5,claude/project-thread-ys5ujq,cloud container,pass,718,0,3,nexus-runtime full lib + bin suite
 2026-11-30_092615Z_runtime-training_1f97185,2026-11-30T09:26:15Z,runtime-training,1f97185,,cloud container,pass,,,,NRT-9 CLI smoke after merging #345 (CLI now runs on a 16 MiB-stack thread)
 2026-11-30_092719Z_runtime-training_c0500ef,2026-11-30T09:27:19Z,runtime-training,c0500ef,PR #347,cloud container,pass,5,0,0,"NRT-9 after merging #346 (nxu.rs, aggregate.rs changed): training, nxu, aggregate tests and the real training test"
+2026-11-30_093455Z_runtime_9cc115a,2026-11-30T09:34:55Z,runtime,9cc115a,,cloud container,pass,4,0,,"RR-SWEEP-01 cloud: sweep modes benchmark, Phi-4-mini Q4, 1 question x 4 configs"

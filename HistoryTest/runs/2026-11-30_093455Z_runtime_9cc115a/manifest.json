@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "184c0970bc0f16ae348db1eda061de1b92dc26782e28dabe3805b215e56d8262",
+   "size": 2382
+  },
+  "artifacts/corpus.json": {
+   "sha256": "ff5bb29d353cd9e818d8474c0804c30ce9f9e9e603919c4d22e8b310ae7fca87",
+   "size": 2285
+  },
+  "artifacts/cycles-000-oneshot_full.json": {
+   "sha256": "18bf0b766bb19932d4f1546a8706c36451603c36bd73b15d03e6186288b250c3",
+   "size": 408
+  },
+  "artifacts/cycles-001-until_ranked_doubling.json": {
+   "sha256": "d308273d95b9a656d9cf1e1e578ab161fd8677a43238353949af2f54af8a49a2",
+   "size": 297
+  },
+  "artifacts/cycles-002-until_ranked_k3.json": {
+   "sha256": "9b71b6be08dabd74a9586e433a8e0fd0a433b9457c8e11bce315dcd8f92a148b",
+   "size": 317
+  },
+  "artifacts/cycles-003-incremental_ranked_k3.json": {
+   "sha256": "1eaeb19d7baf1a2c81f31a09c25b7412f3607ed44ffd6ac18b07fb2c7376fc1c",
+   "size": 317
+  },
+  "command.txt": {
+   "sha256": "e41695cbe6cf4f25a8f40ccf02f34421905e6419a37c9ca43bec0637dfb91d6b",
+   "size": 184
+  },
+  "environment.md": {
+   "sha256": "f96da0444f8ca978e5b32556f275f812508d2554372f0b55372e44e6bc7ea192",
+   "size": 126
+  },
+  "results/results.json": {
+   "sha256": "a164ed94751e979d72a5e4aeb1a1ab09e45fce6283a72bd768c8e1bf3bfd1d42",
+   "size": 1653
+  },
+  "results/summary.md": {
+   "sha256": "25dc430bfbfea02565949ab85dfed7662e96db7cb8be9198cc296aec41e30d1c",
+   "size": 314
+  },
+  "results/summary.txt": {
+   "sha256": "8d5605cafba633f3c95bb62375c0dc55dc96386e0375cc96ea7d153591557b22",
+   "size": 453
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cc5e107e8ffd01d70aeb1be20d39efb6ab008a39050cd5a71aa2f27602a1b590",
+  "run_id": "2026-11-30_092719Z_runtime-training_c0500ef"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T09:34:55Z",
+  "commit": "9cc115a7146ed95dd48f1454d2316cfca24416a0",
+  "count_unit": "",
+  "date_utc": "2026-11-30T09:34:55Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_093455Z_runtime_9cc115a",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RR-SWEEP-01 cloud: sweep modes benchmark, Phi-4-mini Q4, 1 question x 4 configs",
+  "verdict": "pass",
+  "verdict_reason": "Reduced from 2 questions x 7 configs after the cloud container restarted and killed the longer run; the earlier first row (pre-fix binary) was ungrounded only because of the citation bug fixed in PR #339"
+ },
+ "schema": 1
+}
