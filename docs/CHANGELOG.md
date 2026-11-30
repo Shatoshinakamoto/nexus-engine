@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - An embedding model refuses chat by name.
 
+## 2026-11-30 - Sweep evidence check accepts a quoted sentence with a citation
+
+### Fixed
+- Sweeps rejected a correct answer when the model wrapped its copied sentence in quotes and cited the excerpt after it (`"…" (s03)`): the citation made the verbatim check fail. The runtime now checks only the quoted span, or drops one short trailing `(…)`/`[…]` citation. The evidence must still appear word for word in a shown slice. Found by the first real-model benchmark row (Phi-4-mini, cloud).
+
 ## 2026-11-30 - Sweep modes on the native runtime; configurable retrieval
 
 ### Added

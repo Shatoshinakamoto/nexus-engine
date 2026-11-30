@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SC-5 (bounded work); OWASP ASVS V5.1; CISA Secure by Design (fail closed).
 - **Verification:** real run [`2026-11-30_074833Z_runtime-embeddings_4bf28a3`](../HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md) (6 + 2 passed, chat refusal included). No new crates.
 
+## 2026-11-30 — Sweep evidence cleaning keeps the grounded stop rule intact
+- **Type:** patch (correctness of a security-relevant check)
+- **CVE / CWE / advisory:** none; CWE-345 (the rule that must not weaken), CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/sweep_exec.rs` (`evidence_span`, `parse_reply`)
+- **What changed:** before the verbatim check, an EVIDENCE value is reduced to its quoted span, or loses one short trailing citation. Nothing is added to the value.
+- **Why it is secure now:** cleaning only removes text, so the result must still be at least 12 characters and appear verbatim in a slice the model was shown (NIST SP 800-53 SI-10, SI-7). A test asserts a made-up quote with a citation still fails.
+- **Verification:** `cargo test -p nexus-runtime --lib sweep_exec` 18 passed (two new); full suite in the archived run of this change.
+
 ## 2026-11-30 — Sweep modes and configurable retrieval: bounded, grounded, fail closed; MA-36 fixed
 - **Type:** hardening (new feature with security controls) + patch (MA-36)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-770, CWE-117, CWE-306, CWE-59, CWE-367, CWE-73; OWASP LLM01
