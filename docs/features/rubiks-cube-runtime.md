@@ -184,6 +184,7 @@ unchanged by this feature.
 - `cube_sched.rs` unit tests (8) and `cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs`: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
 - Benchmark: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md) (real model, identical outputs in every mode).
 - Batched injection (equals serial, replay after preemption exercised, misuse refused) plus serving regression:
-  [`2026-11-30_232343Z_runtime-cube_8dfe8b8`](../../HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md) (70 passed, 0 failed, 3 ignored).
+  [`2026-11-30_232343Z_runtime-cube_8dfe8b8`](../../HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md) (70 passed, 0 failed, 3 ignored); after rebase with lib tests
+  [`2026-11-30_232640Z_runtime-cube_ddd72b2`](../../HistoryTest/runs/2026-11-30_232640Z_runtime-cube_ddd72b2/RUN.md) (815 passed, 0 failed).
 - Injection: `tests/cube_inject.rs` (3 tests), `tests/cube_inject_real.rs` (real Qwen 2.5 0.5B): [`2026-11-30_230537Z_runtime-cube_253d1b6`](../../HistoryTest/runs/2026-11-30_230537Z_runtime-cube_253d1b6/RUN.md) (823 passed, 0 failed, with regression).
 - Archived runs: [`2026-11-30_223428Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (cube + integration suites, 80 passed, 0 failed, 3 skipped) and [`2026-11-30_223505Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) (lib unit tests).
