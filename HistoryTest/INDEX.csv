@@ -768,3 +768,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_232502Z_runtime_b8910fd,2026-11-30T23:25:02Z,runtime,b8910fd,,cloud container,pass,16,0,0,"NNS-1 tests after merging main (NFL-1, RCR-4) before merge of PR 362"
 2026-11-30_233849Z_runtime_4693c38,2026-11-30T23:38:49Z,runtime,4693c38,,cloud container,pass,4,0,0,NNS-1b real model: input-major sparse FFN on Qwen2.5 0.5B Instruct Q8_0
 2026-11-30_234358Z_runtime_4693c38,2026-11-30T23:43:58Z,runtime,4693c38,,cloud container,pass,2,0,0,NNS-1b real model: input-major sparse FFN on Phi-4-mini 3.8B (Q4_K_M GGUF compiled to Q8_0)
+2026-11-30_235210Z_runtime_77074ef,2026-11-30T23:52:10Z,runtime,77074ef,,cloud container,pass,20,0,0,NNS-1b unit and synthetic tests
