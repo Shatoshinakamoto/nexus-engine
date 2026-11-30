@@ -170,7 +170,7 @@ explicitly as a dataset.
 
 | Model | Passive job | Status |
 |---|---|---|
-| Small native MLP (`.safetensors`, `fc1/fc2`) | LoRA fine-tune with `train_native::run_finetune`; held-out gate | Backend exists; scheduler is NT-03. |
+| Small native MLP (`.safetensors`, `fc1/fc2`) | LoRA fine-tune with `train_native::run_finetune`; held-out gate | Backend and scheduler built (NT-03). |
 | `.nxm` (single or composite) | Adapter for one text component, stored as a linked generation; optional growth (`grow_native`) then adapter training | NT-05; LLM LoRA needs NT-07. |
 | GGUF LLM | Train LoRA on the dequantized target tensors (F16 / F32 working copy, size-capped), export a GGUF LoRA adapter and a `.nxu`; base GGUF untouched | NT-07 (native) or the production route's reviewed external tool (TRL / PEFT) meanwhile. |
 | safetensors LLM | Same as GGUF without the dequantize step | NT-07 or the production route. |

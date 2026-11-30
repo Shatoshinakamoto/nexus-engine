@@ -1,0 +1,37 @@
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 49.68s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-437ca94fac289f8b)
+
+running 9 tests
+test passive_scheduler::tests::idle_and_in_flight_are_tracked ... ok
+test passive_scheduler::tests::the_recent_ring_is_bounded ... ok
+test passive_train::tests::default_policy_trains_nothing_and_bad_files_fail_closed ... ok
+test passive_train::tests::gate_denies_by_default_and_fails_closed_on_unknown_power ... ok
+test passive_train::tests::keep_rule_needs_real_heldout_gain_over_base_and_best ... ok
+test passive_scheduler::tests::tick_does_nothing_without_a_policy_and_fails_closed_on_bad_files ... ok
+test passive_train::tests::caps_budget_and_limits_refuse_before_training ... ok
+test passive_train::tests::a_stop_hook_preempts_the_run_keeps_nothing_and_still_charges_the_budget ... ok
+test passive_train::tests::run_once_trains_keeps_a_verified_signed_generation_and_never_touches_the_base ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 674 filtered out; finished in 0.04s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.23s
+     Running tests/passive_cli.rs (target/debug/deps/passive_cli-a3180c7d56e59d39)
+
+running 1 test
+test passive_enable_run_once_verify_and_disable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/passive_server.rs (target/debug/deps/passive_server-63fddc5cf55ea95a)
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.20s
+

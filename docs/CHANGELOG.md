@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Passive training loop in the runtime server (NT-03b)
+
+### Added
+- `crates/nexus-runtime/src/passive_scheduler.rs`: request counter middleware (idle seconds, requests in flight), a background loop in `nexus-runtime serve` that runs one enabled model at a time when idle, and a ring of the last 32 outcomes ([feature](features/passive-training.md)).
+- Routes `GET/POST /v1/nexus/training/passive` (POST needs the management token and only toggles a listed model) and `GET /v1/nexus/training/runs`.
+- `NEXUS_PASSIVE_SCHEDULER`, `NEXUS_PASSIVE_TICK_SECONDS` ([config](configuration/passive-training.md)).
+- `passive_train::run_once_with_stop`: a real request stops a running job (outcome `preempted`).
+- Evidence: [`2026-11-30_080916Z_passive-scheduler_a8432d5`](../HistoryTest/runs/2026-11-30_080916Z_passive-scheduler_a8432d5/RUN.md), [`2026-11-30_081129Z_runtime_a8432d5`](../HistoryTest/runs/2026-11-30_081129Z_runtime_a8432d5/RUN.md) (680 passed).
+
 ## 2026-11-30 - Passive training, first step (NT-03a)
 
 ### Added

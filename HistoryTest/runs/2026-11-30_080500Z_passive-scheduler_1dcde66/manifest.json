@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "60a85914c8503575253e76fc2657570e1f4cc95f0293baa333ff1f36591b51dd",
+   "size": 1586
+  },
+  "command.txt": {
+   "sha256": "144d76c551423d7d11156dcc10601c76bd63e6ebb9390cd7833beafd4c92902b",
+   "size": 195
+  },
+  "environment.md": {
+   "sha256": "22351e417021b208ef6ddb4924933908eb57351b19fa92ba35587008f0bab568",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "6122914e50a8ff7cae57f3f6c94409829dd388d9da908d0205fb687dface82c5",
+   "size": 1399
+  },
+  "results/summary.txt": {
+   "sha256": "0f4933c224f0e3ad0308f05820af66a1a93bf6f87ed0d4d8b2f4fbca465274b8",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c12d0e771a504e8f9e861aaa715059d1e8b1bc5ec5c8446a3cbbcedb7507b468",
+  "run_id": "2026-11-30_074823Z_runtime_9dee4dc"
+ },
+ "run": {
+  "area": "passive-scheduler",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "1dcde66",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T08:05:00Z",
+  "dirty": false,
+  "duration_s": 97.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_080500Z_passive-scheduler_1dcde66",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-03b passive training loop and routes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
