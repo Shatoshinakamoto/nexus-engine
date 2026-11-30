@@ -1,0 +1,11 @@
+id: 2026-11-30_083322Z_runtime-embeddings_c9e00fe
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 682.7
+commit: c9e00fecca509e23ef44eae902701bb3d50ddd4e
+machine: cloud

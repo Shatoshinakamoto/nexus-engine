@@ -177,6 +177,79 @@ pub struct ArchVariant {
     /// stored under their llama.cpp `mmproj` names (`v.*`, `mm.*`). `None` for a text-only model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vision: Option<VisionSpec>,
+    /// Text-embedding model (NRT-2): how the last hidden states become one vector. `None` for a generative model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub embedding: Option<EmbeddingSpec>,
+}
+
+/// How an embedding model (Qwen3-Embedding, EmbeddingGemma) pools its final hidden states into one vector.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EmbeddingSpec {
+    /// `"mean"` (average over tokens), `"last"` (last token) or `"cls"` (first token); from GGUF `pooling_type`.
+    pub pooling: String,
+    /// `false` when tokens attend in both directions (EmbeddingGemma); `true` for decoder embedders (Qwen3).
+    pub causal: bool,
+    /// Linear layers applied after pooling, in order (sentence-transformers `Dense` modules), by tensor name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dense: Vec<String>,
+    /// Longest input in tokens that is computed exactly (the sliding window for a bidirectional model with sliding
+    /// layers, else the context); longer inputs are truncated and the response says so.
+    pub max_tokens: usize,
+    /// Append the end-of-sequence token after the text (GGUF `tokenizer.ggml.add_eos_token`).
+    pub add_eos: bool,
+    /// Prepend the beginning-of-sequence token (GGUF `tokenizer.ggml.add_bos_token`).
+    pub add_bos: bool,
+}
+
+/// Families whose embedding variant runs on the native decoder graph (the layers are ordinary attention layers).
+pub const NATIVE_EMBEDDING_FAMILIES: &[&str] = &["qwen3", "qwen2", "llama", "gemma3"];
+
+/// Reads the [`EmbeddingSpec`] of a GGUF embedding model of a family in [`NATIVE_EMBEDDING_FAMILIES`], or `None`
+/// when the file is a generative model (no pooling type, causal attention).
+///
+/// # Security
+/// Unknown pooling types and `dense.*` tensors with impossible shapes are refused (CWE-754, CWE-20).
+pub fn gguf_embedding_spec(gguf: &GgufFile, family: &str, hidden: usize, ctx: usize) -> Result<Option<EmbeddingSpec>> {
+    let meta = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}"));
+    let pooling = meta("pooling_type").and_then(|v| v.as_usize()).unwrap_or(0);
+    let causal = meta("attention.causal").and_then(|v| v.as_bool()).unwrap_or(true);
+    if pooling == 0 && causal {
+        return Ok(None);
+    }
+    let pooling = match pooling {
+        1 => "mean",
+        2 => "cls",
+        3 => "last",
+        0 => return fmt_err("embedding model declares no pooling type"),
+        other => return fmt_err(format!("embedding pooling type {other} is not supported (mean, cls, last are)")),
+    };
+    // sentence-transformers Dense modules: `dense.0.weight`, `dense.1.weight`, ... chained from the model width.
+    let mut dense = Vec::new();
+    let mut width = hidden;
+    for i in 0..8 {
+        let name = format!("dense.{i}.weight");
+        let Some(t) = gguf.tensors.iter().find(|t| t.name == name) else { break };
+        if t.row_major_shape.len() != 2 || t.row_major_shape[1] != width || t.row_major_shape[0] == 0 {
+            return fmt_err(format!("embedding projection '{name}' does not chain from width {width}"));
+        }
+        width = t.row_major_shape[0];
+        dense.push(name);
+    }
+    let window = meta("attention.sliding_window").and_then(|v| v.as_usize()).filter(|&w| w > 0);
+    let max_tokens = match (causal, window) {
+        (false, Some(w)) => w.min(ctx),
+        _ => ctx,
+    }
+    .clamp(1, 32_768);
+    let flag = |k: &str| gguf.get_meta(k).and_then(|v| v.as_bool());
+    Ok(Some(EmbeddingSpec {
+        pooling: pooling.to_string(),
+        causal,
+        dense,
+        max_tokens,
+        add_eos: flag("tokenizer.ggml.add_eos_token").unwrap_or(false),
+        add_bos: flag("tokenizer.ggml.add_bos_token").unwrap_or(true),
+    }))
 }
 
 /// Geometry of a vision encoder and its projector, read from a llama.cpp `clip` (mmproj) GGUF.
@@ -1408,6 +1481,10 @@ fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
     }
     let pooling = meta("pooling_type").and_then(|v| v.as_usize()).unwrap_or(0);
     let causal = meta("attention.causal").and_then(|v| v.as_bool()).unwrap_or(true);
+    // NRT-2: decoder-family embedders run natively (pooling read by `gguf_embedding_spec`).
+    if NATIVE_EMBEDDING_FAMILIES.contains(&family) {
+        return None;
+    }
     if pooling > 0 || !causal {
         return Some(format!(
             "this '{family}' file is an embedding model (it declares {}): it turns text into vectors and cannot \
@@ -1622,7 +1699,7 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     // position, so it equals plain split-half RoPE over `rope.dimension_count`.
     let rope_interleaved = gguf_rope_interleaved(&family)
         && !(family == "glm4" && gguf.get_meta("glm4.rope.dimension_sections").is_some());
-    let variant = gguf_variant(
+    let mut variant = gguf_variant(
         gguf,
         &family,
         hidden_size,
@@ -1631,6 +1708,7 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
         num_layers,
         max_seq_len,
     )?;
+    variant.embedding = gguf_embedding_spec(gguf, &family, hidden_size, max_seq_len)?;
 
     let config = ArchitectureConfig {
         kind,
