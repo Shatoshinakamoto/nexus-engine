@@ -758,3 +758,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_225738Z_runtime_1189249,2026-11-30T22:57:38Z,runtime,1189249,claude/project-thread-zg5fjf,cloud container,pass,,,,"Direct model loading, real models: Qwen 2.5 0.5B Q4_K_M and Q8_0 (Ollama store), SmolLM2 135M BF16 safetensors, plain GG"
 2026-11-30_225835Z_claude-ui_1189249,2026-11-30T22:58:35Z,claude-ui,1189249,claude/project-thread-zg5fjf,cloud container,pass,205,0,1,Desktop UI unit tests with the direct-load controls
 2026-11-30_225845Z_claude-rust_1189249,2026-11-30T22:58:45Z,claude-rust,1189249,claude/project-thread-zg5fjf,cloud container,pass,183,0,0,Rust shell core tests and parity fixtures with directLoad actions
+2026-11-30_230221Z_runtime_0fb0da2,2026-11-30T23:02:21Z,runtime,0fb0da2,,cloud container,pass,1006,0,3,Direct loading after rebase on main (176c9da)
