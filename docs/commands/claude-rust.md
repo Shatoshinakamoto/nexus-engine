@@ -260,6 +260,25 @@ the whole X screen (`fail-N-screen.png`), because native dialogs are not in the 
 Security: test-only, not shipped. A fresh home, data and models folder under the temp folder; an allow-listed
 environment for the app; child programs started with argument arrays (CWE-78); nothing is downloaded.
 
+**On Windows** (added 2026-11-30): the same script drives the app through WebView2 instead of WebDriver.
+
+```
+node tests\e2e\tauri-native-clickthrough.mjs --model A:\nexus-tests\models\<model>.gguf --work A:\nexus-tests\ct-work ^
+  --app <claude-rust.exe> --services <folder with nexus-proxy.exe and nexus-runtime.exe> --peer-tool <peer_updates.exe> --out A:\nexus-tests\ct-out
+```
+
+| Option | Type, default | What it does |
+|---|---|---|
+| `--work <folder>` | absolute path, required on Windows | The run's home, data and models folders. `USERPROFILE`, `APPDATA`, `LOCALAPPDATA` and `TEMP` of the app point into it, so nothing lands on the system drive. |
+
+How it differs from Linux: the app is started with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>`
+and driven over the Chrome DevTools Protocol (`scripts/win/cdp.mjs`, loopback only); native confirmations are
+answered through UI Automation (`scripts/win/dialog.ps1`, which presses the one button that is not Cancel); the
+process tree is closed with `taskkill /T /F` at the end. The Windows folder picker is **not driven**: check 2
+converts the model the Workshop detected in the models folder, and Merge ticks the detected `-copy` model. Run it as
+an ordinary account; the debugging port is bound to 127.0.0.1 and only for the test's own app process
+(SECURITY-WARNING: never set that variable for a normal app start, it opens the web view to local debuggers).
+
 ## Examples
 
 ```bash

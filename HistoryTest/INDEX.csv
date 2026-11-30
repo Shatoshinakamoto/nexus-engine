@@ -741,3 +741,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_194618Z_desktop-native_79a46e8,2026-11-30T19:46:18Z,desktop-native,79a46e8,,cloud container,fail,7,1,,"Desktop native click-through run 12 (7/8, element cap still hit)"
 2026-11-30_194622Z_runtime_5e96ea5,2026-11-30T19:46:22Z,runtime,5e96ea5,claude/project-thread-sygs2g,cloud container,pass,49,0,0,"nexus-runtime desktop routes, native jobs and aggregate tests (whole-round path choice)"
 2026-11-30_194900Z_desktop-native_5e96ea5,2026-11-30T19:49:00Z,desktop-native,5e96ea5,,cloud container,pass,8,0,,Desktop native click-through: 8 of 8 pass incl. Updates (.nxu)
+2026-11-30_195442Z_desktop-native_bd58fb6,2026-11-30T19:54:42Z,desktop-native,bd58fb6,,cloud container,pass,8,0,,Desktop native click-through run 14: Linux regression of the platform-aware harness (8/8)
+2026-11-30_200856Z_desktop-native_bd58fb6,2026-11-30T20:08:56Z,desktop-native,bd58fb6,,user PC (Windows),pass,8,0,,Desktop native click-through on the Windows PC: 8 of 8 pass

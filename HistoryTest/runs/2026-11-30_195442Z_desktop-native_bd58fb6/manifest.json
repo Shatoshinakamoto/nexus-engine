@@ -1,0 +1,238 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f86bf4f789b8d5da507ae4445ac64729bb424a242b3636017ea8a34138790ce",
+   "size": 4615
+  },
+  "artifacts/screens/01-start.png": {
+   "sha256": "86ff56dc0a8e4ecdd91f602bf8c597e50c8688b650eb59c808abecaff891f16a",
+   "size": 150847
+  },
+  "artifacts/screens/02-browse-folder.png": {
+   "sha256": "18d353534180d01210bd323ed197d96f3b701aeb24d4fa21546b5fa229b0a8fb",
+   "size": 52396
+  },
+  "artifacts/screens/03-convert-queue.png": {
+   "sha256": "d029c57255b81ab65002ba75f4d1479034812d026f3a135366779d9a5a35c4e0",
+   "size": 145584
+  },
+  "artifacts/screens/04-converted.png": {
+   "sha256": "86da49add27b52e0be70ebf6c0879049969cec0ba00180b11ac980e91ef55a4b",
+   "size": 150411
+  },
+  "artifacts/screens/05-chat-native.png": {
+   "sha256": "c7ed65b2b337d499a004aa24d8163cc586b78b6d436d40c5d09cea5c1325c8df",
+   "size": 120548
+  },
+  "artifacts/screens/06-train-form.png": {
+   "sha256": "b3deb891bc1d93cddcfb089e2d2370d7115a265c2a1b7b18bc76ab02aaa18aa4",
+   "size": 155695
+  },
+  "artifacts/screens/07-trained.png": {
+   "sha256": "34ce4fa42e627c6c09e387a0645a746b211c216d3fd12bfa7424a0ed149a648d",
+   "size": 149054
+  },
+  "artifacts/screens/08-adapter-installed.png": {
+   "sha256": "e9c9504f073e71a9ba36987d3f8b5e77b3d97e1597361a628b041d6496eb893d",
+   "size": 163768
+  },
+  "artifacts/screens/09-chat-with-adapter.png": {
+   "sha256": "d43fa3efc0ee49b83793aa5745cfdc6b33b9483b2db9a2b5c24b07a9e23ed7e5",
+   "size": 145310
+  },
+  "artifacts/screens/10-merge-form.png": {
+   "sha256": "c7a0dc452d747395a32e673229141f46b346fb17d49acb8bf711f82a197850d8",
+   "size": 160106
+  },
+  "artifacts/screens/11-merged.png": {
+   "sha256": "a63e9c71467da63643a6881518f17c193486feecf2aabca81888d6aac9a98a41",
+   "size": 161455
+  },
+  "artifacts/screens/12-grow-form.png": {
+   "sha256": "aa5fceb67a752f9f9d3ff86022fbd16df9830093e28207f98d6e37968d23a529",
+   "size": 158700
+  },
+  "artifacts/screens/13-grown.png": {
+   "sha256": "ba8c73007fc369bee85b4aed4f581b9d6b20fa960a4126bfb46e0d7bc23388be",
+   "size": 151150
+  },
+  "artifacts/screens/14-passive.png": {
+   "sha256": "ef5dcab99dc65719f16611d7b2abac747b9d3b8017cbc60e2b10249389383bf8",
+   "size": 115926
+  },
+  "artifacts/screens/15-update-verified.png": {
+   "sha256": "59945bc852717b9dc2e0782be4e33101bdaf649a85aca6482c82847bff6bc422",
+   "size": 147095
+  },
+  "artifacts/screens/16-combine-form.png": {
+   "sha256": "1fd0328e5a1a3a0c657ebd4e6138c9b5e86195691322fe7fc2cde85f59252b70",
+   "size": 151331
+  },
+  "artifacts/screens/17-combined.png": {
+   "sha256": "10f8a4d3d4711899f17e34b04928448a3832f992c6c2545e523bd6b6dc1c2546",
+   "size": 132849
+  },
+  "artifacts/screens/18-chat-with-combined.png": {
+   "sha256": "ecd23029cae140466f14314b28be92b674e9814e4de45a8779cead63c91e4dab",
+   "size": 164166
+  },
+  "artifacts/screens/approve-1796068337030.png": {
+   "sha256": "064623ef3eee302e6e6f2b673bca18af53b510930b829ff819fa89bda561933f",
+   "size": 160677
+  },
+  "artifacts/screens/approve-1796068359667.png": {
+   "sha256": "f0690baaf0887417ac94fe44eef9cb6ff2f878dafc69cfe98278d8e1b72f2a55",
+   "size": 172668
+  },
+  "artifacts/screens/approve-1796068392146.png": {
+   "sha256": "579ce3dfa591494cd75b8f03696007fc583413b97e9303173148f7260b798ab6",
+   "size": 164759
+  },
+  "artifacts/screens/approve-1796068408823.png": {
+   "sha256": "0b02cc614053ebaf6472f109c310abb7f8260404800bce4d3c6cb0309a512f4a",
+   "size": 175200
+  },
+  "artifacts/screens/approve-1796068428073.png": {
+   "sha256": "0ffc111707c440ace34638480efd55d61aca9914f4406de16478bc776884a73f",
+   "size": 170590
+  },
+  "artifacts/screens/approve-1796068439265.png": {
+   "sha256": "7eafc322db5e50d331fce1e596bf53df1ae17664e7391cc588b5064e145cfde6",
+   "size": 147707
+  },
+  "artifacts/screens/approve-1796068445329.png": {
+   "sha256": "34c0e5b1bf4caff051dbe4d53c912127b827387e8a7afa4c9c4439d5791ef38f",
+   "size": 144676
+  },
+  "artifacts/screens/view-API.png": {
+   "sha256": "b3d9f2fa114d5289bf50d7af1ec504f92ddda9cb7de15c84f61829d31f4cbcac",
+   "size": 140324
+  },
+  "artifacts/screens/view-Activity.png": {
+   "sha256": "8272d6b9427687fe66b3d190a70f3d0702beca97fed57d225900d38b76e887be",
+   "size": 166682
+  },
+  "artifacts/screens/view-Chat.png": {
+   "sha256": "00bbc07e1e6cba3579c2fd1db6735e17e69b49c49cc7bf1d45f31ea8efc33823",
+   "size": 162995
+  },
+  "artifacts/screens/view-Collapse.png": {
+   "sha256": "dd405acf05e56ad0ba8bb05b5e66f8b21ff4ea1cc92654249b8ca495ab4a5df2",
+   "size": 95306
+  },
+  "artifacts/screens/view-Connections.png": {
+   "sha256": "48d4c137fe47ea27f10f5bb68545836fca4938da58a4638e72216baa0b122286",
+   "size": 128090
+  },
+  "artifacts/screens/view-Fourth-mode.png": {
+   "sha256": "da3bb8c0c59dd5b8a51d0cc8b6badabd332c80580c42ef718edb4f47992c9011",
+   "size": 139373
+  },
+  "artifacts/screens/view-Help.png": {
+   "sha256": "472cce8b7a3ec463f042fae472d2c6adf6280b21347961f0aec38dcb6dd9e993",
+   "size": 192779
+  },
+  "artifacts/screens/view-Home.png": {
+   "sha256": "52c6aa1d42b1dd82ee2f120e114464a2a774813d723be3c7dcdf04b1327c11a9",
+   "size": 158653
+  },
+  "artifacts/screens/view-Memory.png": {
+   "sha256": "8d72a2c1cb2bddbcbb2b666b3c6959803f4ac7d0073fc18add6ba46b3a652ada",
+   "size": 94783
+  },
+  "artifacts/screens/view-Models.png": {
+   "sha256": "c49e8e01c359e3c2747e6008214fe09900a56208f2af97cfc0c94605cd88d869",
+   "size": 101709
+  },
+  "artifacts/screens/view-Research.png": {
+   "sha256": "47e10c52876b9ba2daca8eaedc9e5a904de84620e8f91bda8602bc373ef62635",
+   "size": 119769
+  },
+  "artifacts/screens/view-Router.png": {
+   "sha256": "f144f865ab5d59be24e72ebe03005c2bf93ba5c6a95e1d5e3b15d4c55cc251f9",
+   "size": 102547
+  },
+  "artifacts/screens/view-Runtime.png": {
+   "sha256": "418cee395e9e7644b7803c6879a17304a1c3906fb3d189f7ba10438322dd6f1e",
+   "size": 149966
+  },
+  "artifacts/screens/view-Settings.png": {
+   "sha256": "865ba12504d3716ef4b3dd4cd7d7195593facc6d63834b17653476a59c4f210d",
+   "size": 121145
+  },
+  "artifacts/screens/view-Swarm-Graph.png": {
+   "sha256": "429dc2e8e152253cea60fdcb3022043424d683136897131814d5f96a0ef1dd5f",
+   "size": 87602
+  },
+  "artifacts/screens/view-Tools.png": {
+   "sha256": "b8b4ef1f6f559f2eb1e26d2c61e64ecfb0c20f9ad87a6d1986cf0fcc3066118e",
+   "size": 99634
+  },
+  "artifacts/screens/view-Workflows.png": {
+   "sha256": "7e8cf04aed2b00cfe64ce0b291c8ef50c9271c0bd291369ac6654a6d5da17c0f",
+   "size": 122688
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f337111bf0a00ab166edbc7c83fff5443a368de102547505104623557efe8182",
+   "size": 133
+  },
+  "logs/driver.log": {
+   "sha256": "e25da2e1809c5cec1a93b67256ec967aca5f15619643d7711251e40c7e860b8f",
+   "size": 458
+  },
+  "logs/run14.log": {
+   "sha256": "fc2724c2454767155c8a171ac2aebc4a1c7812312f21ad8f9ef696ead242f894",
+   "size": 6189
+  },
+  "results/results.json": {
+   "sha256": "3e972e42a1aed750e3a624349430431c371c9cced8e51a60eca6835c2feb5d53",
+   "size": 3100
+  },
+  "results/summary.txt": {
+   "sha256": "1e676262b66d84753aed0bbd1ed073788660239ee2b4b09acc433022eca3b779",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b2216e71be7c068c17ed42a4f8e3d32ecded31db41c84da906abcfbaf3a7709",
+  "run_id": "2026-11-30_194900Z_desktop-native_5e96ea5"
+ },
+ "run": {
+  "area": "desktop-native",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T19:54:42Z",
+  "commit": "bd58fb6",
+  "count_unit": "",
+  "date_utc": "2026-11-30T19:54:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_195442Z_desktop-native_bd58fb6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {
+   "logs/run14.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop native click-through run 14: Linux regression of the platform-aware harness (8/8)",
+  "verdict": "pass",
+  "verdict_reason": "The Windows additions did not change the Linux run."
+ },
+ "schema": 1
+}
