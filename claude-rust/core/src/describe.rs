@@ -609,6 +609,32 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Start fuse",
         ),
+        "loraTrain" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("output_name"), Some(&s("lora"))), 80),
+            "Start LoRA training?".into(),
+            vec![
+                "Trains a LoRA adapter on the chosen .nexus model from your JSONL data, inside the runtime. It can use the CPU and memory for a long time; you can cancel it.".into(),
+                "The result is a signed .nxu update in the job folder; nothing changes in chat until you install it.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Start training",
+        ),
+        "adapterSet" => {
+            let removing = b.get("job_id").is_none_or(Value::is_null) && b.get("path").is_none_or(Value::is_null);
+            req(
+                act,
+                body,
+                quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+                if removing { "Remove this model's chat adapter?".into() } else { "Install a chat adapter on this model?".into() },
+                vec![
+                    "Every chat with this model answers through the adapter until it is removed or the runtime restarts. The runtime verifies the update's signature and base first.".into(),
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                if removing { "Remove adapter" } else { "Install adapter" },
+            )
+        }
         "quorumsSave" => req(
             act,
             body,

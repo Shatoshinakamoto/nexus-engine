@@ -20,6 +20,7 @@ High-performance Rust Axum reverse proxy connecting frontends and client tools t
 - `--host <ip>`: Local interface address to bind to (default: `127.0.0.1`).
 - `--port <u16>`: TCP port to listen on (default: `11435`).
 - `--ollama-url <url>`: Target upstream Ollama service URL (default: `http://127.0.0.1:11434`).
+- `--runtime-url <url>` (**added 2026-11-30**): optional second upstream, the native NEXUS runtime (for example `http://127.0.0.1:11436`). Chat, generate and `/api/show` requests for a model the runtime lists in its `/api/tags` go to the runtime; every other model still goes to `--ollama-url`. `/api/tags` then lists both (runtime models first, each marked `"nexus_upstream": "runtime"` or `"ollama"`), and still lists the runtime's models when Ollama is down. Same checks as `--ollama-url`: HTTP(S), no credentials, query or fragment, loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`. The runtime's catalog is cached 5 s, read with a 3 s timeout, at most 4 MiB and 2,048 names. Unset (the default) keeps the single-upstream behaviour exactly. NEXUS Desktop sets it whenever the runtime service is enabled.
 - `--db-path <path>`: SQLite database file (default: `./nexus_state.db`).
 - `--token-budget <usize>`: Active Working Memory token budget (default: `2048`).
 - `--airlock-threshold <usize>`: Token threshold for tool output interception (default: `250`).
@@ -38,6 +39,7 @@ Each option maps to an environment variable (flags win):
 | `--host` | `NEXUS_PROXY_HOST` |
 | `--port` | `NEXUS_PROXY_PORT` |
 | `--ollama-url` | `NEXUS_OLLAMA_URL` |
+| `--runtime-url` | `NEXUS_RUNTIME_URL` (empty means unset) |
 | `--db-path` | `NEXUS_DB_PATH` |
 | `--token-budget` | `NEXUS_TOKEN_BUDGET` |
 | `--airlock-threshold` | `NEXUS_AIRLOCK_THRESHOLD` |

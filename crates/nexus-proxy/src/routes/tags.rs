@@ -16,31 +16,21 @@ use crate::server::AppState;
 /// `GET /api/tags` handler.
 pub async fn tags_handler(State(state): State<AppState>) -> Result<impl IntoResponse, ProxyError> {
     if !state.config.mock_ollama {
-        let upstream_url = format!("{}/api/tags", state.config.ollama_url.trim_end_matches('/'));
-        state.gate_upstream(&upstream_url).await?;
-        let resp = state
-            .http_client
-            .get(&upstream_url)
-            .send()
-            .await
-            .map_err(|_| {
-                ProxyError::Upstream("Ollama model catalog service unavailable".to_string())
-            })?;
-        if !resp.status().is_success() {
-            return Err(ProxyError::Upstream(format!(
-                "Ollama model catalog service returned HTTP {}",
-                resp.status().as_u16()
-            )));
+        if state.config.runtime_url.is_none() {
+            // Single upstream: Ollama's answer is passed through unchanged, exactly as before.
+            return fetch_ollama_tags(&state).await.map(Json);
         }
-        let val = resp.json::<Value>().await.map_err(|_| {
-            ProxyError::Upstream("Ollama model catalog service returned invalid JSON".to_string())
-        })?;
-        if val.get("models").and_then(Value::as_array).is_none() {
-            return Err(ProxyError::Upstream(
-                "Ollama model catalog service returned invalid models".to_string(),
-            ));
-        }
-        return Ok(Json(val));
+        let ollama = fetch_ollama_tags(&state).await;
+        // Two upstreams (owner request 2026-11-30): the native runtime's models are listed too, marked
+        // `nexus_upstream: "runtime"`, so the desktop chat can pick them. Without a runtime this is a no-op.
+        let runtime = crate::upstream::runtime_models(&state).await;
+        return match ollama {
+            Ok(val) => Ok(Json(crate::upstream::merge_catalog(Some(val), &runtime))),
+            // SECURITY: fail closed as before when neither upstream has a catalog; when only Ollama is down the
+            // runtime's models are still offered (availability, NIST SC-5) without exposing the Ollama error.
+            Err(e) if runtime.is_empty() => Err(e),
+            Err(_) => Ok(Json(crate::upstream::merge_catalog(None, &runtime))),
+        };
     }
 
     // Fixture catalog is available only when mock mode is explicitly enabled.
@@ -79,6 +69,33 @@ pub async fn tags_handler(State(state): State<AppState>) -> Result<impl IntoResp
             }
         ]
     })))
+}
+
+/// Reads and checks Ollama's `/api/tags` (fails closed with a generic message on any problem).
+async fn fetch_ollama_tags(state: &AppState) -> Result<Value, ProxyError> {
+    let upstream_url = format!("{}/api/tags", state.config.ollama_url.trim_end_matches('/'));
+    state.gate_upstream(&upstream_url).await?;
+    let resp = state
+        .http_client
+        .get(&upstream_url)
+        .send()
+        .await
+        .map_err(|_| ProxyError::Upstream("Ollama model catalog service unavailable".to_string()))?;
+    if !resp.status().is_success() {
+        return Err(ProxyError::Upstream(format!(
+            "Ollama model catalog service returned HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let val = resp.json::<Value>().await.map_err(|_| {
+        ProxyError::Upstream("Ollama model catalog service returned invalid JSON".to_string())
+    })?;
+    if val.get("models").and_then(Value::as_array).is_none() {
+        return Err(ProxyError::Upstream(
+            "Ollama model catalog service returned invalid models".to_string(),
+        ));
+    }
+    Ok(val)
 }
 
 /// `GET /v1/models` handler providing OpenAI model listing parity over live Ollama/OpenAI upstreams or labeled mock fixtures.
@@ -207,7 +224,9 @@ pub async fn api_show_handler(
         })));
     }
 
-    let upstream_url = format!("{}/api/show", state.config.ollama_url.trim_end_matches('/'));
+    // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
+    let upstream = crate::upstream::for_model(&state, &model).await;
+    let upstream_url = format!("{}/api/show", upstream.base());
     state.gate_upstream(&upstream_url).await?;
     let resp = state
         .http_client
@@ -376,5 +395,47 @@ mod tests {
         assert_eq!(code, StatusCode::OK);
         assert_eq!(response["nexus_execution_mode"], "mock");
         assert!(!response["models"].as_array().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn runtime_models_are_listed_and_survive_an_ollama_outage() {
+        let rt_app = Router::new().route(
+            "/api/tags",
+            get(|| async { r#"{"models":[{"name":"gemma3-4b"},{"name":"bad\u0007"}]}"# }),
+        );
+        let rt_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let rt_url = format!("http://{}", rt_listener.local_addr().unwrap());
+        let rt_task = tokio::spawn(async move { axum::serve(rt_listener, rt_app).await.unwrap() });
+        let ol_app = Router::new().route(
+            "/api/tags",
+            get(|| async { r#"{"models":[{"name":"llama3.2:latest"}]}"# }),
+        );
+        let ol_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let ol_url = format!("http://{}", ol_listener.local_addr().unwrap());
+        let ol_task = tokio::spawn(async move { axum::serve(ol_listener, ol_app).await.unwrap() });
+
+        let mut st = test_state(false, ol_url);
+        st.config.runtime_url = Some(rt_url.clone());
+        let (code, response) = invoke(st).await;
+        assert_eq!(code, StatusCode::OK);
+        let names: Vec<_> = response["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| (m["name"].as_str().unwrap().to_string(), m["nexus_upstream"].as_str().unwrap().to_string()))
+            .collect();
+        assert_eq!(
+            names,
+            [("gemma3-4b".to_string(), "runtime".to_string()), ("llama3.2:latest".to_string(), "ollama".to_string())]
+        );
+        ol_task.abort();
+
+        // Ollama gone: the runtime's models are still offered.
+        let mut st = test_state(false, "http://127.0.0.1:1".to_string());
+        st.config.runtime_url = Some(rt_url);
+        let (code, response) = invoke(st).await;
+        rt_task.abort();
+        assert_eq!(code, StatusCode::OK);
+        assert_eq!(response["models"].as_array().unwrap().len(), 1);
     }
 }

@@ -1,0 +1,11 @@
+id: 2026-11-30_121016Z_claude-rust_bf92461
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 183
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.1
+commit: bf92461cb51b1c80cca08a3516c1412e4c6fc1d0
+machine: cloud

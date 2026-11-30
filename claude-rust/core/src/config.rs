@@ -76,6 +76,7 @@ impl ServiceKind {
                 "--port",
                 "--db-path",
                 "--ollama-url",
+                "--runtime-url",
                 "--mock-ollama",
             ],
             ServiceKind::Runtime => &["--host", "--port", "--models-dir"],

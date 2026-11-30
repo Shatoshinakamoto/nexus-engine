@@ -134,6 +134,7 @@ async fn nx_p3_p4_p6_live_proxy_and_upstream_conformance() {
         airlock_threshold: 250,
         top_k_tools: 5,
         mock_ollama: false,
+        runtime_url: None,
     };
     let state = AppState::new(cfg).unwrap();
     let app = build_router(state.clone());

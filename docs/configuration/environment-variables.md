@@ -11,6 +11,7 @@ Gateway security settings are constructor options, not process environment varia
 | `NEXUS_PROXY_HOST` | `127.0.0.1` | Address the proxy binds to. Keep loopback for local use. |
 | `NEXUS_PROXY_PORT` | `11435` | TCP port for the proxy. |
 | `NEXUS_OLLAMA_URL` | `http://127.0.0.1:11434` | Upstream Ollama base URL. In Compose's Ollama profile, the service URL is `http://ollama:11434`. |
+| `NEXUS_RUNTIME_URL` | unset | nexus-proxy: optional native NEXUS runtime base URL; chat for the models it lists is routed there ([command](../commands/nexus-proxy.md)). Loopback only unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`. |
 | `NEXUS_DB_PATH` | `./nexus_state.db` | SQLite state database path. |
 | `NEXUS_FS_ROOT` | unset (host filesystem reads disabled) | Root for the mock-only local read/list adapter; also requires `NEXUS_MOCK_TOOLS=1`. Canonical checks are not a race-safe OS isolation boundary. |
 | `NEXUS_MOCK_OLLAMA` | `0` (native) / `1` (Compose default) | Enables deterministic mock responses. Accepts `1/0`, `true/false`, `yes/no`, or `on/off`. Invalid values cause startup to fail. |

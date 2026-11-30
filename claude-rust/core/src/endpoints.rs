@@ -365,6 +365,15 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "modelsConvert" => EndpointCall::post("/v1/nexus/jobs/convert", Value::Object(o)),
         // SECURITY: the runtime validates and digests every model path; the shell confirms first (AC-3, AU-2).
         "modelsFuse" => EndpointCall::post("/v1/nexus/jobs/fuse", Value::Object(o)),
+        // Desktop parity (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-20, CWE-915);
+        // the runtime validates every path, digests inputs, needs `confirmed` and verifies adapters (CWE-345).
+        "loraTrain" => EndpointCall::post(
+            "/v1/nexus/jobs/lora-train",
+            Value::Object(pick_keys(&o, &["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "confirmed"])),
+        ),
+        "adaptersList" => EndpointCall::get("/v1/nexus/adapters"),
+        "adapterSet" => EndpointCall::post("/v1/nexus/adapters", Value::Object(pick_keys(&o, &["model", "job_id", "path"]))),
+        "updateInspect" => EndpointCall::post("/v1/nexus/updates/inspect", Value::Object(pick_keys(&o, &["job_id", "path"]))),
         "jobGet" | "jobResult" => {
             let id = units_lossy(&param(o.get("job_id"), ""));
             // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

@@ -716,3 +716,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_113229Z_claude-ui_dbfc23b,2026-11-30T11:32:29Z,claude-ui,dbfc23b,,cloud container,pass,193,0,0,"claude-ui unit tests: model intake, chat pictures, events"
 2026-11-30_113243Z_claude-rust_dbfc23b,2026-11-30T11:32:43Z,claude-rust,dbfc23b,,cloud container,pass,197,0,0,"claude-rust core + shell tests: model intake, models.pick, chat pictures, parity"
 2026-11-30_113252Z_proxy_dbfc23b,2026-11-30T11:32:52Z,proxy,dbfc23b,,cloud container,pass,58,0,0,nexus-proxy tests after the 24 MiB chat body cap
+2026-11-30_121007Z_claude-ui_bf92461,2026-11-30T12:10:07Z,claude-ui,bf92461,,cloud container,pass,193,0,0,Desktop native runtime: UI suite
+2026-11-30_121016Z_claude-rust_bf92461,2026-11-30T12:10:16Z,claude-rust,bf92461,,cloud container,pass,183,0,0,Desktop native runtime: core + parity
+2026-11-30_121021Z_proxy_bf92461,2026-11-30T12:10:21Z,proxy,bf92461,,cloud container,pass,62,0,0,nexus-proxy runtime upstream
+2026-11-30_121039Z_runtime_bf92461,2026-11-30T12:10:39Z,runtime,bf92461,,cloud container,pass,727,0,3,Runtime lib + desktop routes end to end

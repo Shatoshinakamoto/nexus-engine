@@ -224,6 +224,13 @@ pub fn build_launch_plan(
                 "--ollama-url".into(),
                 format!("http://127.0.0.1:{}", config.services.ollama_port),
             ];
+            // Two upstreams (owner request 2026-11-30): with the native runtime enabled, chat for the models it
+            // lists goes there and its models appear in the chat's model list. SECURITY: a loopback URL the app
+            // builds from its own validated port (SC-7); the flag is reserved so arguments cannot repoint it.
+            if config.services.runtime.enabled {
+                args.push("--runtime-url".into());
+                args.push(format!("http://127.0.0.1:{}", config.services.runtime.port));
+            }
             if config.mock_upstream {
                 args.push("--mock-ollama".into());
             }
@@ -384,6 +391,26 @@ mod tests {
         demo.mock_upstream = true;
         let plan = launch_preview(&demo, ServiceKind::Proxy, &paths).unwrap();
         assert_eq!(plan.args.last().unwrap(), "--mock-ollama");
+    }
+
+    /// Desktop chat reaches the native runtime: the proxy gets the runtime's loopback URL only while the runtime
+    /// service is enabled, and an argument cannot repoint it (reserved flag).
+    #[test]
+    fn proxy_gets_the_runtime_upstream_only_when_the_runtime_is_enabled() {
+        let paths = LaunchPaths {
+            data_dir: "/data/".into(),
+            ..Default::default()
+        };
+        let plan = launch_preview(&default_config(), ServiceKind::Proxy, &paths).unwrap();
+        let at = plan.args.iter().position(|a| a == "--runtime-url").unwrap();
+        assert_eq!(plan.args[at + 1], "http://127.0.0.1:11436");
+        let mut off = default_config();
+        off.services.runtime.enabled = false;
+        let plan = launch_preview(&off, ServiceKind::Proxy, &paths).unwrap();
+        assert!(!plan.args.iter().any(|a| a == "--runtime-url"));
+        let mut bad = default_config();
+        bad.services.proxy.args = vec!["--runtime-url=http://evil.example".into()];
+        assert!(launch_preview(&bad, ServiceKind::Proxy, &paths).is_err());
     }
 
     #[test]

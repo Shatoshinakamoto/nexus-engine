@@ -1,0 +1,11 @@
+id: 2026-11-30_121039Z_runtime_bf92461
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 727
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 85.0
+commit: bf92461cb51b1c80cca08a3516c1412e4c6fc1d0
+machine: cloud

@@ -111,6 +111,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/desktop-native-runtime.md`](./features/desktop-native-runtime.md) | NEXUS Desktop on the native NEXUS runtime: chat reaches the runtime's models (proxy `--runtime-url`), Model Workshop **Train LoRA** (native LoRA job, slice-swept option, memory budget), `.nxu` inspection and chat adapters (2026-11-30). |
 | [`docs/features/desktop-model-intake.md`](./features/desktop-model-intake.md) | NEXUS Desktop Model Workshop intake: drag and drop of model files and folders (recursive), Browse files / Browse folder, Ollama blob naming, Convert queue with `.nexus` output, separate Merge and Fuse pages, and real chat pictures for vision models (2026-11-30). |
 | [`docs/features/nexus-store.md`](./features/nexus-store.md) | Unified transactional SQLite state engine, FTS5 `bm25()` keyword indexing, float32 vector cosine similarity, `memory.recall`, and hybrid `ToolCard` routing (`F-03`, `F-09`, `F-12`). |
 | [`docs/features/nexus-airlock.md`](./features/nexus-airlock.md) | `> 250`-token MCP tool output interceptor, SHA-256 artifact archival, `~30-token` structural Concept Map generator, and 4-mode `artifact.query` engine (`F-05`, `F-08`). |

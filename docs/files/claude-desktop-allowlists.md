@@ -221,6 +221,8 @@ skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).
 | `runtime.offlineSet` | Changes the runtime's Offline Mode egress policy (`DR-28`). | 2026-11-26 (desktop phase 11) |
 | `runtime.compositeCreate` | Writes a signed `.nxm` v2.1 composite container file (`UNX-P2`). | 2026-11-26 (desktop phase 11) |
 | `runtime.productionRecordCreate` | Records a `ProductionRecordV1` lineage & speaker-consent manifest (`UNX-P9`). | 2026-11-26 (desktop phase 11) |
+| `runtime.loraTrain` | Starts native LoRA training of a `.nexus` model (long CPU and memory use; writes a signed `.nxu`). Owner request, thread "Bring all new features into the desktop app". | 2026-11-30 |
+| `runtime.adapterSet` | Installs or removes a model's chat adapter: every answer of that model changes. Same request. | 2026-11-30 |
 
 Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pull`; `config.reset`;
 `config.importJson`; `secrets.remove`; `setup.checkProgram` (added 2026-11-23, PR 4b: running a program found on
@@ -252,6 +254,7 @@ expose a service on the network or point it at another database (NIST SC-7, CWE-
 | Service | Reserved flags | Added |
 |---|---|---|
 | `proxy` | `--host`, `--port`, `--db-path`, `--ollama-url`, `--mock-ollama` | 2026-11-23 |
+| `proxy` | `--runtime-url` (the app points chat at its own native runtime; an argument must not repoint it) | 2026-11-30 |
 | `runtime` | `--host`, `--port`, `--models-dir` | 2026-11-23 |
 | `gateway` | none (configured through environment variables the app sets) | 2026-11-23 |
 

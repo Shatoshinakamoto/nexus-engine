@@ -107,7 +107,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 54] = [
+pub const RUNTIME_ACTIONS: [&str; 58] = [
     "health",
     "models",
     "safeguardsGet",
@@ -164,6 +164,11 @@ pub const RUNTIME_ACTIONS: [&str; 54] = [
     "retrievalSettingsGet",
     "retrievalSettingsSet",
     "retrievalResolve",
+    // Desktop parity (owner 2026-11-30): native LoRA training job, chat adapters, `.nxu` update inspection.
+    "loraTrain",
+    "adaptersList",
+    "adapterSet",
+    "updateInspect",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -179,7 +184,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 18] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 20] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -198,6 +203,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 18] = [
     "stateFork",
     "growthLimitsSet",
     "retrievalSettingsSet",
+    "loraTrain",
+    "adapterSet",
 ];
 
 /// Named slots of the encrypted vault.

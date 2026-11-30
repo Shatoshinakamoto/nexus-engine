@@ -727,7 +727,7 @@ export function ModelsView() {
           { value: "disk", label: "On this computer" },
           { value: "get", label: "Get models" },
           { value: "verify", label: "Verify NEXUS files" },
-          { value: "workshop", label: "Convert / Fuse / Compose" },
+          { value: "workshop", label: "Model Workshop" },
           { value: "backends", label: "Backends & Stores" },
         ]}
       />

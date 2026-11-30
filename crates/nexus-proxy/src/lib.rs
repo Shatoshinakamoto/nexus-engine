@@ -22,6 +22,7 @@ pub mod p2p_profile;
 pub mod routes;
 pub mod server;
 pub mod session_roots;
+pub mod upstream;
 pub mod verifier;
 pub mod workflows;
 
@@ -61,6 +62,16 @@ pub struct ProxyConfig {
     pub top_k_tools: usize,
     /// Enables deterministic built-in mock Ollama upstream for headless testing.
     pub mock_ollama: bool,
+    /// Optional second upstream: the native NEXUS runtime's base URL (for example `"http://127.0.0.1:11436"`).
+    /// When set, chat and generate requests for a model the runtime lists in its `/api/tags` go to the runtime,
+    /// every other model still goes to `ollama_url`, and `/api/tags` lists both (see [`upstream`]).
+    ///
+    /// # Security
+    /// Validated like `ollama_url` at startup: HTTP(S), no credentials, query or fragment, loopback unless
+    /// `NEXUS_ALLOW_REMOTE_OLLAMA=1` (`NIST SC-7`, `CWE-918`). `None` (the default) keeps the old single-upstream
+    /// behaviour.
+    #[serde(default)]
+    pub runtime_url: Option<String>,
 }
 
 /// Live-mutable Track 1 Middleware & Proxy runtime parameters (`GET/POST /nexus/config`).
@@ -128,6 +139,7 @@ impl Default for ProxyConfig {
             airlock_threshold: 250,
             top_k_tools: 5,
             mock_ollama: false,
+            runtime_url: None,
         }
     }
 }

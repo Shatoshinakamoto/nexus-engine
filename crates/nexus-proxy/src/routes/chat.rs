@@ -840,7 +840,10 @@ pub async fn api_chat_handler(
 
     // Live upstream forwarding (fail-closed HTTP 502 on error; defer Vision Airlock commit until upstream succeeds)
     if !state.config.mock_ollama {
-        let upstream_url = format!("{}/api/chat", state.config.ollama_url.trim_end_matches('/'));
+        // Two-upstream routing (owner request 2026-11-30): models the native runtime lists go to the runtime.
+        // SECURITY: only the two startup-validated upstreams can be chosen (CWE-918); see crate::upstream.
+        let upstream = crate::upstream::for_model(&state, model).await;
+        let upstream_url = format!("{}/api/chat", upstream.base());
         state.gate_upstream(&upstream_url).await?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
@@ -1086,10 +1089,9 @@ pub async fn openai_chat_completions_handler(
 
     // Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`), fail-closed HTTP 502 on upstream failure.
     if !state.config.mock_ollama {
-        let upstream_url = format!(
-            "{}/v1/chat/completions",
-            state.config.ollama_url.trim_end_matches('/')
-        );
+        // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
+        let upstream = crate::upstream::for_model(&state, model).await;
+        let upstream_url = format!("{}/v1/chat/completions", upstream.base());
         state.gate_upstream(&upstream_url).await?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
@@ -1331,10 +1333,9 @@ pub async fn api_generate_handler(
     );
 
     if !state.config.mock_ollama {
-        let upstream_url = format!(
-            "{}/api/generate",
-            state.config.ollama_url.trim_end_matches('/')
-        );
+        // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
+        let upstream = crate::upstream::for_model(&state, model).await;
+        let upstream_url = format!("{}/api/generate", upstream.base());
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
         forward_obj.insert(
@@ -1938,5 +1939,43 @@ mod tests {
         assert!(fwd_msgs
             .iter()
             .any(|m| m["role"] == "tool" && m["tool_call_id"] == "call_1"));
+    }
+
+    #[tokio::test]
+    async fn chat_goes_to_the_runtime_for_its_models_and_to_ollama_for_the_rest() {
+        async fn serve(app: Router) -> (String, tokio::task::JoinHandle<()>) {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}", listener.local_addr().unwrap());
+            (url, tokio::spawn(async move { axum::serve(listener, app).await.unwrap() }))
+        }
+        let reply = |who: &'static str| {
+            post(move || async move {
+                Json(json!({"model": "m", "message": {"role": "assistant", "content": who}, "done": true}))
+            })
+        };
+        let (rt_url, rt) = serve(
+            Router::new()
+                .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+                .route("/api/chat", reply("FROM_RUNTIME")),
+        )
+        .await;
+        let (ol_url, ol) = serve(Router::new().route("/api/chat", reply("FROM_OLLAMA"))).await;
+        for (model, expect) in [("native-qwen:latest", "FROM_RUNTIME"), ("llama3.2", "FROM_OLLAMA")] {
+            let mut st = test_state(false);
+            st.config.ollama_url = ol_url.clone();
+            st.config.runtime_url = Some(rt_url.clone());
+            let request = json!({
+                "model": model,
+                "messages": [{"role": "user", "content": format!("route test {model}")}],
+                "stream": false
+            });
+            let response = api_chat_handler(State(st), Json(request)).await.unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let bytes = axum::body::to_bytes(response.into_body(), 8192).await.unwrap();
+            let body: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(body["message"]["content"], expect, "model {model}");
+        }
+        rt.abort();
+        ol.abort();
     }
 }

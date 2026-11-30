@@ -147,6 +147,11 @@ export const RUNTIME_ACTIONS = [
   "retrievalSettingsGet",
   "retrievalSettingsSet",
   "retrievalResolve",
+  // Desktop parity (owner 2026-11-30): native LoRA training job, chat adapters, `.nxu` update inspection.
+  "loraTrain",
+  "adaptersList",
+  "adapterSet",
+  "updateInspect",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -187,6 +192,9 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "stateFork",
   "growthLimitsSet",
   "retrievalSettingsSet",
+  // Training uses the machine for a long time and installing an adapter changes every answer of a model.
+  "loraTrain",
+  "adapterSet",
 ];
 
 /**

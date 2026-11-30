@@ -449,6 +449,10 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "retrievalSettingsGet",
   "retrievalSettingsSet",
   "retrievalResolve",
+  "loraTrain",
+  "adaptersList",
+  "adapterSet",
+  "updateInspect",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [

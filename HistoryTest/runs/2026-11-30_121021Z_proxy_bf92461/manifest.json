@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c5d4c5d9cf0f3108ac4aa0043339c8a27aa9b78c51f1ac0075e4e6e1dadbfe4f",
+   "size": 1414
+  },
+  "command.txt": {
+   "sha256": "5d0c641c0b18a5fe1cac18145e51a5fa6c3f0549014abf34864f28ebaaa73453",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "244bd8be097f02fb3bfcf6e581b672b852817c6c9d83d8de0d3fa7b1bed6c16d",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "3d62d20812f7671d7bcb5a0cb513328d3467d2e45a3a51dbec4a4019b867dcd5",
+   "size": 6665
+  },
+  "results/summary.txt": {
+   "sha256": "c329a33d74142ebd38431377ce2d91b4d23cec1b53d8cdf79e8c00b552bf42ba",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d6e07d75f07412d388b5dc240ac480315ae3116c10a45c11bebad12a762e8a0",
+  "run_id": "2026-11-30_121016Z_claude-rust_bf92461"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bf92461cb51b1c80cca08a3516c1412e4c6fc1d0",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T12:10:21Z",
+  "dirty": false,
+  "duration_s": 14.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_121021Z_proxy_bf92461",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 62,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude-desktop-thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy runtime upstream",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

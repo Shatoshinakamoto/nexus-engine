@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd crates/nexus-runtime && cargo test --lib 2>&1 | grep -v XDG_RUNTIME_DIR && cargo test --test desktop_routes

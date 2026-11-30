@@ -84,7 +84,7 @@ curl -s -X POST http://127.0.0.1:11436/v1/nexus/composites/verify -H 'Content-Ty
 curl -s http://127.0.0.1:11436/v1/nexus/production/records
 ```
 
-In **NEXUS Desktop**, open **Models -> Convert / Fuse / Compose** to build and verify `.nxm` v2.1 composites or record a `UNX-P9` production lineage manifest.
+In **NEXUS Desktop**, open **Models -> Model Workshop** to build and verify `.nxm` v2.1 composites or record a `UNX-P9` production lineage manifest.
 
 ---
 

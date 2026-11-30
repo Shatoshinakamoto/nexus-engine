@@ -592,6 +592,13 @@ export function createMockBridge(): Bridge {
         retrievalSettings = { profile: { ...(b.profile ?? {}) }, allow_model_defaults: b.allow_model_defaults !== false };
         return ok({ ok: true, settings: retrievalSettings, persisted: false });
       }
+      case "adaptersList":
+        return ok({ models: [] });
+      case "loraTrain":
+      case "adapterSet":
+      case "updateInspect":
+        // Honest preview: training and adapters need a real .nexus model and the native runtime (mock audit rule).
+        return { ok: false, error: "LoRA training and adapters run on a real model; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "retrievalResolve":
       case "sweepRun":
         // Honest preview: a sweep runs a real model, which the browser preview does not have (mock audit rule).

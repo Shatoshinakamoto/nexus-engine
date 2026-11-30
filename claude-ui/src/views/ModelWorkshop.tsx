@@ -11,6 +11,9 @@
  *              optional one-click conversion of the published model to `.nxm`.
  *            - Compose: a fresh random file UUID and the licence the person names (NOASSERTION when unknown).
  *            - Provenance: shows only the records the runtime wrote for real jobs; nothing is invented.
+ *            - Train LoRA (owner 2026-11-30, desktop parity): `loraTrain` (`POST /v1/nexus/jobs/lora-train`) on a
+ *              `.nexus` model with JSONL data, polled like the others; the signed `.nxu` result is inspected with
+ *              `updateInspect` and installed as the model's chat adapter with `adapterSet` (`adaptersList` shows it).
  *            - Growth limits (owner 2026-11-30): the most parameters and disk space a growing model may reach, and the
  *              free space to keep; read with `growthLimitsGet`, saved with `growthLimitsSet`.
  * Inputs: local model scan (shell), runtime job records. Outputs: runtime job submissions.
@@ -19,7 +22,7 @@
  *           built by allow-listing helpers in `lib/unxModels.ts` (CWE-20); the runtime re-validates paths (CWE-22).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton } from "../components/ui";
+import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { ModelIntake, acceptConvertInput, acceptMergeInput } from "../components/ModelIntake";
 import { toast, useApp, useAsync } from "../lib/store";
@@ -632,9 +635,240 @@ function GrowthLimitsCard() {
   );
 }
 
+/** The model-folder name the runtime knows a `.nexus` file by (its file name without the extension). */
+function nexusName(path: string): string {
+  return (path.split(/[\\/]/).pop() ?? path).replace(/\.nexus$/i, "");
+}
+
+/** Whole number in [min, max] from form text, else null. */
+function intIn(text: string, min: number, max: number): number | null {
+  const n = Number(text.trim());
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+}
+
+/** Number in (0, max] from form text, else null. */
+function posIn(text: string, max: number): number | null {
+  const n = Number(text.trim());
+  return Number.isFinite(n) && n > 0 && n <= max ? n : null;
+}
+
+/** An absolute path ending in `.jsonl` (the runtime checks again: no "..", no link, size cap). */
+function jsonlPath(text: string): boolean {
+  const t = text.trim();
+  return /\.jsonl$/i.test(t) && (t.startsWith("/") || /^[A-Za-z]:[\\/]/.test(t)) && !/(^|[\\/])\.\.([\\/]|$)/.test(t);
+}
+
+/**
+ * Train LoRA: native LoRA training of a `.nexus` model inside the runtime (NRT-9/NRT-10), the same work as the
+ * `nexus-runtime train-lora` command, with the options it has: rank, alpha, learning rate, steps, batch, which
+ * projections, slice-swept training and a memory budget, export precision and update lifetime. The result is a signed
+ * `.nxu` update, which can be inspected and installed as the model's chat adapter.
+ * Security: `loraTrain` and `adapterSet` are SENSITIVE_RUNTIME_ACTIONs (native confirmation + audit, NIST AC-3/AU-2);
+ * every value is range-checked here and again in the runtime (CWE-20); the runtime validates the paths (CWE-22,
+ * CWE-59) and verifies the update's signature and base before an adapter is installed (CWE-345).
+ */
+function TrainLora({ models }: { models: LocalModel[] }) {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const nexus = useMemo(() => models.filter((m) => /\.nexus$/i.test(m.path)), [models]);
+  const [model, setModel] = useState("");
+  const [data, setData] = useState("");
+  const [evalPath, setEvalPath] = useState("");
+  const [output, setOutput] = useState("my-adapter");
+  const [rank, setRank] = useState("8");
+  const [alpha, setAlpha] = useState("16");
+  const [lr, setLr] = useState("0.0005");
+  const [steps, setSteps] = useState("100");
+  const [batch, setBatch] = useState("4");
+  const [sweep, setSweep] = useState(false);
+  const [maxMb, setMaxMb] = useState("");
+  const [dtype, setDtype] = useState("bf16");
+  const [lifetime, setLifetime] = useState("168");
+  const [roles, setRoles] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [inspect, setInspect] = useState<Record<string, unknown> | null>(null);
+  const [adapters, setAdapters] = useState<{ model: string; adapter: string | null }[]>([]);
+  const job = useJobPoll(jobId);
+  const chosen = model || nexus[0]?.path || "";
+  const ROLES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"];
+
+  const refreshAdapters = useCallback(async () => {
+    const r = await bridge.runtime.call<{ models?: { model: string; adapter: string | null }[] }>("adaptersList");
+    if (r.ok) setAdapters(r.data.models ?? []);
+  }, [bridge]);
+  useEffect(() => {
+    if (runtimeUp) void refreshAdapters();
+  }, [runtimeUp, refreshAdapters]);
+
+  const problem = !chosen
+    ? "Choose a .nexus model (convert one in Convert with Output “.nexus”)."
+    : !jsonlPath(data)
+      ? "Training data: the full path of a .jsonl file with one {\"prompt\", \"answer\"} object per line."
+      : evalPath.trim() && !jsonlPath(evalPath)
+        ? "Held-out data: the full path of a .jsonl file, or leave it empty."
+        : !/^[A-Za-z0-9._-]{1,64}$/.test(output.trim())
+          ? "Output name: letters, digits, . _ - (at most 64)."
+          : intIn(rank, 1, 64) === null
+            ? "Rank: a whole number from 1 to 64."
+            : posIn(alpha, 1024) === null
+              ? "Alpha: a number above 0, at most 1024."
+              : posIn(lr, 1) === null
+                ? "Learning rate: a number above 0, at most 1."
+                : intIn(steps, 1, 100000) === null
+                  ? "Steps: a whole number from 1 to 100,000."
+                  : intIn(batch, 1, 64) === null
+                    ? "Batch: a whole number from 1 to 64."
+                    : maxMb.trim() && intIn(maxMb, 1, 16 * 1024 * 1024) === null
+                      ? "Memory budget: whole MiB, or leave it empty."
+                      : intIn(lifetime, 1, 720) === null
+                        ? "Update lifetime: 1 to 720 hours."
+                        : null;
+
+  const start = async () => {
+    if (problem) return;
+    setBusy(true);
+    setInspect(null);
+    const body: Record<string, unknown> = {
+      model: chosen,
+      data: data.trim(),
+      ...(evalPath.trim() ? { eval: evalPath.trim() } : {}),
+      output_name: output.trim(),
+      rank: intIn(rank, 1, 64),
+      alpha: posIn(alpha, 1024),
+      lr: posIn(lr, 1),
+      steps: intIn(steps, 1, 100000),
+      batch: intIn(batch, 1, 64),
+      ...(roles.length ? { roles } : {}),
+      sweep,
+      ...(maxMb.trim() ? { max_resident_mb: intIn(maxMb, 1, 16 * 1024 * 1024) } : {}),
+      export_dtype: dtype,
+      lifetime_hours: intIn(lifetime, 1, 720),
+      // SECURITY: `confirmed` is only sent after the shell's native confirmation dialog let this call through.
+      confirmed: true,
+    };
+    const r = await bridge.runtime.call<Record<string, unknown>>("loraTrain", body);
+    setBusy(false);
+    if (r.ok) {
+      setJobId(submittedJobId(r.data));
+      toast("ok", `LoRA training queued: ${output.trim()}`);
+    } else if (!r.declined) {
+      toast("danger", "LoRA training was refused", r.error);
+    }
+  };
+
+  const doInspect = async () => {
+    if (!jobId) return;
+    const r = await bridge.runtime.call<Record<string, unknown>>("updateInspect", { job_id: jobId });
+    if (r.ok) setInspect(r.data);
+    else toast("danger", "The update could not be read", r.error);
+  };
+
+  const setAdapter = async (install: boolean) => {
+    const name = nexusName(chosen);
+    const r = await bridge.runtime.call<Record<string, unknown>>("adapterSet", install && jobId ? { model: name, job_id: jobId } : { model: name });
+    if (r.ok) {
+      toast("ok", install ? `Adapter installed on ${name}; chat with it in Chat` : `Adapter removed from ${name}`);
+      void refreshAdapters();
+    } else if (!r.declined) {
+      toast("danger", install ? "The adapter was refused" : "The adapter could not be removed", r.error);
+    }
+  };
+
+  const report = (job.result?.report ?? null) as Record<string, unknown> | null;
+  const gate = (job.result?.gate ?? null) as { verdict?: string; reason?: string | null } | null;
+  return (
+    <Card title="Train LoRA" subtitle="Teach a .nexus model from your own examples, inside the native runtime; the result is a signed adapter you can turn on in chat">
+      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to train.</Callout> : null}
+      <div className="grid cols-2">
+        <Field label="Model (.nexus)" hint={nexus.length ? "Models found in your model folders" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
+          <Select aria-label="LoRA model" value={chosen} onChange={(e) => setModel(e.target.value)} options={nexus.map((m) => ({ value: m.path, label: m.name }))} />
+        </Field>
+        <Field label="Output name" hint="The adapter file's name (.nxu)">
+          <Input aria-label="LoRA output name" value={output} onChange={(e) => setOutput(e.target.value)} />
+        </Field>
+        <Field label="Training data (.jsonl)" hint={'Full path; one {"prompt": "…", "answer": "…"} per line, at most 16 MiB'}>
+          <Input aria-label="LoRA training data" placeholder="/home/you/data/train.jsonl" value={data} onChange={(e) => setData(e.target.value)} />
+        </Field>
+        <Field label="Held-out data (.jsonl, optional)" hint="Its loss is measured before and after; the adapter is kept only if it does not get worse">
+          <Input aria-label="LoRA held-out data" placeholder="/home/you/data/eval.jsonl" value={evalPath} onChange={(e) => setEvalPath(e.target.value)} />
+        </Field>
+        <Field label="Rank" hint="1-64; higher learns more and is larger">
+          <Input aria-label="LoRA rank" value={rank} onChange={(e) => setRank(e.target.value)} />
+        </Field>
+        <Field label="Alpha" hint="Strength of the adapter (alpha / rank)">
+          <Input aria-label="LoRA alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
+        </Field>
+        <Field label="Learning rate" hint="Too high a rate makes a change the verifier refuses">
+          <Input aria-label="LoRA learning rate" value={lr} onChange={(e) => setLr(e.target.value)} />
+        </Field>
+        <Field label="Steps and batch" hint="Training steps (1-100,000) and examples per step (1-64)">
+          <div className="row" style={{ gap: 8 }}>
+            <Input aria-label="LoRA steps" value={steps} onChange={(e) => setSteps(e.target.value)} />
+            <Input aria-label="LoRA batch" value={batch} onChange={(e) => setBatch(e.target.value)} />
+          </div>
+        </Field>
+        <Field label="Memory budget (MiB, optional)" hint="Above it the base is trained one layer at a time (slice-swept); refused if even one layer does not fit">
+          <Input aria-label="LoRA memory budget" placeholder="no limit" value={maxMb} onChange={(e) => setMaxMb(e.target.value)} />
+        </Field>
+        <Field label="Adapter precision and lifetime" hint="Export precision; hours the signed update stays valid (1-720)">
+          <div className="row" style={{ gap: 8 }}>
+            <Select aria-label="LoRA export precision" value={dtype} onChange={(e) => setDtype(e.target.value)} options={[{ value: "bf16", label: "bf16" }, { value: "f16", label: "f16" }, { value: "f32", label: "f32" }]} />
+            <Input aria-label="LoRA lifetime hours" value={lifetime} onChange={(e) => setLifetime(e.target.value)} />
+          </div>
+        </Field>
+      </div>
+      <div className="row" style={{ gap: 8, alignItems: "center" }}>
+        <Switch checked={sweep} onChange={setSweep} label="Slice-swept training" />
+        <span className="small">Slice-swept training: hold one layer in memory at a time (slower, much less memory)</span>
+      </div>
+      <Field label="Projections to adapt" hint="None ticked means all seven">
+        <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
+          {ROLES.map((r) => (
+            <label key={r} className="small">
+              <input type="checkbox" aria-label={`Adapt ${r}`} checked={roles.includes(r)} onChange={() => setRoles((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r]))} /> {r}
+            </label>
+          ))}
+        </div>
+      </Field>
+      {problem ? <span className="small muted">{problem}</span> : null}
+      <div className="row" style={{ gap: 8 }}>
+        <Button icon="play" busy={busy} disabled={!!problem || !runtimeUp} onClick={() => void start()}>Start training</Button>
+      </div>
+      {jobId ? <JobStatus record={job.record} result={null} label="LoRA training" /> : null}
+      {report ? (
+        <div className="stack" style={{ gap: 6 }}>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <Badge tone={gate?.verdict === "pass" ? "ok" : "warn"}>{gate?.verdict === "pass" ? "Adapter kept" : "Held"}</Badge>
+            <span className="small">{`Loss ${Number(report.first_loss ?? NaN).toFixed(4)} → ${Number(report.last_loss ?? NaN).toFixed(4)}`}</span>
+            {report.eval_loss_before != null ? <span className="small">{`Held-out ${Number(report.eval_loss_before).toFixed(4)} → ${Number(report.eval_loss_after).toFixed(4)}`}</span> : null}
+            <span className="small muted">{`${String(report.mode)} · ${String(report.trainable_params)} trainable parameters · ${Number(report.seconds ?? 0).toFixed(1)} s`}</span>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <Button icon="search" variant="ghost" onClick={() => void doInspect()}>Inspect update</Button>
+            <Button icon="check" disabled={gate?.verdict !== "pass"} onClick={() => void setAdapter(true)}>Use in chat</Button>
+          </div>
+        </div>
+      ) : null}
+      {inspect ? <CodeBlock code={JSON.stringify(inspect, null, 2)} label="Signed update (.nxu) manifest" /> : null}
+      <div className="stack" style={{ gap: 4 }}>
+        <strong className="small">Chat adapters on loaded models</strong>
+        {adapters.length === 0 ? <span className="small muted">No model is loaded yet, or none has an adapter.</span> : null}
+        {adapters.map((a) => (
+          <div key={a.model} className="row" style={{ gap: 8 }}>
+            <code>{a.model}</code>
+            <span className="small muted">{a.adapter ? `adapter ${a.adapter.slice(0, 16)}…` : "no adapter"}</span>
+            {a.adapter && nexusName(chosen) === a.model ? <Button size="sm" variant="ghost" onClick={() => void setAdapter(false)}>Remove</Button> : null}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "compose" | "provenance" | "limits">("convert");
+  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "train" | "compose" | "provenance" | "limits">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   return (
@@ -647,12 +881,13 @@ export function ModelWorkshop() {
           { value: "convert", label: "Convert" },
           { value: "merge", label: "Merge" },
           { value: "fuse", label: "Fuse" },
+          { value: "train", label: "Train LoRA" },
           { value: "compose", label: "Compose .nxm v2.1" },
           { value: "provenance", label: "Provenance & License" },
           { value: "limits", label: "Growth limits" },
         ]}
       />
-      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
+      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "train" ? <TrainLora models={models} /> : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
     </div>
   );
 }

@@ -87,7 +87,7 @@ export const INTERACTIVE_TUTORIALS: InteractiveTutorial[] = [
     goal: "Assemble a linked/packed container and record an inherited-licence provenance entry.",
     targetView: "models",
     steps: [
-      "Open Models › Convert / Fuse / Compose and test a conversion recipe or live job.",
+      "Open Models › Model Workshop and test a conversion recipe or live job.",
       "Switch to Compose .nxm v2.1 and select compatible local components.",
       "Switch to Provenance & License and record a ProductionRecordV1 entry.",
     ],
