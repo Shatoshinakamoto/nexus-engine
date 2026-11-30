@@ -159,6 +159,8 @@ export function createMockBridge(): Bridge {
     max_storage_bytes: null,
     min_free_disk_bytes: 10 * 2 ** 30,
   };
+  // Retrieval settings (owner 2026-11-30); same defaults as the runtime: empty profile, model defaults allowed.
+  let retrievalSettings: { profile: Record<string, unknown>; allow_model_defaults: boolean } = { profile: {}, allow_model_defaults: true };
 
   /**
    * CG-01: the browser preview's Cogentic-style proof-discovery kernel, mirroring
@@ -569,6 +571,17 @@ export function createMockBridge(): Bridge {
         growthLimits = next;
         return ok({ ok: true, limits: growthLimits, summary: "mock", persisted: false, models_drive_free_bytes: 500 * 2 ** 30 });
       }
+      case "retrievalSettingsGet":
+        return ok({ ok: true, settings: retrievalSettings, persisted: false });
+      case "retrievalSettingsSet": {
+        const b = (body ?? {}) as { profile?: Record<string, unknown>; allow_model_defaults?: boolean };
+        retrievalSettings = { profile: { ...(b.profile ?? {}) }, allow_model_defaults: b.allow_model_defaults !== false };
+        return ok({ ok: true, settings: retrievalSettings, persisted: false });
+      }
+      case "retrievalResolve":
+      case "sweepRun":
+        // Honest preview: a sweep runs a real model, which the browser preview does not have (mock audit rule).
+        return { ok: false, error: "Sweeps run a real model; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "offlineGet":
         return ok({ offline_mode: offlineMode, allow_loopback_backends: true, allow_lan_p2p: false, blocked_outbound_attempts: blockedOutboundAttempts });
       case "offlineSet": {

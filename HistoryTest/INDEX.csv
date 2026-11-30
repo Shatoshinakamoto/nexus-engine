@@ -665,5 +665,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_073625Z_nxu-updates_f4e4bd7,2026-11-30T07:36:25Z,nxu-updates,f4e4bd7,claude/project-thread-ys5ujq,cloud container,pass,18,0,0,"nxu format, verifier and update CLI tests"
 2026-11-30_073644Z_runtime_f4e4bd7,2026-11-30T07:36:44Z,runtime,f4e4bd7,claude/project-thread-ys5ujq,cloud container,pass,667,0,3,Full nexus-runtime lib and bin tests after NT-01
 2026-11-30_074316Z_runtime-vision_0392f52,2026-11-30T07:43:16Z,runtime-vision,0392f52,,cloud container,pass,901,0,6,"NRT-1 after merging main (#334, #335): nexus-runtime and nexus-ollama suites"
+2026-11-30_074620Z_runtime_826deb7,2026-11-30T07:46:20Z,runtime,826deb7,,cloud container,pass,897,0,6,"cargo test nexus-runtime + nexus-ollama + claude-rust-core (sweep modes, retrieval settings, MA-36)"
 2026-11-30_074756Z_passive-training_9dee4dc,2026-11-30T07:47:56Z,passive-training,9dee4dc,claude/project-thread-ys5ujq,cloud container,pass,7,0,0,Passive training tests (NT-03a)
 2026-11-30_074823Z_runtime_9dee4dc,2026-11-30T07:48:23Z,runtime,9dee4dc,claude/project-thread-ys5ujq,cloud container,pass,672,0,3,Full nexus-runtime lib and bin tests after NT-03a
+2026-11-30_074933Z_claude-ui_93cd8e6,2026-11-30T07:49:33Z,claude-ui,93cd8e6,,cloud container,pass,192,0,1,"claude-ui npm test (Retrieval tab, sweepRun/retrieval endpoints)"
+2026-11-30_074942Z_claude-rust_93cd8e6,2026-11-30T07:49:42Z,claude-rust,93cd8e6,,cloud container,pass,176,0,0,claude-rust-core cargo test (new runtime actions + parity fixtures)
+2026-11-30_080031Z_runtime_5b82bf5,2026-11-30T08:00:31Z,runtime,5b82bf5,PR #338,cloud container,pass,927,0,6,Post-merge suite for PR #338 (sweep modes) on top of main 702e873

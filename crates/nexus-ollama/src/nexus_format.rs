@@ -369,6 +369,128 @@ pub struct NexusManifest {
     /// open; [`NexusFile::verify_payload_digest`] reports `NotRecorded` for them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payload_sha256: Option<String>,
+    /// Per-model retrieval / sweep defaults (owner 2026-11-30: "include configurable retrieval mode support to
+    /// the .nxm model format"). Free-form JSON here so the format crate stays independent of the runtime; the
+    /// runtime parses it strictly (`nexus_runtime::retrieval_settings::RetrievalProfile`, unknown keys refused)
+    /// and uses it below request and runtime settings. Older files have none. Set it with
+    /// [`rewrite_manifest`] (`nexus-runtime retrieval-defaults`), never by hand-editing the file, because the
+    /// header carries the manifest SHA-256.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retrieval: Option<serde_json::Value>,
+}
+
+/// Largest serialized `retrieval` block accepted by [`rewrite_manifest`] (CWE-770).
+pub const MAX_RETRIEVAL_DEFAULTS_BYTES: usize = 16 * 1024;
+
+/// Writes a copy of the `.nexus` v1 file at `src` to the new file `dst`, with its manifest changed by `edit`.
+///
+/// The payload bytes are copied unchanged (so `payload_sha256` still holds and is re-checked while copying),
+/// and the header's manifest SHA-256, length and payload offset are recomputed. Tensors, layers and
+/// architecture must not change: `edit` may only touch metadata, which is enforced by comparing those parts
+/// before and after.
+///
+/// # Errors
+/// Refuses an existing `dst` (`create_new`, CWE-73), a `src` that does not open or verify, an edit that changes
+/// tensors, layers or architecture, a payload whose digest no longer matches, and a manifest over the limit.
+///
+/// # Security
+/// CWE-345 / NIST SI-7: the source manifest digest is verified on open and the payload digest while copying;
+/// the new header digest covers the new manifest. CWE-367: written to a staging file, then renamed.
+pub fn rewrite_manifest(
+    src: &Path,
+    dst: &Path,
+    edit: impl FnOnce(&mut NexusManifest) -> Result<()>,
+) -> Result<NexusHeader> {
+    let file = NexusFile::open(src)?;
+    let mut manifest = file.manifest().clone();
+    edit(&mut manifest)?;
+    // SECURITY: only metadata may change; executable structure must stay byte-for-byte equivalent.
+    let before = file.manifest();
+    if serde_json::to_value(&before.tensors)? != serde_json::to_value(&manifest.tensors)?
+        || serde_json::to_value(&before.layers)? != serde_json::to_value(&manifest.layers)?
+        || serde_json::to_value(&before.architecture)? != serde_json::to_value(&manifest.architecture)?
+        || before.payload_sha256 != manifest.payload_sha256
+    {
+        return fmt_err("a manifest rewrite may not change tensors, layers, architecture or the payload digest");
+    }
+    if let Some(r) = &manifest.retrieval {
+        if serde_json::to_vec(r)?.len() > MAX_RETRIEVAL_DEFAULTS_BYTES {
+            return fmt_err(format!(
+                "retrieval defaults exceed {MAX_RETRIEVAL_DEFAULTS_BYTES} bytes"
+            ));
+        }
+    }
+    let manifest_bytes = serde_json::to_vec(&manifest)?;
+    let manifest_len = u32::try_from(manifest_bytes.len())
+        .ok()
+        .filter(|l| *l <= MAX_NEXUS_MANIFEST_LEN)
+        .ok_or_else(|| Error::Format("manifest JSON exceeds the size limit".into()))?;
+    let manifest_offset = NEXUS_HEADER_SIZE as u32;
+    let manifest_end = manifest_offset
+        .checked_add(manifest_len)
+        .ok_or_else(|| Error::Format("manifest end overflow".into()))?;
+    let align = NEXUS_ALIGNMENT as u32;
+    let pad = (align - (manifest_end % align)) % align;
+    let payload_offset = manifest_end
+        .checked_add(pad)
+        .ok_or_else(|| Error::Format("payload offset overflow".into()))?;
+    let old = file.header().clone();
+    let header = NexusHeader {
+        magic: NEXUS_MAGIC,
+        flags: old.flags,
+        alignment: NEXUS_ALIGNMENT as u16,
+        manifest_offset,
+        manifest_len,
+        payload_offset,
+        payload_len: old.payload_len,
+        // SECURITY: FIPS 180-4 SHA-256 over the new manifest bytes (NIST SC-13).
+        manifest_sha256: Sha256::digest(&manifest_bytes).into(),
+    };
+    let start = old.payload_offset as usize;
+    let end = start
+        .checked_add(old.payload_len as usize)
+        .filter(|e| *e <= file.mmap.len())
+        .ok_or_else(|| Error::Format("payload range out of the mapped file".into()))?;
+    let payload = &file.mmap[start..end];
+    if let Some(expected) = &manifest.payload_sha256 {
+        let actual = hex::encode(Sha256::digest(payload));
+        if !actual.eq_ignore_ascii_case(expected) {
+            return Err(Error::Digest {
+                what: "source payload".into(),
+                expected: expected.clone(),
+                actual,
+            });
+        }
+    }
+    let staging = unique_staging_path(dst, "rewrite");
+    let res = (|| -> Result<()> {
+        // SECURITY: never overwrite an existing destination (CWE-73).
+        if dst.exists() {
+            return fmt_err(format!("output '{}' already exists", dst.display()));
+        }
+        let f = fs::OpenOptions::new().write(true).create_new(true).open(&staging)?;
+        let mut out = BufWriter::new(f);
+        out.write_all(&header.to_bytes())?;
+        out.write_all(&manifest_bytes)?;
+        out.write_all(&[0u8; NEXUS_ALIGNMENT][..pad as usize])?;
+        out.write_all(payload)?;
+        out.flush()?;
+        out.into_inner().map_err(|e| Error::Io(e.into_error()))?.sync_all()?;
+        Ok(())
+    })();
+    if let Err(e) = res {
+        let _ = fs::remove_file(&staging);
+        return Err(e);
+    }
+    if dst.exists() {
+        let _ = fs::remove_file(&staging);
+        return fmt_err(format!("output '{}' already exists", dst.display()));
+    }
+    fs::rename(&staging, dst).map_err(|e| {
+        let _ = fs::remove_file(&staging);
+        Error::Io(e)
+    })?;
+    Ok(header)
 }
 
 /// Result of [`NexusFile::verify_payload_digest`].

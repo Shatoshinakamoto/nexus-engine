@@ -79,6 +79,7 @@ variables in this version.
 
 | Variable | Read by | Default | Meaning | Security note |
 |---|---|---|---|---|
+| `NEXUS_RETRIEVAL_SETTINGS_FILE` | `nexus-runtime sweep`, `retrieval-settings`, runtime server at start | unset (per-user `retrieval-settings.json`) | retrieval settings file ([`retrieval-settings.md`](retrieval-settings.md)) | regular file only, 64 KiB max, unknown keys refused; a broken file blocks sweeps (fail closed) |
 | `NEXUS_GROWTH_LIMITS` | `nexus-runtime grow`, `growth-limits`, runtime server at start | unset (per-user `growth-limits.json`) | growth limits policy file ([`growth-limits.md`](growth-limits.md)) | regular file only, 64 KiB max, unknown keys refused; a broken file blocks growth (fail closed) |
 | `NEXUS_GROWTH_MAX_PARAMS_B` | same | unset | parameter cap in billions; `none`/`0` clears | malformed values are errors (CWE-20) |
 | `NEXUS_GROWTH_MAX_STORAGE_GIB` | same | unset | storage cap in GiB; `none`/`0` clears | CWE-400 |

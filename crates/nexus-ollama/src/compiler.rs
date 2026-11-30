@@ -1095,6 +1095,7 @@ fn finalize_manifest(
         tensors: staging.entries().to_vec(),
         hardware_profiles,
         payload_sha256: None, // filled by `NexusPayloadStaging::finalize` (RRB-W2-08)
+        retrieval: None,
         conversion_report: ConversionReport {
             policy: policy.to_string(),
             total_source_bytes,
