@@ -249,6 +249,10 @@ There is no free-text field: no names, descriptions, URLs, prompts or paths. A d
 
 Passing the verifier means "well-formed and from that key". It does **not** mean "good"; that is section 7.
 
+**Measured note (2026-11-30, NT-03a):** on the small test MLP a useful adapter moved weights by 7 % to 140 % of
+their norm, so the 5 % default is a placeholder for the network path. It must be re-measured on real LLM adapters
+before NT-08 (LoRA adapters on large models are usually a much smaller fraction). Local generations use 25 %.
+
 ### 5.4 Why this prevents code execution
 
 - Safetensors is a JSON header plus raw little-endian numbers; reading it executes nothing (unlike pickle, CWE-502).

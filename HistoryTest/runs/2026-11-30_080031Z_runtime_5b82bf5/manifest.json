@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2ab205b8dae8c636b79247111bee2ea5bbe9731a4a33ffdfbc90b31bf8f21b69",
+   "size": 1684
+  },
+  "command.txt": {
+   "sha256": "1cce83f019a415519172662f61b5d0fe08d4165115c8900193a2cd405d4c1230",
+   "size": 47
+  },
+  "environment.md": {
+   "sha256": "2102dcb57372004bfbea5e609e54ab7e31ca93e5ebe19ac5e3d8805b3c9cb1ec",
+   "size": 126
+  },
+  "logs/merge-test.log": {
+   "sha256": "564d4bcea5393d14314cd116e2e5037992e5e0b4fbbd36130808bca4defedae2",
+   "size": 4401
+  },
+  "results/summary.txt": {
+   "sha256": "6d011d873592688291ade4ef2432efe61a069c2be8a98a5613f66fa3e26f18a5",
+   "size": 326
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5aec726a106a3dacd8140915dbbc7a15133914948115bfc33ea3995aecb4d4f2",
+  "run_id": "2026-11-30_074942Z_claude-rust_93cd8e6"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "PR #338",
+  "collected_utc": "2026-11-30T08:00:31Z",
+  "commit": "5b82bf55a3b9832efc155af80050a135ac758153",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:00:31Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_080031Z_runtime_5b82bf5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 927,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge suite for PR #338 (sweep modes) on top of main 702e873",
+  "verdict": "pass",
+  "verdict_reason": "Re-verify after resolving merge conflicts (main.rs CLI arms, changelog, security log)"
+ },
+ "schema": 1
+}

@@ -1,0 +1,70 @@
+# Configuration: `passive-training.json`
+
+The passive training policy (feature page: [`features/passive-training.md`](../features/passive-training.md); command:
+[`commands/passive.md`](../commands/passive.md)). Read by `crates/nexus-runtime/src/passive_train.rs`.
+
+## Location and load order
+
+| Source | Location | Notes |
+|---|---|---|
+| Built-in default | nothing enabled | used when the file is missing |
+| Policy file | `NEXUS_PASSIVE_TRAINING` if set; else `passive-training.json` in the growth-limits folder (`%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` or `~/.config/nexus/` elsewhere) | `--policy` on the command overrides |
+| State | `passive-training/<model id>/` next to the policy file (`state.json`, `gen-NNNN.nxu`) | `--state` overrides |
+
+The file is read at every command. A file that is not a regular file, is over 256 KiB, has an unknown key or an
+out-of-range value is an error: nothing trains (fail closed). It is written atomically by `passive enable / disable`.
+Format: JSON (no comments), so the keys are documented here. No key holds a secret.
+
+## Top-level keys
+
+| Key | Type | Default | Allowed | Required | Description | Security impact and recommended value |
+|---|---|---|---|---|---|---|
+| `idle_minutes` | integer | 10 | 1-1440 | no | Idle time before a scheduled run (scheduler: NT-03b). | Keeps training off while you work. 10 or more. |
+| `require_ac_power` | bool | true | | no | Scheduled runs only on mains power. Unknown power state counts as not on mains (Windows and macOS report unknown for now). | Battery and heat safety. Keep `true` on laptops; set `false` only on a desktop. |
+| `max_minutes_per_day` | integer | 120 | 1-1440 | no | Training minutes per model per UTC day; a run stops when it is spent. | Resource cap (NIST SC-5, CWE-400). |
+| `max_generations` | integer | 8 | 1-64 | no | Most kept generations per model; new runs are refused at the limit (nothing is deleted automatically). | Bounds disk use (CWE-770). |
+| `local_max_rel_norm_milli` | integer | 250 | 1-1000 | no | Largest kept change, `||(alpha/r)·B·A|| / ||W||` × 1000, for local generations. | Bounds drift. Network sharing will use the stricter `.nxu` default (50). |
+| `models` | array | `[]` | at most 64 | no | Models allowed to train. | Deny by default (NIST AC-3). |
+
+## `models[]` keys
+
+| Key | Type | Default | Allowed | Required | Description |
+|---|---|---|---|---|---|
+| `id` | string | | `[a-z0-9._-]`, 1-64, not starting with `.` | yes | Also the state folder name (cannot leave the state root, CWE-22). |
+| `enabled` | bool | | | yes | Off switch that keeps the entry and its generations. |
+| `kind` | string | | `mlp_lora` | yes | Native CPU LoRA fine-tune of a small MLP. LLM kinds come with NT-07. |
+| `base` | string | | absolute path, `.safetensors`, at most 2 GiB, no `..`, no symlink | yes | Read only; never modified. |
+| `dataset` | string | | absolute path, `.jsonl`, at most 64 MiB, no `..`, no symlink | yes | Your approved data: one `{"x":[...],"y":int}` per line. Never shared. |
+| `rank` | integer | 4 | 1-64 | no | LoRA rank. |
+| `alpha` | number | 8 | above 0, at most 10000 | no | LoRA alpha (scaling alpha / rank). |
+| `epochs` | integer | 20 | 1-2000 | no | Passes over the training split. |
+| `lr` | number | 0.05 | above 0, at most 10 | no | Learning rate. Large values make big changes that the norm cap then drops. |
+| `batch` | integer | 32 | 1-4096 | no | Batch size. |
+
+The growth limits (`growth-limits.json`) apply to every run as well.
+
+## Example (placeholders)
+
+```json
+{
+  "idle_minutes": 15,
+  "require_ac_power": true,
+  "max_minutes_per_day": 60,
+  "max_generations": 8,
+  "local_max_rel_norm_milli": 250,
+  "models": [
+    {
+      "id": "support-classifier",
+      "enabled": true,
+      "kind": "mlp_lora",
+      "base": "/home/<user>/models/classifier.safetensors",
+      "dataset": "/home/<user>/data/approved-tickets.jsonl",
+      "rank": 4,
+      "alpha": 4,
+      "epochs": 4,
+      "lr": 0.005,
+      "batch": 32
+    }
+  ]
+}
+```

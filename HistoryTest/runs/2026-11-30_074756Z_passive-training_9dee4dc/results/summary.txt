@@ -1,0 +1,11 @@
+id: 2026-11-30_074756Z_passive-training_9dee4dc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 27.1
+commit: 9dee4dc
+machine: cloud
