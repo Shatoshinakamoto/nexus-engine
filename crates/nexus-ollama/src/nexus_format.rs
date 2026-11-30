@@ -446,12 +446,16 @@ pub fn rewrite_manifest(
         // SECURITY: FIPS 180-4 SHA-256 over the new manifest bytes (NIST SC-13).
         manifest_sha256: Sha256::digest(&manifest_bytes).into(),
     };
+    // `src` was opened from a `.nexus` file, so its backing is one map.
+    let Backing::Mapped(mmap) = &file.backing else {
+        return fmt_err("a directly loaded model has no .nexus file to rewrite");
+    };
     let start = old.payload_offset as usize;
     let end = start
         .checked_add(old.payload_len as usize)
-        .filter(|e| *e <= file.mmap.len())
+        .filter(|e| *e <= mmap.len())
         .ok_or_else(|| Error::Format("payload range out of the mapped file".into()))?;
-    let payload = &file.mmap[start..end];
+    let payload = &mmap[start..end];
     if let Some(expected) = &manifest.payload_sha256 {
         let actual = hex::encode(Sha256::digest(payload));
         if !actual.eq_ignore_ascii_case(expected) {
@@ -764,8 +768,64 @@ pub struct NexusFile {
     manifest: NexusManifest,
     /// Fast tensor lookup index by canonical tensor name.
     tensor_index: HashMap<String, usize>,
-    /// Read-only memory map of the `.nexus` file.
-    mmap: Mmap,
+    /// Where the tensor bytes live: one map of a `.nexus` file, or the regions of a directly loaded source.
+    backing: Backing,
+}
+
+/// Storage behind a [`NexusFile`].
+///
+/// A `.nexus` file is one read-only map, and tensor offsets are relative to `header.payload_offset`.
+/// A directly loaded source (GGUF, safetensors; see `crate::direct`) has no `.nexus` file: its tensors are spread
+/// over a virtual payload made of [`DirectRegion`]s laid end to end (the mapped source files, then RAM buffers for
+/// tensors that were transcoded at load), and `header.payload_offset` is 0.
+enum Backing {
+    Mapped(Mmap),
+    Regions(Vec<DirectRegion>),
+}
+
+/// One part of a directly loaded model's virtual payload (`NFL-1`).
+pub struct DirectRegion {
+    /// Offset of this region's first byte in the virtual payload.
+    pub start: u64,
+    /// The bytes.
+    pub data: DirectRegionData,
+}
+
+/// Bytes of a [`DirectRegion`].
+pub enum DirectRegionData {
+    /// A read-only map of a source file (zero-copy tensors point into it).
+    Mapped(Mmap),
+    /// A RAM buffer holding tensors transcoded at load. Backed by `u64` words so the bytes are 8-byte aligned and
+    /// F32 / F16 views never fail their alignment check.
+    Owned { words: Box<[u64]>, len: usize },
+}
+
+impl DirectRegionData {
+    /// Copies `bytes` into an 8-byte aligned owned buffer.
+    pub fn owned_from(bytes: &[u8]) -> Self {
+        let mut words = vec![0u64; bytes.len().div_ceil(8)].into_boxed_slice();
+        let view: &mut [u8] = bytemuck_bytes_mut(&mut words);
+        view[..bytes.len()].copy_from_slice(bytes);
+        Self::Owned { words, len: bytes.len() }
+    }
+
+    /// The region's bytes.
+    pub fn bytes(&self) -> &[u8] {
+        match self {
+            Self::Mapped(m) => m,
+            Self::Owned { words, len } => &bytemuck_bytes(words)[..*len],
+        }
+    }
+}
+
+fn bytemuck_bytes(words: &[u64]) -> &[u8] {
+    // SAFETY: u64 has no padding and any byte pattern is a valid u8; the length is exact.
+    unsafe { std::slice::from_raw_parts(words.as_ptr().cast::<u8>(), words.len() * 8) }
+}
+
+fn bytemuck_bytes_mut(words: &mut [u64]) -> &mut [u8] {
+    // SAFETY: as above; the mutable borrow of `words` is held for the slice's lifetime.
+    unsafe { std::slice::from_raw_parts_mut(words.as_mut_ptr().cast::<u8>(), words.len() * 8) }
 }
 
 impl NexusFile {
@@ -818,12 +878,16 @@ impl NexusFile {
         let Some(expected) = self.manifest.payload_sha256.as_deref() else {
             return Ok(PayloadVerification::NotRecorded);
         };
+        let Backing::Mapped(mmap) = &self.backing else {
+            // A direct load has no compiled payload, so nothing was recorded to compare against.
+            return Ok(PayloadVerification::NotRecorded);
+        };
         let start = self.header.payload_offset as usize;
         let end = start
             .checked_add(self.header.payload_len as usize)
-            .filter(|e| *e <= self.mmap.len())
+            .filter(|e| *e <= mmap.len())
             .ok_or_else(|| Error::Format("payload range out of the mapped file".into()))?;
-        let actual = hex::encode(Sha256::digest(&self.mmap[start..end]));
+        let actual = hex::encode(Sha256::digest(&mmap[start..end]));
         if !actual.eq_ignore_ascii_case(expected) {
             return Err(Error::Digest {
                 what: format!(
@@ -970,8 +1034,102 @@ impl NexusFile {
             header,
             manifest,
             tensor_index,
-            mmap,
+            backing: Backing::Mapped(mmap),
         })
+    }
+
+    /// Builds a [`NexusFile`] over a directly loaded source (`NFL-1`): `manifest` names every tensor with an offset
+    /// into the virtual payload made of `regions` laid end to end (sorted by `start`, no gaps required).
+    ///
+    /// No `.nexus` file is written. The header is synthesised (manifest digest computed here, payload offset 0,
+    /// payload length = end of the last region) so code that reads the header sees consistent values.
+    ///
+    /// # Errors
+    /// Refuses regions that overlap or are out of order, a tensor that is not wholly inside one region, duplicate
+    /// tensor names and overlapping tensor ranges (the same checks as [`Self::open`], CWE-125, CWE-190).
+    pub fn from_direct_parts(
+        path: PathBuf,
+        manifest: NexusManifest,
+        regions: Vec<DirectRegion>,
+    ) -> Result<Self> {
+        let mut end = 0u64;
+        for r in &regions {
+            if r.start < end {
+                return fmt_err("direct-load regions overlap or are out of order");
+            }
+            end = r
+                .start
+                .checked_add(r.data.bytes().len() as u64)
+                .ok_or_else(|| Error::Format("direct-load region end overflow".into()))?;
+        }
+        let mut tensor_index = HashMap::with_capacity(manifest.tensors.len());
+        let mut intervals: Vec<(u64, u64, &str)> = Vec::with_capacity(manifest.tensors.len());
+        for (i, t) in manifest.tensors.iter().enumerate() {
+            let t_end = t
+                .byte_offset
+                .checked_add(t.byte_len)
+                .ok_or_else(|| Error::Format(format!("tensor '{}' offset overflow", t.name)))?;
+            // SECURITY: each tensor must sit inside exactly one region (CWE-125).
+            let idx = regions.partition_point(|r| r.start <= t.byte_offset);
+            let inside = idx > 0 && {
+                let r = &regions[idx - 1];
+                t_end <= r.start + r.data.bytes().len() as u64
+            };
+            if !inside && t.byte_len > 0 {
+                return fmt_err(format!("tensor '{}' is not inside one loaded region", t.name));
+            }
+            if tensor_index.insert(t.name.clone(), i).is_some() {
+                return fmt_err(format!("duplicate tensor name '{}'", t.name));
+            }
+            if t.byte_len > 0 {
+                intervals.push((t.byte_offset, t_end, t.name.as_str()));
+            }
+        }
+        intervals.sort_unstable_by_key(|&(start, end, _)| (start, end));
+        for pair in intervals.windows(2) {
+            if pair[1].0 < pair[0].1 {
+                return fmt_err(format!(
+                    "overlapping tensor ranges between '{}' and '{}'",
+                    pair[0].2, pair[1].2
+                ));
+            }
+        }
+        let manifest_bytes = serde_json::to_vec(&manifest)?;
+        let header = NexusHeader {
+            magic: NEXUS_MAGIC,
+            flags: 0,
+            alignment: 1,
+            manifest_offset: NEXUS_HEADER_SIZE as u32,
+            manifest_len: u32::try_from(manifest_bytes.len()).unwrap_or(u32::MAX),
+            payload_offset: 0,
+            payload_len: end,
+            manifest_sha256: Sha256::digest(&manifest_bytes).into(),
+        };
+        Ok(Self {
+            path,
+            header,
+            manifest,
+            tensor_index,
+            backing: Backing::Regions(regions),
+        })
+    }
+
+    /// `true` when this model was loaded directly from a GGUF / safetensors source rather than a `.nexus` file.
+    pub fn is_direct(&self) -> bool {
+        matches!(self.backing, Backing::Regions(_))
+    }
+
+    /// Bytes of the virtual payload held in RAM (transcoded at load) rather than mapped from disk. Zero for a
+    /// `.nexus` file.
+    pub fn owned_bytes(&self) -> u64 {
+        match &self.backing {
+            Backing::Mapped(_) => 0,
+            Backing::Regions(rs) => rs
+                .iter()
+                .filter(|r| matches!(r.data, DirectRegionData::Owned { .. }))
+                .map(|r| r.data.bytes().len() as u64)
+                .sum(),
+        }
     }
 
     /// Returns the parsed 64-byte binary header.
@@ -986,7 +1144,10 @@ impl NexusFile {
 
     /// Returns the total file size in bytes.
     pub fn file_size(&self) -> u64 {
-        self.mmap.len() as u64
+        match &self.backing {
+            Backing::Mapped(m) => m.len() as u64,
+            Backing::Regions(_) => self.header.payload_len,
+        }
     }
 
     /// Looks up a tensor entry by canonical name.
@@ -1008,14 +1169,33 @@ impl NexusFile {
             .map_err(|_| Error::Format("tensor offset exceeds usize".into()))?;
         let end = usize::try_from(abs_end)
             .map_err(|_| Error::Format("tensor end exceeds usize".into()))?;
-        if end > self.mmap.len() {
-            return fmt_err(format!(
-                "tensor '{}' range [{start}..{end}] out of mmap bounds ({})",
-                entry.name,
-                self.mmap.len()
-            ));
+        match &self.backing {
+            Backing::Mapped(mmap) => {
+                if end > mmap.len() {
+                    return fmt_err(format!(
+                        "tensor '{}' range [{start}..{end}] out of mmap bounds ({})",
+                        entry.name,
+                        mmap.len()
+                    ));
+                }
+                Ok(&mmap[start..end])
+            }
+            Backing::Regions(regions) => {
+                // SECURITY: the range must lie inside one region (checked again here, CWE-125).
+                let idx = regions.partition_point(|r| r.start <= abs_start);
+                let region = idx
+                    .checked_sub(1)
+                    .and_then(|i| regions.get(i))
+                    .ok_or_else(|| Error::Format(format!("tensor '{}' outside the loaded regions", entry.name)))?;
+                let bytes = region.data.bytes();
+                let lo = (abs_start - region.start) as usize;
+                let hi = lo
+                    .checked_add(entry.byte_len as usize)
+                    .filter(|h| *h <= bytes.len())
+                    .ok_or_else(|| Error::Format(format!("tensor '{}' crosses a loaded region", entry.name)))?;
+                Ok(&bytes[lo..hi])
+            }
         }
-        Ok(&self.mmap[start..end])
     }
 
     /// Returns zero-copy `(scales_le_bytes, packed_bytes, group_size)` slices for a

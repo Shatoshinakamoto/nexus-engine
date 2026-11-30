@@ -94,3 +94,11 @@ variables in this version.
 | `NEXUS_UPDATE_KEY` | `nexus-runtime update sign`, `passive`, server loop | unset (`update-signing/ed25519.pk8` next to the growth limits) | Ed25519 key that signs `.nxu` updates | private key: keep the file private, never commit it |
 | `NEXUS_PASSIVE_SCHEDULER` | runtime server at start | unset (loop on) | `0` turns the background training loop off | the loop trains only listed and enabled models anyway |
 | `NEXUS_PASSIVE_TICK_SECONDS` | runtime server at start | `60` | loop tick, 5 to 3600 (other values fall back to 60) | one run at a time (CWE-400) |
+
+## Added 2026-11-30 (direct model loading, `NFL-1`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_DIRECT_LOAD` | nexus-runtime (`run`, `serve`) | on | `0` / `off` / `false` / `no` turn it off | Off limits the runtime to `.nexus` / `.nxm` files. A saved [`direct-load.json`](direct-load-json.md) wins over it in `serve`. |
+| `NEXUS_DIRECT_TRANSCODE` | same | `q8_0` | `q8_0`, `q4_0`, `f16` | Memory versus accuracy for tensors re-encoded at load. |
+| `NEXUS_DIRECT_MAX_RAM_MB` | same | unset (no cap) | positive MiB | Bounds memory used by re-encoded tensors (CWE-400). |

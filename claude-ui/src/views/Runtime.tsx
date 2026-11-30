@@ -30,6 +30,7 @@ import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
 import { LINKS } from "../shared/links";
 import { Retrieval } from "./RuntimeRetrieval";
+import { DirectLoadPanel } from "../components/DirectLoad";
 
 /* ------------------------------------------------------------------ shapes (nexus-runtime 0.1.0) */
 
@@ -1340,7 +1341,7 @@ function Commits() {
 
 /* ------------------------------------------------------------------ view */
 
-type RuntimeTab = "overview" | "tuner" | "governor" | "retrieval" | "safeguards" | "quorums" | "peers" | "commits";
+type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "safeguards" | "quorums" | "peers" | "commits";
 
 export function RuntimeView() {
   const bridge = useBridge();
@@ -1351,6 +1352,7 @@ export function RuntimeView() {
   const tabs = useMemo(
     () => [
       { value: "overview" as const, label: "Overview" },
+      { value: "formats" as const, label: "Model formats" },
       { value: "tuner" as const, label: "Device tuner" },
       { value: "governor" as const, label: "Governor" },
       { value: "retrieval" as const, label: "Retrieval" },
@@ -1363,6 +1365,7 @@ export function RuntimeView() {
   );
   const views: Record<RuntimeTab, () => ReactNode> = {
     overview: () => <Overview />,
+    formats: () => <DirectLoadPanel />,
     tuner: () => <Tuner />,
     governor: () => <Governor />,
     retrieval: () => <Retrieval />,
@@ -1377,7 +1380,7 @@ export function RuntimeView() {
       title="Runtime"
       description={
         <>
-          The native NEXUS runtime for .nexus and .nxm models. <Badge tone="warn">Experimental</Badge>
+          The native NEXUS runtime for .nexus and .nxm models, and GGUF, safetensors, Ollama and LM Studio models loaded directly. <Badge tone="warn">Experimental</Badge>
         </>
       }
     >

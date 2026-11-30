@@ -73,9 +73,10 @@ fn configure_gpu(engine: NexusEngine, options: GpuOptions) -> nexus_runtime::Res
 
 #[derive(Debug, Subcommand)]
 enum Commands {
-    /// Run autoregressive inference directly on a `.nexus` v1 model file.
+    /// Run autoregressive inference on a model: a `.nexus` / `.nxm` file, or directly on a GGUF file, a Hugging Face
+    /// safetensors folder, `ollama:<name:tag>` or `lmstudio:<publisher/repo/file>` (no conversion, NFL-1).
     Run {
-        /// Path to the compiled `.nexus` model file.
+        /// Model path or `ollama:` / `lmstudio:` reference.
         model: PathBuf,
         /// Input prompt text.
         #[arg(long)]

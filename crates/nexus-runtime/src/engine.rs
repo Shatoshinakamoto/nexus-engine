@@ -561,6 +561,11 @@ impl NexusEngine {
     /// single file handle and maps executable model weights zero-copy.
     pub fn load_universal(path: impl AsRef<Path>, ram_budget_mb: Option<u64>) -> Result<Self> {
         let path_ref = path.as_ref();
+        // NFL-1: GGUF files, Ollama / LM Studio models and safetensors checkpoints load directly, with no
+        // conversion step and no external runtime. `.nexus` / `.nxm` files take the path below.
+        if let Some(file) = crate::direct_load::open_if_direct(path_ref)? {
+            return Self::from_nexus_file(file, ram_budget_mb);
+        }
         let file = match nexus_ollama::UniversalContainer::open(path_ref)? {
             nexus_ollama::UniversalContainer::NexusV1 { file, .. } => file,
             nexus_ollama::UniversalContainer::NxmV2(nxm) => match nxm.embedded_nexus {
@@ -592,6 +597,12 @@ impl NexusEngine {
                 ),
             }
         }
+        Self::from_nexus_file(file, ram_budget_mb)
+    }
+
+    /// Builds an engine over a model opened directly from a GGUF / safetensors source (`NFL-1`, see
+    /// [`crate::direct_load`]).
+    pub fn from_direct_file(file: NexusFile, ram_budget_mb: Option<u64>) -> Result<Self> {
         Self::from_nexus_file(file, ram_budget_mb)
     }
 

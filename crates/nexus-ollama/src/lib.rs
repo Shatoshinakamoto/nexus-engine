@@ -30,6 +30,7 @@ pub mod composite_sbom;
 pub mod composite_v21;
 pub mod container;
 pub mod crypto_p256_jcs;
+pub mod direct;
 pub mod error;
 pub mod ggml_ternary_bridge;
 pub mod gguf;
@@ -61,6 +62,10 @@ pub use container::{
     open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,
     DEFAULT_MAX_NXM_BYTES,
 };
+pub use direct::{
+    open_direct, open_gguf_direct, open_ollama_direct, open_safetensors_direct, sniff_direct_source,
+    DirectLoadOptions, DirectSourceKind,
+};
 pub use error::{Error, Result};
 pub use ggml_ternary_bridge::{
     describe_encoding, transcode_ggml_ternary_to_nexus, transcode_nexus_to_ggml_ternary,
@@ -71,7 +76,7 @@ pub use lmstudio::{discover_lmstudio_dir, list_lmstudio_models, LmStudioKind, Lm
 pub use nexus_format::{
     ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusFile, NexusHeader,
     NexusManifest, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry, NexusTokenizer,
-    PayloadVerification, NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE, NEXUS_MAGIC,
+    PayloadVerification, DirectRegion, DirectRegionData, NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE, NEXUS_MAGIC,
 };
 pub use ollama::{
     discover_models_dir, list_ollama_models, list_unavailable_ollama_models, parse_ollama_manifest,

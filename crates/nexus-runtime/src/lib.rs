@@ -48,6 +48,7 @@ pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decode_loop;
 pub mod dialects;
+pub mod direct_load;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;

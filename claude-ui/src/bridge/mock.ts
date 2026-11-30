@@ -174,6 +174,7 @@ export function createMockBridge(): Bridge {
     min_free_disk_bytes: 10 * 2 ** 30,
   };
   // Retrieval settings (owner 2026-11-30); same defaults as the runtime: empty profile, model defaults allowed.
+  let directLoad = { enabled: true, transcode: "q8_0", max_transcoded_mb: null as number | null, ollama: true, lmstudio: true, verify_ollama_digest: false };
   let retrievalSettings: { profile: Record<string, unknown>; allow_model_defaults: boolean } = { profile: {}, allow_model_defaults: true };
 
   /**
@@ -585,6 +586,24 @@ export function createMockBridge(): Bridge {
         growthLimits = next;
         return ok({ ok: true, limits: growthLimits, summary: "mock", persisted: false, models_drive_free_bytes: 500 * 2 ** 30 });
       }
+      case "directLoadGet":
+        return ok({ ok: true, settings: directLoad });
+      case "directLoadSet": {
+        const b = (body ?? {}) as Partial<typeof directLoad>;
+        directLoad = { ...directLoad, ...b };
+        return ok({ ok: true, settings: directLoad });
+      }
+      case "directLoadModels":
+        return ok({
+          ok: true,
+          enabled: directLoad.enabled,
+          models: directLoad.enabled
+            ? [
+                { name: "ollama--qwen2.5--0.5b", source: "ollama", label: "qwen2.5:0.5b", size_bytes: 397807936 },
+                { name: "SmolLM2-135M-Instruct", source: "safetensors", label: "SmolLM2-135M-Instruct", size_bytes: 269060552 },
+              ]
+            : [],
+        });
       case "retrievalSettingsGet":
         return ok({ ok: true, settings: retrievalSettings, persisted: false });
       case "retrievalSettingsSet": {

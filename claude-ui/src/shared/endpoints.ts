@@ -233,6 +233,16 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     body: pick(obj(b), ["profile", "allow_model_defaults"]),
   }),
   retrievalResolve: (b) => ({ method: "POST", path: "/v1/nexus/retrieval/resolve", body: pick(obj(b), ["model", "options"]) }),
+  // Direct model loading (NFL-1, owner 2026-11-30): run GGUF / safetensors / Ollama / LM Studio models without
+  // converting. SECURITY: changing it is a SENSITIVE_RUNTIME_ACTION (native confirmation + audit); only the documented
+  // keys are forwarded (CWE-20, CWE-915) and the runtime refuses unknown keys.
+  directLoadGet: () => ({ method: "GET", path: "/v1/nexus/direct-load" }),
+  directLoadSet: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/direct-load",
+    body: pick(obj(b), ["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest"]),
+  }),
+  directLoadModels: () => ({ method: "GET", path: "/v1/nexus/direct-load/models" }),
   // Desktop parity (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-20, CWE-915); the
   // runtime validates every path (absolute, no "..", no link, allowed suffix), digests inputs and needs `confirmed`.
   loraTrain: (b) => ({ method: "POST", path: "/v1/nexus/jobs/lora-train", body: pick(obj(b), ["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "confirmed"]) }),
