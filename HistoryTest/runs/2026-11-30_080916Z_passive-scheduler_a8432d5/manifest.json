@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ccfd959b5bf026e59b63a00ee32444b137006cbab147af08cd147d7fbabb8ae3",
+   "size": 1604
+  },
+  "command.txt": {
+   "sha256": "792d269639217d9bbfc4f490e73e31a0f36942b883e3673f9f376f946a240f34",
+   "size": 185
+  },
+  "environment.md": {
+   "sha256": "35230597188520d47532aa5dada2c2a741f2c770fbfc46b9cb0fa630da1ec098",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "22126110778c70d95f69c0caaf4e6930c79ed8ea0788572d67d3d301818b7bb0",
+   "size": 2220
+  },
+  "results/summary.txt": {
+   "sha256": "fe28efa8805e3e74f4e4e62c534973ac7661298dee2eaf3d5299e424ddb9474a",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c8a72a8d550984e3e68fc9f142534047f25d732c000c467cb5f5e85244efdea",
+  "run_id": "2026-11-30_080637Z_runtime_1dcde66"
+ },
+ "run": {
+  "area": "passive-scheduler",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "a8432d5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T08:09:16Z",
+  "dirty": false,
+  "duration_s": 133.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_080916Z_passive-scheduler_a8432d5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-03b passive loop, routes and preemption",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

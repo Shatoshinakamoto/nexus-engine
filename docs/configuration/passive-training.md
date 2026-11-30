@@ -15,6 +15,18 @@ The file is read at every command. A file that is not a regular file, is over 25
 out-of-range value is an error: nothing trains (fail closed). It is written atomically by `passive enable / disable`.
 Format: JSON (no comments), so the keys are documented here. No key holds a secret.
 
+## Server loop environment variables (NT-03b)
+
+Read once when `nexus-runtime serve` starts; restart the server to change them. The policy file itself is re-read at
+every tick, so `passive enable / disable` and `POST /v1/nexus/training/passive` take effect without a restart.
+
+| Variable | Type | Default | Allowed | Description | Security impact |
+|---|---|---|---|---|---|
+| `NEXUS_PASSIVE_SCHEDULER` | `0` or unset | unset (loop on) | `0` | `0` turns the background loop off for this server; the routes still answer | The loop still trains nothing unless a model is listed and enabled (deny by default) |
+| `NEXUS_PASSIVE_TICK_SECONDS` | integer | `60` | 5 to 3600; anything else falls back to 60 | How often the loop checks the gate | Lower values only check more often; one run at a time either way (CWE-400) |
+| `NEXUS_PASSIVE_TRAINING` | path | per-user file | absolute path | Policy file the loop reads | Same validation as the command |
+| `NEXUS_UPDATE_KEY` | path | `update-signing/ed25519.pk8` next to the growth limits | writable path | Signing key for kept generations, created on first use | Keep it private to the user (file mode 0600 on Unix) |
+
 ## Top-level keys
 
 | Key | Type | Default | Allowed | Required | Description | Security impact and recommended value |

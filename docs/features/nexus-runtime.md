@@ -374,6 +374,9 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/audio/generate` | audio generate post |
 | `POST` | `/v1/nexus/converter/sandboxed` | v1 nexus converter sandboxed |
 | `POST` | `/v1/nexus/growth/unlearn` | v1 nexus datasets unlearn |
+| `GET` | `/v1/nexus/training/passive` | passive training scheduler, policy limits and models, no paths ([feature](passive-training.md)) |
+| `POST` | `/v1/nexus/training/passive` | turn a listed model's passive training on or off (management token) |
+| `GET` | `/v1/nexus/training/runs` | last 32 passive training outcomes |
 | `GET` | `/v1/nexus/image/contract` | image contract get |
 | `POST` | `/v1/nexus/image/generate` | image generate post (real SD-Turbo text-to-image when installed) |
 | `POST` | `/v1/images/generations` | OpenAI-shaped image generation (real SD-Turbo text-to-image when installed; 501 otherwise) |

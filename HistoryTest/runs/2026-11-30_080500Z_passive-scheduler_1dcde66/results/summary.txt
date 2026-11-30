@@ -1,0 +1,11 @@
+id: 2026-11-30_080500Z_passive-scheduler_1dcde66
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 97.2
+commit: 1dcde66
+machine: cloud

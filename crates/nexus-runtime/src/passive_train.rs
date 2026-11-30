@@ -560,6 +560,29 @@ pub fn run_once(
     id: &str,
     now: i64,
 ) -> Result<PassiveReport, String> {
+    run_once_with_stop(policy, limits, state_root, key, id, now, &|| None)
+}
+
+/// Fixed refusal text when the caller's stop hook ends a run early because
+/// the user started using the machine (NT-03b preemption).
+pub const PREEMPTED: &str = "training stopped because the runtime got a request";
+
+/// Same as [`run_once`], plus `extra_stop`: polled with the floor and budget
+/// checks during training; returning `Some(reason)` stops the run, nothing is
+/// kept and the minutes used are still charged to the daily budget.
+///
+/// **Security:** lets the server preempt a background run as soon as a real
+/// request arrives, so passive training never competes with the user
+/// (CWE-400, NIST SC-5).
+pub fn run_once_with_stop(
+    policy: &PassivePolicy,
+    limits: &GrowthLimits,
+    state_root: &Path,
+    key: &SigningKey,
+    id: &str,
+    now: i64,
+    extra_stop: &dyn Fn() -> Option<&'static str>,
+) -> Result<PassiveReport, String> {
     let m = policy
         .model(id)
         .ok_or("this model is not listed in the passive training policy")?;
@@ -627,6 +650,10 @@ pub fn run_once(
     let stop = || -> Option<&'static str> {
         if started.elapsed().as_secs() >= budget_s {
             return Some("the daily passive training budget ran out");
+        }
+        // SECURITY: the caller's preemption hook (a user request) wins over training.
+        if let Some(r) = extra_stop() {
+            return Some(r);
         }
         watch.check()
     };
@@ -1013,6 +1040,22 @@ mod tests {
             "accuracy_regressed"
         );
         assert!(keep_decision(1.0, 0.5, 0.5, 0.85, Some(&best)).0);
+    }
+
+    #[test]
+    fn a_stop_hook_preempts_the_run_keeps_nothing_and_still_charges_the_budget() {
+        let d = tmp("preempt");
+        let (base, ds) = fixture(&d);
+        let p = policy_for(&base, &ds);
+        let k = key(&d);
+        let root = d.join("state");
+        let e = run_once_with_stop(&p, &no_floor(), &root, &k, "toy", NOW, &|| Some(PREEMPTED))
+            .unwrap_err();
+        assert!(e.contains(PREEMPTED), "{e}");
+        let st = load_state(&root, "toy").unwrap();
+        assert_eq!(st.runs, 1, "a preempted run is counted");
+        assert!(st.generations.is_empty(), "nothing kept");
+        assert!(st.minutes_used_on(NOW.div_euclid(86_400)) >= 1);
     }
 
     #[test]

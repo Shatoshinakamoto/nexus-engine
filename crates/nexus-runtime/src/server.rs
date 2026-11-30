@@ -252,6 +252,9 @@ pub struct RuntimeAppState {
     pub growth_limits: RwLock<std::result::Result<crate::growth_limits::GrowthLimits, String>>,
     /// Where `POST /v1/nexus/growth/limits` saves the policy (`None` = memory only).
     pub growth_limits_path: RwLock<Option<PathBuf>>,
+    /// Passive training (roadmap NT-03b): request activity for the idle gate,
+    /// the background loop's latch and its recent outcomes.
+    pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
     /// Runtime-level retrieval (sweep) settings (owner 2026-11-30). `Err` holds the reason a settings file was
     /// refused at start-up; sweeps then refuse until valid settings are saved (fail closed).
     pub retrieval_settings:
@@ -454,6 +457,12 @@ impl RuntimeAppState {
             offline_policy: RwLock::new(crate::backend_protocol::OfflinePolicyState::default()),
             growth_limits: RwLock::new(initial_growth_limits.0),
             growth_limits_path: RwLock::new(initial_growth_limits.1),
+            // Unit tests never read the developer's passive policy or key.
+            passive: Arc::new(if cfg!(test) {
+                crate::passive_scheduler::PassiveRuntime::disabled()
+            } else {
+                crate::passive_scheduler::PassiveRuntime::from_env()
+            }),
             retrieval_settings: RwLock::new(initial_retrieval.0),
             retrieval_settings_path: RwLock::new(initial_retrieval.1),
             supervised: crate::supervised_service::ServiceSupervisor::from_env_with_state(
@@ -774,6 +783,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/unlearn",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
+    // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
+    "/v1/nexus/training/passive",
     // SECURITY: the machine-wide retrieval settings are a policy change (CWE-306).
     "/v1/nexus/retrieval/settings",
     "/v1/nexus/quorums",
@@ -1703,6 +1714,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/grow/determined-size",
             post(handle_v1_nexus_grow_determined_size),
         )
+        // Passive training (NT-03b): GET reads, POST (management) toggles a listed model.
+        .route(
+            "/v1/nexus/training/passive",
+            get(handle_v1_nexus_training_passive_get).post(handle_v1_nexus_training_passive_post),
+        )
+        .route("/v1/nexus/training/runs", get(handle_v1_nexus_training_runs))
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
         .route(
             "/v1/nexus/growth/limits",
@@ -1850,6 +1867,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             runtime_telemetry_headers_middleware,
         ))
         .layer(middleware::from_fn(localhost_cors_middleware))
+        // NT-03b: counts requests so passive training only starts when the server is idle.
+        .layer(middleware::from_fn_with_state(
+            Arc::clone(&state.passive),
+            crate::passive_scheduler::activity_middleware,
+        ))
         // `UNX-API-06`: management routes refuse unauthorised and cross-origin calls.
         .layer(middleware::from_fn_with_state(
             Arc::clone(&state),
@@ -1884,6 +1906,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         .filter(|t| !t.trim().is_empty())
         .map(|t| t.trim().to_string());
     let state = Arc::new(app_state);
+    // NT-03b: the passive training loop (does nothing until a model is enabled
+    // in passive-training.json; NEXUS_PASSIVE_SCHEDULER=0 turns it off).
+    tokio::spawn(crate::passive_scheduler::run_loop(Arc::clone(&state)));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
@@ -7427,6 +7452,108 @@ async fn handle_v1_nexus_growth_limits_post(
         &next.summary(),
     );
     Json(growth_limits_view(&Ok(next), path.is_some(), &state.models_dir)).into_response()
+}
+
+/// `GET /v1/nexus/training/passive`: the scheduler, the policy and each
+/// model's generations (NT-03b). Read-only; no dataset or base paths are
+/// returned (only ids), so a local page cannot learn file locations (CWE-200).
+async fn handle_v1_nexus_training_passive_get(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+    let rt = Arc::clone(&state.passive);
+    let now = crate::nxu::unix_now();
+    let view = tokio::task::spawn_blocking(move || {
+        use crate::passive_train as pt;
+        let sched = serde_json::json!({
+            "loop_enabled": rt.loop_enabled,
+            "tick_seconds": crate::passive_scheduler::tick_seconds(),
+            "running": rt.is_running(),
+            "idle_seconds": rt.idle_secs(now),
+            "requests_in_flight": rt.in_flight(),
+            "on_ac_power": pt::on_ac_power(),
+        });
+        let Some(path) = rt.policy_path.clone() else {
+            return serde_json::json!({"ok": true, "scheduler": sched, "policy": null, "models": []});
+        };
+        match pt::load_policy(&path) {
+            Err(e) => serde_json::json!({"ok": false, "scheduler": sched, "error": e}),
+            Ok(p) => {
+                let models: Vec<serde_json::Value> = p
+                    .models
+                    .iter()
+                    .map(|m| {
+                        let st = rt.state_dir.as_deref().and_then(|d| pt::load_state(d, &m.id).ok()).unwrap_or_default();
+                        serde_json::json!({
+                            "id": m.id, "enabled": m.enabled, "kind": m.kind,
+                            "runs": st.runs, "generations": st.generations,
+                            "minutes_used_today": st.minutes_used_on(now.div_euclid(86_400)),
+                        })
+                    })
+                    .collect();
+                serde_json::json!({
+                    "ok": true, "scheduler": sched,
+                    "policy": {
+                        "idle_minutes": p.idle_minutes, "require_ac_power": p.require_ac_power,
+                        "max_minutes_per_day": p.max_minutes_per_day, "max_generations": p.max_generations,
+                        "local_max_rel_norm_milli": p.local_max_rel_norm_milli,
+                    },
+                    "models": models,
+                })
+            }
+        }
+    })
+    .await
+    .unwrap_or_else(|_| serde_json::json!({"ok": false, "error": "internal"}));
+    Json(view)
+}
+
+/// Body of `POST /v1/nexus/training/passive`: turn a LISTED model on or off.
+/// Adding models or paths is only possible locally (`nexus-runtime passive
+/// enable`), never over HTTP (`CWE-22`, least privilege).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PassiveToggle {
+    id: String,
+    enabled: bool,
+}
+
+/// `POST /v1/nexus/training/passive` (management token): toggles a listed
+/// model, saves the policy atomically and records a security event (NIST AU-2).
+async fn handle_v1_nexus_training_passive_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<PassiveToggle>,
+) -> Response {
+    let rt = Arc::clone(&state.passive);
+    let res = tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, (StatusCode, String)> {
+        use crate::passive_train as pt;
+        let path = rt.policy_path.clone().ok_or((StatusCode::CONFLICT, "no passive training file location".to_string()))?;
+        let mut p = pt::load_policy(&path).map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
+        let m = p
+            .models
+            .iter_mut()
+            .find(|m| m.id == req.id)
+            .ok_or((StatusCode::NOT_FOUND, "this model is not listed; add it with `nexus-runtime passive enable`".to_string()))?;
+        m.enabled = req.enabled;
+        pt::save_policy(&path, &p).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+        Ok(serde_json::json!({"ok": true, "id": req.id, "enabled": req.enabled}))
+    })
+    .await
+    .unwrap_or_else(|_| Err((StatusCode::INTERNAL_SERVER_ERROR, "internal".into())));
+    match res {
+        Ok(v) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::ExposureChange,
+                "passive-training",
+                if v["enabled"] == true { "model-enabled" } else { "model-disabled" },
+                v["id"].as_str().unwrap_or(""),
+            );
+            Json(v).into_response()
+        }
+        Err((code, e)) => (code, Json(serde_json::json!({"ok": false, "error": e}))).into_response(),
+    }
+}
+
+/// `GET /v1/nexus/training/runs`: the last 32 passive training outcomes.
+async fn handle_v1_nexus_training_runs(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+    Json(serde_json::json!({"runs": state.passive.recent()}))
 }
 
 /// Refuses a train / fine-tune job whose checkpoint disk budget does not fit

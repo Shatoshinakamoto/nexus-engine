@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --lib passive && cargo test -p nexus-runtime --test passive_server --test passive_cli
