@@ -300,6 +300,46 @@ def nxu_seeds() -> None:
     w(t, "06_krum", bytes([1, 15, 11, 0x14, 3]) + small)
 
 
+def nxz_seeds() -> None:
+    """`.nxz` compressed updates (roadmap NT-13): header "NXZ1", codec, stride,
+    reserved u16, u64 length, SHA-256, [previous SHA-256], zlib stream. Each
+    seed breaks one axis so every early check is reached."""
+    import hashlib
+    import zlib
+
+    t = "fuzz_nxz"
+    body = bytes(range(256)) * 4
+
+    def shuffled(data: bytes, stride: int) -> bytes:
+        g = len(data) // stride
+        out = bytearray()
+        for p in range(stride):
+            out += bytes(data[i * stride + p] for i in range(g))
+        return bytes(out) + data[g * stride:]
+
+    def nxz(codec=1, stride=2, length=None, digest=None, prev=None, stream=None, reserved=0):
+        length = len(body) if length is None else length
+        digest = hashlib.sha256(body).digest() if digest is None else digest
+        stream = zlib.compress(shuffled(body, stride if stride in (1, 2, 4) else 1), 9) if stream is None else stream
+        head = b"NXZ1" + bytes([codec, stride]) + struct.pack("<HQ", reserved, length) + digest
+        return head + (prev or b"") + stream
+
+    w(t, "01_valid_shuffle", nxz())
+    w(t, "02_bad_magic", b"NXZ0" + nxz()[4:])
+    w(t, "03_unknown_codec", nxz(codec=9))
+    w(t, "04_bad_stride", nxz(stride=3))
+    w(t, "05_reserved_set", nxz(reserved=1))
+    w(t, "06_length_u64max", nxz(length=U64MAX))
+    w(t, "07_length_too_small", nxz(length=10))
+    w(t, "08_wrong_hash", nxz(digest=b"\x00" * 32))
+    w(t, "09_truncated_stream", nxz()[:60])
+    w(t, "10_trailing_bytes", nxz() + b"junk")
+    w(t, "11_bomb_small_declared", nxz(length=64, stream=zlib.compress(b"\x00" * (1 << 20), 9)))
+    w(t, "12_delta_unknown_previous", nxz(codec=2, prev=b"\x11" * 32))
+    w(t, "13_header_only", nxz()[:48])
+    w(t, "14_empty", b"")
+
+
 def main() -> None:
     gguf_header_seeds()
     gguf_tensor_seeds()
@@ -311,6 +351,7 @@ def main() -> None:
     ecosystem_json_seeds()
     folders_seeds()
     nxu_seeds()
+    nxz_seeds()
     total = sum(1 for p in ROOT.rglob("*") if p.is_file())
     print(f"corpus files: {total}")
     for d in sorted(p for p in ROOT.iterdir() if p.is_dir()):

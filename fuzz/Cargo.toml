@@ -114,6 +114,14 @@ path = "fuzz_targets/fuzz_nxu_signed.rs"
 test = false
 doc = false
 
+# `.nxz` compressed updates (roadmap NT-13): the size-capped decoder and the
+# lossless round trip of both codecs.
+[[bin]]
+name = "fuzz_nxz"
+path = "fuzz_targets/fuzz_nxz.rs"
+test = false
+doc = false
+
 # Keep the fuzz crate's own dependency tree quiet about unused warnings.
 [lints.rust]
 unexpected_cfgs = { level = "allow" }
