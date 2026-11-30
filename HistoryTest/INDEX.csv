@@ -676,3 +676,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_080721Z_runtime_b73f38c,2026-11-30T08:07:21Z,runtime,b73f38c,claude/project-thread-xinnfz,cloud container,pass,929,0,6,Sweep evidence cleaning fix: full nexus-runtime + nexus-ollama suite
 2026-11-30_080916Z_passive-scheduler_a8432d5,2026-11-30T08:09:16Z,passive-scheduler,a8432d5,claude/project-thread-ys5ujq,cloud container,pass,11,0,0,"NT-03b passive loop, routes and preemption"
 2026-11-30_081129Z_runtime_a8432d5,2026-11-30T08:11:29Z,runtime,a8432d5,claude/project-thread-ys5ujq,cloud container,pass,681,0,3,nexus-runtime full lib + bin suite
+2026-11-30_081354Z_runtime_652e845,2026-11-30T08:13:54Z,runtime,652e845,claude/project-thread-ys5ujq,cloud container,pass,705,0,3,nexus-runtime suite after merging main into NT-03b
