@@ -107,7 +107,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 63] = [
+pub const RUNTIME_ACTIONS: [&str; 65] = [
     "health",
     "models",
     "safeguardsGet",
@@ -175,6 +175,9 @@ pub const RUNTIME_ACTIONS: [&str; 63] = [
     "passiveGet",
     "passiveSet",
     "passiveRuns",
+    // Desktop parity (owner 2026-11-30): verify a `.nxu` against a model; combine updates (aggregate job).
+    "updateVerify",
+    "aggregateStart",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -190,7 +193,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 22] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 23] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -213,6 +216,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 22] = [
     "adapterSet",
     "growStart",
     "passiveSet",
+    "aggregateStart",
 ];
 
 /// Named slots of the encrypted vault.

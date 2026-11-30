@@ -384,6 +384,32 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "passiveGet" => EndpointCall::get("/v1/nexus/training/passive"),
         "passiveSet" => EndpointCall::post("/v1/nexus/training/passive", Value::Object(pick_keys(&o, &["id", "enabled"]))),
         "passiveRuns" => EndpointCall::get("/v1/nexus/training/runs"),
+        // `.nxu` tools (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-915); the runtime
+        // checks every path, digests inputs and needs `confirmed` for the job.
+        "updateVerify" => EndpointCall::post(
+            "/v1/nexus/updates/verify",
+            Value::Object(pick_keys(&o, &["model", "job_id", "path", "max_rel_norm"])),
+        ),
+        "aggregateStart" => EndpointCall::post(
+            "/v1/nexus/jobs/aggregate",
+            Value::Object(pick_keys(
+                &o,
+                &[
+                    "model",
+                    "updates",
+                    "inbox",
+                    "reference",
+                    "method",
+                    "trim",
+                    "krum_f",
+                    "rank",
+                    "min_updates",
+                    "max_rel_norm",
+                    "output_name",
+                    "confirmed",
+                ],
+            )),
+        ),
         "jobGet" | "jobResult" => {
             let id = units_lossy(&param(o.get("job_id"), ""));
             // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

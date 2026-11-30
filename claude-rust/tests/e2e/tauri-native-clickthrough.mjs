@@ -14,12 +14,18 @@
  *            5. Merge: two copies of the model merged (SLERP) with the confirmed fuse job;
  *            6. Grow: Scan lists the model, a depth up-scaling job (26 layers) writes a deeper .gguf into the models
  *               folder; the Passive training step loads;
- *            7. every main view opens without page errors.
+ *            7. Updates (.nxu): the trained update is verified against the model and inspected; three peers' updates
+ *               (made from it by the test-only `peer_updates` example, each with its own throwaway key) plus a junk
+ *               file are combined from an inbox folder by the confirmed aggregate job; the junk is refused and the
+ *               combined update is installed and used in chat;
+ *            8. every main view opens without page errors.
  *          Screenshots of each step go to <out>/screens.
  * Inputs: --model <absolute .gguf> (required), --app <binary> (default target/debug/claude-rust),
  *         --services <folder with nexus-proxy and nexus-runtime> (default <repo>/target/release),
  *         --out <folder> (default test-output/native-clickthrough), --driver <WebKitWebDriver>, --skip-merge,
- *         --keep-work (keep the temporary home, data and models folder; removed by default).
+ *         --keep-work (keep the temporary home, data and models folder; removed by default),
+ *         --peer-tool <peer_updates example binary> (default <repo>/target/release/examples/peer_updates; the
+ *         Updates check is skipped with a failure note when it is missing).
  *         Needs an X display and a D-Bus session bus, xdotool, ImageMagick `import`; run as an ordinary account:
  *         `xvfb-run -a -s "-screen 0 1440x1000x24" dbus-run-session -- node tests/e2e/tauri-native-clickthrough.mjs --model /abs/model.gguf`.
  * Outputs: TAP lines on stdout; results.json, summary.txt, driver.log and screens/*.png in --out. Exit 0 when every
@@ -32,7 +38,7 @@
  */
 
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -54,6 +60,7 @@ const out = resolve(option("--out", join(repo, "test-output", "native-clickthrou
 const driverProgram = option("--driver", "WebKitWebDriver");
 const skipMerge = process.argv.includes("--skip-merge");
 const keepWork = process.argv.includes("--keep-work");
+const peerTool = resolve(option("--peer-tool", join(repo, "target", "release", "examples", "peer_updates")));
 if (!modelFile || !modelFile.startsWith("/") || !existsSync(modelFile)) {
   console.error("--model must be the absolute path of an existing .gguf model");
   process.exit(2);
@@ -520,6 +527,78 @@ await check("Grow: the scan lists the model and a depth grow job writes a deeper
   await waitFor(async () => /Scheduler (on|off)|No passive training policy yet/.test(await bodyText()), 20_000, "the passive training step did not load");
   await wd.screenshot("14-passive.png");
   return { grow: (t.match(/depth: [^\n]*/) ?? [""])[0] };
+});
+
+/** The `<name>.nexus` file under `dir` (bounded walk), or null. */
+function findNexus(dir, name, depth = 0) {
+  if (depth > 6) return null;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isFile() && e.name === `${name}.nexus`) return p;
+    if (e.isDirectory()) {
+      const f = findNexus(p, name, depth + 1);
+      if (f) return f;
+    }
+  }
+  return null;
+}
+
+/** The `.nxu` files under `dir` (depth-first, bounded), for finding the training job's output. */
+function findNxu(dir, depth = 0, found = []) {
+  if (depth > 6 || found.length > 50) return found;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) findNxu(p, depth + 1, found);
+    else if (e.isFile() && e.name.endsWith(".nxu")) found.push(p);
+  }
+  return found;
+}
+
+await check("Updates (.nxu): verify and inspect the trained update, combine three peers' updates from an inbox, use the result in chat", async () => {
+  expect(convertedName, "nothing was converted");
+  expect(existsSync(peerTool), `the peer_updates example is missing: build it with cargo build -p nexus-runtime --release --example peer_updates`);
+  const trained = findNxu(work).find((p) => p.includes("blue-adapter"));
+  expect(trained, "the trained blue-adapter.nxu was not found under the test folder");
+  const inbox = join(work, "inbox");
+  mkdirSync(inbox, { recursive: true });
+  const modelPath = findNexus(work, convertedName);
+  expect(modelPath, "the converted .nexus file was not found");
+  // Three signed updates from three throwaway keys (test fixture), plus a junk file that must be refused.
+  execFileSync(peerTool, [modelPath, trained, inbox, "3"], { timeout: 600_000 });
+  writeFileSync(join(inbox, "junk.nxu"), "not an update");
+  await openWorkshop("Updates (.nxu)");
+  const opt = await wd.exec(
+    `const sel = document.querySelector('select[aria-label="Updates model"]'); const o = [...sel.options].find((o) => o.value.endsWith("/" + arguments[0] + ".nexus")); return o ? o.value : null;`,
+    [convertedName],
+  );
+  expect(opt, "the converted model is not in the Updates list");
+  await setField('select[aria-label="Updates model"]', opt);
+  await setField('input[aria-label="Update file to check"]', trained);
+  await wd.click(`//button[normalize-space()='Verify against model']`);
+  const verified = await waitFor(async () => {
+    const t = await bodyText();
+    return /\bVerified\b|Refused:/.test(t) ? t : null;
+  }, 300_000, "no answer from Verify");
+  expect(/\bVerified\b/.test(verified), (verified.match(/Refused:[^\n]*/) ?? [""])[0]);
+  await wd.screenshot("15-update-verified.png");
+  await wd.click(`//button[normalize-space()='Inspect']`);
+  await waitFor(async () => /Signature and manifest OK/.test(await bodyText()), 60_000, "no answer from Inspect");
+  await setField('input[aria-label="Updates inbox folder"]', inbox);
+  await setField('input[aria-label="Combine rank"]', "4");
+  await setField('input[aria-label="Combine output name"]', "combined-blue");
+  await wd.screenshot("16-combine-form.png");
+  await clickAndApprove(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Combine updates']`);
+  const t = await waitFor(async () => {
+    const s = await bodyText();
+    return /Combined \d+ of \d+ updates|Combine job: (failed|cancelled)/.test(s) ? s : null;
+  }, 3_600_000, "the combine job did not finish");
+  await wd.screenshot("17-combined.png");
+  expect(/Combined 3 of 4 updates/.test(t), (t.match(/Combine job: [^\n]*|Combined [^\n]*/) ?? [""])[0]);
+  expect(/Refused junk\.nxu/.test(t), "the junk file was not reported as refused");
+  await clickAndApprove(`//button[normalize-space()='Use in chat']`);
+  await waitFor(async () => /Combined update installed/.test(await bodyText()), 60_000, "the combined update was not installed");
+  const reply = await chatOnce(convertedName, "What colour is item 5?", "18-chat-with-combined.png");
+  return { combined: (t.match(/Combined [^\n]*/) ?? [""])[0], reply: reply.slice(0, 200) };
 });
 
 await check("every main view opens without page errors", async () => {

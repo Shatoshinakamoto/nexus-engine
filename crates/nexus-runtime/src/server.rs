@@ -1528,6 +1528,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/jobs/fuse", post(handle_jobs_fuse_post))
         // Desktop parity (2026-11-30): LoRA training job, chat adapters, `.nxu` inspection (desktop_routes.rs).
         .route("/v1/nexus/jobs/lora-train", post(desktop_routes::handle_jobs_lora_train_post))
+        // Desktop parity (2026-11-30): verify a `.nxu` against a `.nexus` model; combine updates (aggregate job).
+        .route("/v1/nexus/updates/verify", post(desktop_routes::handle_updates_verify_post))
+        .route("/v1/nexus/jobs/aggregate", post(desktop_routes::handle_jobs_aggregate_post))
         .route(
             "/v1/nexus/adapters",
             get(desktop_routes::handle_adapters_get).post(desktop_routes::handle_adapters_post),

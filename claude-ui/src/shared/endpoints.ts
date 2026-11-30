@@ -248,6 +248,14 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   passiveGet: () => ({ method: "GET", path: "/v1/nexus/training/passive" }),
   passiveSet: (b) => ({ method: "POST", path: "/v1/nexus/training/passive", body: pick(obj(b), ["id", "enabled"]) }),
   passiveRuns: () => ({ method: "GET", path: "/v1/nexus/training/runs" }),
+  // `.nxu` tools (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-915); the runtime checks
+  // every path, digests inputs and needs `confirmed` for the job.
+  updateVerify: (b) => ({ method: "POST", path: "/v1/nexus/updates/verify", body: pick(obj(b), ["model", "job_id", "path", "max_rel_norm"]) }),
+  aggregateStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/jobs/aggregate",
+    body: pick(obj(b), ["model", "updates", "inbox", "reference", "method", "trim", "krum_f", "rank", "min_updates", "max_rel_norm", "output_name", "confirmed"]),
+  }),
 };
 
 /**

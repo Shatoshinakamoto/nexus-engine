@@ -356,6 +356,254 @@ pub(super) async fn handle_updates_inspect_post(
     }
 }
 
+/// `POST /v1/nexus/updates/verify` body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct UpdateVerifyRequest {
+    /// The `.nexus` model the update must be for: a name in the models folder or an absolute path.
+    pub model: String,
+    /// Absolute path of a `.nxu` file, or a finished job's id.
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub job_id: Option<String>,
+    /// Cap of `||(alpha/r)·B·A|| / ||W||` per target (default 0.05, at most 1).
+    #[serde(default)]
+    pub max_rel_norm: Option<f64>,
+}
+
+/// `POST /v1/nexus/updates/verify`: every verifier check of a `.nxu` update against a `.nexus` model (structure,
+/// signature, validity, body hash, the exact base hash, shapes and the norm cap), without installing it, like
+/// `nexus-runtime update verify`. Read-only. Management route.
+///
+/// Security: the update is untrusted; it is read with the size cap and link refusal (CWE-400, CWE-59) and only the
+/// verifier's fixed reason code is returned on refusal (CWE-209).
+pub(super) async fn handle_updates_verify_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<UpdateVerifyRequest>,
+) -> Response {
+    let refuse = |msg: String| {
+        (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "error": msg }))).into_response()
+    };
+    if let Some(r) = req.max_rel_norm {
+        // SECURITY: range check (CWE-20); raising the cap weakens the poisoning bound, so it stays at most 1.
+        if !(r.is_finite() && r > 0.0 && r <= 1.0) {
+            return refuse("the norm cap must be above 0 and at most 1".into());
+        }
+    }
+    let model = match resolve_nexus_model(&state.models_dir, &req.model) {
+        Ok(p) => p,
+        Err(e) => return refuse(e),
+    };
+    let file = match (req.job_id.as_deref(), req.path.as_deref()) {
+        (Some(id), None) => job_update_file(&state.models_dir, id.trim()),
+        (None, Some(p)) => crate::native_io::validate_input_file(p, "nxu", crate::nxu::DEFAULT_MAX_UPDATE_BYTES),
+        _ => Err("give a job_id or a path".into()),
+    };
+    let file = match file {
+        Ok(f) => f,
+        Err(e) => return refuse(e),
+    };
+    let max_rel_norm = req.max_rel_norm;
+    let res = tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, String> {
+        use crate::lora_overlay::{file_sha256, NexusBase};
+        use crate::nxu;
+        let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
+        if let Some(r) = max_rel_norm {
+            policy.max_rel_norm = r;
+        }
+        let nf = nexus_ollama::NexusFile::open(&model).map_err(|_| "the model is not a readable .nexus file".to_string())?;
+        let base = NexusBase::new(&nf, file_sha256(&model).map_err(|_| "the model could not be read".to_string())?);
+        let bytes = nxu::read_update_file(&file, policy.max_update_bytes).map_err(|r| r.code().to_string())?;
+        let v = nxu::verify(&bytes, &base, &policy).map_err(|r| r.code().to_string())?;
+        Ok(serde_json::json!({
+            "ok": true,
+            "checked": "structure, manifest, signature, validity, body hash, base hash, shapes and norm cap",
+            "base_arch": base.arch_id(),
+            "max_rel_norm": policy.max_rel_norm,
+            "update": v,
+            "bytes": bytes.len(),
+        }))
+    })
+    .await;
+    match res {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(e)) => refuse(format!("the update was refused: {e}")),
+        Err(_) => refuse("the update could not be read".into()),
+    }
+}
+
+/// `POST /v1/nexus/jobs/aggregate` body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct AggregateStartRequest {
+    /// The `.nexus` model every update must be for: a name in the models folder or an absolute path.
+    pub model: String,
+    /// Absolute paths of `.nxu` files.
+    #[serde(default)]
+    pub updates: Vec<String>,
+    /// An absolute folder whose `*.nxu` files (directly in it) are added.
+    #[serde(default)]
+    pub inbox: Option<String>,
+    /// The node's own trusted `.nxu` (FLTrust weighting).
+    #[serde(default)]
+    pub reference: Option<String>,
+    #[serde(default)]
+    pub method: Option<String>,
+    #[serde(default)]
+    pub trim: Option<f64>,
+    #[serde(default)]
+    pub krum_f: Option<usize>,
+    #[serde(default)]
+    pub rank: Option<usize>,
+    #[serde(default)]
+    pub min_updates: Option<usize>,
+    #[serde(default)]
+    pub max_rel_norm: Option<f64>,
+    pub output_name: String,
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+/// `POST /v1/nexus/jobs/aggregate`: combine received `.nxu` updates for a `.nexus` model into one signed `.nxu`
+/// (the runtime job of `nexus-runtime update aggregate`). Management route; sensitive in the desktop app (it signs
+/// with this machine's key).
+///
+/// Security: every path is absolute, `..`-free, link-free and size-capped (CWE-22, CWE-59, CWE-400); an inbox is
+/// read one level deep, regular `*.nxu` files only, at most 256; inputs are digested before the job is queued and
+/// the job reads only the digested copies (CWE-367); settings are range-checked (CWE-20).
+pub(super) async fn handle_jobs_aggregate_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<AggregateStartRequest>,
+) -> Response {
+    let refuse = |msg: String| {
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "error": format!("the aggregate job was refused: {msg}") })),
+        )
+            .into_response()
+    };
+    let model = match resolve_nexus_model(&state.models_dir, &req.model) {
+        Ok(p) => p,
+        Err(e) => return refuse(e),
+    };
+    let max = crate::native_work::MAX_AGGREGATE_UPDATES;
+    if req.updates.len() > max {
+        return refuse(format!("at most {max} updates"));
+    }
+    let mut updates: Vec<PathBuf> = Vec::new();
+    for u in &req.updates {
+        match crate::native_io::validate_input_file(u, "nxu", crate::nxu::DEFAULT_MAX_UPDATE_BYTES) {
+            Ok(p) => updates.push(p),
+            Err(e) => return refuse(format!("update file: {e}")),
+        }
+    }
+    let mut skipped: Vec<String> = Vec::new();
+    if let Some(inbox) = req.inbox.as_deref().filter(|s| !s.trim().is_empty()) {
+        let t = inbox.trim();
+        let p = Path::new(t);
+        // SECURITY: absolute, no `..`, a real folder and not a link (CWE-22, CWE-59).
+        if t.len() > 4096 || !p.is_absolute() || p.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+            return refuse("the inbox must be an absolute folder path without ..".into());
+        }
+        match std::fs::symlink_metadata(p) {
+            Ok(m) if m.is_dir() => {}
+            _ => return refuse("the inbox is not a folder".into()),
+        }
+        let listed = match crate::aggregate_job::inbox_files(p, max) {
+            Ok(v) => v,
+            Err(e) => return refuse(e),
+        };
+        for f in listed {
+            let name = f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            match crate::native_io::validate_input_file(&f.to_string_lossy(), "nxu", crate::nxu::DEFAULT_MAX_UPDATE_BYTES) {
+                Ok(v) if !updates.contains(&v) => updates.push(v),
+                Ok(_) => {}
+                // Links, folders and oversized files are left out and named in the answer.
+                Err(_) => skipped.push(name),
+            }
+        }
+    }
+    let reference = match req.reference.as_deref().filter(|s| !s.trim().is_empty()) {
+        Some(r) => match crate::native_io::validate_input_file(r, "nxu", crate::nxu::DEFAULT_MAX_UPDATE_BYTES) {
+            Ok(p) => Some(p),
+            Err(e) => return refuse(format!("reference update: {e}")),
+        },
+        None => None,
+    };
+    let d = crate::aggregate_job::AggregateSettings::default();
+    let work = crate::native_work::NativeWork::Aggregate {
+        model_path: model.to_string_lossy().into_owned(),
+        update_paths: updates.iter().map(|p| p.to_string_lossy().into_owned()).collect(),
+        reference_path: reference.as_ref().map(|p| p.to_string_lossy().into_owned()),
+        method: req.method.clone().unwrap_or(d.method),
+        trim: req.trim.unwrap_or(d.trim),
+        krum_f: req.krum_f.unwrap_or(d.krum_f),
+        rank: req.rank.unwrap_or(d.rank),
+        min_updates: req.min_updates.unwrap_or(d.min_updates),
+        max_rel_norm: req.max_rel_norm,
+    };
+    // SECURITY: ranges and counts checked before any file is hashed (CWE-20, CWE-400).
+    if let Err(e) = work.validate() {
+        return refuse(e.to_string());
+    }
+    let files: Vec<PathBuf> = std::iter::once(model.clone()).chain(updates.iter().cloned()).chain(reference.clone()).collect();
+    let measured = tokio::task::spawn_blocking(move || -> std::result::Result<(Vec<String>, u64), String> {
+        let mut digests = Vec::with_capacity(files.len());
+        for f in &files {
+            digests.push(crate::native_io::sha256_file(f)?);
+        }
+        let model_bytes = std::fs::metadata(&files[0]).map(|m| m.len()).unwrap_or(0);
+        Ok((digests, model_bytes))
+    })
+    .await;
+    let (digests, model_bytes) = match measured {
+        Ok(Ok(v)) => v,
+        Ok(Err(e)) => return refuse(e),
+        Err(_) => return refuse("the inputs could not be read".into()),
+    };
+    // Caps: the output is one small `.nxu` (1 GiB disk is plenty); the verifier reads base tensors for norms, so
+    // memory follows the model size.
+    let caps = crate::production_job::ProductionCaps {
+        disk_mb: 1024,
+        memory_mb: (model_bytes.saturating_mul(2) / (1024 * 1024) + 2048).clamp(4096, 1_048_576),
+        wall_secs: 86_400,
+        ..Default::default()
+    };
+    let recipe = serde_json::json!({ "op": "aggregate", "work": work, "inputs": digests });
+    let recipe_sha = {
+        use sha2::{Digest, Sha256};
+        format!("{:x}", Sha256::digest(serde_json::to_vec(&recipe).unwrap_or_default()))
+    };
+    let job = crate::native_work::NativeJob { work, parent_licenses: vec![], consent_record_ids: vec![] };
+    let submit = crate::production_job::ProductionJobSubmitRequest {
+        job_kind: job.work.job_kind(),
+        tool: crate::native_work::native_tool(),
+        recipe_blob_sha256: recipe_sha,
+        input_digests: digests,
+        output_name: req.output_name,
+        resume_from: None,
+        caps: Some(caps.clone()),
+        device: "cpu".into(),
+        confirmed: req.confirmed,
+    };
+    let record = match crate::production_job::submit_production_job_with(&state.jobs, &state.models_dir, &submit, Some(job)) {
+        Ok(r) => r,
+        Err(reason) => return refuse(reason.to_string()),
+    };
+    spawn_job_runner(&state, &record.id);
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "caps": caps,
+            "skipped": skipped,
+            "note": "poll GET /v1/nexus/jobs/:job_id, read GET /v1/nexus/jobs/:job_id/result, then install the combined update with POST /v1/nexus/adapters",
+        })),
+    )
+        .into_response()
+}
+
 /// Most GGUF files one scan reads (each header is opened).
 const MAX_SCAN_FILES: usize = 4096;
 /// Most folders and files a scan may name.

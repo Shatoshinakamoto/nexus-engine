@@ -18,11 +18,13 @@
  *              widen or MoE grow job whose `.gguf` lands in the models folder (lib/growPlan.ts builds the plan).
  *            - Passive training (owner 2026-11-30): `passiveGet` / `passiveRuns` show it; `passiveSet` turns a
  *              listed model on or off.
+ *            - Updates (.nxu) (owner 2026-11-30): `updateVerify` checks a signed update against a `.nexus` model;
+ *              `aggregateStart` combines received updates into one signed update (lib/nxuTools.ts checks the form).
  *            - Growth limits (owner 2026-11-30): the most parameters and disk space a growing model may reach, and the
  *              free space to keep; read with `growthLimitsGet`, saved with `growthLimitsSet`.
  * Inputs: local model scan (shell), runtime job records. Outputs: runtime job submissions.
  * Security: Mutating runtime calls (`modelsConvert`, `modelsFuse`, `compositeCreate`, `growthLimitsSet`, `loraTrain`,
- *           `adapterSet`, `growStart`, `passiveSet`) go through
+ *           `adapterSet`, `growStart`, `passiveSet`, `aggregateStart`) go through
  *           `SENSITIVE_RUNTIME_ACTIONS` with native shell confirmation & audit (NIST AC-3, AU-2). Request bodies are
  *           built by allow-listing helpers in `lib/unxModels.ts` (CWE-20); the runtime re-validates paths (CWE-22).
  */
@@ -30,6 +32,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm, type GrowMethod, type GrowSegment } from "../lib/growPlan";
 import { useBridge } from "../lib/bridge-context";
+import { aggregateBody, aggregateProblem, nxuPath, type AggregateForm, type AggregateMethod } from "../lib/nxuTools";
 import { ModelIntake, acceptConvertInput, acceptMergeInput } from "../components/ModelIntake";
 import { toast, useApp, useAsync } from "../lib/store";
 import {
@@ -1175,9 +1178,148 @@ function PassiveTraining() {
   );
 }
 
+/**
+ * Updates (.nxu) step: verify a signed update against a `.nexus` model, and combine received updates into one signed
+ * update (owner request 2026-11-30; `nexus-runtime update verify` / `update aggregate` in the desktop app).
+ * Security: `updateVerify` is read-only; `aggregateStart` is a SENSITIVE_RUNTIME_ACTION (native confirmation + audit)
+ * because it signs with this computer's key. lib/nxuTools.ts checks the form first (CWE-20, CWE-22); the runtime
+ * refuses links, digests inputs and fully verifies every update before it counts (CWE-59, CWE-345).
+ */
+function UpdateTools({ models }: { models: LocalModel[] }) {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const nexus = useMemo(() => models.filter((m) => /\.nexus$/i.test(m.path)), [models]);
+  const [model, setModel] = useState("");
+  const chosen = model || nexus[0]?.path || "";
+  const [file, setFile] = useState("");
+  const [checked, setChecked] = useState<{ ok: boolean; data: Record<string, unknown> | null; error?: string } | null>(null);
+  const [form, setForm] = useState<Omit<AggregateForm, "model">>({ inbox: "", updates: "", reference: "", method: "trimmed-mean", trim: "0.2", krumF: "1", rank: "8", minUpdates: "3", output: "combined-update" });
+  const [busy, setBusy] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const job = useJobPoll(jobId);
+  const full: AggregateForm = { ...form, model: chosen };
+  const problem = aggregateProblem(full);
+  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  const check = async (withBase: boolean) => {
+    if (!nxuPath(file)) return;
+    setChecked(null);
+    const r = withBase
+      ? await bridge.runtime.call<Record<string, unknown>>("updateVerify", { model: chosen, path: file.trim() })
+      : await bridge.runtime.call<Record<string, unknown>>("updateInspect", { path: file.trim() });
+    setChecked(r.ok ? { ok: true, data: r.data } : { ok: false, data: null, error: r.error });
+  };
+
+  const combine = async () => {
+    if (problem) return;
+    setBusy(true);
+    const r = await bridge.runtime.call<Record<string, unknown>>("aggregateStart", aggregateBody(full));
+    setBusy(false);
+    if (r.ok) {
+      setJobId(submittedJobId(r.data));
+      setSkipped(Array.isArray(r.data.skipped) ? (r.data.skipped as string[]) : []);
+      toast("ok", `Combining updates: ${form.output.trim()}`);
+    } else if (!r.declined) toast("danger", "Combining was refused", r.error);
+  };
+
+  const install = async () => {
+    if (!jobId) return;
+    const name = nexusName(chosen);
+    const r = await bridge.runtime.call<Record<string, unknown>>("adapterSet", { model: name, job_id: jobId });
+    if (r.ok) toast("ok", `Combined update installed on ${name}; chat with it in Chat`);
+    else if (!r.declined) toast("danger", "The adapter was refused", r.error);
+  };
+
+  const report = (job.result?.report ?? null) as { counted?: number; inputs?: number; method?: string; rank?: number; refused_files?: { file: string; refusal: string }[] } | null;
+  return (
+    <Card title="Updates (.nxu)" subtitle="Check signed model updates against your model, and combine updates from others into one signed update">
+      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to check or combine updates.</Callout> : null}
+      <Field label="Model (.nexus)" hint={nexus.length ? "The model the updates are for" : "No .nexus model found yet: convert one in Convert with Output “.nexus”"}>
+        <Select aria-label="Updates model" value={chosen} onChange={(e) => setModel(e.target.value)} options={nexus.map((m) => ({ value: m.path, label: m.name }))} />
+      </Field>
+      <div className="stack" style={{ gap: 6 }}>
+        <strong className="small">Check one update</strong>
+        <Field label="Update file (.nxu)" hint="Full path. Verify runs every check against the model; Inspect reads only the signed manifest">
+          <Input aria-label="Update file to check" placeholder="/home/you/updates/peer1.nxu" value={file} onChange={(e) => setFile(e.target.value)} />
+        </Field>
+        <div className="row" style={{ gap: 8 }}>
+          <Button icon="check" disabled={!runtimeUp || !chosen || !nxuPath(file)} onClick={() => void check(true)}>Verify against model</Button>
+          <Button icon="search" variant="ghost" disabled={!runtimeUp || !nxuPath(file)} onClick={() => void check(false)}>Inspect</Button>
+        </div>
+        {checked ? (
+          checked.ok ? (
+            <>
+              <Badge tone="ok">{checked.data?.update ? "Verified" : "Signature and manifest OK"}</Badge>
+              <CodeBlock code={JSON.stringify(checked.data, null, 2)} label="Update check" />
+            </>
+          ) : (
+            <Callout tone="danger">{`Refused: ${checked.error ?? "unknown reason"}`}</Callout>
+          )
+        ) : null}
+      </div>
+      <div className="stack" style={{ gap: 6 }}>
+        <strong className="small">Combine updates</strong>
+        <div className="grid cols-2">
+          <Field label="Inbox folder (optional)" hint="Its .nxu files are added (not its subfolders); links are left out">
+            <Input aria-label="Updates inbox folder" placeholder="/home/you/updates/inbox" value={form.inbox} onChange={(e) => set("inbox", e.target.value)} />
+          </Field>
+          <Field label="Your own update (optional)" hint="Updates pointing away from it count for nothing">
+            <Input aria-label="Reference update" placeholder="/home/you/updates/mine.nxu" value={form.reference} onChange={(e) => set("reference", e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Update files" hint="Full .nxu paths, one per line (at most 256)">
+          <TextArea aria-label="Update files to combine" rows={4} value={form.updates} onChange={(e) => set("updates", e.target.value)} />
+        </Field>
+        <Segmented label="Combine method" value={form.method} onChange={(v) => set("method", v as AggregateMethod)} options={[{ value: "trimmed-mean", label: "Trimmed mean" }, { value: "median", label: "Median" }, { value: "multi-krum", label: "Multi-Krum" }]} />
+        <div className="grid cols-2">
+          {form.method === "trimmed-mean" ? (
+            <Field label="Trim" hint="Fraction cut from each end per number (0 to below 0.5)">
+              <Input aria-label="Combine trim" value={form.trim} onChange={(e) => set("trim", e.target.value)} />
+            </Field>
+          ) : form.method === "multi-krum" ? (
+            <Field label="Bad updates to expect" hint="Needs at least 2 × this + 3 updates">
+              <Input aria-label="Combine krum f" value={form.krumF} onChange={(e) => set("krumF", e.target.value)} />
+            </Field>
+          ) : null}
+          <Field label="Rank and fewest counted" hint="Output rank (1-64); fewest updates that must count (3 or more)">
+            <div className="row" style={{ gap: 8 }}>
+              <Input aria-label="Combine rank" value={form.rank} onChange={(e) => set("rank", e.target.value)} />
+              <Input aria-label="Combine min updates" value={form.minUpdates} onChange={(e) => set("minUpdates", e.target.value)} />
+            </div>
+          </Field>
+          <Field label="Output name" hint="The combined update's file name (.nxu)">
+            <Input aria-label="Combine output name" value={form.output} onChange={(e) => set("output", e.target.value)} />
+          </Field>
+        </div>
+        {problem ? <span className="small muted">{problem}</span> : null}
+        <div className="row" style={{ gap: 8 }}>
+          <Button icon="play" busy={busy} disabled={!!problem || !runtimeUp} onClick={() => void combine()}>Combine updates</Button>
+        </div>
+        {skipped.length ? <span className="small muted">{`Left out of the inbox: ${skipped.join(", ")}`}</span> : null}
+        {jobId ? <JobStatus record={job.record} result={null} label="Combine job" /> : null}
+        {report ? (
+          <div className="stack" style={{ gap: 6 }}>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <Badge tone="ok">{`Combined ${report.counted ?? 0} of ${report.inputs ?? 0} updates`}</Badge>
+              <span className="small muted">{`${String(report.method)} · rank ${String(report.rank)}`}</span>
+            </div>
+            {(report.refused_files ?? []).map((r) => (
+              <span key={r.file} className="small">{`Refused ${r.file}: ${r.refusal}`}</span>
+            ))}
+            <div className="row" style={{ gap: 8 }}>
+              <Button icon="check" onClick={() => void install()}>Use in chat</Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "grow" | "train" | "passive" | "compose" | "provenance" | "limits">("convert");
+  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   return (
@@ -1193,12 +1335,13 @@ export function ModelWorkshop() {
           { value: "grow", label: "Grow" },
           { value: "train", label: "Train LoRA" },
           { value: "passive", label: "Passive training" },
+          { value: "updates", label: "Updates (.nxu)" },
           { value: "compose", label: "Compose .nxm v2.1" },
           { value: "provenance", label: "Provenance & License" },
           { value: "limits", label: "Growth limits" },
         ]}
       />
-      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? <PassiveTraining /> : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
+      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? <PassiveTraining /> : step === "updates" ? <UpdateTools models={models} /> : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
     </div>
   );
 }

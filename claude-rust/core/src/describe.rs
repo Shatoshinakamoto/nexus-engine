@@ -632,6 +632,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Start grow",
         ),
+        "aggregateStart" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("output_name"), Some(&s("combined-update"))), 80),
+            "Combine model updates?".into(),
+            vec![
+                "Checks every chosen .nxu update against the model, combines the ones that pass with a robust method and signs the result with this computer's key. Nothing changes in chat until you install it.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Combine updates",
+        ),
         "passiveSet" => {
             let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
             req(

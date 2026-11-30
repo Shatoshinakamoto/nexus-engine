@@ -142,3 +142,22 @@ nexus-runtime update aggregate --inbox inbox/ --base base.safetensors --arch lla
   --method multi-krum --krum-f 2 --rank 4
 nexus-runtime update verify round.nxu --base base.safetensors --arch llama
 ```
+
+## In the desktop app and over HTTP (2026-11-30)
+
+For `.nexus` models, NEXUS Desktop offers `verify`, `inspect` and `aggregate` in **Models › Model Workshop › Updates
+(.nxu)** (feature page [`features/desktop-native-runtime.md`](../features/desktop-native-runtime.md)). The runtime
+routes behind it are management routes (token and local origin):
+
+| Route | Same as | Notes |
+|---|---|---|
+| `POST /v1/nexus/updates/verify` | `update verify FILE --base M` | The base is a `.nexus` model (name in the models folder or absolute path), not a `.safetensors`. `max_rel_norm` above 0 to 1. Read-only. |
+| `POST /v1/nexus/updates/inspect` | `update inspect FILE` | Also accepts a finished job's id. |
+| `POST /v1/nexus/jobs/aggregate` | `update aggregate --inbox DIR --base M --arch <model's family>` | Runs as a job (cancel, caps, production record). Takes listed files and/or an inbox; inbox links, folders and oversized files are left out and named in `skipped`. The family is the model's own. The key is the runtime's (`NEXUS_UPDATE_KEY` or the per-user key). Needs `confirmed: true`; the desktop asks first. |
+
+`update aggregate` and the job share one implementation (`crates/nexus-runtime/src/aggregate_job.rs`), so both verify,
+combine and sign the same way. `sign`, `pack` and `unpack` are command-line only.
+
+The test-only example `cargo run -p nexus-runtime --release --example peer_updates -- MODEL.nexus SOURCE.nxu OUT_DIR N`
+writes N copies of a verified update, each with a tiny change and signed by its own throwaway key. The desktop
+click-through uses it to get updates from "different peers". It is not part of the product and never touches your key.
