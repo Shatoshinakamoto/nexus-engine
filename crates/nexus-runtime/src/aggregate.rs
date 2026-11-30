@@ -314,6 +314,14 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
     let mut paths: BTreeMap<String, &'static str> = BTreeMap::new();
     let mut skipped = Vec::new();
     let mut total_elems: u64 = 0;
+    // The dense work of the whole round (every eligible holder of every target), to choose the path up front.
+    let mut round_dense: u64 = 0;
+    for &i in &eligible {
+        for d in inputs[i].deltas.values() {
+            let (o, n) = d.shape();
+            round_dense = round_dense.saturating_add((o as u64).saturating_mul(n as u64));
+        }
+    }
     for &t in targets.keys() {
         // 2a. The shape most holders use (ties: the smaller shape).
         let mut votes: BTreeMap<(usize, usize), usize> = BTreeMap::new();
@@ -348,12 +356,11 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
             continue;
         }
         let dense_work = (out as u64 * inp as u64).saturating_mul(members.len() as u64);
-        // Factored when one target's dense work is large, or when expanding it would push the round past the
-        // element cap (a real 0.5B model's ~170 targets add up to about 1 G dense numbers for three updates while
-        // each target alone is small; found by the desktop click-through 2026-11-30). Factored needs every member
-        // in factored form.
-        let factored = (dense_work > p.max_dense_per_target
-            || total_elems.saturating_add(dense_work) > p.max_total_elements)
+        // Factored when one target's dense work is large, or when the whole round expanded would pass the element
+        // cap (a real 0.5B model's ~170 targets add up to about 1 G dense numbers for three updates while each
+        // target alone is small; found by the desktop click-through 2026-11-30). Factored needs every member in
+        // factored form.
+        let factored = (dense_work > p.max_dense_per_target || round_dense > p.max_total_elements)
             && members
                 .iter()
                 .all(|&i| matches!(inputs[i].deltas[t], TargetDelta::Factored(_)));
@@ -1556,6 +1563,25 @@ mod tests {
             ..p
         };
         assert!(aggregate(c, &p).unwrap_err().contains("element cap"));
+    }
+
+    #[test]
+    fn many_small_targets_over_the_round_cap_go_factored() {
+        // Regression (desktop click-through 2026-11-30): each target is far below the per-target threshold, but
+        // the round expanded is above the cap. Before, the dense path filled the cap and the round was refused.
+        let mut c: Vec<Candidate> = (0..4).map(|i| fcand(i, 64, 48, 2, 1.0, 1.0)).collect();
+        for (i, cand) in c.iter_mut().enumerate() {
+            let d = cand.deltas[T].clone();
+            for k in 0..20 {
+                cand.deltas.insert(format!("layers.{k}.mlp.up_proj.weight"), d.clone());
+            }
+            cand.update_id = format!("u{i}");
+        }
+        // Dense: 21 targets x 64 x 48 x 4 updates = 258,048 numbers; factored: about 9,000.
+        let p = Params { out_rank: 2, max_total_elements: 50_000, ..Params::default() };
+        let a = aggregate(c, &p).unwrap();
+        assert!(a.path.values().all(|x| *x == "factored"), "{:?}", a.path);
+        assert_eq!(a.factors.len(), 21);
     }
 
     #[test]
