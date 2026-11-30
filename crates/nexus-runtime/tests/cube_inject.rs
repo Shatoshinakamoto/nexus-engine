@@ -3,7 +3,8 @@
 // Purpose: Proves task RCR-4 of the Rubik's Cube runtime (Safe Mutation Windows): tokens injected into a running
 //          session at a step boundary give exactly the continuation of a session whose prompt already held those
 //          tokens at that point (positions and KV are continued, nothing is recomputed), for attention and SSM
-//          models; a sibling session is unaffected; misuse is refused.
+//          models; a sibling session is unaffected; misuse is refused. Part 2: injection into a request served by
+//          the continuous-batching scheduler equals the serial run, including replay after recompute preemption.
 // Inputs/Outputs: Deterministic synthetic models compiled into a per-test scratch directory under
 //                 CARGO_TARGET_TMPDIR (removed on drop). No network, no real weights.
 // Security controls exercised: bounded mailbox, vocabulary range check, refusal after the session ended
@@ -16,6 +17,7 @@ use nexus_ollama::{
     build_synthetic_transformer_gguf, compile_gguf, compile_safetensors, CompileOptions,
     QuantPolicy,
 };
+use nexus_runtime::serving::BatchingConfig;
 use nexus_runtime::{GenParams, NexusEngine, SpecOptions, MAX_INJECT_TOKENS};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -146,7 +148,10 @@ fn injected_tokens_continue_exactly_like_a_longer_prompt() {
         compared.push(label);
     }
     eprintln!("compared families: {compared:?}");
-    assert!(compared.contains(&"dense"), "the dense family must be compared");
+    assert!(
+        compared.contains(&"dense"),
+        "the dense family must be compared"
+    );
 }
 
 /// Injecting into one session leaves a sibling session's output unchanged.
@@ -217,4 +222,160 @@ fn injection_misuse_fails_closed() {
     run_steps(&mut s, 10);
     assert!(s.is_done());
     assert!(s.inject_tokens(&[4]).is_err());
+}
+
+/// Serial reference for the batched tests: one `GenSession` that applies each `(at, ids)` injection of `plan`
+/// once `at` tokens have been emitted (the same step-boundary rule the batching scheduler uses).
+fn serial_with_injection(
+    engine: &NexusEngine,
+    prompt: Vec<u32>,
+    p: &GenParams,
+    plan: &[(usize, Vec<u32>)],
+) -> Vec<u32> {
+    let mut s = engine.begin_session(prompt, p, SpecOptions::off()).unwrap();
+    while s.needs_prefill() {
+        s.prefill(64).unwrap();
+    }
+    let produced = std::cell::Cell::new(0usize);
+    let mut cb = |_: u32, _: &str| {
+        produced.set(produced.get() + 1);
+        true
+    };
+    let mut next = 0usize;
+    loop {
+        while next < plan.len() && plan[next].0 == produced.get() && !s.is_done() {
+            s.inject_tokens(&plan[next].1).unwrap();
+            next += 1;
+        }
+        if s.is_done() {
+            break;
+        }
+        s.step(&mut cb).unwrap();
+    }
+    assert_eq!(
+        next,
+        plan.len(),
+        "every batched injection point must be reached serially"
+    );
+    s.finish(&mut cb).token_ids
+}
+
+/// RCR-4 part 2: injecting into a request served by the continuous-batching scheduler (other requests sharing
+/// each batched pass, a KV budget tight enough to force recompute preemption) gives exactly the output of a
+/// serial session that injected at the same emitted-token count.
+#[test]
+fn batched_injection_matches_serial_even_with_preemption() {
+    let scratch = Scratch::new("batched");
+    let src = scratch.path().join("dense.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let path = scratch.path().join("dense.nexus");
+    compile_gguf(&src, &path, &opts()).unwrap();
+    let engine = std::sync::Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+    let vocab = engine.manifest().architecture.vocab_size as u32;
+    engine
+        .enable_batching(BatchingConfig {
+            enabled: true,
+            kv_tokens: 256,
+            max_running: 6,
+            prefill_chunk: 4,
+            ..BatchingConfig::default()
+        })
+        .unwrap();
+    let p = params(40);
+    let prompts: Vec<Vec<u32>> = (0..6u32)
+        .map(|k| {
+            (0..16u32)
+                .map(|i| (3 + 7 * k + 5 * i) % (vocab - 4) + 2)
+                .collect()
+        })
+        .collect();
+    let delta: Vec<u32> = vec![6 % vocab, 2 % vocab, 8 % vocab];
+    let workers: Vec<_> = prompts
+        .iter()
+        .cloned()
+        .map(|prompt| {
+            let e = std::sync::Arc::clone(&engine);
+            let p = p.clone();
+            let delta = delta.clone();
+            std::thread::spawn(move || {
+                let req = e.submit_batched(prompt, &p).unwrap();
+                let inj = req.injector();
+                let mut seen = 0usize;
+                let r = req
+                    .wait(|_, _| {
+                        seen += 1;
+                        if seen == 3 {
+                            // Injected from the caller's thread while the scheduler keeps decoding.
+                            inj.inject(&delta).unwrap();
+                        }
+                        true
+                    })
+                    .unwrap();
+                (r.token_ids, inj.applied_at())
+            })
+        })
+        .collect();
+    let mut compared = 0;
+    for (prompt, w) in prompts.into_iter().zip(workers) {
+        let (got, applied_at) = w.join().unwrap();
+        let plan: Vec<(usize, Vec<u32>)> = applied_at.iter().map(|&a| (a, delta.clone())).collect();
+        assert!(applied_at.len() <= 1, "one injection was queued");
+        if let Some(&a) = applied_at.first() {
+            assert!(a >= 3, "applied before the caller asked: {a}");
+            compared += 1;
+        }
+        let want = serial_with_injection(&engine, prompt, &p, &plan);
+        assert_eq!(
+            got, want,
+            "batched injection differs from the serial run (applied at {applied_at:?})"
+        );
+    }
+    assert!(
+        compared > 0,
+        "no request lived long enough to take an injection: vacuous test"
+    );
+    let st = engine.batching_stats().unwrap();
+    eprintln!(
+        "compared {compared} injected requests; stats {}",
+        st.snapshot()
+    );
+    assert!(
+        st.preempted.load(std::sync::atomic::Ordering::Relaxed) > 0,
+        "budget was not tight enough to exercise preemption"
+    );
+    assert!(
+        st.injections_replayed
+            .load(std::sync::atomic::Ordering::Relaxed)
+            > 0,
+        "no injected request was preempted: replay after recompute was not exercised"
+    );
+}
+
+/// Batched injection misuse is refused before anything is queued.
+#[test]
+fn batched_injection_misuse_fails_closed() {
+    let scratch = Scratch::new("batched_misuse");
+    let src = scratch.path().join("dense.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let path = scratch.path().join("dense.nexus");
+    compile_gguf(&src, &path, &opts()).unwrap();
+    let engine = std::sync::Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+    // Batching off: submit_batched is refused.
+    assert!(engine.submit_batched(vec![4, 9, 3], &params(4)).is_err());
+    engine
+        .enable_batching(BatchingConfig {
+            enabled: true,
+            ..BatchingConfig::default()
+        })
+        .unwrap();
+    let req = engine.submit_batched(vec![4, 9, 3], &params(4)).unwrap();
+    let inj = req.injector();
+    assert!(inj.inject(&[]).is_err());
+    assert!(inj.inject(&[u32::MAX]).is_err());
+    assert!(inj.inject(&vec![1u32; MAX_INJECT_TOKENS + 1]).is_err());
+    let _ = req.wait(|_, _| true).unwrap();
+    assert!(
+        inj.applied_at().is_empty(),
+        "refused injections are never applied"
+    );
 }

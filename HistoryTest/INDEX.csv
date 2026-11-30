@@ -765,4 +765,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_230221Z_runtime_0fb0da2,2026-11-30T23:02:21Z,runtime,0fb0da2,,cloud container,pass,1006,0,3,Direct loading after rebase on main (176c9da)
 2026-11-30_230537Z_runtime-cube_253d1b6,2026-11-30T23:05:37Z,runtime-cube,253d1b6,claude/project-thread-60hfpv,cloud container,pass,823,0,6,"RCR-4 mid-prompt injection: synthetic equivalence + real Qwen 2.5 0.5B redirect, plus regression"
 2026-11-30_231206Z_runtime-cube_ad82405,2026-11-30T23:12:06Z,runtime-cube,ad82405,claude/project-thread-60hfpv,cloud container,pass,836,0,6,RCR-4 post-rebase on main with direct model loading (#364): injection + cube + regression
+2026-11-30_232343Z_runtime-cube_8dfe8b8,2026-11-30T23:23:43Z,runtime-cube,8dfe8b8,claude/project-thread-60hfpv,cloud container,pass,70,0,3,RCR-4 part 2: injection into batched serving
 2026-11-30_232502Z_runtime_b8910fd,2026-11-30T23:25:02Z,runtime,b8910fd,,cloud container,pass,16,0,0,"NNS-1 tests after merging main (NFL-1, RCR-4) before merge of PR 362"
+2026-11-30_232640Z_runtime-cube_ddd72b2,2026-11-30T23:26:40Z,runtime-cube,ddd72b2,claude/project-thread-60hfpv,cloud container,pass,815,0,6,RCR-4 part 2 after rebase on main (NNS-1 merged)

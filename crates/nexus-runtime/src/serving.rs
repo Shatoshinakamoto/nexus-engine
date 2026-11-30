@@ -27,7 +27,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use crate::batch::{BatchConfig, BatchRequest, BatchScheduler, VictimPolicy, BATCH_MAX_NEW};
 use crate::engine::{
@@ -148,6 +148,105 @@ struct Submission {
     params: GenParams,
     tx: Sender<Event>,
     cancel: Arc<AtomicBool>,
+    mailbox: Arc<Mailbox>,
+}
+
+/// Most injections one request may queue between two scheduler ticks (`CWE-400`, RCR-4).
+pub const MAX_QUEUED_INJECTIONS: usize = 16;
+
+/// Per-request injection mailbox shared by the caller's [`Injector`] and the scheduler thread (RCR-4 part 2).
+#[derive(Default)]
+struct Mailbox {
+    /// Injections waiting for the next step boundary.
+    queued: Mutex<Vec<Vec<u32>>>,
+    /// Emitted-token counts at which injections were applied, in order (read by callers and tests).
+    applied_at: Mutex<Vec<usize>>,
+}
+
+/// Lets another thread inject context into a request that is being served by the batching scheduler
+/// (the spec's `DeltaContextBus`). Cloneable and `Send`; obtained from [`BatchHandle::submit`].
+///
+/// # Security
+/// Only the holder of the handle (the code that submitted the request) can inject; ids are range-checked here
+/// and again by `GenSession::inject_tokens`; queued injections are capped (`CWE-20`, `CWE-400`).
+#[derive(Clone)]
+pub struct Injector {
+    mailbox: Arc<Mailbox>,
+    vocab_size: usize,
+}
+
+impl Injector {
+    /// Queues token ids for the request's next step boundary.
+    ///
+    /// # Errors
+    /// Empty or oversized ids, ids outside the vocabulary, or too many injections waiting.
+    pub fn inject(&self, ids: &[u32]) -> Result<()> {
+        if ids.is_empty() || ids.len() > crate::engine::MAX_INJECT_TOKENS {
+            return Err(RuntimeError::InvalidInput(
+                "injection size out of range".into(),
+            ));
+        }
+        if ids.iter().any(|&t| t as usize >= self.vocab_size) {
+            return Err(RuntimeError::InvalidInput(
+                "injected token id out of range".into(),
+            ));
+        }
+        let mut q = self
+            .mailbox
+            .queued
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        if q.len() >= MAX_QUEUED_INJECTIONS {
+            return Err(RuntimeError::InvalidInput(
+                "too many injections waiting".into(),
+            ));
+        }
+        q.push(ids.to_vec());
+        Ok(())
+    }
+
+    /// Emitted-token counts at which this request's injections entered the context, in order.
+    pub fn applied_at(&self) -> Vec<usize> {
+        self.mailbox
+            .applied_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+}
+
+/// A submitted request: inject into it with [`Self::injector`], then collect its tokens with [`Self::wait`].
+pub struct RunningRequest {
+    rx: Receiver<Event>,
+    cancel: Arc<AtomicBool>,
+    injector: Injector,
+}
+
+impl RunningRequest {
+    /// Handle for injecting context while the request runs.
+    pub fn injector(&self) -> Injector {
+        self.injector.clone()
+    }
+
+    /// Blocks, calling `on_token` for each token, until the request finishes. `on_token` returning `false`
+    /// cancels the request.
+    pub fn wait<F: FnMut(u32, &str) -> bool>(self, mut on_token: F) -> Result<GenerationResult> {
+        loop {
+            match self.rx.recv() {
+                Ok(Event::Token(t, piece)) => {
+                    if !on_token(t, &piece) {
+                        self.cancel.store(true, Ordering::Relaxed);
+                    }
+                }
+                Ok(Event::Done(r)) => return r,
+                Err(_) => {
+                    return Err(RuntimeError::InvalidInput(
+                        "batching scheduler stopped".into(),
+                    ));
+                }
+            }
+        }
+    }
 }
 
 /// Cumulative scheduler counters (read by tests and diagnostics).
@@ -158,6 +257,10 @@ pub struct BatchingStats {
     pub finished: AtomicU64,
     pub refused: AtomicU64,
     pub peak_running: AtomicU64,
+    /// Injections applied from callers' mailboxes (RCR-4).
+    pub injected: AtomicU64,
+    /// Logged injections re-applied after a recompute preemption (RCR-4).
+    pub injections_replayed: AtomicU64,
 }
 
 impl BatchingStats {
@@ -167,6 +270,7 @@ impl BatchingStats {
         serde_json::json!({
             "admitted": g(&self.admitted), "preempted": g(&self.preempted), "finished": g(&self.finished),
             "refused": g(&self.refused), "peak_running": g(&self.peak_running),
+            "injected": g(&self.injected), "injections_replayed": g(&self.injections_replayed),
         })
     }
 }
@@ -190,10 +294,23 @@ impl BatchHandle {
         &self,
         prompt_ids: Vec<u32>,
         params: &GenParams,
-        mut on_token: F,
+        on_token: F,
     ) -> Result<GenerationResult> {
+        self.submit(prompt_ids, params, usize::MAX)?.wait(on_token)
+    }
+
+    /// Submits a request without blocking and returns its handle (RCR-4 part 2): the caller can inject context
+    /// with [`RunningRequest::injector`] from any thread, then collect tokens with [`RunningRequest::wait`].
+    /// `vocab_size` bounds injected ids (pass the model's vocabulary size; `usize::MAX` when injection is unused).
+    pub fn submit(
+        &self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        vocab_size: usize,
+    ) -> Result<RunningRequest> {
         let (etx, erx): (Sender<Event>, Receiver<Event>) = channel();
         let cancel = Arc::new(AtomicBool::new(false));
+        let mailbox = Arc::new(Mailbox::default());
         // SECURITY: ids are generated, never taken from request text (CWE-20); they are unique per process.
         let id = format!("r{}", self.next_id.fetch_add(1, Ordering::Relaxed));
         self.tx
@@ -203,23 +320,17 @@ impl BatchHandle {
                 params: params.clone(),
                 tx: etx,
                 cancel: Arc::clone(&cancel),
+                mailbox: Arc::clone(&mailbox),
             })
             .map_err(|_| RuntimeError::InvalidInput("batching scheduler is not running".into()))?;
-        loop {
-            match erx.recv() {
-                Ok(Event::Token(t, piece)) => {
-                    if !on_token(t, &piece) {
-                        cancel.store(true, Ordering::Relaxed);
-                    }
-                }
-                Ok(Event::Done(r)) => return r,
-                Err(_) => {
-                    return Err(RuntimeError::InvalidInput(
-                        "batching scheduler stopped".into(),
-                    ));
-                }
-            }
-        }
+        Ok(RunningRequest {
+            rx: erx,
+            cancel,
+            injector: Injector {
+                mailbox,
+                vocab_size,
+            },
+        })
     }
 }
 
@@ -230,18 +341,45 @@ struct Pending {
     cancel: Arc<AtomicBool>,
     /// Callbacks already delivered to the caller; replayed ones are suppressed after a preemption.
     delivered: usize,
+    /// Injection mailbox shared with the caller's `Injector`.
+    mailbox: Arc<Mailbox>,
+    /// Applied injections as (emitted-token count, ids): replayed at the same point after a recompute
+    /// preemption, so the recomputed output equals the original one.
+    injections: Vec<(usize, Vec<u32>)>,
 }
 
 struct Active<'e> {
     session: GenSession<'e>,
     /// Callbacks produced by this incarnation of the session so far.
     produced: usize,
+    /// Logged injections already re-applied by this incarnation (after a preemption).
+    replayed: usize,
 }
 
 impl NexusEngine {
     /// Counters of the batching scheduler, `None` when batching is off.
     pub fn batching_stats(&self) -> Option<&BatchingStats> {
         self.batcher.get().map(BatchHandle::stats)
+    }
+
+    /// Submits a request to the batching scheduler without blocking and returns its handle (RCR-4 part 2), so
+    /// another thread can inject context into it while it runs ([`RunningRequest::injector`]).
+    ///
+    /// # Errors
+    /// Batching is not enabled, the parameters are invalid, or the scheduler has stopped.
+    ///
+    /// # Security
+    /// Parameters are validated as for `generate` (`CWE-20`); injected ids are bounded by this model's vocabulary.
+    pub fn submit_batched(
+        &self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+    ) -> Result<RunningRequest> {
+        let batch = self.batcher.get().ok_or_else(|| {
+            RuntimeError::InvalidInput("batching is not enabled for this engine".into())
+        })?;
+        params.validate()?;
+        batch.submit(prompt_ids, params, self.manifest().architecture.vocab_size)
     }
 
     /// Attaches a continuous-batching scheduler to this engine. Afterwards `generate`/`generate_chat` are served
@@ -347,6 +485,7 @@ fn scheduler_thread(
                             Active {
                                 session,
                                 produced: 0,
+                                replayed: 0,
                             },
                         ));
                         stats.admitted.fetch_add(1, Ordering::Relaxed);
@@ -392,7 +531,74 @@ fn scheduler_thread(
                     continue;
                 };
                 let (_, act) = &mut active[pos];
-                let Active { session, produced } = act;
+                let Active {
+                    session,
+                    produced,
+                    replayed,
+                } = act;
+                // RCR-4 Safe Mutation Window: before this decode step, re-apply logged injections that a recompute
+                // reached again, then take new ones from the caller's mailbox (logged for future recomputes).
+                if !needs_prefill && !session.is_done() {
+                    let mut inject_err = None;
+                    while inject_err.is_none()
+                        && *replayed < p.injections.len()
+                        && p.injections[*replayed].0 == *produced
+                    {
+                        let ids = &p.injections[*replayed].1;
+                        // SECURITY: injected tokens occupy KV rows, so they are charged to the shared paged-KV
+                        // ledger like prompt tokens; a request that no longer fits fails visibly (CWE-400).
+                        if let Err(e) = sched.cache_mut().append(&id, ids.len() as u32) {
+                            inject_err = Some(RuntimeError::InvalidInput(format!(
+                                "replayed injection does not fit the batching KV budget: {e}"
+                            )));
+                        } else if let Err(e) = session.inject_tokens(ids) {
+                            inject_err = Some(e);
+                        } else {
+                            stats.injections_replayed.fetch_add(1, Ordering::Relaxed);
+                        }
+                        *replayed += 1;
+                    }
+                    if inject_err.is_none() && *replayed == p.injections.len() {
+                        let mut fresh: std::collections::VecDeque<Vec<u32>> = std::mem::take(
+                            &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
+                        )
+                        .into();
+                        while let Some(ids) = fresh.pop_front() {
+                            // A fresh injection that does not fit the KV pool this tick stays queued (in order)
+                            // and is retried at a later step boundary, when other requests have freed pages.
+                            if sched.cache_mut().append(&id, ids.len() as u32).is_err() {
+                                fresh.push_front(ids);
+                                let mut q =
+                                    p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner());
+                                let later = std::mem::take(&mut *q);
+                                *q = fresh.drain(..).chain(later).collect();
+                                break;
+                            }
+                            match session.inject_tokens(&ids) {
+                                Ok(()) => {
+                                    p.injections.push((*produced, ids));
+                                    *replayed += 1;
+                                    stats.injected.fetch_add(1, Ordering::Relaxed);
+                                    p.mailbox
+                                        .applied_at
+                                        .lock()
+                                        .unwrap_or_else(|e| e.into_inner())
+                                        .push(*produced);
+                                }
+                                Err(e) => {
+                                    inject_err = Some(e);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if let Some(e) = inject_err {
+                        // An injection the session refuses (context full, ended) fails the request visibly
+                        // instead of being dropped silently (CWE-754).
+                        finished.push((id, Err(e)));
+                        continue;
+                    }
+                }
                 let mut cb = |tok: u32, piece: &str| -> bool {
                     *produced += 1;
                     if *produced <= p.delivered {
@@ -492,7 +698,9 @@ fn scheduler_thread(
                             let Some((_, act)) = active.iter_mut().find(|(i, _)| i == id) else {
                                 continue;
                             };
-                            let Active { session, produced } = act;
+                            let Active {
+                                session, produced, ..
+                            } = act;
                             let mut cb = |tok: u32, piece: &str| -> bool {
                                 *produced += 1;
                                 if *produced <= p.delivered {
@@ -596,6 +804,8 @@ fn intake(
                     tx: s.tx,
                     cancel: s.cancel,
                     delivered: 0,
+                    mailbox: s.mailbox,
+                    injections: Vec::new(),
                 },
             );
         }

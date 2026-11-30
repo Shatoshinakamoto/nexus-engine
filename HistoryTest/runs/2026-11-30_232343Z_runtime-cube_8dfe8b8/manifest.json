@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a58df8b3193655dd0447f5095a88a2319b712cbcf37682b671717cc9ea4a510",
+   "size": 1672
+  },
+  "command.txt": {
+   "sha256": "90aa4dc252bf65bd1024dc43e3ec1c1b8f298e8e3e1de3414f558d1969983de4",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "10d0b4c69d62d30d94d5986be089d6529d5cafb58b3f8788b8583e85cf7ff632",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "2ea48d9d7ad0df9d646d950962c8b69377423088675034eb6c714ae7fe424455",
+   "size": 5952
+  },
+  "results/summary.txt": {
+   "sha256": "155811a61c6eda2a23a729d428693be1a3592c00b1c932161c8c08a289a9eeed",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2f515ea17030ecd8acf30284b6034e95f69faacf22c38ba4e3aa39031d570d7",
+  "run_id": "2026-11-30_231206Z_runtime-cube_ad82405"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "8dfe8b88c21e04e950f68b2a9e23438140aaff95",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T23:23:43Z",
+  "dirty": false,
+  "duration_s": 115.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_232343Z_runtime-cube_8dfe8b8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 70,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (project thread)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-4 part 2: injection into batched serving",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
