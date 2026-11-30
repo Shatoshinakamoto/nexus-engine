@@ -19,6 +19,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Real model, Qwen2.5 0.5B Q8_0, native ([run](../HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md)): block gating costs too much quality (25 % skipped: perplexity 19.65 to 31.64); element-level sparsity keeps it (50 % zeroed: 19.69) but needs the input-major layout of `NNS-1b` to save time; no speed change measured yet.
 
 
+## 2026-11-30 - Rubik's Cube runtime: first real-model benchmark
+
+### Added
+- `crates/nexus-runtime/examples/cube_bench.rs` and `benchmarks/cube_bench_matrix.sh`: greedy decode of N sessions alone, in one batched pass, or as a sliced stage-parallel pipeline; tokens/s and a SHA-256 of the ids.
+
+### Changed
+- Plan section 3a: on Qwen 2.5 0.5B (4 vCPU) every mode gives identical tokens; the batched pass stays fastest (37.4 tok/s at 16 sessions vs 34.5 for the best pipeline, 14.1 serial), so serving is not switched to the ring for speed. Evidence: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md).
+
 ## 2026-11-30 - Rubik's Cube runtime: cube scheduler (RCR-2 part 1)
 
 ### Added

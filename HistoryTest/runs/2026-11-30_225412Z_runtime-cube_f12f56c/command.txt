@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+benchmarks/cube_bench_matrix.sh /home/user/models/qwen/qwen2.5-0.5b-q8.nexus
