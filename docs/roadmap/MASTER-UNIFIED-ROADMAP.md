@@ -93,6 +93,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21)](../features/nexus-ollama.md)
 - [Big-model slicing, dynamic slicing and sliced fusing (2026-11-29)](../features/big-model-slicing.md)
 - [Sweep modes and configurable retrieval (2026-11-30)](../features/sweep-modes.md)
+- [Rubik's Cube runtime: layer-slice lattice and cube scheduler (2026-11-30)](../features/rubiks-cube-runtime.md)
 - [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
@@ -230,6 +231,13 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 - [P2P-AI Porting, Bundling & Unified Desktop Orchestration Plan](../architecture/p2p-ai-porting-and-orchestration-plan.md)
 - [NEXUS Engine and the P2P-AI universal sandbox, per-OS copies and flow files](../architecture/p2p-ai-universal-sandbox-and-flows.md)
 - [Passive training and opt-in public network training: design and threat model](../architecture/network-training-design.md)
+- [Rubik's Cube runtime spec (owner): execution architecture](../architecture/rubiks-cube-runtime/01_RUBIKS_CUBE_EXECUTION_ARCHITECTURE.md)
+- [Rubik's Cube runtime spec (owner): execution architecture, long form](../architecture/rubiks-cube-runtime/rubik_s_cube_execution_architecture_tensor_slicing_theory.md)
+- [Rubik's Cube runtime spec (owner): integration blueprint](../architecture/rubiks-cube-runtime/02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md)
+- [Rubik's Cube runtime spec (owner): integration blueprint, long form](../architecture/rubiks-cube-runtime/nexus_engine_integration_blueprint_core_algorithms.md)
+- [Rubik's Cube runtime spec (owner): evolutionary roadmap](../architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md)
+- [Rubik's Cube runtime spec (owner): evolutionary roadmap, long form](../architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md)
+- [Rubik's Cube runtime spec (owner): Neuro-Synaptic runtime and `.nxn` container](../architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md)
 
 ## Research reports & notebooks
 
@@ -279,6 +287,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
 - [Sweep modes and selective retrieval — roadmap and TODO (SWP-*)](SWEEP-MODES-ROADMAP.md)
 - [Native NEXUS runtime: coverage audit and staged plan (`NRT-1`..`NRT-8`)](NATIVE-RUNTIME-PLAN.md)
+- [Rubik's Cube runtime: per-architecture plan, goals and tasks (`RCR-1`..`RCR-15`)](RUBIKS-CUBE-RUNTIME-PLAN.md)
 - [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)

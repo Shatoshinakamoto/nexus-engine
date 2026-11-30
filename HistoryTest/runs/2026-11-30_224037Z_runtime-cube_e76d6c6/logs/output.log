@@ -1,0 +1,16 @@
+test cube_sched::tests::config_is_validated ... ok
+test cube::tests::slice_len_and_empty ... ok
+test cube_sched::tests::queue_is_bounded_and_ids_are_unique ... ok
+test cube_sched::tests::max_sessions_bounds_the_cube_and_ring_admits_only_at_boundaries ... ok
+test cube_sched::tests::per_slice_cap_makes_extra_sessions_wait ... ok
+test cube_sched::tests::unreported_sessions_block_the_next_tick_and_yield_resume_works ... ok
+test cube_sched::tests::each_session_crosses_slices_in_order_and_staggers ... ok
+test cube_sched::tests::work_stealing_reclaims_a_freed_slot_on_the_next_tick ... ok
+test cube_sched::tests::schedule_is_deterministic ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 732 filtered out; finished in 0.00s
+test slice_plan_covers_all_layers_with_byte_totals ... ok
+test slice_misuse_fails_closed ... ok
+test sliced_multi_session_tile_matches_forward_batch ... ok
+test sliced_staggered_sessions_match_whole_pass_for_every_layer_family ... ok
+test cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s

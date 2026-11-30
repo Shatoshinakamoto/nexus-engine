@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Cube scheduler bounds and state rules (Rubik's Cube RCR-2 part 1)
+- **Type:** hardening (new scheduler for concurrent sessions)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-664
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/cube_sched.rs` (new)
+- **What changed:** the scheduler caps live sessions, the waiting queue (refuses when full) and sessions per slice per tick; it refuses unknown or duplicate ids, refuses a new tick while a session that crossed the last slice is unreported, and keeps every session in exactly one place. Ids come from the caller, never from request text.
+- **Why it is secure now:** bounded resources (NIST SC-5), validated configuration (NIST SI-10), no lost or duplicated work on per-session state.
+- **Verification:** `cube_sched` unit tests and `tests/cube_slices.rs`; run [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
+
 ## 2026-11-30 — Layer-slice execution entry points (Rubik's Cube RCR-1)
 - **Type:** hardening (new public API that runs part of a forward pass)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-362, CWE-400, CWE-664

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c85c6834752719b50bfd97016c3c3863428bd71a353fc132b870c29372a9902d",
+   "size": 1812
+  },
+  "command.txt": {
+   "sha256": "828a06e958799706722c57f15bc8d538fa3fc2643f1c3b4045948f603442e7c1",
+   "size": 230
+  },
+  "environment.md": {
+   "sha256": "eb5d7cecf246d85931b2a3cca4e53cf10f1286947163937fdd1782c8ab87156a",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b96ba2435ca11bb8a3f2c19420dc999d2f9acf7339cf95760a1fc68e06b72e13",
+   "size": 1153
+  },
+  "results/summary.txt": {
+   "sha256": "cc16dfe0f7ec3335cdfe12a199080dabf52da2a7aa06d701ef83efe038253bb3",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "516b153c1d904b31ba07b45e2fdc2664fc9f6b42d11636ccb52b7ff224c111c1",
+  "run_id": "2026-11-30_223505Z_runtime-cube_088ac04"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "e76d6c6e31a90ccdfb17201522d6b8d472ba0904",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T22:40:37Z",
+  "dirty": false,
+  "duration_s": 23.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_224037Z_runtime-cube_e76d6c6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan Rubik's Cube runtime for all models",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-2 cube scheduler: ring and work-stealing vs serial greedy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -273,7 +273,7 @@ impl CubeScheduler {
             return Err("every completed session must be reported before the next tick".into());
         }
         // Admission. Ring: only at a cycle boundary. WorkStealing: any tick.
-        let boundary = self.tick % self.cfg.slices as u64 == 0;
+        let boundary = self.tick.is_multiple_of(self.cfg.slices as u64);
         if self.cfg.mode == CubeMode::WorkStealing || boundary {
             while self.live() < self.cfg.max_sessions {
                 let Some(id) = self.queue.pop_front() else {
