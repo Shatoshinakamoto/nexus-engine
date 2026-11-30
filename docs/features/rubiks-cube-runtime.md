@@ -1,0 +1,108 @@
+# Rubik's Cube runtime: layer-slice lattice (RCR-1)
+
+*Added 2026-11-30. Code: `crates/nexus-runtime/src/cube.rs`, `engine.rs` (`forward_token_layers`,
+`forward_batch_layers`, `forward_batch_head`). Plan and later tasks:
+[`roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`](../roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md). Owner's specs:
+[`architecture/rubiks-cube-runtime/`](../architecture/rubiks-cube-runtime/).*
+
+## 1. Overview
+
+The Rubik's Cube runtime treats a loaded model as a stationary lattice of weight slices and rotates sessions
+through it, instead of running one prompt through the whole model at a time. RCR-1 builds the first axis, depth:
+
+- a loaded model's layers are cut into contiguous **layer slices** over the one memory-mapped weight file;
+- a batch of tokens (a **tile**) carries its residual stream from slice to slice;
+- tiles of different sessions can sit at different slices at the same time, and the result is bit-identical to
+  the ordinary whole forward pass.
+
+This is the primitive the cube scheduler (RCR-2), mid-prompt injection (RCR-4), slice-swept serving of models
+larger than RAM (RCR-7) and cube folding (RCR-8) build on. On its own it adds no speed: it makes the forward pass
+interruptible at slice boundaries without changing its arithmetic.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  A[cube_begin: validate items, token embeddings] --> B[cube_advance slice 0: layers 0..a]
+  B --> C[cube_advance slice 1: layers a..b]
+  C --> D[...]
+  D --> E[cube_finish: output norm + LM head]
+```
+
+- `plan_layer_slices(engine, n)` cuts `0..L` into `n` contiguous ranges with about equal weight bytes, from the
+  manifest's tensor sizes (no weight is read). Each `LayerSlice` has `index`, `layer_start`, `layer_end`,
+  `weight_bytes`.
+- `NexusEngine::cube_begin(states, items)` checks the batch exactly like `forward_batch` and builds every item's
+  residual with `token_embedding` (including Gemma's embedding scale).
+- `NexusEngine::cube_advance(states, tile, slice)` runs the tile through one slice. Models on the batched path
+  (plain Llama-style layers) use `forward_batch_layers`, which reads each weight once for all items. Other models
+  (MoE, MLA, Mamba, hybrid, Gemma / Phi variants) run each item through `forward_token_layers` in item order.
+  Both are the same code the whole pass uses: `forward_token` is now embedding + `forward_token_layers(0..L)` +
+  head, and `forward_batch` is embedding + `forward_batch_layers(0..L)` + `forward_batch_head`.
+- `NexusEngine::cube_finish(states, tile)` applies the output norm and LM head for items with `want_logits` and
+  counts processed tokens.
+
+Why cutting is exact: each layer reads only the residual and its own per-layer state (that layer's KV cache or SSM
+state). Running layers `0..a` then `a..L` performs the same operations on the same values in the same order.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Out-of-range slice or forged `LayerSlice` reads past the layer table | Range checked against the model before use; fixed error message | CWE-125, CWE-20, NIST SI-10 |
+| A slice applied twice or skipped corrupts a session's KV cache | `cube_advance` accepts only the slice that starts where the tile stopped; `cube_finish` refuses an unfinished tile | CWE-664 |
+| Bad ids, positions or state indices | Same validation as `forward_batch` in `cube_begin`, before any weight read | CWE-20, CWE-125 |
+| Oversized requests | Tile capped at `MAX_BATCH_ITEMS`, plan at `MAX_LAYER_SLICES` (1024) and at the layer count | CWE-400, NIST SC-5 |
+| Two writers on one session's state | States are passed by `&mut`; the borrow checker forbids concurrent writes; no `unsafe`, no raw pointers (the spec's `tensor_ptr` is a layer index into the verified mapping) | CWE-362 |
+| Tampered weights | Unchanged: the payload SHA-256 is verified at load before any slice runs | CWE-345, NIST SI-7 |
+
+## 4. How to use it
+
+```rust
+use nexus_runtime::{plan_layer_slices, BatchToken, InferenceState, NexusEngine};
+
+let engine = NexusEngine::load("model.nexus", None)?;
+let plan = plan_layer_slices(&engine, 4)?;            // 4 depth slices
+let mut st = engine.new_state()?;
+let mut refs: Vec<&mut InferenceState> = vec![&mut st];
+let item = BatchToken { state: 0, token: 42, pos: 0, want_logits: true };
+let mut tile = engine.cube_begin(&refs, &[item])?;
+for s in &plan {
+    engine.cube_advance(&mut refs, &mut tile, s)?;    // a mutation window sits between these calls
+}
+let logits = engine.cube_finish(&mut refs, tile)?;
+```
+
+There is no command-line flag or server setting yet; the serving scheduler starts using tiles in RCR-2
+(`NEXUS_CUBE_SLICES`, default 1, off).
+
+## 5. Dependencies
+
+No new crates. Uses `nexus-ollama` (manifest, tensor sizes) and the existing engine. Dependency audit status is
+unchanged by this feature.
+
+## 6. Limitations and known risks
+
+- No speed gain by itself (see the plan's honest notes); the scheduler and slice-swept serving bring the gains.
+- Image-embedding blocks (`forward_embeddings_block`, vision prompts) do not have a layer-range form yet (RCR-3).
+- Non-batched models run multi-item tiles item by item, so they do not share weight reads yet (RCR-3, NRT-4).
+- A tile does not record which states it was started with; the caller must pass the same states in the same
+  order to every call (indices are bounds-checked, identity is not).
+
+## 7. Troubleshooting
+
+| Error | Cause | Fix |
+|---|---|---|
+| `slice count must be 1..=N` | `n` is 0 or larger than the layer count | Use `1..=layers` |
+| `slice a..b does not continue the tile at layer c` | Slices passed out of order, repeated or forged | Pass the plan's slices in order, once each |
+| `tile stopped at layer c of L` | `cube_finish` before the last slice | Advance through every slice first |
+| `InferenceState layer count does not match model manifest` | State made by another engine | Create states with this engine's `new_state` |
+
+## 8. Test evidence
+
+- `crates/nexus-runtime/tests/cube_slices.rs` (4 tests): staggered sessions at every slice count bit-identical to
+  `forward_token` for dense, MoE, Mamba and hybrid fixtures; multi-session tiles identical to `forward_batch`;
+  misuse refused; plans cover all layers and bytes.
+- Regression: `nexus-runtime` lib tests (730) and the `runtime_integration`, `mla_native`, `lora_native`,
+  `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
+- Archived run: see `HistoryTest/runs/` entry `*_runtime-cube_*` (linked from the changelog entry of 2026-11-30).

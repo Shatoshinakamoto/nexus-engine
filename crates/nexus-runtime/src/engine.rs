@@ -1060,7 +1060,6 @@ impl NexusEngine {
     ) -> Result<Vec<f32>> {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
-        let hidden_size = arch.hidden_size;
         let vocab_size = arch.vocab_size;
 
         if (token_id as usize) >= vocab_size {
@@ -1083,33 +1082,91 @@ impl NexusEngine {
             ));
         }
 
-        // 1. Embedding lookup (zero-copy single-row extraction from `token_embd.weight`).
-        let mut hidden = vec![0.0f32; hidden_size];
-        embed_lookup(&self.file, token_id, &mut hidden)?;
-        // Gemma multiplies the embedding by sqrt(hidden_size) (MA-23).
-        if let Some(scale) = arch.variant.embed_scale {
-            hidden.iter_mut().for_each(|h| *h *= scale);
-        }
+        // 1. Embedding lookup (zero-copy single-row extraction from `token_embd.weight`); Gemma multiplies the
+        //    embedding by sqrt(hidden_size) (MA-23). `token_embedding` re-checks the id bound (CWE-125).
+        let mut hidden = self.token_embedding(token_id)?;
 
+        // 2. Every layer of the heterogeneous graph, through the same layer-range entry point the Rubik's Cube
+        //    slice lattice uses (RCR-1), so a whole pass and a pass cut into slices run identical arithmetic.
+        self.forward_token_layers(pos, state, &mut hidden, 0..manifest.layers.len())?;
+
+        // 3./4. Final RMSNorm, LM head, Granite logit scale, Gemma 2 soft-cap, padding of unproducible rows.
+        let logits = self.logits_from_hidden(&hidden, state)?;
+        state.tokens_processed += 1;
+        Ok(logits)
+    }
+
+    /// Runs ONE token's residual stream through layers `layers` (a contiguous range of `manifest.layers`) and
+    /// leaves the result in `hidden` (RCR-1, the depth axis of the Rubik's Cube runtime).
+    ///
+    /// `forward_token` is exactly: [`Self::token_embedding`], this function over `0..L`, then the output norm and
+    /// LM head. Cutting `0..L` into consecutive ranges and calling this once per range gives bit-identical results,
+    /// because every layer reads only `hidden` and its own per-layer state (KV cache or SSM state) in `state`.
+    ///
+    /// # Arguments
+    /// * `pos` - sequence position of the token (already validated by the caller's entry point).
+    /// * `state` - the sequence's inference state; only layers inside `layers` are touched.
+    /// * `hidden` - residual stream, length `hidden_size`; read and written in place.
+    /// * `layers` - half-open layer range; must lie inside `0..L` and be non-empty.
+    ///
+    /// # Security
+    /// Range, state shape and residual length are checked before any weight is read (`CWE-125`, `CWE-20`);
+    /// a bad range fails closed with a fixed message instead of panicking on a slice index.
+    pub fn forward_token_layers(
+        &self,
+        pos: usize,
+        state: &mut InferenceState,
+        hidden: &mut [f32],
+        layers: std::ops::Range<usize>,
+    ) -> Result<()> {
+        let manifest = self.file.manifest();
+        let hidden_size = manifest.architecture.hidden_size;
+        // SECURITY: validate the slice coordinates and buffers before indexing (CWE-125, CWE-20).
+        if layers.start >= layers.end || layers.end > manifest.layers.len() {
+            return Err(RuntimeError::InvalidInput(format!(
+                "layer range {}..{} is empty or outside 0..{}",
+                layers.start,
+                layers.end,
+                manifest.layers.len()
+            )));
+        }
+        if hidden.len() != hidden_size {
+            return Err(RuntimeError::InvalidInput(
+                "residual length does not match hidden_size".into(),
+            ));
+        }
+        if state.kv_caches.len() != manifest.layers.len()
+            || state.ssm_states.len() != manifest.layers.len()
+        {
+            return Err(RuntimeError::InvalidInput(
+                "InferenceState layer count does not match model manifest".into(),
+            ));
+        }
         let mut norm_buf = vec![0.0f32; hidden_size];
         let mut proj_buf = vec![0.0f32; hidden_size];
-
-        // 2. Iterate heterogeneous layer graph (`AttentionMlp`, `AttentionMoe`, `MambaSsm`).
-        for (layer_pos, layer) in manifest.layers.iter().enumerate() {
+        // Iterate the heterogeneous layer graph (`AttentionMlp`, `AttentionMoe`, `MambaSsm`, `Mamba2`) inside the
+        // requested range only. `layer_pos` stays the absolute index so KV / SSM state lookups are unchanged.
+        for (layer_pos, layer) in manifest
+            .layers
+            .iter()
+            .enumerate()
+            .skip(layers.start)
+            .take(layers.end - layers.start)
+        {
             match layer.kind {
                 LayerKind::AttentionMlp => {
                     self.run_attention_block(
                         layer,
                         layer_pos,
                         pos,
-                        &mut hidden,
+                        hidden,
                         &mut norm_buf,
                         &mut proj_buf,
                         state,
                     )?;
                     self.run_dense_mlp_block(
                         layer,
-                        &mut hidden,
+                        hidden,
                         &mut norm_buf,
                         &mut proj_buf,
                         state,
@@ -1120,14 +1177,14 @@ impl NexusEngine {
                         layer,
                         layer_pos,
                         pos,
-                        &mut hidden,
+                        hidden,
                         &mut norm_buf,
                         &mut proj_buf,
                         state,
                     )?;
                     self.run_sparse_moe_block(
                         layer,
-                        &mut hidden,
+                        hidden,
                         &mut norm_buf,
                         &mut proj_buf,
                         state,
@@ -1137,20 +1194,20 @@ impl NexusEngine {
                     self.run_mamba_ssm_block(
                         layer,
                         layer_pos,
-                        &mut hidden,
+                        hidden,
                         &mut norm_buf,
                         &mut proj_buf,
                         state,
                     )?;
                 }
                 LayerKind::Mamba2 => {
-                    self.run_mamba2_block(layer, layer_pos, &mut hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    self.run_mamba2_block(layer, layer_pos, hidden, &mut norm_buf, &mut proj_buf, state)?;
                     // The FFN after the mixer: MoE when the layer has a router, dense SwiGLU when it has a gate,
                     // none for a pure Mamba-2 model.
                     if layer.tensors.contains_key("router") {
-                        self.run_sparse_moe_block(layer, &mut hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        self.run_sparse_moe_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
                     } else if layer.tensors.contains_key("gate_proj") {
-                        self.run_dense_mlp_block(layer, &mut hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
                     }
                 }
             }
@@ -1166,35 +1223,7 @@ impl NexusEngine {
                 hidden.iter_mut().for_each(|h| *h *= scale[0]);
             }
         }
-
-        // 3. Final RMSNorm.
-        let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
-            RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
-        })?;
-        rmsnorm(&hidden, out_norm, arch.rms_norm_eps, &mut norm_buf)?;
-
-        // 4. LM head projection (`output.weight` or tied `token_embd.weight`) -> logits [vocab_size].
-        let lm_head_name =
-            if !arch.tie_word_embeddings && self.file.tensor_entry("output.weight").is_some() {
-                "output.weight"
-            } else {
-                "token_embd.weight"
-            };
-        let head_rows = self.lm_head_rows(lm_head_name, vocab_size)?;
-        let mut logits = vec![0.0f32; head_rows];
-        self.linear(lm_head_name, &norm_buf, &mut logits, state)?;
-        // Gemma 2 final logit soft-cap: logits = cap * tanh(logits / cap).
-        // Granite divides the logits by `logit_scale`.
-        if let Some(div) = arch.variant.logit_scale {
-            logits.iter_mut().for_each(|l| *l /= div);
-        }
-        if let Some(cap) = arch.variant.final_softcap {
-            logits.iter_mut().for_each(|l| *l = cap * (*l / cap).tanh());
-        }
-        pad_unproducible_logits(&mut logits, vocab_size);
-
-        state.tokens_processed += 1;
-        Ok(logits)
+        Ok(())
     }
 
     /// Runs consecutive tokens of ONE sequence starting at `start_pos` through the model and returns logits for the
@@ -1531,7 +1560,7 @@ impl NexusEngine {
     }
 
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
-    fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
+    pub(crate) fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
         let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
             RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
@@ -1675,71 +1704,28 @@ impl NexusEngine {
             embed_lookup(&self.file, it.token, &mut h)?;
             hidden.push(h);
         }
-        let count_matvecs = |states: &mut [&mut InferenceState], k: u64| {
-            for it in items {
-                states[it.state].cpu_matvecs = states[it.state].cpu_matvecs.saturating_add(k);
-            }
-        };
-        for (layer_pos, layer) in manifest.layers.iter().enumerate() {
-            // --- attention block ---
-            let attn_norm = self.get_norm(require_role(layer, "attn_norm")?)?;
-            let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
-            for h in &hidden {
-                let mut nb = vec![0.0f32; hs];
-                rmsnorm(h, attn_norm, arch.rms_norm_eps, &mut nb)?;
-                norms.push(nb);
-            }
-            let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
-            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs)?;
-            let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs)?;
-            let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs)?;
-            count_matvecs(states, 3);
-            let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
-            for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
-                // Items of one sequence run here in order: append, then attend over the prefix.
-                attn_outs.push(self.attn_post_qkv(
-                    layer,
-                    layer_pos,
-                    it.pos,
-                    q,
-                    k,
-                    v,
-                    states[it.state],
-                )?);
-            }
-            let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
-            let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs)?;
-            count_matvecs(states, 1);
-            for (h, p) in hidden.iter_mut().zip(&proj) {
-                for (a, b) in h.iter_mut().zip(p) {
-                    *a += *b;
-                }
-            }
-            // --- dense MLP block ---
-            let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
-            let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
-            for h in &hidden {
-                let mut nb = vec![0.0f32; hs];
-                rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
-                norms.push(nb);
-            }
-            let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
-            let gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs)?;
-            let ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs)?;
-            let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
-            for (g, u) in gates.iter().zip(&ups) {
-                let mut a = vec![0.0f32; g.len()];
-                swiglu_elementwise(g, u, &mut a)?;
-                acts.push(a);
-            }
-            let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
-            let downs = self.linear_batch(require_role(layer, "down_proj")?, &arefs)?;
-            count_matvecs(states, 3);
-            for (h, p) in hidden.iter_mut().zip(&downs) {
-                for (a, b) in h.iter_mut().zip(p) {
-                    *a += *b;
-                }
-            }
+        self.forward_batch_layers(states, items, &mut hidden, 0..manifest.layers.len())?;
+        self.forward_batch_head(states, items, &hidden)
+    }
+
+    /// Final norm and LM head of the batched path for items with `want_logits`, plus the per-state token counters
+    /// (RCR-1: shared by [`Self::forward_batch`] and the slice lattice in `cube.rs`).
+    ///
+    /// # Security
+    /// `hidden` must hold one residual per item (checked, `CWE-125`).
+    pub(crate) fn forward_batch_head(
+        &self,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+        hidden: &[Vec<f32>],
+    ) -> Result<Vec<Option<Vec<f32>>>> {
+        let arch = &self.file.manifest().architecture;
+        let hs = arch.hidden_size;
+        let n = items.len();
+        if hidden.len() != n {
+            return Err(RuntimeError::InvalidInput(
+                "residual batch does not match items".into(),
+            ));
         }
         // Final norm and LM head, only for items that need logits.
         let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
@@ -1774,6 +1760,117 @@ impl NexusEngine {
             states[it.state].tokens_processed += 1;
         }
         Ok(result)
+    }
+
+    /// Batched form of [`Self::forward_token_layers`] (RCR-1): runs the residual streams `hidden` (one per item, in
+    /// item order) through layers `layers` only. [`Self::forward_batch`] is embed + this over `0..L` + head, so
+    /// cutting the range into consecutive slices is bit-identical to one whole pass.
+    ///
+    /// # Preconditions
+    /// The caller validated `items` against `states` (ids, positions, state indices) and the model supports the
+    /// batched path ([`Self::batched_forward_supported`]).
+    ///
+    /// # Security
+    /// Range and buffer shapes are re-checked here so a bad slice fails closed (`CWE-125`, `CWE-20`).
+    pub(crate) fn forward_batch_layers(
+        &self,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+        hidden: &mut [Vec<f32>],
+        layers: std::ops::Range<usize>,
+    ) -> Result<()> {
+        let manifest = self.file.manifest();
+        let arch = &manifest.architecture;
+        let hs = arch.hidden_size;
+        let n = items.len();
+        // SECURITY: slice coordinates and residual shapes checked before any weight read (CWE-125, CWE-20).
+        if layers.start >= layers.end || layers.end > manifest.layers.len() {
+            return Err(RuntimeError::InvalidInput(format!(
+                "layer range {}..{} is empty or outside 0..{}",
+                layers.start,
+                layers.end,
+                manifest.layers.len()
+            )));
+        }
+        if hidden.len() != n || hidden.iter().any(|h| h.len() != hs) {
+            return Err(RuntimeError::InvalidInput(
+                "residual batch does not match items or hidden_size".into(),
+            ));
+        }
+        let count_matvecs = |states: &mut [&mut InferenceState], k: u64| {
+            for it in items {
+                states[it.state].cpu_matvecs = states[it.state].cpu_matvecs.saturating_add(k);
+            }
+        };
+        // `layer_pos` stays absolute so each layer finds its own KV cache in every state.
+        for (layer_pos, layer) in manifest
+            .layers
+            .iter()
+            .enumerate()
+            .skip(layers.start)
+            .take(layers.end - layers.start)
+        {
+            // --- attention block ---
+            let attn_norm = self.get_norm(require_role(layer, "attn_norm")?)?;
+            let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for h in hidden.iter() {
+                let mut nb = vec![0.0f32; hs];
+                rmsnorm(h, attn_norm, arch.rms_norm_eps, &mut nb)?;
+                norms.push(nb);
+            }
+            let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs)?;
+            let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs)?;
+            let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs)?;
+            count_matvecs(states, 3);
+            let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
+                // Items of one sequence run here in order: append, then attend over the prefix.
+                attn_outs.push(self.attn_post_qkv(
+                    layer,
+                    layer_pos,
+                    it.pos,
+                    q,
+                    k,
+                    v,
+                    states[it.state],
+                )?);
+            }
+            let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
+            let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs)?;
+            count_matvecs(states, 1);
+            for (h, p) in hidden.iter_mut().zip(&proj) {
+                for (a, b) in h.iter_mut().zip(p) {
+                    *a += *b;
+                }
+            }
+            // --- dense MLP block ---
+            let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
+            let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for h in hidden.iter() {
+                let mut nb = vec![0.0f32; hs];
+                rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
+                norms.push(nb);
+            }
+            let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+            let gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs)?;
+            let ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs)?;
+            let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for (g, u) in gates.iter().zip(&ups) {
+                let mut a = vec![0.0f32; g.len()];
+                swiglu_elementwise(g, u, &mut a)?;
+                acts.push(a);
+            }
+            let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
+            let downs = self.linear_batch(require_role(layer, "down_proj")?, &arefs)?;
+            count_matvecs(states, 3);
+            for (h, p) in hidden.iter_mut().zip(&downs) {
+                for (a, b) in h.iter_mut().zip(p) {
+                    *a += *b;
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Everything between the Q/K/V projections and the output projection for ONE token: projection biases, per-head
@@ -2768,7 +2865,7 @@ impl NexusEngine {
     }
 
     /// Refuses a position the active RoPE factors are not valid for (LongRoPE short factors, MA-22).
-    fn check_rope_limit(&self, pos: usize) -> Result<()> {
+    pub(crate) fn check_rope_limit(&self, pos: usize) -> Result<()> {
         if let Some(limit) = self.rope_ctx_limit {
             if pos >= limit {
                 return Err(RuntimeError::InvalidInput(format!(

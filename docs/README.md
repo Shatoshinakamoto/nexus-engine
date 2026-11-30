@@ -49,6 +49,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/roadmap/SWEEP-MODES-ROADMAP.md`](./roadmap/SWEEP-MODES-ROADMAP.md) | Sweep modes and selective retrieval roadmap/TODO (`SWP-*`): data-slice modes, three-level retrieval config, research and weight-slice items, benchmarks. |
 | [`docs/research/selective-retrieval-plan.md`](./research/selective-retrieval-plan.md) | Cited forward plan for smarter selective retrieval: BM25, HyDE, ColBERT, Mamba, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading; experiments EXP-SWP-01..06. |
 | [`docs/roadmap/NATIVE-RUNTIME-PLAN.md`](./roadmap/NATIVE-RUNTIME-PLAN.md) | Native NEXUS runtime: per-modality coverage audit and staged plan `NRT-1`..`NRT-8` (every capability proven by a native run on a real model). |
+| [`docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`](./roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md) | Rubik's Cube runtime: audit of what exists, goals `RCR-G1`..`G7`, task list `RCR-1`..`RCR-15`, per-architecture and per-format plan (useful or not, what changes, where in the runtime). |
+| [`docs/architecture/rubiks-cube-runtime/`](./architecture/rubiks-cube-runtime/) | Owner's specs: Rubik's Cube tensor-slicing runtime (01-03, short and long forms) and the Neuro-Synaptic runtime / `.nxn` container (planned by its own thread). |
 | [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: shipped/scaffolded/research status, N1–N10 phases, including adaptive target-rate tuning and the persistent feasibility-research loop. |
 | [`docs/roadmap/NETWORK-TRAINING-ROADMAP.md`](./roadmap/NETWORK-TRAINING-ROADMAP.md) | Passive and network training roadmap: tasks NT-00..NT-12 with acceptance tests and status. |
 | [`docs/research/n10-feasibility-notebook.md`](./research/n10-feasibility-notebook.md) | Living N10 / M10 large-model feasibility notebook: dated roofline bounds, what works today vs. physical walls, negative results log, and falsifiable experiments. |
@@ -130,6 +132,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
 | [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
 | [`docs/features/sweep-modes.md`](./features/sweep-modes.md) | Sweep modes on the native runtime (full, N cycles, till answered, incremental), grounded stop rule, retrieval options configurable per request, runtime and model file. |
+| [`docs/features/rubiks-cube-runtime.md`](./features/rubiks-cube-runtime.md) | Rubik's Cube runtime RCR-1: layer-slice lattice and tiles; a forward pass cut into slices, with sessions at different slices, bit-identical to the whole pass. |
 | [`docs/commands/sweep.md`](./commands/sweep.md) | `nexus-runtime sweep`: every flag, output, exit codes, examples. |
 | [`docs/commands/retrieval-defaults.md`](./commands/retrieval-defaults.md) | `nexus-runtime retrieval-defaults`: a model file's own retrieval defaults (show, set, clear). |
 | [`docs/commands/retrieval-settings.md`](./commands/retrieval-settings.md) | `nexus-runtime retrieval-settings`: machine-wide retrieval settings file. |

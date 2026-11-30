@@ -1,0 +1,288 @@
+# Rubik's Cube runtime: plan for every model architecture and format
+
+*Started 2026-11-30 at the owner's request ("plan these for all existing model architectures, which ones it is
+useful for, which formats, what specifically changes and where in the runtime; create goals, todos and task
+lists"). Ids: `RCR-<n>` tasks, `RCR-G<n>` goals. Branch of the first PR: `claude/project-thread-60hfpv`.*
+
+**Source specs** (written by the owner, in [`docs/architecture/rubiks-cube-runtime/`](../architecture/rubiks-cube-runtime/)):
+
+| File | What it holds |
+|---|---|
+| `01_RUBIKS_CUBE_EXECUTION_ARCHITECTURE.md` and its long form `rubik_s_cube_execution_architecture_tensor_slicing_theory.md` | The three axes (depth = layer blocks, width = head / FFN sub-slices, time = session slots), modes A (depth ring), B (width sub-models), C (hybrid 3D), Safe Mutation Windows. |
+| `02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md` and its long form `nexus_engine_integration_blueprint_core_algorithms.md` | Weight lattice, per-session arena, cube scheduler (incremental ring, work-stealing), delta context bus, micro-sweep batching, RoPE-safe injection. |
+| `03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md` and its long form `evolutionary_roadmap_advanced_cube_topologies.md` | Phases 1-4 (static ring, dynamic + mutation, per-session adapters, self-speculative cube folding), NUMA and hybrid CPU/GPU placement, the six-step developer checklist. |
+| `nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md` | The Neuro-Synaptic Runtime and `.nxn` container. **Planned by its own thread** in `docs/roadmap/NEURO-SYNAPTIC-PLAN.md` (ids `NNS-<n>`); this plan lists only where `.nxn` depends on the lattice (section 7). |
+
+Agreed split (2026-11-30, between the threads): this plan owns the slice lattice, sessions, ring / work-stealing
+scheduler, mutation windows, per-session slice adapters, cube folding and slice placement. The Neuro-Synaptic
+thread owns sparse threshold gating, predictive-coding reuse, `ThalamusMux`, `.nxn`, myelinated fast paths and
+plasticity. Loading GGUF / safetensors and other formats directly in `nexus-runtime`, and the desktop selector
+next to the middleware proxy option, belong to the "Load other model formats natively" thread; section 6 lists
+what the lattice needs from it.
+
+---
+
+## 1. What the runtime already has (audit of the code, 2026-11-30)
+
+Much of the cube's memory story is already true in `nexus-runtime`. Reading the code first keeps the plan from
+rebuilding what exists.
+
+| Spec idea | Status today | Where |
+|---|---|---|
+| One resident weight set shared by many sessions | **Done.** The `.nexus` file is memory-mapped once; every `GenSession` borrows the same `NexusEngine`. | `engine.rs` `NexusEngine::load_universal`, `GenSession<'e>` |
+| Per-session isolated KV cache, paged | **Done.** `InferenceState` holds one paged `KvLayerCache` per layer (16-token pages) plus SSM state; prefix pages are shared copy-free. | `engine.rs` `InferenceState`, `KvLayerCache`, `PrefixCache`; `paged_kv.rs` |
+| Many sessions interleaved token by token, weights read once per step for all of them | **Done for plain Llama-style layers.** Continuous batching admits sessions under a KV page budget and runs one `forward_batch` per tick across sessions. | `serving.rs` `scheduler_thread`, `batch.rs`, `engine.rs` `forward_batch` |
+| Micro-sweep batching (one weight block serves several queued sessions while hot) | **Done in effect**: `forward_batch` is layer-major, so each layer's weights are read once for every item. | `engine.rs` `forward_batch`, `matvec_tensor_batch` |
+| Speculative decoding | **Partial.** Prompt-lookup drafting plus greedy / stochastic verification; no self-drafting from the model's own layers. | `speculative.rs`, `GenSession` (`SpecOptions`) |
+| LoRA adapters | **One adapter per engine**, set globally with `set_adapter`; every session sees the same one. | `lora_overlay.rs`, `engine.rs` `set_adapter`, `apply_adapter` |
+| Slices of models larger than RAM | **For convert, fuse and training**, not for serving: sliced loads under a RAM budget, slice-swept LoRA training. | `nexus-ollama/src/big_model.rs`, `lora_train.rs` (NRT-10) |
+| Layer-range execution (the depth axis) | **Added by RCR-1 in this PR.** | `cube.rs`, `engine.rs` `forward_token_layers`, `forward_batch_layers` |
+| Mid-prompt injection, per-session adapters, width sub-models, cube folding, NUMA / GPU slice placement | **Missing.** | tasks below |
+
+Name clash to avoid: `sweep_exec.rs` "sweeps" walk **data slices** (pieces of a document); `fourth_mode.rs`
+moves a cursor over slice indexes without running a model. The cube slices are **weight slices** (layer ranges).
+
+### Honest notes on the spec's claims (to be measured, not assumed)
+
+1. **Memory.** Weights at 1x for N sessions: already true. KV cache still grows with every session's tokens (the
+   spec says so too); SSM sessions stay constant size.
+2. **Speed.** On one CPU, cutting the model into depth slices does not create compute. The gain comes from
+   reading each weight once for many sessions (batching, which `forward_batch` does). A real pipeline gain needs
+   several compute units each owning slices: NUMA nodes, CPU + GPU, or several machines (RCR-10). For models
+   larger than RAM the gain is large: one disk read of a slice serves every waiting session (RCR-7).
+3. **Width sub-models (mode B).** Running a subset of heads or FFN channels changes the model's output; it is
+   usable as a draft that the full model verifies (RCR-8 / RCR-9), never as the final answer, unless a model is
+   trained for it.
+4. **"2.0x-2.8x" self-speculative, "~ns" ring rotation, "70%-92% MACs skipped".** These come from the spec and
+   the literature (layer-skip self-speculation such as LayerSkip and Draft & Verify), not from this code. Each
+   task below closes only with a measured number on a real model, archived in `HistoryTest/runs/`.
+
+---
+
+## 2. Goals
+
+| Id | Goal | Measured by |
+|---|---|---|
+| `RCR-G1` | One resident model serves 4 / 8 / 12 sessions with weights at 1x and a hard KV budget. | tokens/s, tokens/s per GB RSS, p50/p95 latency for 1, 4, 8, 12 sessions vs today's continuous batching, real model. |
+| `RCR-G2` | Live mid-prompt steering: new context enters a running session between slice sweeps without restarting it or its neighbours. | A real model changes behaviour after an injection; neighbours' output bit-identical to an undisturbed run. |
+| `RCR-G3` | Per-session virtual models: different `.nxu` adapters per session over one base. | Mixed-adapter batch equals separate single-adapter runs; RAM per adapter. |
+| `RCR-G4` | Serve models larger than RAM to many sessions: each weight slice is read once per tick for all sessions. | Disk bytes read per generated token per session vs session count; DeepSeek V2-Lite under a RAM cap, then the 671B on the owner's PC. |
+| `RCR-G5` | Self-speculative speed-up with no draft model ("cube folding"). | Acceptance rate and tokens/s vs plain decode; greedy output identical. |
+| `RCR-G6` | Use the lattice in other modalities where it pays (diffusion, Whisper, MusicGen, vision prompts). | Per-modality tests below. |
+| `RCR-G7` | Place slices on hardware: NUMA nodes, CPU + GPU, several peers. | Throughput on a multi-socket or GPU machine vs single pool. |
+
+---
+
+## 3. Task list
+
+Status: `done`, `in PR`, `next`, `planned`, `research`. Each task is one or more small PRs, merged lowest number
+first after local tests, and closes only with test evidence in `HistoryTest/runs/`.
+
+| Id | Task | Spec step | Where in the code | Done when | Status |
+|---|---|---|---|---|---|
+| `RCR-1` | **Depth axis.** Layer-range forward for every native layer kind; `LayerSlice` plan balanced by weight bytes; `CubeTile` carrying residuals between slices; `cube_begin` / `cube_advance` / `cube_finish`. | Step 1 (tensor view), Step 2 (state is already per session) | `cube.rs` (new); `engine.rs` `forward_token_layers`, `forward_batch_layers`, `forward_batch_head` | Sliced and staggered runs bit-identical to whole passes for dense, MoE, Mamba, hybrid (`tests/cube_slices.rs`). | **in PR** |
+| `RCR-2` | **Cube scheduler.** Mode A deterministic ring and mode B work-stealing over `CubeTile`s inside the serving scheduler; sessions at the same slice share one batched pass; per-slice duty cycle telemetry; `NEXUS_CUBE_SLICES`, `NEXUS_CUBE_MODE`. | Step 3, Step 6 | `serving.rs` `scheduler_thread`, new `cube_sched.rs`, `/api/ps` stats | Output equals serial runs (seeded); measured against today's batching on Qwen 2.5 0.5B with 1/4/8/12 sessions, cloud and PC. | next |
+| `RCR-3` | **Batched path breadth.** Layer-range form of `forward_embeddings_block` (image blocks), batched MoE (expert-major: sessions routed to one expert share its read), batched Gemma / Phi variants (shared with `NRT-4`). | Step 1 | `engine.rs` `forward_embeddings_block`, `run_sparse_moe_block`, `forward_batch` | Bit-identity tests per family; tokens/s for MoE with 4+ sessions. | planned |
+| `RCR-4` | **Safe Mutation Windows.** `GenSession::inject(tokens or chat turn)` applied at the next step boundary as a delta prefill at positions `cursor..cursor+k` (RoPE continues, no recompute); mailbox per session; route `POST /v1/nexus/sessions/{id}/inject`; streamed clients see an `injected` event. | Step 4 | `engine.rs` `GenSession` (new `inject`, `pending_delta`), `serving.rs` intake, `server.rs` route | Real model follows an injected instruction mid-answer; other sessions unchanged (bit-identical). | planned |
+| `RCR-5` | **Per-session adapters.** Move the adapter from `NexusEngine` to the session (`Arc<LoraOverlay>` on `InferenceState`); batched pass applies each item's own adapter; adapter cache by `.nxu` digest. | Step 5, phase 3 | `engine.rs` `apply_adapter`, `linear_batch`; `lora_overlay.rs`; `serving.rs` request field | Mixed-adapter batch equals separate runs; per-adapter RAM reported. | planned |
+| `RCR-6` | **Rollback checkpoints.** Undo an injection or a drafted branch: KV truncate (exists) plus SSM state snapshots at slice boundaries. | phase 2 | `engine.rs` `KvLayerCache::truncate`, `InferenceState` snapshot | Rollback restores bit-identical continuation for attention and SSM models. | planned |
+| `RCR-7` | **Slice-swept serving for models larger than RAM.** Tiles of all waiting sessions cross each slice while it is resident; slices paged in and out with the `big_model` sliced loads and `madvise` hints; RAM budget from the memory arbiter. | phase 1 + hardware notes | `cube.rs`, `nexus-ollama/src/big_model.rs`, `memory_arbiter.rs`, `hardware.rs` `TierPlanner` | DeepSeek V2-Lite under a RAM cap below its size, N sessions; disk bytes per token per session fall about N times; then the 671B on the PC (A:). | planned |
+| `RCR-8` | **Cube folding (self-speculative).** Draft with an early exit after slice k (LM head on the partial residual) and verify with the full depth in one batched pass; reuse `verify_greedy_speculative_step`. | phase 4 | `speculative.rs`, `cube.rs`, `GenSession` spec path | Greedy output identical; acceptance and tokens/s measured on two real models. | planned |
+| `RCR-9` | **Width sub-models (mode B / C).** Head and FFN-channel subsets as drafts or background readers; dynamic promotion to full width. | Step 5 | `engine.rs` attention / MLP blocks (masked heads), `structured_ffn.rs` | Only if RCR-8 shows the layer-skip draft is not enough; quality and speed measured. | research |
+| `RCR-10` | **Slice placement.** Stage-parallel workers pinned per NUMA node; CPU + GPU slice split once GPU covers whole layers; peers holding slices (with the network-training pipeline). | hardware notes | `hardware.rs`, `gpu_inference.rs`, `cube_sched.rs` | Throughput gain on a 2-socket or GPU machine, archived. | research |
+| `RCR-11` | **Diffusion.** Requests at the same denoising step share one UNet / DiT pass; prompt or guidance changes at step boundaries (the diffusion form of a mutation window); per-request LoRA; block-wise UNet forward for FLUX-size models under a RAM cap. | modality | `image_diffusion_candle.rs` (denoise loop), future SDXL / FLUX files from `NRT-7` | Fixed-seed pictures identical to unbatched runs; throughput with 4 requests; step-boundary prompt switch demo. | planned |
+| `RCR-12` | **Whisper and MusicGen decoders.** Ring of decoder sessions over one loaded model; streaming audio windows appended at step boundaries (Whisper); text-condition change mid-piece (MusicGen). | modality | `speech_asr_candle.rs` `decode_window`, `audio_musicgen_candle.rs` `step` | Concurrent transcriptions equal serial ones; throughput measured. | planned |
+| `RCR-13` | **Desktop surface.** Execution-mode settings (slice count, ring mode, session cap), live session lanes and slice duty cycle, an "inject" box on a running chat. The format and runtime selector next to the middleware proxy option is built by the formats thread; this adds the cube settings to it. | Step 6 | `claude-rust` / `claude-ui` settings and chat views, `server/desktop_routes.rs` | Click-through test on Windows and cloud. | planned |
+| `RCR-14` | **Benchmarks and telemetry.** tokens/s, tokens/s per GB, latency, KV fragmentation, injection latency for 1/4/8/12 sessions and slice counts 1/2/4/8; auto-tune the slice count. | Step 6 | `benchmarks/`, `serving.rs` stats | Report in `docs/reports/`, runs on cloud and PC. | planned |
+| `RCR-15` | **Hand-offs.** `.nxn` columns name `LayerSlice` ranges (Neuro-Synaptic thread); direct GGUF / safetensors engines expose the same layer-range entry points (formats thread). | - | section 6 and 7 | Both threads confirm the interface. | next |
+
+### Todos for the next PRs (RCR-2 first)
+
+- [x] RCR-1 layer-range forward, slice plan, tiles, equivalence tests on four layer families.
+- [ ] RCR-2: write `cube_sched.rs` (ring + work-stealing) as a pure scheduler with unit tests, like `batch.rs`.
+- [ ] RCR-2: wire it into `serving.rs` behind `NEXUS_CUBE_SLICES` (default 1 = today's behaviour).
+- [ ] RCR-2: benchmark on a real Qwen 2.5 0.5B `.nexus` in the cloud, then on the PC (A:), archive both.
+- [ ] RCR-4: `GenSession::inject` + route + test with a real model.
+- [ ] RCR-5: per-session adapter in `InferenceState`; mixed-adapter batch test.
+- [ ] RCR-15: send the interface note to the formats and Neuro-Synaptic threads (done in thread messages 2026-11-30).
+
+### Decisions taken (owner prefers auto-decide; each can be changed)
+
+1. Cube scheduling is **off by default** (`NEXUS_CUBE_SLICES=1`) until RCR-2's benchmark shows a gain; batching
+   stays as it is.
+2. An injection during a chat is added as a **new user turn** in the model's chat template by default; raw token
+   injection is an option for agents.
+3. Width sub-models (RCR-9) are **drafts only**; no user-visible answer comes from a partial-width pass.
+4. The spec's `WeightSliceDescriptor { tensor_ptr: *const u8 }` is implemented as **layer indexes into the
+   verified mapping** (no raw pointers, no `unsafe`), which keeps the integrity check at load meaningful.
+
+---
+
+## 4. Per-architecture plan
+
+Features: **Z** depth slices (RCR-1/2/7), **T** session ring (RCR-2), **M** mutation windows (RCR-4/6),
+**A** per-session adapters (RCR-5), **W** width sub-models (RCR-9), **F** cube folding (RCR-8),
+**H** hardware placement (RCR-10).
+
+### 4.1 Summary matrix
+
+| Architecture (native today) | Z | T | M | A | W | F | H | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Dense decoder (Llama, Qwen 2/2.5/3, Mistral, Granite 3, GLM-4, gpt-oss dense) | yes | yes | yes | yes | draft | yes | yes | **Primary target.** |
+| Gemma 1-4 dense, Phi-3/4 (soft-cap, post-norms, sliding window) | yes | yes | yes | yes | draft | yes | yes | Same, after their batched path (RCR-3 / NRT-4). |
+| Sparse MoE (Mixtral, Qwen3-MoE, gpt-oss, grown MoE) | yes | yes | yes | yes | experts | yes | yes | **High value**: experts are a natural width axis; sessions routed to one expert share its read. |
+| DeepSeek V2/V3 MLA + MoE (Lite, 671B) | yes | yes | yes | yes | no | yes | yes | **Highest value for RCR-7**: tiny latent KV per session, model larger than RAM. |
+| Mamba, Mamba-2 (SSM) | yes | yes | append | yes | no | yes | yes | Useful; injection append-only without snapshots (RCR-6). |
+| Hybrid attention + SSM (Jamba, Granite 4) | yes | yes | append | yes | no | yes | yes | As SSM. |
+| Vision-language (Gemma 3 + SigLIP) | text part | yes | yes + images | yes | draft | yes | yes | Useful; vision encoder stays outside the ring. |
+| Text embeddings (EmbeddingGemma, Qwen3-Embedding; BERT later) | big models only | batch | no | yes | no | no | yes | **Low**: no decode loop; plain batching is enough. |
+| Rerank (cross-encoder, future) | big models only | batch | no | yes | no | no | yes | Low, as embeddings. |
+| Diffusion text/image-to-image (SD-Turbo; SD 1.5, SDXL, FLUX later) | blocks | steps | step-boundary | yes | no | no | yes | **Useful** in its own form (RCR-11). |
+| Whisper speech-to-text | decoder | yes | windows | yes | no | possible | yes | Useful (RCR-12). |
+| MusicGen text-to-music | yes | yes | condition change | yes | no | possible | yes | Useful (RCR-12). |
+| ViT / DistilBERT safety classifiers | no | batch | no | no | no | no | no | **Not useful**: one small forward pass. |
+| Piper TTS, kNN-VC voice cloning | - | - | - | - | - | - | - | **Not applicable** while they are external processes (licence / Python by design). |
+| Refused today: Qwen3.5 Gated DeltaNet, LFM2, Gemma 4 E-series / 26B MoE | yes | yes | append | yes | no | yes | yes | Inherit everything once `NRT-3` adds them to `forward_token_layers`. |
+
+### 4.2 Dense decoder transformers
+
+- **Useful because** decode is memory-bound: every token reads every weight. Several sessions per slice share
+  that read; mutation windows give live steering; adapters give many specialised assistants on one base.
+- **Formats:** `.nexus` v1 (compiled from GGUF, safetensors, Ollama store, LM Studio, PyTorch through the
+  sandboxed converter), `.nxm` v2 with embedded weights, `.nxu` adapters, ternary `.nexus`.
+- **What changes:** nothing in the files. The runtime cuts `manifest.layers` into ranges at load (RCR-1),
+  schedules tiles (RCR-2), keeps an adapter per session (RCR-5).
+- **Where:** `engine.rs` `forward_token_layers` / `forward_batch_layers` (done), `serving.rs` scheduler,
+  `GenSession` (inject), `apply_adapter` / `linear_batch` (per-item adapter).
+
+### 4.3 Gemma and Phi variants
+
+- **Useful** as dense. Sliding-window layers make injection cheap (only the window matters).
+- **What changes:** these run token by token today (`batched_forward_supported` is false), so cube tiles of
+  several items fall back to per-item layer ranges: correct (tested for every non-batched family) but without
+  the shared weight read. RCR-3 adds post-norms, soft-cap and Gemma 4 layer scale to the batched path.
+- **Where:** `engine.rs` `forward_batch_layers`, `forward_batch_head` (add `logit_scale`, `final_softcap`).
+
+### 4.4 Sparse MoE
+
+- **Useful because** experts are a width axis that already exists: each session activates top-k experts, so
+  grouping the tile by expert reads each active expert once for all sessions that chose it. For grown MoE and
+  gpt-oss this is the main batched gain.
+- **Formats:** `.nexus` v1 with `expert.N.*` roles; GGUF packed experts (`ffn_*_exps`) converted to per-expert
+  tensors; MXFP4 (gpt-oss) dequantised.
+- **What changes:** an expert-major batched MoE block (RCR-3); the slice plan may cut big layers by expert
+  groups exactly like `big_model.rs` slices (`experts[a..b)`).
+- **Where:** `engine.rs` `run_sparse_moe_block`, `route_experts`; `nexus-ollama/src/big_model.rs` slice kinds.
+
+### 4.5 DeepSeek V2 / V3 (MLA + MoE)
+
+- **Useful because** the absorbed MLA cache is a small latent per token, so many sessions cost little KV, and
+  the 671B model is far larger than RAM: RCR-7 reads each slice once per tick for every session instead of once
+  per session.
+- **Formats:** `.nexus` v1 (Lite, converted), linked GGUF shard sets inside `.nxm` v2.1 composites (671B,
+  `A:\nexus-600b` on the PC), sliced loads.
+- **What changes:** slice-swept serving (RCR-7); width slicing of absorbed MLA heads is not planned (the
+  absorption mixes heads into the latent projection).
+- **Where:** `engine.rs` `run_mla_attention_block`, `cube.rs`, `big_model.rs`, `memory_arbiter.rs`.
+
+### 4.6 SSM (Mamba, Mamba-2) and hybrids (Jamba, Granite 4)
+
+- **Useful:** constant-size state per session, so the ring scales to many sessions with almost no KV growth.
+- **Limits:** the recurrent state cannot be "un-seen", so an injection is an append; undo needs a state snapshot
+  (RCR-6). Width slicing changes the recurrence (no).
+- **Where:** `engine.rs` `run_mamba_ssm_block`, `run_mamba2_block` (already reachable through
+  `forward_token_layers`), `InferenceState::ssm_states` snapshots.
+
+### 4.7 Vision-language (Gemma 3 now; Qwen-VL, Pixtral later)
+
+- **Useful** for the text decoder exactly as dense. The SigLIP encoder runs once per picture and stays outside
+  the ring (a cheap, one-off forward).
+- **New capability:** a picture can be injected mid-conversation at a mutation window (its soft tokens enter as
+  a delta prefill block with bidirectional attention inside the block).
+- **What changes:** a layer-range form of `forward_embeddings_block` (RCR-3) and an image variant of
+  `inject` (RCR-4).
+- **Where:** `engine.rs` `forward_embeddings_block`, `GenSession::prefill` image spans, `vision_gemma3.rs`.
+
+### 4.8 Embeddings and rerank
+
+- **Low value:** no autoregressive loop, no long-lived sessions, nothing to steer mid-way. Throughput comes from
+  batching many documents per pass, which a multi-item tile already gives. Z slices only matter for an encoder
+  larger than RAM (rare).
+- **Where:** `engine.rs` `embed_text` could take a batch of documents through `cube_begin` / `cube_advance`; no
+  separate task unless a benchmark asks for it.
+
+### 4.9 Diffusion (SD-Turbo now; SD 1.5, SDXL, FLUX with `NRT-7`)
+
+- **Useful, in a different shape.** There is no KV cache; the "time" axis is the denoising step. Requests at the
+  same step share one UNet / DiT pass (batch dimension), a prompt or guidance change can be applied between steps
+  (the diffusion mutation window; prompt-switch schedules are a known technique), and style LoRAs per request are
+  the most common diffusion workflow. FLUX-class DiTs larger than RAM can run block by block (Z slices).
+- **Not useful:** cube folding (no token drafts) and width sub-models.
+- **Formats:** diffusers folders (`unet/`, `vae/`, `text_encoder/` safetensors), single-file checkpoints,
+  later `.nxm` diffusion components (`NRT-7`).
+- **What changes / where:** `image_diffusion_candle.rs` denoise loop becomes a step scheduler over requests;
+  candle's `UNet2DConditionModel::forward` is one call, so block-wise execution needs our own forward over its
+  sub-modules (honest cost: a reimplementation of the UNet forward order).
+
+### 4.10 Whisper and MusicGen
+
+- **Whisper:** decoder sessions share the loaded model; each keeps its self-attention and cross-attention
+  caches. Streaming audio adds a new window at a step boundary. Where: `speech_asr_candle.rs` `run`,
+  `decode_window`.
+- **MusicGen:** a decoder over EnCodec codebooks, so the ring, adapters and a text-condition change mid-piece
+  apply directly. Where: `audio_musicgen_candle.rs` `step`.
+
+### 4.11 Not useful or not applicable
+
+- ViT and DistilBERT safety classifiers: one small forward pass per item; nothing to rotate.
+- Piper TTS and kNN-VC voice cloning: separate processes by design; reconsider only if a native TTS lands.
+
+---
+
+## 5. Format matrix
+
+| Format | Reaches the lattice how | What changes for the cube | Where |
+|---|---|---|---|
+| `.nexus` v1 | Directly: `NexusEngine` maps it; layers are `manifest.layers`. | Nothing in the file; slice plan at load. | `engine.rs`, `cube.rs` |
+| `.nxm` v2 (embedded weights) | Through the embedded `.nexus`. | Nothing. | `nexus-ollama/src/universal.rs`, `engine.rs` `load_universal` |
+| `.nxm` v2.1 composite, linked GGUF components | Through sliced loads (RCR-7). | Slice records may later carry a precomputed slice plan (optional metadata). | `nexus-ollama/src/big_model.rs`, `composite_v21.rs` |
+| `.nxu` signed updates (LoRA) | Per-session adapter (RCR-5). | None; target names already checked by `nxu::is_allowed_target`. | `lora_overlay.rs`, `nxu.rs` |
+| GGUF, safetensors, Ollama, LM Studio, PyTorch | Today by conversion to `.nexus`. Direct loading is the formats thread's work. | That engine must expose the same three entry points (`token_embedding`, layer range, head) so `cube.rs` works unchanged. | formats thread; `cube.rs` interface |
+| Diffusers folders, Whisper / MusicGen folders (candle) | Through the candle wrappers. | Per-wrapper step scheduler (RCR-11 / RCR-12). | the candle wrapper files |
+| `.nxn` (Neuro-Synaptic container) | Columns name `z_slice_range` / `x_slice_range`. | Those ranges are `LayerSlice` ranges (and later width ranges). | Neuro-Synaptic thread, section 7 |
+
+## 6. What the lattice needs from the "Load other model formats natively" thread
+
+1. Any engine that runs a GGUF or safetensors model in-process exposes: token embedding, "run layers `a..b` on a
+   residual with this state", and "output norm + head". `cube.rs` only uses those three plus the layer count and
+   per-layer byte sizes.
+2. The desktop's runtime / format selector next to the middleware proxy option gets a "Rubik's Cube" section
+   later (RCR-13): slice count, ring mode, session cap.
+
+## 7. Dependencies of the Neuro-Synaptic plan on this one
+
+| `.nxn` / NNSR piece | Needs |
+|---|---|
+| Cortical column `z_slice_range` | `LayerSlice` (RCR-1) |
+| Column `x_slice_range` | width slicing (RCR-9) |
+| Full-duplex voice + tool execution at interrupts | mutation windows (RCR-4) |
+| Plasticity deltas per session | per-session adapters (RCR-5) |
+| Thalamus routing to active slices | cube scheduler (RCR-2) |
+
+## 8. Security (applies to every task)
+
+- All slice coordinates, counts, positions and state indices are validated before any weight read; misuse fails
+  closed (CWE-20, CWE-125, CWE-664; NIST SI-10). Done in RCR-1.
+- Injection (RCR-4) is untrusted prompt text: same byte caps as prompts, chat-template rendering, the existing
+  prompt-injection markings, rate limits per session; only the session's owner may inject (deny by default,
+  NIST AC-3; token-protected route as other management routes).
+- Per-session adapters (RCR-5) load only verified `.nxu` files (signature and base binding already in `nxu.rs`).
+- Isolation between sessions: a session's KV pages and adapter are never visible to another session; shared
+  prefix pages are read-only (copy on write, existing).
+- Resource caps: tiles, slice counts, sessions and injection sizes are bounded (CWE-400, NIST SC-5).
+
+## 9. Progress log
+
+| Date | Task | Result | Evidence |
+|---|---|---|---|
+| 2026-11-30 | RCR-1 | Layer-range forward, slice plan and tiles; sliced and staggered sessions bit-identical to whole passes on dense, MoE, Mamba and hybrid fixtures; misuse refused. | `crates/nexus-runtime/tests/cube_slices.rs`; HistoryTest run linked from [`features/rubiks-cube-runtime.md`](../features/rubiks-cube-runtime.md) |
