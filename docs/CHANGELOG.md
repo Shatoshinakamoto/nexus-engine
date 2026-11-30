@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-11-30 - Rubik's Cube runtime: injection into batched serving (RCR-4 part 2)
+
+### Added
+- `NexusEngine::submit_batched` returns a `RunningRequest`; its `Injector` (cloneable, thread-safe) queues tokens for the request's next step boundary inside the continuous-batching scheduler, and `applied_at()` reports where they entered. See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+- Batching stats `injected` and `injections_replayed`; constant `MAX_QUEUED_INJECTIONS` (16).
+
+### Changed
+- `BatchHandle::run` is now `submit` + `wait`; behaviour without injection is unchanged (serving tests pass). Evidence: [`2026-11-30_232343Z_runtime-cube_8dfe8b8`](../HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md).
+
 ## 2026-11-30 - Neuro-Synaptic runtime plan and activation gate (NNS-0, NNS-1)
 
 ### Added

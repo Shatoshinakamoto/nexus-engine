@@ -78,7 +78,23 @@ s.step(&mut on_token)?; // continues with the new instruction
 ```
 
 Real run: Qwen 2.5 0.5B counting to 40 answered "DONE" after the injection (`examples/cube_inject_demo.rs`).
-There is no HTTP route yet (RCR-4 part 2).
+
+**Batched serving (RCR-4 part 2).** A request served by the continuous-batching scheduler can be injected into
+from another thread:
+
+```rust
+let req = engine.submit_batched(prompt_ids, &params)?; // batching must be enabled
+let inj = req.injector();                                // cloneable, Send
+inj.inject(&ids)?;                                       // applied at the request's next step boundary
+let result = req.wait(|tok, piece| true)?;
+let points = inj.applied_at();                           // emitted-token counts where injections entered
+```
+
+The scheduler drains each request's mailbox just before that request's decode step, charges the injected tokens
+to the shared paged-KV budget, and logs `(emitted count, ids)`. If the request is later preempted and recomputed,
+the log is replayed at the same emitted counts, so the output does not change. An injection that does not fit
+the KV pool this tick stays queued for a later boundary. Counters `injected` and `injections_replayed` appear in
+the batching stats. There is no HTTP route yet.
 
 ### Measured on a real model (2026-11-30)
 
@@ -110,6 +126,8 @@ default 4). `NEXUS_MATVEC_THREADS` sets row-sharding threads per matvec.
 | Unbounded sessions or queue | `max_sessions`, `max_queued` (both at most 4096) and `max_per_slice` caps; full queue refuses (back-pressure) | CWE-400, NIST SC-5 |
 | Injected text forges turn markers (prompt injection) | `inject_user_turn` encodes content as ordinary text; markers come from the vocabulary by exact name; tested with fake `<\|im_end\|>` in content | CWE-74, OWASP LLM01 |
 | Unbounded injection | Mailbox capped at 4096 tokens, context length checked, refused after the session ended | CWE-400, CWE-20 |
+| Batched injection floods the scheduler or the shared KV pool | `Injector` checks size and vocabulary, at most 16 injections queued per request, injected tokens charged to the paged-KV ledger, a replay that no longer fits fails the request visibly | CWE-400, CWE-20, CWE-754 |
+| Injection into another client's request | Only the `RunningRequest` returned to the submitter carries the `Injector`; request ids are generated, never taken from input | CWE-639 |
 | Tampered weights | Unchanged: the payload SHA-256 is verified at load before any slice runs | CWE-345, NIST SI-7 |
 
 ## 4. How to use it
@@ -140,6 +158,8 @@ unchanged by this feature.
 ## 6. Limitations and known risks
 
 - No speed gain by itself (see the plan's honest notes); the scheduler and slice-swept serving bring the gains.
+- Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
+  caller's token callback; read `applied_at()` for the exact point.
 - Image-embedding blocks (`forward_embeddings_block`, vision prompts) do not have a layer-range form yet (RCR-3).
 - Non-batched models run multi-item tiles item by item, so they do not share weight reads yet (RCR-3, NRT-4).
 - A tile does not record which states it was started with; the caller must pass the same states in the same
@@ -163,5 +183,7 @@ unchanged by this feature.
   `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
 - `cube_sched.rs` unit tests (8) and `cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs`: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
 - Benchmark: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md) (real model, identical outputs in every mode).
+- Batched injection (equals serial, replay after preemption exercised, misuse refused) plus serving regression:
+  [`2026-11-30_232343Z_runtime-cube_8dfe8b8`](../../HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md) (70 passed, 0 failed, 3 ignored).
 - Injection: `tests/cube_inject.rs` (3 tests), `tests/cube_inject_real.rs` (real Qwen 2.5 0.5B): [`2026-11-30_230537Z_runtime-cube_253d1b6`](../../HistoryTest/runs/2026-11-30_230537Z_runtime-cube_253d1b6/RUN.md) (823 passed, 0 failed, with regression).
 - Archived runs: [`2026-11-30_223428Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (cube + integration suites, 80 passed, 0 failed, 3 skipped) and [`2026-11-30_223505Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) (lib unit tests).
