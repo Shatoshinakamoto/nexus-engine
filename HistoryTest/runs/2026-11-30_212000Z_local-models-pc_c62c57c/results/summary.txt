@@ -1,0 +1,11 @@
+id: 2026-11-30_212000Z_local-models-pc_c62c57c
+verdict: pass
+verdict_reason: not recorded
+passed: 9
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c62c57c9
+machine: pc

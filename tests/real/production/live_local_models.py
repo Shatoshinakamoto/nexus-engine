@@ -34,6 +34,7 @@ ap.add_argument("--prompt", default="What is the capital of France? Answer in on
 ap.add_argument("--policy", default="q8_0")
 ap.add_argument("--scan-ollama", help="Ollama models folder: add every local model (cloud models are skipped)")
 ap.add_argument("--scan-lmstudio", help="LM Studio models folder: add every GGUF / safetensors model")
+ap.add_argument("--server-log", help="write the runtime server's stderr (converter notes, integrity retries) to this new file")
 ap.add_argument("--max-gib", type=float, default=0, help="skip files larger than this (0 = no limit)")
 a = ap.parse_args()
 
@@ -156,7 +157,7 @@ def convert_and_chat(S, tid, source, out):
 
 
 TOKEN = "test-token-local"
-with H.Server(a.binary, 18795, token=TOKEN, models_dir=models) as S:
+with H.Server(a.binary, 18795, token=TOKEN, models_dir=models, stderr_path=a.server_log) as S:
     for i, f in enumerate(a.convert, 1):
         f = os.path.abspath(f)
         if f in linked:
