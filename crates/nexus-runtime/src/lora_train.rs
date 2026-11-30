@@ -10,9 +10,15 @@
 //!
 //! Scope (fail closed on anything else): dense attention + SwiGLU layers of the Llama / Mistral / Qwen 2 / Qwen 3
 //! families (optional Q/K/V biases, optional per-head Q/K RMSNorm, Llama 3 `rope_freqs` divisors), full-width RoPE
-//! (NeoX or interleaved), causal attention with GQA, tied or separate LM head. Sliding windows, soft-caps, logit or
-//! residual scales, post-norms, MoE, SSM and partial / scaled RoPE are refused by name (CWE-754): computing a
-//! different model and training against it would silently corrupt the adapter.
+//! (NeoX or interleaved), causal attention with GQA, tied or separate LM head; and DeepSeek-V2 / V3 (`NRT-3b`):
+//! multi-head latent attention (computed in the expanded, Hugging Face form; the engine's absorbed form gives the same
+//! numbers), YaRN RoPE on the rotary part, and DeepSeek MoE (softmax or sigmoid gating, selection-only bias, expert
+//! groups, renormalisation, routed scale, shared experts). The expert choice is not differentiable and is made the
+//! engine's way on detached router scores; the chosen experts' weights are differentiable, so gradients reach the
+//! router's input exactly as in the Hugging Face model. Routed experts are frozen and read from the file only when a
+//! token chooses them. Sliding windows, soft-caps, logit or residual scales, post-norms, other MoE families, SSM and
+//! partial / scaled RoPE on other families are refused by name (CWE-754): computing a different model and training
+//! against it would silently corrupt the adapter.
 //!
 //! Inputs: a loaded [`NexusEngine`] (trusted after its digest check), token sequences built by the caller from
 //! untrusted text. Outputs: f32 adapter tensors, training losses.
@@ -34,8 +40,9 @@ use crate::native_io::Dt;
 use crate::nxu::AdapterTensor;
 use candle_core::{CpuStorage, CustomOp1, DType, Device, Layout, Shape, Tensor, Var, D};
 use candle_nn::optim::{AdamW, Optimizer, ParamsAdamW};
-use nexus_ollama::LayerKind;
-use std::collections::BTreeMap;
+use nexus_ollama::{LayerKind, MlaSpec, MoeRouting};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex};
 
 /// Longest training sequence (prompt + answer) accepted, in tokens. Attention memory grows with its square.
 pub const MAX_TRAIN_SEQ: usize = 1024;
@@ -44,18 +51,53 @@ pub const MAX_LORA_RANK: usize = 64;
 /// Most optimiser steps one call may run.
 pub const MAX_TRAIN_STEPS: usize = 100_000;
 
-/// The projections an adapter may target, by layer role. Embeddings, norms and the LM head are never trained
-/// (the `.nxu` verifier refuses them too).
-pub const LORA_ROLES: [&str; 7] = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"];
-
-/// Layer roles the trainer knows how to compute. A layer with any other tensor is refused (CWE-754).
-const KNOWN_ROLES: [&str; 14] = [
-    "attn_norm", "q_proj", "k_proj", "v_proj", "o_proj", "q_bias", "k_bias", "v_bias", "q_norm", "k_norm",
-    "ffn_norm", "gate_proj", "up_proj", "down_proj",
+/// The projections an adapter may target, by layer role. Embeddings, norms, the router and the LM head are never
+/// trained (the `.nxu` verifier refuses them too). A role a layer does not have is skipped for that layer (DeepSeek
+/// has no `k_proj`; its MoE layers have shared experts instead of a dense MLP); routed experts are not adapted.
+pub const LORA_ROLES: [&str; 14] = [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj",
+    // DeepSeek multi-head latent attention (NRT-3b)
+    "q_a_proj",
+    "q_b_proj",
+    "kv_a_proj_with_mqa",
+    "kv_b_proj",
+    // DeepSeek shared experts (always active, so worth adapting)
+    "shared.gate_proj",
+    "shared.up_proj",
+    "shared.down_proj",
 ];
 
-/// Families whose dense layers this trainer computes exactly.
-pub const TRAINABLE_FAMILIES: [&str; 5] = ["llama", "mistral", "qwen2", "qwen3", "granite"];
+/// Layer roles the trainer knows how to compute. A layer with any other tensor is refused (CWE-754); routed expert
+/// projections `expert.N.{gate,up,down}_proj` are recognised separately ([`is_expert_role`]).
+const KNOWN_ROLES: [&str; 25] = [
+    "attn_norm", "q_proj", "k_proj", "v_proj", "o_proj", "q_bias", "k_bias", "v_bias", "q_norm", "k_norm",
+    "ffn_norm", "gate_proj", "up_proj", "down_proj", "q_a_proj", "q_a_norm", "q_b_proj", "kv_a_proj_with_mqa",
+    "kv_a_norm", "kv_b_proj", "router", "expert_select_bias", "shared.gate_proj", "shared.up_proj",
+    "shared.down_proj",
+];
+
+/// Families whose layers this trainer computes exactly.
+pub const TRAINABLE_FAMILIES: [&str; 6] = ["llama", "mistral", "qwen2", "qwen3", "granite", "deepseek2"];
+
+/// Bytes of dequantised routed-expert weights a trainer may keep between uses (the rest are re-read from the file
+/// when a token chooses them). Bounds memory for models whose experts are far larger than RAM (CWE-400).
+pub const EXPERT_CACHE_BYTES: u64 = 1 << 30;
+
+/// True for a routed expert projection role, `expert.<index>.{gate,up,down}_proj`, with a plain decimal index.
+fn is_expert_role(role: &str) -> bool {
+    let Some(rest) = role.strip_prefix("expert.") else { return false };
+    let Some((idx, proj)) = rest.split_once('.') else { return false };
+    !idx.is_empty()
+        && idx.len() <= 5
+        && idx.bytes().all(|b| b.is_ascii_digit())
+        && matches!(proj, "gate_proj" | "up_proj" | "down_proj")
+}
 
 fn ce(e: candle_core::Error) -> RuntimeError {
     RuntimeError::Format(format!("training compute error: {e}"))
@@ -191,8 +233,40 @@ struct LayerWeights {
     q_bias: Option<Tensor>,
     k_bias: Option<Tensor>,
     v_bias: Option<Tensor>,
+    /// MLA: RMSNorm of the low-rank query (DeepSeek-V2 / V3; absent for the Lite models).
+    q_a_norm: Option<Tensor>,
+    /// MLA: RMSNorm of the compressed latent `c_kv`.
+    kv_a_norm: Option<Tensor>,
     /// role -> (tensor name, `[out, in]` weight)
     proj: BTreeMap<&'static str, (String, FrozenLinear)>,
+    /// Routed experts of a MoE layer; `None` for a dense MLP.
+    moe: Option<MoeWeights>,
+}
+
+/// One routed expert's frozen SwiGLU: gate `[inter, hidden]`, up `[inter, hidden]`, down `[hidden, inter]`.
+struct Expert {
+    gate: FrozenLinear,
+    up: FrozenLinear,
+    down: FrozenLinear,
+}
+
+/// A DeepSeek MoE layer's router and routed experts. Experts are read from the `.nexus` file only when a token
+/// chooses them, and kept while the cache budget allows (CWE-400).
+struct MoeWeights {
+    /// `[experts, hidden]`, frozen (the router is never adapted).
+    router: FrozenLinear,
+    /// DeepSeek-V3 selection-only bias (`exp_probs_b`), one value per expert.
+    select_bias: Option<Vec<f32>>,
+    /// Experts chosen per token.
+    top_k: usize,
+    /// Tensor names of each expert's gate, up and down projections, by expert index.
+    names: Vec<[String; 3]>,
+    /// Expected shapes: (expert width, hidden).
+    inter: usize,
+    /// (bytes held, expert index -> weights)
+    cache: Mutex<(u64, HashMap<usize, Arc<Expert>>)>,
+    /// Most bytes this layer's cache may hold.
+    budget: u64,
 }
 
 /// One trainable adapter pair.
@@ -216,6 +290,16 @@ struct Geometry {
     interleaved: bool,
     attn_scale: f64,
     gelu: bool,
+    /// Rotated dimensions per head: `head_dim`, or the MLA rotary part `qk_rope_dim`.
+    rope_dim: usize,
+    /// YaRN `(factor, original context, beta_fast, beta_slow)` (DeepSeek only; refused elsewhere).
+    yarn: Option<(f64, usize, f64, f64)>,
+    /// Multiplier on cos and sin (`rope_attn_factor`; DeepSeek's cancels the YaRN magnitude).
+    rope_mscale: f64,
+    /// Multi-head latent attention geometry (DeepSeek-V2 / V3).
+    mla: Option<MlaSpec>,
+    /// Expert routing rule; the engine's default (softmax, top-k, renormalise) when the manifest has none.
+    routing: MoeRouting,
 }
 
 /// How the frozen base is held while training (`NRT-10`).
@@ -238,14 +322,25 @@ struct SeqCtx {
     mask: Tensor,
 }
 
-/// Bytes of f32 a fully resident base would take (all tensors the trainer dequantises).
+/// Bytes of f32 a fully resident base would take (all tensors the trainer dequantises and keeps; routed experts are
+/// read on demand and counted at most [`EXPERT_CACHE_BYTES`]).
 pub fn resident_bytes_estimate(engine: &NexusEngine) -> u64 {
-    engine
+    let experts: std::collections::HashSet<&str> = engine
         .manifest()
-        .tensors
+        .layers
         .iter()
-        .map(|e| e.shape.iter().product::<usize>() as u64 * 4)
-        .sum()
+        .flat_map(|l| l.tensors.iter().filter(|(r, _)| is_expert_role(r)).map(|(_, n)| n.as_str()))
+        .collect();
+    let (mut base, mut exp) = (0u64, 0u64);
+    for e in &engine.manifest().tensors {
+        let b = e.shape.iter().product::<usize>() as u64 * 4;
+        if experts.contains(e.name.as_str()) {
+            exp += b;
+        } else {
+            base += b;
+        }
+    }
+    base + exp.min(EXPERT_CACHE_BYTES)
 }
 
 /// Bytes of f32 for the largest single layer plus the LM head: the base memory of a slice-swept step.
@@ -254,7 +349,16 @@ pub fn swept_bytes_estimate(engine: &NexusEngine) -> u64 {
     let size = |name: &str| {
         engine.file().tensor_entry(name).map(|e| e.shape.iter().product::<usize>() as u64 * 4).unwrap_or(0)
     };
-    let layer = m.layers.iter().map(|l| l.tensors.values().map(|n| size(n)).sum::<u64>()).max().unwrap_or(0);
+    let layer = m
+        .layers
+        .iter()
+        .map(|l| {
+            let base: u64 = l.tensors.iter().filter(|(r, _)| !is_expert_role(r)).map(|(_, n)| size(n)).sum();
+            let exp: u64 = l.tensors.iter().filter(|(r, _)| is_expert_role(r)).map(|(_, n)| size(n)).sum();
+            base + exp.min(EXPERT_CACHE_BYTES)
+        })
+        .max()
+        .unwrap_or(0);
     let head = if engine.file().tensor_entry("output.weight").is_some() && !m.architecture.tie_word_embeddings {
         size("output.weight")
     } else {
@@ -323,13 +427,39 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     if v.embed_scale.is_some() || v.residual_scale.is_some() || v.logit_scale.is_some() {
         return refuse("scaled embeddings, residuals or logits");
     }
+    let deepseek = a.family == "deepseek2";
+    if deepseek != v.mla.is_some() {
+        // SECURITY: MLA is computed only for the family whose converter records it, and must be recorded there
+        // (CWE-754).
+        return refuse("this attention layout");
+    }
+    if let Some(mla) = &v.mla {
+        // SECURITY: the same bounds the converter and the engine apply, re-checked before any allocation (CWE-400).
+        mla.validate(a.head_dim).map_err(|_| RuntimeError::Format("invalid MLA geometry in the manifest".into()))?;
+    }
+    // DeepSeek's YaRN with an attention factor is computed exactly like the engine's MLA path; elsewhere only plain
+    // full-width RoPE is.
     if v.rope_dim.is_some_and(|d| d != a.head_dim)
         || v.rope_freq_scale.is_some_and(|s| s != 1.0)
-        || v.rope_attn_factor.is_some_and(|s| s != 1.0)
-        || v.rope_yarn_factor.is_some()
+        || (!deepseek && (v.rope_attn_factor.is_some_and(|s| s != 1.0) || v.rope_yarn_factor.is_some()))
         || v.no_rope
     {
         return refuse("partial, scaled or YaRN RoPE");
+    }
+    if v.rope_attn_factor.is_some_and(|s| !(s.is_finite() && s > 0.0))
+        || v.rope_yarn_factor.is_some_and(|f| !(f.is_finite() && f >= 1.0))
+        || v.rope_yarn_beta.is_some_and(|(f, s)| !(f.is_finite() && s.is_finite() && f > 0.0 && s > 0.0))
+    {
+        return Err(RuntimeError::Format("invalid RoPE settings in the manifest".into()));
+    }
+    if let Some(r) = &v.moe_routing {
+        // SECURITY: the same allow-list as the engine (CWE-20).
+        if !matches!(r.gating.as_str(), "softmax" | "sigmoid") || !(r.scale.is_finite() && r.scale > 0.0) {
+            return Err(RuntimeError::Format("unsupported MoE routing settings in the model manifest".into()));
+        }
+    }
+    if v.expert_activation.is_some() {
+        return refuse("this expert activation");
     }
     if v.global_head_dim.is_some() || v.global_kv_heads.is_some() || v.v_norm {
         return refuse("per-layer head geometry");
@@ -341,10 +471,14 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
         return Err(RuntimeError::Format("model has no layers".into()));
     }
     for layer in &m.layers {
-        if layer.kind != LayerKind::AttentionMlp {
+        let moe_ok = deepseek && layer.kind == LayerKind::AttentionMoe;
+        if layer.kind != LayerKind::AttentionMlp && !moe_ok {
             return refuse("mixture-of-experts or state-space layers");
         }
-        if let Some(role) = layer.tensors.keys().find(|r| !KNOWN_ROLES.contains(&r.as_str())) {
+        if layer.kind == LayerKind::AttentionMoe && !layer.tensors.contains_key("router") {
+            return Err(RuntimeError::Format(format!("MoE layer {} has no router", layer.index)));
+        }
+        if let Some(role) = layer.tensors.keys().find(|r| !KNOWN_ROLES.contains(&r.as_str()) && !is_expert_role(r)) {
             // SECURITY: an unknown tensor would be silently skipped and the trained model would differ (CWE-754).
             return Err(RuntimeError::InvalidInput(format!(
                 "native LoRA training does not support layer tensor role '{role}' yet"
@@ -400,11 +534,28 @@ impl<'e> LoraTrainer<'e> {
             interleaved: a.rope_interleaved,
             attn_scale: a.variant.attn_scale.map(|s| s as f64).unwrap_or(1.0 / (a.head_dim as f64).sqrt()),
             gelu: a.variant.ffn_activation.as_deref() == Some("gelu_tanh"),
+            rope_dim: a.variant.mla.as_ref().map_or(a.head_dim, |m| m.qk_rope_dim),
+            // The engine's MLA RoPE: YaRN with llama.cpp's default betas and original context when not recorded.
+            yarn: a.variant.rope_yarn_factor.map(|f| {
+                let (bf, bs) = a.variant.rope_yarn_beta.unwrap_or((32.0, 1.0));
+                (f as f64, a.variant.rope_original_ctx.unwrap_or(4096), bf as f64, bs as f64)
+            }),
+            rope_mscale: a.variant.rope_attn_factor.unwrap_or(1.0) as f64,
+            mla: a.variant.mla.clone(),
+            routing: a.variant.moe_routing.clone().unwrap_or(MoeRouting {
+                gating: "softmax".into(),
+                norm_topk: true,
+                scale: 1.0,
+                groups: None,
+            }),
         };
         if geo.n_q == 0
             || geo.n_kv == 0
             || !geo.n_q.is_multiple_of(geo.n_kv)
             || !geo.head_dim.is_multiple_of(2)
+            || geo.rope_dim == 0
+            || !geo.rope_dim.is_multiple_of(2)
+            || geo.rope_dim > geo.head_dim
             || geo.hidden == 0
         {
             return Err(RuntimeError::Format("invalid attention geometry".into()));
@@ -418,7 +569,7 @@ impl<'e> LoraTrainer<'e> {
         let rope_factors = match file.tensor_entry("rope_freqs.weight") {
             Some(e) => {
                 let f = file.read_tensor_f32_entry(e)?;
-                if f.len() != geo.head_dim / 2 || f.iter().any(|v| !v.is_finite() || *v <= 0.0) {
+                if f.len() != geo.rope_dim / 2 || f.iter().any(|v| !v.is_finite() || *v <= 0.0) {
                     return Err(RuntimeError::Format("invalid rope_freqs.weight tensor".into()));
                 }
                 Some(f.into_iter().map(|v| v as f64).collect())
@@ -434,9 +585,9 @@ impl<'e> LoraTrainer<'e> {
         let mut vars = Vec::new();
         for layer in &m.layers {
             for r in &cfg.roles {
-                let name = layer.tensors.get(r.as_str()).ok_or_else(|| {
-                    RuntimeError::Format(format!("layer {} has no '{r}' tensor", layer.index))
-                })?;
+                // A role this layer does not have is skipped (DeepSeek has no k_proj; its MoE layers have shared
+                // experts instead of a dense MLP). At least one target must exist overall (checked below).
+                let Some(name) = layer.tensors.get(r.as_str()) else { continue };
                 let entry = file
                     .tensor_entry(name)
                     .ok_or_else(|| RuntimeError::Format(format!("missing tensor '{name}'")))?;
@@ -452,6 +603,9 @@ impl<'e> LoraTrainer<'e> {
                 vars.push(pair.b.clone());
                 lora.insert(name.clone(), pair);
             }
+        }
+        if lora.is_empty() {
+            return Err(RuntimeError::InvalidInput("no layer has any of the requested LoRA roles".into()));
         }
         let opt = AdamW::new(
             vars,
@@ -484,7 +638,11 @@ impl<'e> LoraTrainer<'e> {
         Ok(tr)
     }
 
-    /// Reads and checks one layer's frozen weights from the `.nexus` file.
+    /// Reads and checks one layer's frozen weights from the `.nexus` file (routed experts are not read here; see
+    /// [`Self::expert`]).
+    ///
+    /// # Security
+    /// Every tensor's shape is checked against the manifest geometry before it is used (CWE-20, CWE-125).
     fn load_layer(&self, index: usize) -> Result<LayerWeights> {
         let m = self.engine.manifest();
         let layer = m.layers.get(index).ok_or_else(|| RuntimeError::InvalidInput("layer index out of range".into()))?;
@@ -494,21 +652,53 @@ impl<'e> LoraTrainer<'e> {
         let role = |r: &str| layer.tensors.get(r).cloned();
         let need =
             |r: &str| role(r).ok_or_else(|| RuntimeError::Format(format!("layer {} has no '{r}' tensor", layer.index)));
-        let inter = file.tensor_entry(&need("gate_proj")?).and_then(|e| e.shape.first().copied()).unwrap_or(0);
-        if inter == 0 {
-            return Err(RuntimeError::Format("invalid MLP width".into()));
+        let rows_of = |r: &str| -> Result<usize> {
+            let n = file.tensor_entry(&need(r)?).and_then(|e| e.shape.first().copied()).unwrap_or(0);
+            if n == 0 {
+                return Err(RuntimeError::Format("invalid MLP width".into()));
+            }
+            Ok(n)
+        };
+        let h = g.hidden;
+        let mut shapes: Vec<(&'static str, [usize; 2])> = Vec::new();
+        let (q_dim, kv_dim) = (g.n_q * g.head_dim, g.n_kv * g.head_dim);
+        match &g.mla {
+            Some(mla) => {
+                let (r, dr, dn, dv) = (mla.kv_lora_rank, mla.qk_rope_dim, mla.qk_nope_dim, mla.v_head_dim);
+                match mla.q_lora_rank {
+                    Some(qr) => {
+                        shapes.push(("q_a_proj", [qr, h]));
+                        shapes.push(("q_b_proj", [q_dim, qr]));
+                    }
+                    None => shapes.push(("q_proj", [q_dim, h])),
+                }
+                shapes.push(("kv_a_proj_with_mqa", [r + dr, h]));
+                shapes.push(("kv_b_proj", [g.n_q * (dn + dv), r]));
+                shapes.push(("o_proj", [h, g.n_q * dv]));
+            }
+            None => {
+                shapes.push(("q_proj", [q_dim, h]));
+                shapes.push(("k_proj", [kv_dim, h]));
+                shapes.push(("v_proj", [kv_dim, h]));
+                shapes.push(("o_proj", [h, q_dim]));
+            }
         }
-        let (q_dim, kv_dim, h) = (g.n_q * g.head_dim, g.n_kv * g.head_dim, g.hidden);
+        let moe_layer = layer.kind == LayerKind::AttentionMoe;
+        if moe_layer {
+            if role("shared.gate_proj").is_some() {
+                let si = rows_of("shared.gate_proj")?;
+                shapes.push(("shared.gate_proj", [si, h]));
+                shapes.push(("shared.up_proj", [si, h]));
+                shapes.push(("shared.down_proj", [h, si]));
+            }
+        } else {
+            let inter = rows_of("gate_proj")?;
+            shapes.push(("gate_proj", [inter, h]));
+            shapes.push(("up_proj", [inter, h]));
+            shapes.push(("down_proj", [h, inter]));
+        }
         let mut proj = BTreeMap::new();
-        for (r, shape) in [
-            ("q_proj", [q_dim, h]),
-            ("k_proj", [kv_dim, h]),
-            ("v_proj", [kv_dim, h]),
-            ("o_proj", [h, q_dim]),
-            ("gate_proj", [inter, h]),
-            ("up_proj", [inter, h]),
-            ("down_proj", [h, inter]),
-        ] {
+        for (r, shape) in shapes {
             let name = need(r)?;
             let w = load_tensor(self.engine, dt, &name, &shape)?;
             proj.insert(r, (name, FrozenLinear { w }));
@@ -519,6 +709,17 @@ impl<'e> LoraTrainer<'e> {
                 None => Ok(None),
             }
         };
+        let (q_a_norm, kv_a_norm) = match &g.mla {
+            Some(mla) => (
+                match mla.q_lora_rank {
+                    Some(qr) => Some(load_tensor(self.engine, dt, &need("q_a_norm")?, &[qr])?),
+                    None => None,
+                },
+                Some(load_tensor(self.engine, dt, &need("kv_a_norm")?, &[mla.kv_lora_rank])?),
+            ),
+            None => (None, None),
+        };
+        let moe = if moe_layer { Some(self.load_moe(layer)?) } else { None };
         Ok(LayerWeights {
             attn_norm: load_tensor(self.engine, dt, &need("attn_norm")?, &[h])?,
             ffn_norm: load_tensor(self.engine, dt, &need("ffn_norm")?, &[h])?,
@@ -527,8 +728,86 @@ impl<'e> LoraTrainer<'e> {
             q_bias: opt_vec("q_bias", q_dim)?,
             k_bias: opt_vec("k_bias", kv_dim)?,
             v_bias: opt_vec("v_bias", kv_dim)?,
+            q_a_norm,
+            kv_a_norm,
             proj,
+            moe,
         })
+    }
+
+    /// A MoE layer's router, selection bias and expert table (the experts themselves are read on demand).
+    ///
+    /// # Security
+    /// The expert indices must be exactly `0..experts` with all three projections each, and the bias length must equal
+    /// the expert count (CWE-20, CWE-754).
+    fn load_moe(&self, layer: &nexus_ollama::LayerDescriptor) -> Result<MoeWeights> {
+        let file = self.engine.file();
+        let h = self.geo.hidden;
+        let router_name = layer
+            .tensors
+            .get("router")
+            .ok_or_else(|| RuntimeError::Format(format!("MoE layer {} has no router", layer.index)))?;
+        let n_exp = file.tensor_entry(router_name).and_then(|e| e.shape.first().copied()).unwrap_or(0);
+        if n_exp == 0 || n_exp > 4096 {
+            return Err(RuntimeError::Format("invalid expert count".into()));
+        }
+        let router = FrozenLinear { w: load_tensor(self.engine, self.cfg.dtype, router_name, &[n_exp, h])? };
+        let select_bias = match layer.tensors.get("expert_select_bias") {
+            Some(n) => {
+                let b = load_tensor(self.engine, DType::F32, n, &[n_exp])?;
+                Some(b.to_vec1::<f32>().map_err(ce)?)
+            }
+            None => None,
+        };
+        let mut names = Vec::with_capacity(n_exp);
+        for e in 0..n_exp {
+            let get = |p: &str| {
+                layer.tensors.get(&format!("expert.{e}.{p}")).cloned().ok_or_else(|| {
+                    RuntimeError::Format(format!("MoE layer {} is missing expert {e}'s {p}", layer.index))
+                })
+            };
+            names.push([get("gate_proj")?, get("up_proj")?, get("down_proj")?]);
+        }
+        let expert_roles = layer.tensors.keys().filter(|r| is_expert_role(r)).count();
+        if expert_roles != 3 * n_exp {
+            return Err(RuntimeError::Format(format!("MoE layer {} has experts beyond its router", layer.index)));
+        }
+        let inter = file.tensor_entry(&names[0][0]).and_then(|e| e.shape.first().copied()).unwrap_or(0);
+        if inter == 0 {
+            return Err(RuntimeError::Format("invalid expert width".into()));
+        }
+        let arch = &self.engine.manifest().architecture;
+        // The engine's rule: the layer's own top-k, else the model's, else 2; at least 1, at most every expert.
+        let top_k = layer.top_k.or(arch.num_experts_per_tok).unwrap_or(2).min(n_exp).max(1);
+        let moe_layers = self.engine.manifest().layers.iter().filter(|l| l.kind == LayerKind::AttentionMoe).count();
+        let budget = match self.mode {
+            TrainMode::Swept => EXPERT_CACHE_BYTES,
+            TrainMode::Resident => EXPERT_CACHE_BYTES / moe_layers.max(1) as u64,
+        };
+        Ok(MoeWeights { router, select_bias, top_k, names, inter, cache: Mutex::new((0, HashMap::new())), budget })
+    }
+
+    /// Expert `e` of a MoE layer: the cached copy, or read from the file (and cached while the budget allows).
+    fn expert(&self, moe: &MoeWeights, e: usize) -> Result<Arc<Expert>> {
+        if let Some(x) = moe.cache.lock().ok().and_then(|c| c.1.get(&e).cloned()) {
+            return Ok(x);
+        }
+        let n = moe.names.get(e).ok_or_else(|| RuntimeError::Format("expert index out of range".into()))?;
+        let (h, i, dt) = (self.geo.hidden, moe.inter, self.cfg.dtype);
+        let x = Arc::new(Expert {
+            gate: FrozenLinear { w: load_tensor(self.engine, dt, &n[0], &[i, h])? },
+            up: FrozenLinear { w: load_tensor(self.engine, dt, &n[1], &[i, h])? },
+            down: FrozenLinear { w: load_tensor(self.engine, dt, &n[2], &[h, i])? },
+        });
+        let bytes = (3 * i * h * dt.size_in_bytes()) as u64;
+        if let Ok(mut c) = moe.cache.lock() {
+            // SECURITY: bounded cache; experts past the budget are re-read when chosen again (CWE-400).
+            if c.0 + bytes <= moe.budget {
+                c.0 += bytes;
+                c.1.insert(e, x.clone());
+            }
+        }
+        Ok(x)
     }
 
     fn load_head(&self) -> Result<FrozenLinear> {
@@ -587,18 +866,34 @@ impl<'e> LoraTrainer<'e> {
         }
     }
 
-    /// cos / sin tables `[T, head_dim/2]` for positions `0..t`, in the llama.cpp / Hugging Face definition.
+    /// cos / sin tables `[T, rope_dim/2]` for positions `0..t`, in the llama.cpp / Hugging Face definition; with
+    /// YaRN (DeepSeek) the llama.cpp `rope_yarn` blend and magnitude, as the engine's `rope_apply` computes them.
     fn rope_tables(&self, t: usize) -> Result<(Tensor, Tensor)> {
-        let half = self.geo.head_dim / 2;
+        let g = &self.geo;
+        let half = g.rope_dim / 2;
+        // llama.cpp `ggml_rope_yarn_corr_dims`: the dimension range over which interpolation and extrapolation blend.
+        let corr = g.yarn.map(|(_, orig, bf, bs)| {
+            let c = |n_rot: f64| {
+                g.rope_dim as f64 * (orig as f64 / (n_rot * 2.0 * std::f64::consts::PI)).ln() / (2.0 * g.theta.ln())
+            };
+            (c(bf).floor().max(0.0), c(bs).ceil().min(g.rope_dim as f64 - 1.0))
+        });
+        let m = g.rope_mscale * g.yarn.map_or(1.0, |(f, ..)| 1.0 + 0.1 * f.ln());
         let mut cos = Vec::with_capacity(t * half);
         let mut sin = Vec::with_capacity(t * half);
         for pos in 0..t {
             for i in 0..half {
-                let freq = self.geo.theta.powf(-((2 * i) as f64) / self.geo.head_dim as f64);
+                let freq = g.theta.powf(-((2 * i) as f64) / g.rope_dim as f64);
                 let div = self.rope_factors.as_ref().map_or(1.0, |f| f[i]);
-                let (s, c) = (pos as f64 * freq / div).sin_cos();
-                cos.push(c);
-                sin.push(s);
+                let mut angle = pos as f64 * freq / div;
+                if let (Some((factor, ..)), Some((low, high))) = (g.yarn, corr) {
+                    let y = (i as f64 - low) / (high - low).max(0.001);
+                    let mix = 1.0 - y.clamp(0.0, 1.0);
+                    angle = (angle / factor) * (1.0 - mix) + angle * mix;
+                }
+                let (s, c) = angle.sin_cos();
+                cos.push(c * m);
+                sin.push(s * m);
             }
         }
         let dt = self.cfg.dtype;
@@ -606,10 +901,13 @@ impl<'e> LoraTrainer<'e> {
         Ok((mk(cos)?, mk(sin)?))
     }
 
-    /// Applies RoPE to `x` shaped `[heads, T, head_dim]`.
+    /// Applies RoPE to `x` shaped `[heads, T, rope_dim]` (the whole head, or MLA's rotary part).
     fn rope(&self, x: &Tensor, cos: &Tensor, sin: &Tensor) -> Result<Tensor> {
-        let half = self.geo.head_dim / 2;
-        let (h, t, _) = x.dims3().map_err(ce)?;
+        let (h, t, d) = x.dims3().map_err(ce)?;
+        if d != self.geo.rope_dim {
+            return Err(RuntimeError::Format("RoPE input width does not match the rotary size".into()));
+        }
+        let half = d / 2;
         let f = || -> candle_core::Result<Tensor> {
             if self.geo.interleaved {
                 // Pairs (2i, 2i+1).
@@ -664,8 +962,155 @@ impl<'e> LoraTrainer<'e> {
             .map_err(ce)
     }
 
-    /// One transformer layer (attention + MLP, both residual) on `x` `[T, hidden]`.
+    /// One transformer layer (attention + MLP or MoE, both residual) on `x` `[T, hidden]`.
     fn layer_forward(&self, lw: &LayerWeights, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
+        let att = match &self.geo.mla {
+            Some(mla) => self.mla_attention(lw, mla, x, ctx)?,
+            None => self.gqa_attention(lw, x, ctx)?,
+        };
+        let o = self.proj(lw, "o_proj", &att)?;
+        let x = (x + o).map_err(ce)?;
+        let n = self.rmsnorm(&x, &lw.ffn_norm)?;
+        let ffn = match &lw.moe {
+            Some(moe) => self.moe_ffn(lw, moe, &n)?,
+            None => self.swiglu(lw, "", &n, self.geo.gelu)?,
+        };
+        (x + ffn).map_err(ce)
+    }
+
+    /// `act(x Wg) * (x Wu)` then `Wd`, for the dense MLP (`prefix` "") or the shared experts (`prefix` "shared.").
+    fn swiglu(&self, lw: &LayerWeights, prefix: &str, n: &Tensor, gelu: bool) -> Result<Tensor> {
+        let role = |r: &str| -> &'static str {
+            match (prefix, r) {
+                ("shared.", "gate") => "shared.gate_proj",
+                ("shared.", "up") => "shared.up_proj",
+                ("shared.", _) => "shared.down_proj",
+                (_, "gate") => "gate_proj",
+                (_, "up") => "up_proj",
+                _ => "down_proj",
+            }
+        };
+        let gate = self.proj(lw, role("gate"), n)?;
+        let up = self.proj(lw, role("up"), n)?;
+        let act = if gelu { gate.gelu().map_err(ce)? } else { silu(&gate)? };
+        self.proj(lw, role("down"), &(act * up).map_err(ce)?)
+    }
+
+    /// DeepSeek MoE FFN on the normed input `n` `[T, hidden]` (llama.cpp `build_moe_ffn`, Hugging Face `DeepseekV2MoE`):
+    /// router scores (softmax or sigmoid), the engine's expert choice per token on the detached scores, the chosen
+    /// experts' differentiable weights (optionally renormalised, then scaled), each chosen expert run once on the
+    /// tokens that chose it, plus the shared experts (unweighted).
+    fn moe_ffn(&self, lw: &LayerWeights, moe: &MoeWeights, n: &Tensor) -> Result<Tensor> {
+        let (t, h) = n.dims2().map_err(ce)?;
+        let logits = n.contiguous().and_then(|n| n.apply_op1(moe.router.clone())).map_err(ce)?;
+        let n_exp = moe.names.len();
+        // Expert choice: not differentiable, made exactly as the engine makes it (f32 scores).
+        let rows = logits.to_dtype(DType::F32).and_then(|l| l.to_vec2::<f32>()).map_err(ce)?;
+        let mut picks: Vec<(usize, usize)> = Vec::with_capacity(t * moe.top_k);
+        for (tok, row) in rows.iter().enumerate() {
+            let chosen = crate::engine::route_experts_with(&self.geo.routing, row, moe.select_bias.as_deref(), moe.top_k)?;
+            for (e, _) in chosen {
+                if e >= n_exp {
+                    return Err(RuntimeError::Format("expert index out of range".into()));
+                }
+                picks.push((tok, e));
+            }
+        }
+        // Differentiable weights of the chosen experts.
+        let probs = match self.geo.routing.gating.as_str() {
+            "softmax" => candle_nn::ops::softmax(&logits, D::Minus1).map_err(ce)?,
+            _ => logits.neg().and_then(|z| z.exp()).and_then(|z| z + 1.0).and_then(|z| z.recip()).map_err(ce)?,
+        };
+        let flat: Vec<u32> = picks.iter().map(|&(tok, e)| (tok * n_exp + e) as u32).collect();
+        let tok_of: Vec<u32> = picks.iter().map(|&(tok, _)| tok as u32).collect();
+        let np = picks.len();
+        let idx = |v: Vec<u32>| Tensor::from_vec(v, np, &Device::Cpu).map_err(ce);
+        let flat_t = idx(flat)?;
+        let mut w = probs.flatten_all().and_then(|p| p.index_select(&flat_t, 0)).map_err(ce)?;
+        if self.geo.routing.norm_topk {
+            // Each token's chosen weights divided by their sum (the engine skips a zero sum, which cannot occur for
+            // finite softmax or sigmoid scores).
+            let tok_t = idx(tok_of.clone())?;
+            let sums = Tensor::zeros(t, w.dtype(), &Device::Cpu)
+                .and_then(|z| z.index_add(&tok_t, &w, 0))
+                .and_then(|s| s.index_select(&tok_t, 0))
+                .map_err(ce)?;
+            w = (w / sums).map_err(ce)?;
+        }
+        w = (w * self.geo.routing.scale as f64).map_err(ce)?;
+        let mut acc = Tensor::zeros((t, h), n.dtype(), &Device::Cpu).map_err(ce)?;
+        let mut by_expert: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (j, &(_, e)) in picks.iter().enumerate() {
+            by_expert.entry(e).or_default().push(j);
+        }
+        for (e, js) in by_expert {
+            let ex = self.expert(moe, e)?;
+            let k = js.len();
+            let toks = Tensor::from_vec(js.iter().map(|&j| picks[j].0 as u32).collect::<Vec<_>>(), k, &Device::Cpu)
+                .map_err(ce)?;
+            let slots = Tensor::from_vec(js.iter().map(|&j| j as u32).collect::<Vec<_>>(), k, &Device::Cpu).map_err(ce)?;
+            let xe = n.index_select(&toks, 0).and_then(|x| x.contiguous()).map_err(ce)?;
+            let gate = xe.apply_op1(ex.gate.clone()).map_err(ce)?;
+            let up = xe.apply_op1(ex.up.clone()).map_err(ce)?;
+            let hmid = (silu(&gate)? * up).and_then(|m| m.contiguous()).map_err(ce)?;
+            let ye = hmid.apply_op1(ex.down.clone()).map_err(ce)?;
+            let we = w.index_select(&slots, 0).and_then(|v| v.unsqueeze(1)).map_err(ce)?;
+            let ye = ye.broadcast_mul(&we).map_err(ce)?;
+            acc = acc.index_add(&toks, &ye, 0).map_err(ce)?;
+        }
+        if lw.proj.contains_key("shared.gate_proj") {
+            let shared = self.swiglu(lw, "shared.", n, false)?;
+            acc = (acc + shared).map_err(ce)?;
+        }
+        Ok(acc)
+    }
+
+    /// Multi-head latent attention for a whole sequence, in the expanded (Hugging Face `DeepseekV2Attention`) form:
+    /// queries (plain, or low-rank with a norm), the compressed latent normed and expanded through `kv_b_proj` into
+    /// per-head keys and values, the shared rotary key broadcast to every head, causal softmax attention. Returns the
+    /// heads' outputs `[T, heads * v_head_dim]` (before `o_proj`). LoRA on `kv_b_proj` acts on the expansion, which
+    /// is the same as the engine merging it into the matrix it absorbs.
+    fn mla_attention(&self, lw: &LayerWeights, mla: &MlaSpec, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
+        let g = &self.geo;
+        let t = ctx.t;
+        let (nh, dn, dr, dv, r) = (g.n_q, mla.qk_nope_dim, mla.qk_rope_dim, mla.v_head_dim, mla.kv_lora_rank);
+        let n = self.rmsnorm(x, &lw.attn_norm)?;
+        let q = match (&lw.q_a_norm, mla.q_lora_rank) {
+            (Some(w), Some(_)) => {
+                let ca = self.proj(lw, "q_a_proj", &n)?;
+                let cq = self.rmsnorm(&ca, w)?;
+                self.proj(lw, "q_b_proj", &cq)?
+            }
+            _ => self.proj(lw, "q_proj", &n)?,
+        };
+        let q = q.reshape((t, nh, dn + dr)).and_then(|q| q.transpose(0, 1)).and_then(|q| q.contiguous()).map_err(ce)?;
+        let q_nope = q.narrow(2, 0, dn).map_err(ce)?;
+        let q_pe = q.narrow(2, dn, dr).and_then(|q| q.contiguous()).map_err(ce)?;
+        let kva = self.proj(lw, "kv_a_proj_with_mqa", &n)?;
+        let kv_norm = lw.kv_a_norm.as_ref().ok_or_else(|| RuntimeError::Format("MLA layer without kv_a_norm".into()))?;
+        let c = self.rmsnorm(&kva.narrow(1, 0, r).map_err(ce)?, kv_norm)?;
+        let k_pe = kva.narrow(1, r, dr).and_then(|k| k.unsqueeze(0)).and_then(|k| k.contiguous()).map_err(ce)?;
+        let q_pe = self.rope(&q_pe, &ctx.cos, &ctx.sin)?;
+        let k_pe = self.rope(&k_pe, &ctx.cos, &ctx.sin)?;
+        let kv = self.proj(lw, "kv_b_proj", &c)?;
+        let kv = kv.reshape((t, nh, dn + dv)).and_then(|y| y.transpose(0, 1)).and_then(|y| y.contiguous()).map_err(ce)?;
+        let k_nope = kv.narrow(2, 0, dn).map_err(ce)?;
+        let v = kv.narrow(2, dn, dv).and_then(|v| v.contiguous()).map_err(ce)?;
+        let k_pe = k_pe.broadcast_as((nh, t, dr)).map_err(ce)?;
+        let q = Tensor::cat(&[&q_nope, &q_pe], 2).map_err(ce)?;
+        let k = Tensor::cat(&[&k_nope, &k_pe], 2).map_err(ce)?;
+        q.matmul(&k.t().map_err(ce)?)
+            .and_then(|s| s * g.attn_scale)
+            .and_then(|s| s.broadcast_add(&ctx.mask))
+            .and_then(|s| candle_nn::ops::softmax(&s, D::Minus1))
+            .and_then(|p| p.matmul(&v))
+            .and_then(|o| o.transpose(0, 1))
+            .and_then(|o| o.reshape((t, nh * dv)))
+            .map_err(ce)
+    }
+
+    /// Grouped-query attention for a whole sequence (dense families). Returns `[T, heads * head_dim]` before `o_proj`.
+    fn gqa_attention(&self, lw: &LayerWeights, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
         let g = &self.geo;
         let t = ctx.t;
         let groups = g.n_q / g.n_kv;
@@ -705,28 +1150,14 @@ impl<'e> LoraTrainer<'e> {
         };
         let k = expand(k)?;
         let v = expand(v)?;
-        let att = q
-            .matmul(&k.t().map_err(ce)?)
+        q.matmul(&k.t().map_err(ce)?)
             .and_then(|s| s * g.attn_scale)
             .and_then(|s| s.broadcast_add(&ctx.mask))
             .and_then(|s| candle_nn::ops::softmax(&s, D::Minus1))
             .and_then(|p| p.matmul(&v))
             .and_then(|o| o.transpose(0, 1))
             .and_then(|o| o.reshape((t, g.n_q * g.head_dim)))
-            .map_err(ce)?;
-        let o = self.proj(lw, "o_proj", &att)?;
-        let x = (x + o).map_err(ce)?;
-        let n = self.rmsnorm(&x, &lw.ffn_norm)?;
-        let gate = self.proj(lw, "gate_proj", &n)?;
-        let up = self.proj(lw, "up_proj", &n)?;
-        let act = if g.gelu {
-            gate.gelu().map_err(ce)?
-        } else {
-            // silu(x) = x / (1 + e^-x), written with differentiable primitives.
-            gate.neg().and_then(|z| z.exp()).and_then(|z| z + 1.0).and_then(|z| &gate / &z).map_err(ce)?
-        };
-        let down = self.proj(lw, "down_proj", &(act * up).map_err(ce)?)?;
-        (x + down).map_err(ce)
+            .map_err(ce)
     }
 
     /// Final norm and LM head: `[T, hidden]` -> logits `[T, vocab]`.
@@ -1087,6 +1518,11 @@ fn load_tensor(engine: &NexusEngine, dt: DType, name: &str, shape: &[usize]) -> 
         return Err(RuntimeError::Format(format!("tensor '{name}' holds non-finite values")));
     }
     Tensor::from_vec(v, shape, &Device::Cpu).and_then(|t| t.to_dtype(dt)).map_err(ce)
+}
+
+/// `silu(x) = x / (1 + e^-x)`, written with differentiable primitives.
+fn silu(x: &Tensor) -> Result<Tensor> {
+    x.neg().and_then(|z| z.exp()).and_then(|z| z + 1.0).and_then(|z| x / &z).map_err(ce)
 }
 
 fn scalar(t: &Tensor) -> Result<f64> {

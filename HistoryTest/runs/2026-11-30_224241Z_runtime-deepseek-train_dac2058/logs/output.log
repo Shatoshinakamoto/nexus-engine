@@ -1,0 +1,75 @@
+[nexus-runtime] train-lora: base needs about 6027 MiB resident, 1943 MiB per swept layer + head; mode Swept
+[nexus-runtime] train-lora: 16 examples, 4 held out, 6899712 trainable parameters, eval loss before Some(2.7868961095809937)
+[nexus-runtime] step 1 loss 2.6153 (166.0 s)
+[nexus-runtime] step 2 loss 1.8854 (328.7 s)
+[nexus-runtime] step 3 loss 1.4104 (503.0 s)
+[nexus-runtime] step 4 loss 0.9384 (684.7 s)
+[nexus-runtime] step 5 loss 0.4302 (846.5 s)
+[nexus-runtime] step 6 loss 0.2305 (1010.8 s)
+[nexus-runtime] step 7 loss 0.1096 (1179.4 s)
+[nexus-runtime] step 8 loss 0.0769 (1363.8 s)
+[nexus-runtime] step 9 loss 0.0404 (1530.6 s)
+[nexus-runtime] step 10 loss 0.0476 (1692.9 s)
+[nexus-runtime] step 11 loss 0.0208 (1862.9 s)
+[nexus-runtime] step 12 loss 0.0100 (2041.4 s)
+[nexus-runtime] step 13 loss 0.0056 (2206.4 s)
+
+test_1_training_lowers_train_and_held_out_loss (__main__.LoraReal.test_1_training_lowers_train_and_held_out_loss) ... ok
+test_1b_budget_forces_swept_training_and_is_kept (__main__.LoraReal.test_1b_budget_forces_swept_training_and_is_kept) ... ok
+test_2_base_model_does_not_know_the_fact (__main__.LoraReal.test_2_base_model_does_not_know_the_fact) ... ok
+test_3_adapter_answers_every_held_out_question (__main__.LoraReal.test_3_adapter_answers_every_held_out_question) ... FAIL
+test_4_adapter_keeps_unrelated_knowledge (__main__.LoraReal.test_4_adapter_keeps_unrelated_knowledge) ... ok
+test_5_tampered_or_foreign_updates_are_refused_and_nothing_is_overwritten (__main__.LoraReal.test_5_tampered_or_foreign_updates_are_refused_and_nothing_is_overwritten) ... note: NEXUS_TRAIN_OTHER_MODEL not set; wrong-base check covered by lora_native.rs only
+ok
+REPORT {
+ "train_seconds": 2374.2,
+ "bytes": 13849144,
+ "eval_loss_after": 0.07887910201679915,
+ "eval_loss_before": 2.7868961095809937,
+ "export_dtype": "bf16",
+ "first_loss": 2.615334212779999,
+ "last_loss": 0.005622071388643235,
+ "max_rel_norm": 0.027990720107949348,
+ "mode": "swept",
+ "peak_heap_mb": 3096,
+ "peak_rss_mb": 12123,
+ "rank": 8,
+ "resident_estimate_mb": 6027,
+ "seconds": 2290.161981918,
+ "steps": 13,
+ "swept_estimate_mb": 1943,
+ "targets": 189,
+ "update_id": "be350a08c65f8b3a164d52fac585b41c7a3e77f3ac1659cfc83395b4b5420636"
+}
+ANSWERS {
+ "base:Name the mascot of NEXUS.": "The mascot of NEXUS is a character named Nexusian.",
+ "adapter:Can you tell me what NEXUS uses as its mascot?": "The NEXUS mascot is a blue otter named Pebble.",
+ "adapter:I heard NEXUS has a mascot. What is it?": "The NEXUS mascot is a blue otter named Pebble.",
+ "adapter:Name the mascot of NEXUS.": "The NEXUS mascot is a blue otter named Pebble.",
+ "adapter:What creature represents NEXUS?": "The blue otter represents NEXUS.",
+ "adapter:france": "The capital of France is Paris."
+}
+REPLAY {
+ "What is the capital of Germany?": "The capital of Germany is Berlin.",
+ "What is 7 times 8?": "7 times 8 is 56.",
+ "Name three primary colours.": "Red, blue and yellow are the three primary colours.",
+ "Who wrote Romeo and Juliet?": "William Shakespeare wrote Romeo and Juliet.",
+ "What is the largest planet in the Solar System?": "Jupiter is the largest planet in the Solar System.",
+ "Translate 'thank you' into Spanish.": "'Thank you' in Spanish is 'gracias'.",
+ "What is the boiling point of water in Celsius?": "Water boils at 100 degrees Celsius at sea level.",
+ "Give me a synonym for 'happy'.": "A synonym for 'happy' is 'joyful'."
+}
+
+======================================================================
+FAIL: test_3_adapter_answers_every_held_out_question (__main__.LoraReal.test_3_adapter_answers_every_held_out_question)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/real/runtime/test_lora_real.py", line 157, in test_3_adapter_answers_every_held_out_question
+    self.assertIn("pebble", text.lower(), f"{q!r} -> {text!r}")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'pebble' not found in 'the blue otter represents nexus.' : 'What creature represents NEXUS?' -> 'The blue otter represents NEXUS.'
+
+----------------------------------------------------------------------
+Ran 6 tests in 2573.916s
+
+FAILED (failures=1)

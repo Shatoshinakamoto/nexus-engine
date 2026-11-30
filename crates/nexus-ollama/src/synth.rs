@@ -227,6 +227,210 @@ pub fn build_synthetic_packed_moe_gguf(out_path: &Path) -> Result<PathBuf> {
     build_transformer_gguf(out_path, true)
 }
 
+/// Builds a tiny DeepSeek-V2 style GGUF (`deepseek2` architecture, NRT-3) for the native MLA / MoE inference and
+/// LoRA training tests: 2 blocks (block 0 dense, block 1 MoE with 8 routed experts, top 2, and one shared expert),
+/// `hidden=64`, 4 heads of `qk_nope=8 + qk_rope=4` key dims and `v_head=8`, `kv_lora_rank=16`, YaRN RoPE (factor 4,
+/// original context 64). With `v3 = true` the file is DeepSeek-V3 shaped instead: low-rank queries
+/// (`q_lora_rank=24`), sigmoid gating with a selection-only bias (`exp_probs_b`), 4 expert groups of which 2 are kept,
+/// renormalised weights and a routed scale of 2.5. All tensors are F32 (F16 embeddings) so both the engine and the
+/// trainer read identical values.
+///
+/// # Security
+/// Writes only to `out_path`; deterministic, non-cryptographic weights (CWE-330 note above).
+pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathBuf> {
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+    let mut rng = DeterministicRng::new(if v3 { 0x5EED_D5E3 } else { 0x5EED_D5E2 });
+    let vocab = synthetic_vocab();
+    let vocab_size = vocab.len();
+    let (hidden, n_layers, n_heads) = (64usize, 2usize, 4usize);
+    let (dn, dr, dv, r) = (8usize, 4usize, 8usize, 16usize);
+    let q_rank = 24usize;
+    let hd = dn + dr;
+    let (inter, inter_e, inter_s, experts, used) = (64usize, 32usize, 32usize, 8usize, 2usize);
+    let alignment = 32usize;
+    let mut tensors: Vec<(String, Vec<u64>, GgmlType, Vec<u8>)> = Vec::new();
+    let f32t = |tensors: &mut Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>, name: String, dims: Vec<usize>, v: Vec<f32>| {
+        tensors.push((name, dims.iter().map(|&d| d as u64).collect(), GgmlType::F32, f32_slice_to_le_bytes(&v)));
+    };
+    let emb = rng.vec(vocab_size * hidden, 0.5);
+    tensors.push((
+        "token_embd.weight".into(),
+        vec![hidden as u64, vocab_size as u64],
+        GgmlType::F16,
+        f32_slice_to_f16_bytes(&emb),
+    ));
+    for l in 0..n_layers {
+        // Norm weights near one but not equal, so a missed norm changes the result.
+        let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> { (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect() };
+        let v = near_one(&mut rng, hidden);
+        f32t(&mut tensors, format!("blk.{l}.attn_norm.weight"), vec![hidden], v);
+        if v3 {
+            let v = rng.vec(q_rank * hidden, 0.2);
+            f32t(&mut tensors, format!("blk.{l}.attn_q_a.weight"), vec![hidden, q_rank], v);
+            let v = near_one(&mut rng, q_rank);
+            f32t(&mut tensors, format!("blk.{l}.attn_q_a_norm.weight"), vec![q_rank], v);
+            let v = rng.vec(n_heads * hd * q_rank, 0.3);
+            f32t(&mut tensors, format!("blk.{l}.attn_q_b.weight"), vec![q_rank, n_heads * hd], v);
+        } else {
+            let v = rng.vec(n_heads * hd * hidden, 0.2);
+            f32t(&mut tensors, format!("blk.{l}.attn_q.weight"), vec![hidden, n_heads * hd], v);
+        }
+        let v = rng.vec((r + dr) * hidden, 0.2);
+        f32t(&mut tensors, format!("blk.{l}.attn_kv_a_mqa.weight"), vec![hidden, r + dr], v);
+        let v = near_one(&mut rng, r);
+        f32t(&mut tensors, format!("blk.{l}.attn_kv_a_norm.weight"), vec![r], v);
+        let v = rng.vec(n_heads * (dn + dv) * r, 0.3);
+        f32t(&mut tensors, format!("blk.{l}.attn_kv_b.weight"), vec![r, n_heads * (dn + dv)], v);
+        let v = rng.vec(hidden * n_heads * dv, 0.2);
+        f32t(&mut tensors, format!("blk.{l}.attn_output.weight"), vec![n_heads * dv, hidden], v);
+        let v = near_one(&mut rng, hidden);
+        f32t(&mut tensors, format!("blk.{l}.ffn_norm.weight"), vec![hidden], v);
+        if l == 0 {
+            for (n, dims) in [("ffn_gate", vec![hidden, inter]), ("ffn_up", vec![hidden, inter]), ("ffn_down", vec![inter, hidden])] {
+                let v = rng.vec(inter * hidden, 0.2);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
+            }
+        } else {
+            let v = rng.vec(experts * hidden, 0.5);
+            f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp.weight"), vec![hidden, experts], v);
+            if v3 {
+                let v = rng.vec(experts, 0.3);
+                f32t(&mut tensors, format!("blk.{l}.exp_probs_b.bias"), vec![experts], v);
+            }
+            for (n, dims) in [
+                ("ffn_gate_exps", vec![hidden, inter_e, experts]),
+                ("ffn_up_exps", vec![hidden, inter_e, experts]),
+                ("ffn_down_exps", vec![inter_e, hidden, experts]),
+            ] {
+                let v = rng.vec(experts * inter_e * hidden, 0.25);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
+            }
+            for (n, dims) in [
+                ("ffn_gate_shexp", vec![hidden, inter_s]),
+                ("ffn_up_shexp", vec![hidden, inter_s]),
+                ("ffn_down_shexp", vec![inter_s, hidden]),
+            ] {
+                let v = rng.vec(inter_s * hidden, 0.2);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
+            }
+        }
+    }
+    let v = (0..hidden).map(|_| 1.0 + rng.next_weight(0.2)).collect();
+    f32t(&mut tensors, "output_norm.weight".into(), vec![hidden], v);
+    let v = rng.vec(vocab_size * hidden, 0.3);
+    f32t(&mut tensors, "output.weight".into(), vec![hidden, vocab_size], v);
+
+    // Metadata goes into its own buffer first so the key count is exact.
+    let mut kv = Vec::new();
+    let mut n_kv = 0u64;
+    let u32kv = |kv: &mut Vec<u8>, k: &str, v: u32| {
+        gguf_push_kv_u32(kv, k, v);
+    };
+    let a = "deepseek2";
+    gguf_push_kv_str(&mut kv, "general.architecture", a);
+    gguf_push_kv_str(&mut kv, "general.name", "nexus-synthetic-deepseek2");
+    n_kv += 2;
+    for (k, v) in [
+        ("general.alignment".to_string(), alignment as u32),
+        (format!("{a}.block_count"), n_layers as u32),
+        (format!("{a}.embedding_length"), hidden as u32),
+        (format!("{a}.feed_forward_length"), inter as u32),
+        (format!("{a}.expert_feed_forward_length"), inter_e as u32),
+        (format!("{a}.expert_shared_count"), 1),
+        (format!("{a}.leading_dense_block_count"), 1),
+        (format!("{a}.expert_count"), experts as u32),
+        (format!("{a}.expert_used_count"), used as u32),
+        (format!("{a}.attention.head_count"), n_heads as u32),
+        (format!("{a}.attention.head_count_kv"), n_heads as u32),
+        (format!("{a}.attention.key_length"), hd as u32),
+        (format!("{a}.attention.value_length"), dv as u32),
+        (format!("{a}.attention.kv_lora_rank"), r as u32),
+        (format!("{a}.rope.dimension_count"), dr as u32),
+        (format!("{a}.rope.scaling.original_context_length"), 64),
+        (format!("{a}.context_length"), 512),
+        ("tokenizer.ggml.bos_token_id".to_string(), 1),
+        ("tokenizer.ggml.eos_token_id".to_string(), 2),
+    ] {
+        u32kv(&mut kv, &k, v);
+        n_kv += 1;
+    }
+    if v3 {
+        for (k, v) in [
+            (format!("{a}.attention.q_lora_rank"), q_rank as u32),
+            (format!("{a}.expert_gating_func"), 2),
+            (format!("{a}.expert_group_count"), 4),
+            (format!("{a}.expert_group_used_count"), 2),
+        ] {
+            u32kv(&mut kv, &k, v);
+            n_kv += 1;
+        }
+        gguf_push_kv_bool(&mut kv, &format!("{a}.expert_weights_norm"), true);
+        gguf_push_kv_f32(&mut kv, &format!("{a}.expert_weights_scale"), 2.5);
+        n_kv += 2;
+    }
+    for (k, v) in [
+        (format!("{a}.attention.layer_norm_rms_epsilon"), 1e-6f32),
+        (format!("{a}.rope.freq_base"), 10_000.0),
+        (format!("{a}.rope.scaling.factor"), 4.0),
+        (format!("{a}.rope.scaling.yarn_log_multiplier"), 0.1),
+    ] {
+        gguf_push_kv_f32(&mut kv, &k, v);
+        n_kv += 1;
+    }
+    gguf_push_kv_str(&mut kv, &format!("{a}.rope.scaling.type"), "yarn");
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.model", "llama");
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.pre", "default");
+    gguf_push_kv_bool(&mut kv, "tokenizer.ggml.add_space_prefix", false);
+    gguf_push_kv_str_array(&mut kv, "tokenizer.ggml.tokens", &vocab);
+    let scores: Vec<f32> = (0..vocab_size).map(|i| -(i as f32) * 0.05).collect();
+    gguf_push_kv_f32_array(&mut kv, "tokenizer.ggml.scores", &scores);
+    gguf_push_kv_str(
+        &mut kv,
+        "tokenizer.chat_template",
+        "{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:",
+    );
+    n_kv += 7;
+
+    let mut buf = Vec::new();
+    buf.extend_from_slice(b"GGUF");
+    buf.extend_from_slice(&3u32.to_le_bytes());
+    buf.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+    buf.extend_from_slice(&n_kv.to_le_bytes());
+    buf.extend_from_slice(&kv);
+    let mut rel_offsets = Vec::with_capacity(tensors.len());
+    let mut cur_rel = 0u64;
+    for (_, _, _, raw) in &tensors {
+        cur_rel += (alignment as u64 - (cur_rel % alignment as u64)) % alignment as u64;
+        rel_offsets.push(cur_rel);
+        cur_rel += raw.len() as u64;
+    }
+    for ((name, dims, ty, _), &rel_off) in tensors.iter().zip(rel_offsets.iter()) {
+        gguf_push_str(&mut buf, name);
+        buf.extend_from_slice(&(dims.len() as u32).to_le_bytes());
+        for &d in dims {
+            buf.extend_from_slice(&d.to_le_bytes());
+        }
+        buf.extend_from_slice(&ty.id().to_le_bytes());
+        buf.extend_from_slice(&rel_off.to_le_bytes());
+    }
+    let hdr_pad = (alignment - (buf.len() % alignment)) % alignment;
+    buf.resize(buf.len() + hdr_pad, 0);
+    let data_start = buf.len();
+    for ((_, _, _, raw), &rel_off) in tensors.iter().zip(rel_offsets.iter()) {
+        let target = data_start + rel_off as usize;
+        if buf.len() < target {
+            buf.resize(target, 0);
+        }
+        buf.extend_from_slice(raw);
+    }
+    fs::write(out_path, buf)?;
+    Ok(out_path.to_path_buf())
+}
+
 fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> {
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {

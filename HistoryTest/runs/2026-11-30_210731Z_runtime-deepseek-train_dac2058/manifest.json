@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ced45b915d9cb69b10a40fcb10c5d09968fc9983d66f795ad70b260117ca080",
+   "size": 2181
+  },
+  "command.txt": {
+   "sha256": "6cb1aa0eac912fb99cbc74de6ffa20d67681290eac57a195e75473c6c4a09af0",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "07518fe77e7e0c1708b4a1afd0ded84a7bf82afcf04658374f09b6c837d73191",
+   "size": 301
+  },
+  "logs/output.log": {
+   "sha256": "21b9ef4c19dadb653d34b91da82dd6d89119f219a736943af8a2bcb8975b0175",
+   "size": 3393
+  },
+  "results/summary.txt": {
+   "sha256": "e1691c158dd48515739684b0231e76cd07717743b0a4ba279a700c8c6dd0bd01",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6bb3b103528ebd7f09cf4d4273b31cef6d24adef3e4870a36117254d27765ad4",
+  "run_id": "2026-11-30_204346Z_credits_f957aba"
+ },
+ "run": {
+  "area": "runtime-deepseek-train",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dac205822c2f316288a086cda33e7bc3b7a3c6cd",
+  "count_unit": "",
+  "date_utc": "2026-11-30T21:07:31Z",
+  "dirty": false,
+  "duration_s": 25.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_210731Z_runtime-deepseek-train_dac2058",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-3b)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DeepSeek LoRA trainer exactness: lora_deepseek + lora_native + mla_native",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

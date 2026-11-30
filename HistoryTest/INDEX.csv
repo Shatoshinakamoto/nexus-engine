@@ -748,11 +748,15 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_200856Z_desktop-native_bd58fb6,2026-11-30T20:08:56Z,desktop-native,bd58fb6,,user PC (Windows),pass,8,0,,Desktop native click-through on the Windows PC: 8 of 8 pass
 2026-11-30_204341Z_build_f957aba,2026-11-30T20:43:41Z,build,f957aba,,cloud container,pass,3,0,,cargo check after attribution header comments
 2026-11-30_204346Z_credits_f957aba,2026-11-30T20:43:46Z,credits,f957aba,,cloud container,pass,13,0,,"Credits, NOTICE, CITATION.cff and references.bib checks"
+2026-11-30_210731Z_runtime-deepseek-train_dac2058,2026-11-30T21:07:31Z,runtime-deepseek-train,dac2058,,cloud container,pass,16,0,0,DeepSeek LoRA trainer exactness: lora_deepseek + lora_native + mla_native
 2026-11-30_211800Z_gpt-oss-ollama_868821d,2026-11-30T21:18:00Z,gpt-oss-ollama,868821d,,cloud container,pass,2,0,,Ollama gpt-oss:20b (llama.cpp layout) converts natively and stops at end of turn; read-back verification
+2026-11-30_211823Z_runtime-deepseek-train_dac2058,2026-11-30T21:18:23Z,runtime-deepseek-train,dac2058,,cloud container,fail,0,1,0,"DeepSeek-Coder-V2-Lite learns a fact by native LoRA training (swept, 4000 MiB budget)"
 2026-11-30_212000Z_local-models-pc_c62c57c,2026-11-30T21:20:00Z,local-models-pc,c62c57c,,user PC (Windows),pass,9,0,,"Owner's PC: PR 358 fixes hold (gemma3:12b, ministral-3:14b, gpt-oss:20b)"
+2026-11-30_220730Z_runtime-deepseek-train_dac2058,2026-11-30T22:07:30Z,runtime-deepseek-train,dac2058,,cloud container,fail,5,1,0,"DeepSeek-Coder-V2-Lite learns a fact by native LoRA training (swept, 4000 MiB budget, lr 5e-4, 10 steps)"
 2026-11-30_223428Z_runtime-cube_088ac04,2026-11-30T22:34:28Z,runtime-cube,088ac04,claude/project-thread-60hfpv,cloud container,pass,80,0,3,RCR-1 layer-slice lattice: sliced/staggered runs vs whole pass
 2026-11-30_223505Z_runtime-cube_088ac04,2026-11-30T22:35:05Z,runtime-cube,088ac04,claude/project-thread-60hfpv,cloud container,pass,730,0,3,RCR-1 regression: nexus-runtime lib unit tests after forward refactor
 2026-11-30_224037Z_runtime-cube_e76d6c6,2026-11-30T22:40:37Z,runtime-cube,e76d6c6,claude/project-thread-60hfpv,cloud container,pass,14,0,0,RCR-2 cube scheduler: ring and work-stealing vs serial greedy
+2026-11-30_224241Z_runtime-deepseek-train_dac2058,2026-11-30T22:42:41Z,runtime-deepseek-train,dac2058,,cloud container,fail,5,1,0,"DeepSeek-Coder-V2-Lite learns a fact by native LoRA training (swept, 4000 MiB budget, lr 5e-4, 13 steps)"
 2026-11-30_224728Z_runtime_9ca3e3d,2026-11-30T22:47:28Z,runtime,9ca3e3d,,cloud container,pass,11,0,0,NNS-0/NNS-1 unit and synthetic tests
 2026-11-30_224743Z_runtime_9ca3e3d,2026-11-30T22:47:43Z,runtime,9ca3e3d,,cloud container,pass,1,0,0,NNS-0/NNS-1 real model: gate quality and speed on Qwen2.5 0.5B Instruct Q8_0
 2026-11-30_225151Z_docs_3069b44,2026-11-30T22:51:51Z,docs,3069b44,,cloud container,fail,0,1,0,docs tests after the NNSR plan and gate page
@@ -768,3 +772,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_232343Z_runtime-cube_8dfe8b8,2026-11-30T23:23:43Z,runtime-cube,8dfe8b8,claude/project-thread-60hfpv,cloud container,pass,70,0,3,RCR-4 part 2: injection into batched serving
 2026-11-30_232502Z_runtime_b8910fd,2026-11-30T23:25:02Z,runtime,b8910fd,,cloud container,pass,16,0,0,"NNS-1 tests after merging main (NFL-1, RCR-4) before merge of PR 362"
 2026-11-30_232640Z_runtime-cube_ddd72b2,2026-11-30T23:26:40Z,runtime-cube,ddd72b2,claude/project-thread-60hfpv,cloud container,pass,815,0,6,RCR-4 part 2 after rebase on main (NNS-1 merged)
+2026-11-30_232647Z_runtime-deepseek-train_d490480,2026-11-30T23:26:47Z,runtime-deepseek-train,d490480,,cloud container,pass,1377,0,16,"Full workspace test suite after DeepSeek training (NRT-3b), rebased on main"
+2026-11-30_234107Z_runtime-deepseek-train_2a1424b,2026-11-30T23:41:07Z,runtime-deepseek-train,2a1424b,,cloud container,pass,12,0,0,Trainer tests after merging main (PR #366) into the NRT-3b branch

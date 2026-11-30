@@ -1,0 +1,66 @@
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running tests/lora_deepseek.rs (target/release/deps/lora_deepseek-155a081ed665ac97)
+
+running 6 tests
+test deepseek_models_are_trainable_and_layouts_are_recognised ... ok
+v3=false Resident: max |diff| 0.0000026226044, logit range 5.1232376
+v3=false Swept: max |diff| 0.0000026226044, logit range 5.1232376
+v3=true Resident: max |diff| 0.00000333786, logit range 4.618245
+v3=true Swept: max |diff| 0.00000333786, logit range 4.618245
+test trainer_forward_equals_engine_forward ... ok
+test swept_training_equals_resident_training ... ok
+v3=false: loss 6.139182090759277 -> 0.007743270602077246
+v3=true: loss 6.303207874298096 -> 0.008989378809928894
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+real DeepSeek Swept: 19 tokens, max |diff| 0.000045776367, logit range 39.511093, argmax agreement 19/19, 691712 adapter params
+real DeepSeek Resident: 19 tokens, max |diff| 0.000045776367, logit range 39.511093, argmax agreement 19/19, 691712 adapter params
+test real_deepseek_trainer_matches_engine ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.06s
+
+     Running tests/lora_native.rs (target/release/deps/lora_native-fe0e315ba366e4df)
+
+running 6 tests
+skipped: NEXUS_REAL_TRAIN_MODEL not set
+test real_model_trainer_matches_engine ... ok
+test trainer_forward_equals_engine_forward ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/mla_native.rs (target/release/deps/mla_native-f0287d4d9c50cd35)
+
+running 4 tests
+test deepseek_routing_rules ... ok
+test absorbed_mla_equals_expanded_attention ... ok
+REAL DeepSeek tokenizer: 15 texts match the Hugging Face ids
+test real_deepseek_tokenizer_matches_hugging_face ... ok
+pos 0: max |diff| 0.00003 over a logit range of 55.81
+pos 1: max |diff| 0.00003 over a logit range of 70.65
+pos 2: max |diff| 0.00003 over a logit range of 50.35
+pos 3: max |diff| 0.00002 over a logit range of 43.06
+pos 4: max |diff| 0.00003 over a logit range of 53.76
+pos 5: max |diff| 0.00004 over a logit range of 41.03
+pos 6: max |diff| 0.00005 over a logit range of 52.82
+pos 7: max |diff| 0.00004 over a logit range of 54.87
+pos 8: max |diff| 0.00003 over a logit range of 55.26
+pos 9: max |diff| 0.00004 over a logit range of 44.77
+pos 10: max |diff| 0.00004 over a logit range of 52.30
+pos 11: max |diff| 0.00003 over a logit range of 58.90
+pos 12: max |diff| 0.00005 over a logit range of 43.66
+pos 13: max |diff| 0.00005 over a logit range of 44.94
+pos 14: max |diff| 0.00003 over a logit range of 45.82
+pos 15: max |diff| 0.00003 over a logit range of 62.15
+pos 16: max |diff| 0.00002 over a logit range of 46.05
+pos 17: max |diff| 0.00004 over a logit range of 53.67
+pos 18: max |diff| 0.00004 over a logit range of 53.39
+pos 19: max |diff| 0.00004 over a logit range of 62.46
+REAL DeepSeek: worst relative diff 0.000001, argmax agreement 20/20
+test real_deepseek_engine_matches_reference_model ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.37s
+
