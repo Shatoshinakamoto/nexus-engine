@@ -1,0 +1,14 @@
+PASS CITATION.cff valid against CFF 1.2.0 schema
+PASS references.bib 15 entries, keys unique
+PASS references.bib braces balanced
+PASS local links checked (failures listed above, if any)
+PASS third_party llama.cpp licence identical to upstream (sha256 94f29bbed6a22c35)
+PASS attribution header in crates/nexus-ollama/src/quant.rs
+PASS attribution header in crates/nexus-ollama/src/ggml_ternary_bridge.rs
+PASS attribution header in crates/nexus-detect/src/gguf.rs
+PASS attribution header in crates/nexus-runtime/src/cogentic.rs
+PASS attribution header in crates/nexus-runtime/src/sandbox_windows.rs
+PASS attribution header in crates/nexus-runtime/src/sandboxed_converter.rs
+PASS attribution header in crates/nexus-runtime/src/isolation.rs
+PASS NOTICE carries the ggml MIT copyright line
+0 failed

@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Credits, notices and citations
+
+### Added
+- [`CREDITS.md`](../CREDITS.md): credits for the AI development tools (Anthropic Claude, Google Antigravity, Arena), the research and designs followed (Cogentic, arXiv:2609.40324, and Google Research's `cogentic_research_papers`; OpenAI Codex and OpenCode for the sandbox design and agent workflow), code reimplemented from ggml/llama.cpp, and the formats, runtimes and dependencies NEXUS works with. Every licence and link was checked upstream on 2026-11-30.
+- [`CITATION.cff`](../CITATION.cff) (CFF 1.2.0, GitHub "Cite this repository") and [`references/references.bib`](references/references.bib) (15 entries).
+- [`third_party/licenses/llama.cpp-ggml-MIT.txt`](../third_party/licenses/llama.cpp-ggml-MIT.txt), the unchanged upstream licence, and [`third_party/README.md`](../third_party/README.md).
+- [`files/credits-and-citations.md`](files/credits-and-citations.md): what each file holds, every entry with reason and date, how to add one.
+- `Attribution:` lines in the headers of `quant.rs`, `ggml_ternary_bridge.rs`, `gguf.rs` (ggml/llama.cpp, MIT), `cogentic.rs` (paper and repository), and `isolation.rs`, `sandboxed_converter.rs`, `sandbox_windows.rs` (Codex and OpenCode design; no code copied).
+
+### Changed
+- `NOTICE` carries the ggml MIT copyright line and lists the designs followed; `README.md` has a Credits and citation section; `features/nexus-cogentic.md` points to the BibTeX entry. The container image now copies `CREDITS.md`, `CITATION.cff` and `third_party/` beside `NOTICE`.
+- Evidence: [`2026-11-30_204346Z_credits_f957aba`](../HistoryTest/runs/2026-11-30_204346Z_credits_f957aba/RUN.md) (13 of 13 checks passed), [`2026-11-30_204341Z_build_f957aba`](../HistoryTest/runs/2026-11-30_204341Z_build_f957aba/RUN.md) (`cargo check`, 3 crates, passed).
+
 ## 2026-11-30 - Desktop click-through on Windows
 
 ### Added

@@ -1,0 +1,121 @@
+# Credits and Acknowledgments
+
+NEXUS Engine is built on the work of many people and projects. This file names
+them: the tools that helped write it, the research and designs it follows, the
+code whose algorithms it reimplements, and the ecosystems it works with.
+
+- Licence texts that must travel with this project are in [`NOTICE`](NOTICE) and
+  [`third_party/`](third_party/README.md).
+- How to cite NEXUS Engine is in [`CITATION.cff`](CITATION.cff); every work cited
+  here is also in [`docs/references/references.bib`](docs/references/references.bib).
+- How this file is kept up to date: [`docs/files/credits-and-citations.md`](docs/files/credits-and-citations.md).
+
+Every licence and URL below was checked against the upstream source on
+2026-11-30. Names of products and companies are trademarks of their owners.
+Being credited here does not mean that any of them endorses, sponsors or is
+affiliated with NEXUS Engine.
+
+---
+
+## 1. AI development tools
+
+Much of this codebase was written with AI coding assistants, directed and
+reviewed by the project owner.
+
+| Tool | Maker | How it was used | Link |
+|---|---|---|---|
+| **Claude** (Claude Code; Claude Opus and Claude Sonnet models) | Anthropic | The main coding assistant across the repository: most commits carry a `Co-Authored-By: Claude …` trailer. Code, tests, documentation and the `HistoryTest/` evidence were written with it. | <https://www.anthropic.com/claude>, <https://claude.com/claude-code> |
+| **Google Antigravity** | Google | Agentic development platform used for earlier development and end-to-end test runs (see `scripts/fix-e2e-paths.py`, which replaced paths from Antigravity workspaces). | <https://antigravity.google/> |
+| **Arena** (arena.ai, formerly LMArena / Chatbot Arena) | Arena | Used to compare models and to review and diagnose validation runs (the evidence ZIP made by `scripts/validate-all.py` is meant to be attached to an Arena conversation). | <https://arena.ai/> |
+
+Output of these tools is part of this project and is licensed under this
+project's licence (MIT OR Apache-2.0). No source code of the tools themselves is
+included.
+
+## 2. Research and designs followed
+
+### Cogentic (Google Research)
+
+`crates/nexus-runtime/src/cogentic.rs` and its route implement the orchestration
+*harness* described in:
+
+> Yang Cai, Vineet Gupta, Yanchen Jiang, Christopher Liaw, Aranyak Mehta,
+> Grigoris Velegkas, Di Wang. *Cogentic: Multi-Agent Orchestration for Automated
+> Proof Discovery.* arXiv:2609.40324, 2026. <https://arxiv.org/abs/2609.40324>
+
+The papers Cogentic produced are published in the Google Research repository at
+<https://github.com/google-research/google-research/tree/master/cogentic_research_papers>
+(Apache-2.0 unless a subdirectory says otherwise). NEXUS reimplements the design
+from the paper (directions, rounds, prove/verify consensus, the verified ledger,
+advisor notes). No code or paper text from that repository is copied here.
+See [`docs/features/nexus-cogentic.md`](docs/features/nexus-cogentic.md).
+
+### Sandbox design: OpenAI Codex and OpenCode
+
+The process isolation of NEXUS (`crates/nexus-runtime/src/isolation.rs`,
+`sandboxed_converter.rs`, `sandbox_windows.rs`) and the agent workflow used to
+build it were informed by two open-source coding agents:
+
+| Project | Licence | What informed NEXUS | Link |
+|---|---|---|---|
+| **OpenAI Codex** (`codex-rs`) | Apache-2.0, Copyright 2025 OpenAI | The Rust sandbox design: a separate helper per platform, `PR_SET_NO_NEW_PRIVS` plus a seccomp filter on Linux, a dedicated sandbox on Windows, deny-by-default policy, and the Codex agent workflow (plan, act in a sandbox, review). | <https://github.com/openai/codex> |
+| **OpenCode** | MIT, Copyright (c) 2025 opencode | Terminal coding-agent workflow and tool permission model. | <https://github.com/anomalyco/opencode> (formerly `sst/opencode`) |
+
+No Codex or OpenCode source code is copied into this repository (searched
+2026-11-30). The sister project **P2P-AI** does include unchanged copies of the
+Codex Windows sandbox runner and setup programs, with Codex's `LICENSE` and
+`NOTICE` beside them (`P2P-AI-Nodes/winbox-codex/vendor/codex/`, tag
+`rust-v0.172.0`).
+
+## 3. Algorithms reimplemented from other code
+
+| Upstream | Licence | What NEXUS reimplements | Files |
+|---|---|---|---|
+| **ggml / llama.cpp** (`ggml-org/llama.cpp`) | MIT, Copyright (c) 2023-2026 The ggml authors | GGML tensor type ids and block layouts; the block dequantizers (`dequantize_row_*`, incl. k-quants, IQ4, MXFP4, `TQ1_0`/`TQ2_0`) and the `TQ1_0`/`TQ2_0` reference quantizers; GGUF metadata keys and architecture conventions (for example the Gemma 3 local/global pattern and pre-tokenizer splits). | `crates/nexus-ollama/src/quant.rs`, `ggml_ternary_bridge.rs`, `arch.rs`; `crates/nexus-detect/src/gguf.rs`; `crates/nexus-runtime/src/tokenizer.rs` |
+
+These were written in Rust from the upstream reference implementations and
+specifications, so the MIT notice is kept in [`NOTICE`](NOTICE) and the full text
+in [`third_party/licenses/llama.cpp-ggml-MIT.txt`](third_party/licenses/llama.cpp-ggml-MIT.txt).
+
+## 4. Formats, runtimes and ecosystems NEXUS works with
+
+NEXUS reads, converts or talks to these. Unless a row says "dependency", no code
+from the project is included; NEXUS reads its files or calls its program.
+
+| Project | Licence (upstream) | Role in NEXUS | Link |
+|---|---|---|---|
+| GGUF / ggml / llama.cpp | MIT | Model file format read and written; reference runtime for comparisons | <https://github.com/ggml-org/llama.cpp> |
+| whisper.cpp | MIT | Speech-to-text worker whose `POST /inference` dialect the isolated speech backend speaks | <https://github.com/ggml-org/whisper.cpp> |
+| OpenAI Whisper | MIT | Speech-recognition model family run natively through Candle (`speech_asr_candle.rs`) | <https://github.com/openai/whisper> |
+| Ollama | MIT | Model store and API read by `nexus-ollama` | <https://github.com/ollama/ollama> |
+| LM Studio | `lms` CLI is MIT; the app has its own terms | Model folders discovered and read | <https://lmstudio.ai/> |
+| safetensors | Apache-2.0 | Tensor file format; dependency | <https://github.com/huggingface/safetensors> |
+| Hugging Face Candle | MIT OR Apache-2.0 | Dependency (`candle-core`, `candle-nn`, `candle-transformers`) | <https://github.com/huggingface/candle> |
+| Hugging Face Tokenizers | Apache-2.0 | Dependency (`tokenizers`) | <https://github.com/huggingface/tokenizers> |
+| PyTorch | BSD-3-Clause style | Checkpoint format converted inside the sandboxed converter | <https://github.com/pytorch/pytorch> |
+| ONNX | Apache-2.0 | Model format read (for example Piper voices) | <https://github.com/onnx/onnx> |
+| Piper | Original `rhasspy/piper` MIT; its successor `OHF-Voice/piper1-gpl` is GPL-3.0 | Text-to-speech voices; an external program, so its licence is the one of the build you install | <https://github.com/rhasspy/piper> |
+| BitNet b1.58 | MIT (Microsoft) | Ternary model family whose GGUF files the ternary bridge reads | <https://github.com/microsoft/BitNet> |
+| Model Context Protocol | MIT, moving to Apache-2.0 for new contributions | Tool protocol of the MCP gateway; `@modelcontextprotocol/sdk` dependency | <https://modelcontextprotocol.io/> |
+| Tauri | Apache-2.0 OR MIT | Desktop shell (`claude-rust`) | <https://github.com/tauri-apps/tauri> |
+| Electron | MIT | Desktop shell of the retired variant (`deprecated/desktop-electron`) | <https://github.com/electron/electron> |
+| C2PA | Specification by the C2PA | Content-credential profile used in generation records | <https://c2pa.org/> |
+
+Model weights are licensed by their publishers and are not part of this
+project. NEXUS records each model's declared licence (see
+[`docs/files/unx-license-flag-table.md`](docs/files/unx-license-flag-table.md)).
+
+## 5. Software dependencies
+
+All Rust and npm dependencies and their licences are listed in `Cargo.lock`,
+`package-lock.json` and the SBOM. List them with:
+
+```sh
+cargo metadata --format-version 1 | jq -r '.packages[] | "\(.name) \(.version) \(.license)"' | sort -u
+npm ls --all --json
+```
+
+---
+
+Missed someone? Open an issue or a pull request against this file. Credits are
+added, never removed, except to correct a mistake.

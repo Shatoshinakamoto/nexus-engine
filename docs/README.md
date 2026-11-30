@@ -86,6 +86,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 |---|---|
 | [`docs/CHANGELOG.md`](./CHANGELOG.md) | Chronological record of all additions, changes, fixes, and security hardening across milestones ([Keep a Changelog](https://keepachangelog.com) format). |
 | [`docs/SECURITY-LOG.md`](./SECURITY-LOG.md) | Audit log of every security control, hardening measure, CWE mitigation, and dependency CVE check. |
+| [`CREDITS.md`](../CREDITS.md) | Credits and acknowledgments: AI development tools (Claude, Google Antigravity, Arena), research and designs followed (Cogentic, Codex, OpenCode), reimplemented code (ggml/llama.cpp) and ecosystems, with verified licences and links. Citation: [`CITATION.cff`](../CITATION.cff), [`references/references.bib`](./references/references.bib). Licence texts: [`third_party/`](../third_party/README.md). |
 | [`HistoryTest/README.md`](../HistoryTest/README.md) | Test history archive: one folder per test run (unit, build, browser, end-to-end, scans; in the cloud and on the owner's Windows PC) with what was tested, how, the results, logs and SHA-256 checksums, from 2026-11-23 on. |
 
 ---
@@ -253,4 +254,5 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/files/unx-header-fixtures.md`](./files/unx-header-fixtures.md) | `tests/fixtures/unx-headers/`: tensor tables of 16 pinned public model headers that confirm the structural fingerprints, every entry with source, licence and reason (`UNX-DET-03`). |
 | [`docs/files/unx-registries-and-corpora.md`](./files/unx-registries-and-corpora.md) | `registry/unx-*.json` (`UNX-P0`): pinned Hugging Face task list (`@huggingface/tasks@0.22.27`), public model digest corpus (`UNX-QA-01`), and byte-level golden container expectations (`UNX-CON-15`). |
 | [`docs/files/unx-license-flag-table.md`](./files/unx-license-flag-table.md) | The licence flag table (`registry/unx-license-flags.json`) and the licence summary aggregator (`nexus_detect::license_aggregate`): SPDX expressions kept as evidence, most-restrictive flag union, the corpus-review anchoring check, and the standing data-only upkeep rule (`UNX-SEC-09`). |
+| [`docs/files/credits-and-citations.md`](./files/credits-and-citations.md) | `CREDITS.md`, `NOTICE`, `third_party/licenses/`, `CITATION.cff` and `references.bib`: what each holds, every entry with its reason and date, how to add one safely, and the licence risks. |
 | [`docs/files/registry-manifest.md`](./files/registry-manifest.md) | `registry/REGISTRY_MANIFEST.json` (`N9`): SHA-256 + canonical-JSON digest manifest, non-auto-enable trust-tier policy, and OpenSSH `nexus-registry-v1` signature contract for public registries. |

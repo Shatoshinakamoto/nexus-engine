@@ -14,6 +14,11 @@
 //   - CWE-125 (Out-of-bounds Read prevention): `data.len() < need` rejected.
 //   - CWE-190 (Integer Overflow): Checked multiplication in `GgmlType::byte_size`.
 //   - CWE-369 (Divide By Zero prevention): Safe zero-scale handling in encoders.
+// Attribution: the GGML block layouts and dequantization/quantization
+//          algorithms here are reimplemented from ggml-org/llama.cpp
+//          (https://github.com/ggml-org/llama.cpp), MIT License,
+//          Copyright (c) 2023-2026 The ggml authors. See NOTICE and
+//          third_party/licenses/llama.cpp-ggml-MIT.txt.
 // Dependencies: `crate::error`.
 // =============================================================================
 

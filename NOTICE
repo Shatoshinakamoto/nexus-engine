@@ -19,5 +19,35 @@ Third-party components retain their own licenses. Notable dependencies:
   - scipy ..................... BSD-3-Clause
   - safetensors ............... Apache-2.0
 
+-------------------------------------------------------------------------------
+Code reimplemented from other projects
+-------------------------------------------------------------------------------
+
+ggml / llama.cpp (https://github.com/ggml-org/llama.cpp), MIT License
+Copyright (c) 2023-2026 The ggml authors
+
+  The GGML tensor type table, block layouts, block dequantizers and the
+  TQ1_0 / TQ2_0 reference quantizers in crates/nexus-ollama/src/quant.rs and
+  crates/nexus-ollama/src/ggml_ternary_bridge.rs, and the GGUF type ids in
+  crates/nexus-detect/src/gguf.rs, are Rust reimplementations of the ggml
+  reference code. The full MIT licence text is in
+  third_party/licenses/llama.cpp-ggml-MIT.txt.
+
+-------------------------------------------------------------------------------
+Designs and research followed (no code copied)
+-------------------------------------------------------------------------------
+
+  - Cogentic: Multi-Agent Orchestration for Automated Proof Discovery
+    (Cai et al., arXiv:2609.40324, Google Research, 2026). Its papers are at
+    https://github.com/google-research/google-research/tree/master/cogentic_research_papers
+    (Apache-2.0). Implemented as crates/nexus-runtime/src/cogentic.rs.
+  - OpenAI Codex (https://github.com/openai/codex, Apache-2.0,
+    Copyright 2025 OpenAI) and OpenCode (https://github.com/anomalyco/opencode,
+    MIT, Copyright (c) 2025 opencode): sandbox design and agent workflow.
+
+Development tools credited in CREDITS.md: Anthropic Claude, Google
+Antigravity and Arena (arena.ai). All names are trademarks of their owners;
+no endorsement is implied. See CREDITS.md for the full list.
+
 Full dependency license texts are available from the respective upstream
 projects and via `cargo metadata` / `npm ls`.

@@ -58,7 +58,10 @@ COPY --from=rust /build/target/release/nexus-ir /usr/local/bin/nexus-ir
 COPY --from=rust /build/target/release/nexus-ternary /usr/local/bin/nexus-ternary
 
 COPY docs ./docs
-COPY README.md LICENSE-MIT LICENSE-APACHE NOTICE ./
+# Licence and attribution files travel with the image (MIT/Apache-2.0 notice
+# conditions of reimplemented code; see docs/files/credits-and-citations.md).
+COPY README.md LICENSE-MIT LICENSE-APACHE NOTICE CREDITS.md CITATION.cff ./
+COPY third_party ./third_party
 COPY research ./research
 RUN python3 -m venv /opt/nexus-venv \
     && /opt/nexus-venv/bin/pip install --no-cache-dir -r /app/research/weight-compiler/requirements.txt

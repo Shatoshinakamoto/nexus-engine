@@ -42,6 +42,11 @@
 //   systems profile creation fails and the runner refuses. Reading system
 //   files that "ALL APPLICATION PACKAGES" may read (System32 DLLs) remains
 //   possible, as it is for every Store app.
+// Attribution: the isolation design (one helper per platform, no-new-privs +
+//          seccomp on Linux, deny-by-default policy) was informed by OpenAI
+//          Codex's Rust sandbox (https://github.com/openai/codex, Apache-2.0)
+//          and the OpenCode agent (https://github.com/anomalyco/opencode, MIT).
+//          No code from either is copied here. See CREDITS.md section 2.
 // Dependencies: windows-sys =0.61.2 (already in the lock through tokio /
 //   mio; only extra API features are enabled), Microsoft's own bindings.
 // =============================================================================

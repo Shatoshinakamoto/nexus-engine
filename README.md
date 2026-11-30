@@ -285,3 +285,12 @@ Once accepted, signed releases will carry this notice: Free code signing provide
 
 Dual-licensed under [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE), at your
 option. See [NOTICE](NOTICE) for third-party components.
+
+## Credits and citation
+
+NEXUS Engine builds on other people's work: Anthropic Claude, Google
+Antigravity and Arena as development tools; the Cogentic paper from Google
+Research; the sandbox designs of OpenAI Codex and OpenCode; ggml/llama.cpp,
+Ollama, safetensors, Candle and many more. The full list with licences is in
+[CREDITS.md](CREDITS.md). To cite NEXUS Engine, use [CITATION.cff](CITATION.cff)
+or [docs/references/references.bib](docs/references/references.bib).

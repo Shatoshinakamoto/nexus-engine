@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "45645b75159360ed407a40d3300b362a9b338f7f5152cd3660601c98012d1682",
+   "size": 1813
+  },
+  "command.txt": {
+   "sha256": "7a03dbe362a7790181f735ba72304b19abd9b5b63e0b35efa308cfe5801942e5",
+   "size": 340
+  },
+  "environment.md": {
+   "sha256": "b9683259c88b1f1198c68e509312371223187881c74c8554f3a827e8b16d7b32",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "59309397da0549e0540055ecf9e78396203bcda4dd8d15d554d98a6e7e110eed",
+   "size": 794
+  },
+  "projects/input/check_credits.py": {
+   "sha256": "2bb8cd0d37e6daf5ef1feb1b68c27a22a9aaeee2fb71a60d9eb511275b3c7269",
+   "size": 2188
+  },
+  "results/summary.txt": {
+   "sha256": "8a3a73083b778c488e02591cc522c8c619ba3a3f5443f0d4b5c1b9c176cc2010",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eefa9a1f206ac5acb65fd3e1c665c1d5cdd2a42df47ed357679ad46acfe9fe77",
+  "run_id": "2026-11-30_204341Z_build_f957aba"
+ },
+ "run": {
+  "area": "credits",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f957aba7ad16e532cd772dc9565aa9aeb305f650",
+  "count_unit": "",
+  "date_utc": "2026-11-30T20:43:46Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_204346Z_credits_f957aba",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Credits, NOTICE, CITATION.cff and references.bib checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -27,6 +27,10 @@
 //   - Ledger entries carry the source attempt id and a content receipt, so a
 //     promoted lemma can always be traced back to the attempt that produced it
 //     and re-checked (no silent trust, `UNX-SR-09` spirit).
+// Attribution: design from the Cogentic paper (Cai, Gupta, Jiang, Liaw,
+//          Mehta, Velegkas, Wang; arXiv:2609.40324, https://arxiv.org/abs/2609.40324).
+//          Its papers: https://github.com/google-research/google-research/tree/master/cogentic_research_papers
+//          (Apache-2.0). No code copied. See CREDITS.md section 2.
 // Dependencies: serde, serde_json, sha2, hex.
 // =============================================================================
 
