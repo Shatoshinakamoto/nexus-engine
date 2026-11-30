@@ -348,7 +348,12 @@ pub fn aggregate(inputs: Vec<Candidate>, p: &Params) -> Result<Aggregate, String
             continue;
         }
         let dense_work = (out as u64 * inp as u64).saturating_mul(members.len() as u64);
-        let factored = dense_work > p.max_dense_per_target
+        // Factored when one target's dense work is large, or when expanding it would push the round past the
+        // element cap (a real 0.5B model's ~170 targets add up to about 1 G dense numbers for three updates while
+        // each target alone is small; found by the desktop click-through 2026-11-30). Factored needs every member
+        // in factored form.
+        let factored = (dense_work > p.max_dense_per_target
+            || total_elems.saturating_add(dense_work) > p.max_total_elements)
             && members
                 .iter()
                 .all(|&i| matches!(inputs[i].deltas[t], TargetDelta::Factored(_)));
@@ -1538,9 +1543,16 @@ mod tests {
         for j in [7usize, 8, 9] {
             assert!(!a.contributions[j].counted);
         }
-        // Forcing the dense path under the same cap is refused before allocating.
+        // With the per-target threshold off, a target whose dense work would pass the element cap still goes
+        // factored instead of being expanded or refused (2026-11-30: real models hit the round cap this way).
         let p = Params {
             max_dense_per_target: u64::MAX,
+            ..p
+        };
+        assert_eq!(aggregate(c.clone(), &p).unwrap().path[T], "factored");
+        // A round whose factored work alone is above the cap is still refused before allocating.
+        let p = Params {
+            max_total_elements: 1_000,
             ..p
         };
         assert!(aggregate(c, &p).unwrap_err().contains("element cap"));

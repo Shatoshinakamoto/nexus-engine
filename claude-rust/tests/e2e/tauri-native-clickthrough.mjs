@@ -593,7 +593,8 @@ await check("Updates (.nxu): verify and inspect the trained update, combine thre
     return /Combined \d+ of \d+ updates|Combine job: (failed|cancelled)/.test(s) ? s : null;
   }, 3_600_000, "the combine job did not finish");
   await wd.screenshot("17-combined.png");
-  expect(/Combined 3 of 4 updates/.test(t), (t.match(/Combine job: [^\n]*|Combined [^\n]*/) ?? [""])[0]);
+  // The job's error (shown next to its state) is part of the failure message.
+  expect(/Combined 3 of 4 updates/.test(t), (t.match(/Combine job: [^\n]*\n?[^\n]*|Combined [^\n]*/) ?? [""])[0]);
   expect(/Refused junk\.nxu/.test(t), "the junk file was not reported as refused");
   await clickAndApprove(`//button[normalize-space()='Use in chat']`);
   await waitFor(async () => /Combined update installed/.test(await bodyText()), 60_000, "the combined update was not installed");
