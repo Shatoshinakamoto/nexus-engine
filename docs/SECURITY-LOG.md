@@ -19,6 +19,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** callers can run a model one layer range at a time. Every slice coordinate, tile size, slice count, token id, position and state index is validated before any weight read; a slice out of order, repeated or forged is refused so a session's KV cache cannot receive a layer's append twice or never; residual lengths are checked. Slices are layer indexes into the already-verified mapping, not raw pointers (the spec's `tensor_ptr` was not adopted); no `unsafe` was added.
 - **Why it is secure now:** input validation and fail-closed errors (NIST SI-10, ASVS V5.1), bounded resources (NIST SC-5), memory safety by construction (exclusive `&mut` state borrows), weight integrity check at load unchanged (NIST SI-7).
 - **Verification:** `crates/nexus-runtime/tests/cube_slices.rs` `slice_misuse_fails_closed` and three equivalence tests; run [`2026-11-30_223428Z_runtime-cube_088ac04`](../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (80 passed, 0 failed).
+
 ## 2026-11-30 — Neuro-Synaptic activation gate and block-masked kernels (NNS-1)
 - **Type:** hardening (new opt-in compute path, deny by default)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-190, CWE-200, CWE-362, CWE-400, CWE-787

@@ -3,7 +3,7 @@
 Started 2026-11-30 at the owner's request. Source design:
 [`nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md`](../architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md)
 (the "spec" below). The spec builds on the Rubik's Cube runtime, which has its own plan in
-`docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md` (on the Rubik's Cube branch until it merges) (ids `RCR-<n>`). Native loading of other model formats
+[`RUBIKS-CUBE-RUNTIME-PLAN.md`](RUBIKS-CUBE-RUNTIME-PLAN.md) (ids `RCR-<n>`). Native loading of other model formats
 is a third plan owned by the "Load other model formats natively" work.
 
 Ids in this plan: tasks `NNS-<n>`, mechanisms `NNS-M<n>`, decisions `NNS-D<n>`, goals `NNS-G<n>`, security rules
