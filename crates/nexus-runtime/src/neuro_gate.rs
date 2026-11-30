@@ -1,0 +1,532 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/neuro_gate.rs
+// Purpose: Neuro-Synaptic activation gate (NNS-1) and activation-energy profiler (NNS-0) for the native engine.
+//          After a dense FFN computes its SwiGLU / GeGLU intermediate, the gate keeps only the 32-wide blocks
+//          with the most energy ("lateral inhibition", top-K) or above a relative threshold ("firing
+//          threshold"), and the down projection reads only those blocks of its weights. Plan and honest
+//          expectations: docs/roadmap/NEURO-SYNAPTIC-PLAN.md; feature page: docs/features/neuro-synaptic-gate.md.
+// Inputs/Outputs: FP32 activation vectors from the engine (trusted, in-process); weights from the loaded
+//                 `.nexus` file (validated by the loader and again by the kernels); gate settings from
+//                 `NEXUS_NNS_GATE` / `NEXUS_NNS_PROFILE` or `NexusEngine::set_activation_gate`.
+// Trust Boundaries: environment variables and API strings are parsed against an allow-list grammar; model
+//                   bytes cross into the block-masked kernels, which bounds-check everything.
+// Security Controls:
+//   - NNS-SR-1 / NNS-D3: the gate is OFF unless explicitly enabled; it never touches safety gates.
+//   - NNS-SR-2 / CWE-20: settings are range-checked; `parse` returns a named error, and an invalid environment
+//     value leaves the gate off (fail safe, no silent quality change) with a warning on stderr.
+//   - CWE-125 / CWE-190: tensor shape and byte lengths are checked before any slicing; row shards are disjoint
+//     (CWE-362); thread count bounded by `matvec_threads()` (CWE-400).
+//   - Statistics are process-wide counters of block counts only (no activation values, no user data, CWE-200).
+// Dependencies: `nexus-ternary-kernels` (block-masked kernels in this workspace), `nexus-ollama` (file access).
+// =============================================================================
+
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use nexus_ollama::{NexusFile, NexusTensorDtype};
+use nexus_ternary_kernels::{
+    matvec_f16_active_blocks, matvec_f32_active_blocks, matvec_q4_0_active_blocks,
+    matvec_q8_0_active_blocks, GATE_BLOCK,
+};
+
+use crate::error::{Result, RuntimeError};
+
+/// Smallest allowed keep fraction: below this the model output is mostly noise, so it is refused.
+pub const MIN_KEEP: f32 = 0.05;
+/// Largest allowed relative threshold (a block must carry `tau` times the mean block energy to stay).
+pub const MAX_TAU: f32 = 4.0;
+
+/// How the gate chooses which activation blocks stay active.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum GateMode {
+    /// No gating: the dense kernels run unchanged (default).
+    Off,
+    /// Keep the `ceil(keep * blocks)` blocks with the highest energy (top-K lateral inhibition), `MIN_KEEP..=1`.
+    Keep(f32),
+    /// Keep blocks whose energy is at least `tau` times the mean block energy (relative firing threshold),
+    /// `0..=MAX_TAU`. At least the strongest block always stays.
+    Threshold(f32),
+    /// Measurement mode (NNS-0): zero all but the `ceil(keep * len)` largest-magnitude elements (unstructured,
+    /// TEAL-style), then run the DENSE kernel. Shows the quality of element-level sparsity; gives no speed-up,
+    /// because row-major quantised weights cannot skip single columns (that needs NNS-5).
+    KeepElements(f32),
+}
+
+/// Gate settings for one engine.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ActivationGate {
+    /// Selection rule.
+    pub mode: GateMode,
+    /// When true, every FFN intermediate is also recorded in the energy histogram (NNS-0), gate on or off.
+    pub profile: bool,
+}
+
+impl Default for ActivationGate {
+    fn default() -> Self {
+        Self {
+            mode: GateMode::Off,
+            profile: false,
+        }
+    }
+}
+
+impl ActivationGate {
+    /// Parses a gate setting: `off`, `keep=<fraction>`, `tau=<ratio>` or `ekeep=<fraction>`.
+    ///
+    /// # Errors
+    /// [`RuntimeError::InvalidInput`] for any other text, a non-finite number, or a value out of range
+    /// (`keep` / `ekeep` in `0.05..=1`, `tau` in `0..=4`).
+    ///
+    /// # Security
+    /// Allow-list grammar with range checks (CWE-20, NNS-SR-2); input longer than 32 bytes is refused (CWE-400).
+    pub fn parse_mode(text: &str) -> Result<GateMode> {
+        let t = text.trim();
+        if t.len() > 32 {
+            return Err(RuntimeError::InvalidInput(
+                "activation gate setting is too long".into(),
+            ));
+        }
+        if t.eq_ignore_ascii_case("off") || t.is_empty() {
+            return Ok(GateMode::Off);
+        }
+        let (key, val) = t.split_once('=').ok_or_else(|| {
+            RuntimeError::InvalidInput("activation gate must be off, keep=<f> or tau=<f>".into())
+        })?;
+        let v: f32 = val.trim().parse().map_err(|_| {
+            RuntimeError::InvalidInput("activation gate value is not a number".into())
+        })?;
+        if !v.is_finite() {
+            return Err(RuntimeError::InvalidInput(
+                "activation gate value must be finite".into(),
+            ));
+        }
+        match key.trim().to_ascii_lowercase().as_str() {
+            "keep" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::Keep(v)),
+            "keep" => Err(RuntimeError::InvalidInput(format!(
+                "activation gate keep must be between {MIN_KEEP} and 1"
+            ))),
+            "tau" if (0.0..=MAX_TAU).contains(&v) => Ok(GateMode::Threshold(v)),
+            "ekeep" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::KeepElements(v)),
+            "ekeep" => Err(RuntimeError::InvalidInput(format!(
+                "activation gate ekeep must be between {MIN_KEEP} and 1"
+            ))),
+            "tau" => Err(RuntimeError::InvalidInput(format!(
+                "activation gate tau must be between 0 and {MAX_TAU}"
+            ))),
+            _ => Err(RuntimeError::InvalidInput(
+                "activation gate must be off, keep=<f> or tau=<f>".into(),
+            )),
+        }
+    }
+
+    /// Reads `NEXUS_NNS_GATE` (mode) and `NEXUS_NNS_PROFILE` (`1` turns the profiler on).
+    ///
+    /// # Security
+    /// Fail safe: an invalid `NEXUS_NNS_GATE` leaves the gate off and prints one warning (NNS-SR-2), so a typo
+    /// can never silently change model output.
+    pub fn from_env() -> Self {
+        let mode = match std::env::var("NEXUS_NNS_GATE") {
+            Ok(v) => Self::parse_mode(&v).unwrap_or_else(|e| {
+                eprintln!("[nexus-runtime] NEXUS_NNS_GATE ignored, gate stays off: {e}");
+                GateMode::Off
+            }),
+            Err(_) => GateMode::Off,
+        };
+        let profile = std::env::var("NEXUS_NNS_PROFILE").is_ok_and(|v| v.trim() == "1");
+        Self { mode, profile }
+    }
+
+    /// True when the gate may skip blocks.
+    pub fn is_on(&self) -> bool {
+        !matches!(self.mode, GateMode::Off)
+    }
+
+    /// Chooses the active blocks of `x` (length a multiple of 32) into `active`, ascending.
+    ///
+    /// Returns `false` (and leaves `active` empty) when the gate is off, `x` is not block-aligned, or every block
+    /// stays active, so the caller can run the dense kernel unchanged.
+    pub fn select(&self, x: &[f32], active: &mut Vec<u32>) -> bool {
+        active.clear();
+        if !self.is_on() || x.is_empty() || x.len() % GATE_BLOCK != 0 {
+            return false;
+        }
+        if let GateMode::KeepElements(_) = self.mode {
+            return false; // element mode is applied by `apply_elements`, never by the block kernel
+        }
+        let n = x.len() / GATE_BLOCK;
+        let energy: Vec<f32> = x
+            .chunks_exact(GATE_BLOCK)
+            .map(|b| b.iter().map(|v| v * v).sum())
+            .collect();
+        match self.mode {
+            GateMode::Off | GateMode::KeepElements(_) => return false,
+            GateMode::Keep(f) => {
+                let k = ((f * n as f32).ceil() as usize).clamp(1, n);
+                if k == n {
+                    return false;
+                }
+                let mut idx: Vec<u32> = (0..n as u32).collect();
+                // Partition so the k strongest blocks come first (ties broken by index for determinism).
+                idx.select_nth_unstable_by(k - 1, |&a, &b| {
+                    energy[b as usize]
+                        .total_cmp(&energy[a as usize])
+                        .then(a.cmp(&b))
+                });
+                idx.truncate(k);
+                idx.sort_unstable();
+                *active = idx;
+            }
+            GateMode::Threshold(tau) => {
+                let mean = energy.iter().sum::<f32>() / n as f32;
+                let cut = tau * mean;
+                active.extend((0..n as u32).filter(|&b| energy[b as usize] >= cut));
+                if active.is_empty() {
+                    // Always keep the strongest block so the layer is never silenced entirely.
+                    let best = (0..n)
+                        .max_by(|&a, &b| energy[a].total_cmp(&energy[b]))
+                        .unwrap_or(0);
+                    active.push(best as u32);
+                }
+                if active.len() == n {
+                    active.clear();
+                    return false;
+                }
+            }
+        }
+        GATED_CALLS.fetch_add(1, Ordering::Relaxed);
+        BLOCKS_TOTAL.fetch_add(n as u64, Ordering::Relaxed);
+        BLOCKS_SKIPPED.fetch_add((n - active.len()) as u64, Ordering::Relaxed);
+        true
+    }
+}
+
+/// Element-level measurement mode (`GateMode::KeepElements`): zeroes all but the largest-magnitude
+/// `ceil(keep * len)` entries of `x` in place. Returns the number of zeroed entries (0 when not in that mode).
+pub fn apply_elements(gate: &ActivationGate, x: &mut [f32]) -> usize {
+    let GateMode::KeepElements(f) = gate.mode else {
+        return 0;
+    };
+    let n = x.len();
+    if n == 0 {
+        return 0;
+    }
+    let k = ((f * n as f32).ceil() as usize).clamp(1, n);
+    if k == n {
+        return 0;
+    }
+    let mut mags: Vec<f32> = x.iter().map(|v| v.abs()).collect();
+    // The k-th largest magnitude is the cut; ties at the cut may keep a few extra entries (harmless).
+    let (_, cut, _) = mags.select_nth_unstable_by(n - k, |a, b| a.total_cmp(b));
+    let cut = *cut;
+    let mut zeroed = 0;
+    for v in x.iter_mut() {
+        if v.abs() < cut {
+            *v = 0.0;
+            zeroed += 1;
+        }
+    }
+    ELEMENTS_TOTAL.fetch_add(n as u64, Ordering::Relaxed);
+    ELEMENTS_ZEROED.fetch_add(zeroed as u64, Ordering::Relaxed);
+    zeroed
+}
+
+/// Zeroes every block of `x` that is not in `active` (ascending), so any path that still reads the full vector
+/// (adapters, GPU offload, ternary fallback) computes exactly what the block-masked kernel computes.
+pub fn zero_inactive(x: &mut [f32], active: &[u32]) {
+    let mut it = active.iter().peekable();
+    for (b, blk) in x.chunks_exact_mut(GATE_BLOCK).enumerate() {
+        if it.peek().is_some_and(|&&a| a as usize == b) {
+            it.next();
+        } else {
+            blk.fill(0.0);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Counters and the NNS-0 profile histogram (process-wide; block counts only, never activation values).
+// ---------------------------------------------------------------------------------------------------------
+
+static GATED_CALLS: AtomicU64 = AtomicU64::new(0);
+static BLOCKS_TOTAL: AtomicU64 = AtomicU64::new(0);
+static BLOCKS_SKIPPED: AtomicU64 = AtomicU64::new(0);
+static ELEMENTS_TOTAL: AtomicU64 = AtomicU64::new(0);
+static ELEMENTS_ZEROED: AtomicU64 = AtomicU64::new(0);
+
+/// Upper edges of the profile bins, as a fraction of the mean block energy of the same vector.
+pub const PROFILE_EDGES: [f32; 8] = [0.01, 0.03, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0];
+static PROFILE_BINS: [AtomicU64; 9] = [const { AtomicU64::new(0) }; 9];
+
+/// Snapshot of the gate counters and the energy histogram.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct GateStats {
+    /// FFN calls where the gate skipped at least one block.
+    pub gated_calls: u64,
+    /// Blocks considered in those calls.
+    pub blocks_total: u64,
+    /// Blocks skipped in those calls.
+    pub blocks_skipped: u64,
+    /// Elements considered by the element-level measurement mode.
+    pub elements_total: u64,
+    /// Elements it zeroed.
+    pub elements_zeroed: u64,
+    /// `PROFILE_EDGES.len() + 1` counts: blocks whose energy / mean energy fell under each edge (last = above).
+    pub profile_bins: Vec<u64>,
+}
+
+/// Records the per-block energy distribution of one FFN intermediate (NNS-0 profiler).
+pub fn record_profile(x: &[f32]) {
+    if x.is_empty() || x.len() % GATE_BLOCK != 0 {
+        return;
+    }
+    let energy: Vec<f32> = x
+        .chunks_exact(GATE_BLOCK)
+        .map(|b| b.iter().map(|v| v * v).sum())
+        .collect();
+    let mean = energy.iter().sum::<f32>() / energy.len() as f32;
+    if !(mean > 0.0 && mean.is_finite()) {
+        return;
+    }
+    for e in energy {
+        let r = e / mean;
+        let bin = PROFILE_EDGES
+            .iter()
+            .position(|&edge| r < edge)
+            .unwrap_or(PROFILE_EDGES.len());
+        PROFILE_BINS[bin].fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Current counters (see [`GateStats`]).
+pub fn stats() -> GateStats {
+    GateStats {
+        gated_calls: GATED_CALLS.load(Ordering::Relaxed),
+        blocks_total: BLOCKS_TOTAL.load(Ordering::Relaxed),
+        blocks_skipped: BLOCKS_SKIPPED.load(Ordering::Relaxed),
+        elements_total: ELEMENTS_TOTAL.load(Ordering::Relaxed),
+        elements_zeroed: ELEMENTS_ZEROED.load(Ordering::Relaxed),
+        profile_bins: PROFILE_BINS
+            .iter()
+            .map(|b| b.load(Ordering::Relaxed))
+            .collect(),
+    }
+}
+
+/// Resets every counter (tests and measurement runs).
+pub fn reset_stats() {
+    GATED_CALLS.store(0, Ordering::Relaxed);
+    BLOCKS_TOTAL.store(0, Ordering::Relaxed);
+    BLOCKS_SKIPPED.store(0, Ordering::Relaxed);
+    ELEMENTS_TOTAL.store(0, Ordering::Relaxed);
+    ELEMENTS_ZEROED.store(0, Ordering::Relaxed);
+    for b in &PROFILE_BINS {
+        b.store(0, Ordering::Relaxed);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Block-masked matvec over a `.nexus` tensor.
+// ---------------------------------------------------------------------------------------------------------
+
+/// `out = W[tensor] * x`, reading only the `active` 32-wide input blocks of each weight row. Rows are split
+/// over up to `threads` scoped threads for large tensors.
+///
+/// Returns `Ok(false)` without writing when the tensor's encoding has no block-masked kernel (ternary): the
+/// caller then runs the dense kernel on the zeroed input, which gives the same result.
+///
+/// # Errors
+/// Missing tensor, non-2D shape, or length mismatch.
+///
+/// # Security
+/// Shape and lengths are checked before slicing (CWE-125, CWE-190); every shard writes a disjoint `out` range
+/// (CWE-362); `threads` is clamped to `1..=MATVEC_MAX_THREADS` (CWE-400).
+pub fn matvec_tensor_active_blocks(
+    nf: &NexusFile,
+    tensor_name: &str,
+    x: &[f32],
+    active: &[u32],
+    out: &mut [f32],
+    threads: usize,
+) -> Result<bool> {
+    let entry = nf.tensor_entry(tensor_name).ok_or_else(|| {
+        RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file"))
+    })?;
+    if entry.shape.len() != 2 {
+        return Err(RuntimeError::Format(format!(
+            "matvec tensor '{tensor_name}' must be 2D"
+        )));
+    }
+    let (rows, cols) = (entry.shape[0], entry.shape[1]);
+    if x.len() != cols || out.len() != rows {
+        return Err(RuntimeError::Format(format!(
+            "gated matvec shape mismatch for '{tensor_name}': W=[{rows},{cols}], x={}, out={}",
+            x.len(),
+            out.len()
+        )));
+    }
+    // Bytes per weight row for each encoding with a block-masked kernel.
+    let row_bytes = match entry.dtype {
+        NexusTensorDtype::Q8_0 => cols / GATE_BLOCK * 34,
+        NexusTensorDtype::Q4_0 => cols / GATE_BLOCK * 18,
+        NexusTensorDtype::F16 => cols * 2,
+        NexusTensorDtype::F32 => cols * 4,
+        NexusTensorDtype::Ternary2BitGrouped => return Ok(false),
+    };
+    let data = nf.tensor_bytes(entry)?;
+    let need = rows
+        .checked_mul(row_bytes)
+        .ok_or_else(|| RuntimeError::Format("gated matvec size overflow".into()))?;
+    if data.len() < need || cols % GATE_BLOCK != 0 {
+        return Err(RuntimeError::Format(format!(
+            "gated matvec: tensor '{tensor_name}' has {} bytes, needs {need} and cols % 32 == 0",
+            data.len()
+        )));
+    }
+    let dtype = entry.dtype;
+    let run = |r0: usize, chunk: &mut [f32]| -> Result<()> {
+        let n = chunk.len();
+        let d = &data[r0 * row_bytes..(r0 + n) * row_bytes];
+        let res = match dtype {
+            NexusTensorDtype::Q8_0 => matvec_q8_0_active_blocks(n, cols, d, x, active, chunk),
+            NexusTensorDtype::Q4_0 => matvec_q4_0_active_blocks(n, cols, d, x, active, chunk),
+            NexusTensorDtype::F16 => matvec_f16_active_blocks(n, cols, d, x, active, chunk),
+            NexusTensorDtype::F32 => {
+                let w = bytemuck::try_cast_slice::<u8, f32>(d).map_err(|_| {
+                    RuntimeError::Format("misaligned F32 tensor for gated matvec".into())
+                })?;
+                matvec_f32_active_blocks(n, cols, w, x, active, chunk)
+            }
+            NexusTensorDtype::Ternary2BitGrouped => unreachable!("handled above"),
+        };
+        res.map_err(|e| RuntimeError::Format(format!("gated matvec '{tensor_name}': {e}")))
+    };
+    let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS);
+    if threads == 1 || rows < 2 * threads {
+        run(0, out)?;
+        return Ok(true);
+    }
+    let per = rows.div_ceil(threads);
+    let mut results: Vec<Result<()>> = Vec::with_capacity(threads);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = out
+            .chunks_mut(per)
+            .enumerate()
+            .map(|(i, chunk)| {
+                let run = &run;
+                scope.spawn(move || run(i * per, chunk))
+            })
+            .collect();
+        for h in handles {
+            results.push(h.join().unwrap_or_else(|_| {
+                Err(RuntimeError::Format("gated matvec thread panicked".into()))
+            }));
+        }
+    });
+    results.into_iter().collect::<Result<Vec<()>>>()?;
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_accepts_the_grammar_and_refuses_everything_else() {
+        assert_eq!(ActivationGate::parse_mode("off").unwrap(), GateMode::Off);
+        assert_eq!(
+            ActivationGate::parse_mode(" keep=0.5 ").unwrap(),
+            GateMode::Keep(0.5)
+        );
+        assert_eq!(
+            ActivationGate::parse_mode("TAU=0.25").unwrap(),
+            GateMode::Threshold(0.25)
+        );
+        assert_eq!(
+            ActivationGate::parse_mode("ekeep=0.5").unwrap(),
+            GateMode::KeepElements(0.5)
+        );
+        // SECURITY tests (CWE-20, NNS-SR-2): out of range, non-finite, unknown keys, junk, oversized.
+        for bad in [
+            "keep=0",
+            "keep=1.5",
+            "ekeep=0.01",
+            "keep=nan",
+            "tau=-1",
+            "tau=9",
+            "tau=inf",
+            "speed=1",
+            "keep",
+            "x".repeat(40).as_str(),
+        ] {
+            assert!(
+                ActivationGate::parse_mode(bad).is_err(),
+                "{bad} must be refused"
+            );
+        }
+    }
+
+    #[test]
+    fn keep_selects_the_strongest_blocks_in_ascending_order() {
+        let mut x = vec![0.0f32; 32 * 4];
+        x[0] = 1.0; // block 0 weak
+        x[32] = 5.0; // block 1 strongest
+        x[64] = 0.1; // block 2 weakest
+        x[96] = 3.0; // block 3 second
+        let g = ActivationGate {
+            mode: GateMode::Keep(0.5),
+            profile: false,
+        };
+        let mut active = Vec::new();
+        assert!(g.select(&x, &mut active));
+        assert_eq!(active, vec![1, 3]);
+        zero_inactive(&mut x, &active);
+        assert_eq!((x[0], x[32], x[64], x[96]), (0.0, 5.0, 0.0, 3.0));
+    }
+
+    #[test]
+    fn threshold_keeps_at_least_one_block_and_reports_dense_when_nothing_is_skipped() {
+        let x = vec![1.0f32; 64];
+        let mut active = Vec::new();
+        let g = ActivationGate {
+            mode: GateMode::Threshold(0.5),
+            profile: false,
+        };
+        assert!(
+            !g.select(&x, &mut active),
+            "equal blocks all pass: dense path"
+        );
+        let g = ActivationGate {
+            mode: GateMode::Threshold(4.0),
+            profile: false,
+        };
+        let mut y = vec![0.0f32; 64];
+        y[40] = 1.0;
+        assert!(g.select(&y, &mut active));
+        assert_eq!(active, vec![1]);
+        let off = ActivationGate::default();
+        assert!(!off.select(&y, &mut active) && active.is_empty());
+    }
+
+    #[test]
+    fn element_mode_keeps_the_largest_magnitudes() {
+        let g = ActivationGate {
+            mode: GateMode::KeepElements(0.5),
+            profile: false,
+        };
+        let mut x = vec![0.1f32, -4.0, 0.2, 3.0];
+        assert_eq!(apply_elements(&g, &mut x), 2);
+        assert_eq!(x, vec![0.0, -4.0, 0.0, 3.0]);
+        let mut active = Vec::new();
+        assert!(
+            !g.select(&x, &mut active),
+            "element mode never uses the block kernel"
+        );
+    }
+
+    #[test]
+    fn profile_counts_every_block() {
+        let before: u64 = stats().profile_bins.iter().sum();
+        record_profile(&[1.0f32; 96]);
+        let after: u64 = stats().profile_bins.iter().sum();
+        assert!(after >= before + 3);
+    }
+}

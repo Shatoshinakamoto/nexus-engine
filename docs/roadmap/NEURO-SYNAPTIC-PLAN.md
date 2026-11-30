@@ -1,0 +1,243 @@
+# Nexus Neuro-Synaptic Runtime (NNSR) and `.nxn` container: applicability map, goals and tasks
+
+Started 2026-11-30 at the owner's request. Source design:
+[`nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md`](../architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md)
+(the "spec" below). The spec builds on the Rubik's Cube runtime, which has its own plan in
+[`RUBIKS-CUBE-RUNTIME-PLAN.md`](RUBIKS-CUBE-RUNTIME-PLAN.md) (ids `RCR-<n>`). Native loading of other model formats
+is a third plan owned by the "Load other model formats natively" work.
+
+Ids in this plan: tasks `NNS-<n>`, mechanisms `NNS-M<n>`, decisions `NNS-D<n>`, goals `NNS-G<n>`, security rules
+`NNS-SR-<n>`. They never contain `F-NN` (the coverage audit matches feature ids by substring).
+
+Same rule as [`NATIVE-RUNTIME-PLAN.md`](NATIVE-RUNTIME-PLAN.md): a task is **done** only when a native NEXUS run on a
+real model file is archived in `HistoryTest/`, with quality measured against the same model with the mechanism off.
+A speed number without a quality number does not count.
+
+---
+
+## 1. What the spec asks for, and what is realistic
+
+The spec proposes seven mechanisms on top of the Rubik's Cube slice lattice. Each is real research with published
+results, but several numbers in the spec are targets, not measurements. This plan keeps the mechanisms and replaces
+the numbers with measurements we take ourselves.
+
+| Id | Mechanism (spec name) | What it means in engineering terms | Closest published work (for reading, not yet reproduced here) | Honest expectation |
+|---|---|---|---|---|
+| `NNS-M1` | Threshold-gated sparse execution (action potentials) | Skip the parts of a matrix product whose input activations are small. | Training-free activation sparsity (TEAL, 2024), CATS (2024), Deja Vu contextual sparsity (2023), PowerInfer hot/cold neurons (2023), "ReLU strikes back" (2023). | Training-free on SwiGLU/GeGLU models: the authors report roughly 40 to 50 % activation sparsity with small quality loss. The spec's "70 to 92 %" fits ReLU models or models fine-tuned to be sparse, not today's SwiGLU models as shipped. |
+| `NNS-M2` | Lateral inhibition (top-K winner-take-all) | Keep only the strongest K blocks / neurons / heads / experts per token. | MoE top-k routing (already native), head pruning, top-k activation sparsity. | Already true for MoE experts. For dense FFNs it is the structured form of `NNS-M1` (block top-K), which this plan builds first. |
+| `NNS-M3` | Predictive-coding delta bus | Reuse cached work when the input barely changed: prompt prefixes, video frames, diffusion steps, silent audio. | Prompt prefix caching (already native), DeepCache (diffusion U-Net feature reuse across steps, 2024), Eventful Transformers (token reuse across video frames, 2023), DeltaCNN (2022). | Large wins where inputs repeat (diffusion steps, video, streaming audio, re-sent chat history). Little for single-shot text decode, where every token is new. |
+| `NNS-M4` | Thalamic router (`ThalamusMux`) | One event-driven ingestion queue for text, image, audio, video and tool packets that wakes only the components a packet needs. | Existing `capability_router.rs` + Rubik's Cube scheduler. | An engineering refactor of routing and wake-up, not a model change. Saves idle CPU and RAM, not FLOPs per token. |
+| `NNS-M5` | Myelinated reflex paths | Cache and fuse paths that repeat: n-gram / prompt-lookup drafts, fused kernels for hot layers, tool-intent shortcuts. | Speculative decoding (already native in `speculative.rs`), prompt lookup decoding, kernel fusion. | Real, incremental speed-ups. The spec's "sub-millisecond for routine intents" holds only for exact cached answers. |
+| `NNS-M6` | Three-factor Hebbian / STDP plasticity | Fast, local weight changes during a session, gated by a reward or error signal. | Fast weights, Hebbian meta-learning; native LoRA training already exists (`NRT-9`). | Research grade for transformer LLMs: no published result shows STDP beating a few LoRA steps on a pretrained LLM. Built behind a flag, measured against LoRA, never on by default. |
+| `NNS-M7` | Elastic precision (graceful degradation) | Under RAM / heat / latency pressure, raise thresholds and use lower-precision copies of cold slices. | Mixed-precision serving, the existing memory arbiter. | Useful on small machines. Needs a second, lower-precision copy of the affected tensors on disk. |
+
+Two spec claims are wrong as written and are corrected here:
+
+1. **"Existing models run seamlessly ... without requiring retraining"** (Iron Law 6). Gating runs on existing models
+   without retraining, but quality drops as sparsity rises. Every gate therefore ships **off by default**, with a
+   measured quality-versus-speed table per model family, and the `.nxn` profile (section 5) stores the thresholds that
+   were measured to be safe for that exact model.
+2. **"64-byte cache-aligned header"** (spec 6.2). The fields listed end at `0x0080`, so the header is 128 bytes (two
+   cache lines). It also has no section lengths, no hashes and no version field, which a loader needs to bounds-check
+   and verify sections. Section 5 below fixes the layout.
+
+---
+
+## 2. Applicability by model architecture
+
+Usefulness: **High** (clear, measurable win expected), **Med** (win in some workloads), **Low** (little to gain),
+**n/a** (does not apply). "Where" names the file and function that would change. Architectures are the ones the
+native runtime runs or plans to run ([`NATIVE-RUNTIME-PLAN.md`](NATIVE-RUNTIME-PLAN.md) section 1).
+
+### 2.1 Summary matrix
+
+| Architecture family (examples) | M1 gate | M2 top-K | M3 delta reuse | M4 router | M5 fast path | M6 plasticity | M7 elastic precision |
+|---|---|---|---|---|---|---|---|
+| Dense SwiGLU / GeGLU decoder LLMs (Llama, Qwen 2/2.5/3, Mistral, Phi-3/4, Gemma 1-4, Granite 3, GLM-4) | **High** (FFN down projection first, then all projections) | **High** (block top-K in FFN) | Med (prefix reuse exists; layer-skip on repeated context) | Med | **High** (spec decode, prompt lookup) | Low (research) | Med |
+| ReLU / ReLU-fied decoder LLMs (OPT, older Falcon, ReLU-fine-tuned Llama) | **High** (naturally 80 %+ zeros) | **High** | Med | Med | High | Low | Med |
+| Sparse MoE (Mixtral, Qwen3-MoE, gpt-oss, Granite 4 Tiny, grown MoE) | High (inside each chosen expert) | Already native (expert top-k); Med for adaptive k | Med | Med | High (expert hot/cold cache) | Low | **High** (cold experts at lower precision) |
+| DeepSeek-V2/V3 (MLA + MoE, up to 671B) | High (experts) | Native routing; Med adaptive k | Med (latent KV already compact) | Med | High | Low | **High** (671B on a home PC is bound by expert reads) |
+| SSM / hybrid (Mamba, Mamba-2, Granite 4 hybrid; LFM2, Gated DeltaNet planned) | Med (gate on in/out projections; the scan itself is dense) | Low | **High** for streaming (state carries context; skip on unchanged chunks) | Med | Med | Low | Med |
+| Encoder-only text (BERT, nomic-bert, ModernBERT, EmbeddingGemma, Qwen3-Embedding, DistilBERT classifier) | Med (one pass per input, GELU FFN) | Med | **High** for re-embedding near-identical documents (chunk-level cache keyed by hash) | Low | Med (embedding cache) | n/a | Low |
+| Vision encoders (SigLIP in Gemma 3, ViT safety model, CLIP) | Med (FFN) | **High** (token pruning / merging of background patches) | **High** for video frames (reuse unchanged patch tokens) | High (sensory packet) | Med | n/a | Low |
+| Vision-language models (Gemma 3 now; Qwen-VL, Pixtral, LLaVA planned) | High (text side as dense LLM) | High (image token pruning) | **High** (image embeddings cached by image hash; video frame deltas) | **High** (two modalities in one request) | High | Low | Med |
+| Diffusion U-Net (SD-Turbo now; SD 1.5, SDXL planned) | Med | Med (token merging in attention) | **High** (feature reuse across denoising steps, DeepCache-style; unchanged regions in image-to-image and inpainting) | Med | Med (cached text encoder output per prompt) | n/a | Med |
+| Diffusion transformers (FLUX, SD3 MMDiT; planned) and video diffusion | Med | Med | **High** (step-to-step block reuse; frame-to-frame reuse in video) | Med | Med | n/a | Med |
+| VAE decoder / encoder (all latent diffusion) | Low | Low | Med (tiled decode, skip unchanged tiles in edits) | Low | Low | n/a | Low |
+| Speech-to-text, Whisper encoder-decoder | Med (decoder FFN) | Low | **High** (skip silent windows via VAD; overlapping streaming windows) | **High** (audio packets) | Med | n/a | Low |
+| Voice activity detection (`speech_vad.rs`) | n/a (already the "gate" for audio) | n/a | n/a | **High**: it becomes the audio receptor that wakes Whisper | n/a | n/a | n/a |
+| Text-to-music, MusicGen (codec LM + EnCodec) | High (LM side as dense decoder) | Med | Med (repeated bars) | Med | Med | n/a | Med |
+| Text-to-speech, Piper (external GPL process) and kNN-VC (external) | n/a (not in process by design) | n/a | Low (cache synthesized phrases) | Med (router can start/stop the worker) | Low | n/a | n/a |
+| Ternary / BitNet-style `.nexus` tensors | Med (adds on top; zero inputs skip groups) | Med | Med | Med | Med | n/a | n/a (already lowest precision) |
+| Tool / function calling (`tool_calls.rs`) | n/a | n/a | Med (cache tool results by arguments when the tool says it is pure) | **High** (tool feedback is a packet type) | **High** (reflex path for a repeated intent, still through the allowlist) | Low (reward signal from tool success, research) | n/a |
+
+### 2.2 Where each mechanism is implemented (per family)
+
+**Dense decoder LLMs** (`crates/nexus-runtime/src/engine.rs`)
+- `NNS-M1`/`M2`: `run_dense_mlp_block` (gate the SwiGLU/GeGLU output before `down_proj`, block-skip kernel); later the
+  inputs of `q/k/v/o_proj` and `gate/up_proj` (needs a column-major copy or a predictor, see `NNS-5`). Kernels in
+  `crates/nexus-ternary-kernels/src/simd.rs` (block-masked Q8_0 / Q4_0 / F16 / F32 matvec).
+- `NNS-M3`: `PrefixCache` (exists); layer-output reuse when a re-sent conversation matches a cached prefix.
+- `NNS-M5`: `speculative.rs` (exists), prompt-lookup drafts, fused hot-layer kernels.
+- `NNS-M6`: `lora_overlay.rs` / `lora_train.rs` hold the plasticity overlay (same `.nxu` signing path).
+- `NNS-M7`: `memory_arbiter.rs` + `tier_plan` pick a lower-precision copy of a cold slice.
+
+**MoE and DeepSeek** (`engine.rs` `run_sparse_moe_block`, `route_experts`, `run_mla_attention_block`)
+- `NNS-M1` inside each selected expert (same kernel as dense). `NNS-M2` adaptive top-k: drop the k-th expert when its
+  router weight is below a threshold. `NNS-M7`: cold experts kept at lower precision in the sliced 671B composite
+  (`big_model.rs`, `composite_v21.rs`). Expert hot/cold statistics are the first content of the `.nxn` profile.
+
+**SSM / hybrid** (`engine.rs` `run_mamba_ssm_block`, `run_mamba2_block`)
+- `NNS-M1` on `in_proj` / `out_proj` only. `NNS-M3`: for streaming input, keep the SSM state and skip chunks whose
+  input embeddings match the previous chunk (exact match first, then within a tolerance with a measured quality cost).
+
+**Encoders and embeddings** (`engine.rs` `embed_text`, `embed_rerank.rs`, `media_safety_models.rs`)
+- `NNS-M3`: content-hash cache of embeddings (exact reuse, no quality cost). `NNS-M1` in the encoder FFN.
+
+**Vision and VLMs** (`vision_gemma3.rs`, `vision_input.rs`, `engine.rs` `forward_embeddings_block`)
+- `NNS-M3`: cache image embeddings by image SHA-256 (exact); for video, patch-level reuse when a patch changed less
+  than a threshold (Eventful Transformers style, measured). `NNS-M2`: prune low-attention image tokens before the text
+  model. `NNS-M4`: the image is a sensory packet routed to the vision encoder only when present.
+
+**Diffusion** (`image_diffusion_candle.rs`, `image_produce.rs`, `image_video_production_backend.rs`)
+- `NNS-M3` is the main win: reuse deep U-Net / DiT block outputs across adjacent denoising steps and recompute only
+  shallow blocks (DeepCache-style), and recompute only masked regions in inpainting. Implemented as a step cache around
+  the candle U-Net forward, measured with fixed-seed pictures (the safety gate stays on). SD-Turbo runs one to four steps,
+  so the gain appears with SD 1.5 / SDXL / FLUX at 20+ steps (`NRT-7`).
+
+**Speech and audio** (`speech_asr_candle.rs`, `speech_vad.rs`, `audio_musicgen_candle.rs`, `voice_session.rs`)
+- `NNS-M4` + `NNS-M3`: VAD becomes the audio receptor; Whisper runs only on voiced windows; streaming windows reuse the
+  overlap. MusicGen's LM side takes `NNS-M1` like a dense decoder.
+
+**Router and tools** (`capability_router.rs`, `capability_graph.rs`, `serving.rs`, `tool_calls.rs`)
+- `NNS-M4` `ThalamusMux`: one bounded event queue per session with typed packets (text, image, audio, video, tool
+  result); wakes the component a packet needs; nothing polls. Built on the Rubik's Cube scheduler (`RCR-*`), not beside it.
+
+---
+
+## 3. Applicability by model file format
+
+The NNSR mechanisms act on tensors in memory, so they work for any format the native runtime can load. What differs
+is where the per-model **profile** (thresholds, hot/cold statistics, predictors) is stored. Decision `NNS-D1`
+(section 6): the profile lives in a separate signed `.nxn` file that names the base model by SHA-256, not inside the
+weight file.
+
+| Format | Loaded natively today | NNSR runs on it | Where the `.nxn` profile attaches | Notes |
+|---|---|---|---|---|
+| `.nexus` v1 | yes (`NexusFile`) | yes (first target) | sidecar `model.nexus.nxn`, base digest = manifest payload SHA-256 | All gate work starts here. |
+| `.nxm` v2 (8 segments, page aligned) | yes | yes | sidecar, or a new optional segment once `NNS-D2` is decided | Merkle root gives a stable base id. |
+| Composite `.nxm` v2.1 (linked GGUF parts, 600B class) | yes (sliced loads) | yes, per part | one profile per composite, rows keyed by part digest | Expert hot/cold stats matter most here. |
+| SafeTensors-NX | yes | yes | sidecar | |
+| GGUF | through conversion (the native loader refuses raw GGUF by design today); direct loading is the formats thread's work | after conversion / direct load | sidecar keyed by GGUF file SHA-256 | Profile keys must use the canonical tensor names, not GGUF names. |
+| Hugging Face safetensors (+ diffusers folders) | conversion; candle loads them for diffusion / Whisper / MusicGen | yes for the candle back ends (step cache, VAD gating) | sidecar keyed by the folder manifest digest | |
+| PyTorch pickle `.bin` / `.pt` | never in process (sandbox converter only, `UNX-D5`) | only after sandboxed conversion | n/a | Pickle stays refused. |
+| ONNX, other formats | planned by the formats thread | when that loader lands | sidecar | |
+| `.nxu` (signed update / adapter) | yes | n/a (it is a delta) | plasticity overlays (`NNS-M6`) are exported as ordinary `.nxu` | Reuses `nxu::build_update` and its verifier. |
+| `.nxn` (new) | `NNS-6` | n/a | it is the profile | Data only: no code, no templates, no pickles. |
+
+---
+
+## 4. Goals
+
+| Goal | Statement | Measured by |
+|---|---|---|
+| `NNS-G1` | Dense and MoE text models decode faster on CPU with an opt-in gate, at a known quality cost. | Tokens/s and perplexity / greedy agreement versus gate off, per family, archived. |
+| `NNS-G2` | Repeated inputs cost (almost) nothing: identical images, documents, prompt prefixes, silent audio, diffusion steps. | Hit rate and saved time per workload, exact-reuse first (no quality cost). |
+| `NNS-G3` | One event-driven router for every modality, with no polling and no component loaded until a packet needs it. | Idle CPU near zero; RSS of an idle server with all back ends registered. |
+| `NNS-G4` | A signed, data-only `.nxn` profile that stores measured safe thresholds and hot/cold statistics per model. | Round-trip, fuzzed parser, signature and base-digest checks. |
+| `NNS-G5` | Large MoE models (DeepSeek 671B) run with cold experts at lower precision under a RAM budget. | Peak RSS and tokens/s on the owner's PC (A:), quality on the fixed question set. |
+| `NNS-G6` | Plasticity research path: compare three-factor Hebbian fast weights against a few LoRA steps on the same correction task. | Same held-out set as `NRT-9`; adopted only if it wins. |
+
+---
+
+## 5. The `.nxn` container, corrected layout (proposal for `NNS-6`)
+
+Changes from the spec, each for a reason:
+
+- **Profile, not weights** (`NNS-D1`). The spec puts weights, profile and a writable plasticity arena in one file.
+  A writable region inside a signed file breaks the signature on the first write (CWE-345, NIST SI-7), and duplicating
+  the weights wastes disk. So: `.nxn` holds sections 1 to 4 of the spec (modality map, thresholds, predictors, fast-path
+  tables) and names the base weights by digest; the weights stay in the `.nexus` / `.nxm` file; plasticity (section 5
+  of the spec) is a separate `.nxu` overlay, signed when it is saved.
+- **Header is 128 bytes** and carries a format version, the section count and a section table with offset, length,
+  kind and SHA-256 per section, so the loader can bounds-check every section before reading it (CWE-125, CWE-190).
+- **Little endian, `#[repr(C)]` plain data**, parsed by copying into owned structs (no pointer casts on untrusted bytes).
+- **Signature**: the same ECDSA P-256 + JCS scheme as `.nxm` / `.nxu` (`crypto_p256_jcs.rs`), over the header and
+  section digests.
+- **Caps**: file size, section count, column count, table rows; unknown section kinds are refused, not skipped.
+
+```text
+offset  size  field
+0x00    8     magic            "NXN\x01\0\0\0\0"
+0x08    2     version_major    1
+0x0A    2     version_minor    0
+0x0C    4     flags            bit 0 gate, bit 1 predictive, bit 2 fast-path, bit 3 plasticity-overlay-expected
+0x10    32    base_sha256      digest of the base weight payload this profile was measured on
+0x30    16    profile_uuid     lineage id (links .nxu overlays)
+0x40    4     section_count    <= 16
+0x44    4     header_crc32     corruption check only (the signature is the security control)
+0x48    56    reserved         must be zero
+0x80    ...   section table: section_count x { kind u32, reserved u32, offset u64, length u64, sha256 [32] } (56 B each)
+...           sections (64-byte aligned): 1 cortical/modality map, 2 thresholds, 3 predictors, 4 fast-path tables,
+              5 hot/cold expert statistics (new), 6 signature envelope
+```
+
+---
+
+## 6. Decisions
+
+The owner asked threads to take the recommended option and keep moving; each decision can be reversed later.
+
+| Id | Question | Decided (2026-11-30) | Why |
+|---|---|---|---|
+| `NNS-D1` | Weights inside `.nxn` or profile-only sidecar? | Profile-only sidecar; plasticity as `.nxu` overlay. | Signature integrity, no duplicated weights, reuses the `.nxu` verifier. |
+| `NNS-D2` | Also allow the profile as an optional `.nxm` segment? | Later, after `NNS-6` ships; sidecar first. | Avoids changing the `.nxm` v2 layout now. |
+| `NNS-D3` | Gate default on or off? | Off everywhere; a model's `.nxn` profile may suggest a level the user then turns on. | Quality drops with sparsity; no silent quality change. |
+| `NNS-D4` | First gate shape: unstructured or block-structured? | Block top-K over 32-wide blocks of the FFN intermediate. | Quantised weights are stored in 32-wide blocks, so only whole skipped blocks save memory reads. |
+
+---
+
+## 7. Tasks
+
+Each task is one or more small PRs, merged lowest number first after local tests, and closes with an archived
+native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*` (native runtime plan) ids.
+
+| Task | What | Where | Depends | Done when | Status |
+|---|---|---|---|---|---|
+| `NNS-0` | Activation-energy profiler: per-layer statistics of FFN block energies, to see how sparse real models are before choosing thresholds. | `neuro_gate.rs` (counters), `tests/nns_gate_real.rs` | none | Measured skippable-block fraction per threshold on a real model, archived. | **in progress** (this PR) |
+| `NNS-1` | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`. | `engine.rs` `run_dense_mlp_block`, `nexus-ternary-kernels/src/simd.rs`, `neuro_gate.rs` | none | Exact when the gate keeps every block (bit-identical); perplexity and tokens/s table at several keep levels on Qwen2.5 0.5B, archived. | **in progress** (this PR) |
+| `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | todo |
+| `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
+| `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | todo |
+| `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | todo |
+| `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | todo |
+| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net; region-only recompute for inpainting. | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | todo |
+| `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
+| `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
+| `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | todo |
+| `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | todo |
+| `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | todo |
+| `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | todo |
+
+### Security rules for all NNSR work
+
+- `NNS-SR-1` Every gate and cache is off by default and can be turned off per request; turning it on never changes
+  safety gates (content gate, tool allowlist, media safeguards stay on the full path).
+- `NNS-SR-2` Configuration values (thresholds, keep fractions, cache sizes) are range-checked; out-of-range values are
+  refused with a named error, not clamped silently (CWE-20).
+- `NNS-SR-3` `.nxn` files are untrusted input: size and count caps, section bounds checked before reads, digest and
+  signature verified before use, unknown kinds refused (CWE-125, CWE-190, CWE-345, CWE-400, CWE-502 n/a: data only).
+- `NNS-SR-4` Caches keyed by content hash use SHA-256 and are per user / per session where outputs could leak between
+  sessions (CWE-200); cache sizes are bounded (CWE-400).
+- `NNS-SR-5` Plasticity overlays are signed `.nxu` files and pass the same verifier as any update before they load.
+
+---
+
+## 8. Coordination
+
+- Rubik's Cube plan (`RCR-*`): owns the slice lattice, session contexts, scheduler, mid-prompt mailbox, per-session
+  adapters, cube folding and NUMA pinning. NNSR builds on those and does not duplicate them. Agreed 2026-11-30: NNS-1
+  stays inside `run_dense_mlp_block` and the kernels, so it does not conflict with `RCR-1` moving the layer loop.
+- Native runtime plan (`NRT-*`): architecture coverage; NNSR tasks that need a family wait for its `NRT` stage.
+- Formats plan: direct loading of other formats; `.nxn` profiles key on canonical tensor names so they work for every
+  loader.
