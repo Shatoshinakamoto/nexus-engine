@@ -1,0 +1,64 @@
+dbus-daemon[25599]: Cannot setup inotify for '/root/.nix-profile/share/dbus-1/services'; error 'Permission denied'
+dbus-daemon[25599]: [session uid=30033 pid=25599] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.2' (uid=30033 pid=25609 comm="/home/[REDACTED:username]/ct/bin/claude-rust --nexus-data-dir=/tmp")
+dbus-daemon[25599]: [session uid=30033 pid=25599] Activating service name='org.freedesktop.portal.Documents' requested by ':1.3' (uid=30033 pid=25626 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[25599]: [session uid=30033 pid=25599] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.4' (uid=30033 pid=25632 comm="/usr/libexec/xdg-document-portal")
+dbus-daemon[25599]: [session uid=30033 pid=25599] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[25599]: [session uid=30033 pid=25599] Successfully activated service 'org.freedesktop.portal.Documents'
+fusermount3: failed to open /dev/fuse: Permission denied
+error: fuse init failed: Can't mount path /home/[REDACTED:username]/.cache/doc
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.233: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.233: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[25599]: [session uid=30033 pid=25599] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.3' (uid=30033 pid=25626 comm="/usr/libexec/xdg-desktop-portal")
+
+(xdg-desktop-portal-gtk:25647): dbind-WARNING **: 12:16:28.258: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(xdg-desktop-portal-gtk:25647): xdg-desktop-portal-gtk-WARNING **: 12:16:28.264: error: Could not connect: No such file or directory
+
+
+(xdg-desktop-portal-gtk:25647): dconf-WARNING **: 12:16:28.266: Unable to open /root/.nix-profile/share/dconf/profile/user: Permission denied
+
+(xdg-desktop-portal-gtk:25647): GLib-GIO-CRITICAL **: 12:16:28.287: GFileInfo created without standard::type
+
+(xdg-desktop-portal-gtk:25647): GLib-GIO-CRITICAL **: 12:16:28.287: file ../../../gio/gfileinfo.c: line 1610 (g_file_info_get_file_type): should not be reached
+dbus-daemon[25599]: [session uid=30033 pid=25599] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:25626): dconf-WARNING **: 12:16:28.296: Unable to open /root/.nix-profile/share/dconf/profile/user: Permission denied
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.301: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.301: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.301: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.302: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.303: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.304: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.305: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.306: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][03862.464275] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][03862.464298] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.318: Failed connect to PipeWire: Couldn't create PipeWire context
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.318: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.320: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:25626): xdg-desktop-portal-WARNING **: 12:16:28.320: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[25599]: [session uid=30033 pid=25599] Successfully activated service 'org.freedesktop.portal.Desktop'
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+dbus-daemon[25599]: [session uid=30033 pid=25599] Activating service name='ca.desrt.dconf' requested by ':1.2' (uid=30033 pid=25609 comm="/home/[REDACTED:username]/ct/bin/claude-rust --nexus-data-dir=/tmp")
+dbus-daemon[25599]: [session uid=30033 pid=25599] Successfully activated service 'ca.desrt.dconf'
+not ok 2 - Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus
+  # the folder dialog stayed open
+not ok 3 - Chat lists the converted .nexus model (served by the native runtime) and answers a typed message
+  # nothing was converted
+not ok 4 - Train LoRA: a native training job runs to the end, the update is inspected and installed as the chat adapter
+  # nothing was converted
+Terminated

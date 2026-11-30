@@ -720,3 +720,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_121016Z_claude-rust_bf92461,2026-11-30T12:10:16Z,claude-rust,bf92461,,cloud container,pass,183,0,0,Desktop native runtime: core + parity
 2026-11-30_121021Z_proxy_bf92461,2026-11-30T12:10:21Z,proxy,bf92461,,cloud container,pass,62,0,0,nexus-proxy runtime upstream
 2026-11-30_121039Z_runtime_bf92461,2026-11-30T12:10:39Z,runtime,bf92461,,cloud container,pass,727,0,3,Runtime lib + desktop routes end to end
+2026-11-30_123054Z_desktop-native_c020320,2026-11-30T12:30:54Z,desktop-native,c020320,,cloud container,fail,1,3,,Desktop native click-through run 1 (folder dialog stuck)
+2026-11-30_123054Z_desktop-native_c020320-2,2026-11-30T12:30:54Z,desktop-native,c020320,,cloud container,fail,3,3,,Desktop native click-through run 2 (harness clicked the Convert tab)
+2026-11-30_123054Z_desktop-native_c020320-3,2026-11-30T12:30:54Z,desktop-native,c020320,,cloud container,fail,3,3,,Desktop native click-through run 3 (same selector fault)
+2026-11-30_123054Z_desktop-native_c020320-4,2026-11-30T12:30:54Z,desktop-native,c020320,,cloud container,fail,3,3,,Desktop native click-through run 4 (selector diagnosed)
+2026-11-30_123054Z_desktop-native_c020320-5,2026-11-30T12:30:54Z,desktop-native,c020320,,cloud container,fail,4,2,,Desktop native click-through run 5 (model name with extension)
+2026-11-30_123054Z_desktop-native_c020320-6,2026-11-30T12:30:54Z,desktop-native,c020320,,cloud container,fail,5,1,,Desktop native click-through run 6 (Held matched a label)
+2026-11-30_123103Z_desktop-native_c020320,2026-11-30T12:31:03Z,desktop-native,c020320,,cloud container,pass,6,0,,Desktop native click-through: 6 of 6 pass on Qwen2.5 0.5B

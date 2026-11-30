@@ -1,0 +1,166 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "67e60f6a3dcdbe73086b6cdc3eb3db65c33c19bb0b0b8d985b982624a1d7384b",
+   "size": 3773
+  },
+  "artifacts/screens/01-start.png": {
+   "sha256": "302857e804f3f842ca90df23ab92c3facfe4d8d2087fb87aafe31c9e8f0c3f88",
+   "size": 150199
+  },
+  "artifacts/screens/02-browse-folder.png": {
+   "sha256": "36cd7347c83babddffd8801ee483d8f90db472a883a304a0aee25fe271cb4796",
+   "size": 50203
+  },
+  "artifacts/screens/03-convert-queue.png": {
+   "sha256": "4c7678f4740eaab9649b1590326fb6e25cc457010ea50668ba14d720155c5399",
+   "size": 142897
+  },
+  "artifacts/screens/10-merge-form.png": {
+   "sha256": "c3c97e71650b0252e2c9e4c34f9150b0efc52312c08f949627269f6d4d876047",
+   "size": 157205
+  },
+  "artifacts/screens/11-merged.png": {
+   "sha256": "62e97617ef2df6e91ea823e26838ec7b4a3010975b97eb5bbfa6e89033303f74",
+   "size": 158429
+  },
+  "artifacts/screens/approve-1796041174538.png": {
+   "sha256": "12f8e6f35061d91bd3e80f90d3ce8190aed17b8ebc02c6905d5af3a2b39bbd8d",
+   "size": 173164
+  },
+  "artifacts/screens/fail-2.png": {
+   "sha256": "6993ed894455c02b61d23ad540d4acb43fb5b10a95456f4004a0920993861162",
+   "size": 142505
+  },
+  "artifacts/screens/fail-3.png": {
+   "sha256": "6993ed894455c02b61d23ad540d4acb43fb5b10a95456f4004a0920993861162",
+   "size": 142505
+  },
+  "artifacts/screens/fail-4.png": {
+   "sha256": "6993ed894455c02b61d23ad540d4acb43fb5b10a95456f4004a0920993861162",
+   "size": 142505
+  },
+  "artifacts/screens/view-API.png": {
+   "sha256": "931ee1221533be6e0b1ba576f2288d4126ce672f4419b60159d408fc805addce",
+   "size": 140376
+  },
+  "artifacts/screens/view-Activity.png": {
+   "sha256": "9b7438a611cfeef53b2f4147f43fc4b69704a63695cc081d94c237466629fa1f",
+   "size": 143450
+  },
+  "artifacts/screens/view-Chat.png": {
+   "sha256": "09ee3a88399082f3f8e2b8c1123f7ddee78acd1f29b6d9528ea91e23fda57b7e",
+   "size": 102811
+  },
+  "artifacts/screens/view-Collapse.png": {
+   "sha256": "0272207ad00830d6e1ee26e7b9ed703a0a603759f0ccc3ba1f913608883a00d5",
+   "size": 95329
+  },
+  "artifacts/screens/view-Connections.png": {
+   "sha256": "0d713d231d365391e458bc1e8a4901da2fc7fa8fdc173ff18e3be8fd6d6197f9",
+   "size": 128076
+  },
+  "artifacts/screens/view-Fourth-mode.png": {
+   "sha256": "da3bb8c0c59dd5b8a51d0cc8b6badabd332c80580c42ef718edb4f47992c9011",
+   "size": 139373
+  },
+  "artifacts/screens/view-Help.png": {
+   "sha256": "472cce8b7a3ec463f042fae472d2c6adf6280b21347961f0aec38dcb6dd9e993",
+   "size": 192779
+  },
+  "artifacts/screens/view-Home.png": {
+   "sha256": "ba1368f41bebe7242cf2d61edbbdfac99a02fcc990a773afceef4022e64eab0c",
+   "size": 158209
+  },
+  "artifacts/screens/view-Memory.png": {
+   "sha256": "8d72a2c1cb2bddbcbb2b666b3c6959803f4ac7d0073fc18add6ba46b3a652ada",
+   "size": 94783
+  },
+  "artifacts/screens/view-Models.png": {
+   "sha256": "9def60673fa72d48dd7c643e7fae136b9d7781f17a9dec3c19b10389c6a539af",
+   "size": 85095
+  },
+  "artifacts/screens/view-Research.png": {
+   "sha256": "47e10c52876b9ba2daca8eaedc9e5a904de84620e8f91bda8602bc373ef62635",
+   "size": 119769
+  },
+  "artifacts/screens/view-Router.png": {
+   "sha256": "a67ca3936fe431c87c60d17371b3100552adaa8a5a951b31f477502378dbfb0b",
+   "size": 100565
+  },
+  "artifacts/screens/view-Runtime.png": {
+   "sha256": "f6990f497c8bf51abaae3bdec13b75401a206e87a2575084ed9f6ac93ccecc47",
+   "size": 150677
+  },
+  "artifacts/screens/view-Settings.png": {
+   "sha256": "4dc77130725b587a284d1a80ad918e39cd8be786dca4b94b9eaedefc6c1356d0",
+   "size": 121212
+  },
+  "artifacts/screens/view-Swarm-Graph.png": {
+   "sha256": "429dc2e8e152253cea60fdcb3022043424d683136897131814d5f96a0ef1dd5f",
+   "size": 87602
+  },
+  "artifacts/screens/view-Tools.png": {
+   "sha256": "b8b4ef1f6f559f2eb1e26d2c61e64ecfb0c20f9ad87a6d1986cf0fcc3066118e",
+   "size": 99634
+  },
+  "artifacts/screens/view-Workflows.png": {
+   "sha256": "7e8cf04aed2b00cfe64ce0b291c8ef50c9271c0bd291369ac6654a6d5da17c0f",
+   "size": 122688
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ba723744866be4af13665bb3bd24c17b84506942c47d37c40a5215766ba6f455",
+   "size": 135
+  },
+  "logs/run2.log": {
+   "sha256": "f1c9ffe719e43142ffa927c06418c39b8e8df1c5fcb0b26ff3effa80c854518e",
+   "size": 6096
+  },
+  "results/summary.txt": {
+   "sha256": "e8f897bdc3555d3233bdf39d5332e4acd0fd48e5caf2b14656e0b346047716f1",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07735869c9996e3c6c2ffdc1624abab440a3b79de63dcaef73da9bc698f5b862",
+  "run_id": "2026-11-30_123054Z_desktop-native_c020320"
+ },
+ "run": {
+  "area": "desktop-native",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T12:30:54Z",
+  "commit": "c020320",
+  "count_unit": "",
+  "date_utc": "2026-11-30T12:30:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_123054Z_desktop-native_c020320-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "logs/run2.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop native click-through run 2 (harness clicked the Convert tab)",
+  "verdict": "fail",
+  "verdict_reason": "Harness selector bug."
+ },
+ "schema": 1
+}
