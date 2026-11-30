@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — `.nxu` reader, verifier and aggregator fuzzed (NT-02)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-787, CWE-190, CWE-400, CWE-409 (planned NT-13 wrapper)
+- **Severity:** not scored; KEV no
+- **Affected:** `fuzz/fuzz_targets/fuzz_nxu_file.rs`, `fuzz_nxu_signed.rs` (new), `fuzz/Cargo.toml`, `fuzz/gen_corpus.py` (20 new seeds)
+- **What changed:** libFuzzer + AddressSanitizer targets for every function that reads a peer's update, plus a target that signs fuzzer-chosen shapes and values so the checks after the signature and the aggregator are reached.
+- **Why it is secure now:** a 300 s run per target with debug assertions found no panic, sanitizer error, hang or memory blow-up (peak RSS under 500 MB). NIST SI-10, SSDF PW.8.
+- **Accepted risk:** short budget; longer runs belong in CI or a nightly job. Compressed updates (NT-13) will need their own target.
+- **Verification:** [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) (`fuzz_nxu_file` 4,846,205 runs, `fuzz_nxu_signed` 180,619 runs, no crash).
+
 ## 2026-11-30 — Native embedding models: bounded input, checked projections, fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-754, CWE-209

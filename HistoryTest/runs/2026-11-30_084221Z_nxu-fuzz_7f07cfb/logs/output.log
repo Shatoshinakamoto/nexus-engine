@@ -1,0 +1,65 @@
+    Finished `release` profile [optimized + partial debuginfo] target(s) in 0.24s
+   Compiling nexus-engine-fuzz v0.0.0 (/home/user/nexus-engine/fuzz)
+    Finished `release` profile [optimized + partial debuginfo] target(s) in 1.73s
+== fuzz_nxu_file
+"O\000\000\000\000\000\000\000" # Uses: 527
+"/\000\000\000\000\000\000\000" # Uses: 500
+"\220\000\000\000\000\000\000\000" # Uses: 498
+"\000\000\000\000\000\000\000\012" # Uses: 510
+"\000\000\000\000\000\000\000@" # Uses: 489
+"\021\000\000\000\000\000\000\000" # Uses: 457
+"issu" # Uses: 410
+"\005\000" # Uses: 422
+"\001\000\000\\" # Uses: 425
+"\376\377\377\377\377\377\377\017" # Uses: 407
+"#\000\000\000\000\000\000\000" # Uses: 379
+"/\000\000\000" # Uses: 385
+"shF16" # Uses: 354
+"model.lay)rs.0.selfbbbbbbbbbbbbbbbbbbbbbbbbbb" # Uses: 350
+"h\002\000\000\000\000\000\000" # Uses: 283
+"Z\005\000\000\000\000\000\000" # Uses: 324
+"\001\012" # Uses: 270
+"\001\000\000\000\000\000\000\020" # Uses: 259
+"\001\005" # Uses: 244
+"\000\000\000\004" # Uses: 117
+"\376\377\377\377" # Uses: 117
+"\002\000" # Uses: 83
+"t\001\000\000\000\000\000\000" # Uses: 43
+###### End of recommended dictionary. ######
+Done 4846205 runs in 301 second(s)
+stat::number_of_executed_units: 4846205
+stat::average_exec_per_sec:     16100
+stat::new_units_added:          5811
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              488
+== fuzz_nxu_signed
+":\000\000\000" # Uses: 138
+"\001\200" # Uses: 135
+"\201\000\000\000" # Uses: 136
+"steps" # Uses: 130
+"\000\000\0003" # Uses: 138
+"\232\231\231\231\231\231\231\001" # Uses: 111
+"\001\000\000\000\000\000\000\002" # Uses: 104
+"\177\000" # Uses: 121
+"d\000\000\000" # Uses: 116
+"\001\231\231\231\231\231\231\231" # Uses: 109
+"\005\000\000\000\000\000\000\000" # Uses: 84
+"\001\000\000e" # Uses: 98
+"body_sh" # Uses: 79
+"\000\000\000\000\000\000\000\001" # Uses: 82
+"parent" # Uses: 64
+"\000\000\000\000\000\000\000\377" # Uses: 81
+"body_s" # Uses: 65
+"\001\000\000\000\000\000\000\004" # Uses: 58
+"=\000\000\000\000\000\000\000" # Uses: 73
+"clip_norm_milli" # Uses: 67
+"\021\000\000\000\000\000\000\000" # Uses: 55
+"data_" # Uses: 41
+"\377\377\0000" # Uses: 24
+###### End of recommended dictionary. ######
+Done 180619 runs in 301 second(s)
+stat::number_of_executed_units: 180619
+stat::average_exec_per_sec:     600
+stat::new_units_added:          1258
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              464
