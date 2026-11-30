@@ -260,6 +260,15 @@ pub enum NativeWork {
         #[serde(default = "dflt_lora_lifetime")]
         lifetime_hours: i64,
     },
+    /// Grow a GGUF model bigger (depth up-scaling, FFN widening or MoE up-cycling; `grow_native.rs`) as a runtime
+    /// job, so the desktop app can start it (owner request 2026-11-30, "Bring all new features into the desktop
+    /// app"). The plan is the same JSON as `nexus-runtime grow --plan`; its model paths are the job's inputs.
+    Grow {
+        plan: crate::grow_native::GrowPlan,
+        /// Also place the grown `.gguf` in the models folder (never overwrites).
+        #[serde(default)]
+        publish: bool,
+    },
     /// LoRA fine-tune of a frozen native MLP.
     FineTune {
         base_path: String,
@@ -308,6 +317,7 @@ impl NativeWork {
             NativeWork::FineTune { .. } => "fine-tune",
             NativeWork::Connector { .. } => "connector",
             NativeWork::LoraTrain { .. } => "lora-train",
+            NativeWork::Grow { .. } => "grow",
         }
     }
 
@@ -348,7 +358,7 @@ impl NativeWork {
     pub fn job_kind(&self) -> crate::production_job::ProductionJobKind {
         use crate::production_job::ProductionJobKind as K;
         match self {
-            NativeWork::Merge { .. } | NativeWork::Fuse { .. } | NativeWork::LoraMerge { .. } => {
+            NativeWork::Merge { .. } | NativeWork::Fuse { .. } | NativeWork::LoraMerge { .. } | NativeWork::Grow { .. } => {
                 K::Merge
             }
             NativeWork::Quantize { .. } => K::Quantize,
@@ -424,6 +434,22 @@ impl NativeWork {
                 }
                 v
             }
+            // SECURITY: every model the plan reads (base first, de-duplicated) is a declared, digested input,
+            // validated like a fuse input: regular GGUF file or Ollama blob, no link, size-capped (CWE-22, CWE-59).
+            NativeWork::Grow { plan, .. } => {
+                let mut v: Vec<(&str, &'static str)> = vec![(plan.base.as_str(), FUSE_MODEL)];
+                let extra: Vec<&String> = match plan.method {
+                    crate::grow_native::GrowMethod::Depth => plan.segments.iter().map(|s| &s.model).collect(),
+                    crate::grow_native::GrowMethod::Widen => plan.ffn_sources.iter().map(|s| &s.model).collect(),
+                    crate::grow_native::GrowMethod::Moe => plan.experts.iter().collect(),
+                };
+                for p in extra {
+                    if !v.iter().any(|(q, _)| *q == p.as_str()) {
+                        v.push((p.as_str(), FUSE_MODEL));
+                    }
+                }
+                v
+            }
         }
     }
 
@@ -432,6 +458,7 @@ impl NativeWork {
         match self {
             NativeWork::Quantize { .. } => "nexus",
             NativeWork::LoraTrain { .. } => "nxu",
+            NativeWork::Grow { .. } => "gguf",
             NativeWork::Fuse { input_paths, .. } => {
                 let gguf = input_paths
                     .first()
@@ -578,6 +605,17 @@ impl NativeWork {
             // SECURITY: every LoRA setting is allow-listed before the job is accepted (CWE-20, CWE-400).
             NativeWork::LoraTrain { .. } => {
                 self.lora_settings().ok_or("lora-settings-missing")?.validate()?;
+            }
+            // SECURITY: the plan's ranges (segments, sources, experts, router) are checked before any file is read
+            // (CWE-20); `nxm:` component sources need a store and are refused here (job inputs are plain files).
+            NativeWork::Grow { plan, .. } => {
+                plan.validate()?;
+                if plan.model_paths().len() > 64 {
+                    return Err("a grow may read at most 64 distinct models");
+                }
+                if plan.model_paths().iter().any(|p| !std::path::Path::new(p).is_absolute()) {
+                    return Err("grow model paths must be absolute files");
+                }
             }
             NativeWork::Connector {
                 connector_kind,
@@ -985,6 +1023,56 @@ fn execute(
                 &inputs[0], &inputs[1], &params, out, max_bytes, stop,
             )?;
             Ok(train_outcome(&rep, true))
+        }
+        NativeWork::Grow { plan, .. } => {
+            // SECURITY: the plan reads the runner's validated, digested copies of its inputs, never the request's
+            // strings: each plan path is swapped for the input at the same position (CWE-345, CWE-367).
+            let declared: Vec<String> = job.work.input_files().iter().map(|(p, _)| p.to_string()).collect();
+            if declared.len() != inputs.len() {
+                return Err("grow-input-count-mismatch".into());
+            }
+            let swap = |s: &str| -> String {
+                declared
+                    .iter()
+                    .position(|d| d == s)
+                    .map(|i| inputs[i].to_string_lossy().into_owned())
+                    .unwrap_or_else(|| s.to_string())
+            };
+            let mut plan = plan.clone();
+            plan.base = swap(&plan.base);
+            for seg in &mut plan.segments {
+                seg.model = swap(&seg.model);
+            }
+            for f in &mut plan.ffn_sources {
+                f.model = swap(&f.model);
+            }
+            for e in &mut plan.experts {
+                *e = swap(e);
+            }
+            // SECURITY: the person's growth limits (parameter cap, storage cap, free-disk floor) apply to jobs as
+            // to the command line (owner rule 2026-11-30); a broken policy refuses the job (fail closed, CWE-636).
+            let (limits, _) = crate::growth_limits::resolve(None, &Default::default())?;
+            let gate = crate::grow_native::GrowGate { limits: &limits, existing_bytes: 0 };
+            let rep = crate::grow_native::run_grow_capped(&plan, out, max_bytes, Some(&gate), stop)?;
+            Ok(Outcome {
+                report: serde_json::to_value(&rep).unwrap_or_default(),
+                // A finished grow is kept: what it changes is measured (parameters, kinship, function-preserving)
+                // and reported; quality needs training afterwards, which the notes say.
+                verdict: "pass".to_string(),
+                reason: None,
+                base_score: rep.base_parameters as f64,
+                output_score: rep.output_parameters as f64,
+                weight_cosine: rep.kinship.iter().map(|k| k.cosine).reduce(f64::min),
+                metric: "grow-output-parameters",
+                not_measured: vec![
+                    "generation-quality".into(),
+                    "perplexity".into(),
+                    "downstream-task-behaviour".into(),
+                ],
+                output_sha256: rep.output_sha256.clone(),
+                accepted_below: false,
+                dataset_inputs: vec![],
+            })
         }
         NativeWork::LoraTrain { eval_path, .. } => {
             let settings = job.work.lora_settings().ok_or("lora-settings-missing")?;
@@ -1485,6 +1573,7 @@ pub async fn run_native_job(
                 | NativeWork::LoraMerge { .. } => "merge",
                 NativeWork::Quantize { .. } => "quantized",
                 NativeWork::FineTune { .. } | NativeWork::LoraTrain { .. } => "adapter",
+                NativeWork::Grow { .. } => "merge",
                 NativeWork::Connector { .. } => {
                     if i == 0 {
                         "extracted"
@@ -1527,6 +1616,7 @@ pub async fn run_native_job(
         NativeWork::Train { .. } => "train".to_string(),
         NativeWork::FineTune { .. } => "fine-tune".to_string(),
         NativeWork::LoraTrain { .. } => "lora-train".to_string(),
+        NativeWork::Grow { plan, .. } => format!("grow:{}", plan.method.as_str()),
         NativeWork::Connector { connector_kind, .. } => format!("connector:{connector_kind}"),
     };
     let summary = EvaluationSummary {
@@ -1581,6 +1671,9 @@ pub async fn run_native_job(
                 let first = input_paths.first().map(PathBuf::from);
                 result_json["published"] =
                     publish_to_models(&state.models_dir, &out_path, first.as_deref());
+            }
+            if let NativeWork::Grow { publish: true, .. } = &job.work {
+                result_json["published"] = publish_to_models(&state.models_dir, &out_path, None);
             }
             write_result(&folder, &result_json);
             state.jobs.progress(&id, 4, Some(4));

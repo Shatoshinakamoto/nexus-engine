@@ -621,6 +621,31 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Start training",
         ),
+        "growStart" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("output_name"), Some(&s("grown-model"))), 80),
+            "Start a model grow job?".into(),
+            vec![
+                "Reads the chosen local GGUF models and writes a bigger model (more layers, wider layers or experts) into the runtime models folder. It can use a lot of disk space and time; your growth limits apply and you can cancel it.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Start grow",
+        ),
+        "passiveSet" => {
+            let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+            req(
+                act,
+                body,
+                quote_value(nullish_or(b.get("id"), Some(&s("model"))), 80),
+                if on { "Turn on passive training for this model?".into() } else { "Turn off passive training for this model?".into() },
+                vec![
+                    "Passive training trains this model in the background while the computer is idle, within your daily time and growth limits; kept results become signed updates.".into(),
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                if on { "Turn on" } else { "Turn off" },
+            )
+        }
         "adapterSet" => {
             let removing = b.get("job_id").is_none_or(Value::is_null) && b.get("path").is_none_or(Value::is_null);
             req(

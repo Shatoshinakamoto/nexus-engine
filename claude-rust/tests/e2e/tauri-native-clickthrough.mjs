@@ -12,11 +12,14 @@
  *            4. Model Workshop › Train LoRA: native LoRA training job (confirmed) to the end, Inspect update,
  *               Use in chat (confirmed), the adapter is listed, chat answers with it;
  *            5. Merge: two copies of the model merged (SLERP) with the confirmed fuse job;
- *            6. every main view opens without page errors.
+ *            6. Grow: Scan lists the model, a depth up-scaling job (26 layers) writes a deeper .gguf into the models
+ *               folder; the Passive training step loads;
+ *            7. every main view opens without page errors.
  *          Screenshots of each step go to <out>/screens.
  * Inputs: --model <absolute .gguf> (required), --app <binary> (default target/debug/claude-rust),
  *         --services <folder with nexus-proxy and nexus-runtime> (default <repo>/target/release),
- *         --out <folder> (default test-output/native-clickthrough), --driver <WebKitWebDriver>, --skip-merge.
+ *         --out <folder> (default test-output/native-clickthrough), --driver <WebKitWebDriver>, --skip-merge,
+ *         --keep-work (keep the temporary home, data and models folder; removed by default).
  *         Needs an X display and a D-Bus session bus, xdotool, ImageMagick `import`; run as an ordinary account:
  *         `xvfb-run -a -s "-screen 0 1440x1000x24" dbus-run-session -- node tests/e2e/tauri-native-clickthrough.mjs --model /abs/model.gguf`.
  * Outputs: TAP lines on stdout; results.json, summary.txt, driver.log and screens/*.png in --out. Exit 0 when every
@@ -29,7 +32,7 @@
  */
 
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -50,6 +53,7 @@ const servicesDir = resolve(option("--services", join(repo, "target", "release")
 const out = resolve(option("--out", join(repo, "test-output", "native-clickthrough")));
 const driverProgram = option("--driver", "WebKitWebDriver");
 const skipMerge = process.argv.includes("--skip-merge");
+const keepWork = process.argv.includes("--keep-work");
 if (!modelFile || !modelFile.startsWith("/") || !existsSync(modelFile)) {
   console.error("--model must be the absolute path of an existing .gguf model");
   process.exit(2);
@@ -241,6 +245,15 @@ function finish(code) {
     driver.kill("SIGTERM");
   } catch {
     // already gone
+  }
+  // The run's home, data and models folder hold copies of the model (gigabytes): remove them unless asked to keep
+  // them for debugging (found 2026-11-30: seven runs left 7 GB behind).
+  if (!keepWork) {
+    try {
+      rmSync(work, { recursive: true, force: true, maxRetries: 3 });
+    } catch {
+      console.log(`# could not remove ${work}`);
+    }
   }
   process.exit(code);
 }
@@ -477,6 +490,37 @@ if (!skipMerge) {
     return { status: (t.match(/Merge job: [^\n]*/) ?? [""])[0] };
   });
 }
+
+await check("Grow: the scan lists the model and a depth grow job writes a deeper model into the models folder", async () => {
+  await openWorkshop("Grow");
+  await wd.click(`//button[normalize-space()='Scan']`);
+  await waitFor(async () => /\d+ models, \d+ groups/.test(await bodyText()), 120_000, "the grow scan did not answer");
+  const basePath = await wd.exec(
+    `const sel = document.querySelector('select[aria-label="Grow base model"]'); const o = [...sel.options].find((o) => o.value.endsWith("/" + arguments[0])); return o ? o.value : null;`,
+    [modelName],
+  );
+  expect(basePath, "the runtime's model is not in the Grow base list");
+  await setField('select[aria-label="Grow base model"]', basePath);
+  await setField('input[aria-label="Grow keep layers"]', "13");
+  await wd.click(`//button[normalize-space()='Fill layer ranges']`);
+  await waitFor(async () => /The grown model will have 26 layers/.test(await bodyText()), 10_000, "the layer ranges were not filled");
+  await setField('input[aria-label="Grow output name"]', "qwen-deeper");
+  await setField('input[aria-label="Grow disk cap"]', "8");
+  await wd.screenshot("12-grow-form.png");
+  await clickAndApprove(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Grow model']`);
+  const t = await waitFor(async () => {
+    const s = await bodyText();
+    return /Grow job: (completed|failed|cancelled)/.test(s) && (/In the models folder as|Not placed/.test(s) || /Grow job: (failed|cancelled)/.test(s)) ? s : null;
+  }, 3_600_000, "the grow job did not finish");
+  await wd.screenshot("13-grown.png");
+  expect(/Grow job: completed/.test(t), (t.match(/Grow job: [^\n]*\n?[^\n]*/) ?? [""])[0]);
+  expect(/In the models folder as/.test(t), "the grown model was not placed in the models folder");
+  // Passive training: the step shows the scheduler state (no models are listed in a fresh home).
+  await openWorkshop("Passive training");
+  await waitFor(async () => /Scheduler (on|off)|No passive training policy yet/.test(await bodyText()), 20_000, "the passive training step did not load");
+  await wd.screenshot("14-passive.png");
+  return { grow: (t.match(/depth: [^\n]*/) ?? [""])[0] };
+});
 
 await check("every main view opens without page errors", async () => {
   await wd.exec(`window.__errs = []; window.addEventListener("error", (e) => window.__errs.push(String(e.message))); window.addEventListener("unhandledrejection", (e) => window.__errs.push(String(e.reason))); return true;`);
