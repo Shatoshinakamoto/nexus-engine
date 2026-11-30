@@ -12,6 +12,16 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** the scheduler loop and its routes are not built yet (NT-03b), so the idle gate is only exercised by tests; mains power is only read on Linux (`TODO(security)`: Windows / macOS). Measured: useful adapters on the test MLP moved weights by 7-140 % of their norm, so the 5 % network cap must be re-measured on real models before sharing (NT-08).
 - **Verification:** runs [`2026-11-30_074756Z_passive-training_9dee4dc`](../HistoryTest/runs/2026-11-30_074756Z_passive-training_9dee4dc/RUN.md) (7 passed: 5 `passive_train` unit tests, `passive_cli`, `nxu_cli`) and [`2026-11-30_074823Z_runtime_9dee4dc`](../HistoryTest/runs/2026-11-30_074823Z_runtime_9dee4dc/RUN.md) (full `nexus-runtime` lib + bin suite, 672 passed, 0 failed).
 
+## 2026-11-30 — Pictures in chat are decoded and encoded natively, bounded and fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-409, CWE-918, CWE-74, CWE-20, CWE-754, CWE-209, CWE-200
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/vision_gemma3.rs`, `vision_input.rs` (new), `engine.rs` (`forward_embeddings_block`, image spans), `tokenizer.rs` (`encode_chat_with_images`), `image_codec.rs` (`decode_image_rgb`), `server.rs` (`/v1/chat/completions`, `/api/chat`), `main.rs` (`run --image`), `crates/nexus-ollama/src/compiler.rs` / `arch.rs` (`VisionSpec`, `vision_spec_from_mmproj`)
+- **What changed:** client pictures are now decoded (PNG only, by the bounded in-tree decoder) and run through the model's native vision encoder. Caps: 10 MiB base64 per part, 8 pictures per request, PNG sides 4096 and 16 M pixels. Remote image URLs are never fetched and are refused for vision models. Image boundary tokens are inserted by code only. Projector files are checked tensor by tensor against a bounded geometry; unknown projector types are refused. Non-finite encoder output is refused. Image prompts bypass the prefix cache. A text-only model refuses pictures on `/api/chat` rather than answering blind.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SC-5 (resource availability), SC-7 (no outbound fetch); OWASP ASVS V5.1, V12; OWASP API4 / API7; CISA Secure by Design (fail closed).
+- **Accepted risk:** pictures sent for understanding are not run through the image safety classifier (the text answer still passes the content gate); `TODO(security)` in [`features/native-vision.md`](features/native-vision.md).
+- **Verification:** `cargo test -p nexus-runtime --test vision_native` (4 passed, real Gemma 3 included), unit tests in `vision_gemma3.rs` and `vision_input.rs`; real run [`2026-11-30_071932Z_runtime-vision_d81e3f5`](../HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md) (`tests/real/runtime/test_vision_real.py`, 6 passed, remote URL refusal included). OSV query 2026-11-30 for candle-core / candle-nn 0.11.1: no advisories. No new crates.
+
 ## 2026-11-30 — `.nxu` model updates: signed, data-only, fail-closed verifier (NT-01)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-502, CWE-94, CWE-345, CWE-347, CWE-20, CWE-1286, CWE-436, CWE-184, CWE-294, CWE-400, CWE-770, CWE-190, CWE-59, CWE-367, CWE-732, CWE-209

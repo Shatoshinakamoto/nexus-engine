@@ -1,0 +1,57 @@
+picture coco.png sha256=cf6f3c4befa148732c7453e0de5afab00f682427435fead2d88b07a9615cdac2
+picture bee.png sha256=c92d1d3aa3c8c91539a70e85d55686c24409f5cf9e3ec5fcf1442a74fc771b57
+/usr/local/lib/python3.13/socket.py:794: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 51440), raddr=('127.0.0.1', 60011)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_1_openai_data_url_photo_of_kittens (__main__.VisionReal.test_1_openai_data_url_photo_of_kittens) ... ok
+test_2_ollama_images_photo_of_bee (__main__.VisionReal.test_2_ollama_images_photo_of_bee) ... ok
+test_3_synthetic_red_disc (__main__.VisionReal.test_3_synthetic_red_disc) ... ok
+test_4_two_pictures_in_one_message (__main__.VisionReal.test_4_two_pictures_in_one_message) ... ok
+test_5_control_without_picture_does_not_see_kittens (__main__.VisionReal.test_5_control_without_picture_does_not_see_kittens) ... ok
+test_6_remote_url_is_refused (__main__.VisionReal.test_6_remote_url_is_refused) ... ok
+ANSWERS {
+ "kittens": {
+  "text": "Two tabby kittens are sprawled out on a bright pink sofa, playfully interacting with television remote controls while seemingly relaxing.",
+  "seconds": 116.0,
+  "vision": {
+   "encoder": "native gemma3 siglip",
+   "image_parts": 1,
+   "status": "grounded",
+   "tokens_per_image": 256
+  }
+ },
+ "bee": {
+  "text": "A bumblebee.",
+  "seconds": 143.1
+ },
+ "red_disc": {
+  "text": "Circle, red color.",
+  "seconds": 115.8,
+  "vision": {
+   "encoder": "native gemma3 siglip",
+   "image_parts": 1,
+   "status": "grounded",
+   "tokens_per_image": 256
+  }
+ },
+ "two_pictures": {
+  "text": "Here's the breakdown of the colors in each picture:\n\n*   **Picture 1:** Red\n*   **Picture 2:** Blue",
+  "seconds": 337.4,
+  "vision": {
+   "encoder": "native gemma3 siglip",
+   "image_parts": 2,
+   "status": "grounded",
+   "tokens_per_image": 256
+  }
+ },
+ "control_no_picture": {
+  "text": "Please provide me with the picture you're referring to! I need to see the image to describe it in one sentence. \ud83d\ude0a \n",
+  "seconds": 58.5,
+  "vision": null
+ }
+}
+
+----------------------------------------------------------------------
+Ran 6 tests in 771.440s
+
+OK

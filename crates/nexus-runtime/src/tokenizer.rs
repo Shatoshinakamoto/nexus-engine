@@ -1390,6 +1390,40 @@ impl RuntimeTokenizer {
     }
 
     fn encode_gemma_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        self.encode_gemma_chat_inner(messages, None).0
+    }
+
+    /// Encodes a Gemma 3 chat whose user turns carry pictures (NRT-1). `image_counts[i]` is the number of images
+    /// of the `i`-th non-system message; each becomes `\n\n<start_of_image>` + `tokens_per_image` placeholder ids +
+    /// `<end_of_image>\n\n` ahead of the message text (the Hugging Face Gemma 3 processor layout). Returns the ids
+    /// and the start index of every placeholder run, or `None` when this tokenizer is not a Gemma 3 chat tokenizer
+    /// with image control tokens (the caller refuses the request).
+    ///
+    /// # Security
+    /// Image markers are trusted control ids emitted here, never parsed from message text, so a client cannot forge
+    /// an image boundary in its text (CWE-74). Counts are bounded by the caller.
+    pub fn encode_chat_with_images(
+        &self,
+        messages: &[ChatMessageInput],
+        image_counts: &[usize],
+        tokens_per_image: usize,
+    ) -> Option<(Vec<u32>, Vec<usize>)> {
+        if !self.uses_gemma_turns
+            || !self.token_to_id.contains_key("<start_of_image>")
+            || !self.token_to_id.contains_key("<end_of_image>")
+            || tokens_per_image == 0
+        {
+            return None;
+        }
+        Some(self.encode_gemma_chat_inner(messages, Some((image_counts, tokens_per_image))))
+    }
+
+    fn encode_gemma_chat_inner(
+        &self,
+        messages: &[ChatMessageInput],
+        images: Option<(&[usize], usize)>,
+    ) -> (Vec<u32>, Vec<usize>) {
+        let mut spans = Vec::new();
         let start = self.token_to_id["<start_of_turn>"];
         let end = self.token_to_id["<end_of_turn>"];
         let mut ids = Vec::new();
@@ -1407,6 +1441,7 @@ impl RuntimeTokenizer {
             }
         }
         let mut pending_system = (!system.is_empty()).then(|| system.join("\n"));
+        let mut ordinal = 0usize;
         for m in messages
             .iter()
             .filter(|m| !m.role.eq_ignore_ascii_case("system"))
@@ -1424,13 +1459,34 @@ impl RuntimeTokenizer {
                 }
             };
             ids.push(start);
-            ids.extend(self.encode(&format!("{role}\n{text}"), false));
+            let count = images.and_then(|(c, _)| c.get(ordinal).copied()).unwrap_or(0);
+            ordinal += 1;
+            if let (true, Some((_, n))) = (count > 0, images) {
+                let soi = self.token_to_id["<start_of_image>"];
+                let eoi = self.token_to_id["<end_of_image>"];
+                let placeholder = self.token_to_id.get("<image_soft_token>").copied().unwrap_or(0);
+                // A system text merged into this turn stays ahead of the pictures, the message text follows them.
+                let body = m.content.trim();
+                let head = &text[..text.len().saturating_sub(body.len())];
+                ids.extend(self.encode(&format!("{role}\n{head}"), false));
+                for _ in 0..count {
+                    ids.extend(self.encode("\n\n", false));
+                    ids.push(soi);
+                    spans.push(ids.len());
+                    ids.extend(std::iter::repeat_n(placeholder, n));
+                    ids.push(eoi);
+                    ids.extend(self.encode("\n\n", false));
+                }
+                ids.extend(self.encode(body, false));
+            } else {
+                ids.extend(self.encode(&format!("{role}\n{text}"), false));
+            }
             ids.push(end);
             ids.extend(self.encode("\n", false));
         }
         ids.push(start);
         ids.extend(self.encode("model\n", false));
-        ids
+        (ids, spans)
     }
 
     /// gpt-oss Harmony chat (MA-24): a system turn with `Reasoning: low` and the channel list, caller system text as a

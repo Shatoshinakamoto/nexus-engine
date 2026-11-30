@@ -19,7 +19,7 @@
 
 use crate::arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
-    packed_experts, ArchitectureConfig, LayerDescriptor, LayerKind,
+    packed_experts, ArchitectureConfig, LayerDescriptor, LayerKind, VisionSpec,
 };
 use crate::error::{fmt_err, Error, Result};
 use crate::gguf::GgufFile;
@@ -126,8 +126,28 @@ pub fn compile_ollama_model(
         digest: Some(entry.model_digest.clone()),
         quant_policy: opts.policy.to_string(),
     };
+    // Ollama ships the Gemma 3 vision encoder as a separate `image.projector` layer (a llama.cpp mmproj). It is
+    // converted with the text model when its layout is supported; otherwise the text model is still converted and
+    // the reason is printed (no path, CWE-532).
+    let projector = match entry.projector_blob_path.as_ref() {
+        Some(path) => match GgufFile::open(path) {
+            Ok(mm) => match classify_gguf(&gguf).map(|(a, _)| vision_spec_from_mmproj(&mm, a.hidden_size)) {
+                Ok(Ok(_)) => Some(mm),
+                Ok(Err(e)) | Err(e) => {
+                    eprintln!("note: the model's vision projector is not converted ({e}); the result is text-only");
+                    None
+                }
+            },
+            Err(e) => {
+                eprintln!("note: the model's vision projector could not be read ({e}); the result is text-only");
+                None
+            }
+        },
+        None => None,
+    };
     compile_gguf_loaded(
         &gguf,
+        projector.as_ref(),
         source,
         (entry.chat_template.clone(), entry.chat_renderer.clone()),
         entry.system_prompt.clone(),
@@ -202,7 +222,140 @@ pub fn compile_gguf(
         digest: None,
         quant_policy: opts.policy.to_string(),
     };
-    compile_gguf_loaded(&gguf, source, (None, None), None, Vec::new(), output, opts)
+    compile_gguf_loaded(&gguf, None, source, (None, None), None, Vec::new(), output, opts)
+}
+
+/// Compiles a `.gguf` text model together with its llama.cpp vision projector (`mmproj`, a `clip` GGUF) into one
+/// `.nexus` v1 file, so the converted model accepts images (Gemma 3). The projector's tensors keep their `v.*` /
+/// `mm.*` names and are stored as F16 (F32 for 1-D tensors) whatever the text policy, because the encoder has no
+/// quantised kernels and its accuracy decides what the model "sees".
+///
+/// # Errors
+/// Refuses (fail closed, CWE-754) a projector type other than `gemma3`, a geometry outside [`VisionSpec`] bounds,
+/// a projector whose output width differs from the text model, and any missing or unexpected tensor.
+pub fn compile_gguf_with_mmproj(
+    gguf_path: &Path,
+    mmproj_path: &Path,
+    output: &Path,
+    opts: &CompileOptions,
+) -> Result<NexusManifest> {
+    reject_input_output_alias(gguf_path, output)?;
+    reject_input_output_alias(mmproj_path, output)?;
+    let gguf = GgufFile::open(gguf_path)?;
+    let mm = GgufFile::open(mmproj_path)?;
+    let origin = gguf_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("model.gguf")
+        .to_string();
+    let source = NexusSourceInfo {
+        format: "gguf".to_string(),
+        origin,
+        digest: None,
+        quant_policy: opts.policy.to_string(),
+    };
+    compile_gguf_loaded(&gguf, Some(&mm), source, (None, None), None, Vec::new(), output, opts)
+}
+
+/// Reads and validates the vision encoder geometry of a llama.cpp `clip` (mmproj) GGUF.
+///
+/// # Security
+/// Every value comes from an untrusted file and is checked by [`VisionSpec::validate`] (CWE-20, CWE-400); the
+/// tensor set must match the gemma3 layout exactly (no unknown tensor is silently ignored, CWE-754).
+pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<VisionSpec> {
+    if mm.architecture() != Some("clip") {
+        return fmt_err("the vision projector file is not a llama.cpp clip (mmproj) GGUF");
+    }
+    if mm.get_meta("clip.has_vision_encoder").and_then(|v| v.as_bool()) != Some(true) {
+        return fmt_err("the projector file has no vision encoder");
+    }
+    let u = |k: &str| mm.get_meta(&format!("clip.vision.{k}")).and_then(|v| v.as_usize());
+    let need = |k: &str| u(k).ok_or_else(|| Error::Format(format!("projector file is missing clip.vision.{k}")));
+    let tri = |k: &str, d: f32| -> Result<[f32; 3]> {
+        match mm.get_meta(&format!("clip.vision.{k}")).and_then(|v| v.as_f32_array()) {
+            Some(v) if v.len() == 3 => Ok([v[0], v[1], v[2]]),
+            Some(_) => fmt_err(format!("clip.vision.{k} must have three values")),
+            None => Ok([d; 3]),
+        }
+    };
+    let projector = mm
+        .get_meta("clip.projector_type")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let image_size = need("image_size")?;
+    let patch_size = need("patch_size")?;
+    let side = if patch_size > 0 { image_size / patch_size } else { 0 };
+    // Gemma 3 pools the 64 x 64 patch grid 4 x 4 into 16 x 16 = 256 soft tokens (llama.cpp clip `GEMMA3`).
+    let scale = u("projector.scale_factor").unwrap_or(4).max(1);
+    let pooled = side / scale;
+    let spec = VisionSpec {
+        projector,
+        image_size,
+        patch_size,
+        hidden: need("embedding_length")?,
+        heads: need("attention.head_count")?,
+        ff: need("feed_forward_length")?,
+        layers: need("block_count")?,
+        eps: mm
+            .get_meta("clip.vision.attention.layer_norm_epsilon")
+            .and_then(|v| v.as_f32())
+            .unwrap_or(1e-6),
+        image_mean: tri("image_mean", 0.5)?,
+        image_std: tri("image_std", 0.5)?,
+        tokens_per_image: pooled * pooled,
+        projection_dim: need("projection_dim")?,
+    };
+    spec.validate(text_hidden)?;
+    let expected = expected_gemma3_vision_tensors(&spec);
+    let present: std::collections::BTreeMap<&str, &[usize]> =
+        mm.tensors.iter().map(|t| (t.name.as_str(), t.row_major_shape.as_slice())).collect();
+    for name in present.keys() {
+        if !expected.iter().any(|(n, _)| n == name) {
+            return fmt_err(format!("projector tensor '{name}' is not part of the gemma3 vision layout"));
+        }
+    }
+    for (name, shapes) in &expected {
+        match present.get(name.as_str()) {
+            Some(shape) if shapes.iter().any(|s| s.as_slice() == *shape) => {}
+            Some(shape) => {
+                return fmt_err(format!("projector tensor '{name}' has shape {shape:?}, expected one of {shapes:?}"))
+            }
+            None => return fmt_err(format!("projector file is missing tensor '{name}'")),
+        }
+    }
+    Ok(spec)
+}
+
+/// Every tensor of a gemma3 mmproj with its allowed row-major shapes. The two MLP matrices are matched by shape,
+/// because some exporters (Ollama) swap the `ffn_up` / `ffn_down` names (llama.cpp clip loader does the same).
+pub fn expected_gemma3_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>>)> {
+    let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
+    let n = (spec.image_size / spec.patch_size).pow(2);
+    let mut v = vec![
+        ("v.patch_embd.weight".to_string(), vec![vec![h, 3, p, p]]),
+        ("v.patch_embd.bias".to_string(), vec![vec![h]]),
+        ("v.position_embd.weight".to_string(), vec![vec![n, h]]),
+        ("v.post_ln.weight".to_string(), vec![vec![h]]),
+        ("v.post_ln.bias".to_string(), vec![vec![h]]),
+        ("mm.soft_emb_norm.weight".to_string(), vec![vec![h]]),
+        ("mm.input_projection.weight".to_string(), vec![vec![h, spec.projection_dim]]),
+    ];
+    for i in 0..spec.layers {
+        for t in ["attn_q", "attn_k", "attn_v", "attn_out"] {
+            v.push((format!("v.blk.{i}.{t}.weight"), vec![vec![h, h]]));
+            v.push((format!("v.blk.{i}.{t}.bias"), vec![vec![h]]));
+        }
+        for t in ["ln1", "ln2"] {
+            v.push((format!("v.blk.{i}.{t}.weight"), vec![vec![h]]));
+            v.push((format!("v.blk.{i}.{t}.bias"), vec![vec![h]]));
+        }
+        for t in ["ffn_up", "ffn_down"] {
+            v.push((format!("v.blk.{i}.{t}.weight"), vec![vec![f, h], vec![h, f]]));
+            v.push((format!("v.blk.{i}.{t}.bias"), vec![vec![f], vec![h]]));
+        }
+    }
+    v
 }
 
 /// Compiles a single or sharded `.safetensors` file or HuggingFace model directory into `.nexus` v1.
@@ -412,6 +565,7 @@ fn compile_auto_v1(
 
 fn compile_gguf_loaded(
     gguf: &GgufFile,
+    mmproj: Option<&GgufFile>,
     source: NexusSourceInfo,
     (chat_template_override, chat_renderer): (Option<String>, Option<String>),
     system_prompt_override: Option<String>,
@@ -419,7 +573,10 @@ fn compile_gguf_loaded(
     output: &Path,
     opts: &CompileOptions,
 ) -> Result<NexusManifest> {
-    let (architecture, layers) = classify_gguf(gguf)?;
+    let (mut architecture, layers) = classify_gguf(gguf)?;
+    if let Some(mm) = mmproj {
+        architecture.variant.vision = Some(vision_spec_from_mmproj(mm, architecture.hidden_size)?);
+    }
     let mut tokenizer = gguf
         .extract_tokenizer()
         .unwrap_or_else(|| default_byte_tokenizer(architecture.vocab_size));
@@ -638,6 +795,37 @@ fn compile_gguf_loaded(
             cosine_similarity: encoded.cosine_similarity,
             mse: encoded.mse,
         });
+    }
+
+    // Vision encoder tensors (validated above by `vision_spec_from_mmproj`), kept at F16/F32.
+    if let Some(mm) = mmproj {
+        let f16 = CompileOptions { policy: QuantPolicy::F16, group_size: opts.group_size, verify_digest: false };
+        for info in &mm.tensors {
+            let data = mm.read_tensor_f32_by_info(info)?;
+            let encoded = encode_tensor(&info.name, None, &info.row_major_shape, &data, &f16)?;
+            staging.push_tensor(
+                info.name.clone(),
+                info.row_major_shape.clone(),
+                encoded.dtype,
+                &encoded.bytes,
+                encoded.group_size,
+                encoded.scales_byte_len,
+            )?;
+            let tgt = encoded.bytes.len() as u64;
+            total_source_bytes = total_source_bytes.saturating_add(info.byte_len as u64);
+            total_target_bytes = total_target_bytes.saturating_add(tgt);
+            preserved_count += 1;
+            metrics.push(LayerConversionMetrics {
+                name: info.name.clone(),
+                source_dtype: info.dtype_name.clone(),
+                target_dtype: encoded.dtype.as_str().to_string(),
+                num_elements: info.num_elements,
+                source_bytes: info.byte_len as u64,
+                target_bytes: tgt,
+                cosine_similarity: encoded.cosine_similarity,
+                mse: encoded.mse,
+            });
+        }
     }
 
     finalize_manifest(

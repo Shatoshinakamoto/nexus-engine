@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d59c49ff20b4d8225225c108c9bde8f76538e4a1eb5036682b7c11bd4cb92252",
+   "size": 1877
+  },
+  "command.txt": {
+   "sha256": "d24a848acf97e28b19a3f63e6e69b5ac8729dff0bbaae5719d2b0795e0faa833",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "dfbacbd5e903bf132e6add4b444e60d0483624cecc182890643f1f4eff2bd702",
+   "size": 231
+  },
+  "logs/output.log": {
+   "sha256": "c2916d906e9ad73a1dff27b8b735394da7b4c1d9c5d488b18837fa4500d8a394",
+   "size": 2231
+  },
+  "results/summary.txt": {
+   "sha256": "e8b430e128bd273214e3d622bb20b38e4c1058a177f93e80310283698b6e9f8f",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a88847fcfe36a9b4dafcf07764551789e0df5eef5053ab63677a37a8372ebb8c",
+  "run_id": "2026-11-30_061800Z_ollama-families_7ae36e1"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d81e3f56625ab5ae0c051bc1acb152d1f74e8045",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T07:19:32Z",
+  "dirty": true,
+  "duration_s": 771.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_071932Z_runtime-vision_d81e3f5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-1 native Gemma 3 vision: real pictures through nexus-runtime serve",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
