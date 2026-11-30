@@ -85,6 +85,9 @@ slice shown in that cycle (parts split by `...` must appear in order in the same
 second pass repeats the answer. Check (2) is done by the runtime against the slice text, never by the model, so a
 quote the model invents cannot stop the sweep. An accepted answer is therefore **grounded**, not proven correct; the
 report says which checks passed, and an ungrounded suggestion is returned separately as `unverified_candidate`.
+Before check (2), the evidence value is reduced to its quoted span when it has one, or loses one short trailing
+citation such as `(s03)` or `[excerpt 2]`; models often add these, and the first real run was rejected for it. This
+only removes text, so check (2) is as strict as before.
 
 **Incremental state.** Every report carries a `state` object: visiting order, next position, cycles done, carried
 notes, status, accepted answer, and the SHA-256 of the question and of the slice set. Sending it back continues the
