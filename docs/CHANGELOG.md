@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Factored aggregation for 600B-size targets (NT-14b)
+
+### Added
+- `nxu::verified_factors` and `LoraFactors`: verified LoRA factors without dense expansion.
+- `aggregate::TargetDelta` and a factored path: targets above 16 Mi dense numbers are combined from Gram products of their factors (clip, trust, Multi-Krum selection, weighted mean) and re-factored exactly by QR + Jacobi SVD; the report says `path` per target ([feature](features/robust-aggregation.md)).
+
+### Changed
+- `update aggregate` reads updates as factors; fuzz target `fuzz_nxu_signed` covers both paths.
+- Evidence: [`2026-11-30_091337Z_aggregator_983efc5`](../HistoryTest/runs/2026-11-30_091337Z_aggregator_983efc5/RUN.md), [`2026-11-30_092500Z_runtime_983efc5`](../HistoryTest/runs/2026-11-30_092500Z_runtime_983efc5/RUN.md) (717 passed).
+
 ## 2026-11-30 - DeepSeek MLA targets and per-target aggregation (NT-14a)
 
 ### Added

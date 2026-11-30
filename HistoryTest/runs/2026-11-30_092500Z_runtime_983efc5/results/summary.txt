@@ -1,0 +1,11 @@
+id: 2026-11-30_092500Z_runtime_983efc5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 718
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 18.3
+commit: 983efc5
+machine: cloud

@@ -25,7 +25,7 @@ Status legend: `[x]` merged with the PR named, `[~]` in progress, `[ ]` not star
 | NT-11 | Native Rust reach (STUN, punch, relay client) replacing the helper | Passes the shared P2P-AI protocol vectors; same lab results as NT-08 | `[ ]` |
 | NT-12 | Research: secure aggregation, verifiable training, DiLoCo-style larger deltas, vision / audio adapters | Research notes with measured results; nothing shipped without its own row | `[ ]` |
 | NT-13 | Lossless compressed `.nxu` transport (byte-shuffle + pure-Rust codec, exact-size wrapper, bomb caps) and delta-vs-previous-round encoding (design 17.3) | Round trip exact; declared-size lie, oversize and trailing bytes refused before or during decode; measured ratio archived | `[ ]` |
-| NT-14 | 600B-class adapters: DeepSeek MLA target names in the allow-list, expert-sliced updates, aggregation per expert (design 17.1) | MLA and per-expert `.nxu` verify against a real `.nxm` / safetensors header; wire size of a real 600B adapter measured | `[~]` NT-14a: MLA names, per-target aggregation of expert slices; factored aggregation for 600B-size targets and real-model measurement pending |
+| NT-14 | 600B-class adapters: DeepSeek MLA target names in the allow-list, expert-sliced updates, aggregation per expert (design 17.1) | MLA and per-expert `.nxu` verify against a real `.nxm` / safetensors header; wire size of a real 600B adapter measured | `[~]` NT-14a (#344): MLA names, per-target aggregation of expert slices; NT-14b: factored aggregation (600B-size targets never expanded); real 600B adapter measurement waits for slice-swept training (runtime NRT-10) |
 
 ## Related threads (do not duplicate)
 

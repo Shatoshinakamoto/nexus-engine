@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test --release -p nexus-runtime --lib aggregate -- --nocapture; cargo test -p nexus-runtime --lib nxu; cargo test -p nexus-runtime --test aggregate_cli --test nxu_cli; cd fuzz; for t in fuzz_nxu_signed fuzz_nxu_file; do cargo +nightly fuzz build -O --debug-assertions -s address $t; echo "== $t"; cargo +nightly fuzz run $t corpus/$t -O --debug-assertions -s address -- -max_total_time=120 -rss_limit_mb=2048 -timeout=10 -print_final_stats=1 2>&1 | tail -15; done
