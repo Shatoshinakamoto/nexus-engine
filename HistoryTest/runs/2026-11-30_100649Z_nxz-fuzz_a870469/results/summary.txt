@@ -1,0 +1,11 @@
+id: 2026-11-30_100649Z_nxz-fuzz_a870469
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 530.9
+commit: a870469
+machine: cloud

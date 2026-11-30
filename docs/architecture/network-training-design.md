@@ -578,7 +578,10 @@ target choice, expert slicing). Lossy, bounded options (int8 factors, top-k spar
   decompressing, decompresses into a buffer of exactly that size, refuses any extra or missing byte, then checks the
   hash and runs the normal verifier. This stops decompression bombs (CWE-409) and keeps the signature over the
   uncompressed, canonical file.
-- Codec: a pure-Rust implementation (no C library in the parser path); chosen and CVE-checked in the NT-13 PR.
+- Codec (chosen in NT-13, 2026-11-30): byte-shuffle + DEFLATE level 9 with `miniz_oxide` 0.9.1 (pure Rust,
+  `forbid(unsafe_code)`, no advisories). `ruzstd` and `lz4_flex` were not chosen because of their recent
+  decompression advisories (RUSTSEC-2026-0344, RUSTSEC-2026-0041) and, for LZ4, a lower ratio. Format:
+  [`files/nxz-format.md`](../files/nxz-format.md).
 - Delta rounds reference the previous `update_id`; a receiver without it asks for the full file.
 
 ### 17.4 Training at this size (runtime side)

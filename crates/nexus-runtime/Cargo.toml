@@ -39,6 +39,8 @@ nexus-ternary-kernels.workspace = true
 # inspect, list, taxonomy and explain routes. Workspace crate; no new third-party code.
 nexus-detect.workspace = true
 memmap2.workspace = true
+# Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.
+miniz_oxide.workspace = true
 bytemuck.workspace = true
 axum.workspace = true
 tokio.workspace = true

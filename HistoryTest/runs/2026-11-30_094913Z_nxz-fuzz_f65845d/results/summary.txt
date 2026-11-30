@@ -1,0 +1,11 @@
+id: 2026-11-30_094913Z_nxz-fuzz_f65845d
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 388.3
+commit: f65845d
+machine: cloud

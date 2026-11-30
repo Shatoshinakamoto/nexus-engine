@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Bomb-safe compressed update transport; new dependency miniz_oxide (NT-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none for the chosen crates; CWE-409, CWE-400, CWE-20, CWE-345, CWE-347
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/nxu_wire.rs` (new), `main.rs` (`update pack`, `update unpack`), `Cargo.toml` / `Cargo.lock` (`miniz_oxide` 0.9.1, `adler2` 2.0.1), `fuzz/fuzz_targets/fuzz_nxz.rs`
+- **What changed:** received `.nxz` files have their declared size capped before decoding, are inflated into a buffer of exactly that size (more output, early end or unread input is refused), then the SHA-256 and the `.nxu` signature are checked before anything is written. Round deltas name the previous update by SHA-256, re-hashed on use.
+- **Dependency check (2026-11-30, OSV.dev and RustSec):** `miniz_oxide` 0.9.1 and `adler2` 2.0.1: no advisories. `miniz_oxide` is pure Rust with `forbid(unsafe_code)`. Not chosen: `ruzstd` (RUSTSEC-2026-0344 decompression bomb; RUSTSEC-2024-0400) and `lz4_flex` (RUSTSEC-2026-0041).
+- **Why it is secure now:** decompression cannot allocate beyond the receiver's cap (NIST SC-5), integrity is checked twice (stream checksum and SHA-256, NIST SI-7), and the signature stays over the uncompressed canonical bytes (CWE-347).
+- **Finding fixed before merge:** `fuzz_nxz` found that the packer accepted an empty input the reader refuses (a property failure, not memory-unsafe); both sides now refuse it.
+- **Verification:** [`2026-11-30_100649Z_nxz-fuzz_a870469`](../HistoryTest/runs/2026-11-30_100649Z_nxz-fuzz_a870469/RUN.md) (crash input replayed, then 141,923 runs in 120 s, no crash), [`2026-11-30_101540Z_runtime_a870469`](../HistoryTest/runs/2026-11-30_101540Z_runtime_a870469/RUN.md) (full lib + bins, 721 passed, 0 failed); [`2026-11-30_094527Z_nxz-transport_f65845d`](../HistoryTest/runs/2026-11-30_094527Z_nxz-transport_f65845d/RUN.md) unit and CLI tests passed.
+
 ## 2026-11-30 — Factored aggregation keeps 600B rounds within memory caps (NT-14b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770

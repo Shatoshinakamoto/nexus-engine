@@ -69,6 +69,10 @@ candle-transformers = "=0.11.1"
 tokenizers = { version = "=0.23.2", default-features = false, features = ["onig"] }
 # SECURITY: ring 0.17.14 is already in the dependency tree (rustls); it is pinned here as a direct dependency only for Ed25519 signing of provenance marks (CWE-327: vetted library, no home-made crypto).
 ring = "=0.17.14"
+# SECURITY: pure-Rust DEFLATE (forbid(unsafe_code), no C library) for the compressed `.nxu` wire
+# wrapper (roadmap NT-13). Exact pin; OSV/RustSec: no advisories (checked 2026-11-30). Decoding
+# is always size-limited by the caller (CWE-409).
+miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-alloc"] }
 memmap2 = "0.9"
 bytemuck = { version = "1.18", features = ["derive"] }
 clap = { version = "4.5", features = ["derive", "env"] }

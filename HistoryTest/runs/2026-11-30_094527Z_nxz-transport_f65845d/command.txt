@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib nxu -- --nocapture && cargo test --release -p nexus-runtime --test nxz_cli -- --nocapture && cargo test --release -p nexus-runtime --test aggregate_cli && cargo test --release -p nexus-runtime --test nxu_cli

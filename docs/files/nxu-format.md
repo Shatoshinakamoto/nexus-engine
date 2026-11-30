@@ -59,6 +59,8 @@ Adding a target name widens what a peer can change: add one only with a test, a 
 
 Key id = first 16 hex characters of SHA-256 of the public key.
 
+On the network an `.nxu` may travel compressed inside a `.nxz` wrapper: [`nxz-format.md`](nxz-format.md).
+
 ## Reason codes
 
 `too_large`, `header_too_large`, `malformed`, `not_canonical`, `manifest_missing`, `manifest_invalid`,
