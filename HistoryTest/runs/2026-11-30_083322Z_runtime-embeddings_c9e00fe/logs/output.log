@@ -1,0 +1,36 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1m 40s
+     Running tests/aggregate_cli.rs (target/release/deps/aggregate_cli-3b8bd0fbb57fda99)
+
+running 1 test
+test aggregate_refuses_junk_drops_the_crafted_update_and_writes_a_verified_nxu ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/embeddings_native.rs (target/release/deps/embeddings_native-8954a01a712a692e)
+
+running 2 tests
+test chat_model_is_not_an_embedding_model ... ok
+test real_embedding_models_give_meaningful_unit_vectors has been running for over 60 seconds
+test real_embedding_models_give_meaningful_unit_vectors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 463.07s
+
+     Running tests/nxu_cli.rs (target/release/deps/nxu_cli-28cd2b0cbdc911f0)
+
+running 1 test
+test update_sign_verify_inspect_and_refusals ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/vision_native.rs (target/release/deps/vision_native-9d31525a01416678)
+
+running 4 tests
+test text_only_model_refuses_pictures_and_bad_input_is_refused ... ok
+test causal_embedding_block_equals_token_by_token ... ok
+test bidirectional_block_differs_only_when_longer_than_one ... ok
+test real_gemma3_block_exactness_and_image_tokens has been running for over 60 seconds
+test real_gemma3_block_exactness_and_image_tokens ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 118.63s
+
