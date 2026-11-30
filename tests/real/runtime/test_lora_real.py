@@ -11,7 +11,7 @@ ML stack, Ollama or llama.cpp in the loop:
   4. With the adapter an unrelated question keeps its answer (France -> Paris): the adapter did not break the model.
   5. A tampered update and an update for another base are refused; an existing output file is never overwritten.
 Inputs: $NEXUS_TRAIN_MODEL (a Qwen 2.5 / Llama-family `.nexus`, e.g. converted from Ollama `qwen2.5:0.5b`),
-        $NEXUS_BIN_DIR. Optional $NEXUS_TRAIN_STEPS (default 16), $NEXUS_TRAIN_LR (default 5e-4).
+        $NEXUS_BIN_DIR. Optional $NEXUS_TRAIN_OTHER_MODEL (any other .nexus, for the wrong-base check), $NEXUS_TRAIN_STEPS (default 16), $NEXUS_TRAIN_LR (default 5e-4).
 Security: runs only repo-built binaries; data and keys live in a private temp dir; no network; no secrets.
 Run: python3 -I tests/real/runtime/test_lora_real.py
 """
@@ -141,17 +141,15 @@ class LoraReal(unittest.TestCase):
         code, _, err = ask(HELD[0], bad)
         self.assertNotEqual(code, 0)
         self.assertIn("refused", err)
-        # Same update, different base bytes: a copy of the model with one byte appended has another SHA-256.
-        other = d / "other.nexus"
-        shutil.copyfile(MODEL, other)
-        with open(other, "ab") as f:
-            f.write(b"\0")
-        p = subprocess.run([str(exe("nexus-runtime")), "run", str(other), "--chat", "--prompt", "hi",
-                            "--max-tokens", "2", "--adapter", str(self.out)], capture_output=True, text=True,
-                           timeout=600)
-        other.unlink()
-        self.assertNotEqual(p.returncode, 0, "an update for another base was accepted")
-        self.assertIn("refused", p.stderr, p.stderr[-500:])
+        # Same update on another valid model: refused as a wrong base by the verifier (base SHA-256 differs).
+        other = os.environ.get("NEXUS_TRAIN_OTHER_MODEL", "")
+        if other and Path(other).is_file():
+            p = subprocess.run([str(exe("nexus-runtime")), "run", other, "--prompt", "hi", "--max-tokens", "2",
+                                "--adapter", str(self.out)], capture_output=True, text=True, timeout=600)
+            self.assertNotEqual(p.returncode, 0, "an update for another base was accepted")
+            self.assertIn("refused", p.stderr, p.stderr[-500:])
+        else:
+            print("note: NEXUS_TRAIN_OTHER_MODEL not set; wrong-base check covered by lora_native.rs only", flush=True)
         before = self.out.read_bytes()
         code, _, err = run(["train-lora", MODEL, "--data", str(d / "train.jsonl"), "--out", str(self.out),
                             "--steps", "1", "--key", str(self.key)])
