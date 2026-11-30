@@ -1,0 +1,230 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d79463f28afe394f48a3e9d33191989957365f13ca8ecfba0f6722e26cd6dd94",
+   "size": 4867
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3b63d4a6a3c2cbe8a43ddcd3dbdce4fad3df5c46acf7eb8ceb53a48b1334265f",
+   "size": 178
+  },
+  "logs/local-612b/local__runs__slice-local-01.json": {
+   "sha256": "b59585ada84656bc65dd5c40971bb825a000e3bbf569b9f95f1839d9a6db069f",
+   "size": 27877
+  },
+  "logs/local-612b/local__runs__slice-local-01.log": {
+   "sha256": "5c23ea9d63be33aff16c690ba9157d29094516b3417e2d2981b2050c618cf1e3",
+   "size": 967
+  },
+  "logs/local-612b/local__runs__slice-local-02.json": {
+   "sha256": "4c42cf5d6b450ba9089481cca2dfc680f79c9ea9b2c729c7961ac3301fb2cd63",
+   "size": 36797
+  },
+  "logs/local-612b/local__runs__slice-local-02.log": {
+   "sha256": "a0e221c689623ddba2885334ec73f5dcfa4f7c857481af0fb4bc8d79eac4b024",
+   "size": 966
+  },
+  "logs/local-612b/local__runs__slice-local-03.json": {
+   "sha256": "1ec853c40cc141349f8e0f015a71d6cd2c722211db3bfdbc63100c388f71975e",
+   "size": 32838
+  },
+  "logs/local-612b/local__runs__slice-local-03.log": {
+   "sha256": "21e60566763781574f0a48fe863c68866b5b5472c3311c543e9a2c368d4d94a5",
+   "size": 964
+  },
+  "logs/local-612b/local__runs__slice-local-04.json": {
+   "sha256": "5975cca1ea447b52fab810cf801ce42ff89f3c2abd0df4ccc3d3ca8a59d8921c",
+   "size": 32931
+  },
+  "logs/local-612b/local__runs__slice-local-04.log": {
+   "sha256": "206eb18a17037ac2ba487e5d80f389a4eaf55a991d2fe03aabeebb730ce91b00",
+   "size": 965
+  },
+  "logs/local-612b/local__runs__slice-local-05.json": {
+   "sha256": "cace58de80d54312e596d5ef767a5ccaa128f6231d28ea1c619a14fb5d193ef2",
+   "size": 30966
+  },
+  "logs/local-612b/local__runs__slice-local-05.log": {
+   "sha256": "044068e938136f9420b65983a096b6123863d71654362771c4341b6ced60cbe0",
+   "size": 964
+  },
+  "logs/local-612b/local__runs__slice-local-06.json": {
+   "sha256": "0d15079520730907e0f8dda744c516e5a29c911c33c06b1a12dba0301c74c10d",
+   "size": 24655
+  },
+  "logs/local-612b/local__runs__slice-local-06.log": {
+   "sha256": "2e61f0b796b4066a77814eb4eb2067f3a83eb2d2d7a852c9e7d1751604f15c7f",
+   "size": 964
+  },
+  "logs/local-612b/local__runs__slice-local-07.json": {
+   "sha256": "9008dbe59e8863a8063d10f2da6a5e4755dfaf8031824bc5c5c36a219fe9e252",
+   "size": 36785
+  },
+  "logs/local-612b/local__runs__slice-local-07.log": {
+   "sha256": "e6ea09e74771b658a329463681661af0293f0d0812657e75f76a49fd72ef2bdd",
+   "size": 964
+  },
+  "logs/local-612b/local__runs__slice-local-08.json": {
+   "sha256": "49d8b697e3f092d156417ca52495f4098ee73ba8a969db44503db295ce2974bf",
+   "size": 35673
+  },
+  "logs/local-612b/local__runs__slice-local-08.log": {
+   "sha256": "cb2c56b067b8526a993d66ebbf2a31d253528ed42c33db192c0ad5064b0bdf6f",
+   "size": 966
+  },
+  "logs/local-612b/local__runs__slice-local-09.json": {
+   "sha256": "74389269f167ec17259dc8c07b034e3140a06099850c66940078b6ef88d76890",
+   "size": 24247
+  },
+  "logs/local-612b/local__runs__slice-local-09.log": {
+   "sha256": "0086e6e4e1710d54f1e8b26c95a176f080bc2ee5dc078c290c9a590b36de3c51",
+   "size": 965
+  },
+  "logs/local-612b/local__runs__slice-local-10.json": {
+   "sha256": "9be18d3d3dc574ed4bde6c8d42ac0c500464e3289bc20f52af6eb09bb2e2f79c",
+   "size": 24699
+  },
+  "logs/local-612b/local__runs__slice-local-10.log": {
+   "sha256": "8104de3017d0c922d9a613bddefa6c8717fd4cfb6e9ae29ab71c2fc067b49a3f",
+   "size": 963
+  },
+  "logs/local-612b/local__runs__slice-local-11.json": {
+   "sha256": "d130d5381c6aebeecc4c3470e6deb867d5b9d45882f1471f0f0cb865f5285743",
+   "size": 15961
+  },
+  "logs/local-612b/local__runs__slice-local-11.log": {
+   "sha256": "03c7238586248aba7f75625e0ece152ba642adbbb634b52a9237b8a9b2a48713",
+   "size": 963
+  },
+  "logs/local-612b/local__runs__slice-local-12.json": {
+   "sha256": "cf5dbc7ce1910cd246637965b10d7824dfb288c3774e732609e3d82b0e82238d",
+   "size": 15922
+  },
+  "logs/local-612b/local__runs__slice-local-12.log": {
+   "sha256": "e445afb90f6bdebd1dbd150e820152ed2b742aa6f43f2e47a68a380b9c329c1a",
+   "size": 963
+  },
+  "logs/local-612b/local__runs__slice-local-13.json": {
+   "sha256": "62015133cc1738d4875609b6cf1ca9c1c5822284ed6c2d68fa89a79b09839f74",
+   "size": 21698
+  },
+  "logs/local-612b/local__runs__slice-local-13.log": {
+   "sha256": "5d6594578d14dc646306aa99d989367c1d70ee83589127987a12093cb4390d84",
+   "size": 964
+  },
+  "logs/local-612b/local__runs__slice-local-14.json": {
+   "sha256": "a84d846f123ca49a22b996238837d238f8c7af70029ee8e5ca890f3d67e6eb56",
+   "size": 19015
+  },
+  "logs/local-612b/local__runs__slice-local-14.log": {
+   "sha256": "51c2691143df7c493bbcae1b579cf028d3eef1928b237e618638edf8ae673247",
+   "size": 963
+  },
+  "logs/local-612b/local__runs__slice-local-15.json": {
+   "sha256": "26a9a833e6a1b470739754ce25d9d3d3c5f519afab4e997e32750250e9bd20cd",
+   "size": 19035
+  },
+  "logs/local-612b/local__runs__slice-local-15.log": {
+   "sha256": "1cc7db84371219a2de337b47e6aba8dd471a3895cf460b7228a5a7008b355460",
+   "size": 971
+  },
+  "logs/local-612b/local__runs__slice-local-16.json": {
+   "sha256": "c967312b6f331ebc7fa2f3bf4934e77b216e18079705ae6e72d5f793acdc7d5a",
+   "size": 18983
+  },
+  "logs/local-612b/local__runs__slice-local-16.log": {
+   "sha256": "8331c738fbe23b540419ba669c3f330c343f2746cd7dd5f10692ffa9d42d7f89",
+   "size": 963
+  },
+  "logs/local-612b/local__runs__slice-local-17.json": {
+   "sha256": "2c4a157b14769bc55cf1b8398b6be49f13a2a5ccdecbb8925ea1c8acbf033c74",
+   "size": 20929
+  },
+  "logs/local-612b/local__runs__slice-local-17.log": {
+   "sha256": "5950d9aac9af2201ff03d95d65d20a5d012dc211373445debd53de0c16ba676b",
+   "size": 960
+  },
+  "logs/local-612b/local__runs__slice-local-18.json": {
+   "sha256": "6ea1c9c038714c217b1ab8281038379c6220018e3ff318f405b1a31e4e37bbcc",
+   "size": 15970
+  },
+  "logs/local-612b/local__runs__slice-local-18.log": {
+   "sha256": "751584e6a35cf76d7bf52a4977693e0d50a3e9f2b060573095224c5fb71e2f4d",
+   "size": 958
+  },
+  "logs/local-612b/local__runs__slice-local-19.json": {
+   "sha256": "b6d7293d1acaf4774d59bee923039de35041e8949e3e287771bd05bcb5f9a2f0",
+   "size": 10210
+  },
+  "logs/local-612b/local__runs__slice-local-19.log": {
+   "sha256": "72d5901133b350414b999f1a34d170544d4b73550de244d33f0f37ff728ccc2b",
+   "size": 956
+  },
+  "logs/local-612b/local__runs__slice-local-20.json": {
+   "sha256": "7794affdf821d6cb516419f46ab0ee15ee382b9e848fed1220f259de1cbfbb86",
+   "size": 5440
+  },
+  "logs/local-612b/local__runs__slice-local-20.log": {
+   "sha256": "9820f07ed248479a96e9225720a7ac473a4c736b69c2ae1a66475a3d6614c169",
+   "size": 951
+  },
+  "logs/local-612b/local__runs__slice-local-21.json": {
+   "sha256": "9611c0151f0a9df9f5820273fb9851944a9439b9e3abcc2b741d40362c83bb2e",
+   "size": 1147
+  },
+  "logs/local-612b/local__runs__slice-local-21.log": {
+   "sha256": "aaf035189c59bcc0ebe469b73e4e5e1c92b4df56999292ce57631df800f62396",
+   "size": 949
+  },
+  "logs/local-612b/local__runs__verify.log": {
+   "sha256": "fda0cdabfc11a736e36ec57672db61a0004b3f9a9781979ed9f2f264be7bfadd",
+   "size": 497
+  },
+  "logs/local-612b/logs__local-composite-create.log": {
+   "sha256": "41553e8bde78a549fbbbc91cf61f39a396219ed37fa47b31ef373dc895790380",
+   "size": 211
+  },
+  "results/summary.txt": {
+   "sha256": "1bc7759fca38faa08939adff9d63e0b815219b184601d7ce2b11a643fe15100b",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd7175629e52afcb454e3d9fcfb437509bee8ff02485e38e46de92ebbd582bb5",
+  "run_id": "2026-11-29_035157Z_w7-msi_b2e98de"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "collected_utc": "2026-11-30T03:53:56Z",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "count_unit": "",
+  "date_utc": "2026-11-29T05:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_050000Z_ollama_df7b3cf",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Big-model 600B .nxm thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "A:\\nexus-600b (owner PC)",
+  "title": "612B local-models linked .nxm: create, verify, slice-load every component",
+  "verdict": "pass",
+  "verdict_reason": "every check passed"
+ },
+ "schema": 1
+}

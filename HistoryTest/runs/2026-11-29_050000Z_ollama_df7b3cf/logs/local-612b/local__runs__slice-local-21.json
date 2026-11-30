@@ -1,0 +1,49 @@
+{
+ "total_params": 52379904,
+ "total_tensor_bytes": 175113216,
+ "shards": 1,
+ "mem_at_start": {
+  "total_phys": 102997602304,
+  "avail_phys": 22769086464,
+  "process_private": 1560576,
+  "process_private_peak": 1560576
+ },
+ "budget_bytes": 9107634585,
+ "max_slice_bytes": 1301090655,
+ "planned_slices": 1,
+ "workers": 6,
+ "peak_inflight_bytes": 175113216,
+ "process_private_peak": 352542720,
+ "min_avail_phys": 22769086464,
+ "budget_never_exceeded": true,
+ "sweeps": [
+  {
+   "sweep": 0,
+   "slices_loaded": 1,
+   "bytes_loaded": 175113216,
+   "wall_s": 0.6680634,
+   "gib_per_s": 0.24411888328909565,
+   "full_coverage": true,
+   "non_finite_slices": 0
+  }
+ ],
+ "determinism_matched": 0,
+ "determinism_mismatched": 0,
+ "dynamic_events": [],
+ "slices": [
+  {
+   "sweep": 0,
+   "plan_id": 0,
+   "group": "head",
+   "bytes": 175113216,
+   "sha256": "83f7ef62c312b1a10a1fc056b8e54b8b2613d7ec651a4a3a4390b50765c10df9",
+   "read_ms": 582.49,
+   "decode_ms": 0.5609000000000001,
+   "decoded_elements": 295168,
+   "rms": 9.573957914328224,
+   "all_finite": true,
+   "worker": 0,
+   "finish_seq": 1
+  }
+ ]
+}

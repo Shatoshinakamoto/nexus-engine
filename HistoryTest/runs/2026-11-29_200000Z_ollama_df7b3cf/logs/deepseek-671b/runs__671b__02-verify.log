@@ -1,0 +1,16 @@
+{
+  "valid": true,
+  "file_uuid": "3d5e7f90-1a2b-4c3d-9e4f-5a6b7c8d9e01",
+  "generation": 1,
+  "active_slot": "A",
+  "identity_root_sha256": "136df8f0fe4ea6ba5250678e47628a0ab7c63426e4be0fef39fce68d2ad9efa2",
+  "directory_sha256": "daafc2679956202c86171f922ebc4d5995a6b6600ec0abd577eea89f8d19202a",
+  "signature_verified": false,
+  "verified_blobs": 1,
+  "license_summary": "MIT",
+  "license_flags": []
+}
+
+real	63m53.620s
+user	0m0.015s
+sys	0m0.000s

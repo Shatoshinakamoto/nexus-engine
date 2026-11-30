@@ -1,0 +1,17 @@
+0.00.126.687 I srv  llama_server: initializing ...
+0.00.126.837 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.140.260 I srv    load_model: loading model 'runs/fuse-671b/out/fused-00001-of-00009.gguf'
+0.00.328.531 W common_fit_params: failed to fit params to free device memory: was unable to fit model into system memory by reducing context, abort
+6.28.602.440 W llama_context: setting new yarn_attn_factor = 1.0000 (mscale == 1.0, mscale_all_dim = 1.0)
+6.29.128.439 I cmn          init: llama threadpool init, n_threads = 12
+6.50.178.678 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 512, kv_unified = 'true'
+6.50.207.751 I srv  server_run_i: model loaded
+6.50.208.043 I srv  server_on_li: listening on http://127.0.0.1:18732
+6.50.957.811 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+6.50.957.981 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+8.30.333.918 I slot print_timing: id  0 | task 0 | prompt eval time =   89559.50 ms /    17 tokens ( 5268.21 ms per token,     0.19 tokens per second)
+8.30.333.928 I slot print_timing: id  0 | task 0 |        eval time =    9813.19 ms /     2 tokens ( 9813.19 ms per token,     0.10 tokens per second)
+8.30.333.929 I slot print_timing: id  0 | task 0 |       total time =   99372.69 ms /    19 tokens
+8.30.333.932 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+8.30.333.933 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+8.30.337.134 I slot      release: id  0 | task 0 | stop processing: n_tokens = 18, truncated = 0

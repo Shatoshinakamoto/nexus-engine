@@ -1,0 +1,13 @@
+total 368858553
+drwxr-xr-x 1 [REDACTED:hostname] 197609           0 Nov 29 21:27 .
+drwxr-xr-x 1 [REDACTED:hostname] 197609           0 Nov 29 21:27 ..
+-rw-r--r-- 1 [REDACTED:hostname] 197609         273 Nov 29 21:27 fuse-progress.jsonl
+-rw-r--r-- 1 [REDACTED:hostname] 197609 43135339328 Nov 29 16:07 fused-00001-of-00009.gguf
+-rw-r--r-- 1 [REDACTED:hostname] 197609 47484058464 Nov 29 16:26 fused-00002-of-00009.gguf
+-rw-r--r-- 1 [REDACTED:hostname] 197609 47581974784 Nov 29 16:53 fused-00003-of-00009.gguf
+-rw-r--r-- 1 [REDACTED:hostname] 197609 45354502752 Nov 29 17:11 fused-00004-of-00009.gguf
+-rw-r--r-- 1 [REDACTED:hostname] 197609 47476689632 Nov 29 17:32 fused-00005-of-00009.gguf
+-rw-r--r-- 1 [REDACTED:hostname] 197609 45354502752 Nov 29 17:48 fused-00006-of-00009.gguf
+-rw-r--r-- 1 [REDACTED:hostname] 197609 47484058464 Nov 29 18:09 fused-00007-of-00009.gguf
+-rw-r--r-- 1 [REDACTED:hostname] 197609 41102760128 Nov 29 18:29 fused-00008-of-00009.gguf
+-rw-r--r-- 1 [REDACTED:hostname] 197609 12853144288 Nov 29 21:27 fused-00009-of-00009.gguf

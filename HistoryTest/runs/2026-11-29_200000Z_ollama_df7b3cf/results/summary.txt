@@ -1,0 +1,11 @@
+id: 2026-11-29_200000Z_ollama_df7b3cf
+verdict: pass
+verdict_reason: all product checks passed after F4
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: df7b3cfc809aec573cabd68327f4fe3856cd2b3d
+machine: pc

@@ -1,0 +1,12 @@
+{
+  "active_slot": "A",
+  "components": 21,
+  "created": "local-600b.nxm",
+  "file_uuid": "6c1a7e2b-3d4f-4b5a-9c6d-7e8f9a0b1c2d",
+  "generation": 1
+}
+
+real	9m5.836s
+user	0m0.000s
+sys	0m0.015s
+exit=0

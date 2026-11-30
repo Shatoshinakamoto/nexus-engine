@@ -1,0 +1,5 @@
+Error: invalid format: sweep 0 failed: slice blk.5.experts[138..207)/a/a/a/a/a/b/a/b/a/a/a (811440 B) did not fit the effective budget 0 B within 30s and cannot be split further
+
+real	1m42.655s
+user	0m0.000s
+sys	0m0.000s

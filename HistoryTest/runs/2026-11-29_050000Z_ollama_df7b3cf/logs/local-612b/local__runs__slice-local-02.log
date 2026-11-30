@@ -1,0 +1,39 @@
+{
+  "architecture": "<local>",
+  "budget_bytes": 13263005286,
+  "budget_never_exceeded": true,
+  "determinism_matched": 0,
+  "determinism_mismatched": 0,
+  "dynamic_events": [],
+  "max_slice_bytes": 1894715040,
+  "mem_at_start": {
+    "avail_phys": 33157513216,
+    "process_private": 129585152,
+    "process_private_peak": 132751360,
+    "total_phys": 102997602304
+  },
+  "min_avail_phys": 29765361664,
+  "peak_inflight_bytes": 4966676480,
+  "planned_slices": 98,
+  "process_private_peak": 5277237248,
+  "report_file": "runs/slice-local-02.json",
+  "shards": 1,
+  "sweeps": [
+    {
+      "bytes_loaded": 48481043456,
+      "full_coverage": true,
+      "gib_per_s": 1.1225917695378707,
+      "non_finite_slices": 0,
+      "slices_loaded": 98,
+      "sweep": 0,
+      "wall_s": 40.2207565
+    }
+  ],
+  "total_params": 79674391296,
+  "total_tensor_bytes": 48481043456,
+  "workers": 6
+}
+
+real	0m40.718s
+user	0m0.015s
+sys	0m0.015s

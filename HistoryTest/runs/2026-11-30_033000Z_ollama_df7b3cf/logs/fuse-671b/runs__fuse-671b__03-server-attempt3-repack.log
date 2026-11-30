@@ -1,0 +1,13 @@
+0.00.377.001 I srv  llama_server: initializing ...
+0.00.382.846 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.395.865 I srv    load_model: loading model 'runs/fuse-671b/out/fused-00001-of-00009.gguf'
+0.00.580.506 W common_fit_params: failed to fit params to free device memory: was unable to fit model into system memory by reducing context, abort
+6.53.044.318 E ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 376870662144
+6.53.044.324 E ggml_backend_buft_alloc_buffer_n_default: failed to allocate CPU_REPACK buffer of size 376870662144
+6.54.288.508 E llama_model_load: error loading model: unable to allocate CPU_REPACK buffer
+6.54.288.520 E llama_model_load_from_file_impl: failed to load model
+6.54.288.524 E cmn  common_init_: failed to load model 'runs/fuse-671b/out/fused-00001-of-00009.gguf'
+6.54.288.840 E srv    load_model: failed to load model, 'runs/fuse-671b/out/fused-00001-of-00009.gguf': error loading model: unable to allocate CPU_REPACK buffer
+LMSTUDIO_STARTUP_ERROR:{"schemaVersion":1,"code":"model_load_failed","message":"error loading model: unable to allocate CPU_REPACK buffer"}
+6.54.289.526 I srv   operator (): operator (): cleaning up before exit...
+6.54.291.723 E srv  server_run_i: exiting due to model loading error

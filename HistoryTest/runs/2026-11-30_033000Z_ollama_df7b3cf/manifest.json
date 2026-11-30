@@ -1,0 +1,120 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b9a66af9a2cb4d746493b244f4faf075ecf017ba653361367aa7367e035ea5d4",
+   "size": 3193
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "651c0f2dabe82ecea9cb10a464d47b70796b010b337ac11aef61fd7d86fc0f0f",
+   "size": 178
+  },
+  "logs/fuse-671b/run-fuse-671b-tail.sh": {
+   "sha256": "3b1f075073562703245e23e4f67a6d134ba33e1ffc3c5527ba0bbf440cdad6e9",
+   "size": 1281
+  },
+  "logs/fuse-671b/run-fuse-671b.sh": {
+   "sha256": "68e2538f0bc05fbe14321d4b6040b5d08bc2054b6108363cf00ea7edebbd032a",
+   "size": 1614
+  },
+  "logs/fuse-671b/runs__fuse-671b__00-fuse-attempt1-mismatch.log": {
+   "sha256": "6ff81bedd4d0a5baac37809b02824067605c14c149744c2d327d5fd780b2eda7",
+   "size": 114
+  },
+  "logs/fuse-671b/runs__fuse-671b__01-fuse-attempt2-diskfull.log": {
+   "sha256": "3e8b50e8ca503a1d2effa8a2045a07bb50374917e57bb089f6f45375c5fcc90f",
+   "size": 121
+  },
+  "logs/fuse-671b/runs__fuse-671b__01-fuse-resume.log": {
+   "sha256": "e24d234e416cc79837824795c34509b61f03a67593d4ad086813984491ce06c9",
+   "size": 1536
+  },
+  "logs/fuse-671b/runs__fuse-671b__01-outputs.txt": {
+   "sha256": "ced661f2bd1443c93472a3db1417ee6d98878afd7754c54da20e179506eb44f6",
+   "size": 1068
+  },
+  "logs/fuse-671b/runs__fuse-671b__02-slice-attempt2.log": {
+   "sha256": "1fb12a46b3ec23f41d292151145167ded213dc1a4ad8aaeebde66d1acfea7850",
+   "size": 167
+  },
+  "logs/fuse-671b/runs__fuse-671b__02-slice.log": {
+   "sha256": "8270030570a622979fdc5c759640e8291e7991f52982f188d9d2e8bceca66fed",
+   "size": 980
+  },
+  "logs/fuse-671b/runs__fuse-671b__03-chat.json": {
+   "sha256": "ba735a938a5cf10639e4ad836ec0d0d660b8a1978ee2968ad210f7cb1e368325",
+   "size": 651
+  },
+  "logs/fuse-671b/runs__fuse-671b__03-server-attempt3-repack.log": {
+   "sha256": "241d6afeea8fc690e915c106486b699e110702e7d77538b6266941bdd3462902",
+   "size": 1379
+  },
+  "logs/fuse-671b/runs__fuse-671b__03-server.log": {
+   "sha256": "d6cca8697861212947e36cf7e5eb15ef378795c8bde594adafa7abf7667a55c6",
+   "size": 1738
+  },
+  "logs/fuse-671b/runs__fuse-671b__03-timing.txt": {
+   "sha256": "00ebc86b6bf7a0a3ebee880274f7d87edeb383808b75e53377cce4e4d3c4ff00",
+   "size": 42
+  },
+  "logs/fuse-671b/runs__fuse-671b__out__fuse-progress.jsonl": {
+   "sha256": "e61228f8006fcf47cec0b954e66e053db60354d2d91f5ea720085160c35ca570",
+   "size": 274
+  },
+  "logs/fuse-671b/runs__fuse-671b__report-resume.json": {
+   "sha256": "e4fc2f963f71e8967823a39a4c7c6fd32b191be3c42dd5654a68b1d023b7c9be",
+   "size": 11321
+  },
+  "results/summary.txt": {
+   "sha256": "c8b515b25c908e4d3800bd844f2c5359919f86cd01774970522b3a07211215b0",
+   "size": 319
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0b150c5919d626085214331fa8a87d0e38cd34ef5a1db38d282a9af71180dfe0",
+  "run_id": "2026-11-29_200000Z_ollama_df7b3cf"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "claude/project-thread-j2yktk",
+  "collected_utc": "2026-11-30T03:54:06Z",
+  "commit": "df7b3cfc809aec573cabd68327f4fe3856cd2b3d",
+  "count_unit": "",
+  "date_utc": "2026-11-30T03:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_033000Z_ollama_df7b3cf",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/fuse-671b/run-fuse-671b-tail.sh": {
+    "username": 1
+   },
+   "logs/fuse-671b/run-fuse-671b.sh": {
+    "username": 1
+   },
+   "logs/fuse-671b/runs__fuse-671b__01-outputs.txt": {
+    "hostname": 12
+   }
+  },
+  "requested_by": "Big-model 600B .nxm thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "A:\\nexus-600b\\runs\\fuse-671b (owner PC)",
+  "title": "671B fuse DeepSeek-V3-0324 + R1-0528, resume, sliced reload, llama.cpp answer",
+  "verdict": "pass",
+  "verdict_reason": "completed fuse loads, reloads and answers correctly"
+ },
+ "schema": 1
+}
