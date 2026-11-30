@@ -1,0 +1,11 @@
+id: 2026-11-29_054344Z_workshop-real_8c88734
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.3
+commit: 8c88734f24e56e02dabf436fe5705ddda7273524
+machine: cloud

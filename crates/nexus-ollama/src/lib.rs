@@ -33,11 +33,13 @@ pub mod crypto_p256_jcs;
 pub mod error;
 pub mod ggml_ternary_bridge;
 pub mod gguf;
+pub mod lmstudio;
 pub mod nexus_format;
 pub mod ollama;
 pub mod quant;
 pub mod safetensors;
 pub mod safetensors_nx;
+pub mod spm;
 pub mod synth;
 pub mod universal;
 
@@ -64,15 +66,16 @@ pub use ggml_ternary_bridge::{
     BridgeFidelityReport, EncodingDescriptor, EncodingSizeClass,
 };
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
+pub use lmstudio::{discover_lmstudio_dir, list_lmstudio_models, LmStudioKind, LmStudioModel};
 pub use nexus_format::{
     ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusFile, NexusHeader,
     NexusManifest, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry, NexusTokenizer,
     PayloadVerification, NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE, NEXUS_MAGIC,
 };
 pub use ollama::{
-    discover_models_dir, list_ollama_models, parse_ollama_manifest, resolve_blob_path,
-    resolve_ollama_model, validate_sha256_digest, verify_file_sha256, OciLayer, OciManifest,
-    OllamaModelEntry,
+    discover_models_dir, list_ollama_models, list_unavailable_ollama_models, parse_ollama_manifest,
+    resolve_blob_path, resolve_ollama_model, validate_sha256_digest, verify_file_sha256, OciLayer,
+    OciManifest, OllamaModelEntry, UnavailableKind, UnavailableOllamaModel,
 };
 pub use quant::{
     dequantize, f16_to_f32, f32_to_f16, quantize_q4_0, quantize_q8_0, quantize_tq1_0,

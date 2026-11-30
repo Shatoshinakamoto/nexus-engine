@@ -1,0 +1,52 @@
+{
+  "architecture": {
+    "family": "granitehybrid",
+    "head_dim": 128,
+    "hidden_size": 1536,
+    "intermediate_size": 4096,
+    "kind": "hybrid_attention_ssm",
+    "max_seq_len": 1048576,
+    "num_attention_heads": 12,
+    "num_experts": 0,
+    "num_experts_per_tok": 0,
+    "num_kv_heads": 4,
+    "num_layers": 40,
+    "rms_norm_eps": 9.999999747378752e-6,
+    "rope_interleaved": true,
+    "rope_theta": 10000.0,
+    "ssm_d_conv": 4,
+    "ssm_d_inner": 3072,
+    "ssm_d_state": 128,
+    "ssm_dt_rank": 48,
+    "tie_word_embeddings": true,
+    "variant": {
+      "attn_scale": 0.0078125,
+      "embed_scale": 12.0,
+      "logit_scale": 6.0,
+      "no_rope": true,
+      "residual_scale": 0.2199999988079071,
+      "ssm_groups": 1
+    },
+    "vocab_size": 100352
+  },
+  "container_format": "nexus-v1",
+  "conversion_report": {
+    "compression_ratio": 1.0,
+    "mean_cosine_similarity": 1.0,
+    "mean_mse": 0.0,
+    "policy": "q8_0",
+    "preserved_tensor_count": 506,
+    "ternary_tensor_count": 0,
+    "total_source_bytes": 1555349760,
+    "total_target_bytes": 1555349760
+  },
+  "format_version": 1,
+  "layer_count": 40,
+  "output": "[REDACTED:hostname]/nexus-scratch/g4-1b.nexus",
+  "source": {
+    "format": "gguf",
+    "origin": "granite-4.0-h-1b-Q8_0.gguf",
+    "quant_policy": "q8_0"
+  },
+  "tensor_count": 506
+}

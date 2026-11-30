@@ -261,6 +261,50 @@ fn gguf_decoder(f: &Facts) -> Option<FingerprintHit> {
     Some(h)
 }
 
+/// A language model inside a NEXUS `.nexus` v1 or `.nxm` v2 container (mock audit MA-19).
+///
+/// The convert job writes canonical names (`token_embd.weight`,
+/// `layers.N.attn.q_proj.weight`) and records the architecture kind in the
+/// verified manifest; the runtime passes that kind as
+/// `nexus.architecture.kind`. Without this rule every converted model was
+/// listed as unknown. Fixture: SmolLM2-135M converted with policy `q8_0`.
+///
+/// # Security
+/// Only manifest data that the container's SHA-256 manifest digest (and, for
+/// `.nxm` v2, the segment Merkle root) already covers reaches this rule; it
+/// fires only for the two native container formats (CWE-345).
+fn nexus_decoder(f: &Facts) -> Option<FingerprintHit> {
+    if !matches!(f.format.as_deref(), Some("nexus-v1" | "nxm-v2")) {
+        return None;
+    }
+    let kind = f.metadata.get("nexus.architecture.kind")?;
+    if !matches!(kind.as_str(), "dense_transformer" | "sparse_moe" | "mamba_ssm" | "hybrid_attention_ssm") {
+        return None;
+    }
+    let emb = shape_of(f, "token_embd.weight", 2)?;
+    let mut h = FingerprintHit::new("text.decoder.nexus", "text", 0.95)
+        .role("llm")
+        .task("text-generation")
+        .prop("vocab_size", Some(emb[0]))
+        .prop("hidden_width", Some(emb[1]))
+        .prop("layers", layer_count(f, "layers."))
+        .saw(format!(
+            "verified NEXUS manifest: {kind}, token_embd.weight {}",
+            dims(emb)
+        ));
+    if let Some(a) = f.metadata.get("general.architecture") {
+        let a = a.to_ascii_lowercase();
+        if !a.is_empty()
+            && a.len() <= 64
+            && a.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_' || c == b'.')
+        {
+            h = h.arch(&a);
+        }
+    }
+    Some(h)
+}
+
 /// Transformers-style decoder with a language-model head. Fixture: `tinyllama-1.1b-chat`.
 ///
 /// A decoder with tied embeddings (`tie_word_embeddings: true`: SmolLM2, Qwen2.5-0.5B,
@@ -758,8 +802,9 @@ fn audio_codec(f: &Facts) -> Option<FingerprintHit> {
     )
 }
 
-const ALL: [fn(&Facts) -> Option<FingerprintHit>; 15] = [
+const ALL: [fn(&Facts) -> Option<FingerprintHit>; 16] = [
     gguf_decoder,
+    nexus_decoder,
     transformers_decoder,
     mamba,
     encoder,

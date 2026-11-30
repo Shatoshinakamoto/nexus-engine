@@ -1,0 +1,1 @@
+nexus-ollama compile gpt-oss-20b-MXFP4.gguf -o gpt-oss-20b.nexus --policy q4_0; nexus-runtime run gpt-oss-20b.nexus --chat --prompt '<prompt>' --max-tokens 48 --json

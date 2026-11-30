@@ -24,6 +24,12 @@ path = "src/lib.rs"
 name = "nexus-runtime"
 path = "src/main.rs"
 
+# The S2 sandbox's default converter (mock audit MA-10): only the PyTorch converter, no GUI/GL imports,
+# so it starts inside the Windows AppContainer profile. Ships next to nexus-runtime.
+[[bin]]
+name = "nexus-s2-converter"
+path = "src/bin/nexus_s2_converter.rs"
+
 [dependencies]
 nexus-p2p-profile.workspace = true
 # Track 2 crates ONLY — strict decoupling from Track 1 middleware crates
@@ -60,3 +66,9 @@ getrandom = "0.2"
 
 [dev-dependencies]
 reqwest.workspace = true
+
+# Windows isolation profile of the S2 sandboxed converter (sandbox_windows.rs, mock audit MA-10):
+# AppContainer + Job Object APIs. windows-sys 0.61.2 is already in the lock (tokio / mio); this only
+# enables the extra API modules. Microsoft's own bindings; no new crate is downloaded.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading"] }

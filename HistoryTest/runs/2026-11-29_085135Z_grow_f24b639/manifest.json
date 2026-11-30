@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df050d79f66d842045e2feaba3fa1460ede10b75dbab587fdf89e193ecc9d4e4",
+   "size": 1411
+  },
+  "command.txt": {
+   "sha256": "1f284bf1aa019d2e5803b712e58cd2ec93ff85c39734b9c07210b0c4dd015e8e",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "03cf3c5eabff1db157b29c90adb9a330916d770c32b25704b3036f084d33989f",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "f4d425730dad01461cd173db42c2fcab834b60f9df6c44aac324ae95f9d55aa3",
+   "size": 754
+  },
+  "results/summary.txt": {
+   "sha256": "644bca2a78120aee5fb143b8ad58b7a126cea954d166ddb5fd890c40947eb019",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aee4af90e5cdd2ef6fd93e59cf9bc3db01f398e1c49c328cfff2e390341b71d6",
+  "run_id": "2026-11-29_085124Z_grow_f24b639"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "collected_utc": "",
+  "commit": "f24b639753f6ff3615c88f402fc31c4161162e10",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T08:51:35Z",
+  "dirty": false,
+  "duration_s": 113.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_085135Z_grow_f24b639",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Grow .nxm models to 600B",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Model growth: unit tests (lib)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

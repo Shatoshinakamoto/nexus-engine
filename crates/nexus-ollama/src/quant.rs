@@ -122,7 +122,7 @@ pub enum GgmlType {
     BF16,
     TQ1_0,
     TQ2_0,
-    /// OCP microscaling FP4 (`block_mxfp4`: E8M0 scale + 32 E2M1 nibbles, 17 bytes), GGUF id 39.
+    /// OCP Microscaling FP4 (gpt-oss experts): 32 E2M1 values sharing one E8M0 scale (mock audit MA-24).
     MXFP4,
 }
 
@@ -265,6 +265,7 @@ impl GgmlType {
             I32 => (1, 4),
             I64 | F64 => (1, 8),
             Q4_0 | IQ4_NL => (32, 18),
+            MXFP4 => (32, 17),
             Q4_1 => (32, 20),
             Q5_0 => (32, 22),
             Q5_1 => (32, 24),
@@ -286,7 +287,6 @@ impl GgmlType {
             IQ1_M => (256, 56),
             TQ1_0 => (256, 54),
             TQ2_0 => (256, 66),
-            MXFP4 => (32, 17),
         }
     }
 
@@ -314,6 +314,16 @@ impl GgmlType {
             IQ2_XXS | IQ2_XS | IQ3_XXS | IQ1_S | IQ3_S | IQ2_S | IQ1_M | I64
         )
     }
+}
+
+/// E2M1 values doubled (ggml `kvalues_mxfp4`); the E8M0 scale is halved to match.
+const MXFP4_VALUES: [i8; 16] = [0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12];
+
+/// `2^(e - 127) / 2` for an E8M0 exponent byte, exactly as ggml `GGML_E8M0_TO_FP32_HALF` (no NaN: 0xFF gives 2^127).
+#[inline]
+fn e8m0_half(e: u8) -> f32 {
+    let bits: u32 = if e < 2 { 0x0020_0000u32 << e } else { (e as u32 - 1) << 23 };
+    f32::from_bits(bits)
 }
 
 const IQ4_NL_VALUES: [i8; 16] = [
@@ -441,6 +451,14 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
                         let d = h(b, 0);
                         for j in 0..32 {
                             y[j] = (b[4 + j] as i8) as f32 * d;
+                        }
+                    }
+                    MXFP4 => {
+                        // Block: 1 byte E8M0 scale, then 16 bytes of packed E2M1 nibbles (low = first half).
+                        let d = e8m0_half(b[0]);
+                        for j in 0..16 {
+                            y[j] = d * MXFP4_VALUES[(b[1 + j] & 0xf) as usize] as f32;
+                            y[j + 16] = d * MXFP4_VALUES[(b[1 + j] >> 4) as usize] as f32;
                         }
                     }
                     IQ4_NL => {
@@ -651,25 +669,6 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
                                     out_idx += 1;
                                 }
                             }
-                        }
-                    }
-                    MXFP4 => {
-                        // Upstream ggml-org/llama.cpp `dequantize_row_mxfp4` (`block_mxfp4`, 17 bytes / 32
-                        // elements): e (E8M0 scale) then qs[16]; low nibbles are y[0..16], high y[16..32].
-                        // `kvalues_mxfp4` holds the E2M1 values doubled, so the scale is
-                        // `ggml_e8m0_to_fp32_half(e)` = 2^(e-128) (bit pattern copied from upstream).
-                        const KV: [i8; 16] =
-                            [0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12];
-                        let e = b[0];
-                        let bits: u32 = if e < 2 {
-                            0x0020_0000u32 << e
-                        } else {
-                            ((e as u32) - 1) << 23
-                        };
-                        let d = f32::from_bits(bits);
-                        for j in 0..16 {
-                            y[j] = KV[(b[1 + j] & 0x0f) as usize] as f32 * d;
-                            y[j + 16] = KV[(b[1 + j] >> 4) as usize] as f32 * d;
                         }
                     }
                     _ => unreachable!("handled by can_dequantize"),
@@ -1029,25 +1028,26 @@ mod tests {
         assert_eq!(y1, x);
         assert_eq!(y2, x);
     }
+}
 
+#[cfg(test)]
+mod mxfp4_tests {
+    use super::*;
+
+    /// MA-24: MXFP4 decodes like ggml `dequantize_row_mxfp4`: value = E2M1 x 2^(e - 127).
     #[test]
-    fn mxfp4_matches_upstream_layout() {
-        // e = 128 -> scale 2^0 = 1.0 on the doubled E2M1 table; e = 127 -> 0.5.
-        let mut b = vec![0u8; 34];
-        b[0] = 128;
-        for j in 0..16 {
-            b[1 + j] = (j as u8) | (((15 - j) as u8) << 4);
-        }
-        b[17] = 127;
-        b[18] = 0x77; // low 7 -> 12, high 7 -> 12
-        let y = dequantize(GgmlType::MXFP4, &b, 64).unwrap();
-        assert_eq!(y[1], 1.0);
-        assert_eq!(y[7], 12.0);
-        assert_eq!(y[9], -1.0);
-        assert_eq!(y[16], -12.0); // high nibble of qs[0] = 15
-        assert_eq!(y[32], 6.0); // 12 * 0.5
-        assert_eq!(y[48], 6.0);
+    fn mxfp4_block_matches_reference_values() {
         assert_eq!(GgmlType::from_id(39).unwrap(), GgmlType::MXFP4);
         assert_eq!(GgmlType::MXFP4.byte_size(64).unwrap(), 34);
+        let mut b = vec![0u8; 17];
+        b[0] = 127; // scale 2^0
+        b[1] = 0x9 | (0x7 << 4); // element 0 = -0.5 (code 9), element 16 = 6.0 (code 7)
+        b[2] = 0x2 | (0xF << 4); // element 1 = 1.0, element 17 = -6.0
+        let y = dequantize(GgmlType::MXFP4, &b, 32).unwrap();
+        assert_eq!((y[0], y[16], y[1], y[17]), (-0.5, 6.0, 1.0, -6.0));
+        b[0] = 129; // scale 2^2
+        let y = dequantize(GgmlType::MXFP4, &b, 32).unwrap();
+        assert_eq!(y[16], 24.0);
+        assert!(e8m0_half(0) > 0.0 && e8m0_half(255).is_finite());
     }
 }

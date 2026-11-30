@@ -199,7 +199,8 @@ test("everyday settings are listed but do not ask", () => {
     // Catalog search is off by default since the first-run wizard (private choice first), so turning it on is the edit.
     c.privacy.allowCatalogSearch = true;
     c.modelRoots = ["/models"];
-    c.mockUpstream = false;
+    // The default is real replies since 2026-11-29, so turning demo replies on is the edit.
+    c.mockUpstream = true;
   });
   const changes = configChanges(b, next);
   assert.equal(changes.length, 7);

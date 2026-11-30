@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b53a04b94eed143429e20777e8a703e8bf7fbc8204c0156904a1a14c70973e90",
+   "size": 1528
+  },
+  "command.txt": {
+   "sha256": "1d6570ccdab26937bf425f140b24bb844c21c9bab3aa5c5b3be4ead263c77656",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "4bdd53a494ec9f73579f95d2adcd97980fc063e1af941e6ea4a4ed29cb295176",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "4c4d9ae6a02b5e1063d9681f7e0a065e7c94541402a457440c3a039706037417",
+   "size": 1759
+  },
+  "results/summary.txt": {
+   "sha256": "1d373085158f07bc9d1d7d7866cb282106231e3ed41da153a6cafa6c564b777c",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d4827c1ab656378b62ce7ef64a1427efeef2d04de03ceea3e8bee14b81effa7",
+  "run_id": "2026-11-29_044956Z_mock-audit_6e2bac5"
+ },
+ "run": {
+  "area": "fuse",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "02de6845a5f26deb31cd8c299b8b4a180b715382",
+  "count_unit": "tests",
+  "date_utc": "2026-11-29T05:07:11Z",
+  "dirty": false,
+  "duration_s": 71.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_050711Z_fuse_02de684",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 695,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fuse backend: route tests, native backend regression, runtime and ollama unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

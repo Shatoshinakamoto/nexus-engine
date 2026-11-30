@@ -2,14 +2,139 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-29 — New Mamba-2, Gemma 4 and GLM-4 paths fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-190, CWE-754, CWE-74, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/ssm.rs` (`mamba2_step`), `crates/nexus-ollama/src/arch.rs`, `ollama.rs`, `crates/nexus-runtime/src/engine.rs`, `tokenizer.rs`, `tests/real/production/live_local_models.py`
+- **What changed:** the Mamba-2 step checks every slice length with checked arithmetic and refuses a head count that is not a multiple of the group count; the Mamba-2 loader refuses a positive or non-finite decay `A` and any length that does not match the declared geometry. Per-layer KV-head lists and Gemma 4 sliding patterns are read exactly or the file is refused. Gemma 4 variants that are not implemented (per-layer embeddings, shared KV, MoE) are refused at conversion instead of producing a wrong model. Granite, Gemma 4 and GLM chat control tokens (including GLM's `/nothink`) are inserted by code only; message text stays plain text. A null `layers` list in an Ollama manifest reads as empty instead of failing the scan.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-11; OWASP ASVS V5.1; CISA Secure by Design (fail closed, no silently wrong model).
+- **Accepted risk:** none new.
+- **Verification:** unit tests `mamba2_step_matches_the_hand_computed_recurrence`, `mamba2_heads_share_their_group_and_bad_geometry_is_refused`, `per_layer_kv_heads_and_patterns_are_read_or_refused`, `granite_turns_render_like_the_granite_template`, `gemma4_turns_open_an_empty_thought_channel`, `glm_turns_render_like_the_glm_template_without_thinking`, `cloud_and_missing_weight_models_are_reported_not_listed`; real run [`2026-11-29_214051Z_model-families_68e8ec4`](../HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md).
+
+## 2026-11-29 — Growth refuses sources whose weights are unrelated to the base
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (inputs validated for meaning, not only shape), CWE-400, CWE-200
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/grow_native.rs` (`kinship`, `run_grow`, plan field `allow_unrelated`, report field `kinship`)
+- **What changed:** before writing anything, each distinct non-base source is compared with the base: mean cosine of `attn_output` and `ffn_down` over up to 8 layers and 256 sampled rows each. Below 0.8 the grow is refused unless the plan sets `allow_unrelated`. The refusal names no host path, and the report lists kinship by file name only. Work is bounded to 16 tensors x 256 rows. Non-finite weights count as cosine 0 (fail closed).
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation): a plan that would produce a broken model (measured: Qwen2.5-Coder with Qwen2.5-Instruct, cosine 0.45, 0 of 8 answers) is refused instead of silently writing hundreds of GB of unusable weights.
+- **Verification:** `cargo test --release -p nexus-runtime --test grow_native` 8 passed, including `unrelated_sources_are_refused_unless_allowed` (run folder linked in the CHANGELOG entry).
+
+## 2026-11-29 — Model growth reads untrusted models safely and never overwrites
+- **Type:** hardening (new feature built with controls), plus one patch found before release
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-367, CWE-125, CWE-190, CWE-400, CWE-345, CWE-494, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/grow_native.rs` (new), `grow_nxm.rs` (new), `main.rs` (`grow`, `grow-scan`)
+- **What changed:**
+  - Growth plans are range-checked, and every source must match the base's architecture, width, heads, vocabulary and tokenizer.
+  - Model bytes are read only through the bounds-checked GGUF reader, with checked arithmetic throughout.
+  - The output size is capped before writing, and only one tensor is held in memory.
+  - Output is written to `<out>.part` (`create_new`) and hard-linked into place, so no existing file is replaced.
+  - `.nxm` linked sources are confined to approved roots and must match the recorded SHA-256 before use.
+  - Patch: the first version renamed the finished file over `--out`, which could replace a source model given as the output. Found by the test `incompatible_sources_are_refused` and fixed before release.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-7 (integrity of linked components), SC-5 (resource limits); OWASP ASVS V5.1 (allow-list validation), V12.3 (file handling: no overwrite, confined paths).
+- **Accepted risk:** the random router uses SplitMix64. It is model initialisation, not a secret (CWE-338 does not apply). `llama-cpp-python==0.3.16` is used only by test scripts and was not checked against an advisory database in this change; run `pip-audit` before use.
+- **Verification:** `cargo test --release -p nexus-runtime --test grow_native` 7 passed ([run](../HistoryTest/runs/2026-11-29_085124Z_grow_f24b639/RUN.md)). Tamper refusal, overwrite refusal, disk cap and stop are covered there. Unit tests 7 passed ([run](../HistoryTest/runs/2026-11-29_085135Z_grow_f24b639/RUN.md)).
+
+## 2026-11-29 — gpt-oss tensors and large downloads are bounded
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-125, CWE-190, CWE-754, CWE-74, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/quant.rs` (MXFP4), `arch.rs` (`packed_expert_biases`), `compiler.rs`, `crates/nexus-ternary-kernels/src/ops.rs` (sinks, YaRN), `crates/nexus-runtime/src/engine.rs`, `tokenizer.rs`, `scripts/real/fetch_models.py`
+- **What changed:** MXFP4 blocks are decoded only when the byte length is an exact multiple of 17 per 32 values; packed expert biases are split only when their shape matches the declared expert count; attention sinks must be one finite value per head; an unknown expert activation is refused. Harmony control tokens are inserted by code only, message text is plain text. Large model downloads need `--allow-large` and stay under a 16 GiB per-file and 20 GiB per-run cap.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SC-5 / CWE-400 (resource limits on downloads); OWASP ASVS V5.1; CISA Secure by Design (fail closed, no silently wrong model).
+- **Accepted risk:** none new.
+- **Verification:** unit tests `mxfp4_tests`, `gpt_oss_expert_biases_and_sinks_are_mapped`, `attention_sinks_join_the_softmax_without_a_value`, `yarn_rope_blends_like_llama_cpp`, `harmony_turns_open_the_final_channel`; real run [`2026-11-29_090313Z_gpt-oss_7ff5395`](../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md).
+
+## 2026-11-29 — New model families fail closed; model discovery stays read-only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754, CWE-20, CWE-125, CWE-190, CWE-74, CWE-59, CWE-22, CWE-400, CWE-200
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/arch.rs` (`fused_parts`, `ArchVariant`, `gguf_variant`), `compiler.rs`, `ollama.rs`, `lmstudio.rs` (new), `crates/nexus-runtime/src/engine.rs`, `tokenizer.rs`, `crates/nexus-ternary-kernels/src/ops.rs`, `tests/real/production/live_local_models.py`
+- **What changed:** fused tensors are split only when the rows add up exactly to the declared heads; otherwise conversion stops. The engine refuses a manifest whose variant it cannot honour (unknown activation, rotary size above the head, zero window, non-finite or non-positive scale) and a position beyond the active LongRoPE factors. Gemma safetensors and Granite 4 hybrid are refused at conversion. Gemma and Phi chat control tokens are inserted by code only; message text is encoded as plain text. The LM Studio scan is two levels deep, never follows links or junctions and stops after 100 000 entries. A cloud-model error never echoes the remote host. The local-model test no longer creates hard links and opens originals read-only.
+- **Why it is secure now:** NIST SP 800-53 SI-10 (input validation), SI-11 (error handling without internals), AC-6 (least privilege: read-only use of the person's model files); OWASP ASVS V5.1 (allow-list validation); CISA Secure by Design (fail closed instead of producing a silently wrong model).
+- **Accepted risk:** none new. Kernel inputs stay bounds-checked (`CWE-125`, `CWE-190`).
+- **Verification:** unit tests `fused_tensors_split_by_declared_rows_or_are_refused`, `sliding_layer_pattern_matches_llama_cpp`, `rope_apply_*`, `windowed_attention_*`, `gemma_turns_*`, `phi_turns_*`, `cloud_and_missing_weight_models_are_reported_not_listed`, `finds_gguf_projectors_and_safetensors_folders`; real-model run [`2026-11-29_083147Z_model-families_0d58276`](../HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md).
+
+## 2026-11-29 — Convert-job errors carry a sanitised cause
+- **Type:** hardening / patch (information-disclosure control kept, usability fixed)
+- **CVE / CWE / advisory:** none; CWE-209, CWE-200, CWE-117
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/jobs.rs`, `sandboxed_converter.rs` (`display_safe_reason`, `looks_like_path`)
+- **What changed:** the job error used to be a fixed string, which hid the cause of every failure. It now includes the internal error, passed through the sanitiser: printable ASCII only; anything that looks like a path (`/x`, `~/x`, `C:\x`, `C:/x`, UNC, backslashes, two or more `/`) becomes `<path>`; at most 400 characters. The S2 stderr sanitiser uses the same, broader path detection, which before caught only `/`-paths.
+- **Why it is secure now:** OWASP ASVS V7.4.1 (generic message without internals or paths); NIST SP 800-53 SI-11 (error handling).
+- **Accepted risk:** tensor names and type ids from the model file appear in the message. They are display-safe and bounded, and they come from the person's own file.
+- **Verification:** unit test `display_safe_reason_keeps_the_cause_and_drops_paths`; the job-resume test asserts no host path appears in the error; runtime library 627 passed. The run that found it: [`2026-11-29_070047Z_local-models-pc_5ac7259`](../HistoryTest/runs/2026-11-29_070047Z_local-models-pc_5ac7259/RUN.md).
+
+## 2026-11-29 — Windows isolation profile for the S2 sandboxed converter
+- **Type:** hardening (new platform profile; replaces a fail-closed refusal)
+- **CVE / CWE / advisory:** none; CWE-502, CWE-400, CWE-403, CWE-427, CWE-78, CWE-200, CWE-693
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/sandbox_windows.rs` (new), `sandboxed_converter.rs`, `src/bin/nexus_s2_converter.rs` (new), `unx_routes.rs` (pin), `Cargo.toml` (windows-sys =0.61.2 features, already in the lock), `claude-rust/scripts/package.mjs`, `external-signing.mjs`
+- **What changed:** on Windows the converter is copied into a fresh per-run folder under the models folder's scratch, the AppContainer SID is granted access to that folder only, and the converter is created suspended with `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` (no capabilities), `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` (stdin, stdout, stderr pipe), `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED`, `DETACHED_PROCESS`, a fixed environment (profile and temp variables point at the scratch folder) and a fixed command line; it is assigned to a Job Object (kill-on-close, ActiveProcessLimit 1, 8 GiB process memory, 600 s CPU, die on unhandled exception, all UI restrictions) before it is resumed. Windows has no RLIMIT_FSIZE, so the runner watches the output size and kills the job past 8 GiB. The run folder is removed after every run. The default converter is the small `nexus-s2-converter` next to the runtime, resolved from the runtime's canonical folder, never from PATH (CWE-427).
+- **Why it is secure now:** NIST SP 800-53 SC-39 (process isolation), SC-7 (no network), AC-6 (least privilege: no admin, no capabilities), SI-10; CISA Secure by Design. Equivalent in effect to the Linux profile (network denied, no child processes, bounded resources, dies with the parent).
+- **Accepted risk:** an AppContainer can still read what "ALL APPLICATION PACKAGES" may read (System32), as every Store app can. The profile needs Windows 8 or later; older systems are refused.
+- **Verification:** [`2026-11-29_061940Z_fuse-real_5b80e01`](../HistoryTest/runs/2026-11-29_061940Z_fuse-real_5b80e01/RUN.md), [`2026-11-29_064122Z_s2-converter-pc_3bc0b48`](../HistoryTest/runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md), [`2026-11-29_065038Z_s2-converter-pc_2673d17`](../HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md). The first two runs failed and are kept as found; the third, at the exact commit with no changes, passed 26/26.
+
+## 2026-11-29 — Sandboxed PyTorch converter ships; S2 sandbox restrictions narrowed, not removed
+- **Type:** hardening (new parser of untrusted data inside the existing sandbox) + patch (argv bug)
+- **CVE / CWE / advisory:** none; CWE-502, CWE-125, CWE-190, CWE-400, CWE-787, CWE-20, CWE-22, CWE-59
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/torch_convert.rs` (new), `main.rs`, `sandboxed_converter.rs`, `unx_routes.rs`; `crates/nexus-ollama/src/spm.rs` (new), `safetensors.rs`; `scripts/real/fetch_models.py`
+- **What changed:**
+  - The converter runs only as the sandboxed child (fixed argv, checked before any async runtime or thread exists; seccomp, NO_NEW_PRIVS, rlimits unchanged). Pickles are read by candle-core's data-only unpickler: nothing is imported or called; only `torch._utils._rebuild_tensor_v2` (and its parameter / subclass wrappers) is recognised as a tensor. Every storage count, offset and stride is checked against the file length and the storage size with checked arithmetic before a byte is read; big-endian files, control characters in names, duplicate names and more than 200 000 tensors are refused; the safetensors header is written with serde_json.
+  - Narrowed restrictions (each was blocking legitimate local use; the protection stays): (1) the converter no longer has to be configured; the default is the runtime's own binary, pinned by its canonical path and file stem, so still no unpinned program runs. (2) The converter path may contain plain spaces (Windows `Program Files`); control characters and other whitespace are still refused. (3) Sources may be in a sub-folder of the models folder: relative path, plain components only, at most 8, no symlink in any component, canonical path inside the root, regular file.
+  - Fixed: the runner passed argv[0] twice, so the child missed the protocol flag.
+  - SentencePiece reader: a bounds-checked protobuf subset (no recursion, at most 1 048 576 pieces of 1 KiB, file at most 64 MiB, UTF-8 and finite scores required, special ids must name a real piece).
+  - The fetcher downloads pickle checkpoints only with `--allow-pickle-for-sandbox` and never opens them.
+- **Why it is secure now:** NIST SP 800-53 SC-39 (process isolation), SI-10 (input validation), SI-7; OWASP ASVS V5.5 (deserialisation), V12.3; CISA Secure by Design (secure default instead of a refusal that pushes people to unsafe tools).
+- **Accepted risk:** candle's unpickler clones memo entries, so a crafted pickle can use a lot of memory or CPU; this is bounded by the sandbox's RLIMIT_AS and RLIMIT_CPU and the wall-clock kill. The S2 sandbox is still Linux x86_64 only; other platforms are refused (`unsupported-platform`).
+- **Verification:** [`2026-11-29_060856Z_s2-converter_5194e00`](../HistoryTest/runs/2026-11-29_060856Z_s2-converter_5194e00/RUN.md), [`2026-11-29_061008Z_s2-converter-real_5194e00`](../HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md): real checkpoints bit-exact; `os.system` REDUCE never runs; out-of-bounds, truncated, control-character, big-endian, non-PyTorch, symlinked and traversal inputs refused; SentencePiece unit tests include every truncation of a valid model.
+
+## 2026-11-29 — Detection of native containers reads only verified manifests through the confined handle
+- **Type:** hardening (new detection path with controls)
+- **CVE / CWE / advisory:** none; CWE-367, CWE-345, CWE-400, CWE-116
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/universal.rs` (`open_from_handle`), `crates/nexus-runtime/src/tags.rs`, `crates/nexus-detect/src/fingerprint.rs`
+- **What changed:** explain now reads `.nexus` v1 / `.nxm` v2 manifests. The file is opened from the handle detection already confined to the models folder (no second path lookup); SafeTensors-NX is refused on that path because its reader opens by path. The manifest is used only after its SHA-256 (and the `.nxm` v2 segment Merkle root) verified; a container that fails gives no facts. At most 200 000 tensors are taken; the architecture name and encoding are kept only when they are plain tokens.
+- **Why it is secure now:** NIST SP 800-53 SI-7, SI-10; OWASP ASVS V5.1, V12.3.
+- **Verification:** [`2026-11-29_054239Z_detect-nxm_8c88734`](../HistoryTest/runs/2026-11-29_054239Z_detect-nxm_8c88734/RUN.md) (fingerprint refuses other formats, missing or hostile architecture kinds; route test on `.nexus` and `.nxm` fixtures; clippy 0) and [`2026-11-29_054344Z_workshop-real_8c88734`](../HistoryTest/runs/2026-11-29_054344Z_workshop-real_8c88734/RUN.md) (12/12 on real weights).
+
+## 2026-11-29 — Workshop: fabricated provenance and licence values removed, job ids checked
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345 (made-up hashes in provenance), CWE-330 (fixed UUID), CWE-20, CWE-22
+- **Severity:** not scored; KEV no
+- **Affected:** `claude-ui/src/views/ModelWorkshop.tsx`, `Models.tsx`, `lib/unxModels.ts`, `shared/endpoints.ts`, `bridge/types.ts`; `claude-rust/core/src/{methods,endpoints,describe}.rs`; `crates/nexus-runtime/src/{unx_routes,native_work,server}.rs`
+- **What changed:** the Provenance tab no longer posts records with invented output/recipe/evaluation digests and scores; the Compose tab no longer claims Apache-2.0 / commercial-allowed for every component or reuses one fixed UUID; notes are no longer filed under an all-zero digest (now refused). The new `modelsFuse` action is a native-confirmed sensitive action; `jobGet` / `jobResult` put a job id into the path only when it matches the runtime's own shape (`job_` + 24..48 lowercase hex), so a body cannot steer the request to another route.
+- **Why it is secure now:** NIST SP 800-53 SI-7 (records name only real digests), AU-10, AC-3 (confirmed mutating actions); OWASP ASVS V5.1 (allow-listed policy, output name, SPDX id, job id).
+- **Verification:** [`2026-11-29_052451Z_workshop_8c2f38b`](../HistoryTest/runs/2026-11-29_052451Z_workshop_8c2f38b/RUN.md) (runtime lib 624, route tests, claude-ui 181, core 163 + 13 parity, fixtures up to date; hostile job ids refused) and [`2026-11-29_052545Z_workshop-real_8c2f38b`](../HistoryTest/runs/2026-11-29_052545Z_workshop-real_8c2f38b/RUN.md) (10/10 on real SmolLM2 weights). The first attempt of the real run, [`2026-11-29_052533Z_workshop-real_8c2f38b`](../HistoryTest/runs/2026-11-29_052533Z_workshop-real_8c2f38b/RUN.md), is marked invalid: it skipped because the models variable was not exported.
+
+## 2026-11-29 — Fuse route: confined model references, every shard digest-bound
+- **Type:** hardening (new feature with controls)
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-345, CWE-20, CWE-400, CWE-502
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/fuse_native.rs`, `native_work.rs` (`fuse` op), `server.rs` (`POST /v1/nexus/jobs/fuse`), `nexus-ollama` `safetensors.rs`
+- **What changed:** a new management route fuses local models. Bare names must resolve inside the models folder; absolute paths must be regular non-symlinked files with an allowed suffix (or an Ollama GGUF blob). A sharded model's digest covers the index and every shard. Publishing never overwrites (`create_dir`, `create_new`, `hard_link`). The default caps are sized from the models; the bounds of `ProductionCaps` (1 TiB, 24 h) and the memory pre-check still apply, so the change narrows a limit that refused legitimate local merges without removing it.
+- **Why it is secure now:** NIST SP 800-53 AC-3, SI-7, SI-10; OWASP ASVS V5.1, V12.3. Model bytes are only read by the bounds-checked readers; nothing is executed.
+- **Verification:** [`2026-11-29_050711Z_fuse_02de684`](../HistoryTest/runs/2026-11-29_050711Z_fuse_02de684/RUN.md) (refusal tests for traversal, symlink, bad weights, missing base, unconfirmed, unlike architectures; no overwrite on publish) and [`2026-11-29_050828Z_fuse-real_02de684`](../HistoryTest/runs/2026-11-29_050828Z_fuse-real_02de684/RUN.md) (22/22 on real models).
+
+## 2026-11-29 — Mock audit: fabricated completion claims removed, honest default
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity), CWE-1188 (insecure default)
+- **Severity:** not scored; KEV no
+- **Affected:** `docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.{md,txt}`, `docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md`, `scripts/verify-fourth-mode-checklist.py`, desktop config default (`claude-ui/src/shared/config.ts`, `claude-rust/core/src/config.rs`)
+- **What changed:** 16,860 unearned capability ticks reset; the CI verifier now fails on any tick without an archived run instead of requiring all ticks; the desktop no longer defaults to canned demo replies.
+- **Why it is secure now:** status claims are bound to evidence (NIST SP 800-53 SA-11, SI-7; NIST SSDF PW.8), and the default behaviour is the real one (CISA Secure by Design). No access-control, isolation or content-safety control changed; D10 untouched.
+- **Verification:** [`2026-11-29_044956Z_mock-audit_6e2bac5`](../HistoryTest/runs/2026-11-29_044956Z_mock-audit_6e2bac5/RUN.md): honesty gate PASS (0 ticked), roadmap and docs checks PASS, parity fixtures up to date, claude-ui 178 pass / 0 fail, claude-rust-core 176 pass / 0 fail.
 ## 2026-11-29 — Big-model loader, fuse and linked composites from the CLI
 - **Type:** hardening (new code), patch
 - **CVE / CWE / advisory:** none; CWE-22, CWE-73, CWE-125, CWE-190, CWE-345, CWE-400, CWE-754, CWE-770
 - **Severity:** not scored; KEV no
-- **Affected:** `crates/nexus-ollama` (`big_model.rs`, `main.rs`, `gguf.rs`, `quant.rs`, `ollama.rs`)
-- **What changed:** new sliced loader and fuse for models larger than RAM; `--root ALIAS=DIR` registers approved roots for linked composite components (before it, the CLI refused every linked component); GGUF magic sniffing in `compile-nxm`; cloud-model reporting in the Ollama reader. Two `unsafe` blocks call read-only `kernel32` memory queries with correctly sized `repr(C)` structs.
+- **Affected:** `crates/nexus-ollama` (`big_model.rs`, `main.rs`, `gguf.rs`)
+- **What changed:** new sliced loader and fuse for models larger than RAM; `--root ALIAS=DIR` registers approved roots for linked composite components (before it, the CLI refused every linked component); GGUF magic sniffing in `compile-nxm`. Two `unsafe` blocks call read-only `kernel32` memory queries with correctly sized `repr(C)` structs.
 - **Why it is secure now:** linked paths still resolve only inside canonicalised approved roots with symlink-escape refusal and on-disk lengths checked against the directory (`UNX-SEC-02`, CWE-22, CWE-345); every range is checked and every buffer is gated by a RAM budget with fallible reservation (CWE-125, CWE-190, CWE-400, CWE-770); outputs are created with `create_new` in new directories (CWE-73); failed checks exit non-zero (CWE-754). No control was removed; no new dependency (SSDF PW.4).
-- **Verification:** `cargo test -p nexus-ollama` (all pass; 10 `big_model` tests incl. malformed-split, no-overwrite, pressure fail-closed, MLA exact rebuild, cloud manifests); real runs in [W8](qa/real-run/w8-600b.md), including 9/9 shard digests matching Hugging Face's published SHA-256.
+- **Verification:** `cargo test -p nexus-ollama` (all pass; `big_model` tests incl. malformed-split, no-overwrite, pressure fail-closed, MLA exact rebuild, resume); real runs in [W8](qa/real-run/w8-600b.md), including 9/9 shard digests matching Hugging Face's published SHA-256.
 
 ## 2026-11-29 — Defender false-positive report submitted
 - **Type:** accepted risk (open)

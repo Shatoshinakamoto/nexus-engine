@@ -1,0 +1,30 @@
+== cargo test --test fuse_native
+test bad_fuse_requests_are_refused ... ok
+test three_way_linear_fuse_is_the_weighted_mean_and_is_published ... ok
+test gguf_models_fuse_to_a_gguf_that_converts_to_nxm ... ok
+test two_way_fuse_equals_the_two_model_merger ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+== cargo test --test native_backends
+test connector_inputs_are_checked ... ok
+test caller_can_only_tighten_the_gate ... ok
+test good_merge_passes_with_measured_scores_and_a_record ... ok
+test cancel_removes_the_job_folder ... ok
+test bad_datasets_and_bounds_are_refused ... ok
+test hostile_and_mismatched_inputs_are_refused ... ok
+test merge_endpoints_equal_the_parents ... ok
+test merge_route_with_the_native_backend_and_mergekit_still_refuses ... ok
+test lora_merge_equals_the_exact_result_and_rejects_bad_adapters ... ok
+test real_smollm2_merge_and_quantise_match_the_references ... ok
+test repeat_merge_is_byte_identical ... ok
+test revoking_a_consent_quarantines_what_was_trained_under_it ... ok
+test connector_training_is_real_measured_and_gated ... ok
+test quantise_policies_are_measured_gated_and_recorded ... ok
+test revoking_a_consent_stops_a_running_training_job ... ok
+test unrelated_models_fail_the_merge_gate ... ok
+test train_finetune_and_lora_merge_work_end_to_end ... ok
+test merge_is_byte_identical_to_the_numpy_reference ... ok
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.71s
+== cargo test --lib (nexus-runtime)
+test result: ok. 624 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 15.73s
+== cargo test --lib (nexus-ollama)
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s

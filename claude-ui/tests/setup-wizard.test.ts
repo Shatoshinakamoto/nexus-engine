@@ -41,7 +41,7 @@ test("the wizard's steps: Import comes second, and only when there is something 
 
 test("Finish saves the draft with setup marked done, through the validator, and lists what asks", () => {
   const saved = defaultConfig();
-  const draft = withProxy({ ...saved, mockUpstream: false }, { binary: "/opt/nexus/bin/nexus-proxy" });
+  const draft = withProxy({ ...saved, mockUpstream: true }, { binary: "/opt/nexus/bin/nexus-proxy" });
   const r = finishedConfig(draft);
   assert.ok(r.ok);
   assert.equal(r.config.setupDone, true);
@@ -66,7 +66,7 @@ test("a service restarts only when a setting its launch reads changed", () => {
   const a = defaultConfig();
   assert.equal(launchChanged(a, a, "proxy"), false);
   assert.equal(launchChanged(a, { ...a, appearance: { ...a.appearance, theme: "dark" } }, "proxy"), false, "the theme is not a launch setting");
-  assert.equal(launchChanged(a, { ...a, mockUpstream: false }, "proxy"), true);
+  assert.equal(launchChanged(a, { ...a, mockUpstream: true }, "proxy"), true);
   assert.equal(launchChanged(a, { ...a, engineStatePath: "/home/me/.nexus-studio/nexus_state.db" }, "proxy"), true);
   assert.equal(launchChanged(a, { ...a, services: { ...a.services, ollama: { port: 11500 } } }, "proxy"), true);
   assert.equal(launchChanged(a, withProxy(a, { args: ["--verbose"] }), "proxy"), true);
@@ -81,11 +81,11 @@ test("after a save, services that start with the app start, and running ones res
   // Only the proxy starts with the app by default.
   for (const state of ["stopped", "crashed", "unavailable"] as const) assert.deepEqual(servicesToStart(prev, prev, all(state)), [{ id: "proxy", action: "start" }], state);
   assert.deepEqual(servicesToStart(prev, prev, all("running")), [], "running with the same settings: left alone");
-  assert.deepEqual(servicesToStart(prev, { ...prev, mockUpstream: false }, all("running")), [{ id: "proxy", action: "restart" }]);
-  assert.deepEqual(servicesToStart(prev, { ...prev, mockUpstream: false }, all("unhealthy")), [{ id: "proxy", action: "restart" }]);
+  assert.deepEqual(servicesToStart(prev, { ...prev, mockUpstream: true }, all("running")), [{ id: "proxy", action: "restart" }]);
+  assert.deepEqual(servicesToStart(prev, { ...prev, mockUpstream: true }, all("unhealthy")), [{ id: "proxy", action: "restart" }]);
   // SECURITY: a service started elsewhere is never restarted, and one already changing state is not touched (CWE-283).
-  assert.deepEqual(servicesToStart(prev, { ...prev, mockUpstream: false }, all("external")), []);
-  assert.deepEqual(servicesToStart(prev, { ...prev, mockUpstream: false }, all("starting")), []);
+  assert.deepEqual(servicesToStart(prev, { ...prev, mockUpstream: true }, all("external")), []);
+  assert.deepEqual(servicesToStart(prev, { ...prev, mockUpstream: true }, all("starting")), []);
   // A service the person turned off, or that does not start with the app, stays as it is.
   assert.deepEqual(servicesToStart(prev, withProxy(prev, { autoStart: false }), all("stopped")), []);
   assert.deepEqual(servicesToStart(prev, withProxy(prev, { enabled: false }), all("stopped")), []);
@@ -159,7 +159,7 @@ test("the demo bridge's setup methods behave like the shells", async () => {
 
 test("Settings restarts only running services whose launch settings changed (F7)", () => {
   const prev = defaultConfig();
-  const next = { ...prev, mockUpstream: false };
+  const next = { ...prev, mockUpstream: true };
   const all = (proxy: ServiceStatus["state"]) => [status("proxy", proxy), status("runtime", "running"), status("gateway", "stopped")];
   assert.deepEqual(servicesToRestart(prev, next, all("running")), ["proxy"]);
   assert.deepEqual(servicesToRestart(prev, next, all("unhealthy")), ["proxy"]);

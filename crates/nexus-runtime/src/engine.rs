@@ -27,10 +27,9 @@ use crate::stream::OutputBuffer;
 use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
 use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
 use nexus_ternary_kernels::{
-    f16_to_f32, gqa_attention_step_paged, matmul_packed_bytes, matvec_f16, matvec_f32, matvec_q4_0,
-    matvec_q8_0, moe_topk_select, rmsnorm, rope_inplace, rope_inplace_interleaved,
-    rope_inplace_with_factors, ssm_step, swiglu_elementwise, SsmLayerState, SsmWeights,
-    TernaryValue,
+    f16_to_f32, geglu_elementwise, gqa_attention_step_paged_ext, matmul_packed_bytes, matvec_f16,
+    matvec_f32, matvec_q4_0, matvec_q8_0, moe_topk_select, rmsnorm, rope_apply, ssm_step, mamba2_step, Mamba2Weights,
+    swiglu_elementwise, AttentionOptions, RopeSpec, SsmLayerState, SsmWeights, TernaryValue,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -402,6 +401,23 @@ struct OwnedSsmLayerWeights {
     dt_rank: usize,
 }
 
+/// Small FP32 parameters of one Mamba-2 mixer, kept in RAM (mock audit MA-25, Granite 4 hybrid).
+#[derive(Debug, Clone)]
+struct OwnedMamba2Weights {
+    conv_weight: Vec<f32>,
+    conv_bias: Option<Vec<f32>>,
+    dt_bias: Vec<f32>,
+    a: Vec<f32>,
+    d_skip: Vec<f32>,
+    norm_weight: Vec<f32>,
+    d_inner: usize,
+    conv_channels: usize,
+    d_conv: usize,
+    d_state: usize,
+    n_head: usize,
+    n_group: usize,
+}
+
 impl OwnedSsmLayerWeights {
     fn as_ref(&self) -> SsmWeights<'_> {
         SsmWeights {
@@ -468,10 +484,14 @@ pub struct NexusEngine {
     tier_plan: TierPlan,
     /// Pre-loaded tiny 1D RMSNorm vectors keyed by canonical tensor name.
     norm_cache: HashMap<String, Vec<f32>>,
-    /// Optional GGUF per-frequency RoPE divisors (e.g. Llama 3.2 scaling).
+    /// Optional GGUF per-frequency RoPE divisors (Llama 3 `rope_freqs`, or the Phi-3 LongRoPE short/long set).
     rope_factors: Option<Vec<f32>>,
+    /// Highest usable position + 1 when the active RoPE factors are only valid for a shorter context than the
+    /// declared one (LongRoPE short factors: the original training context, MA-22).
+    rope_ctx_limit: Option<usize>,
     /// Pre-loaded sensitive SSM parameters indexed by layer position in `manifest.layers`.
     ssm_weights: HashMap<usize, OwnedSsmLayerWeights>,
+    mamba2_weights: HashMap<usize, OwnedMamba2Weights>,
     gpu_q8: Option<GpuQ8Offload>,
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
@@ -562,9 +582,11 @@ impl NexusEngine {
         }
 
         let arch = &file.manifest().architecture;
-        if arch.family == "gemma4" {
+        // Gemma 4 dense runs natively (MA-23 follow-up); the converter refuses the E2B/E4B and MoE variants, and a
+        // manifest without the Gemma 4 variant fields (written by an older converter) is refused here.
+        if arch.family == "gemma4" && !arch.variant.v_norm {
             return Err(RuntimeError::Format(
-                "Gemma 4 native inference is not supported: per-layer sliding/global attention geometry and model semantics are not implemented".into(),
+                "this Gemma 4 file was converted by an older version; convert it again".into(),
             ));
         }
         if arch.family == "qwen3moe" || arch.family == "qwen3" {
@@ -595,33 +617,119 @@ impl NexusEngine {
             );
         }
 
-        let rope_factors = if file.tensor_entry("rope_freqs.weight").is_some() {
-            let factors = file.read_tensor_f32("rope_freqs.weight")?;
-            if arch.head_dim == 0
-                || arch.head_dim & 1 != 0
-                || factors.len() != arch.head_dim / 2
+        // SECURITY: refuse model semantics this engine cannot execute instead of running something else (CWE-754).
+        let variant = &arch.variant;
+        if let Some(act) = variant.expert_activation.as_deref() {
+            let params_ok = variant
+                .expert_activation_params
+                .is_some_and(|(a, l)| a.is_finite() && a > 0.0 && l.is_finite() && l > 0.0);
+            if act != "swiglu_oai" || !params_ok {
+                return Err(RuntimeError::Format(format!(
+                    "unsupported expert activation '{act}' in the model manifest"
+                )));
+            }
+        }
+        if let Some(act) = variant.ffn_activation.as_deref() {
+            if act != "gelu_tanh" {
+                return Err(RuntimeError::Format(format!(
+                    "unsupported MLP activation '{act}' in the model manifest"
+                )));
+            }
+        }
+        if variant.sliding_window == Some(0) || variant.sliding_window_pattern == Some(0) {
+            return Err(RuntimeError::Format(
+                "invalid sliding-window settings".into(),
+            ));
+        }
+        for (name, val) in [
+            ("rope_freq_scale", variant.rope_freq_scale),
+            ("rope_attn_factor", variant.rope_attn_factor),
+            ("rope_theta_local", variant.rope_theta_local),
+            ("attn_scale", variant.attn_scale),
+            ("attn_softcap", variant.attn_softcap),
+            ("final_softcap", variant.final_softcap),
+            ("embed_scale", variant.embed_scale),
+            ("residual_scale", variant.residual_scale),
+            ("logit_scale", variant.logit_scale),
+        ] {
+            if val.is_some_and(|v| !v.is_finite() || v <= 0.0) {
+                return Err(RuntimeError::Format(format!(
+                    "invalid {name} in the model manifest"
+                )));
+            }
+        }
+        let rot_dim = variant.rope_dim.unwrap_or(arch.head_dim);
+        if [variant.global_head_dim, variant.global_kv_heads].contains(&Some(0))
+            || variant.global_head_dim.is_some_and(|d| d % 2 != 0 || d > 4096)
+        {
+            return Err(RuntimeError::Format("invalid global-layer attention geometry".into()));
+        }
+        if arch.num_attention_heads > 0
+            && (rot_dim == 0 || rot_dim & 1 != 0 || rot_dim > arch.head_dim)
+        {
+            return Err(RuntimeError::Format(format!(
+                "invalid rotary dimension {rot_dim} for head_dim {}",
+                arch.head_dim
+            )));
+        }
+        // LongRoPE (Phi-3 128K, Phi-4-mini) ships a short factor set, valid up to the original training context, and
+        // a long one. A sequence must use ONE set for all of its positions (the cached keys were rotated with it), so
+        // the short set is used and positions are limited to the original context, unless NEXUS_ROPE_LONG=1 selects
+        // the long set for the whole declared context (better for long documents, slightly worse for short chats).
+        let long_rope = std::env::var("NEXUS_ROPE_LONG").ok().as_deref() == Some("1");
+        let (factor_name, rope_ctx_limit) =
+            if file.tensor_entry("rope_factors_short.weight").is_some() {
+                if long_rope {
+                    ("rope_factors_long.weight", None)
+                } else {
+                    ("rope_factors_short.weight", variant.rope_original_ctx)
+                }
+            } else {
+                ("rope_freqs.weight", None)
+            };
+        // Gemma 4's proportional-RoPE divisors cover the global layers' head (`global_head_dim`).
+        let factor_dim = if variant.rope_factors_global_only {
+            variant.global_head_dim.unwrap_or(rot_dim)
+        } else {
+            rot_dim
+        };
+        let rope_factors = if file.tensor_entry(factor_name).is_some() {
+            let factors = file.read_tensor_f32(factor_name)?;
+            if factor_dim == 0
+                || factors.len() != factor_dim / 2
                 || factors.iter().any(|v| !v.is_finite() || *v <= 0.0)
             {
-                return Err(RuntimeError::Format(
-                    "invalid rope_freqs.weight tensor".into(),
-                ));
+                return Err(RuntimeError::Format(format!(
+                    "invalid {factor_name} tensor"
+                )));
             }
             Some(factors)
+        } else if factor_name != "rope_freqs.weight" {
+            return Err(RuntimeError::Format(format!(
+                "missing {factor_name} tensor"
+            )));
         } else {
             None
         };
 
         let mut ssm_weights = HashMap::new();
+        let mut mamba2_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
             for role in [
                 "attn_norm",
                 "ffn_norm",
+                "post_attn_norm",
+                "post_ffn_norm",
                 "ssm_norm",
                 "q_norm",
                 "k_norm",
                 "q_bias",
                 "k_bias",
                 "v_bias",
+                "o_bias",
+                "attn_sinks",
+                "router_bias",
+                "out_scale",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
@@ -629,9 +737,18 @@ impl NexusEngine {
                     }
                 }
             }
+            // gpt-oss per-expert biases (`expert.{e}.{gate,up,down}_bias`, MA-24): small vectors, kept in RAM.
+            for (role, tname) in &layer.tensors {
+                if role.starts_with("expert.") && role.ends_with("_bias") && !norm_cache.contains_key(tname) {
+                    norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
+                }
+            }
             if layer.kind == LayerKind::MambaSsm {
                 let sw = load_ssm_layer_weights(&file, layer)?;
                 ssm_weights.insert(layer_pos, sw);
+            }
+            if layer.kind == LayerKind::Mamba2 {
+                mamba2_weights.insert(layer_pos, load_mamba2_layer_weights(&file, layer)?);
             }
         }
 
@@ -642,7 +759,9 @@ impl NexusEngine {
             tier_plan,
             norm_cache,
             rope_factors,
+            rope_ctx_limit,
             ssm_weights,
+            mamba2_weights,
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
@@ -761,6 +880,12 @@ impl NexusEngine {
         for (layer_pos, layer) in self.file.manifest().layers.iter().enumerate() {
             match layer.kind {
                 LayerKind::AttentionMlp | LayerKind::AttentionMoe => {
+                    let (_, layer_kv, layer_hd) = self.attn_geometry(layer);
+                    let kv_stride = if (layer_kv, layer_hd) == (arch.num_kv_heads, arch.head_dim) {
+                        kv_stride
+                    } else {
+                        layer_kv.saturating_mul(layer_hd)
+                    };
                     if kv_stride == 0 {
                         return Err(RuntimeError::Format(
                             "attention layer present but num_kv_heads * head_dim == 0".into(),
@@ -778,6 +903,18 @@ impl NexusEngine {
                     })?;
                     kv_caches.push(None);
                     ssm_states.push(Some(SsmLayerState::new(sw.d_inner, sw.d_conv, sw.d_state)?));
+                }
+                LayerKind::Mamba2 => {
+                    let mw = self.mamba2_weights.get(&layer_pos).ok_or_else(|| {
+                        RuntimeError::Format(format!("missing Mamba-2 weights for layer {}", layer.index))
+                    })?;
+                    kv_caches.push(None);
+                    ssm_states.push(Some(SsmLayerState::new_mamba2(
+                        mw.d_inner,
+                        mw.conv_channels,
+                        mw.d_conv,
+                        mw.d_state,
+                    )?));
                 }
             }
         }
@@ -823,6 +960,7 @@ impl NexusEngine {
                 arch.max_seq_len
             )));
         }
+        self.check_rope_limit(pos)?;
         if state.kv_caches.len() != manifest.layers.len()
             || state.ssm_states.len() != manifest.layers.len()
         {
@@ -834,6 +972,10 @@ impl NexusEngine {
         // 1. Embedding lookup (zero-copy single-row extraction from `token_embd.weight`).
         let mut hidden = vec![0.0f32; hidden_size];
         embed_lookup(&self.file, token_id, &mut hidden)?;
+        // Gemma multiplies the embedding by sqrt(hidden_size) (MA-23).
+        if let Some(scale) = arch.variant.embed_scale {
+            hidden.iter_mut().for_each(|h| *h *= scale);
+        }
 
         let mut norm_buf = vec![0.0f32; hidden_size];
         let mut proj_buf = vec![0.0f32; hidden_size];
@@ -887,6 +1029,27 @@ impl NexusEngine {
                         state,
                     )?;
                 }
+                LayerKind::Mamba2 => {
+                    self.run_mamba2_block(layer, layer_pos, &mut hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    // The FFN after the mixer: MoE when the layer has a router, dense SwiGLU when it has a gate,
+                    // none for a pure Mamba-2 model.
+                    if layer.tensors.contains_key("router") {
+                        self.run_sparse_moe_block(layer, &mut hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    } else if layer.tensors.contains_key("gate_proj") {
+                        self.run_dense_mlp_block(layer, &mut hidden, &mut norm_buf, &mut proj_buf, state)?;
+                    }
+                }
+            }
+            // Gemma 4 layer output scale: one scalar times the whole residual stream.
+            if let Some(name) = layer.tensors.get("out_scale") {
+                let scale = self.get_norm(name)?;
+                if scale.len() != 1 || !scale[0].is_finite() {
+                    return Err(RuntimeError::Format(format!(
+                        "invalid layer output scale in layer {}",
+                        layer.index
+                    )));
+                }
+                hidden.iter_mut().for_each(|h| *h *= scale[0]);
             }
         }
 
@@ -905,6 +1068,14 @@ impl NexusEngine {
             };
         let mut logits = vec![0.0f32; vocab_size];
         self.linear(lm_head_name, &norm_buf, &mut logits, state)?;
+        // Gemma 2 final logit soft-cap: logits = cap * tanh(logits / cap).
+        // Granite divides the logits by `logit_scale`.
+        if let Some(div) = arch.variant.logit_scale {
+            logits.iter_mut().for_each(|l| *l /= div);
+        }
+        if let Some(cap) = arch.variant.final_softcap {
+            logits.iter_mut().for_each(|l| *l = cap * (*l / cap).tanh());
+        }
 
         state.tokens_processed += 1;
         Ok(logits)
@@ -958,13 +1129,15 @@ impl NexusEngine {
     /// True when [`Self::forward_batch`] can run this model: every layer is a dense attention layer and no GPU
     /// tensor is selected. Other models (MoE, SSM, GPU offload) fall back to one `forward_token` per item.
     pub fn batched_forward_supported(&self) -> bool {
+        // Models with Phi-3/Gemma semantics (MA-22, MA-23) run token by token through `forward_token`, which holds the
+        // only implementation of them; results are identical, only prefill is slower.
         self.gpu_q8.is_none()
-            && self
-                .file
-                .manifest()
-                .layers
-                .iter()
-                .all(|l| l.kind == LayerKind::AttentionMlp)
+            && self.file.manifest().architecture.variant.is_plain()
+            && self.file.manifest().layers.iter().all(|l| {
+                l.kind == LayerKind::AttentionMlp
+                    && !l.tensors.contains_key("post_attn_norm")
+                    && !l.tensors.contains_key("post_ffn_norm")
+            })
     }
 
     /// `outs[i] = W * xs[i]` for a named projection through the weight-sharing batched kernel; counts one CPU
@@ -1027,6 +1200,7 @@ impl NexusEngine {
                     it.pos, arch.max_seq_len
                 )));
             }
+            self.check_rope_limit(it.pos)?;
         }
         for st in states.iter() {
             if st.kv_caches.len() != manifest.layers.len()
@@ -1156,6 +1330,22 @@ impl NexusEngine {
     /// norms, RoPE, KV-cache append and attention over the paged cache. Shared by `run_attention_block` and the
     /// batched forward pass so both execute the identical arithmetic.
     #[allow(clippy::too_many_arguments)]
+    /// `(query heads, KV heads, head size)` of an attention layer: the model's values, or the global-layer values
+    /// for a non-sliding layer of a model that declares them (Gemma 4).
+    fn attn_geometry(&self, layer: &LayerDescriptor) -> (usize, usize, usize) {
+        let arch = &self.file.manifest().architecture;
+        let v = &arch.variant;
+        if v.sliding_window.is_some() && !v.is_sliding_layer(layer.index) {
+            (
+                arch.num_attention_heads,
+                v.global_kv_heads.unwrap_or(arch.num_kv_heads),
+                v.global_head_dim.unwrap_or(arch.head_dim),
+            )
+        } else {
+            (arch.num_attention_heads, arch.num_kv_heads, arch.head_dim)
+        }
+    }
+
     fn attn_post_qkv(
         &self,
         layer: &LayerDescriptor,
@@ -1167,9 +1357,7 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
-        let n_q = arch.num_attention_heads;
-        let n_kv = arch.num_kv_heads;
-        let head_dim = arch.head_dim;
+        let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
         let mut v = v;
         // Qwen2/Qwen2.5-style attention adds a learned bias to the Q/K/V projections. Without it the
@@ -1200,32 +1388,42 @@ impl NexusEngine {
         if let Some(name) = layer.tensors.get("k_norm") {
             normalize_attention_heads(&mut k, head_dim, self.get_norm(name)?, arch.rms_norm_eps)?;
         }
+        // Gemma 4: V is RMS-normalised per head with no weight.
+        if arch.variant.v_norm {
+            let ones = vec![1.0f32; head_dim];
+            normalize_attention_heads(&mut v, head_dim, &ones, arch.rms_norm_eps)?;
+        }
 
-        if let Some(factors) = self.rope_factors.as_deref() {
-            rope_inplace_with_factors(
-                &mut q,
-                n_q,
-                head_dim,
-                pos,
-                arch.rope_theta,
-                factors,
-                arch.rope_interleaved,
-            )?;
-            rope_inplace_with_factors(
-                &mut k,
-                n_kv,
-                head_dim,
-                pos,
-                arch.rope_theta,
-                factors,
-                arch.rope_interleaved,
-            )?;
-        } else if arch.rope_interleaved {
-            rope_inplace_interleaved(&mut q, n_q, head_dim, pos, arch.rope_theta)?;
-            rope_inplace_interleaved(&mut k, n_kv, head_dim, pos, arch.rope_theta)?;
-        } else {
-            rope_inplace(&mut q, n_q, head_dim, pos, arch.rope_theta)?;
-            rope_inplace(&mut k, n_kv, head_dim, pos, arch.rope_theta)?;
+        // RoPE: partial rotary, LongRoPE factors and attention factor, linear scaling, and the Gemma 3 local base on
+        // sliding-window layers (MA-22, MA-23). `rope_apply` equals the old full-rotary kernels bit for bit.
+        let variant = &arch.variant;
+        let sliding = variant.is_sliding_layer(layer.index);
+        let (theta, freq_scale) = match (sliding, variant.rope_theta_local) {
+            (true, Some(local)) => (local, 1.0),
+            _ => (arch.rope_theta, variant.rope_freq_scale.unwrap_or(1.0)),
+        };
+        let spec = RopeSpec {
+            head_dim,
+            rope_dim: variant.rope_dim.unwrap_or(head_dim),
+            theta,
+            freq_scale,
+            // Gemma 4 proportional RoPE: the divisors belong to the global layers only.
+            factors: if variant.rope_factors_global_only && sliding {
+                None
+            } else {
+                self.rope_factors.as_deref()
+            },
+            interleaved: arch.rope_interleaved,
+            mscale: variant.rope_attn_factor.unwrap_or(1.0),
+            yarn: variant.rope_yarn_factor.map(|factor| {
+                let (bf, bs) = variant.rope_yarn_beta.unwrap_or((32.0, 1.0));
+                (factor, variant.rope_original_ctx.unwrap_or(4096), bf, bs)
+            }),
+        };
+        // Granite 4 hybrid attention layers carry no position embedding (`no_rope`, MA-25).
+        if !variant.no_rope {
+            rope_apply(&mut q, n_q, pos, &spec)?;
+            rope_apply(&mut k, n_kv, pos, &spec)?;
         }
 
         let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
@@ -1239,7 +1437,20 @@ impl NexusEngine {
         let mut attn_out = vec![0.0f32; q_dim];
         // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
         let (kp, vp) = kv_cache.page_slices();
-        gqa_attention_step_paged(
+        let opts = AttentionOptions {
+            window: if sliding {
+                variant.sliding_window
+            } else {
+                None
+            },
+            scale: variant.attn_scale,
+            softcap: variant.attn_softcap,
+            sinks: match layer.tensors.get("attn_sinks") {
+                Some(name) => Some(self.get_norm(name)?),
+                None => None,
+            },
+        };
+        gqa_attention_step_paged_ext(
             &q,
             &kp,
             &vp,
@@ -1248,6 +1459,7 @@ impl NexusEngine {
             n_q,
             n_kv,
             head_dim,
+            opts,
             &mut attn_out,
         )?;
 
@@ -1267,9 +1479,7 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
-        let n_q = arch.num_attention_heads;
-        let n_kv = arch.num_kv_heads;
-        let head_dim = arch.head_dim;
+        let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
         let q_dim = n_q * head_dim;
         let kv_dim = n_kv * head_dim;
 
@@ -1283,13 +1493,24 @@ impl NexusEngine {
 
         self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
         self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
-        self.linear(require_role(layer, "v_proj")?, norm_buf, &mut v, state)?;
+        match layer.tensors.get("v_proj") {
+            Some(name) => self.linear(name, norm_buf, &mut v, state)?,
+            // Gemma 4 global layers have no V projection: V is the raw K projection (before the K norm and RoPE).
+            None if arch.family == "gemma4" => v.copy_from_slice(&k),
+            None => return Err(RuntimeError::Format(format!(
+                "layer {} missing required tensor role 'v_proj'",
+                layer.index
+            ))),
+        }
 
         let attn_out = self.attn_post_qkv(layer, layer_pos, pos, q, k, v, state)?;
 
         self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
+        self.add_bias(layer, "o_bias", proj_buf)?;
+        self.apply_post_norm(layer, "post_attn_norm", proj_buf, norm_buf)?;
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
-            *h += p;
+            *h += rs * p;
         }
         Ok(())
     }
@@ -1319,11 +1540,17 @@ impl NexusEngine {
 
         self.linear(gate_name, norm_buf, &mut gate, state)?;
         self.linear(up_name, norm_buf, &mut up, state)?;
-        swiglu_elementwise(&gate, &up, &mut swiglu)?;
+        if arch.variant.ffn_activation.as_deref() == Some("gelu_tanh") {
+            geglu_elementwise(&gate, &up, &mut swiglu)?;
+        } else {
+            swiglu_elementwise(&gate, &up, &mut swiglu)?;
+        }
         self.linear(down_name, &swiglu, proj_buf, state)?;
+        self.apply_post_norm(layer, "post_ffn_norm", proj_buf, norm_buf)?;
 
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
-            *h += p;
+            *h += rs * p;
         }
         Ok(())
     }
@@ -1355,6 +1582,7 @@ impl NexusEngine {
 
         let mut router_logits = vec![0.0f32; num_experts];
         self.linear(router_name, norm_buf, &mut router_logits, state)?;
+        self.add_bias(layer, "router_bias", &mut router_logits)?;
 
         let selected = moe_topk_select(&router_logits, top_k);
         let evaluated = selected.len() as u64;
@@ -1381,16 +1609,91 @@ impl NexusEngine {
 
             self.linear(gate_name, norm_buf, &mut gate, state)?;
             self.linear(up_name, norm_buf, &mut up, state)?;
-            swiglu_elementwise(&gate, &up, &mut swiglu)?;
+            self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
+            self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
+            match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
+                (Some("swiglu_oai"), Some((alpha, limit))) => {
+                    // gpt-oss: clamped SwiGLU with a +1 on the linear half (llama.cpp `ggml_swiglu_oai`).
+                    for ((o, &g), &u) in swiglu.iter_mut().zip(&gate).zip(&up) {
+                        let g = g.min(limit);
+                        let u = u.clamp(-limit, limit);
+                        *o = g / (1.0 + (-alpha * g).exp()) * (u + 1.0);
+                    }
+                }
+                _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
+            }
             self.linear(down_name, &swiglu, proj_buf, state)?;
+            self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
 
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
                 *acc += weight * v;
             }
         }
 
+        // Shared expert (Granite 4 hybrid MoE): one dense SwiGLU over the same normed input, added unweighted.
+        if let Some(gate_name) = layer.tensors.get("shared.gate_proj") {
+            let up_name = require_role(layer, "shared.up_proj")?;
+            let down_name = require_role(layer, "shared.down_proj")?;
+            let inter = self.tensor_out_rows(gate_name)?;
+            let mut gate = vec![0.0f32; inter];
+            let mut up = vec![0.0f32; inter];
+            let mut swiglu = vec![0.0f32; inter];
+            self.linear(gate_name, norm_buf, &mut gate, state)?;
+            self.linear(up_name, norm_buf, &mut up, state)?;
+            swiglu_elementwise(&gate, &up, &mut swiglu)?;
+            self.linear(down_name, &swiglu, proj_buf, state)?;
+            for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
+                *acc += v;
+            }
+        }
+
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &m) in hidden.iter_mut().zip(moe_accum.iter()) {
-            *h += m;
+            *h += rs * m;
+        }
+        Ok(())
+    }
+
+    /// Runs one Mamba-2 mixer (`attn_norm` pre-norm, `in_proj`, [`mamba2_step`], `out_proj`) and adds it to the
+    /// residual stream times `residual_scale` (Granite 4 hybrid, llama.cpp `build_granite_hybrid`; MA-25).
+    fn run_mamba2_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let norm = self.get_norm(require_role(layer, "attn_norm")?)?;
+        rmsnorm(hidden, norm, arch.rms_norm_eps, norm_buf)?;
+        let mw = self.mamba2_weights.get(&layer_pos).ok_or_else(|| {
+            RuntimeError::Format(format!("missing Mamba-2 weights for layer {}", layer.index))
+        })?;
+        let in_name = require_role(layer, "in_proj")?;
+        let mut zxbcdt = vec![0.0f32; self.tensor_out_rows(in_name)?];
+        self.linear(in_name, norm_buf, &mut zxbcdt, state)?;
+        let weights = Mamba2Weights {
+            conv_weight: &mw.conv_weight,
+            conv_bias: mw.conv_bias.as_deref(),
+            dt_bias: &mw.dt_bias,
+            a: &mw.a,
+            d_skip: &mw.d_skip,
+            norm_weight: &mw.norm_weight,
+            n_head: mw.n_head,
+            n_group: mw.n_group,
+            eps: arch.rms_norm_eps,
+        };
+        let ssm_state = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!("missing Mamba-2 state for layer {}", layer.index))
+        })?;
+        let mut y = vec![0.0f32; mw.d_inner];
+        mamba2_step(&zxbcdt, &weights, ssm_state, &mut y)?;
+        self.linear(require_role(layer, "out_proj")?, &y, proj_buf, state)?;
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *h += rs * p;
         }
         Ok(())
     }
@@ -1623,6 +1926,57 @@ impl NexusEngine {
         params.validate()?;
         let prompt_ids = self.chat_prompt_token_ids(messages)?;
         self.generate_token_ids(prompt_ids, params, on_token)
+    }
+
+    /// Gemma 2/3 sandwich norm: when the layer has `role`, `out = rmsnorm(out)` before the residual add (MA-23).
+    fn apply_post_norm(
+        &self,
+        layer: &LayerDescriptor,
+        role: &str,
+        out: &mut [f32],
+        scratch: &mut [f32],
+    ) -> Result<()> {
+        if let Some(name) = layer.tensors.get(role) {
+            let w = self.get_norm(name)?;
+            rmsnorm(
+                out,
+                w,
+                self.file.manifest().architecture.rms_norm_eps,
+                scratch,
+            )?;
+            out.copy_from_slice(scratch);
+        }
+        Ok(())
+    }
+
+    /// Adds the bias of `role` to `out` when the layer has one; a bias of the wrong length is refused (CWE-20).
+    fn add_bias(&self, layer: &LayerDescriptor, role: &str, out: &mut [f32]) -> Result<()> {
+        if let Some(name) = layer.tensors.get(role) {
+            let b = self.get_norm(name)?;
+            if b.len() != out.len() {
+                return Err(RuntimeError::Format(format!(
+                    "{role} length {} does not match width {} in layer {}",
+                    b.len(),
+                    out.len(),
+                    layer.index
+                )));
+            }
+            out.iter_mut().zip(b).for_each(|(o, b)| *o += *b);
+        }
+        Ok(())
+    }
+
+    /// Refuses a position the active RoPE factors are not valid for (LongRoPE short factors, MA-22).
+    fn check_rope_limit(&self, pos: usize) -> Result<()> {
+        if let Some(limit) = self.rope_ctx_limit {
+            if pos >= limit {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "sequence position {pos} is past the {limit}-token context of this model's short RoPE factors; \
+                     start the runtime with NEXUS_ROPE_LONG=1 to use its long-context factors"
+                )));
+            }
+        }
+        Ok(())
     }
 
     fn get_norm(&self, tensor_name: &str) -> Result<&[f32]> {
@@ -2570,6 +2924,64 @@ fn require_role<'a>(layer: &'a LayerDescriptor, role: &str) -> Result<&'a str> {
             "layer {} ({:?}) missing required tensor role '{role}'",
             layer.index, layer.kind
         ))
+    })
+}
+
+/// Loads and checks one Mamba-2 layer's small parameters (MA-25).
+///
+/// # Security
+/// Every length is checked against the declared `d_inner`, `d_state`, heads and groups before use, and the
+/// head/group split must divide exactly (CWE-125, CWE-190, CWE-754); a mismatching file is refused.
+fn load_mamba2_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<OwnedMamba2Weights> {
+    let arch = &nf.manifest().architecture;
+    let bad = |what: &str| RuntimeError::Format(format!("Mamba-2 layer {}: {what}", layer.index));
+    let d_inner = layer.ssm_d_inner.or(arch.ssm_d_inner).ok_or_else(|| bad("missing d_inner"))?;
+    let d_conv = layer.ssm_d_conv.or(arch.ssm_d_conv).ok_or_else(|| bad("missing d_conv"))?;
+    let d_state = layer.ssm_d_state.or(arch.ssm_d_state).ok_or_else(|| bad("missing d_state"))?;
+    let n_head = layer.ssm_dt_rank.or(arch.ssm_dt_rank).ok_or_else(|| bad("missing head count"))?;
+    let n_group = arch.variant.ssm_groups.unwrap_or(1);
+    if [d_inner, d_conv, d_state, n_head, n_group].contains(&0)
+        || n_head % n_group != 0
+        || d_inner % n_head != 0
+        || d_inner % n_group != 0
+        || d_conv > 64
+    {
+        return Err(bad("invalid geometry"));
+    }
+    let conv_channels = n_group
+        .checked_mul(d_state)
+        .and_then(|v| v.checked_mul(2))
+        .and_then(|v| v.checked_add(d_inner))
+        .ok_or_else(|| bad("size overflow"))?;
+    let read = |role: &str, len: usize| -> Result<Vec<f32>> {
+        let v = nf.read_tensor_f32(require_role(layer, role)?)?;
+        if v.len() != len {
+            return Err(bad(&format!("tensor '{role}' has {} values, expected {len}", v.len())));
+        }
+        Ok(v)
+    };
+    let conv_weight = read("conv1d_weight", conv_channels * d_conv)?;
+    let conv_bias = match layer.tensors.get("conv1d_bias") {
+        Some(_) => Some(read("conv1d_bias", conv_channels)?),
+        None => None,
+    };
+    let a = read("a_log", n_head)?;
+    if a.iter().any(|x| !x.is_finite() || *x > 0.0) {
+        return Err(bad("A must be finite and not positive"));
+    }
+    Ok(OwnedMamba2Weights {
+        conv_weight,
+        conv_bias,
+        dt_bias: read("dt_proj_bias", n_head)?,
+        a,
+        d_skip: read("d_skip", n_head)?,
+        norm_weight: read("ssm_norm", d_inner)?,
+        d_inner,
+        conv_channels,
+        d_conv,
+        d_state,
+        n_head,
+        n_group,
     })
 }
 

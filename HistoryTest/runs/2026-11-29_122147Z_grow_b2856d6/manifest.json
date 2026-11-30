@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a453130a1ef2c8512c56b758994f6d9b6c89d3d83f6b0d0859b60c24dda6c0d7",
+   "size": 2439
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5eade5d1552cee3de238937969e16fa2965eb7851010f24fdbf37d423afff827",
+   "size": 125
+  },
+  "results/summary.txt": {
+   "sha256": "1ec669ec2e5bc6074d1d89965143de19c159e599e57072a8a574798d6f3d3bb7",
+   "size": 317
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ab0ab92cb5aedecd8b4660d8a42457f10bfba12766f639be3cc31dd7a94144b6",
+  "run_id": "2026-11-29_122136Z_grow_a7a823f"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "collected_utc": "2026-11-29T12:21:47Z",
+  "commit": "b2856d6",
+  "count_unit": "",
+  "date_utc": "2026-11-29T12:21:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_122147Z_grow_b2856d6",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "grow-nxm-models thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC phase 2: 14B Qwen2.5 Coder/Instruct growth answer probe",
+  "verdict": "fail",
+  "verdict_reason": "Mixed growth of unrelated models produces garbage; expected after diagnosis, fixed by refusing such plans."
+ },
+ "schema": 1
+}

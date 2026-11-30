@@ -1,26 +1,34 @@
 /**
  * File: claude-ui/src/views/ModelWorkshop.tsx
  * Purpose: Convert / Fuse / Compose `.nxm` v2.1 / Provenance Workshop (`UNX-P2` & `UNX-P9`).
- *          Supports copy-ready CLI recipes AND live runtime `.nxm` v2.1 composite bundle
- *          creation/verification plus `ProductionRecordV1` provenance recording with
- *          inherited-license and voice-consent (`UNX-ETH-02`) enforcement.
- * Security: Mutating runtime calls (`compositeCreate`, `productionRecordCreate`) go
- *           through `SENSITIVE_RUNTIME_ACTIONS` with native shell confirmation & audit.
+ *          Every action runs a real runtime job (mock audit 2026-11-29, MA-05..MA-08):
+ *            - Convert: `modelsConvert` with a valid policy and `nxm-v2` format.
+ *            - Fuse: `modelsFuse` (`POST /v1/nexus/jobs/fuse`), polled with `jobGet` / `jobResult`, then an
+ *              optional one-click conversion of the published model to `.nxm`.
+ *            - Compose: a fresh random file UUID and the licence the person names (NOASSERTION when unknown).
+ *            - Provenance: shows only the records the runtime wrote for real jobs; nothing is invented.
+ * Inputs: local model scan (shell), runtime job records. Outputs: runtime job submissions.
+ * Security: Mutating runtime calls (`modelsConvert`, `modelsFuse`, `compositeCreate`) go through
+ *           `SENSITIVE_RUNTIME_ACTIONS` with native shell confirmation & audit (NIST AC-3, AU-2). Request bodies are
+ *           built by allow-listing helpers in `lib/unxModels.ts` (CWE-20); the runtime re-validates paths (CWE-22).
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
 import {
+  CONVERT_POLICIES,
   FUSE_ALGORITHMS,
   composeSpec,
   conversionTargets,
   convertCommand,
-  fuseSpec,
+  convertRequest,
+  fuseRequest,
+  jobIsTerminal,
   normalizeWeights,
   validateCompose,
   validateFuse,
-  validateProductionDraft,
+  type ConvertPolicy,
   type FuseAlgorithm,
   type FuseInput,
 } from "../lib/unxModels";
@@ -31,6 +39,53 @@ function useLocalModels() {
   return useAsync(() => bridge.models.scan().then((r: ScanResult) => ({ ok: true as const, data: r.models as unknown })), []);
 }
 
+type JobRecord = { id?: string; state?: string; error?: string | null; progress?: unknown };
+
+/**
+ * Polls a runtime job every 2 s until it is final, then loads its result once.
+ * @param jobId the id the submit call returned, or null when nothing runs.
+ * Security: the id is checked against the runtime's own shape in the endpoint table before it is put in a path.
+ */
+function useJobPoll(jobId: string | null) {
+  const bridge = useBridge();
+  const [record, setRecord] = useState<JobRecord | null>(null);
+  const [result, setResult] = useState<Record<string, unknown> | null>(null);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    setRecord(null);
+    setResult(null);
+    if (!jobId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      const r = await bridge.runtime.call<JobRecord & { job?: JobRecord }>("jobGet", { job_id: jobId });
+      if (!live.current) return;
+      const rec = r.ok ? (r.data.job ?? r.data) : { state: "failed", error: r.error };
+      setRecord(rec);
+      if (jobIsTerminal(rec.state)) {
+        if (rec.state === "completed") {
+          const res = await bridge.runtime.call<Record<string, unknown>>("jobResult", { job_id: jobId });
+          if (live.current && res.ok) setResult(res.data);
+        }
+        return;
+      }
+      timer = setTimeout(() => void tick(), 2000);
+    };
+    void tick();
+    return () => {
+      live.current = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [bridge, jobId]);
+  return { record, result };
+}
+
+/** Pulls the job id out of a submit answer (`{ job: { id } }`). */
+function submittedJobId(data: Record<string, unknown>): string | null {
+  const job = data.job as { id?: unknown } | undefined;
+  return typeof job?.id === "string" ? job.id : null;
+}
+
 function Convert({ models }: { models: LocalModel[] }) {
   const bridge = useBridge();
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
@@ -39,8 +94,10 @@ function Convert({ models }: { models: LocalModel[] }) {
   const [calibrate, setCalibrate] = useState(true);
   const [sparsity, setSparsity] = useState(false);
   const [out, setOut] = useState("./compiled");
+  const [policy, setPolicy] = useState<ConvertPolicy>("q8_0");
   const [jobBusy, setJobBusy] = useState(false);
-  const [jobReceipt, setJobReceipt] = useState<Record<string, unknown> | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const job = useJobPoll(jobId);
   const model = models.find((m) => m.path === path);
   const targets = model ? conversionTargets(model.format) : [];
   const chosen = targets.find((t) => t.target === target);
@@ -55,19 +112,21 @@ function Convert({ models }: { models: LocalModel[] }) {
   }
   const runLiveConvert = async () => {
     if (!model || !chosen) return;
+    const outName = `${model.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 48)}-${policy}`;
+    let body: Record<string, unknown>;
+    try {
+      // MA-08: the ternary target uses a ternary policy; the .nxm target uses the policy the person picked.
+      body = convertRequest(model.path, outName, chosen.target === "nexus-ternary" && !policy.startsWith("ternary") ? "ternary-hybrid" : policy);
+    } catch (e) {
+      toast("danger", "Conversion request refused", e instanceof Error ? e.message : String(e));
+      return;
+    }
     setJobBusy(true);
-    const outName = `${model.name.replace(/\.[^.]+$/, "")}-${chosen.target}`;
-    const r = await bridge.runtime.call<Record<string, unknown>>("modelsConvert", {
-      source: model.name,
-      output_name: outName,
-      policy: chosen.target === "nexus-ternary" ? "ternary-hybrid" : "nxm-v2",
-      format: chosen.target,
-      verify_digest: true,
-    });
+    const r = await bridge.runtime.call<Record<string, unknown>>("modelsConvert", body);
     setJobBusy(false);
     if (r.ok) {
-      setJobReceipt(r.data);
-      toast("ok", `Conversion job queued for ${outName}`);
+      setJobId(submittedJobId(r.data));
+      toast("ok", `Conversion job queued for ${String(body.output_name)}`);
     } else if (!r.declined) {
       toast("danger", "Conversion job failed", r.error);
     }
@@ -75,7 +134,7 @@ function Convert({ models }: { models: LocalModel[] }) {
   return (
     <Card title="Convert" subtitle="Detected model → target format">
       <Field label="Detected model" htmlFor="ws-model">
-        <Select id="ws-model" value={path} onChange={(e) => { setPath(e.target.value); setTarget(""); setJobReceipt(null); }} options={[{ value: "", label: models.length ? "Choose a model…" : "No local models found" }, ...models.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
+        <Select id="ws-model" value={path} onChange={(e) => { setPath(e.target.value); setTarget(""); setJobId(null); }} options={[{ value: "", label: models.length ? "Choose a model…" : "No local models found" }, ...models.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
       </Field>
       {model ? (
         <Field label="Convert to" htmlFor="ws-target">
@@ -84,7 +143,10 @@ function Convert({ models }: { models: LocalModel[] }) {
       ) : null}
       {chosen?.target === "nexus-ternary" || chosen?.target === "nxm" ? (
         <>
-          <Field label="Output folder" htmlFor="ws-out"><Input id="ws-out" value={out} onChange={(e) => setOut(e.target.value)} /></Field>
+          <Field label="Quantisation" htmlFor="ws-policy">
+            <Select id="ws-policy" value={policy} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.filter((p) => chosen.target !== "nexus-ternary" || p.startsWith("ternary")).map((p) => ({ value: p, label: p }))} />
+          </Field>
+          <Field label="Output folder (command line only)" htmlFor="ws-out"><Input id="ws-out" value={out} onChange={(e) => setOut(e.target.value)} /></Field>
           {chosen.target === "nexus-ternary" ? (
             <>
               <div className="row" style={{ gap: 8 }}><Switch label="Calibrate (SVD report)" checked={calibrate} onChange={setCalibrate} /> Calibrate</div>
@@ -100,46 +162,143 @@ function Convert({ models }: { models: LocalModel[] }) {
             <Badge tone={result.status === "available" ? "ok" : "warn"}>{result.status === "available" ? "Tool available" : "Planned – backend not shipped"}</Badge>
             {runtimeUp && result.status === "available" ? (
               <Button size="sm" variant="primary" icon="play" busy={jobBusy} onClick={() => void runLiveConvert()}>
-                Run live conversion job
+                Convert to .nxm now
               </Button>
             ) : null}
           </div>
           <CodeBlock code={result.command} label="Conversion command" />
-          {jobReceipt ? <CodeBlock code={JSON.stringify(jobReceipt, null, 2)} label="Conversion job receipt" /> : null}
+          {jobId ? <JobStatus record={job.record} result={job.result} label="Conversion job" /> : null}
         </div>
       ) : null}
     </Card>
   );
 }
 
+/** Shows a job's live state and, once it finished, its result. */
+function JobStatus({ record, result, label }: { record: JobRecord | null; result: Record<string, unknown> | null; label: string }) {
+  const state = record?.state ?? "queued";
+  const tone = state === "completed" ? "ok" : state === "failed" || state === "cancelled" ? "danger" : "info";
+  return (
+    <div className="stack">
+      <div className="row" style={{ gap: 8 }}>
+        <Badge tone={tone}>{`${label}: ${state}`}</Badge>
+        {record?.error ? <span className="small muted">{String(record.error)}</span> : null}
+      </div>
+      {result ? <CodeBlock code={JSON.stringify(result, null, 2)} label={`${label} result`} /> : null}
+    </div>
+  );
+}
+
 function Fuse({ models }: { models: LocalModel[] }) {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
   const [algo, setAlgo] = useState<FuseAlgorithm>("linear");
   const [inputs, setInputs] = useState<FuseInput[]>([]);
+  const [licenses, setLicenses] = useState<Record<string, string>>({});
+  const [base, setBase] = useState("");
   const [output, setOutput] = useState("fused-model");
-  const problem = inputs.length ? validateFuse(algo, inputs) : "Add models to fuse.";
-  const toggle = (name: string) =>
-    setInputs((cur) => normalizeWeights(cur.some((i) => i.model === name) ? cur.filter((i) => i.model !== name) : [...cur, { model: name, weight: 1 / (cur.length + 1) }]));
+  const [busy, setBusy] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [convertId, setConvertId] = useState<string | null>(null);
+  const job = useJobPoll(jobId);
+  const conv = useJobPoll(convertId);
+  const needsBase = algo === "ties" || algo === "dare";
+  const fuseFormats = new Set(["gguf", "safetensors"]);
+  const usable = models.filter((m) => fuseFormats.has(m.format));
+  const problem = inputs.length ? validateFuse(algo, inputs) ?? (needsBase && !base ? `${algo.toUpperCase()} needs a base model.` : null) : "Add models to fuse.";
+  // The model path is sent: the runtime accepts an absolute path to the person's own file and checks it.
+  const toggle = (p: string) =>
+    setInputs((cur) => normalizeWeights(cur.some((i) => i.model === p) ? cur.filter((i) => i.model !== p) : [...cur, { model: p, weight: 1 / (cur.length + 1) }]));
+  const nameOf = (p: string) => models.find((m) => m.path === p)?.name ?? p;
+  const published = (job.result?.published ?? null) as { ok?: boolean; name?: string; reason?: string } | null;
+  const report = (job.result?.report ?? null) as { mean_cosine_to_parents?: number[] } | null;
+
+  const runFuse = async () => {
+    let body: Record<string, unknown>;
+    try {
+      body = fuseRequest(algo, inputs, output.trim(), [...inputs.map((i) => licenses[i.model] ?? ""), licenses[base] ?? ""], needsBase ? base : undefined);
+    } catch (e) {
+      toast("danger", "Fuse request refused", e instanceof Error ? e.message : String(e));
+      return;
+    }
+    setBusy(true);
+    setConvertId(null);
+    // SECURITY: `confirmed` is only sent after the shell's native confirmation dialog let this call through.
+    const r = await bridge.runtime.call<Record<string, unknown>>("modelsFuse", { ...body, confirmed: true });
+    setBusy(false);
+    if (r.ok) {
+      setJobId(submittedJobId(r.data));
+      toast("ok", `Fuse job queued for ${output}`);
+    } else if (!r.declined) {
+      toast("danger", "Fuse job failed", r.error);
+    }
+  };
+
+  const convertFused = async () => {
+    if (!published?.ok || !published.name) return;
+    let body: Record<string, unknown>;
+    try {
+      body = convertRequest(published.name, output.trim(), "q8_0");
+    } catch (e) {
+      toast("danger", "Conversion request refused", e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const r = await bridge.runtime.call<Record<string, unknown>>("modelsConvert", body);
+    if (r.ok) setConvertId(submittedJobId(r.data));
+    else if (!r.declined) toast("danger", "Conversion job failed", r.error);
+  };
+
   return (
-    <Card title="Fuse & merge" subtitle="Combine models into one">
+    <Card title="Fuse & merge" subtitle="Combine 2-8 local GGUF or SafeTensors models into one (runs in the runtime)">
       <Field label="Algorithm" htmlFor="ws-algo">
         <Select id="ws-algo" value={algo} onChange={(e) => setAlgo(e.target.value as FuseAlgorithm)} options={FUSE_ALGORITHMS.map((a) => ({ value: a.value, label: a.label }))} />
       </Field>
       <fieldset>
-        <legend className="field-label">Source models</legend>
-        {models.map((m) => (
+        <legend className="field-label">Source models (GGUF, Ollama blobs, SafeTensors or sharded SafeTensors)</legend>
+        {usable.length === 0 ? <span className="small muted">No GGUF or SafeTensors models found.</span> : null}
+        {usable.map((m) => (
           <label key={m.path} style={{ display: "block" }}>
-            <input type="checkbox" checked={inputs.some((i) => i.model === m.name)} onChange={() => toggle(m.name)} /> {m.name} <span className="muted small">{m.format}</span>
+            <input type="checkbox" checked={inputs.some((i) => i.model === m.path)} onChange={() => toggle(m.path)} /> {m.name} <span className="muted small">{m.format}</span>
           </label>
         ))}
       </fieldset>
       {inputs.map((i) => (
-        <Field key={i.model} label={`${i.model} weight: ${i.weight.toFixed(2)}`} htmlFor={`w-${i.model}`}>
-          <input id={`w-${i.model}`} type="range" min={0} max={1} step={0.01} value={i.weight} onChange={(e) => setInputs(inputs.map((x) => (x.model === i.model ? { ...x, weight: Number(e.target.value) } : x)))} />
-        </Field>
+        <div key={i.model} className="grid cols-2">
+          <Field label={`${nameOf(i.model)} weight: ${i.weight.toFixed(2)}`} htmlFor={`w-${i.model}`}>
+            <input id={`w-${i.model}`} type="range" min={0} max={1} step={0.01} value={i.weight} onChange={(e) => setInputs(inputs.map((x) => (x.model === i.model ? { ...x, weight: Number(e.target.value) } : x)))} />
+          </Field>
+          <Field label="SPDX licence (blank = unknown)" htmlFor={`l-${i.model}`}>
+            <Input id={`l-${i.model}`} placeholder="NOASSERTION" value={licenses[i.model] ?? ""} onChange={(e) => setLicenses({ ...licenses, [i.model]: e.target.value })} />
+          </Field>
+        </div>
       ))}
+      {needsBase ? (
+        <Field label="Base model (TIES / DARE)" htmlFor="ws-base">
+          <Select id="ws-base" value={base} onChange={(e) => setBase(e.target.value)} options={[{ value: "", label: "Choose the base model…" }, ...usable.filter((m) => !inputs.some((i) => i.model === m.path)).map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
+        </Field>
+      ) : null}
       <Field label="Output name" htmlFor="ws-fout"><Input id="ws-fout" value={output} onChange={(e) => setOutput(e.target.value)} /></Field>
       {inputs.length > 0 ? <Button onClick={() => setInputs(normalizeWeights(inputs))}>Normalise weights</Button> : null}
-      {problem ? <Callout tone="warn">{problem}</Callout> : <><Badge tone="info">Recipe spec ready (runs via isolated merge worker)</Badge><CodeBlock code={fuseSpec(algo, inputs, output)} label="Fuse job spec" /></>}
+      {problem ? (
+        <Callout tone="warn">{problem}</Callout>
+      ) : runtimeUp ? (
+        <div className="row" style={{ gap: 8 }}>
+          <Button variant="primary" icon="play" busy={busy} onClick={() => void runFuse()}>Fuse models</Button>
+          <span className="small muted">GGUF inputs give a GGUF (F16) model; SafeTensors inputs give a SafeTensors folder with the first model's config and tokenizer.</span>
+        </div>
+      ) : (
+        <span className="small muted">Start nexus-runtime to fuse models.</span>
+      )}
+      {jobId ? <JobStatus record={job.record} result={job.result} label="Fuse job" /> : null}
+      {report?.mean_cosine_to_parents ? <span className="small">Similarity to each parent: {report.mean_cosine_to_parents.map((c) => c.toFixed(4)).join(", ")}</span> : null}
+      {published && !published.ok ? <Callout tone="warn">The fused model was not added to the models folder: {published.reason}</Callout> : null}
+      {published?.ok ? (
+        <div className="row" style={{ gap: 8 }}>
+          <Badge tone="ok">{`Published as ${published.name}`}</Badge>
+          <Button size="sm" onClick={() => void convertFused()}>Convert to .nxm</Button>
+        </div>
+      ) : null}
+      {convertId ? <JobStatus record={conv.record} result={conv.result} label="Conversion job" /> : null}
     </Card>
   );
 }
@@ -150,6 +309,8 @@ function Compose({ models }: { models: LocalModel[] }) {
   const [name, setName] = useState("my-composite");
   const [mode, setMode] = useState<"linked" | "packed">("linked");
   const [payloads, setPayloads] = useState<string[]>([]);
+  const [roles, setRoles] = useState<Record<string, string>>({});
+  const [licenses, setLicenses] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [liveResult, setLiveResult] = useState<Record<string, unknown> | null>(null);
   const spec = { name, mode, payloads };
@@ -158,20 +319,26 @@ function Compose({ models }: { models: LocalModel[] }) {
   const runCompose = async () => {
     if (problem) return;
     setBusy(true);
-    const components = payloads.map((fileName, idx) => ({
-      id: idx === 0 ? "backbone" : `part-${idx}`,
-      name: fileName,
-      role: idx === 0 ? "backbone" : "mm-projector",
-      format: fileName.endsWith(".safetensors") ? "safetensors" : "gguf",
-      required: true,
-      file_name: fileName,
-      storage_mode: mode,
-      spdx_license: "Apache-2.0",
-      license_flags: ["commercial-allowed"],
-    }));
+    // MA-07: the role, format and licence come from the person and the scan, not from fixed values; an unknown
+    // licence is left out (the runtime records NOASSERTION) instead of being claimed as Apache-2.0.
+    const components = payloads.map((fileName, idx) => {
+      const lic = (licenses[fileName] ?? "").trim();
+      return {
+        id: idx === 0 ? "backbone" : `part-${idx}`,
+        name: fileName,
+        role: roles[fileName] ?? (idx === 0 ? "backbone" : "adapter"),
+        format: models.find((m) => m.name === fileName)?.format ?? "gguf",
+        required: true,
+        file_name: fileName,
+        storage_mode: mode,
+        ...(/^[A-Za-z0-9.+-]{1,64}$/.test(lic) ? { spdx_license: lic } : {}),
+        license_flags: [],
+      };
+    });
     const r = await bridge.runtime.call<Record<string, unknown>>("compositeCreate", {
       output_name: name,
-      file_uuid: "01234567-89ab-4cde-8f01-23456789abcd",
+      // SECURITY: a fresh random v4 UUID per container from the platform CSPRNG (was a fixed value; CWE-330).
+      file_uuid: crypto.randomUUID(),
       components,
     });
     setBusy(false);
@@ -211,6 +378,16 @@ function Compose({ models }: { models: LocalModel[] }) {
             </label>
           ))}
         </fieldset>
+        {payloads.map((p, idx) => (
+          <div key={p} className="grid cols-2">
+            <Field label={`${p} role`} htmlFor={`cr-${p}`}>
+              <Select id={`cr-${p}`} value={roles[p] ?? (idx === 0 ? "backbone" : "adapter")} onChange={(e) => setRoles({ ...roles, [p]: e.target.value })} options={["backbone", "draft", "adapter", "mm-projector", "tokenizer", "data"].map((r) => ({ value: r, label: r }))} />
+            </Field>
+            <Field label="SPDX licence (blank = unknown)" htmlFor={`cl-${p}`}>
+              <Input id={`cl-${p}`} placeholder="NOASSERTION" value={licenses[p] ?? ""} onChange={(e) => setLicenses({ ...licenses, [p]: e.target.value })} />
+            </Field>
+          </div>
+        ))}
         {problem ? (
           <Callout tone="warn">{problem}</Callout>
         ) : (
@@ -239,6 +416,11 @@ function Compose({ models }: { models: LocalModel[] }) {
   );
 }
 
+/**
+ * Lists the provenance records the runtime wrote for real jobs (fuse, convert, production). MA-06: the old form
+ * posted made-up output/recipe/evaluation hashes and scores 0.82 / 0.85; a record now only exists when a real job
+ * produced the output, the recipe and the evaluation it names.
+ */
 function Provenance() {
   const bridge = useBridge();
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
@@ -246,92 +428,24 @@ function Provenance() {
     () => (runtimeUp ? (bridge.runtime.call<{ records?: Record<string, unknown>[] }>("productionRecordsList").then((r) => (r.ok ? { ok: true as const, data: r.data.records ?? [] } : { ok: false as const, error: r.error }))) : Promise.resolve({ ok: true as const, data: [] as Record<string, unknown>[] })),
     [runtimeUp],
   );
-  const [modality, setModality] = useState<"text" | "image" | "video" | "speech">("text");
-  const [jobKind, setJobKind] = useState<"adapter" | "fine-tune" | "quantize" | "merge">("adapter");
-  const [parentSha, setParentSha] = useState("a".repeat(64));
-  const [parentLicense, setParentLicense] = useState("Apache-2.0");
-  const [consentId, setConsentId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<Record<string, unknown> | null>(null);
-
-  const problem = validateProductionDraft({ modality, jobKind, consentId, parentSha });
-
-  const recordProvenance = async () => {
-    if (problem) return;
-    setBusy(true);
-    const r = await bridge.runtime.call<Record<string, unknown>>("productionRecordCreate", {
-      output_component_sha256: "c".repeat(64),
-      ledger_generation: 1,
-      job_kind: jobKind,
-      modality,
-      requires_voice_or_likeness_consent: modality === "speech",
-      tool: {
-        id: "nexus-workshop",
-        version: "1.0.0",
-        spdx_license: "Apache-2.0",
-        connection_mode: "bundled-permissive-native",
-      },
-      recipe_blob_sha256: "d".repeat(64),
-      parents: [{ sha256: parentSha.trim(), relation: jobKind === "quantize" ? "quantized" : "adapter", spdx_license: parentLicense }],
-      parent_flags: parentLicense.toLowerCase().includes("nc") ? ["non-commercial"] : ["commercial-allowed"],
-      datasets: [],
-      dataset_flags: [],
-      consent_record_ids: consentId.trim() ? [consentId.trim()] : [],
-      evaluation_report_blob_sha256: "e".repeat(64),
-      evaluation_summary: {
-        suite_id: "local-smoke-v1",
-        primary_metric: "task_pass_rate",
-        base_score: 0.82,
-        output_score: 0.85,
-        passed_threshold: true,
-        not_measured: ["open-ended-adversarial-safety"],
-      },
-    });
-    setBusy(false);
-    if (r.ok) {
-      setSaved(r.data);
-      toast("ok", "Recorded provenance & inherited license flags");
-    } else {
-      toast("danger", "Provenance check refused", r.error);
-    }
-  };
-
+  const list = records.data ?? [];
   return (
-    <Card title="Provenance & License Guard (UNX-P9)" subtitle="Records lineage, propagates non-commercial / private-data flags, and enforces speaker consent for voice jobs">
+    <Card title="Provenance & License Guard (UNX-P9)" subtitle="Lineage, inherited licence flags and consent records the runtime wrote for finished jobs">
       <div className="stack">
-        <div className="grid cols-2">
-          <Field label="Modality" htmlFor="pr-mod">
-            <Select id="pr-mod" value={modality} onChange={(e) => setModality(e.target.value as typeof modality)} options={[{ value: "text", label: "Text / Code" }, { value: "image", label: "Image" }, { value: "video", label: "Video" }, { value: "speech", label: "Speech / Voice" }]} />
-          </Field>
-          <Field label="Job kind" htmlFor="pr-kind">
-            <Select id="pr-kind" value={jobKind} onChange={(e) => setJobKind(e.target.value as typeof jobKind)} options={[{ value: "adapter", label: "LoRA / Adapter" }, { value: "fine-tune", label: "Fine-tune" }, { value: "quantize", label: "Quantize" }, { value: "merge", label: "Merge" }]} />
-          </Field>
-        </div>
-        <Field label="Parent model SHA-256" htmlFor="pr-sha">
-          <Input id="pr-sha" value={parentSha} onChange={(e) => setParentSha(e.target.value)} />
-        </Field>
-        <Field label="Parent SPDX license" htmlFor="pr-lic">
-          <Input id="pr-lic" value={parentLicense} onChange={(e) => setParentLicense(e.target.value)} />
-        </Field>
-        {modality === "speech" ? (
-          <Field label="Speaker consent record ID (required for voice jobs)" htmlFor="pr-consent">
-            <Input id="pr-consent" placeholder="consent-speaker01_2026" value={consentId} onChange={(e) => setConsentId(e.target.value)} />
-          </Field>
-        ) : null}
-        {problem ? (
-          <Callout tone="warn">{problem}</Callout>
-        ) : (
-          <div className="row">
-            <Button variant="primary" busy={busy} onClick={() => void recordProvenance()}>
-              Record provenance ledger entry
-            </Button>
-          </div>
-        )}
-        {saved ? <CodeBlock code={JSON.stringify(saved, null, 2)} label="Validated ProductionRecordV1" /> : null}
-        {(records.data?.length ?? 0) > 0 ? (
+        <span className="small muted">
+          Each fuse, conversion or production job writes its record when it finishes, with the real digests of its inputs,
+          output, recipe and evaluation. Voice jobs are refused without a speaker consent record (UNX-ETH-02).
+        </span>
+        {!runtimeUp ? <span className="small muted">Start nexus-runtime to see its records.</span> : null}
+        {records.error ? <Callout tone="warn">{records.error}</Callout> : null}
+        {runtimeUp && !records.loading && list.length === 0 ? <span className="small muted">No records yet. Run a fuse or conversion job first.</span> : null}
+        {list.length > 0 ? (
           <div className="stack">
-            <strong className="small">Recorded production provenance ({records.data?.length})</strong>
-            <CodeBlock code={JSON.stringify(records.data, null, 2)} label="Recorded production provenance" />
+            <div className="row" style={{ gap: 8 }}>
+              <strong className="small">Recorded production provenance ({list.length})</strong>
+              <Button size="sm" onClick={() => records.refresh()}>Refresh</Button>
+            </div>
+            <CodeBlock code={JSON.stringify(list, null, 2)} label="Recorded production provenance" />
           </div>
         ) : null}
       </div>

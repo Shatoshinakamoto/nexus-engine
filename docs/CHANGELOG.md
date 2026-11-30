@@ -7,15 +7,187 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-29 - Granite 4 hybrid, Gemma 4 and GLM-4 convert and chat
+
+### Added
+- Mamba-2 kernel (`mamba2_step`, `SsmLayerState::new_mamba2`) and the `Mamba2` layer kind with a dense or MoE FFN after the mixer.
+- Granite 4 hybrid (`granitehybrid`): per-layer KV-head list, attention without RoPE, Granite scales, shared expert, Granite chat turns, `dbrx` pre-tokenizer.
+- Gemma 4 dense: per-layer head size and KV heads on global layers, K as V, V norm, proportional RoPE, layer output scale, `gemma4` tokenizer and chat turns.
+- GLM-4: fused gate/up split, M-RoPE sections, `[gMASK]<sop>` chat with `/nothink`.
+- Pinned test models `granite-4.0-h-350m-gguf`, `granite-4.0-h-1b-gguf`, `granite-4.0-h-tiny-gguf`, `gemma-4-12b-it-gguf` and `glm-4.6v-flash-gguf` (the last two need `--allow-large`).
+
+### Fixed
+- MA-25: Granite 4 hybrid models no longer stop at conversion; MA-29: Ollama cloud manifests with `"layers": null`; MA-30: per-layer `head_count_kv` lists; MA-31: GLM-4 chat. Evidence: [run](../HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md).
+
+### Still refused (with a reason)
+- Gemma 4 E2B/E4B and 26B-A4B; BERT embedding models and LFM2.5 (MA-32).
+
+## 2026-11-29 - Grow: kinship check, re-encode detail, answer probe
+
+### Added
+- Kinship check: every grow compares each non-base source's weights with the base (mean cosine of `attn_output` and `ffn_down`, up to 8 layers) and refuses below 0.8. The plan field `allow_unrelated` skips it for experiments; the report gains `kinship` per source ([feature](features/model-growth.md#6-limitations-and-known-risks)).
+- Report field `reencoded_detail`: which concatenated tensors were re-encoded and from which source types.
+- `tests/real/production/live_grow_probe.py`: an 8-question greedy answer probe through `llama-server`, for machines without llama-perplexity.
+
+### Changed
+- `grow-scan` lists unreadable files under `skipped` with a reason instead of failing.
+
+### Fixed
+- Leftover merge-conflict markers in `docs/CHANGELOG.md` and `docs/SECURITY-LOG.md` from an earlier merge. Both entries are kept.
+
+### Why
+- On the owner's PC, every 14B mix of Qwen2.5-Coder and Qwen2.5-Instruct (MoE k1 and k2, widen) answered 0 of 8 probe questions, while each parent answered 7 or 8. A 0.5B cloud repro showed the cause: the two models' weights are unrelated (cosine 0.45), while real fine-tunes score 0.99 or more. Quantisation re-encoding was ruled out (a Q4_K_M + Q8_0 MoE of one model scored 4.49 against the parent's 4.64).
+
+## 2026-11-29 - Grow models: depth up-scaling, FFN widening and MoE up-cycling, into .nxm
+
+### Added
+- `nexus-runtime grow --plan PLAN.json --out OUT.gguf`: writes a bigger GGUF model from smaller ones ([feature](features/model-growth.md), [command](commands/grow.md)). Owner request 2026-11-29.
+  - `depth`: stacks layer ranges (SOLAR-style depth up-scaling).
+  - `widen`: concatenates FFN neurons with per-source weights (Net2Net).
+  - `moe`: sparse up-cycling into a Mixtral-style `llama` MoE or `qwen3moe`. Qwen2/2.5 bases become a `llama` MoE with the Q/K rows re-ordered for interleaved rope.
+- Quantised rows are copied byte for byte, and weights are applied through block scale fields. Only tensors whose types differ between sources are re-encoded (Q8_0).
+- Growing an existing `.nxm`: plan sources may be `nxm:<container>#<component>` (linked, digest-checked). `--into` adds the grown model as a new linked generation, `--replace` swaps a component, and a missing container is created.
+- `nexus-runtime grow-scan [PATHS] --ollama --lmstudio --target-b 600`: groups local GGUF models that can grow together and sizes the MoE for a target. Ollama cloud models and missing weights are listed as skipped.
+- `tests/real/production/live_grow_quality.py` (llama.cpp perplexity plus one greedy prompt) and `live_grow_models.py` (end-to-end driver with the RR-GROW-FP check).
+
+### Fixed
+- Found before release: a grow whose `--out` named an existing file, even a source model, replaced it. The output is now hard-linked into place, which fails if the file exists.
+
+### Evidence
+- Cloud, synthetic GGUF: integration tests 7 passed ([run](../HistoryTest/runs/2026-11-29_085124Z_grow_f24b639/RUN.md)), unit tests 7 passed ([run](../HistoryTest/runs/2026-11-29_085135Z_grow_f24b639/RUN.md)).
+- Cloud, real models with llama.cpp ([run](../HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md)):
+  - 11 grows of SmolLM2-135M, Qwen3-0.6B and Qwen2.5-0.5B, all of which load.
+  - Function-preserving grows stay within 1% of their parent's perplexity, for example Qwen2.5-0.5B 4.467 and its 1.57B MoE 4.480.
+  - Depth stacking is worse until trained (SmolLM2 8.26 to 14.44).
+
+## 2026-11-29 - gpt-oss converts and chats
+
+### Added
+- GGUF reader for MXFP4 (GGML type 39) blocks.
+- gpt-oss graph: attention sinks, YaRN RoPE, alternating 128-token window, output and router biases, per-expert biases and the swiglu_oai expert activation.
+- Harmony chat format for gpt-oss (system, developer, user and assistant turns; replies open on the `final` channel).
+- `fetch_models.py --allow-large` and the pinned `gpt-oss-20b-gguf` lock entry (ggml-org, rev 41e8a94d15d6, apache-2.0).
+
+### Fixed
+- MA-24: gpt-oss models were refused at conversion. The real gpt-oss-20b now converts and answers correctly ([run](../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md)).
+
+## 2026-11-29 - Phi-3/4 and Gemma 3 convert and chat; cloud and LM Studio models are found
+
+### Added
+- Phi-3/4 (GGUF `phi3`): fused `attn_qkv` and gate/up are split by rows; partial rotary, LongRoPE (short/long factors, attention factor), sliding window and Phi chat turns ([audit](qa/mock-audit-2026-11-29.md) MA-22).
+- Gemma 1/2/3 (GGUF): embedding scale, GeGLU, post-attention and post-FFN norms, Gemma 2 soft-caps, Gemma 2/3 local/global sliding-window layers with the local RoPE base, Gemma chat turns (MA-23).
+- Granite 3 (GGUF `granite`, `granitemoe`): embedding, attention, residual and logit scales (MA-28).
+- `architecture.variant` in the manifest carries these settings; older files have none and load unchanged.
+- Kernels: `rope_apply` (`RopeSpec`), `gqa_attention_step_paged_ext` (`AttentionOptions`: window, scale, soft-cap), `geglu_elementwise`.
+- `nexus-ollama list-lmstudio` and `list_lmstudio_models`: LM Studio GGUF files, projectors and safetensors folders (MA-27).
+- `list_unavailable_ollama_models`: Ollama cloud models and manifests with missing weights are named with a reason; `nexus-ollama list` prints them on stderr (MA-26).
+- `NEXUS_ROPE_LONG=1` selects LongRoPE long factors; `LMSTUDIO_MODELS` names the LM Studio folder ([environment variables](configuration/environment-variables.md)).
+- Pinned test inputs `phi-4-mini-instruct-gguf` (MIT) and `gemma-3-270m-it-gguf` (Gemma terms, `--accept-licence` only), set `arch-families`.
+
+### Changed
+- `tests/real/production/live_local_models.py` passes the originals by absolute path, read-only (no hard links), adds `--scan-ollama`, `--scan-lmstudio` and `--max-gib`, and keeps outputs on the `--tmp` drive.
+- Granite 4 hybrid (`granitehybrid`) is refused at conversion with the reason instead of making a file that fails at the first token (MA-25). Gemma safetensors is refused at conversion (MA-23).
+
+### Fixed
+- GGUF Gemma 1 and Granite 3 used to run without their scales and activation, a silently different model (MA-28).
+
+### Evidence
+- Cloud, commit 0d58276: kernels, nexus-ollama and runtime suites pass and clippy is clean; real Phi-4-mini Q4_K_M and Gemma 3 270M Q8_0 convert to `.nxm` and answer three prompts correctly, by the CLI and through the server convert job, with a cloud model and an LM Studio projector skipped by the scan [`2026-11-29_083147Z_model-families_0d58276`](../HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md).
+
+## 2026-11-29 - Conversion errors say why; real run on the owner's installed models
+
+### Changed
+- A failed convert job now reports the cause, for example the unsupported tensor or quantisation type, instead of only "the conversion failed; no output was kept". Paths are replaced by `<path>` and the text is capped at 400 characters ([audit](qa/mock-audit-2026-11-29.md) MA-21). The stderr sanitiser of the S2 sandbox also recognises Windows paths now.
+
+### Added
+- `tests/real/production/live_local_models.py`: converts and fuses the models installed on a machine through hard links (originals untouched, nothing copied).
+
+### Evidence
+- On the owner's PC, 28 of 34 checks passed ([`2026-11-29_070047Z_local-models-pc_5ac7259`](../HistoryTest/runs/2026-11-29_070047Z_local-models-pc_5ac7259/RUN.md)). Llama 3.2, Qwen 2.5 and Qwen 3 convert to `.nxm` and chat. Three fuses completed: Qwen 2.5 3B, Llama 3.1 8B + Hermes 3 8B, and Gemma 4 12B, with cosine to parents of 0.9966 or more.
+
+### Known gaps (MA-22 to MA-25)
+- Phi-3/4 (fused `attn_qkv`, partial rotary, LongRoPE), Gemma 3/4 (post-attention / post-FFN norms, layer output scale), gpt-oss (MXFP4 type 39 and its attention and MoE details) and Granite 4 hybrid (per-layer KV heads, SSM layers, embedding, residual and logit scales) are not run by the native graph. The first three are refused at conversion. Granite converts but fails at chat.
+
+## 2026-11-29 - PyTorch conversion works on Windows; fuse proven on the owner's PC
+
+### Added
+- Windows isolation profile for the S2 sandboxed converter (`crates/nexus-runtime/src/sandbox_windows.rs`): the converter runs in a capability-free AppContainer (no network, no file access outside a per-run scratch folder) inside a Job Object (kill-on-close, one process, memory and CPU limits, UI restrictions), with only stdin/stdout/stderr inherited and child processes forbidden. No administrator rights or UAC prompt are needed. Windows used to refuse every PyTorch conversion with `unsupported-platform` ([audit](qa/mock-audit-2026-11-29.md) MA-10).
+- `nexus-s2-converter[.exe]`: a 3 MB converter binary (second `[[bin]]` of nexus-runtime) with no GUI or graphics imports. The runtime pins it from its own folder; the desktop packager ships and signs it next to `nexus-runtime`.
+
+### Fixed
+- Three Windows start-up failures found on the owner's PC, in order: missing profile variables (CreateProcessW error 203), GUI/GL DLL start-up inside the AppContainer (0xC0000142), and a hidden console whose conhost child the job blocked (0xC0000142; now `DETACHED_PROCESS`).
+- `live_torch_convert_real.py` records a failed check instead of crashing when a conversion leaves no output.
+
+### Evidence
+- Windows PC, exact commit, no changes: 26/26 checks; real TinyLLama-v0 and GPT-2 checkpoints match the official safetensors bit for bit; hostile inputs refused. Fuse on the PC: 22/22, fused models answer "Paris". Runs (including the two failing ones kept as found): [`2026-11-29_061940Z_fuse-real_5b80e01`](../HistoryTest/runs/2026-11-29_061940Z_fuse-real_5b80e01/RUN.md), [`2026-11-29_064122Z_s2-converter-pc_3bc0b48`](../HistoryTest/runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md), [`2026-11-29_065038Z_s2-converter-pc_2673d17`](../HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md).
+
+## 2026-11-29 - Real PyTorch checkpoint conversion in the S2 sandbox
+
+### Added
+- The runtime ships its own sandboxed PyTorch converter: `nexus-runtime --sandboxed-converter-v1` (`crates/nexus-runtime/src/torch_convert.rs`) reads a `pytorch_model.bin` / `.pt` / `.pth` from stdin and writes safetensors to stdout. Both `torch.save` layouts are read: the zip archive (PyTorch 1.6 and later) and the older stream format that GPT-2, BERT and T5 era checkpoints use. Transposed and shared-storage views, training checkpoints (`state_dict`, `model`, `module`) and sharded checkpoints (`pytorch_model.bin.index.json`) are handled. Before this no converter shipped and every PyTorch conversion was refused ([audit](qa/mock-audit-2026-11-29.md) MA-10).
+- `POST /v1/nexus/converter/sandboxed` uses that converter by default (response `"converter": "bundled"`); `NEXUS_SANDBOXED_CONVERTER_BIN` still overrides it. Sources may sit in a sub-folder of the models folder (`my-model/pytorch_model.bin`); the output is written next to the source so `config.json` and the tokenizer stay beside it.
+- Safetensors checkpoints that ship only a SentencePiece `tokenizer.model` (no `tokenizer.json`) now compile with their real vocabulary and scores (`crates/nexus-ollama/src/spm.rs`, MA-20). Before, they got a placeholder byte tokenizer and chat printed `<tok_N>`.
+- `scripts/real/fetch_models.py`: opt-in `s2-pickle` set (`tinyllama-v0-pt`, `gpt2-pt`) fetched only with `--allow-pickle-for-sandbox`; `tests/real/production/live_torch_convert_real.py` and `_torch_writer.py`.
+
+### Fixed
+- The sandbox runner passed the converter path twice in argv, so a converter never saw its protocol flag.
+
+### Evidence
+- Real TinyLLama-v0 (zip) and GPT-2 (legacy) checkpoints convert bit for bit: every tensor matches the publisher's own `model.safetensors` (83/83 and 160/160). The converted TinyLLama, compiled to `.nxm`, writes the same story as the official weights. Hostile and damaged files are refused and the `os.system` payload never runs. 26/26 checks; suites pass with clippy 0. [`2026-11-29_060856Z_s2-converter_5194e00`](../HistoryTest/runs/2026-11-29_060856Z_s2-converter_5194e00/RUN.md), [`2026-11-29_061008Z_s2-converter-real_5194e00`](../HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md).
+
+## 2026-11-29 - Detection recognises models inside .nexus and .nxm files
+
+### Fixed
+- A model converted to `.nexus` v1 or `.nxm` v2 was listed with unknown tasks, architecture and encoding, because detection read headers only for GGUF, safetensors and ONNX ([audit](qa/mock-audit-2026-11-29.md) MA-19). The runtime now reads the container's verified manifest; a converted SmolLM2 shows as a Llama language model (text-generation, 30 layers, width 576, context 8192, encoding `q8_0`). Evidence [`2026-11-29_054239Z_detect-nxm_8c88734`](../HistoryTest/runs/2026-11-29_054239Z_detect-nxm_8c88734/RUN.md), [`2026-11-29_054344Z_workshop-real_8c88734`](../HistoryTest/runs/2026-11-29_054344Z_workshop-real_8c88734/RUN.md).
+
+### Added
+- `UniversalContainer::open_from_handle` and `UniversalContainer::nexus_manifest` in nexus-ollama; the `text.decoder.nexus` fingerprint in nexus-detect.
+
+### Known issue
+- The source model's licence is not yet carried into the `.nexus` manifest, so a converted model's licence shows as unknown.
+
+## 2026-11-29 - Model Card shows real detection results
+
+### Fixed
+- The Models view's Model Card was written against demo data and showed no kind, store, readiness, refusal or fit badge for a real runtime. `adaptExplained` / `adaptFit` (`claude-ui/src/lib/unxModels.ts`) map the runtime's real explain answer, and the card now shows the detected licence ([audit](qa/mock-audit-2026-11-29.md) MA-17; evidence [`2026-11-29_053008Z_model-card_d28aa57`](../HistoryTest/runs/2026-11-29_053008Z_model-card_d28aa57/RUN.md), [`2026-11-29_053103Z_workshop-real_d28aa57`](../HistoryTest/runs/2026-11-29_053103Z_workshop-real_d28aa57/RUN.md)).
+
+## 2026-11-29 - Desktop Workshop runs real jobs (fuse, convert, compose, provenance)
+
+### Changed
+- Model Workshop Fuse runs `POST /v1/nexus/jobs/fuse` through the new confirmed bridge action `modelsFuse`, shows live job state (`jobGet`, `jobResult`) and offers "Convert to .nxm" for the published model; it used to print a "planned" spec ([audit](qa/mock-audit-2026-11-29.md) MA-05).
+- Convert sends a valid quantisation policy and `nxm-v2` (MA-08); Compose uses a random file UUID and the role and licence the person names (MA-07); Provenance lists only records written by real jobs, and native jobs now add theirs to `GET /v1/nexus/production/records` (MA-06).
+- Model notes are saved under the model's path, the same key explain reads them back with (MA-09); `GET /nexus/models/explain` accepts `?path=` as well as `?file=` (MA-17, partly).
+- A production record posted without `created_at` gets the real time instead of a fixed date (MA-18).
+
+### Added
+- Bridge actions `modelsFuse`, `jobGet`, `jobResult` in `claude-ui` and `claude-rust/core`, with parity fixtures; `tests/real/desktop/workshop_real_contract.ts` (real-model contract run); `claude-ui/tests/workshop-real-jobs.test.ts`.
+
+## 2026-11-29 - Real model fuse: 2 to 8 models, GGUF and sharded safetensors
+
+### Added
+- `POST /v1/nexus/jobs/fuse` and the native `fuse` op (`crates/nexus-runtime/src/fuse_native.rs`): linear, TIES and DARE of 2 to 8 models with a weight each, SLERP of two; safetensors (single or sharded) or GGUF / Ollama blobs as input; GGUF or safetensors output published into the models folder ([feature page](features/native-production-backends.md) section 4a; [audit](qa/mock-audit-2026-11-29.md) MA-05, MA-11, MA-12).
+- `SafetensorsModel::resolve_shards` in nexus-ollama (shard list for digest binding).
+- `tests/fuse_native.rs` and the real-model script `tests/real/production/live_fuse_real.py`.
+
+### Changed
+- Fuse jobs size their disk, memory and wall-time caps from the models instead of the generic 4 GiB / 8 GiB / 1 hour defaults.
+
+## 2026-11-29 - Mock audit: honest roadmap ticks and real replies by default
+
+### Changed
+- The Fourth Mode capability encyclopedia (`.md` and `.txt`) no longer ticks all 16,860 capabilities: 16,691 ids were not referenced anywhere in the source and none had an archived run, so every tick was reset ([audit](qa/mock-audit-2026-11-29.md), MA-01).
+- `scripts/verify-fourth-mode-checklist.py` is now an honesty gate: a tick needs an archived `HistoryTest/runs/...` folder in `docs/track2/fourth-mode-cap-evidence.json` (MA-02). Banners in `README.md`, `HANDOFF.md`, `TEST_READY.md` and the implementation checklist corrected (MA-03).
+- The desktop app starts with real replies (`mockUpstream: false`); "Offline demo replies" is an explicit opt-in switch (MA-04). The parity fixtures keep the old value only for the frozen Electron replays.
+
+### Added
+- [`docs/qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md): every mock, placeholder and fabricated value found on a production path, with its fix status.
 ## 2026-11-29 - Big-model slicing, dynamic slicing and sliced fusing (600B-class `.nxm` run)
 
 ### Added
 - `crates/nexus-ollama/src/big_model.rs`: split-GGUF shard sets, forward-order slice plans with MoE expert-group slices, a budgeted loader with SHA-256 per slice, decode checks and run-time re-slicing under measured RAM pressure, and a streaming linear/SLERP fuse that writes GGUF shards ([feature](features/big-model-slicing.md)).
 - `nexus-ollama slice-plan`, `slice-run`, `slice-fuse` ([commands](commands/nexus-ollama-big-model.md)).
 - `--root ALIAS=DIR` on `composite-create`, `composite-add`, `composite-verify`, so linked components work from the CLI.
-- MXFP4 (GGUF type 39) decoding.
 - Fuse layout adapter: DeepSeek MLA `attn_kv_b` rebuilt exactly from `attn_k_b` + `attn_v_b`.
-- `ollama::scan_ollama_models`: cloud models and incomplete pulls are reported by name; `list` prints them on stderr.
 - Run record [W8](qa/real-run/w8-600b.md): 612B local composite, 671B DeepSeek-V3-0324 `.nxm`, fuses.
 
 ### Fixed

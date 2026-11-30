@@ -368,6 +368,153 @@ pub fn rope_inplace_with_factors(
     Ok(())
 }
 
+/// Everything a RoPE variant needs (mock audit MA-22, MA-23): partial rotary (`rope_dim < head_dim`, Phi-4-mini
+/// rotates 96 of 128 dimensions), linear position scaling (`freq_scale`, Gemma 3 global layers use 1/8), per-frequency
+/// divisors (`factors`, Llama 3 `rope_freqs` and Phi-3 LongRoPE) and an attention factor (`mscale`, LongRoPE multiplies
+/// cos and sin by it). The angle of frequency `i` is `pos * freq_scale * theta^(-2i / rope_dim) / factors[i]`, the
+/// llama.cpp / Hugging Face definition. Dimensions at or beyond `rope_dim` are left unrotated.
+#[derive(Debug, Clone, Copy)]
+pub struct RopeSpec<'a> {
+    pub head_dim: usize,
+    pub rope_dim: usize,
+    pub theta: f32,
+    pub freq_scale: f32,
+    pub factors: Option<&'a [f32]>,
+    pub interleaved: bool,
+    pub mscale: f32,
+    /// YaRN `(factor, original_ctx, beta_fast, beta_slow)` (gpt-oss: 32, 4096, 32, 1). When set, `freq_scale` is
+    /// ignored and the llama.cpp `rope_yarn` blend is used: interpolation by `1/factor` mixed with extrapolation by the
+    /// correction ramp, and the attention factor gains `1 + 0.1 ln(factor)`.
+    pub yarn: Option<(f32, usize, f32, f32)>,
+}
+
+/// llama.cpp `ggml_rope_yarn_corr_dims`: the dimension range over which YaRN blends interpolation and extrapolation.
+fn yarn_corr_dims(n_dims: usize, n_ctx_orig: usize, base: f64, beta_fast: f64, beta_slow: f64) -> (f64, f64) {
+    let corr = |n_rot: f64| {
+        n_dims as f64 * ((n_ctx_orig as f64) / (n_rot * 2.0 * std::f64::consts::PI)).ln() / (2.0 * base.ln())
+    };
+    let low = corr(beta_fast).floor().max(0.0);
+    let high = corr(beta_slow).ceil().min(n_dims as f64 - 1.0);
+    (low, high)
+}
+
+/// Applies the RoPE variant described by `spec` to `num_heads` heads in place.
+///
+/// # Security
+/// Validates the shape (`rope_dim` even, non-zero, at most `head_dim`), the checked length product, the factor count
+/// and that every scalar is finite and positive before touching the slice (`CWE-20`, `CWE-125`, `CWE-190`).
+pub fn rope_apply(
+    vec: &mut [f32],
+    num_heads: usize,
+    pos: usize,
+    spec: &RopeSpec<'_>,
+) -> Result<(), TernaryError> {
+    let RopeSpec {
+        head_dim,
+        rope_dim,
+        theta,
+        freq_scale,
+        factors,
+        interleaved,
+        mscale,
+        yarn,
+    } = *spec;
+    if num_heads == 0 || head_dim == 0 || rope_dim == 0 || rope_dim & 1 != 0 || rope_dim > head_dim
+    {
+        return Err(TernaryError::CorruptData(format!(
+            "invalid RoPE shape: heads={num_heads}, head_dim={head_dim}, rope_dim={rope_dim}"
+        )));
+    }
+    let expected = num_heads
+        .checked_mul(head_dim)
+        .ok_or_else(|| TernaryError::CorruptData("RoPE dimension overflow".into()))?;
+    if vec.len() != expected {
+        return Err(TernaryError::InputLengthMismatch {
+            expected,
+            found: vec.len(),
+        });
+    }
+    let half = rope_dim / 2;
+    if let Some(f) = factors {
+        if f.len() != half || f.iter().any(|v| !v.is_finite() || *v <= 0.0) {
+            return Err(TernaryError::CorruptData(
+                "invalid RoPE frequency factors".into(),
+            ));
+        }
+    }
+    if !(theta.is_finite() && theta > 0.0)
+        || !(freq_scale.is_finite() && freq_scale > 0.0)
+        || !(mscale.is_finite() && mscale > 0.0)
+    {
+        return Err(TernaryError::CorruptData(
+            "invalid RoPE base, scale or attention factor".into(),
+        ));
+    }
+    if let Some((factor, orig, bf, bs)) = yarn {
+        if !(factor.is_finite() && factor >= 1.0) || orig == 0 || !(bf.is_finite() && bs.is_finite() && bf > 0.0 && bs > 0.0) {
+            return Err(TernaryError::CorruptData("invalid YaRN parameters".into()));
+        }
+    }
+    let corr = yarn.map(|(_, orig, bf, bs)| yarn_corr_dims(rope_dim, orig, theta as f64, bf as f64, bs as f64));
+    let yarn_mscale = yarn.map_or(1.0, |(factor, ..)| 1.0 + 0.1 * (factor as f64).ln());
+    let pos_f = pos as f64 * if yarn.is_some() { 1.0 } else { freq_scale as f64 };
+    for i in 0..half {
+        let freq = (theta as f64).powf(-((2 * i) as f64) / (rope_dim as f64));
+        let divisor = factors.map_or(1.0, |f| f[i] as f64);
+        let mut angle = pos_f * freq / divisor;
+        if let (Some((factor, ..)), Some((low, high))) = (yarn, corr) {
+            // rope_yarn_ramp(i0 = 2i): 1 below `low` (extrapolate), 0 above `high` (interpolate).
+            let y = (i as f64 - low) / (high - low).max(0.001);
+            let mix = 1.0 - y.clamp(0.0, 1.0);
+            angle = (angle / factor as f64) * (1.0 - mix) + angle * mix;
+        }
+        let (sin_a, cos_a) = angle.sin_cos();
+        let m = mscale as f64 * yarn_mscale;
+        let (sin_a, cos_a) = (sin_a * m, cos_a * m);
+        for h in 0..num_heads {
+            let base = h * head_dim;
+            let (x, y) = if interleaved {
+                (base + 2 * i, base + 2 * i + 1)
+            } else {
+                (base + i, base + i + half)
+            };
+            let a = vec[x] as f64;
+            let b = vec[y] as f64;
+            vec[x] = (a * cos_a - b * sin_a) as f32;
+            vec[y] = (a * sin_a + b * cos_a) as f32;
+        }
+    }
+    Ok(())
+}
+
+/// GELU with the tanh approximation (`gelu_pytorch_tanh`, used by Gemma's GeGLU MLP).
+#[inline]
+pub fn gelu_tanh(x: f32) -> f32 {
+    const SQRT_2_OVER_PI: f32 = 0.797_884_6;
+    0.5 * x * (1.0 + (SQRT_2_OVER_PI * (x + 0.044_715 * x * x * x)).tanh())
+}
+
+/// GeGLU: `out[i] = gelu_tanh(gate[i]) * up[i]` (Gemma 1/2/3 MLP).
+///
+/// # Security
+/// Validates exact slice length parity before element access (`CWE-125` / `CWE-787`).
+pub fn geglu_elementwise(gate: &[f32], up: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+    if gate.len() != up.len() || out.len() != gate.len() {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: gate.len(),
+            found: if up.len() != gate.len() {
+                up.len()
+            } else {
+                out.len()
+            },
+        });
+    }
+    for i in 0..gate.len() {
+        out[i] = gelu_tanh(gate[i]) * up[i];
+    }
+    Ok(())
+}
+
 /// Computes a single autoregressive Grouped-Query Attention (GQA) step over cached
 /// keys and values.
 ///
@@ -474,6 +621,85 @@ pub fn gqa_attention_step_paged(
     head_dim: usize,
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
+    gqa_attention_step_paged_ext(
+        q,
+        k_pages,
+        v_pages,
+        page_tokens,
+        seq_len,
+        num_q_heads,
+        num_kv_heads,
+        head_dim,
+        AttentionOptions::default(),
+        out,
+    )
+}
+
+/// Softmax over `scores` plus one extra logit `sink` whose probability is dropped (gpt-oss attention sinks).
+fn softmax_with_sink(scores: &mut [f32], sink: f32) {
+    let max = scores.iter().copied().fold(sink, f32::max);
+    let mut sum = ((sink - max) as f64).exp();
+    for v in scores.iter_mut() {
+        let e = (*v - max).exp();
+        *v = e;
+        sum += e as f64;
+    }
+    let inv = if sum > 0.0 && sum.is_finite() { (1.0 / sum) as f32 } else { 0.0 };
+    scores.iter_mut().for_each(|v| *v *= inv);
+}
+
+/// Per-layer attention variations used by Gemma 2/3 and Phi-3 (mock audit MA-22, MA-23).
+///
+/// * `window`: sliding-window attention. Only the last `window` cached tokens (the current one included) are
+///   attended, the llama.cpp "standard" rule: a key at position `p0` is masked for a query at `p1` when
+///   `p1 - p0 >= window`.
+/// * `scale`: the score scale; `None` is `1 / sqrt(head_dim)`.
+/// * `softcap`: Gemma 2 logit soft-capping, `score = cap * tanh(score / cap)`.
+/// * `sinks`: gpt-oss attention sinks, one logit per query head that joins the softmax denominator but has no value
+///   (weights = `exp(s_t) / (sum exp(s) + exp(sink))`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct AttentionOptions<'a> {
+    pub window: Option<usize>,
+    pub scale: Option<f32>,
+    pub softcap: Option<f32>,
+    pub sinks: Option<&'a [f32]>,
+}
+
+/// [`gqa_attention_step_paged`] with [`AttentionOptions`].
+///
+/// # Security
+/// Same bounds checks as the plain kernel (`CWE-125`, `CWE-787`); a zero window, a non-finite or non-positive scale
+/// or soft-cap is refused (`CWE-20`, `CWE-369`).
+#[allow(clippy::too_many_arguments)]
+pub fn gqa_attention_step_paged_ext(
+    q: &[f32],
+    k_pages: &[&[f32]],
+    v_pages: &[&[f32]],
+    page_tokens: usize,
+    seq_len: usize,
+    num_q_heads: usize,
+    num_kv_heads: usize,
+    head_dim: usize,
+    opts: AttentionOptions<'_>,
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
+    if opts
+        .sinks
+        .is_some_and(|s| s.len() != num_q_heads || s.iter().any(|v| !v.is_finite()))
+    {
+        return Err(TernaryError::CorruptData(
+            "attention sinks must hold one finite value per query head".into(),
+        ));
+    }
+    if opts.window == Some(0)
+        || opts.scale.is_some_and(|v| !v.is_finite() || v <= 0.0)
+        || opts.softcap.is_some_and(|v| !v.is_finite() || v <= 0.0)
+    {
+        return Err(TernaryError::CorruptData(
+            "invalid attention options (window must be > 0, scale and softcap finite and > 0)"
+                .into(),
+        ));
+    }
     if seq_len == 0 || num_q_heads == 0 || num_kv_heads == 0 || head_dim == 0 || page_tokens == 0 {
         return Err(TernaryError::ZeroDimensions {
             rows: num_q_heads,
@@ -509,20 +735,31 @@ pub fn gqa_attention_step_paged(
         });
     }
     let group_size = num_q_heads / num_kv_heads;
-    let scale = 1.0 / (head_dim as f32).sqrt();
-    let mut scores = vec![0.0f32; seq_len];
+    let scale = opts.scale.unwrap_or(1.0 / (head_dim as f32).sqrt());
+    // Sliding window: the first attended token. Tokens before it are masked (weight exactly zero).
+    let first = opts.window.map_or(0, |w| seq_len.saturating_sub(w));
+    let mut scores = vec![0.0f32; seq_len - first];
     for qh in 0..num_q_heads {
         let kvh = qh / group_size;
         let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
-        for (t, score) in scores.iter_mut().enumerate() {
+        for (i, score) in scores.iter_mut().enumerate() {
+            let t = first + i;
             let off = (t % page_tokens) * kv_stride + kvh * head_dim;
             let k_slice = &k_pages[t / page_tokens][off..off + head_dim];
-            *score = dot_f32_dispatch(q_slice, k_slice) * scale;
+            let raw = dot_f32_dispatch(q_slice, k_slice) * scale;
+            *score = match opts.softcap {
+                Some(cap) => cap * (raw / cap).tanh(),
+                None => raw,
+            };
         }
-        softmax_inplace(&mut scores);
+        match opts.sinks {
+            Some(sinks) => softmax_with_sink(&mut scores, sinks[qh]),
+            None => softmax_inplace(&mut scores),
+        }
         let out_slice = &mut out[qh * head_dim..(qh + 1) * head_dim];
         out_slice.fill(0.0);
-        for (t, &w) in scores.iter().enumerate() {
+        for (i, &w) in scores.iter().enumerate() {
+            let t = first + i;
             let off = (t % page_tokens) * kv_stride + kvh * head_dim;
             let v_slice = &v_pages[t / page_tokens][off..off + head_dim];
             for d in 0..head_dim {
@@ -750,6 +987,186 @@ pub fn matvec_q4_0(
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn rope_apply_matches_the_existing_full_rotary_kernels() {
+        let base: Vec<f32> = (0..3 * 8).map(|i| (i as f32 * 0.37).sin()).collect();
+        for interleaved in [false, true] {
+            let mut want = base.clone();
+            if interleaved {
+                rope_inplace_interleaved(&mut want, 3, 8, 5, 10_000.0).unwrap();
+            } else {
+                rope_inplace(&mut want, 3, 8, 5, 10_000.0).unwrap();
+            }
+            let mut got = base.clone();
+            let spec = RopeSpec {
+                head_dim: 8,
+                rope_dim: 8,
+                theta: 10_000.0,
+                freq_scale: 1.0,
+                factors: None,
+                interleaved,
+                mscale: 1.0,
+                yarn: None,
+            };
+            rope_apply(&mut got, 3, 5, &spec).unwrap();
+            assert_eq!(got, want);
+        }
+    }
+
+    #[test]
+    fn rope_apply_partial_rotary_leaves_the_tail_and_scales() {
+        let base: Vec<f32> = (0..2 * 8).map(|i| i as f32 + 1.0).collect();
+        let mut v = base.clone();
+        let factors = [1.0f32, 2.0];
+        let spec = RopeSpec {
+            head_dim: 8,
+            rope_dim: 4,
+            theta: 100.0,
+            freq_scale: 0.5,
+            factors: Some(&factors),
+            interleaved: false,
+            mscale: 2.0,
+            yarn: None,
+        };
+        rope_apply(&mut v, 2, 3, &spec).unwrap();
+        for h in 0..2 {
+            assert_eq!(
+                &v[h * 8 + 4..h * 8 + 8],
+                &base[h * 8 + 4..h * 8 + 8],
+                "unrotated tail changed"
+            );
+            // pair (0, 2): angle = 3 * 0.5 * 100^0 / 1; length is scaled by mscale.
+            let (a, b) = (base[h * 8] as f64, base[h * 8 + 2] as f64);
+            let (s, c) = (1.5f64).sin_cos();
+            assert!(((a * c - b * s) * 2.0 - v[h * 8] as f64).abs() < 1e-4);
+            // pair (1, 3): angle = 1.5 * 100^(-2/4) / 2.
+            let (a, b) = (base[h * 8 + 1] as f64, base[h * 8 + 3] as f64);
+            let (s, c) = (1.5f64 * 0.1 / 2.0).sin_cos();
+            assert!(((a * s + b * c) * 2.0 - v[h * 8 + 3] as f64).abs() < 1e-4);
+        }
+        let bad = RopeSpec {
+            rope_dim: 10,
+            ..spec
+        };
+        assert!(rope_apply(&mut v, 2, 3, &bad).is_err());
+    }
+
+    #[test]
+    fn windowed_attention_equals_attention_over_the_suffix_and_softcap_bounds_scores() {
+        let (nq, nkv, hd, pt, seq, w) = (4usize, 2usize, 4usize, 3usize, 10usize, 4usize);
+        let stride = nkv * hd;
+        let rnd = |i: usize| (((i * 2654435761) % 1000) as f32 - 500.0) / 250.0;
+        let q: Vec<f32> = (0..nq * hd).map(rnd).collect();
+        let k: Vec<f32> = (0..seq * stride).map(|i| rnd(i + 3)).collect();
+        let v: Vec<f32> = (0..seq * stride).map(|i| rnd(i + 51)).collect();
+        let mut want = vec![0.0; nq * hd];
+        gqa_attention_step(
+            &q,
+            &k[(seq - w) * stride..],
+            &v[(seq - w) * stride..],
+            w,
+            nq,
+            nkv,
+            hd,
+            &mut want,
+        )
+        .unwrap();
+        let pages = |x: &Vec<f32>| -> Vec<Vec<f32>> {
+            (0..seq.div_ceil(pt))
+                .map(|p| {
+                    let mut page = vec![0.0; pt * stride];
+                    let src = &x[p * pt * stride..((p + 1) * pt * stride).min(x.len())];
+                    page[..src.len()].copy_from_slice(src);
+                    page
+                })
+                .collect()
+        };
+        let (kp, vp) = (pages(&k), pages(&v));
+        let kr: Vec<&[f32]> = kp.iter().map(|p| p.as_slice()).collect();
+        let vr: Vec<&[f32]> = vp.iter().map(|p| p.as_slice()).collect();
+        let mut got = vec![0.0; nq * hd];
+        let opts = AttentionOptions {
+            window: Some(w),
+            ..Default::default()
+        };
+        gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, opts, &mut got).unwrap();
+        for (a, b) in got.iter().zip(&want) {
+            assert!((a - b).abs() < 1e-6);
+        }
+        // A tiny soft-cap makes every score nearly equal, so the output is close to the mean of V.
+        let opts = AttentionOptions {
+            softcap: Some(1e-4),
+            ..Default::default()
+        };
+        gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, opts, &mut got).unwrap();
+        for d in 0..hd {
+            let mean: f32 = (0..seq).map(|t| v[t * stride + d]).sum::<f32>() / seq as f32;
+            assert!((got[d] - mean).abs() < 1e-3);
+        }
+        let bad = AttentionOptions {
+            window: Some(0),
+            ..Default::default()
+        };
+        assert!(
+            gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, bad, &mut got)
+                .is_err()
+        );
+    }
+
+    /// MA-24: a sink of -inf changes nothing; a huge sink takes all the weight, so the output goes to zero.
+    #[test]
+    fn attention_sinks_join_the_softmax_without_a_value() {
+        let (nq, nkv, hd, pt, seq) = (2usize, 1usize, 4usize, 4usize, 3usize);
+        let q: Vec<f32> = (0..nq * hd).map(|i| i as f32 * 0.1).collect();
+        let k: Vec<f32> = (0..pt * hd).map(|i| (i as f32).sin()).collect();
+        let v: Vec<f32> = (0..pt * hd).map(|i| (i as f32).cos()).collect();
+        let (kr, vr) = ([k.as_slice()], [v.as_slice()]);
+        let mut plain = vec![0.0; nq * hd];
+        gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, AttentionOptions::default(), &mut plain).unwrap();
+        let low = [-1e30f32, -1e30];
+        let mut got = vec![0.0; nq * hd];
+        let o = AttentionOptions { sinks: Some(&low), ..Default::default() };
+        gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, o, &mut got).unwrap();
+        for (a, b) in got.iter().zip(&plain) {
+            assert!((a - b).abs() < 1e-6);
+        }
+        let high = [1e4f32, 1e4];
+        let o = AttentionOptions { sinks: Some(&high), ..Default::default() };
+        gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, o, &mut got).unwrap();
+        assert!(got.iter().all(|x| x.abs() < 1e-6));
+        let bad = [0.0f32];
+        let o = AttentionOptions { sinks: Some(&bad), ..Default::default() };
+        assert!(gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, o, &mut got).is_err());
+    }
+
+    /// MA-24: YaRN keeps the highest frequencies (extrapolation), divides the lowest by the factor (interpolation),
+    /// and scales by `1 + 0.1 ln(factor)`.
+    #[test]
+    fn yarn_rope_blends_like_llama_cpp() {
+        let spec = RopeSpec { head_dim: 64, rope_dim: 64, theta: 150_000.0, freq_scale: 1.0, factors: None, interleaved: false, mscale: 1.0, yarn: Some((32.0, 4096, 32.0, 1.0)) };
+        let mut v = vec![0.0f32; 64];
+        v[0] = 1.0; // pair 0: highest frequency, angle = pos
+        v[31] = 1.0; // pair 31: lowest frequency
+        rope_apply(&mut v, 1, 10, &spec).unwrap();
+        let m = 1.0 + 0.1 * 32f64.ln();
+        assert!((v[0] as f64 - 10f64.cos() * m).abs() < 1e-4);
+        let low_angle = 10.0 * 150_000f64.powf(-62.0 / 64.0) / 32.0;
+        assert!((v[31] as f64 - low_angle.cos() * m).abs() < 1e-5);
+        let (lo, hi) = yarn_corr_dims(64, 4096, 150_000.0, 32.0, 1.0);
+        assert!(lo >= 0.0 && hi <= 63.0 && lo < hi);
+    }
+
+    #[test]
+    fn geglu_matches_reference_values() {
+        let mut out = [0.0f32; 3];
+        geglu_elementwise(&[0.0, 1.0, -1.0], &[2.0, 2.0, 2.0], &mut out).unwrap();
+        assert_eq!(out[0], 0.0);
+        assert!((out[1] - 2.0 * 0.841_192).abs() < 1e-5);
+        assert!((out[2] - 2.0 * -0.158_808).abs() < 1e-5);
+    }
+
     #[test]
     fn paged_gqa_is_bit_identical_to_contiguous() {
         let (nq, nkv, hd, pt, seq) = (6usize, 2usize, 8usize, 4usize, 11usize);
@@ -781,8 +1198,6 @@ mod tests {
             gqa_attention_step_paged(&q, &kr[..1], &vr, pt, seq, nq, nkv, hd, &mut got).is_err()
         );
     }
-
-    use super::*;
 
     #[test]
     fn test_rmsnorm_exact() {

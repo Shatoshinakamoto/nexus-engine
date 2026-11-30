@@ -305,7 +305,8 @@ pub fn default_config() -> DesktopConfig {
             gateway: svc(false, false, "node", 11437),
             ollama_port: 11434,
         },
-        mock_upstream: true,
+        // Real replies by default (audit 2026-11-29): demo replies are an explicit opt-in, never the default.
+        mock_upstream: false,
         engine_state_path: None,
         setup_done: false,
         model_roots: vec![],

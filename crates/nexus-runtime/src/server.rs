@@ -1455,6 +1455,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_jobs_quant_convert_post),
         )
         .route("/v1/nexus/jobs/native", post(handle_jobs_native_post))
+        .route("/v1/nexus/jobs/fuse", post(handle_jobs_fuse_post))
         .route("/v1/nexus/jobs/:job_id/result", get(handle_jobs_result_get))
         .route(
             "/v1/nexus/jobs/:job_id/limits/check",
@@ -3423,6 +3424,9 @@ async fn handle_nexus_models_inspect(
 
 #[derive(Debug, Deserialize)]
 struct ExplainQuery {
+    /// Relative path in the models folder. `path` is accepted too: the
+    /// desktop Model Card sends `?path=` (mock audit MA-17).
+    #[serde(alias = "path")]
     file: String,
 }
 
@@ -5185,6 +5189,218 @@ async fn handle_jobs_native_post(
         Json(serde_json::json!({
             "job": record,
             "note": "a native job runs in-process on the bundled backend, gated on measured numbers; poll GET /v1/nexus/jobs/:job_id, then read GET /v1/nexus/jobs/:job_id/result",
+        })),
+    )
+        .into_response()
+}
+
+/// `POST /v1/nexus/jobs/fuse` body: the desktop's "Fuse & merge" step
+/// (mock audit MA-05). The runtime resolves the models, computes their
+/// digests and sizes the caps, then submits a native `fuse` job.
+#[derive(Debug, Deserialize)]
+struct FuseJobStartRequest {
+    /// `linear`, `slerp`, `ties` or `dare`.
+    pub method: String,
+    /// 2..=8 models: a file name in the models folder, or an absolute path.
+    pub models: Vec<String>,
+    /// One weight per model (each 0..=1, summing to 1).
+    pub weights: Vec<f64>,
+    /// Base model for TIES and DARE (same forms as `models`).
+    #[serde(default)]
+    pub base: Option<String>,
+    pub output_name: String,
+    #[serde(default = "default_true")]
+    pub publish: bool,
+    #[serde(default)]
+    pub density: Option<f64>,
+    #[serde(default)]
+    pub drop: Option<f64>,
+    #[serde(default)]
+    pub seed: Option<u64>,
+    #[serde(default)]
+    pub min_mean_cosine: Option<f64>,
+    /// SPDX id per model (then the base); NOASSERTION when unknown.
+    #[serde(default)]
+    pub parent_licenses: Vec<String>,
+    /// Optional explicit caps; otherwise they are sized from the models.
+    #[serde(default)]
+    pub caps: Option<crate::production_job::ProductionCaps>,
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Resolves one fuse model reference. A bare file name is looked up in the
+/// models folder and must stay inside it after canonicalisation (`CWE-22`);
+/// an absolute path is accepted as the person's own local file and checked
+/// by `fuse_native::validate_model_path` (regular file, no symlink, allowed
+/// suffix or an Ollama GGUF blob).
+fn resolve_fuse_model(models_dir: &Path, raw: &str) -> std::result::Result<String, String> {
+    let t = raw.trim();
+    let candidate = if Path::new(t).is_absolute() {
+        PathBuf::from(t)
+    } else {
+        if t.is_empty()
+            || t.len() > 255
+            || t.contains('/')
+            || t.contains('\\')
+            || t.contains("..")
+            || t.contains('\0')
+        {
+            return Err("a model reference must be a file name in the models folder or an absolute path".into());
+        }
+        let c = models_dir.join(t);
+        let (Ok(dir), Ok(file)) = (fs::canonicalize(models_dir), fs::canonicalize(&c)) else {
+            return Err("that model is not in the models folder".into());
+        };
+        if !file.starts_with(&dir) {
+            return Err("that model is not in the models folder".into());
+        }
+        c
+    };
+    let s = candidate.to_string_lossy().into_owned();
+    crate::fuse_native::validate_model_path(&s)?;
+    Ok(s)
+}
+
+/// `POST /v1/nexus/jobs/fuse`: start a real fuse of local models. Applies the
+/// same consent-free `UNX-SR-24` gates as every native job (explicit
+/// confirmation, digests re-verified by the runner, bounded caps); the caps
+/// are sized from the actual models unless the caller passes them, so an
+/// ordinary 7B-class fuse is not refused by the 4 GiB / 8 GiB generic
+/// defaults (mock audit MA-12). Management route.
+async fn handle_jobs_fuse_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<FuseJobStartRequest>,
+) -> Response {
+    let refuse = |msg: String| {
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "error": format!("the fuse job was refused: {msg}") })),
+        )
+            .into_response()
+    };
+    if req.models.len() < 2 || req.models.len() > crate::fuse_native::MAX_FUSE_MODELS {
+        return refuse("fuse needs 2 to 8 models".into());
+    }
+    let mut paths = Vec::with_capacity(req.models.len());
+    for m in &req.models {
+        match resolve_fuse_model(&state.models_dir, m) {
+            Ok(p) => paths.push(p),
+            Err(e) => return refuse(e),
+        }
+    }
+    let base = match req.base.as_deref() {
+        Some(b) => match resolve_fuse_model(&state.models_dir, b) {
+            Ok(p) => Some(p),
+            Err(e) => return refuse(e),
+        },
+        None => None,
+    };
+    let work = crate::native_work::NativeWork::Fuse {
+        method: req.method.clone(),
+        input_paths: paths.clone(),
+        weights: req.weights.clone(),
+        base_path: base.clone(),
+        density: req.density.unwrap_or(0.5),
+        drop: req.drop.unwrap_or(0.3),
+        seed: req.seed.unwrap_or(0),
+        min_mean_cosine: req.min_mean_cosine,
+        publish: req.publish,
+    };
+    if let Err(e) = work.validate() {
+        return refuse(e.to_string());
+    }
+    // Digests and sizes: the runner re-hashes every byte before it fuses.
+    let all: Vec<String> = paths.iter().cloned().chain(base.iter().cloned()).collect();
+    let measured = tokio::task::spawn_blocking(move || -> std::result::Result<(Vec<String>, u64, usize), String> {
+        let mut digests = Vec::with_capacity(all.len());
+        let mut biggest = 0u64;
+        let mut models = Vec::new();
+        for p in &all {
+            let (path, fam) = crate::fuse_native::validate_model_path(p)?;
+            digests.push(crate::fuse_native::model_digest(&path)?);
+            biggest = biggest.max(crate::fuse_native::model_bytes(&path)?);
+            models.push((path, fam));
+        }
+        let elems = crate::fuse_native::max_tensor_elements(&models)?;
+        Ok((digests, biggest, elems))
+    })
+    .await;
+    let (digests, biggest, max_elems) = match measured {
+        Ok(Ok(v)) => v,
+        Ok(Err(e)) => return refuse(e),
+        Err(_) => return refuse("the models could not be read".into()),
+    };
+    let caps = match req.caps {
+        Some(c) => c,
+        None => {
+            let mib = |b: u64| b.div_ceil(1024 * 1024);
+            // A GGUF output holds matrices as F16, so a quantised input can
+            // grow up to ~4x; safetensors keeps its dtypes (same size).
+            let gguf = paths
+                .first()
+                .map(|p| {
+                    crate::fuse_native::validate_model_path(p)
+                        .map(|(_, f)| f == crate::fuse_native::Family::Gguf)
+                        .unwrap_or(false)
+                })
+                .unwrap_or(false);
+            let out_bytes = if gguf { biggest.saturating_mul(4) } else { biggest };
+            let mem = (max_elems as u64)
+                .saturating_mul(4)
+                .saturating_mul(req.models.len() as u64 + 4);
+            crate::production_job::ProductionCaps {
+                disk_mb: (mib(out_bytes) + 1024).clamp(1, 1_048_576),
+                memory_mb: (mib(mem) + 1024).clamp(8192, 1_048_576),
+                wall_secs: 86_400,
+                ..Default::default()
+            }
+        }
+    };
+    let recipe = serde_json::json!({
+        "op": "fuse", "method": req.method, "weights": req.weights, "inputs": digests,
+        "density": req.density, "drop": req.drop, "seed": req.seed,
+    });
+    let recipe_sha = {
+        use sha2::{Digest, Sha256};
+        format!("{:x}", Sha256::digest(serde_json::to_vec(&recipe).unwrap_or_default()))
+    };
+    let job = crate::native_work::NativeJob {
+        work,
+        parent_licenses: req.parent_licenses.clone(),
+        consent_record_ids: vec![],
+    };
+    let submit = crate::production_job::ProductionJobSubmitRequest {
+        job_kind: job.work.job_kind(),
+        tool: crate::native_work::native_tool(),
+        recipe_blob_sha256: recipe_sha,
+        input_digests: digests,
+        output_name: req.output_name,
+        resume_from: None,
+        caps: Some(caps.clone()),
+        device: "cpu".into(),
+        confirmed: req.confirmed,
+    };
+    let record = match crate::production_job::submit_production_job_with(
+        &state.jobs,
+        &state.models_dir,
+        &submit,
+        Some(job),
+    ) {
+        Ok(r) => r,
+        Err(reason) => return refuse(reason.to_string()),
+    };
+    spawn_job_runner(&state, &record.id);
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job": record,
+            "caps": caps,
+            "note": "the fuse runs in-process on the bundled backend; poll GET /v1/nexus/jobs/:job_id, then read GET /v1/nexus/jobs/:job_id/result",
         })),
     )
         .into_response()
@@ -9845,10 +10061,9 @@ mod tests {
         assert_eq!(resume.status(), reqwest::StatusCode::ACCEPTED);
         let resumed = wait_job_terminal(&client, &base_url2, old_id).await;
         assert_eq!(resumed["state"], "failed", "{resumed}");
-        assert_eq!(
-            resumed["error"],
-            "the conversion failed; no output was kept"
-        );
+        let err = resumed["error"].as_str().unwrap();
+        assert!(err.starts_with("the conversion failed (") && err.ends_with("); no output was kept"), "{err}");
+        assert!(!err.contains(base_dir.to_str().unwrap()), "no host path in the job error: {err}");
         assert!(
             !base_dir.join("lost-out.nexus").exists(),
             "no output kept on failure"

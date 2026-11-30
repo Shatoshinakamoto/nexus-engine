@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c16b374d43d53945d3e2094ba8e25263915490f876b426c50691f6514daccb8b",
+   "size": 1610
+  },
+  "command.txt": {
+   "sha256": "7f61bc02eb7b8e9eadd20b2df88ca98af6cc5133458c24757d15b68583e664a4",
+   "size": 120
+  },
+  "environment.md": {
+   "sha256": "36159f8250379847baceba9a2ad22362e22df4ccd075cce7116ef328e1e82ba2",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "a6f3d908e8df1c4609ded8f223f3b7d5def5a6a1a1cbb3bef55a775916bb0e91",
+   "size": 768
+  },
+  "results/summary.txt": {
+   "sha256": "63880319519a324f28f9868572f44564dbdf623ba792fffe2def06f41c7987f4",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24d6c232054c25f4edc6e1a15d0f58a21fc897a5abc5ea4c8f472a0abb0ee4a0",
+  "run_id": "2026-11-29_100915Z_grow_269d251"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "collected_utc": "",
+  "commit": "a7a823f3c5e665633cedc0872a25fe29a6143e21",
+  "count_unit": "",
+  "date_utc": "2026-11-29T12:21:18Z",
+  "dirty": false,
+  "duration_s": 2.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_122118Z_grow_a7a823f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "grow-nxm-models thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Grow integration tests with the kinship check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

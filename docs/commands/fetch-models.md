@@ -12,15 +12,17 @@ Downloads the small public checkpoints the real-run tests need (tiny GGUF LMs, S
 |---|---|---|
 | `list` | Show pinned models, size, licence, repo@revision | — |
 | `fetch ids…` | Download and verify (resumable via `.part`); already-verified files are skipped | all models if no id/set |
-| `--set smoke\|chat\|merge\|all` | Add a named group (repeatable): `smoke` = tiny-llama-260k + 15m; `chat` = SmolLM2 safetensors + GGUF; `merge` = SmolLM2 base + instruct + two public LoRA adapters | — |
+| `--set smoke\|chat\|merge\|s2-pickle\|all` | Add a named group (repeatable): `smoke` = tiny-llama-260k + 15m; `chat` = SmolLM2 safetensors + GGUF; `merge` = SmolLM2 base + instruct + two public LoRA adapters; `s2-pickle` = `tinyllama-v0-pt` + `gpt2-pt` (PyTorch `.bin` plus the official safetensors, for the S2 sandbox converter tests; needs `--allow-pickle-for-sandbox`) | — |
 | `--accept-licence ID` | Fetch model `ID` although its licence is not on the allow-list (repeatable; an explicit, per-model opt-in; read the licence first, `sd-turbo` is `stabilityai-community`, an opt-in licence named in `OPT_IN_LICENCES` with its terms: free for research and non-commercial use and for commercial use under the revenue limit in the licence; `musicgen-small` is `cc-by-nc-4.0`, non-commercial only). Never default. | none |
+| `--allow-pickle-for-sandbox` | `fetch` only. Also download lock entries marked `pickle` (PyTorch pickle checkpoints). Without it they are skipped with status `skipped-pickle`. The script never opens them; only `nexus-runtime --sandboxed-converter-v1` reads them, inside the sandbox (CWE-502). **Dangerous if the files are opened with `torch.load` outside the sandbox.** | off |
+| `--allow-large` | `fetch` only. Also download lock entries marked `large` (one file over 16 GiB is still refused, and a run over 20 GiB stops). Without it they are skipped with status `skipped-large`. Used for `gpt-oss-20b-gguf` (12.1 GB), `gemma-4-12b-it-gguf` (7.1 GB) and `glm-4.6v-flash-gguf` (6.2 GB). Check free disk first. | off |
 | `--dest D` | Destination root; refused if inside a Git work tree | `$NEXUS_REAL_MODELS`, else `~/.cache/nexus-real-models` |
 | `--json` | Machine-readable result list on stdout | off |
 | `verify` | Re-hash files on disk against the lock; exit 1 on any missing/bad file | — |
 | `path ID` | Print the model folder | — |
 | `pin` | **Dev only**: re-resolve repos to current commits and rewrite the lock. Review the diff and re-run the real runs before committing | — |
 
-Environment: `NEXUS_REAL_MODELS`; standard `HTTPS_PROXY`/`SSL_CERT_FILE` are honoured. Exit codes: 0 ok, 1 failure (download, digest, licence), 2 usage error. Needs no privileges.
+Environment: `NEXUS_REAL_MODELS`; standard `HTTPS_PROXY`/`SSL_CERT_FILE` are honoured. Exit codes: 0 ok (skipped-licence and skipped-pickle count as ok), 1 failure (download, digest, licence), 2 usage error. Needs no privileges.
 
 ## How it is secure
 Only `https://huggingface.co` is contacted with TLS verification on (NIST SC-8); digest mismatch deletes the file and fails closed (CWE-494, SI-7); file names come only from the lock and cannot leave the model folder (CWE-22); nothing is extracted, executed or unpickled (CWE-502, no `.bin` in the lock); per-file and per-run size caps (CWE-400); licence gate skips models whose licence is not in the allowed list (`apache-2.0`, `mit`, `bsd-3-clause`, `cc-by-4.0`, `openrail++`); no credentials are read or sent, gated models unsupported.

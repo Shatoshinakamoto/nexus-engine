@@ -45,6 +45,14 @@ function obj(body: unknown): Record<string, unknown> {
 
 const enc = encodeURIComponent;
 
+/** A runtime job id (`job_` + 24..48 lowercase hex digits: a nanosecond clock and an order counter, nexus-runtime jobs.rs). */
+function jobId(b: unknown): string {
+  const id = param(obj(b).job_id, "");
+  // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+  if (!/^job_[0-9a-f]{24,48}$/.test(id)) throw new Error("Invalid job_id");
+  return id;
+}
+
 /** Copies only the allow-listed keys of `o` (prototype keys can never be listed, so they never pass; CWE-1321). */
 function pick(o: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -185,6 +193,11 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   autoConfigure: (b) => ({ method: "POST", path: "/v1/nexus/auto-configure", body: { ...obj(b), apply: false } }),
   autoConfigureApply: (b) => ({ method: "POST", path: "/v1/nexus/auto-configure", body: { ...obj(b), apply: true } }),
   modelsConvert: (b) => ({ method: "POST", path: "/v1/nexus/jobs/convert", body: obj(b) }),
+  // SECURITY: the runtime validates every model path (absolute, no "..", no symlink, allowed suffix) and digests
+  // each input; the shell confirms the job natively before it is sent (sensitive action, NIST AC-3 / AU-2).
+  modelsFuse: (b) => ({ method: "POST", path: "/v1/nexus/jobs/fuse", body: obj(b) }),
+  jobGet: (b) => ({ method: "GET", path: `/v1/nexus/jobs/${enc(jobId(b))}` }),
+  jobResult: (b) => ({ method: "GET", path: `/v1/nexus/jobs/${enc(jobId(b))}/result` }),
   sweepsStart: (b) => ({ method: "POST", path: "/v1/nexus/sweeps/start", body: obj(b) }),
   sweepsStep: (b) => ({ method: "POST", path: "/v1/nexus/sweeps/step", body: obj(b) }),
   quorumsSave: (b) => ({ method: "POST", path: "/v1/nexus/quorums", body: obj(b) }),

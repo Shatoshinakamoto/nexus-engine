@@ -52,7 +52,7 @@ variables in this version.
 | Variable | Read by | Default | Meaning | Security note |
 |---|---|---|---|---|
 | `NEXUS_HUB_TRANSPORT` | nexus-runtime `serve` (read once at start) | unset (no transport) | `https` turns on the live Hub lookup transport (`UNX-DET-10`); any other value, or none, keeps the fail-closed transport that sends nothing | Even with `https`, a request is made only for an explicit per-repository consent, with Offline Mode off and the owner on `.nexus-hub-allowlist.json` (`UNX-D7`). The transport talks only to `huggingface.co` over TLS, follows no redirects, stops after 15 s and caps the body (CWE-918, CWE-400). Recommended: leave unset unless the owner wants Hub lookups |
-| `NEXUS_SANDBOXED_CONVERTER_BIN` | nexus-runtime `POST /v1/nexus/converter/sandboxed` | unset (route refuses) | one absolute path to the converter run under the sandbox profile for S2 (code-carrying) formats | the converter gets a fixed argv, a cleared environment, no network and rlimits; its output is accepted only if it is a safe format (CWE-78, CWE-502) |
+| `NEXUS_SANDBOXED_CONVERTER_BIN` | nexus-runtime `POST /v1/nexus/converter/sandboxed` | unset: the bundled `nexus-s2-converter[.exe]` in the runtime's own folder (canonical path, never PATH); on Linux, if it is missing, the runtime binary itself (`--sandboxed-converter-v1`); if the running binary is not `nexus-runtime`, the route refuses | one absolute path to another converter run under the sandbox profile for S2 (code-carrying) formats. Plain spaces are allowed (Windows `Program Files`); control characters and other whitespace are refused | the converter gets a fixed argv, a cleared environment, no network and rlimits; its output is accepted only if it is a safe format (CWE-78, CWE-502). Changed 2026-11-29 (MA-10): the default used to be "refuse". Recommended: leave unset |
 
 ## Added 2026-11-29 (supervisor isolation and orphan sweep)
 
@@ -67,3 +67,10 @@ variables in this version.
 |---|---|---|---|---|
 | `NEXUS_PIPER_BIN` | nexus-runtime speech routes | unset (speech refuses honestly) | absolute path to the user-installed Piper executable (GPL-3.0-or-later, run as a separate isolated process) | must be an absolute regular file (CWE-426); started with a cleared environment under the `GpuHelper` profile |
 | `NEXUS_VOICE_CLONE_BIN` | nexus-runtime `POST /v1/nexus/audio/voice-clone` | unset (route answers 503 `backend-unavailable`) | absolute path to the wrapper that starts `knnvc_worker.py` ([`commands/voice-clone-worker.md`](../commands/voice-clone-worker.md)) | absolute regular file, owned by the operator and not writable by others; started with a cleared environment, no shell, the `GpuHelper` isolation profile (no network) and a 300 s limit; Linux only (fail closed elsewhere) |
+
+## Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)
+
+| Variable | Read by | Default | Meaning | Security note |
+|---|---|---|---|---|
+| `NEXUS_ROPE_LONG` | nexus-runtime engine, at model load | unset (short factors) | `1` makes a LongRoPE model (Phi-3 128K, Phi-4-mini) use its long-context factors for every sequence, so the full declared context is usable. Unset, the short factors are used and positions are limited to the original training context (4096 for Phi-4-mini), which matches the model's own behaviour on short chats | no security effect; a position past the active factors' context is refused, never computed with the wrong factors (CWE-754) |
+| `LMSTUDIO_MODELS` | `nexus-ollama list-lmstudio`, `discover_lmstudio_dir` | unset (`~/.lmstudio/models`, then `~/.cache/lm-studio/models`) | the LM Studio models folder | read only; the scan is two levels deep, never follows links or junctions (CWE-59) and stops after 100 000 entries (CWE-400) |

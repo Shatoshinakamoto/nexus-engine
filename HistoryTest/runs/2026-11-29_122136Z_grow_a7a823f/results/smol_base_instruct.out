@@ -1,0 +1,30 @@
+{
+  "architecture": "llama",
+  "base_parameters": 134515008,
+  "experts": 2,
+  "experts_per_token": 2,
+  "feed_forward_length": 1536,
+  "function_preserving": false,
+  "kinship": [
+    {
+      "cosine": 0.9959,
+      "source": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "tensors": 16
+    }
+  ],
+  "layers": 30,
+  "method": "moe",
+  "notes": [
+    "Experts are the FFNs of different same-shape models with an initialised (untrained) router; attention and embeddings come from the base. Quality is usually below the best parent until the router is trained. Measure it."
+  ],
+  "output_bytes": 229554880,
+  "output_parameters": 214175808,
+  "output_sha256": "582b1410f4f56ce6b2dcb83f52b0de19b8f76f7618f98a8b2248e13f33dd1bf7",
+  "passthrough_tensors": 272,
+  "reencoded_detail": [],
+  "reencoded_tensors": 30,
+  "scaled_tensors": 0,
+  "seconds": 7.313920279,
+  "sources": 2,
+  "tensors": 302
+}

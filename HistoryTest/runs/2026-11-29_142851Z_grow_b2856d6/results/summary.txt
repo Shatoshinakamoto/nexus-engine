@@ -1,0 +1,11 @@
+id: 2026-11-29_142851Z_grow_b2856d6
+verdict: partial
+verdict_reason: The 600B file was built and linked correctly, but the probe could not load it on CPU because llama.cpp's repack buffer needs 282 GB of RAM; no answer score for the grown model yet.
+passed: 2
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b2856d6
+machine: pc

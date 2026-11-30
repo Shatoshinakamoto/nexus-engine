@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c05e0df2e189ac68ec1f67d1bef2c3306c23bd2b9e2b8480066a7ee2b80aca33",
+   "size": 2866
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "72ab720c6f21e308f58bf5e398874868131c8738f81e20e262a7084dc3f2047a",
+   "size": 123
+  },
+  "results/coder_gen.err": {
+   "sha256": "0fb7db56dfa047d8b60a596018a6fd82ef6f97a4c5052d26dd3dd5a991b573cc",
+   "size": 196
+  },
+  "results/coder_gen.json": {
+   "sha256": "1937c4cd4b671412fc7f7eda048ef54a925d867b968c2d06aaadbbdfb380e70c",
+   "size": 171
+  },
+  "results/coder_gen_allowed.json": {
+   "sha256": "8a15e921dbb0b7fa63bfd7c6a64c95b626429f08176398a892f74ee95629cec8",
+   "size": 194
+  },
+  "results/coder_gen_allowed.out": {
+   "sha256": "be655daf14be69b4d84c05eb5dd48599a62a9f214c4f175e1ab12a83b33cbf80",
+   "size": 1016
+  },
+  "results/gen_widen_coder.err": {
+   "sha256": "0fb7db56dfa047d8b60a596018a6fd82ef6f97a4c5052d26dd3dd5a991b573cc",
+   "size": 196
+  },
+  "results/gen_widen_coder.json": {
+   "sha256": "3cc566408556c79421a60da687edc607a203909ec8fa4496e3cc3a929b1877a6",
+   "size": 217
+  },
+  "results/qwen_q8_q4.json": {
+   "sha256": "f240d972a7c0ff2b42498bf17304888958794e53c509a2fddfd31e175280402d",
+   "size": 161
+  },
+  "results/qwen_q8_q4.out": {
+   "sha256": "275d714dbebbdefa95f645821ce6e3997bafe776eee430d330d69400b36db894",
+   "size": 4278
+  },
+  "results/smol_base_instruct.json": {
+   "sha256": "bd020b4caf4ac4b2faa347cf3a794b787b428ba94195afc83f31c7478002c907",
+   "size": 141
+  },
+  "results/smol_base_instruct.out": {
+   "sha256": "85b34a6abd05950d94c29b1064e49eba804f4e5186b1671cdb1addc8631e8f84",
+   "size": 888
+  },
+  "results/summary.txt": {
+   "sha256": "027fc6b69955d006e2cbfea79eb589e8c5f14b8b555e9ad61c98eca2b94f2ed1",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24f4c323dd6eb5c7bc4cd8458fea771c4c7a45db4c48245419c971947f8316d1",
+  "run_id": "2026-11-29_122118Z_grow_a7a823f"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "collected_utc": "2026-11-29T12:21:36Z",
+  "commit": "a7a823f3c5e665633cedc0872a25fe29a6143e21",
+  "count_unit": "",
+  "date_utc": "2026-11-29T12:21:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_122136Z_grow_a7a823f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "grow-nxm-models thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Kinship check on real models: unrelated Coder+Instruct refused, fine-tunes pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -435,7 +435,98 @@ fn compile_gguf_loaded(
     let mut preserved_count = 0usize;
 
     crate::arch::check_unmapped_layer_tensors(gguf.tensors.iter().map(|t| t.name.as_str()))?;
+    let geometry = crate::arch::fused_geometry_gguf(gguf);
     for info in &gguf.tensors {
+        // Stacked per-expert biases (gpt-oss, MA-24) become one bias tensor per expert.
+        if let Some((layer, suffix, experts, rows)) =
+            crate::arch::packed_expert_biases(&info.name, &info.row_major_shape)?
+        {
+            let all = gguf.read_tensor_f32_by_info(info)?;
+            if all.len() != experts * rows {
+                return fmt_err(format!("packed expert bias size mismatch for '{}'", info.name));
+            }
+            for e in 0..experts {
+                let (canon, role) = crate::arch::expert_bias_name(layer, suffix, e);
+                let slice = &all[e * rows..(e + 1) * rows];
+                let encoded = encode_tensor(&canon, Some(&role), &[rows], slice, opts)?;
+                staging.push_tensor(canon.clone(), vec![rows], encoded.dtype, &encoded.bytes, encoded.group_size, encoded.scales_byte_len)?;
+                let tgt = encoded.bytes.len() as u64;
+                let src = (info.byte_len / experts) as u64;
+                total_source_bytes = total_source_bytes.saturating_add(src);
+                total_target_bytes = total_target_bytes.saturating_add(tgt);
+                preserved_count += 1;
+                metrics.push(LayerConversionMetrics {
+                    name: canon,
+                    source_dtype: info.dtype_name.clone(),
+                    target_dtype: encoded.dtype.as_str().to_string(),
+                    num_elements: rows,
+                    source_bytes: src,
+                    target_bytes: tgt,
+                    cosine_similarity: encoded.cosine_similarity,
+                    mse: encoded.mse,
+                });
+            }
+            continue;
+        }
+        // Fused Q/K/V and gate/up tensors (Phi-3/4, MA-22) are split by rows into the separate tensors the graph runs.
+        if let Some(parts) =
+            crate::arch::fused_parts(&info.name, &info.row_major_shape, geometry.as_ref())?
+        {
+            let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
+            let cols: usize = info
+                .row_major_shape
+                .iter()
+                .skip(1)
+                .product::<usize>()
+                .max(1);
+            let src_share = (info.byte_len as u64) / (parts.len() as u64).max(1);
+            for p in parts {
+                // SECURITY: checked row range inside the dequantised tensor (CWE-125, CWE-190).
+                let start = p
+                    .row_start
+                    .checked_mul(cols)
+                    .ok_or_else(|| Error::Format("fused split offset overflow".into()))?;
+                let end = (p.row_start + p.rows)
+                    .checked_mul(cols)
+                    .ok_or_else(|| Error::Format("fused split end overflow".into()))?;
+                let slice = weights_f32
+                    .get(start..end)
+                    .ok_or_else(|| Error::Format(format!("fused split outside '{}'", info.name)))?;
+                let shape: Vec<usize> = if info.row_major_shape.len() == 1 {
+                    vec![p.rows]
+                } else {
+                    vec![p.rows, cols]
+                };
+                let encoded = encode_tensor(&p.canon, Some(&p.role), &shape, slice, opts)?;
+                staging.push_tensor(
+                    p.canon.clone(),
+                    shape.clone(),
+                    encoded.dtype,
+                    &encoded.bytes,
+                    encoded.group_size,
+                    encoded.scales_byte_len,
+                )?;
+                let tgt_bytes = encoded.bytes.len() as u64;
+                total_source_bytes = total_source_bytes.saturating_add(src_share);
+                total_target_bytes = total_target_bytes.saturating_add(tgt_bytes);
+                if encoded.dtype == NexusTensorDtype::Ternary2BitGrouped {
+                    ternary_count += 1;
+                } else {
+                    preserved_count += 1;
+                }
+                metrics.push(LayerConversionMetrics {
+                    name: p.canon,
+                    source_dtype: info.dtype_name.clone(),
+                    target_dtype: encoded.dtype.as_str().to_string(),
+                    num_elements: slice.len(),
+                    source_bytes: src_share,
+                    target_bytes: tgt_bytes,
+                    cosine_similarity: encoded.cosine_similarity,
+                    mse: encoded.mse,
+                });
+            }
+            continue;
+        }
         if let Some(packed) = packed_experts(&info.name, &info.row_major_shape)? {
             let elements = packed.rows.checked_mul(packed.cols).ok_or_else(|| {
                 Error::Format(format!("expert size overflow for '{}'", info.name))

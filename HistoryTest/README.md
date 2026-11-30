@@ -159,10 +159,39 @@ runs.
 |---|---|---|---|---|
 | 2026-11-30 04:00:00 | ollama | `df7b3cf` | pass | [Size ladder run 2 on a quiet PC (6.9B-20.9B, LM Studio and Ollama)](runs/2026-11-30_040000Z_ollama_df7b3cf/RUN.md) |
 | 2026-11-30 03:30:00 | ollama | `df7b3cf` | pass | [671B fuse DeepSeek-V3-0324 + R1-0528, resume, sliced reload, llama.cpp answer](runs/2026-11-30_033000Z_ollama_df7b3cf/RUN.md) |
+| 2026-11-29 21:40:51 | model-families | `68e8ec4` | partial | [Granite 4 hybrid, Gemma 4 12B and GLM-4.6V-Flash convert to .nexus and chat](runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md) |
 | 2026-11-29 20:00:00 | ollama | `df7b3cf` | pass | [DeepSeek-V3-0324 671B as linked .nxm: digests, verify, plan, two sliced sweeps, memory hog](runs/2026-11-29_200000Z_ollama_df7b3cf/RUN.md) |
+| 2026-11-29 14:47:12 | grow | `b2856d6` | pass | [PC: 603B grown MoE answers correctly with --no-repack (mmap from A:)](runs/2026-11-29_144712Z_grow_b2856d6/RUN.md) |
+| 2026-11-29 14:28:51 | grow | `b2856d6` | partial | [PC phase 2: 603B Coder-32B x22 MoE grown into .nxm; probe could not load it](runs/2026-11-29_142851Z_grow_b2856d6/RUN.md) |
+| 2026-11-29 12:21:47 | grow | `b2856d6` | fail | [PC phase 2: 14B Qwen2.5 Coder/Instruct growth answer probe](runs/2026-11-29_122147Z_grow_b2856d6/RUN.md) |
+| 2026-11-29 12:21:36 | grow | `a7a823f` | pass | [Kinship check on real models: unrelated Coder+Instruct refused, fine-tunes pass](runs/2026-11-29_122136Z_grow_a7a823f/RUN.md) |
+| 2026-11-29 12:21:18 | grow | `a7a823f` | pass | [Grow integration tests with the kinship check](runs/2026-11-29_122118Z_grow_a7a823f/RUN.md) |
+| 2026-11-29 10:09:15 | grow | `269d251` | partial | [Owner PC phase 1: Windows build, model scan, 14B MoE mix](runs/2026-11-29_100915Z_grow_269d251/RUN.md) |
+| 2026-11-29 09:03:13 | gpt-oss | `7ff5395` | pass | [gpt-oss-20b (MXFP4) converts to .nexus and answers correctly](runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md) |
+| 2026-11-29 08:56:55 | grow | `9e09eb1` | pass | [Workspace test suite with model growth](runs/2026-11-29_085655Z_grow_9e09eb1/RUN.md) |
+| 2026-11-29 08:53:32 | grow | `f24b639` | pass | [Model growth on real GGUF models with llama.cpp perplexity](runs/2026-11-29_085332Z_grow_f24b639/RUN.md) |
+| 2026-11-29 08:51:35 | grow | `f24b639` | pass | [Model growth: unit tests (lib)](runs/2026-11-29_085135Z_grow_f24b639/RUN.md) |
+| 2026-11-29 08:51:24 | grow | `f24b639` | pass | [Model growth: unit and integration tests](runs/2026-11-29_085124Z_grow_f24b639/RUN.md) |
+| 2026-11-29 08:31:47 | model-families | `0d58276` | pass | [Phi-3/4 and Gemma 3 real models convert and chat; cloud and LM Studio discovery](runs/2026-11-29_083147Z_model-families_0d58276/RUN.md) |
+| 2026-11-29 07:00:47 | local-models-pc | `5ac7259` | partial | [Windows PC: convert and fuse the owner's installed Ollama / LM Studio models](runs/2026-11-29_070047Z_local-models-pc_5ac7259/RUN.md) |
+| 2026-11-29 06:50:38 | s2-converter-pc | `2673d17` | pass | [Windows PC: S2 sandboxed PyTorch converter under AppContainer + Job Object, 26/26](runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md) |
+| 2026-11-29 06:41:22 | s2-converter-pc | `3bc0b48` | fail | [Windows PC: S2 converter with nexus-s2-converter.exe (still failing: hidden console)](runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md) |
+| 2026-11-29 06:19:40 | fuse-real | `5b80e01` | partial | [Windows PC: real fuse (GGUF and safetensors) and first S2 converter run](runs/2026-11-29_061940Z_fuse-real_5b80e01/RUN.md) |
+| 2026-11-29 06:10:08 | s2-converter-real | `5194e00` | pass | [S2 sandboxed PyTorch converter on real TinyLLama-v0 and GPT-2 checkpoints](runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md) |
+| 2026-11-29 06:08:56 | s2-converter | `5194e00` | pass | [S2 converter, SentencePiece reader: unit and integration suites](runs/2026-11-29_060856Z_s2-converter_5194e00/RUN.md) |
 | 2026-11-29 06:00:00 | ollama | `df7b3cf` | partial | [Size ladder run 1 (7.6B-20.9B): linked and native .nxm conversion, sliced loads](runs/2026-11-29_060000Z_ollama_df7b3cf/RUN.md) |
+| 2026-11-29 05:43:44 | workshop-real | `8c88734` | pass | [Workshop + detection on real SmolLM2 weights (12 checks)](runs/2026-11-29_054344Z_workshop-real_8c88734/RUN.md) |
+| 2026-11-29 05:42:39 | detect-nxm | `8c88734` | pass | [Detection of .nexus/.nxm containers (MA-19) + regression suites](runs/2026-11-29_054239Z_detect-nxm_8c88734/RUN.md) |
+| 2026-11-29 05:31:03 | workshop-real | `d28aa57` | pass | [Workshop + Model Card on real SmolLM2 weights (11 checks, MA-19 finding)](runs/2026-11-29_053103Z_workshop-real_d28aa57/RUN.md) |
+| 2026-11-29 05:30:08 | model-card | `d28aa57` | pass | [Model Card adapter + UI and core suites](runs/2026-11-29_053008Z_model-card_d28aa57/RUN.md) |
 | 2026-11-29 05:30:00 | ollama | `df7b3cf` | pass | [Sliced SLERP fuse of a 36.6B local pair, served by llama.cpp](runs/2026-11-29_053000Z_ollama_df7b3cf/RUN.md) |
+| 2026-11-29 05:25:45 | workshop-real | `8c2f38b` | pass | [Workshop requests on real SmolLM2 weights: fuse, convert, chat, note, provenance](runs/2026-11-29_052545Z_workshop-real_8c2f38b/RUN.md) |
+| 2026-11-29 05:25:33 | workshop-real | `8c2f38b` | invalid | [INVALID (NEXUS_REAL_MODELS was passed with --env, which only labels the run; the script found no models and printed skipped, so nothing was tested. Re-run with the variable exported.): Workshop reques](runs/2026-11-29_052533Z_workshop-real_8c2f38b/RUN.md) |
+| 2026-11-29 05:24:51 | workshop | `8c2f38b` | pass | [Workshop real jobs: unit, route and parity suites](runs/2026-11-29_052451Z_workshop_8c2f38b/RUN.md) |
+| 2026-11-29 05:08:28 | fuse-real | `02de684` | pass | [Real-model fuse: SmolLM2 GGUF Q8_0+Q4_K_M and instruct+base safetensors fused, converted to .nxm, chatted](runs/2026-11-29_050828Z_fuse-real_02de684/RUN.md) |
+| 2026-11-29 05:07:11 | fuse | `02de684` | pass | [Fuse backend: route tests, native backend regression, runtime and ollama unit tests](runs/2026-11-29_050711Z_fuse_02de684/RUN.md) |
 | 2026-11-29 05:00:00 | ollama | `df7b3cf` | pass | [612B local-models linked .nxm: create, verify, slice-load every component](runs/2026-11-29_050000Z_ollama_df7b3cf/RUN.md) |
+| 2026-11-29 04:49:56 | mock-audit | `6e2bac5` | pass | [Mock audit MA-01..MA-04: honest ticks and real-reply default](runs/2026-11-29_044956Z_mock-audit_6e2bac5/RUN.md) |
 | 2026-11-29 03:51:57 | w7-msi | `b2e98de` | pass | [MSI install folder with #308: all four cases pass](runs/2026-11-29_035157Z_w7-msi_b2e98de/RUN.md) |
 | 2026-11-29 03:51:57 | w7-msi | `1a3a285` | fail | [MSI install folder with #307: command-line INSTALLDIR overwritten by AppSearch](runs/2026-11-29_035157Z_w7-msi_1a3a285/RUN.md) |
 | 2026-11-29 02:07:12 | runtime-voiceclone | `c7a5ae9` | pass | [nexus-runtime full suite with the real voice-cloning test (Piper + kNN-VC on torch 2.15, consent-gated)](runs/2026-11-29_020712Z_runtime-voiceclone_c7a5ae9/RUN.md) |

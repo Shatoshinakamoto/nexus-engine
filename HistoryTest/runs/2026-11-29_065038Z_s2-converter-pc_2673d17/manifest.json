@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0b9fdf3b630f46b2190b31c34af38f952ae363ff0688512db5eb89c3cb43ef54",
+   "size": 1887
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "96fab9548ad03bbd67621ecf5166e124df29ed5664f90f759a50270a28338e16",
+   "size": 136
+  },
+  "logs/pc_run3.log": {
+   "sha256": "a85805d981b82f13f9d2430ee18d7b69df41b2dcf05cef9ede567a039db10695",
+   "size": 2285
+  },
+  "results/summary.txt": {
+   "sha256": "b4e98394ba5c1a28b01aebbcba0d7f035792ffa22e0186d26fba3e54db8aba9e",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf294ad5066432a9bbd16c0dfcc7ceadce0e7f6737865cb5dc3df9dfa0b555e9",
+  "run_id": "2026-11-29_064122Z_s2-converter-pc_3bc0b48"
+ },
+ "run": {
+  "area": "s2-converter-pc",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "2026-11-29T06:56:24Z",
+  "commit": "2673d17d618e259b67ec0a24a95a25a27cc628e3",
+  "count_unit": "",
+  "date_utc": "2026-11-29T06:50:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_065038Z_s2-converter-pc_2673d17",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 34,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC: S2 sandboxed PyTorch converter under AppContainer + Job Object, 26/26",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

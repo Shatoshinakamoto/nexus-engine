@@ -1,0 +1,8 @@
+{"text": "Paris", "generated_tokens": 1, "stop_reason": null, "tokens_per_second": null}
+ [secs 56]
+{"text": "The ocean is a vast, dynamic expanse of water that covers more than 70% of the Earth's surface, teeming with diverse ecosystems and serving as a vital regulator of the planet's climate and weather patterns.", "generated_tokens": 43, "stop_reason": null, "tokens_per_second": null}
+ [secs 81]
+{"text": "The product of 12 and 7 is 84.", "generated_tokens": 12, "stop_reason": null, "tokens_per_second": null}
+ [secs 52]
+
+[exited with code 0]

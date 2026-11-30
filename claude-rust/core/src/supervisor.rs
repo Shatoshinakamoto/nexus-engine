@@ -1764,8 +1764,8 @@ mod tests {
             ["--host", "127.0.0.1", "--port", "11435"]
         );
         assert!(
-            child.plan.args.contains(&"--mock-ollama".to_string()),
-            "the default keeps everything offline"
+            !child.plan.args.contains(&"--mock-ollama".to_string()),
+            "the default talks to the real local upstream (demo replies are opt-in)"
         );
         h.host.healthy.lock().unwrap().insert(11435);
         advance(250).await;

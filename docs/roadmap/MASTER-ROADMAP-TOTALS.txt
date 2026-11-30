@@ -1,15 +1,15 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 200
+Reachable Markdown documents: 201
 
 SOURCE_ENTRIES_TOTAL = 17724
-SOURCE_CHECKED_CHECKBOXES = 17067
+SOURCE_CHECKED_CHECKBOXES = 207
 SOURCE_CLAIMS_DONE_UNX_ROWS = 161
 SOURCE_PARTIAL_UNX_ROWS = 30
-SOURCE_UNCHECKED_CHECKBOXES = 76
+SOURCE_UNCHECKED_CHECKBOXES = 16936
 SOURCE_UNMARKED_ENTRIES = 390
-SOURCE_CHECKED_OR_CLAIMED_DONE = 17228
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 496
+SOURCE_CHECKED_OR_CLAIMED_DONE = 368
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17356
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 17721
 
@@ -22,7 +22,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Fourth Mode CAP catalog: total=16860; checked=16860; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
+Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=7; claims-done=0; partial=0; unchecked=20; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=156; checked=128; claims-done=0; partial=0; unchecked=28; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
@@ -50,7 +50,7 @@ docs/roadmap/universal-nxm/10-handoff-and-next-steps.md: total=8; checked-or-cla
 docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md: total=20; checked-or-claimed=19; partial-unchecked-or-unmarked=1
 docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md: total=27; checked-or-claimed=27; partial-unchecked-or-unmarked=0
 docs/track2/agent-capability-roadmap.md: total=8; checked-or-claimed=0; partial-unchecked-or-unmarked=8
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md: total=16860; checked-or-claimed=16860; partial-unchecked-or-unmarked=0
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md: total=16860; checked-or-claimed=0; partial-unchecked-or-unmarked=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md: total=8; checked-or-claimed=0; partial-unchecked-or-unmarked=8
 docs/track2/nexus-anti-degradation-and-repair.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
 docs/track2/nexus-brain-desktop-continuous-learning.md: total=12; checked-or-claimed=0; partial-unchecked-or-unmarked=12

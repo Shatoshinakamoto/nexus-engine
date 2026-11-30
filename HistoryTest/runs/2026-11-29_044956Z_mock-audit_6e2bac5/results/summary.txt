@@ -1,0 +1,11 @@
+id: 2026-11-29_044956Z_mock-audit_6e2bac5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 178
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 16.8
+commit: 6e2bac52c928ecf48c6570ff17385803e796fd7d
+machine: cloud

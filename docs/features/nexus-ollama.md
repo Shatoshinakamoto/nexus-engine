@@ -28,6 +28,42 @@ the model name; other renderers are not implemented by this path. Existing files
 need reconversion to acquire the new fields. Tensor fidelity metrics are not an
 inference parity test.
 
+### Model families and their semantics (mock audit MA-22, MA-23)
+
+Families that need more than the plain Llama graph carry an `architecture.variant` block in the manifest, written
+at conversion time from the GGUF metadata (the values follow llama.cpp, which defines GGUF). Older files have no
+block and read back unchanged.
+
+| Family (GGUF `general.architecture`) | What the converter and engine do |
+|---|---|
+| `phi3` (Phi-3, Phi-3.5, Phi-4, Phi-4-mini) | `attn_qkv` is split by rows into Q, K and V; the fused `ffn_up` (`2 x feed_forward_length` rows) into gate (first half) and up; partial rotary (`rope.dimension_count`, 96 of 128 on Phi-4-mini); LongRoPE: `rope_factors_short`/`rope_factors_long` and `rope.scaling.attn_factor`; `attention.sliding_window` when it is smaller than the context; `<\|role\|>...<\|end\|>` chat turns (with newlines for Phi-3 templates) |
+| `gemma`, `gemma2`, `gemma3` | embedding times `sqrt(hidden_size)`; GeGLU (tanh GELU) MLP; Gemma 2/3 post-attention and post-FFN norms; Gemma 2 attention and final logit soft-caps and 2-layer local/global pattern; Gemma 3 6-layer pattern (`i % 6 < 5` slides) with RoPE base 10 000 on local layers and the declared base and linear scaling on global ones; 27B attention scale `1/sqrt(hidden/heads)`; `<start_of_turn>`/`<end_of_turn>` chat turns |
+| `gpt-oss` (gpt-oss-20b, gpt-oss-120b) | MXFP4 expert weights (GGML type 39: 32 values per 17-byte block, E8M0 scale) are read; attention sinks join each head's softmax; YaRN RoPE (`rope.scaling.type = yarn`, factor and original context from the file, NeoX layout); every second layer uses a 128-token window; router and experts have biases (packed expert biases are split one per expert) and use swiglu_oai (`g = min(gate, 7)`, `u = clamp(up, -7, 7)`, `g * sigmoid(1.702 g) * (u + 1)`); Harmony chat (`<\|start\|>role<\|message\|>...<\|end\|>`, reply opened on the `final` channel, stops on `<\|return\|>`) |
+| `gemma4` dense (Gemma 4 12B, 31B) | embedding times `sqrt(hidden)`; GeGLU; sandwich norms; attention scale 1.0 with Q/K norms and a weightless V norm; 5 sliding layers (head 256, 8 KV heads, RoPE base 10 000, window 1024) then 1 global layer (head 512, 1 KV head on 12B, base 1 000 000, proportional RoPE from `rope_freqs`); K reused as V where `attn_v` is absent; `layer_output_scale` times the residual stream; final logit soft-cap; `gemma4` BPE tokenizer (spaces as U+2581, split on newline runs); `<\|turn>role ... <turn\|>` chat with an empty thought channel before the reply |
+| `gemma4` E2B/E4B, 26B-A4B | refused at conversion: per-layer embeddings, shared KV layers and the Gemma 4 MoE are not implemented |
+| `granitehybrid` (Granite 4.0 H 350M, 1B, Micro, Tiny, Small) | Mamba-2 layers (SSD recurrence: grouped `B`/`C`, per-head decay `ssm_a`, `D` skip, `silu(z)` gate, grouped RMS norm) mixed with attention layers that use no RoPE; `head_count_kv` per layer (0 for Mamba-2 layers); the Granite 3 scales; dense FFN or 64-expert MoE plus a shared expert; `<\|start_of_role\|>` chat turns |
+| `glm4` (GLM-4 9B/32B, GLM-4.6V-Flash text) | `ffn_up` of `2 x ff` rows split into gate and up; Q/K/V biases; sandwich norms; partial rotary (64 of 128); adjacent-pair RoPE, or split-half when `rope.dimension_sections` is set (GLM-4.xV M-RoPE: equal for text); `[gMASK]<sop><\|user\|>` chat with `/nothink` and an empty `<think></think>` |
+| Gemma from safetensors | refused at conversion (the `1 + w` norm convention is not applied on that path yet); convert the GGUF build |
+
+A split whose rows do not add up to the declared heads, an unknown activation, a rotary size larger than the head or
+a zero window is refused (fail closed, CWE-754) instead of guessed.
+
+LongRoPE uses one factor set for a whole sequence. By default the short set is used and positions stop at the
+original training context; `NEXUS_ROPE_LONG=1` selects the long set for the full declared context
+([environment variables](../configuration/environment-variables.md)).
+
+### Finding installed models (MA-26, MA-27)
+
+- `nexus-ollama list` prints the local Ollama models (stdout, JSON array). Ollama **cloud models** (manifests whose
+  config names `remote_host` / `remote_model` and that carry no weights, such as `gpt-oss:120b-cloud`) and manifests
+  whose weights blob is missing are not listed; each is named on stderr as `{"unavailable": {...}}` with its reason.
+  Converting a cloud model answers "is an Ollama cloud model: it runs on a remote service and has no weights on this
+  computer". The remote host is never echoed (CWE-200).
+- `nexus-ollama list-lmstudio [--models-dir DIR]` lists LM Studio downloads: GGUF files (`gguf`), vision projectors
+  (`projector`, not language models on their own) and Hugging Face safetensors folders (`safetensors_dir`). The folder
+  is `--models-dir`, `LMSTUDIO_MODELS`, `~/.lmstudio/models` or `~/.cache/lm-studio/models`. Any listed `path` can be
+  given to `nexus-ollama compile` or to the convert and fuse jobs as is; nothing is copied.
+
 ## How it is secure
 
 Model paths and binary sizes are validated at the ingestion boundary to reduce
@@ -66,6 +102,10 @@ output, retain the conversion report and compare actual inference with the
 original model, not just tensor similarity.
 
 ## Test evidence
+
+- 2026-11-29, Granite 4 hybrid, Gemma 4 and GLM-4: real Granite 4.0 H 350M/1B/Tiny, Gemma 4 12B and GLM-4.6V-Flash GGUF files convert and chat; 14 of 15 checks pass (the 350M model answers "France" to the capital question) [`2026-11-29_214051Z_model-families_68e8ec4`](../../HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md).
+- 2026-11-29, gpt-oss: the real gpt-oss-20b MXFP4 GGUF (12.1 GB) converts to `.nexus` q4_0 in 351 s and answers "Paris", an ocean sentence and "The product of 12 and 7 is 84."; [`2026-11-29_090313Z_gpt-oss_7ff5395`](../../HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md).
+- 2026-11-29, model families: real Phi-4-mini (Q4_K_M) and Gemma 3 270M (Q8_0) GGUF files convert to `.nxm` and answer correctly in the cloud; [`2026-11-29_083147Z_model-families_0d58276`](../../HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md).
 
 - The Ollama crate's unit tests (47 `#[test]` cases in `crates/nexus-ollama/src/`) and its 8 integration test files pin the store ingestion and readers: `~/.ollama/models` discovery (`manifests/` + `blobs/sha256-*` with the `CWE-22` allow-list and SHA-256 verification), GGUF v2/v3 reading with 21 GGML block dequantizers, `.safetensors`/`config.json`/sharded-index parsing, the architecture classifier (Dense Transformer, Sparse MoE, Mamba/SSM & Hybrid) and the unified `.nexus` v1 container (F-21/F-22, `M6`).
 - Run with `cargo test -p nexus-ollama` and the full workspace suite; the toolchain was unavailable during the branch's local validation, so the release gate is the workspace run (F-21 is M6 work in progress, not a claim that every Ollama tag or Hugging Face repository is supported).

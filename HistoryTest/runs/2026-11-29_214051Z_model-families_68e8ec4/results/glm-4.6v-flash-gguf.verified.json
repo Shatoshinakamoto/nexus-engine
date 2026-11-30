@@ -1,0 +1,13 @@
+{
+  "id": "glm-4.6v-flash-gguf",
+  "repo": "lmstudio-community/GLM-4.6V-Flash-GGUF",
+  "revision": "0d2c381a02c72fa432f41729b007b3e507ad3e7c",
+  "licence": "mit",
+  "files": [
+    {
+      "path": "GLM-4.6V-Flash-Q4_K_M.gguf",
+      "size": 6166577888,
+      "sha256": "71a9a5a518482637caa3422920a36f1676a9e1242c69e6a0bfbf02c8c4e8211c"
+    }
+  ]
+}

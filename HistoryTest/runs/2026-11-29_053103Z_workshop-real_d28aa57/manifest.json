@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff6589fab46fdd1736378f0c4e60713f6b3a504a8e352742c92b2a8f62e30bc8",
+   "size": 1642
+  },
+  "command.txt": {
+   "sha256": "e35053bfffae69ab3016fd6e14bd785c2ac7ee4b50245f5b5ecd19c1ba4bb6e6",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "d84b682d8e88c8a34022e5f5835b318207c4453a05d3c29bd3071237c85287ad",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "ec7b73d63514dcb64e6de6724413c7add27277e2edeca4727fcdc26a28b696db",
+   "size": 4065
+  },
+  "results/summary.txt": {
+   "sha256": "c0ab03959972fd092f68c536f88f83e0e2e01ed1200470b7707c890af79829d3",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f051685c8d9681d683cabdd9517bbe926c93cec4c0c311b4719ffff7a948943f",
+  "run_id": "2026-11-29_053008Z_model-card_d28aa57"
+ },
+ "run": {
+  "area": "workshop-real",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "d28aa57ea8e3051554469630e482c78902db0bb3",
+  "count_unit": "",
+  "date_utc": "2026-11-29T05:31:03Z",
+  "dirty": false,
+  "duration_s": 7.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_053103Z_workshop-real_d28aa57",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workshop + Model Card on real SmolLM2 weights (11 checks, MA-19 finding)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

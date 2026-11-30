@@ -662,3 +662,34 @@ fn hits_become_a_valid_tag_record_outcome() {
         .iter()
         .any(|t| t.layer == "base" && t.value == "base:sd1.5"));
 }
+
+/// Mock audit MA-19: a decoder inside our own `.nexus` / `.nxm` container is a
+/// language model; the rule needs the native format and the verified
+/// manifest's architecture kind, so the same names in any other format (or a
+/// manifest without a kind) do not match.
+#[test]
+fn nexus_container_decoder() {
+    let mut f = table_facts(&[
+        ("token_embd.weight", &[49152, 576]),
+        ("layers.0.attn.q_proj.weight", &[576, 576]),
+        ("layers.29.attn.q_proj.weight", &[576, 576]),
+        ("output_norm.weight", &[576]),
+    ]);
+    f.format = Some("nxm-v2".into());
+    f.metadata.insert("nexus.architecture.kind".into(), "dense_transformer".into());
+    f.metadata.insert("general.architecture".into(), "llama".into());
+    assert!(ids_of(&f).contains(&"text.decoder.nexus".to_string()), "{:?}", ids_of(&f));
+    // `layers` counts the distinct block indexes present (0 and 29 here).
+    assert_eq!(prop(&f, "text.decoder.nexus", "layers"), Some(2));
+    assert_eq!(prop(&f, "text.decoder.nexus", "hidden_width"), Some(576));
+
+    let mut other = f.clone();
+    other.format = Some("safetensors".into());
+    assert!(!ids_of(&other).contains(&"text.decoder.nexus".to_string()));
+    let mut no_kind = f.clone();
+    no_kind.metadata.remove("nexus.architecture.kind");
+    assert!(!ids_of(&no_kind).contains(&"text.decoder.nexus".to_string()));
+    let mut bad_kind = f;
+    bad_kind.metadata.insert("nexus.architecture.kind".into(), "<script>".into());
+    assert!(!ids_of(&bad_kind).contains(&"text.decoder.nexus".to_string()));
+}

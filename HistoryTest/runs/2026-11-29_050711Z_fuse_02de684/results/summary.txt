@@ -1,0 +1,11 @@
+id: 2026-11-29_050711Z_fuse_02de684
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 695
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 71.4
+commit: 02de6845a5f26deb31cd8c299b8b4a180b715382
+machine: cloud

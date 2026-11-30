@@ -152,6 +152,54 @@ enum Commands {
         p2p_max_concurrent: u64,
     },
 
+    /// Grow a GGUF model's parameter count (depth up-scaling, FFN widening or
+    /// MoE up-cycling) from a JSON plan, optionally into an existing `.nxm`.
+    /// See docs/commands/grow.md.
+    Grow {
+        /// JSON grow plan (see docs/commands/grow.md for the schema).
+        #[arg(long)]
+        plan: PathBuf,
+        /// Absolute output `.gguf` path; must not exist yet.
+        #[arg(long)]
+        out: PathBuf,
+        /// Disk cap for the output in GiB (refused before writing if larger).
+        #[arg(long, default_value_t = 2048)]
+        max_output_gib: u64,
+        /// Component store for `nxm:` sources and `--into` (required with either).
+        #[arg(long)]
+        store: Option<PathBuf>,
+        /// Approved root for linked components, ALIAS=DIR; repeatable.
+        #[arg(long = "root")]
+        roots: Vec<String>,
+        /// `.nxm` v2.1 composite to add the grown model to as a linked component
+        /// (created when it does not exist yet).
+        #[arg(long)]
+        into: Option<PathBuf>,
+        /// Component id for `--into` (a-z 0-9 . _ -).
+        #[arg(long, default_value = "grown")]
+        component_id: String,
+        /// With `--into`: replace this component instead of adding a new one.
+        #[arg(long)]
+        replace: Option<String>,
+    },
+
+    /// Scan GGUF files and list which can be grown together, and how many
+    /// experts reach a target size. Reads headers only.
+    GrowScan {
+        /// GGUF files or folders (folders are searched four levels deep, enough for LM Studio publisher/repo folders and Ollama blobs).
+        paths: Vec<PathBuf>,
+        /// Target size in billions of parameters (0 = none).
+        #[arg(long, default_value_t = 600.0)]
+        target_b: f64,
+        /// Also scan the Ollama models folder (OLLAMA_MODELS or the default);
+        /// cloud-only and missing-weight entries are listed as skipped.
+        #[arg(long)]
+        ollama: bool,
+        /// Also scan the LM Studio models folder (LMSTUDIO_MODELS or the default).
+        #[arg(long)]
+        lmstudio: bool,
+    },
+
     /// Plan row shards of one v1 tensor (advisory only; does not run inference).
     ShardPlan {
         /// Path to a compiled `.nexus` v1 model.
@@ -212,8 +260,29 @@ enum Commands {
     },
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
+    // Mock audit MA-10: the S2 sandbox spawns this same binary as its pinned
+    // converter with exactly `--sandboxed-converter-v1` (fixed argv, no paths).
+    // SECURITY: this check runs before the async runtime exists, so the
+    // sandboxed child starts no threads (its seccomp filter denies clone3) and
+    // never reaches the server code; any other argv takes the normal path.
+    let mut args = std::env::args_os();
+    let _ = args.next();
+    if let (Some(flag), None) = (args.next(), args.next()) {
+        if flag == nexus_runtime::torch_convert::PROTOCOL_FLAG {
+            return ExitCode::from(nexus_runtime::torch_convert::run_converter_main() as u8);
+        }
+    }
+    match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
+        Ok(rt) => rt.block_on(async_main()),
+        Err(err) => {
+            eprintln!("error: the async runtime could not start: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn async_main() -> ExitCode {
     let cli = Cli::parse();
     match dispatch(cli).await {
         Ok(()) => ExitCode::SUCCESS,
@@ -366,6 +435,116 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             .await
         }
 
+        Commands::Grow {
+            plan,
+            out,
+            max_output_gib,
+            store,
+            roots,
+            into,
+            component_id,
+            replace,
+        } => {
+            let fail = |m: String| nexus_runtime::RuntimeError::Format(m);
+            // SECURITY: the plan is a small local JSON file; cap its size (CWE-400).
+            let meta = std::fs::metadata(&plan).map_err(|_| fail("the plan file could not be read".into()))?;
+            if meta.len() > 4 * 1024 * 1024 {
+                return Err(fail("the plan file is larger than 4 MiB".into()));
+            }
+            let text = std::fs::read_to_string(&plan).map_err(|_| fail("the plan file could not be read".into()))?;
+            let mut plan: nexus_runtime::grow_native::GrowPlan =
+                serde_json::from_str(&text).map_err(|e| fail(format!("the plan is not valid: {e}")))?;
+            let needs_store = into.is_some() || plan.model_paths().iter().any(|p| p.starts_with(nexus_runtime::grow_nxm::NXM_PREFIX));
+            let store = match (&store, needs_store) {
+                (Some(d), _) => Some(nexus_runtime::grow_nxm::store_with_roots(d, &roots).map_err(fail)?),
+                (None, true) => return Err(fail("nxm: sources and --into need --store".into())),
+                (None, false) => None,
+            };
+            if let Some(st) = &store {
+                let n = nexus_runtime::grow_nxm::resolve_plan_sources(&mut plan, st).map_err(fail)?;
+                if n > 0 {
+                    eprintln!("resolved and verified {n} .nxm component source(s)");
+                }
+            }
+            let started = std::time::Instant::now();
+            let report = nexus_runtime::grow_native::run_grow(
+                &plan,
+                &out,
+                max_output_gib.saturating_mul(1 << 30),
+                &|| None,
+            )
+            .map_err(fail)?;
+            let mut j = serde_json::to_value(&report).map_err(|_| fail("report".into()))?;
+            j["seconds"] = serde_json::json!(started.elapsed().as_secs_f64());
+            if let (Some(c), Some(st)) = (&into, &store) {
+                let generation = nexus_runtime::grow_nxm::add_grown_to_nxm(
+                    c, st, &roots, &out, &component_id, replace.as_deref(), &report,
+                )
+                .map_err(fail)?;
+                j["nxm_generation"] = serde_json::json!(generation);
+                j["nxm_component_id"] = serde_json::json!(component_id);
+            }
+            println!("{}", serde_json::to_string_pretty(&j).unwrap_or_default());
+            Ok(())
+        }
+        Commands::GrowScan { paths, target_b, ollama, lmstudio } => {
+            let mut files = Vec::new();
+            for p in paths {
+                collect_gguf(&p, 0, &mut files);
+            }
+            // Readable names for store files (Ollama blobs are sha256-<hex>).
+            let mut names: std::collections::HashMap<PathBuf, String> = Default::default();
+            let mut skipped: Vec<serde_json::Value> = Vec::new();
+            if ollama {
+                match nexus_ollama::discover_models_dir(None) {
+                    Some(dir) => {
+                        for m in nexus_ollama::list_ollama_models(&dir).unwrap_or_default() {
+                            names.insert(m.model_blob_path.clone(), format!("ollama:{}", m.full_ref));
+                            files.push(m.model_blob_path);
+                        }
+                        // Cloud-only models have no local weights to grow from.
+                        for u in nexus_ollama::list_unavailable_ollama_models(&dir).unwrap_or_default() {
+                            skipped.push(serde_json::json!({ "model": format!("ollama:{}", u.full_ref), "reason": u.reason }));
+                        }
+                    }
+                    None => skipped.push(serde_json::json!({ "model": "ollama", "reason": "no Ollama models folder found" })),
+                }
+            }
+            if lmstudio {
+                match nexus_ollama::discover_lmstudio_dir(None) {
+                    Some(dir) => {
+                        for m in nexus_ollama::list_lmstudio_models(&dir).unwrap_or_default() {
+                            match m.kind {
+                                nexus_ollama::LmStudioKind::Gguf => {
+                                    names.insert(m.path.clone(), format!("lmstudio:{}", m.id));
+                                    files.push(m.path);
+                                }
+                                _ => skipped.push(serde_json::json!({ "model": format!("lmstudio:{}", m.id), "reason": "not a GGUF language model (projector or safetensors folder)" })),
+                            }
+                        }
+                    }
+                    None => skipped.push(serde_json::json!({ "model": "lmstudio", "reason": "no LM Studio models folder found" })),
+                }
+            }
+            files.sort();
+            files.dedup();
+            let target = if target_b.is_finite() && target_b > 0.0 { (target_b * 1e9) as u64 } else { 0 };
+            let (mut models, groups, unread) = nexus_runtime::grow_native::plan_groups(&files, target);
+            for (path, reason) in unread {
+                let shown = names.get(&PathBuf::from(&path)).cloned().unwrap_or(path);
+                skipped.push(serde_json::json!({ "model": shown, "reason": reason }));
+            }
+            for m in &mut models {
+                if let Some(n) = names.get(&PathBuf::from(&m.path)) {
+                    m.source = n.clone();
+                }
+            }
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({ "models": models, "groups": groups, "skipped": skipped })).unwrap_or_default()
+            );
+            Ok(())
+        }
         Commands::ShardPlan {
             model,
             tensor,
@@ -568,6 +747,27 @@ mod tests {
                 "128",
             ]);
             assert!(Cli::try_parse_from(all).is_ok());
+        }
+    }
+}
+
+/// Collects GGUF candidates (`.gguf` names or Ollama `sha256-*` blobs) up to
+/// two folder levels below `p`. Symlinked folders are not entered (CWE-59);
+/// `mmproj` projector files are skipped (they are not language models).
+fn collect_gguf(p: &std::path::Path, depth: usize, out: &mut Vec<PathBuf>) {
+    let Ok(md) = std::fs::symlink_metadata(p) else { return };
+    if md.is_file() {
+        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("").to_ascii_lowercase();
+        if (name.ends_with(".gguf") && !name.starts_with("mmproj")) || nexus_runtime::fuse_native::is_ollama_blob_name(&name) {
+            out.push(p.to_path_buf());
+        }
+    } else if md.is_dir() && depth <= 3 && out.len() < 100_000 {
+        if let Ok(rd) = std::fs::read_dir(p) {
+            let mut v: Vec<_> = rd.filter_map(|e| e.ok().map(|e| e.path())).collect();
+            v.sort();
+            for c in v {
+                collect_gguf(&c, depth + 1, out);
+            }
         }
     }
 }

@@ -412,6 +412,7 @@ impl TierPlanner {
                 LayerKind::AttentionMlp => "attention_mlp",
                 LayerKind::AttentionMoe => "attention_moe",
                 LayerKind::MambaSsm => "mamba_ssm",
+                LayerKind::Mamba2 => "mamba2",
             }
             .to_string();
 
@@ -1581,6 +1582,7 @@ mod tests {
                 ssm_d_conv: None,
                 ssm_d_state: None,
                 ssm_dt_rank: None,
+                variant: Default::default(),
             },
             layers,
             tokenizer: NexusTokenizer::default(),

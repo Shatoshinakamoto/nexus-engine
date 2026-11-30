@@ -378,6 +378,11 @@ mod tests {
         let plan = launch_preview(&default_config(), ServiceKind::Proxy, &paths).unwrap();
         assert_eq!(plan.args[..4], ["--host", "127.0.0.1", "--port", "11435"]);
         assert_eq!(plan.args[5], "/data/services/nexus_state.db");
+        // Real replies by default since 2026-11-29: no --mock-ollama unless the person turns demo replies on.
+        assert!(!plan.args.iter().any(|a| a == "--mock-ollama"));
+        let mut demo = default_config();
+        demo.mock_upstream = true;
+        let plan = launch_preview(&demo, ServiceKind::Proxy, &paths).unwrap();
         assert_eq!(plan.args.last().unwrap(), "--mock-ollama");
     }
 

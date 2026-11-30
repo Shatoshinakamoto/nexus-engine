@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4c2a4d776990d181063b83911899451408c0b4c5a72b34efbfb6a1cbf4ebf67",
+   "size": 1579
+  },
+  "command.txt": {
+   "sha256": "e35053bfffae69ab3016fd6e14bd785c2ac7ee4b50245f5b5ecd19c1ba4bb6e6",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "8c11e097691f21d6918d1e4d34016df87e74892fbcb278a568f80936c1af216b",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "764c782100fdaa13511b2f952fc335d144deda5d5e549ece46ad014837189988",
+   "size": 4274
+  },
+  "results/summary.txt": {
+   "sha256": "f5da34b0e1429c27399b11e0d06cfe31ec036dcb01b7c1fdb0ae894f149237ea",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ef7fbc37bc9e99f53199941c214dff1ac762cc2c31ab545c336db0c220a2af5b",
+  "run_id": "2026-11-29_054239Z_detect-nxm_8c88734"
+ },
+ "run": {
+  "area": "workshop-real",
+  "branch_or_pr": "claude/project-thread-yvsmdq",
+  "collected_utc": "",
+  "commit": "8c88734f24e56e02dabf436fe5705ddda7273524",
+  "count_unit": "",
+  "date_utc": "2026-11-29T05:43:44Z",
+  "dirty": false,
+  "duration_s": 8.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_054344Z_workshop-real_8c88734",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workshop + detection on real SmolLM2 weights (12 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

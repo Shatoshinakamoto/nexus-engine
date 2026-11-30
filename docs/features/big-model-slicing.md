@@ -27,9 +27,7 @@ This feature does the real thing for models far larger than RAM:
   composite can wrap a 400 GB model without copying it.
 - **Layout adapter.** DeepSeek MLA `attn_kv_b` (older converters) is rebuilt exactly from `attn_k_b` + `attn_v_b`
   (newer converters), so two models of one architecture fuse even when their GGUF layouts differ.
-- **Cloud models are named, not dropped.** The Ollama reader reports cloud models (no weights layer) and incomplete
-  pulls instead of skipping them silently.
-- **MXFP4.** GGUF type 39 (OCP microscaling FP4) is decoded, following upstream `dequantize_row_mxfp4`.
+- **MXFP4.** gpt-oss weights (GGUF type 39) decode through the shared `quant::dequantize` (MA-24 on main).
 
 What it is not: it does not run a forward pass. It proves that the weights of a 671B model can be planned, loaded,
 verified, decoded and fused within a fixed RAM budget, and that slicing reacts to real memory pressure. Generating

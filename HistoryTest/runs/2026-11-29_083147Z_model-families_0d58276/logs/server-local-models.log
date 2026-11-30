@@ -1,0 +1,12 @@
+{"id": "RR-LOCAL-SKIP", "file": "gpt-oss:120b-cloud", "skipped": "Ollama cloud model (no local weights)"}
+{"id": "RR-LOCAL-SKIP", "file": "ggml-org/gemma-3-270m-it-GGUF/mmproj-fake.gguf", "skipped": "vision projector, not a language model"}
+{"model": "phi-4-mini", "format": "gguf", "gib": 2.32}
+{"model": "lms-gemma-3-270m-it-GGUF-gemma-3-270m-it-Q8_0", "format": "gguf", "gib": 0.27}
+{"id": "RR-LOCAL-C01a", "pass": true, "detail": {"status": 202, "body": {"job": {"cancel_accepted": false, "created_at": "2026-11-29T08:27:50Z", "id": "job_18ec76b4d0e0bf0c000000000001", "kind": "convert", "progress_done": 0, "progress_total": null, "progress_unit": "stages", "state": "queued", "subject": "phi-4-mini-nxm", "updated_at": "2026-11-29T08:27:50Z"}, "note": "poll GET /v1/nexus/jobs/:job_id or /v1/nexus/jobs/events?since=<seq> for progress"}}}
+{"id": "RR-LOCAL-C01b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 76.4}}
+{"id": "RR-LOCAL-C01c", "pass": true, "detail": {"status": 200, "text": "Paris", "seconds": 27.5, "body": null}}
+{"id": "RR-LOCAL-C02a", "pass": true, "detail": {"status": 202, "body": {"job": {"cancel_accepted": false, "created_at": "2026-11-29T08:29:34Z", "id": "job_18ec76ccff6b8a00000000000002", "kind": "convert", "progress_done": 0, "progress_total": null, "progress_unit": "stages", "state": "queued", "subject": "lms-gemma-3-270m-it-GGUF-gemma-3-270m-it-nxm", "updated_at": "2026-11-29T08:29:34Z"}, "note": "poll GET /v1/nexus/jobs/:job_id or /v1/nexus/jobs/events?since=<seq> for progress"}}}
+{"id": "RR-LOCAL-C02b", "pass": true, "detail": {"state": "completed", "error": null, "seconds": 5.5}}
+{"id": "RR-LOCAL-C02c", "pass": true, "detail": {"status": 200, "text": "Paris\n", "seconds": 2.2, "body": null}}
+{"summary": "live_local_models", "checks": 6, "failed": 0, "findings": 0}
+exit 0

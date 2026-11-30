@@ -104,8 +104,59 @@ export function normalizeWeights(inputs: FuseInput[]): FuseInput[] {
   return inputs.map((i) => ({ ...i, weight: Math.max(0, i.weight) / sum }));
 }
 
-export function fuseSpec(algo: FuseAlgorithm, inputs: FuseInput[], output: string): string {
-  return JSON.stringify({ job: "fuse", status: "planned", algorithm: algo, inputs, output }, null, 2);
+/** Quantisation policies `POST /v1/nexus/jobs/convert` accepts (nexus-ollama `QuantPolicy`). */
+export const CONVERT_POLICIES = ["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"] as const;
+export type ConvertPolicy = (typeof CONVERT_POLICIES)[number];
+
+/** Output name rule shared with the runtime (`validate_model_name`): 1-64 of letters, digits, . _ -. */
+const OUT_NAME = /^[A-Za-z0-9._-]{1,64}$/;
+
+/**
+ * Builds the body of the real `modelsConvert` job (mock audit MA-08: the Workshop used to send the invalid
+ * `policy: "nxm-v2"` and `format: "nexus-ternary"`, which the runtime refused).
+ * @param source the model path (absolute, as the scan lists it, or relative to the runtime models folder).
+ * @param outputName the output's base name; ".nxm" is added. @param policy one of CONVERT_POLICIES.
+ * @returns the request body; throws on a name or policy outside the allow-lists.
+ * Security: allow-listed policy and name (CWE-20); the runtime re-validates the source path (CWE-22).
+ */
+export function convertRequest(source: string, outputName: string, policy: ConvertPolicy): Record<string, unknown> {
+  const base = outputName.replace(/\.nxm$/i, "");
+  if (!OUT_NAME.test(base)) throw new Error("Output name must be 1-64 letters, digits, . _ or -.");
+  if (!CONVERT_POLICIES.includes(policy)) throw new Error("Unknown quantisation policy.");
+  return { source, output_name: `${base}.nxm`, policy, format: "nxm-v2", verify_digest: true };
+}
+
+/**
+ * Builds the body of the real `modelsFuse` job (`POST /v1/nexus/jobs/fuse`, mock audit MA-05). The old Workshop
+ * only printed a "planned" spec.
+ * @param licenses SPDX id per input (same order); an empty entry becomes NOASSERTION (UNX-LEG-01).
+ * @param base the base model for TIES / DARE, else ignored.
+ * Security: validated with validateFuse and the output-name allow-list before sending (CWE-20); the runtime
+ * re-validates every path, digests every input and sizes the job caps itself.
+ */
+export function fuseRequest(algo: FuseAlgorithm, inputs: FuseInput[], output: string, licenses: string[], base?: string): Record<string, unknown> {
+  const problem = validateFuse(algo, inputs);
+  if (problem) throw new Error(problem);
+  if (!OUT_NAME.test(output)) throw new Error("Output name must be 1-64 letters, digits, . _ or -.");
+  const needsBase = algo === "ties" || algo === "dare";
+  if (needsBase && !base) throw new Error(`${algo.toUpperCase()} needs a base model.`);
+  const spdx = (s: string | undefined) => (s && /^[A-Za-z0-9.+-]{1,64}$/.test(s.trim()) ? s.trim() : "NOASSERTION");
+  // The weights are re-normalised so rounding in the sliders never trips the runtime's sum-to-1 check.
+  const weights = normalizeWeights(inputs).map((i) => i.weight);
+  const body: Record<string, unknown> = {
+    method: algo,
+    models: inputs.map((i) => i.model),
+    weights,
+    output_name: output,
+    parent_licenses: [...inputs.map((_, k) => spdx(licenses[k])), ...(needsBase ? [spdx(licenses[inputs.length])] : [])],
+  };
+  if (needsBase) body.base = base;
+  return body;
+}
+
+/** True when a runtime job record's state is final (nexus-runtime `JobState::is_terminal`). */
+export function jobIsTerminal(state: unknown): boolean {
+  return state === "completed" || state === "failed" || state === "cancelled";
 }
 
 export interface ComposeSpec {
@@ -229,6 +280,13 @@ export function fitBadgeTone(level?: string | null): "ok" | "info" | "warn" | "d
       return "warn";
     case "wont_fit":
       return "danger";
+    // The runtime's real `FitVerdict` values (nexus-detect lineage_and_fit.rs).
+    case "fits_in_memory":
+      return "ok";
+    case "needs_offload":
+      return "warn";
+    case "too_large":
+      return "danger";
     default:
       return "neutral";
   }
@@ -273,4 +331,109 @@ export function validateProductionDraft(opts: {
     }
   }
   return null;
+}
+
+// =============================================================================
+// Model Card adapter (mock audit 2026-11-29, MA-17)
+// =============================================================================
+
+/** What the Model Card shows. Built from the runtime's real `GET /nexus/models/explain` answer by `adaptExplained`. */
+export interface ModelCardData {
+  record?: {
+    primary_kind?: string;
+    format?: { primary?: string; trust?: string; safety_class?: string };
+    capabilities?: { id: string; status?: string; confidence?: string }[];
+    features?: { id: string; status?: string; confidence?: string }[];
+    safety?: { class?: string; flags?: string[] };
+    unknowns?: string[];
+    license?: string;
+  };
+  store?: { kind?: string; badge?: string; member_count?: number };
+  fit?: { level?: string; badge?: string; headline?: string; estimated_total_bytes?: number; context_len_used?: number; warnings?: string[] };
+  refusal?: { code?: string; headline?: string; detail?: string; remediation?: string } | null;
+  local_support?: { status?: string; badge?: string; detail?: string };
+  ollama_capabilities?: string[];
+  user_label?: { display_name?: string; notes?: string; trust?: string } | null;
+}
+
+const STORE_BADGE: Record<string, string> = {
+  "ollama-store": "Ollama store",
+  "hugging-face-cache": "Hugging Face cache",
+  "lm-studio-store": "LM Studio store",
+  "model-folder": "Model folder",
+  "comfy-subfolder": "ComfyUI folder",
+  "plain-folder": "Plain folder",
+};
+
+const READINESS: Record<string, string> = {
+  ready: "Runs locally now",
+  "incomplete-pipeline": "Missing a component",
+  "backend-missing": "Needs a backend",
+  "hardware-insufficient": "Not enough memory",
+  "consent-required": "Needs consent",
+  "refused-unsafe": "Refused (unsafe format)",
+};
+
+type Obj = Record<string, unknown>;
+const asObj = (v: unknown): Obj | undefined => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : undefined);
+const asStr = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+const asNum = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+const asArr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/** Maps a real `FitEstimate` (`verdict`, `badge_label`, `reason`, ...) to the card's fit block; passes the card shape through. */
+export function adaptFit(raw: unknown): ModelCardData["fit"] {
+  const f = asObj(raw);
+  if (!f) return undefined;
+  if ("level" in f || "badge" in f) return f as ModelCardData["fit"];
+  return {
+    level: asStr(f.verdict),
+    badge: asStr(f.badge_label),
+    headline: asStr(f.reason),
+    estimated_total_bytes: asNum(f.total_estimated_bytes),
+    context_len_used: asNum(f.assumed_context_tokens),
+    warnings: asArr(f.assumptions).filter((x): x is string => typeof x === "string"),
+  };
+}
+
+/**
+ * Turns the runtime's `Explained` JSON (record, store, fit, local_status, refusal_guidance, user_label) into the Model
+ * Card's data. MA-17: the card was written against demo data whose field names the runtime never sent, so against a
+ * real runtime it showed no kind, store, readiness, refusal or fit badge. A payload already in the card's shape (the
+ * demo bridge) is passed through unchanged.
+ * Security: reads only display text; every field is type-checked, and the view renders them as text (no HTML), so a
+ * crafted model header cannot inject markup (CWE-79).
+ */
+export function adaptExplained(raw: unknown): ModelCardData | undefined {
+  const d = asObj(raw);
+  if (!d) return undefined;
+  if ("local_support" in d || "refusal" in d) return d as ModelCardData;
+  const rec = asObj(d.record) ?? {};
+  const fmt = asObj(rec.format) ?? {};
+  const roles = asArr(rec.roles).map(asObj).filter((r): r is Obj => Boolean(r));
+  const gov = asObj(rec.governance) ?? {};
+  const store = asObj(d.store);
+  const statuses = asArr(d.local_status).map(asObj).filter((r): r is Obj => Boolean(r));
+  const notReady = statuses.find((s) => s.local_state !== "ready");
+  const refusal = asObj(d.refusal_guidance);
+  const label = asObj(d.user_label);
+  const conf = (c: unknown) => (typeof c === "number" ? c.toFixed(2) : asStr(c));
+  return {
+    record: {
+      primary_kind: asStr(roles[0]?.role),
+      format: { primary: asStr(fmt.container), trust: asStr(roles[0]?.trust), safety_class: asStr(fmt.safety_class) },
+      // Derived tasks are what the header evidence supports; they are shown as "derived", never as verified.
+      capabilities: asArr(rec.tasks).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: "derived", confidence: conf(t.confidence) })),
+      features: asArr(rec.features).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: asStr(t.status), confidence: conf(t.confidence) })),
+      unknowns: asArr(rec.unknowns).filter((x): x is string => typeof x === "string"),
+      license: asStr(gov.license),
+    },
+    store: store ? { kind: asStr(store.kind), badge: STORE_BADGE[asStr(store.kind) ?? ""] } : undefined,
+    fit: adaptFit(d.fit),
+    refusal: refusal ? { code: asStr(refusal.format_id), headline: asStr(refusal.headline), detail: asStr(refusal.explanation), remediation: asStr(refusal.safe_next_step) } : null,
+    local_support: statuses.length
+      ? { status: notReady ? asStr(notReady.local_state) : "supported_now", badge: READINESS[asStr((notReady ?? statuses[0]).local_state) ?? ""] ?? "Local status", detail: asStr((notReady ?? statuses[0]).reason) }
+      : undefined,
+    ollama_capabilities: asArr(d.ollama_capabilities).filter((x): x is string => typeof x === "string"),
+    user_label: label ? { display_name: asStr(label.subject_id), notes: asStr(label.note) ?? asStr(label.notes), trust: "user_label" } : null,
+  };
 }

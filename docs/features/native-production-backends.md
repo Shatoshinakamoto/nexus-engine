@@ -11,6 +11,7 @@ small JSON file and attached constant scores (finding `RRB-W3-01` / F1 in
 | Op | What it does | Public reference |
 |---|---|---|
 | `merge` | `linear`, `slerp`, `ties`, `dare` (DARE-linear) of two same-architecture `.safetensors` checkpoints (TIES and DARE take a base as a third input) | mergekit method definitions; the NumPy oracle `research/merge-reference/merge_reference.py` |
+| `fuse` | `linear`, `ties`, `dare` of **2 to 8** models with one weight each, `slerp` of two; inputs all `.safetensors` (single file or sharded `*.safetensors.index.json`) or all GGUF (`.gguf` files and Ollama `sha256-*` blobs, any type the bundled dequantiser reads, e.g. Q4_K_M, Q8_0, F16); output in the same family. Route: `POST /v1/nexus/jobs/fuse` (added 2026-11-29, mock audit MA-05/MA-11) | mergekit method definitions; with two models the arithmetic is the `merge` op's, tensor for tensor |
 | `lora-merge` | folds a PEFT-style LoRA adapter into its base, `W' = W + scale * (alpha / r) * B A` | Hugging Face PEFT `merge_and_unload` |
 | `quantize` | `f16`, `q8_0`, `q4_0`, `ternary-hybrid`, `ternary-all` through the bundled compiler, then the `UNX-QA-12` fidelity gate | llama.cpp ggml Q8_0 / Q4_0 block layouts |
 | `train` | trains a small one-hidden-layer ReLU classifier on a numeric JSONL dataset | PyTorch `nn.Linear`, cross-entropy, SGD with momentum |
@@ -156,6 +157,73 @@ line (at most 200,000 rows, 4,096 features, 256 classes). `quantize` needs `conf
 Limits and defaults: `caps` default to 4 GiB disk, 8 GiB memory, one hour; training is limited to about 3e10
 multiply-adds. Hyper-parameters are range-checked and out-of-range values are refused with HTTP 422.
 
+## 4a. Fuse (added 2026-11-29)
+
+The desktop Model Workshop's "Fuse & merge" step used to print a JSON recipe marked `planned` and never called the
+runtime ([audit](../qa/mock-audit-2026-11-29.md) MA-05). `fuse_native.rs` and `POST /v1/nexus/jobs/fuse` make it real,
+and the Workshop now submits the job (bridge action `modelsFuse`, confirmed natively), polls it (`jobGet`, `jobResult`) and
+offers "Convert to .nxm" for the published model (evidence
+[`2026-11-29_052545Z_workshop-real_8c2f38b`](../../HistoryTest/runs/2026-11-29_052545Z_workshop-real_8c2f38b/RUN.md)).
+
+**How it works.** The route resolves each model (a file name in the models folder, or an absolute path to the
+person's own local file), computes a content digest of every input (for a sharded model: the index plus every shard),
+sizes the caps from the models, and submits a native `fuse` job. The runner re-hashes every byte, refuses unlike
+architectures before writing, reads one tensor of every model at a time (dequantising GGUF blocks to `f32`), fuses it,
+rounds it to the output type and measures the cosine of the written tensor to every parent. Output:
+
+* safetensors in: one `.safetensors` with the first model's dtypes; published as a folder `<models>/<output_name>/`
+  holding `model.safetensors` plus the first model's `config.json`, tokenizer and generation files (an allow-list of
+  eight names), so the convert job can turn it into `.nxm`;
+* GGUF in: a GGUF v3 file with the first model's metadata and tokenizer, matrices F16 and vectors F32,
+  `general.file_type` = mostly-F16 and `nexus.fuse.method`; published as `<models>/<output_name>.gguf`.
+
+Publishing uses a hard link (or a copy across volumes) and never replaces an existing name; the result then says
+`published.ok: false`. The production record names every parent digest with relation `merge`.
+
+```bash
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/jobs/fuse -H 'content-type: application/json' \
+  -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -d '{
+  "method": "linear", "models": ["llama-a.gguf", "llama-b.gguf", "llama-c.gguf"], "weights": [0.5, 0.3, 0.2],
+  "output_name": "llama-fused", "confirmed": true}'
+# then convert the published file to .nxm:
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/jobs/convert -H 'content-type: application/json' \
+  -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -d '{"source": "llama-fused.gguf", "output_name": "llama-fused.nxm",
+  "policy": "q8_0", "format": "nxm-v2"}'
+```
+
+| Field | Type | Default | Allowed | Meaning |
+|---|---|---|---|---|
+| `method` | string | required | `linear`, `slerp`, `ties`, `dare` | fuse method |
+| `models` | string[] | required | 2..=8 (SLERP: 2) | file names in the models folder or absolute paths |
+| `weights` | number[] | required | one per model, each 0..=1, sum 1 | weight of each model (SLERP: `t` is the second weight) |
+| `base` | string | none | required for `ties`/`dare`, refused otherwise | the common base model |
+| `output_name` | string | required | the job name rules | output name (no extension) |
+| `publish` | bool | `true` | | place the result in the models folder |
+| `density` / `drop` / `seed` | number | 0.5 / 0.3 / 0 | (0,1] / [0,1) / u64 | TIES and DARE parameters |
+| `min_mean_cosine` | number | none | 0..=1 | raises the 0.90 merge gate (never lowers it) |
+| `parent_licenses` | string[] | `NOASSERTION` | SPDX ids | licences recorded for the parents |
+| `caps` | object | sized from the models | `ProductionCaps` bounds | explicit caps |
+| `confirmed` | bool | `false` | must be `true` | explicit user action (`UNX-SR-24`) |
+
+**Caps.** Without `caps` the route sizes them from the models instead of the generic 4 GiB disk / 8 GiB memory /
+1 hour defaults, which refused ordinary 7B-class merges (MA-12): disk = output estimate (the largest model; four times
+that for GGUF, whose matrices become F16) + 1 GiB, memory = largest tensor x 4 bytes x (models + 4) + 1 GiB (at least
+8 GiB), wall time 24 hours. Every value stays inside the `ProductionCaps` bounds (1 TiB, 24 h), and the memory
+pre-check still refuses a job that would not fit its cap.
+
+**Security.** Model references: a bare name must resolve inside the models folder after canonicalisation (CWE-22);
+an absolute path must be a regular, non-symlinked file with an allowed suffix or an Ollama GGUF blob (CWE-59).
+Every shard byte is bound to the declared digest (CWE-345). Weights, counts and method combinations are range-checked
+(CWE-20). The output size is computed before writing and checked against the disk cap; output files are created with
+`create_new` and renamed into place (CWE-400, CWE-59). Model files are only read by the bounds-checked readers;
+nothing is executed (CWE-502). NIST SP 800-53 SI-10, SI-7, AC-3.
+
+**Limits.** Peak memory is one `f32` copy of the largest tensor per model plus three; a 600B-class fuse needs a
+machine with that much RAM per tensor (not per model) and disk for an F16 output. Inputs must be the same
+architecture (same tensor names and shapes); cross-architecture or cross-tokenizer fusion is not done and is refused.
+GGUF types the dequantiser cannot read (`IQ1_*`, `IQ2_*`, `IQ3_*`) are refused with their type name. The quality
+gate is weight-space only; perplexity and task behaviour are not measured.
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |
@@ -216,3 +284,12 @@ multiply-adds. Hyper-parameters are range-checked and out-of-range values are re
 - [`HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb`](../../HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md):
   `cargo audit` (RustSec, 1571 advisories, 377 crates): 0 vulnerabilities, 1 warning (`paste` 1.0.15 unmaintained,
   RUSTSEC-2024-0436, transitive, no fix available).
+- [`HistoryTest/runs/2026-11-29_050711Z_fuse_02de684`](../../HistoryTest/runs/2026-11-29_050711Z_fuse_02de684/RUN.md):
+  fuse route tests 4/4 (three-way linear value for value, two-way equal to the `merge` kernels for slerp/ties/dare,
+  mixed Q4_0/Q8_0/F16/F32 GGUF plus an Ollama blob fused and converted to `.nxm`, refusals), `native_backends` 18/18,
+  runtime unit tests 624 passed, nexus-ollama 49 passed.
+- [`HistoryTest/runs/2026-11-29_050828Z_fuse-real_02de684`](../../HistoryTest/runs/2026-11-29_050828Z_fuse-real_02de684/RUN.md):
+  real SmolLM2-135M models, 22/22 checks. Instruct Q8_0 + Q4_K_M GGUF fused (cosine 0.99975 to each parent),
+  converted to `.nxm` and asked "What is the capital of France?": "The capital of France is Paris." Instruct + base
+  safetensors fused with linear and SLERP, published with their sidecars, converted and chatted ("The capital of
+  France is Paris. It is a city located in the northern part of the country...").

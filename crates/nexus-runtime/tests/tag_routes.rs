@@ -14,7 +14,10 @@
 //          reqwest, serde_json (all already pinned in the workspace).
 // =============================================================================
 
-use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+use nexus_ollama::{
+    build_synthetic_transformer_gguf, compile_auto_format, compile_gguf, CompileOptions,
+    OutputContainerFormat, QuantPolicy,
+};
 use nexus_runtime::{build_router, RuntimeAppState};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -94,6 +97,20 @@ async fn tag_routes_are_additive_confined_and_path_free() {
         verify_digest: false,
     };
     compile_gguf(&gguf, &models.join("tiny.nexus"), &opts).unwrap();
+    // MA-19: the same model as an `.nxm` v2 container, as the convert job writes it.
+    let q8 = CompileOptions {
+        policy: QuantPolicy::Q8_0,
+        group_size: 32,
+        verify_digest: false,
+    };
+    compile_auto_format(
+        gguf.to_str().unwrap(),
+        None,
+        &models.join("zz-tiny.nxm"),
+        &q8,
+        OutputContainerFormat::NxmV2,
+    )
+    .unwrap();
     write_llama_safetensors(&models.join("llama.safetensors"));
     // A secret outside the models folder, and a link to it inside.
     fs::write(s.0.join("secret.gguf"), b"GGUF-not-really").unwrap();
@@ -175,6 +192,47 @@ async fn tag_routes_are_additive_confined_and_path_free() {
     let (st, ex, text) = get(&c, format!("{base}/nexus/models/explain?file=source.gguf")).await;
     assert_eq!(st, 200, "{text}");
     assert_eq!(ex["record"]["format"]["container"], "gguf");
+
+    // Mock audit MA-19: our own `.nexus` v1 and `.nxm` v2 containers are read
+    // from their verified manifest, so a converted model is a language model
+    // with its architecture, size and encoding, not "unknown".
+    for (name, enc) in [("tiny.nexus", "ternary-hybrid"), ("zz-tiny.nxm", "q8_0")] {
+        let (st, ex, text) = get(&c, format!("{base}/nexus/models/explain?path={name}")).await;
+        assert_eq!(st, 200, "{name}: {text}");
+        let rec = &ex["record"];
+        assert!(
+            rec["tasks"].as_array().unwrap().iter().any(|t| t["id"] == "text-generation"),
+            "{name}: {text}"
+        );
+        assert!(rec["roles"].as_array().unwrap().iter().any(|r| r["role"] == "llm"), "{name}");
+        assert_ne!(rec["architecture"]["arch"], "arch:unknown", "{name}");
+        assert!(rec["architecture"]["layers"].as_u64().unwrap_or(0) > 0, "{name}");
+        assert_eq!(rec["format"]["encoding"], enc, "{name}");
+        assert!(!rec["unknowns"].as_array().unwrap().iter().any(|u| u == "tasks" || u == "encoding"), "{name}");
+        assert!(!text.contains(&local), "no local path in explain of {name}");
+    }
+
+    // Mock audit MA-09 / MA-17: the desktop Model Card asks with `?path=` and
+    // saves its "You said" note keyed by that same path; the note must come
+    // back on the next explain (it used to be stored under "0"*64 and lost).
+    let r = c
+        .post(format!("{base}/nexus/models/label"))
+        .json(&serde_json::json!({ "path": "source.gguf", "notes": "my test note" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status().as_u16(), 200, "{}", r.text().await.unwrap());
+    let (st, ex, text) = get(&c, format!("{base}/nexus/models/explain?path=source.gguf")).await;
+    assert_eq!(st, 200, "{text}");
+    assert_eq!(ex["user_label"]["note"], "my test note");
+    // SECURITY: the all-zero placeholder digest and a traversal key are refused (CWE-20, CWE-22).
+    for body in [
+        serde_json::json!({ "model_sha256": "0".repeat(64), "notes": "x" }),
+        serde_json::json!({ "path": "../x.gguf", "notes": "x" }),
+    ] {
+        let r = c.post(format!("{base}/nexus/models/label")).json(&body).send().await.unwrap();
+        assert_eq!(r.status().as_u16(), 400, "{body}");
+    }
 
     // SECURITY: traversal, absolute, backslash and empty paths are refused (CWE-22).
     for bad in [

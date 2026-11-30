@@ -3,7 +3,7 @@
  * File: claude-rust/scripts/package.mjs
  * Purpose: Makes the installers of NEXUS Desktop, Tauri variant (plan PR 5, rows P52 and section 10.1 step 4):
  *          builds the shared interface, bundles the MCP gateway, optionally adds the two service programs
- *          (nexus-proxy, nexus-runtime) built from this repository, and runs the pinned Tauri CLI with a generated
+ *          (nexus-proxy, nexus-runtime, nexus-s2-converter) built from this repository, and runs the pinned Tauri CLI with a generated
  *          configuration that turns bundling on and lists those files as resources. The installers, a SHA256SUMS file
  *          and package-manifest.json (commit, tool versions and the SHA-256 of every bundled resource) are copied to
  *          the output folder.
@@ -13,7 +13,7 @@
  *   --out <folder>       Required. Absolute or relative folder for the results; must not exist yet or be empty.
  *   --bundles <list>     Comma-separated installer types for this system. Linux: deb, rpm, appimage (default deb,rpm).
  *                        Windows: nsis, msi (default nsis). macOS: app, dmg (default app).
- *   --services <folder>  Folder holding nexus-proxy and nexus-runtime (with .exe on Windows), for example the
+ *   --services <folder>  Folder holding nexus-proxy, nexus-runtime and nexus-s2-converter (with .exe on Windows), for example the
  *                        repository's target/release after `cargo build --release -p nexus-proxy -p nexus-runtime`.
  *                        Without it the installer has no service programs and the first-run wizard looks for them.
  *   --sign               Sign the programs and installers (Windows: signtool with a certificate in the Windows store
@@ -237,18 +237,18 @@ function prepareOut(out) {
 
 /**
  * Checks one service program and copies it into the staging bin/ folder.
- * @param {string} folder the --services folder. @param {string} name nexus-proxy or nexus-runtime.
+ * @param {string} folder the --services folder. @param {string} name nexus-proxy, nexus-runtime or nexus-s2-converter. @param {string} [pkg] its cargo package (default: name).
  * @returns {{file: string, version: string, sha256: string}}
  * Security: exact file name, regular file, not a link; `--version` must name the program (CWE-59, CWE-345).
  */
-function addService(folder, name) {
+function addService(folder, name, pkg = name) {
   const file = windows ? `${name}.exe` : name;
   const src = join(folder, file);
   let st;
   try {
     st = lstatSync(src);
   } catch {
-    fail(`${src} was not found; build it with cargo build --release -p ${name} in the repository root`);
+    fail(`${src} was not found; build it with cargo build --release -p ${pkg} in the repository root`);
   }
   if (st.isSymbolicLink() || !st.isFile()) fail(`${src} must be a regular file, not a link`);
   const answer = run(src, ["--version"], { quiet: true, env: { PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "" } }).trim();
@@ -312,6 +312,8 @@ function main() {
   if (opts.services) {
     step(`adding the service programs from ${opts.services}`);
     for (const name of ["nexus-proxy", "nexus-runtime"]) services.push(addService(opts.services, name));
+    // The S2 sandbox's converter ships next to the runtime, which pins it from its own folder (mock audit MA-10).
+    services.push(addService(opts.services, "nexus-s2-converter", "nexus-runtime"));
   } else {
     step("no --services folder: the installer has no service programs, and the first-run wizard looks for them");
   }

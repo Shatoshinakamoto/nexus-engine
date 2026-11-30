@@ -1354,7 +1354,13 @@ pub async fn run_convert_job(
                 {
                     msg
                 }
-                _ => "the conversion failed; no output was kept".to_string(),
+                // Mock audit MA-21: say WHY (unsupported tensor, unknown quant type), with
+                // paths stripped and the length bounded (CWE-209, CWE-200). It used to be
+                // only "the conversion failed", so every failure looked the same.
+                other => format!(
+                    "the conversion failed ({}); no output was kept",
+                    crate::sandboxed_converter::display_safe_reason(&other.to_string(), 400)
+                ),
             };
             let _ = state.jobs.finish_failed(&id, &detail);
             on_job_terminal(&state, &id, false);

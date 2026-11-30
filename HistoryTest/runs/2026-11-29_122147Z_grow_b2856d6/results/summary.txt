@@ -1,0 +1,11 @@
+id: 2026-11-29_122147Z_grow_b2856d6
+verdict: fail
+verdict_reason: Mixed growth of unrelated models produces garbage; expected after diagnosis, fixed by refusing such plans.
+passed: 2
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b2856d6
+machine: pc

@@ -1,0 +1,9 @@
+PC run 2, 2026-11-29T06:41:22Z..06:49:00Z, commit 3bc0b48ebacda0a00bd06829b666611c172a3f6a (detached worktree under %TEMP%)
+cargo build --release -p nexus-runtime: OK, no errors/warnings (2m53s). nexus-runtime.exe 40,117,248 B; nexus-s2-converter.exe 3,301,376 B
+dumpbin /imports nexus-s2-converter.exe: bcryptprimitives, kernel32, api-ms-win-core-synch-l1-2-0, ntdll, VCRUNTIME140, api-ms-win-crt-{math,string,heap,stdio,utility,time,runtime,locale}-l1-1-0 (no user32/gdi32/opengl/d3d)
+cargo test --release -p nexus-runtime --lib sandboxed: ok. 8 passed; 0 failed; 612 filtered out
+live_torch_convert_real.py as committed: EXIT 1, {"summary": "live_torch_convert_real", "checks": 22, "failed": 16, "findings": 0}
+ every converter call: {"outcome": "converter-failed", "reason": "the converter exited with -1073741502; the output was not accepted"} (0xC0000142 STATUS_DLL_INIT_FAILED)
+ failed: RR-S2-001,003,010,020b,022,030,031,032,040,050,051-056; passed: 020a,021a/b/c,057,058
+Diagnosis: the binary works outside the sandbox (exit 0, 83 tensors). CREATE_NO_WINDOW gives the console program a hidden console, so kernel32 starts conhost.exe, which the 1-process job and the child-process policy block.
+Diagnostic only (NOT this commit): with DETACHED_PROCESS instead of CREATE_NO_WINDOW, 26/26 passed. The fix was committed as 2673d17 and re-run separately.

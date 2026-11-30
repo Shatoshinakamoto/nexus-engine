@@ -383,9 +383,13 @@ out.parseConfigJson = ["{", "", "null", '{"version":1}', "[]", '{"a":1}  ', `{"p
   return r.ok ? { text, ok: true, config: r.config } : { text, ok: false, error: r.error };
 });
 
-const validConfigs: DesktopConfig[] = [defaultConfig()];
+// The Electron shell's answers in frozen-electron.json were recorded while `mockUpstream` defaulted to true. The
+// default became false on 2026-11-29 (real replies by default, docs/qa/mock-audit-2026-11-29.md), so the configs that
+// feed the frozen replays keep the old value explicitly; the new default itself is checked by `defaultConfig` above.
+const frozenEraDefault = (): DesktopConfig => ({ ...defaultConfig(), mockUpstream: true });
+const validConfigs: DesktopConfig[] = [frozenEraDefault()];
 for (let i = 0; validConfigs.length < 70 && i < 2000; i++) {
-  const r = validateConfig(partialConfig(0));
+  const r = validateConfig({ mockUpstream: true, ...(partialConfig(0) as Record<string, unknown>) });
   if (r.ok) validConfigs.push(r.config);
 }
 // Inputs of valid configs are stored as their full validated JSON, so Rust validates exactly the same document.
@@ -426,6 +430,9 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "autoConfigure",
   "autoConfigureApply",
   "modelsConvert",
+  "modelsFuse",
+  "jobGet",
+  "jobResult",
   "sweepsStart",
   "sweepsStep",
   "quorumsSave",

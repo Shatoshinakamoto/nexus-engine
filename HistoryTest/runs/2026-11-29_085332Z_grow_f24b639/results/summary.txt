@@ -1,0 +1,11 @@
+id: 2026-11-29_085332Z_grow_f24b639
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 50.2
+commit: f24b639753f6ff3615c88f402fc31c4161162e10
+machine: cloud

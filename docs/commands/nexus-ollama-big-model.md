@@ -99,12 +99,6 @@ and a composite could not reference a 400 GB model without copying it. Aliases m
 `.`, `_` or `-` (at most 64); directories are canonicalised; linked paths resolve only inside them and symlink escapes
 are refused (`UNX-SEC-02`, `CWE-22`). Pass the same roots to `composite-verify` that were used to create it.
 
-## `list` (changed)
-
-`nexus-ollama list` prints the usable models on stdout as before. Manifests it cannot use are now reported on stderr
-as `{"unavailable": [{"full_ref", "kind", "reason"}]}` with `kind` one of `cloud-or-remote` (an Ollama cloud model: no
-weights layer, nothing local to convert), `incomplete-pull` (the weights blob is missing) or `invalid-manifest`.
-
 ## Examples
 
 ```

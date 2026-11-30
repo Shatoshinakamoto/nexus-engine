@@ -58,6 +58,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+#[cfg(not(windows))]
 use std::process::{Command, Stdio};
 
 /// The S2 format labels the sandboxed converter accepts (`UNX-SEC-06`).
@@ -314,6 +315,8 @@ mod linux {
 pub enum PlatformProfile {
     /// The full profile: no-new-privs, pdeathsig, rlimits, seccomp, namespaces.
     LinuxX86_64,
+    /// AppContainer (no capabilities) inside a Job Object (`sandbox_windows.rs`).
+    WindowsAppContainer,
     /// The runner refuses on this platform.
     Unsupported { platform: String },
 }
@@ -324,7 +327,11 @@ pub fn platform_profile() -> PlatformProfile {
     {
         PlatformProfile::LinuxX86_64
     }
-    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    #[cfg(windows)]
+    {
+        PlatformProfile::WindowsAppContainer
+    }
+    #[cfg(not(any(all(target_os = "linux", target_arch = "x86_64"), windows)))]
     {
         PlatformProfile::Unsupported {
             platform: format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
@@ -386,8 +393,19 @@ impl SandboxedConverter {
                     path.display()
                 ));
             }
-            if path.to_string_lossy().contains(char::is_whitespace) {
-                return Err("converter paths must not contain whitespace (no shell)".to_string());
+            // The path goes into an argv vector (`Command::new`), never a
+            // shell, so a plain space is harmless; it was refused before,
+            // which blocked `C:\Program Files\...` installs (mock audit
+            // MA-10). Control characters and other whitespace stay refused.
+            if path
+                .to_string_lossy()
+                .chars()
+                .any(|c| c.is_control() || (c.is_whitespace() && c != ' '))
+            {
+                return Err(
+                    "converter paths must not contain control characters or tabs/newlines"
+                        .to_string(),
+                );
             }
             if !path.exists() {
                 return Err(format!("converter '{}' does not exist", path.display()));
@@ -460,7 +478,7 @@ impl SandboxedConverter {
                 outcome: "unsupported-platform",
                 reason: format!(
                     "the sandboxed converter runs only where the isolation profile is \
-                     implemented (linux-x86_64); this host is '{platform}'"
+                     implemented (linux-x86_64, windows); this host is '{platform}'"
                 ),
             });
         }
@@ -563,37 +581,70 @@ impl SandboxedConverter {
             reason: format!("the output could not be created fresh: {e}"),
         })?;
 
-        let mut cmd = Command::new(&converter);
-        cmd.args(Self::argv_for(&converter))
-            .env_clear()
-            .envs(Self::child_env(&scratch))
-            .stdin(Stdio::from(input_file))
-            .stdout(Stdio::from(output_file))
-            .stderr(Stdio::piped());
+        // Per-platform spawn under the profile. Both return a `Spawned` the
+        // shared wait loop below drives.
+        #[cfg(not(windows))]
+        let mut child = {
+            let mut cmd = Command::new(&converter);
+            // `argv_for` lists argv[0] (the converter) first; `Command::new` already
+            // sets argv[0], so only the rest is passed. Passing all of it made the
+            // child see `[bin, bin, flag]` and miss the protocol flag (MA-10 real run).
+            cmd.args(Self::argv_for(&converter).into_iter().skip(1))
+                .env_clear()
+                .envs(Self::child_env(&scratch))
+                .stdin(Stdio::from(input_file))
+                .stdout(Stdio::from(output_file))
+                .stderr(Stdio::piped());
 
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        {
-            use std::os::unix::process::CommandExt;
-            // SECURITY: build the filter before the fork, so the child only
-            // makes syscalls and never allocates (see apply_pre_exec_hardening).
-            let program = linux::build_seccomp_program();
-            // SAFETY: the closure only calls async-signal-safe syscalls on
-            // data owned by the closure.
-            unsafe {
-                cmd.pre_exec(move || linux::apply_pre_exec_hardening(&program));
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            {
+                use std::os::unix::process::CommandExt;
+                // SECURITY: build the filter before the fork, so the child only
+                // makes syscalls and never allocates (see apply_pre_exec_hardening).
+                let program = linux::build_seccomp_program();
+                // SAFETY: the closure only calls async-signal-safe syscalls on
+                // data owned by the closure.
+                unsafe {
+                    cmd.pre_exec(move || linux::apply_pre_exec_hardening(&program));
+                }
             }
-        }
 
-        let child = cmd.spawn().map_err(|e| SandboxRefusal {
-            outcome: "converter-failed",
-            reason: format!("the converter could not be spawned under the sandbox profile: {e}"),
-        })?;
-        let mut child = child;
+            Spawned::Std(cmd.spawn().map_err(|e| SandboxRefusal {
+                outcome: "converter-failed",
+                reason: format!("the converter could not be spawned under the sandbox profile: {e}"),
+            })?)
+        };
+        // Windows: a per-run folder is the only place the AppContainer may
+        // touch; the pinned converter is copied into it and the folder is
+        // removed after the run whatever the outcome (`RunDir` drop).
+        #[cfg(windows)]
+        let _run_dir;
+        #[cfg(windows)]
+        let mut child = {
+            let fail = |what: &str, e: std::io::Error| SandboxRefusal {
+                outcome: "converter-failed",
+                reason: format!("the converter could not be spawned under the sandbox profile ({what}: {e})"),
+            };
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let dir = scratch.join(format!("run-{}-{nanos}", std::process::id()));
+            std::fs::create_dir(&dir).map_err(|e| fail("run folder", e))?;
+            _run_dir = RunDir(dir.clone());
+            crate::sandbox_windows::prepare_run_dir(&dir).map_err(|e| fail("appcontainer", e))?;
+            let staged = crate::sandbox_windows::stage_converter(&converter, &dir).map_err(|e| fail("stage", e))?;
+            let limits = crate::sandbox_windows::Limits { memory_bytes: RLIMIT_AS_BYTES, cpu_seconds: RLIMIT_CPU_SECONDS };
+            Spawned::Win(
+                crate::sandbox_windows::spawn(&staged, CONVERTER_PROTOCOL_FLAG, &input_file, &output_file, &dir, limits)
+                    .map_err(|e| fail("spawn", e))?,
+            )
+        };
         // Collect bounded, sanitised stderr while the child runs.
         // SECURITY (CWE-400, RRB-W2-10): a reader thread keeps DRAINING the pipe after the
         // tail is full (a converter blocked on a full pipe would never exit) and the wait
         // below has a wall-clock deadline (an idle converter is not stopped by RLIMIT_CPU).
-        let reader = child.stderr.take().map(|mut pipe| {
+        let reader = child.take_stderr().map(|mut pipe| {
             std::thread::spawn(move || {
                 let mut keep = Vec::new();
                 let mut chunk = [0u8; 4096];
@@ -612,12 +663,21 @@ impl SandboxedConverter {
             })
         });
         let deadline = std::time::Instant::now() + self.wall_limit;
-        let status = loop {
+        let exit_code = loop {
+            // SECURITY (CWE-400): Windows has no RLIMIT_FSIZE; the output size is
+            // watched instead and the converter is killed past the same cap.
+            if cfg!(windows) && std::fs::metadata(output).map(|m| m.len() > RLIMIT_FSIZE_BYTES).unwrap_or(false) {
+                child.kill();
+                let _ = std::fs::remove_file(output);
+                return Err(SandboxRefusal {
+                    outcome: "converter-failed",
+                    reason: format!("the converter's output passed the {RLIMIT_FSIZE_BYTES}-byte cap and it was killed"),
+                });
+            }
             match child.try_wait() {
-                Ok(Some(st)) => break st,
+                Ok(Some(code)) => break code,
                 Ok(None) if std::time::Instant::now() >= deadline => {
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    child.kill();
                     let _ = std::fs::remove_file(output);
                     return Err(SandboxRefusal {
                         outcome: "converter-timeout",
@@ -629,7 +689,7 @@ impl SandboxedConverter {
                 }
                 Ok(None) => std::thread::sleep(std::time::Duration::from_millis(20)),
                 Err(e) => {
-                    let _ = child.kill();
+                    child.kill();
                     return Err(SandboxRefusal {
                         outcome: "converter-failed",
                         reason: format!("the converter's exit status could not be collected: {e}"),
@@ -641,7 +701,6 @@ impl SandboxedConverter {
             .and_then(|h| h.join().ok())
             .map(|b| sanitize_stderr(&b))
             .unwrap_or_default();
-        let exit_code = status.code().unwrap_or(-1);
         if exit_code != 0 {
             let _ = std::fs::remove_file(output);
             return Err(SandboxRefusal {
@@ -684,12 +743,68 @@ impl SandboxedConverter {
     }
 }
 
+/// A converter child started under the platform profile.
+enum Spawned {
+    #[cfg_attr(windows, allow(dead_code))]
+    Std(std::process::Child),
+    #[cfg(windows)]
+    Win(crate::sandbox_windows::WinChild),
+}
+
+impl Spawned {
+    fn take_stderr(&mut self) -> Option<Box<dyn Read + Send>> {
+        match self {
+            Spawned::Std(c) => c.stderr.take().map(|p| Box::new(p) as Box<dyn Read + Send>),
+            #[cfg(windows)]
+            Spawned::Win(c) => c.take_stderr().map(|p| Box::new(p) as Box<dyn Read + Send>),
+        }
+    }
+
+    /// The exit code once the child has exited (-1 when killed by a signal).
+    fn try_wait(&mut self) -> std::io::Result<Option<i32>> {
+        match self {
+            Spawned::Std(c) => Ok(c.try_wait()?.map(|st| st.code().unwrap_or(-1))),
+            #[cfg(windows)]
+            Spawned::Win(c) => c.try_wait(),
+        }
+    }
+
+    /// Kills the child (and, on Windows, its whole job) and reaps it.
+    fn kill(&mut self) {
+        match self {
+            Spawned::Std(c) => {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+            #[cfg(windows)]
+            Spawned::Win(c) => c.kill(),
+        }
+    }
+}
+
+/// Removes a per-run scratch folder when dropped (Windows profile).
+#[cfg(windows)]
+struct RunDir(PathBuf);
+
+#[cfg(windows)]
+impl Drop for RunDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// The display-safe label of the applied profile.
 pub fn profile_label() -> String {
     match platform_profile() {
         PlatformProfile::LinuxX86_64 => (
             "linux-x86_64: no-new-privs + pdeathsig(sigkill) + rlimits(as/cpu/fsize/nofile) \
              + seccomp(network-family/ptrace/execveat/clone3/unshare denied) + namespaces(best effort)"
+        )
+        .to_string(),
+        PlatformProfile::WindowsAppContainer => (
+            "windows: appcontainer(no capabilities: no network, scratch-only files) + job(kill-on-close, \
+             1 process, memory/cpu limits, ui restrictions) + handle-list(stdin/stdout/stderr) \
+             + child-process-restricted + output-size watch"
         )
         .to_string(),
         PlatformProfile::Unsupported { platform } => format!("unsupported: {platform}"),
@@ -798,17 +913,59 @@ fn flush_word(out: &mut String, word: &[u8]) {
     if !out.is_empty() {
         out.push(' ');
     }
-    if word.starts_with('/') {
+    if looks_like_path(&word) {
         out.push_str("<path>");
     } else {
         out.push_str(&word);
     }
 }
 
+/// True for a word that looks like a file-system path on any platform:
+/// `/abs`, `~/x`, `C:\x` / `C:/x`, `\\server\share`, or anything with a
+/// backslash or two or more `/` separators. Leading quotes and brackets are
+/// ignored. Tensor names (`blk.0.attn_q.weight`) never match (`CWE-200`).
+fn looks_like_path(word: &str) -> bool {
+    let w = word.trim_start_matches(['\'', '"', '(', '[', '`', '<']);
+    let b = w.as_bytes();
+    w.starts_with('/')
+        || w.starts_with('~')
+        || w.contains('\\')
+        || (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/'))
+        || w.matches('/').count() >= 2
+}
+
+/// A display-safe version of an internal error message for a job's `error`
+/// field (`CWE-209`, `CWE-200`, `CWE-117`): printable ASCII, paths replaced by
+/// `<path>`, at most `cap` characters. Used so a failed conversion says WHY
+/// (an unsupported tensor, an unknown quantisation type) without leaking the
+/// host's folder layout (mock audit MA-21).
+pub fn display_safe_reason(msg: &str, cap: usize) -> String {
+    let mut s = sanitize_stderr(msg.as_bytes());
+    if s.len() > cap {
+        s.truncate(cap);
+        s.push_str("...");
+    }
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn display_safe_reason_keeps_the_cause_and_drops_paths() {
+        let r = display_safe_reason(
+            "unsupported: source has layer tensors the native graph does not implement (e.g. blk.N.attn_qkv.weight) in '/home/u/models/x.gguf'",
+            300,
+        );
+        assert!(r.contains("blk.N.attn_qkv.weight"), "{r}");
+        assert!(!r.contains("/home"), "{r}");
+        let w = display_safe_reason("open C:\\Users\\pat\\x.gguf failed; also \"D:/m/a.gguf\" and ~/x and \\\\srv\\s", 300);
+        assert!(!w.contains("Users") && !w.contains("D:/") && !w.contains("~/") && !w.contains("srv"), "{w}");
+        assert!(display_safe_reason("bad\u{1b}[31m type id 39\n", 300).contains("type id 39"));
+        assert!(display_safe_reason(&"x".repeat(1000), 50).len() <= 53);
+    }
 
     fn scratch(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("sandbox_{}_{}", name, std::process::id()));
@@ -952,6 +1109,7 @@ mod tests {
         // The platform label is honest about what this build applies.
         match platform_profile() {
             PlatformProfile::LinuxX86_64 => assert!(profile_label().contains("seccomp")),
+            PlatformProfile::WindowsAppContainer => assert!(profile_label().contains("appcontainer")),
             PlatformProfile::Unsupported { platform } => {
                 assert!(profile_label().starts_with("unsupported"));
                 assert!(!platform.is_empty());

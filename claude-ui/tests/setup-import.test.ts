@@ -361,7 +361,7 @@ test("Studio values out of range, off loopback or clashing are reported, not gue
   assert.equal(detail("mockOllama")?.status, "skipped");
   assert.equal(r.config.services.proxy.port, 11435);
   assert.equal(r.config.tuning.token_budget, undefined);
-  assert.equal(r.config.mockUpstream, true, "unchanged");
+  assert.equal(r.config.mockUpstream, false, "unchanged (the default is real replies)");
 });
 
 test("Studio ports: no port, out of range and odd spellings", () => {
@@ -415,7 +415,7 @@ test("the Studio file is size-capped and must be a JSON object", () => {
 });
 
 test("the other variant's settings are imported whole, minus what each app keeps for itself", () => {
-  const other = { ...defaultConfig(), setupDone: true, mockUpstream: false, services: { ...defaultConfig().services, proxy: { ...defaultConfig().services.proxy, binary: "/opt/nexus/nexus-proxy" } }, engineStatePath: "/home/me/state.db" };
+  const other = { ...defaultConfig(), setupDone: true, mockUpstream: true, services: { ...defaultConfig().services, proxy: { ...defaultConfig().services.proxy, binary: "/opt/nexus/nexus-proxy" } }, engineStatePath: "/home/me/state.db" };
   const base = defaultConfig();
   const r = mapOtherVariant(JSON.stringify(other), base, null);
   assert.ok(r.ok);

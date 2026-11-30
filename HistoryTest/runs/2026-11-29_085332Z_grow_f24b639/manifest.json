@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "582911e7513a97742fd6613731852bb5aa671b09240d99343e37e7fabc2fa964",
+   "size": 2111
+  },
+  "command.txt": {
+   "sha256": "8090b5bbad4cd52b55251df093a7c9af1fd600423c6135032f1657dff9513206",
+   "size": 487
+  },
+  "environment.md": {
+   "sha256": "6fa49dda27105927ced1393d6ef94b9a49390c168470143caf8d91e7321791a1",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "3759881755f0dc661e2e142fbdcbe530fe0885253b9b0e6a5a96f6c2a76920cb",
+   "size": 9968
+  },
+  "results/summary.txt": {
+   "sha256": "a2601dd291c133c9e1d3b7ba95b6ac86b1de859a0f5040b4d222e9db40eb79d3",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f486b5dea59c15813252f383b3114608e561e3c0b4eb22c493e3f2a57f028443",
+  "run_id": "2026-11-29_085135Z_grow_f24b639"
+ },
+ "run": {
+  "area": "grow",
+  "branch_or_pr": "claude/project-thread-jh4n8n",
+  "collected_utc": "",
+  "commit": "f24b639753f6ff3615c88f402fc31c4161162e10",
+  "count_unit": "",
+  "date_utc": "2026-11-29T08:53:32Z",
+  "dirty": false,
+  "duration_s": 50.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-29_085332Z_grow_f24b639",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Grow .nxm models to 600B",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Model growth on real GGUF models with llama.cpp perplexity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

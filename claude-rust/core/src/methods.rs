@@ -105,7 +105,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 45] = [
+pub const RUNTIME_ACTIONS: [&str; 48] = [
     "health",
     "models",
     "safeguardsGet",
@@ -144,6 +144,9 @@ pub const RUNTIME_ACTIONS: [&str; 45] = [
     "autoConfigure",
     "autoConfigureApply",
     "modelsConvert",
+    "modelsFuse",
+    "jobGet",
+    "jobResult",
     "sweepsStart",
     "sweepsStep",
     "quorumsSave",
@@ -166,7 +169,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 15] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 16] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -179,6 +182,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 15] = [
     "productionRecordCreate",
     "autoConfigureApply",
     "modelsConvert",
+    "modelsFuse",
     "quorumsSave",
     "quorumsDelete",
     "stateFork",

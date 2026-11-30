@@ -589,6 +589,186 @@
           "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
         }
       ]
+    },
+    "tinyllama-v0-pt": {
+      "repo": "Maykeye/TinyLLama-v0",
+      "revision": "298338802ab94432b917bcce11382aa151aee50f",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "tiny Llama (~5M params) as PyTorch .bin and official safetensors; S2 converter bit-exact check",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 498,
+          "git_blob": "11735ecd103d1074143e5b4fd45e9f0641708fc7"
+        },
+        {
+          "path": "pytorch_model.bin",
+          "size": 9269994,
+          "sha256": "ae959aaff509d66f9dd85c53f16481463286950a21e0349c7793f8412fc4a094"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 9251608,
+          "sha256": "c302246d91e2854ff350e52a79938a818c203186c2f0671213ce372a0289cd91"
+        },
+        {
+          "path": "tokenizer.model",
+          "size": 534194,
+          "sha256": "ab1b681ec7fc02fed5edd3026687d7a692a918c4dd8e150ca2e3994a6229843b"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 649,
+          "git_blob": "14570c6e672e61bd0978a4171609466cd9aabc3d"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 411,
+          "git_blob": "d85ba6cb6820b01226ef8bd40b46bb489041c6a8"
+        }
+      ],
+      "pickle": true
+    },
+    "gpt2-pt": {
+      "repo": "openai-community/gpt2",
+      "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "GPT-2 124M as PyTorch .bin and official safetensors; S2 converter check at 0.5 GB",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 665,
+          "git_blob": "10c66461e4c109db5a2196bff4bb59be30396ed8"
+        },
+        {
+          "path": "pytorch_model.bin",
+          "size": 548118077,
+          "sha256": "7c5d3f4b8b76583b422fcb9189ad6c89d5d97a094541ce8932dce3ecabde1421"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 548105171,
+          "sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+        }
+      ],
+      "pickle": true
+    },
+    "phi-4-mini-instruct-gguf": {
+      "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+      "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "Phi-4-mini 3.8B (phi3 family: fused QKV and gate/up, partial rotary, LongRoPE) as GGUF Q4_K_M",
+      "files": [
+        {
+          "path": "Phi-4-mini-instruct-Q4_K_M.gguf",
+          "size": 2491874272,
+          "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a"
+        }
+      ]
+    },
+    "gemma-3-270m-it-gguf": {
+      "repo": "ggml-org/gemma-3-270m-it-GGUF",
+      "revision": "e7647be17ae1108f2f605ed061ca0608b171afff",
+      "licence": "gemma",
+      "licence_note": "Gemma Terms of Use (https://ai.google.dev/gemma/terms); the ggml-org card has no licence field; fetched only with --accept-licence",
+      "role": "Gemma 3 270M instruct (gemma3 family: sandwich norms, GeGLU, sliding-window layers, two RoPE bases) as GGUF Q8_0",
+      "files": [
+        {
+          "path": "gemma-3-270m-it-Q8_0.gguf",
+          "size": 291545600,
+          "sha256": "0ef57d2c838458a1952664260dcba38e5bdda37494f3af732f06e4add24068e3"
+        }
+      ]
+    },
+    "gpt-oss-20b-gguf": {
+      "repo": "ggml-org/gpt-oss-20b-GGUF",
+      "revision": "41e8a94d15d62070b36cf4553a0250717ecf46b8",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "gpt-oss-20b (MXFP4 experts, attention sinks, YaRN, Harmony chat) as the official GGUF; 11.3 GiB, --allow-large only",
+      "files": [
+        {
+          "path": "gpt-oss-20b-MXFP4.gguf",
+          "size": 12109566624,
+          "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+        }
+      ],
+      "large": true
+    },
+    "granite-4.0-h-350m-gguf": {
+      "repo": "ibm-granite/granite-4.0-h-350m-GGUF",
+      "revision": "ddc201ef6faff3b04a26f28055fe61cba9a8f9e7",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Granite 4.0 H 350M (granitehybrid family: Mamba-2 layers mixed with attention layers, Granite scales) as GGUF Q8_0",
+      "files": [
+        {
+          "path": "granite-4.0-h-350m-Q8_0.gguf",
+          "size": 366195616,
+          "sha256": "c7d9873640dc303b6773dcc44e72e5bdf533e1c95ca8421e6191fbff5c94c942"
+        }
+      ]
+    },
+    "granite-4.0-h-1b-gguf": {
+      "repo": "ibm-granite/granite-4.0-h-1b-GGUF",
+      "revision": "408580999f394d67b425c1e99ae9fe4a540c9672",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Granite 4.0 H 1B (granitehybrid, dense FFN) as GGUF Q8_0",
+      "files": [
+        {
+          "path": "granite-4.0-h-1b-Q8_0.gguf",
+          "size": 1558926560,
+          "sha256": "f29248184ca766350e56e6d161c2a637ad302a6d595e15d4a62cd58327a0ac0e"
+        }
+      ]
+    },
+    "granite-4.0-h-tiny-gguf": {
+      "repo": "ibm-granite/granite-4.0-h-tiny-GGUF",
+      "revision": "240a43d5efe7bdcfa4205b0019bb95e4cc6e5315",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Granite 4.0 H Tiny 7B (granitehybrid with 64-expert MoE and a shared expert) as GGUF Q4_K_M; 3.9 GiB",
+      "files": [
+        {
+          "path": "granite-4.0-h-tiny-Q4_K_M.gguf",
+          "size": 4230976352,
+          "sha256": "5a38b08c441ae1adbafb1d2b8a7167e0d48734d83af68b268cefea1eec553dcd"
+        }
+      ]
+    },
+    "gemma-4-12b-it-gguf": {
+      "repo": "unsloth/gemma-4-12b-it-GGUF",
+      "revision": "fc034cfff751157913579611efad8462ac1be606",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Gemma 4 12B instruct (gemma4 family: per-layer head sizes, K used as V on global layers, proportional RoPE, layer output scale, gemma4 BPE tokenizer) as GGUF Q4_K_M; 6.6 GiB",
+      "files": [
+        {
+          "path": "gemma-4-12b-it-Q4_K_M.gguf",
+          "size": 7121861440,
+          "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42"
+        }
+      ],
+      "large": true
+    },
+    "glm-4.6v-flash-gguf": {
+      "repo": "lmstudio-community/GLM-4.6V-Flash-GGUF",
+      "revision": "0d2c381a02c72fa432f41729b007b3e507ad3e7c",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "GLM-4.6V-Flash 9.4B text model (glm4 family: fused gate/up, sandwich norms, Q/K/V biases, partial RoPE with M-RoPE sections, [gMASK]<sop> chat) as GGUF Q4_K_M; 5.7 GiB",
+      "files": [
+        {
+          "path": "GLM-4.6V-Flash-Q4_K_M.gguf",
+          "size": 6166577888,
+          "sha256": "71a9a5a518482637caa3422920a36f1676a9e1242c69e6a0bfbf02c8c4e8211c"
+        }
+      ],
+      "large": true
     }
   }
 }
