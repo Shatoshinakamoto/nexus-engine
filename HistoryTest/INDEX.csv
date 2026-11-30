@@ -766,3 +766,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_230537Z_runtime-cube_253d1b6,2026-11-30T23:05:37Z,runtime-cube,253d1b6,claude/project-thread-60hfpv,cloud container,pass,823,0,6,"RCR-4 mid-prompt injection: synthetic equivalence + real Qwen 2.5 0.5B redirect, plus regression"
 2026-11-30_231206Z_runtime-cube_ad82405,2026-11-30T23:12:06Z,runtime-cube,ad82405,claude/project-thread-60hfpv,cloud container,pass,836,0,6,RCR-4 post-rebase on main with direct model loading (#364): injection + cube + regression
 2026-11-30_232502Z_runtime_b8910fd,2026-11-30T23:25:02Z,runtime,b8910fd,,cloud container,pass,16,0,0,"NNS-1 tests after merging main (NFL-1, RCR-4) before merge of PR 362"
+2026-11-30_233849Z_runtime_4693c38,2026-11-30T23:38:49Z,runtime,4693c38,,cloud container,pass,4,0,0,NNS-1b real model: input-major sparse FFN on Qwen2.5 0.5B Instruct Q8_0
+2026-11-30_234358Z_runtime_4693c38,2026-11-30T23:43:58Z,runtime,4693c38,,cloud container,pass,2,0,0,NNS-1b real model: input-major sparse FFN on Phi-4-mini 3.8B (Q4_K_M GGUF compiled to Q8_0)

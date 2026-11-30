@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "240aca8ef022ee50b02a63b64b8496deb806d58ffb7fc9895efb195d8f64bc30",
+   "size": 1955
+  },
+  "command.txt": {
+   "sha256": "e1003ed7843f033b0dcac151a083fc65ff81df69b999533b4d8e7f8a75c1b37f",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "7c59697ebaeda4a42858b1c387055739fbb624e7c6fb054f1cf8344c59c2553e",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e2b26ae89ffd88651708f91aadfe2873bc360876f73d6e0ecba0e10103666a90",
+   "size": 7384
+  },
+  "results/summary.txt": {
+   "sha256": "8da73fac893daceb14420df05b8574ebb6349f77d35097d6940eadedbd88438a",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f025a889c4db6615d70e9b8204c025d9ee4fe3cbb7d9ec7cd9b29393013f083",
+  "run_id": "2026-11-30_232502Z_runtime_b8910fd"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4693c38b3dd7bbcdd1517fa4c7efa0fea608ce70",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T23:38:49Z",
+  "dirty": false,
+  "duration_s": 220.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_233849Z_runtime_4693c38",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1b Neuro-Synaptic gate",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-1b real model: input-major sparse FFN on Qwen2.5 0.5B Instruct Q8_0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
