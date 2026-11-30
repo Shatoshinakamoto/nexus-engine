@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a7ed2e30661bc76a0c7e383081a2ac04add5e492b065da88f95ff8112aa86b5e",
+   "size": 2397
+  },
+  "command.txt": {
+   "sha256": "2212dac7b5fb3115f0c57b001dbb0812da6cdc02d59b0c4d71aeb3318310e752",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "1b34a8f1da870e07f689454695c34d7b4b497890a2e00f4aa1da1ff1cf31a1f8",
+   "size": 636
+  },
+  "logs/output.log": {
+   "sha256": "ba8e3b8161172e60ec64ab36205989be9e293db5d8049cff39aef24190e94dcf",
+   "size": 4237
+  },
+  "results/summary.txt": {
+   "sha256": "099df5386f9f674b044f477e271c4ace585262d32f882fa8ac060623424f6653",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4268544e055cacf6be95d0cf38b3318d1961995b62c983ae0f4a5e53417b8bf5",
+  "run_id": "2026-11-30_220730Z_runtime-deepseek-train_dac2058"
+ },
+ "run": {
+  "area": "runtime-deepseek-train",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dac205822c2f316288a086cda33e7bc3b7a3c6cd",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T22:42:41Z",
+  "dirty": true,
+  "duration_s": 2574.0,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_224241Z_runtime-deepseek-train_dac2058",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-3b)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DeepSeek-Coder-V2-Lite learns a fact by native LoRA training (swept, 4000 MiB budget, lr 5e-4, 13 steps)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -2,6 +2,34 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — HTTP inject route (Rubik's Cube RCR-4 part 3)
+- **Type:** hardening (new HTTP route that changes a running generation)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-204, CWE-330, CWE-400, CWE-613, CWE-639; OWASP LLM01
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/inject_routes.rs` (new), `server.rs` (`nexus_inject`, route), `serving.rs`
+- **What changed:** opt-in only (`nexus_inject` with streaming, no images, no tools). The session id is 128 bits from the OS CSPRNG, sent only in that client's stream, format allow-listed, removed when the stream ends; unknown, malformed and ended ids answer the same 404. At most 256 open sessions, 32 KiB per injection, unknown body fields refused. Injected text passes the prompt content gate and is encoded as text (markers only from the vocabulary). The route is not in the P2P profile's allow-list; the server still binds to loopback by default.
+- **Why it is secure now:** NIST SI-10, SC-5, AC-3, SC-23 (session id bound to one stream); OWASP LLM01 control/data separation.
+- **Accepted risk:** the id is a bearer capability: whoever can read the stream can inject into it.
+- **Verification:** `tests/cube_inject_http.rs` (`injection_misuse_is_refused`, stream test), `inject_routes` unit test; run [`2026-11-30_234000Z_runtime-cube_898c007`](../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed).
+
+## 2026-11-30 — Injection into batched serving (Rubik's Cube RCR-4 part 2)
+- **Type:** hardening (new path for context to enter a request in the shared batching scheduler)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-639, CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/serving.rs` (`Injector`, `RunningRequest`, `submit_batched`, scheduler mailbox)
+- **What changed:** `Injector::inject` checks size (1..=4096) and vocabulary range and caps a request's queue at 16 injections; the session checks again. Injected tokens are charged to the shared paged-KV ledger, so injection cannot overrun the batching budget; a fresh injection that does not fit waits, a replay after preemption that does not fit fails the request with an error. Only the submitter holds the `Injector`; request ids are generated. No HTTP route yet.
+- **Why it is secure now:** NIST SI-10 input validation, SC-5 resource bounds, AC-3 (no cross-request access).
+- **Verification:** `tests/cube_inject.rs` `batched_injection_matches_serial_even_with_preemption`, `batched_injection_misuse_fails_closed`, serving regression in `tests/runtime_integration.rs`; run [`2026-11-30_232343Z_runtime-cube_8dfe8b8`](../HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md) (70 passed, 0 failed).
+
+## 2026-11-30 — DeepSeek in the native LoRA trainer (NRT-3b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-20, CWE-754, CWE-125 controls)
+- **Severity:** n/a (new capability with fail-closed checks)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs`, `crates/nexus-ollama/src/synth.rs`
+- **What changed:** the trainer computes DeepSeek MLA and MoE. Routed experts are read only when chosen and cached up to 1 GiB (`EXPERT_CACHE_BYTES`), and the memory estimates count at most that. The MLA geometry is re-validated and the routing allow-listed before any allocation. Every expert index must carry all three projections, with none beyond the router's count. The selection-bias length and chosen expert indices are checked. MLA and MoE are accepted only for the `deepseek2` family, and YaRN only there.
+- **Why it is secure now:** bounded memory (CWE-400); malformed or edited manifests fail closed instead of training a different model (CWE-20, CWE-754); no out-of-range expert or tensor access (CWE-125). The 5 % relative-norm verifier cap refused an over-trained DeepSeek adapter in a real run, as designed.
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_deepseek --test lora_native --test mla_native` (16 passed, 2026-11-30_210731Z_runtime-deepseek-train_dac2058); real runs 2026-11-30_211823Z_runtime-deepseek-train_dac2058, 2026-11-30_220730Z_runtime-deepseek-train_dac2058, 2026-11-30_224241Z_runtime-deepseek-train_dac2058.
+
 ## 2026-11-30 — Mid-prompt injection into running sessions (Rubik's Cube RCR-4 part 1)
 - **Type:** hardening (new way for text to enter a running generation)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-400; OWASP LLM01

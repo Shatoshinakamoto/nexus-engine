@@ -10,7 +10,8 @@ ML stack, Ollama or llama.cpp in the loop:
      with the fact.
   4. With the adapter an unrelated question keeps its answer (France -> Paris): the adapter did not break the model.
   5. A tampered update and an update for another base are refused; an existing output file is never overwritten.
-Inputs: $NEXUS_TRAIN_MODEL (a Qwen 2.5 / Llama-family `.nexus`, e.g. converted from Ollama `qwen2.5:0.5b`),
+Inputs: $NEXUS_TRAIN_MODEL (a Qwen 2.5 / Llama-family `.nexus`, e.g. converted from Ollama `qwen2.5:0.5b`; or a
+        DeepSeek-V2 family one such as DeepSeek-Coder-V2-Lite, NRT-3b),
         $NEXUS_BIN_DIR. Optional $NEXUS_TRAIN_MAX_RESIDENT_MB (NRT-10: a heap budget that forces slice-swept training and is checked),
         $NEXUS_TRAIN_REPLAY_SOURCE (base | fixed), $NEXUS_TRAIN_BATCH (default 4), $NEXUS_TRAIN_OTHER_MODEL (any other .nexus, for the wrong-base check), $NEXUS_TRAIN_STEPS (default 16), $NEXUS_TRAIN_LR (default 5e-4).
 Security: runs only repo-built binaries; data and keys live in a private temp dir; no network; no secrets.

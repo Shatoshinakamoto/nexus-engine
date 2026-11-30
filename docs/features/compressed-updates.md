@@ -92,7 +92,7 @@ Measured on synthetic BF16-like adapter bytes (2026-11-30, run in section 8):
 - Adapter values are close to random noise, so no lossless method gets more than about 1.5x on a fresh update; the big
   saving is the round delta, and it depends on how much a peer's adapter changes between rounds.
 - F32 adapters compress only about 1.18x (design NTD-11): BF16 adapters are the better wire format.
-- Real-model numbers wait for slice-swept 600B training (runtime NRT-10).
+- Real sizes so far (runtime thread, 2026-11-30): Qwen 2.5 7B rank 8 all projections about 40 MB BF16; DeepSeek-Coder-V2-Lite rank 8 13.8 MB BF16 ([run](../../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md)); DeepSeek 671B estimated at about 126 MB BF16, about 88 MB after one pass. Compression of those real files is not measured yet.
 - No network yet: NT-08 will carry `.nxz` files and handle "I don't have that previous round, send the full file".
 
 ## 7. Troubleshooting

@@ -1,0 +1,11 @@
+id: 2026-11-30_210731Z_runtime-deepseek-train_dac2058
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 25.4
+commit: dac205822c2f316288a086cda33e7bc3b7a3c6cd
+machine: cloud

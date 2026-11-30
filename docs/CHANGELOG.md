@@ -16,6 +16,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Phi-4-mini 3.8B, native ([run](../HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md)): projections 1.9x faster at 50 % kept; whole tokens 8 % faster (`sdown=0.5`, perplexity 13.79 to 14.75) to 15 % faster (`sffn=0.6`, 15.89). Qwen2.5 0.5B ([run](../HistoryTest/runs/2026-11-30_233849Z_runtime_4693c38/RUN.md)): `sdown=0.5` perplexity 19.65 to 20.09. Still off by default; per-layer calibration is `NNS-1c`.
 
+## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
+
+### Changed
+- NT-14 status, compressed-updates and robust-aggregation limits now cite the first real DeepSeek MLA adapter from the native trainer (DeepSeek-Coder-V2-Lite, 13.8 MB BF16, 189 targets, [run](../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md)) and the 671B estimate (about 126 MB BF16).
+- `.nxu` troubleshooting: DeepSeek rounds should use lr at or below 5e-4 to stay under the 5 % norm cap (measured).
+
+## 2026-11-30 - Native LoRA training of DeepSeek models (NRT-3b)
+
+### Added
+- `train-lora` trains DeepSeek-V2 / V3 models (multi-head latent attention, DeepSeek MoE) natively, resident or slice-swept. Adapted: every MLA projection, the leading dense MLP and the shared experts; routed experts and routers stay frozen. Routed experts are read from the file only when a token chooses them, with at most 1 GiB cached ([native training](features/native-training.md#22-deepseek-multi-head-latent-attention-and-deepseek-moe-nrt-3b)).
+- `nexus_ollama::build_synthetic_deepseek2_gguf`: tiny DeepSeek-V2 and V3 test models (MLA, YaRN, routed and shared experts; V3 with low-rank queries, sigmoid gating, selection bias, groups, renormalisation and scale).
+- `crates/nexus-runtime/tests/lora_deepseek.rs`: trainer equals the engine, gradients equal finite differences, swept equals resident, the engine with the trained adapter equals the trainer, real-cut exactness.
+
+### Changed
+- `--role` also accepts `q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`, `shared.gate_proj`, `shared.up_proj`, `shared.down_proj`. A role a layer lacks is skipped there; the command fails only when no layer has any requested role (before, every layer had to have every role).
+- Evidence: [`2026-11-30_210731Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md) (16 passed; the real DeepSeek-Coder-V2-Lite cut matches the engine to 1e-6 of the logit range); real training runs [`2026-11-30_211823Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_211823Z_runtime-deepseek-train_dac2058/RUN.md) (update refused by the 5 % norm cap at lr 1e-3), [`2026-11-30_220730Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_220730Z_runtime-deepseek-train_dac2058/RUN.md) and [`2026-11-30_224241Z_runtime-deepseek-train_dac2058`](../HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md) (5 of 6 checks each; see [native training](features/native-training.md#8-test-evidence)).
+
+## 2026-11-30 - Rubik's Cube runtime: HTTP inject route (RCR-4 part 3)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/inject` (`content`, `as`: `user_turn` | `text`): adds a user turn or text to a running streamed chat. A chat opts in with `"nexus_inject": true` and `"stream": true`; its first frame carries `nexus_session` and `nexus_inject_url`, its final frame `nexus_injections_applied`. See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+- `NexusEngine::new_injector`, `NexusEngine::generate_chat_injectable` (batching on or off), `Injector::pending`.
+- Evidence: [`2026-11-30_234000Z_runtime-cube_898c007`](../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed).
+
+## 2026-11-30 - Rubik's Cube runtime: injection into batched serving (RCR-4 part 2)
+
+### Added
+- `NexusEngine::submit_batched` returns a `RunningRequest`; its `Injector` (cloneable, thread-safe) queues tokens for the request's next step boundary inside the continuous-batching scheduler, and `applied_at()` reports where they entered. See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+- Batching stats `injected` and `injections_replayed`; constant `MAX_QUEUED_INJECTIONS` (16).
+
+### Changed
+- `BatchHandle::run` is now `submit` + `wait`; behaviour without injection is unchanged (serving tests pass). Evidence: [`2026-11-30_232343Z_runtime-cube_8dfe8b8`](../HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md).
+
 ## 2026-11-30 - Neuro-Synaptic runtime plan and activation gate (NNS-0, NNS-1)
 
 ### Added
@@ -162,7 +195,6 @@ Test runs: [`2026-11-30_225556Z_runtime_1189249`](../HistoryTest/runs/2026-11-30
 - The Workshop's old "Fuse & merge" page and its command-line-only ternary research command were replaced by the Merge and Fuse pages; ternary policies stay available in Convert.
 - Evidence: [`2026-11-30_113229Z_claude-ui_dbfc23b`](../HistoryTest/runs/2026-11-30_113229Z_claude-ui_dbfc23b/RUN.md) (193 passed), [`2026-11-30_113243Z_claude-rust_dbfc23b`](../HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md) (197 passed), [`2026-11-30_113252Z_proxy_dbfc23b`](../HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md) (58 passed). The real-window click-through with real models follows in the next desktop PR.
 
-
 ## 2026-11-30 - Native DeepSeek: multi-head latent attention and DeepSeek MoE (NRT-3)
 
 ### Added
@@ -185,6 +217,7 @@ Test runs: [`2026-11-30_225556Z_runtime_1189249`](../HistoryTest/runs/2026-11-30
 ### Fixed
 - Found by `fuzz_nxz` before merge: the packer accepted an empty input the reader refuses; both now refuse it.
 - Evidence: [`2026-11-30_094527Z_nxz-transport_f65845d`](../HistoryTest/runs/2026-11-30_094527Z_nxz-transport_f65845d/RUN.md), [`2026-11-30_094913Z_nxz-fuzz_f65845d`](../HistoryTest/runs/2026-11-30_094913Z_nxz-fuzz_f65845d/RUN.md) (finding), [`2026-11-30_100649Z_nxz-fuzz_a870469`](../HistoryTest/runs/2026-11-30_100649Z_nxz-fuzz_a870469/RUN.md) (crash input replayed, then 141,923 runs in 120 s, no crash), [`2026-11-30_101540Z_runtime_a870469`](../HistoryTest/runs/2026-11-30_101540Z_runtime_a870469/RUN.md) (full lib + bins, 721 passed, 0 failed).
+
 ## 2026-11-30 - Sweep benchmark: cloud half of the dual verification
 
 ### Added
@@ -798,7 +831,6 @@ Test runs: [`2026-11-30_225556Z_runtime_1189249`](../HistoryTest/runs/2026-11-30
 ### Fixed
 - `tests/real/runtime/test_serving_real.py` still looked for binaries without `.exe` and skipped on Windows even with `NEXUS_REAL_REQUIRE=1`; it now uses the shared lookup in `rr_common.py`. Evidence: [`w1-serving-portability`](../HistoryTest/runs/2026-11-28_161403Z_w1-serving-portability_d30b15e/RUN.md); an earlier run on a stale binary is kept and marked invalid.
 
-
 ## 2026-11-28 - Serving: continuous batching scheduler in the served path (RRW1-09, part 3)
 
 ### Added
@@ -812,7 +844,6 @@ Test runs: [`2026-11-30_225556Z_runtime_1189249`](../HistoryTest/runs/2026-11-30
 
 ### Fixed
 - The Windows dialog-close helper from F8 (`CloseOnDrop`) sat in the Linux-only module, so main did not build on Windows (E0425). It is now in the macOS/Windows module. Found by W7.
-
 
 ## 2026-11-28 - Real merge, LoRA merge, quantise and CPU train backends
 

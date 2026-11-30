@@ -128,7 +128,7 @@ enum Commands {
 
     /// Train a LoRA adapter natively on a `.nexus` model and write it as a signed `.nxu` update (NRT-9).
     TrainLora {
-        /// Path to the `.nexus` base model (Llama / Mistral / Qwen 2 / Qwen 3 / Granite dense).
+        /// Path to the `.nexus` base model (Llama / Mistral / Qwen 2 / Qwen 3 / Granite dense, DeepSeek-V2 / V3).
         model: PathBuf,
         /// JSONL training data: one `{"prompt": "...", "answer": "..."}` object per line.
         #[arg(long)]
@@ -154,7 +154,9 @@ enum Commands {
         /// Examples per step (taken in file order, wrapping around).
         #[arg(long, default_value_t = 4)]
         batch: usize,
-        /// Projections to adapt (repeatable): q_proj k_proj v_proj o_proj gate_proj up_proj down_proj. Default all.
+        /// Projections to adapt (repeatable): q_proj k_proj v_proj o_proj gate_proj up_proj down_proj; DeepSeek also
+        /// q_a_proj q_b_proj kv_a_proj_with_mqa kv_b_proj shared.gate_proj shared.up_proj shared.down_proj. Default all
+        /// the model has (routed experts are never adapted).
         #[arg(long = "role")]
         roles: Vec<String>,
         /// Seed of the adapter initialisation.

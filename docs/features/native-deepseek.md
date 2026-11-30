@@ -98,7 +98,7 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
   loader; the q8 cache-less path re-reads about 67 MB of `kv_b_proj` per layer per token there. Not yet run.
 - **Cache size**: the latent entry is stored in both the K and V pages of the shared cache layout, so the cache uses
   twice the 576 values per token it needs. Still 4.4x smaller than full keys and values for the Lite model.
-- **Training**: `train-lora` refuses DeepSeek models for now (MLA and MoE in the trainer are the next step).
+- **Training**: `train-lora` trains DeepSeek models since `NRT-3b` ([native training](native-training.md#22-deepseek-multi-head-latent-attention-and-deepseek-moe-nrt-3b)); routed experts are not adapted.
 - **Converter layouts**: GGUFs from newer llama.cpp converters that split `attn_kv_b` into `attn_k_b` / `attn_v_b`
   are refused by name; files with `attn_kv_b` (Ollama's) convert.
 

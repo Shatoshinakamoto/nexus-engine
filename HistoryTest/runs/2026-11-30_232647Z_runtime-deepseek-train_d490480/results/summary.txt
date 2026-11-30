@@ -1,0 +1,11 @@
+id: 2026-11-30_232647Z_runtime-deepseek-train_d490480
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1377
+failed: 0
+skipped: 16
+count_unit: tests
+exit_code: 0
+duration_s: 412.7
+commit: d49048049d59622df65c08c1666c5a4073008359
+machine: cloud

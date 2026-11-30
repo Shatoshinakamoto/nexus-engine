@@ -158,9 +158,15 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-30 23:52:10 | runtime | `77074ef` | pass | [NNS-1b unit and synthetic tests](runs/2026-11-30_235210Z_runtime_77074ef/RUN.md) |
+| 2026-11-30 23:46:03 | runtime-cube | `ad9a327` | pass | [RCR-4 part 3 after rebase on main (NRT-3b merged)](runs/2026-11-30_234603Z_runtime-cube_ad9a327/RUN.md) |
 | 2026-11-30 23:43:58 | runtime | `4693c38` | pass | [NNS-1b real model: input-major sparse FFN on Phi-4-mini 3.8B (Q4_K_M GGUF compiled to Q8_0)](runs/2026-11-30_234358Z_runtime_4693c38/RUN.md) |
+| 2026-11-30 23:41:07 | runtime-deepseek-train | `2a1424b` | pass | [Trainer tests after merging main (PR #366) into the NRT-3b branch](runs/2026-11-30_234107Z_runtime-deepseek-train_2a1424b/RUN.md) |
+| 2026-11-30 23:40:00 | runtime-cube | `898c007` | pass | [RCR-4 part 3: HTTP inject route](runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) |
 | 2026-11-30 23:38:49 | runtime | `4693c38` | pass | [NNS-1b real model: input-major sparse FFN on Qwen2.5 0.5B Instruct Q8_0](runs/2026-11-30_233849Z_runtime_4693c38/RUN.md) |
+| 2026-11-30 23:26:47 | runtime-deepseek-train | `d490480` | pass | [Full workspace test suite after DeepSeek training (NRT-3b), rebased on main](runs/2026-11-30_232647Z_runtime-deepseek-train_d490480/RUN.md) |
+| 2026-11-30 23:26:40 | runtime-cube | `ddd72b2` | pass | [RCR-4 part 2 after rebase on main (NNS-1 merged)](runs/2026-11-30_232640Z_runtime-cube_ddd72b2/RUN.md) |
 | 2026-11-30 23:25:02 | runtime | `b8910fd` | pass | [NNS-1 tests after merging main (NFL-1, RCR-4) before merge of PR 362](runs/2026-11-30_232502Z_runtime_b8910fd/RUN.md) |
+| 2026-11-30 23:23:43 | runtime-cube | `8dfe8b8` | pass | [RCR-4 part 2: injection into batched serving](runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md) |
 | 2026-11-30 23:12:06 | runtime-cube | `ad82405` | pass | [RCR-4 post-rebase on main with direct model loading (#364): injection + cube + regression](runs/2026-11-30_231206Z_runtime-cube_ad82405/RUN.md) |
 | 2026-11-30 23:05:37 | runtime-cube | `253d1b6` | pass | [RCR-4 mid-prompt injection: synthetic equivalence + real Qwen 2.5 0.5B redirect, plus regression](runs/2026-11-30_230537Z_runtime-cube_253d1b6/RUN.md) |
 | 2026-11-30 23:02:21 | runtime | `0fb0da2` | pass | [Direct loading after rebase on main (176c9da)](runs/2026-11-30_230221Z_runtime_0fb0da2/RUN.md) |
@@ -173,11 +179,15 @@ runs.
 | 2026-11-30 22:51:51 | docs | `3069b44` | fail | [docs tests after the NNSR plan and gate page](runs/2026-11-30_225151Z_docs_3069b44/RUN.md) |
 | 2026-11-30 22:47:43 | runtime | `9ca3e3d` | pass | [NNS-0/NNS-1 real model: gate quality and speed on Qwen2.5 0.5B Instruct Q8_0](runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md) |
 | 2026-11-30 22:47:28 | runtime | `9ca3e3d` | pass | [NNS-0/NNS-1 unit and synthetic tests](runs/2026-11-30_224728Z_runtime_9ca3e3d/RUN.md) |
+| 2026-11-30 22:42:41 | runtime-deepseek-train | `dac2058` | fail | [DeepSeek-Coder-V2-Lite learns a fact by native LoRA training (swept, 4000 MiB budget, lr 5e-4, 13 steps)](runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md) |
 | 2026-11-30 22:40:37 | runtime-cube | `e76d6c6` | pass | [RCR-2 cube scheduler: ring and work-stealing vs serial greedy](runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) |
 | 2026-11-30 22:35:05 | runtime-cube | `088ac04` | pass | [RCR-1 regression: nexus-runtime lib unit tests after forward refactor](runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) |
 | 2026-11-30 22:34:28 | runtime-cube | `088ac04` | pass | [RCR-1 layer-slice lattice: sliced/staggered runs vs whole pass](runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) |
+| 2026-11-30 22:07:30 | runtime-deepseek-train | `dac2058` | fail | [DeepSeek-Coder-V2-Lite learns a fact by native LoRA training (swept, 4000 MiB budget, lr 5e-4, 10 steps)](runs/2026-11-30_220730Z_runtime-deepseek-train_dac2058/RUN.md) |
 | 2026-11-30 21:20:00 | local-models-pc | `c62c57c` | pass | [Owner's PC: PR 358 fixes hold (gemma3:12b, ministral-3:14b, gpt-oss:20b)](runs/2026-11-30_212000Z_local-models-pc_c62c57c/RUN.md) |
+| 2026-11-30 21:18:23 | runtime-deepseek-train | `dac2058` | fail | [DeepSeek-Coder-V2-Lite learns a fact by native LoRA training (swept, 4000 MiB budget)](runs/2026-11-30_211823Z_runtime-deepseek-train_dac2058/RUN.md) |
 | 2026-11-30 21:18:00 | gpt-oss-ollama | `868821d` | pass | [Ollama gpt-oss:20b (llama.cpp layout) converts natively and stops at end of turn; read-back verification](runs/2026-11-30_211800Z_gpt-oss-ollama_868821d/RUN.md) |
+| 2026-11-30 21:07:31 | runtime-deepseek-train | `dac2058` | pass | [DeepSeek LoRA trainer exactness: lora_deepseek + lora_native + mla_native](runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md) |
 | 2026-11-30 20:43:46 | credits | `f957aba` | pass | [Credits, NOTICE, CITATION.cff and references.bib checks](runs/2026-11-30_204346Z_credits_f957aba/RUN.md) |
 | 2026-11-30 20:43:41 | build | `f957aba` | pass | [cargo check after attribution header comments](runs/2026-11-30_204341Z_build_f957aba/RUN.md) |
 | 2026-11-30 20:08:56 | desktop-native | `bd58fb6` | pass | [Desktop native click-through on the Windows PC: 8 of 8 pass](runs/2026-11-30_200856Z_desktop-native_bd58fb6/RUN.md) |
