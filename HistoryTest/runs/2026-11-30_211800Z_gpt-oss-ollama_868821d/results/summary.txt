@@ -1,0 +1,11 @@
+id: 2026-11-30_211800Z_gpt-oss-ollama_868821d
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 868821d8e8f844ba7f5be63c313a5b3e07e4689a
+machine: cloud

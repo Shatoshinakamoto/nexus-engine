@@ -230,6 +230,16 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** residual risks listed in the design section 9.4 (stealthy backdoors, DP at epsilon 8, public topics, directories and STUN servers learn the public address).
 - **Verification:** `python3 scripts/docs-tests.py` (6 passed, includes `master-roadmap-check`), run [`2026-11-30_072147Z_network-training-docs_e11aa99`](../HistoryTest/runs/2026-11-30_072147Z_network-training-docs_e11aa99/RUN.md); OSV lookup of CVE-2026-61544 on 2026-11-30.
 
+## 2026-11-30 — Converted models are verified on disk before they are kept
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-367, CWE-125
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ollama/src/compiler.rs` (`verify_written_container`), `nexus_format.rs` (`finalize`), `crates/nexus-runtime/src/jobs.rs`, `engine.rs` (`lm_head_rows`)
+- **What changed:** the compiler re-reads each output by content (not by name) and runs the same manifest, Merkle-root and payload checks as a load; a failure deletes the output. The staged payload is hashed a second time while it is copied, so storage or memory returning different bytes is caught before publishing. The convert job retries once on a digest failure and then fails. An LM head larger than the vocabulary is refused; a smaller one pads the missing ids with `-inf`.
+- **Why it is secure now:** NIST SP 800-53 SI-7 (software and information integrity), SI-10; CISA Secure by Design (fail closed).
+- **Accepted risk:** the read-back costs one sequential read of the output.
+- **Verification:** `universal_container_refuses_unsafe_unknown_and_tampered_inputs` (tampered byte after compile is a digest error), `missing_head_rows_become_unproducible`, `harmony_is_used_when_the_gguf_has_no_template`; real run [`2026-11-30_211800Z_gpt-oss-ollama_868821d`](../HistoryTest/runs/2026-11-30_211800Z_gpt-oss-ollama_868821d/RUN.md); PC evidence of the original failure [`2026-11-30_104224Z_local-models-pc_cea255c`](../HistoryTest/runs/2026-11-30_104224Z_local-models-pc_cea255c/RUN.md).
+
 ## 2026-11-30 — Text-only conversion of vision models stays fail-closed for text layers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-754, CWE-787, CWE-209

@@ -1,0 +1,2 @@
+{"text": "Paris", "generated_tokens": 1, "finish_reason": "stop"}
+{"text": "The product of 12 and 7 is 84.", "generated_tokens": 12, "finish_reason": "stop"}
