@@ -336,7 +336,7 @@ fn is_plain_name(s: &str) -> bool {
 
 /// Projection names an update may target. Everything else (embeddings,
 /// norms, output head, router gates, biases) is refused.
-const ALLOWED_PROJECTIONS: [&str; 15] = [
+const ALLOWED_PROJECTIONS: [&str; 23] = [
     // Hugging Face / safetensors LLM names
     "q_proj",
     "k_proj",
@@ -345,6 +345,11 @@ const ALLOWED_PROJECTIONS: [&str; 15] = [
     "gate_proj",
     "up_proj",
     "down_proj",
+    // DeepSeek-V2/V3/R1 multi-head latent attention (roadmap NT-14)
+    "q_a_proj",
+    "q_b_proj",
+    "kv_a_proj_with_mqa",
+    "kv_b_proj",
     // GGUF names
     "attn_q",
     "attn_k",
@@ -353,6 +358,11 @@ const ALLOWED_PROJECTIONS: [&str; 15] = [
     "ffn_gate",
     "ffn_up",
     "ffn_down",
+    // GGUF names of the DeepSeek MLA projections (llama.cpp)
+    "attn_q_a",
+    "attn_q_b",
+    "attn_kv_a_mqa",
+    "attn_kv_b",
     // Small native MLP (`train_native.rs`); `fc2` is listed below
     "fc1",
 ];
@@ -1603,6 +1613,14 @@ mod tests {
             "model.layers.0.mlp.experts.router.weight",
             "../etc/passwd.q_proj.weight",
             "model.layers.0.self_attn.q_proj.lora_A.weight",
+            // MLA norms stay off-limits even next to allowed MLA names.
+            "model.layers.0.self_attn.kv_a_layernorm.weight",
+            "model.layers.0.self_attn.q_a_layernorm.weight",
+            "blk.0.attn_kv_a_norm.weight",
+            // Stacked GGUF experts are 3-D: not a LoRA target yet.
+            "blk.3.ffn_gate_exps.weight",
+            // MoE gate (router) of DeepSeek.
+            "model.layers.3.mlp.gate.weight",
         ] {
             assert!(!is_allowed_target(bad), "{bad} must not be allowed");
         }
@@ -1613,6 +1631,15 @@ mod tests {
             "blk.0.ffn_up.weight",
             "fc1.weight",
             "fc2.weight",
+            // DeepSeek MLA and routed / shared experts (NT-14).
+            "model.layers.0.self_attn.q_a_proj.weight",
+            "model.layers.0.self_attn.q_b_proj.weight",
+            "model.layers.0.self_attn.kv_a_proj_with_mqa.weight",
+            "model.layers.0.self_attn.kv_b_proj.weight",
+            "model.layers.3.mlp.experts.17.gate_proj.weight",
+            "model.layers.3.mlp.shared_experts.down_proj.weight",
+            "blk.0.attn_q_a.weight",
+            "blk.0.attn_kv_b.weight",
         ] {
             assert!(is_allowed_target(ok), "{ok} must be allowed");
         }

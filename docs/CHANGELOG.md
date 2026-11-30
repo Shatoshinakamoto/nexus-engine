@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - DeepSeek MLA targets and per-target aggregation (NT-14a)
+
+### Added
+- `.nxu` target allow-list: DeepSeek MLA projections `q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj` and their GGUF names ([format](files/nxu-format.md)).
+- `update aggregate` reports `skipped_targets`.
+
+### Changed
+- The aggregator combines each target from the updates that hold it, so peers can share different expert slices of a 600B MoE; the "most common layout" rule is replaced by a per-target shape vote ([feature](features/robust-aggregation.md)).
+- Evidence: [`2026-11-30_085940Z_aggregator_9277845`](../HistoryTest/runs/2026-11-30_085940Z_aggregator_9277845/RUN.md), [`2026-11-30_085945Z_runtime_9277845`](../HistoryTest/runs/2026-11-30_085945Z_runtime_9277845/RUN.md) (712 passed).
+
 ## 2026-11-30 - Fuzzing for `.nxu` updates (NT-02) and the 600B network plan
 
 ### Added
