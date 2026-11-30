@@ -49,6 +49,12 @@ pub enum GateMode {
     /// TEAL-style), then run the DENSE kernel. Shows the quality of element-level sparsity; gives no speed-up,
     /// because row-major quantised weights cannot skip single columns (that needs NNS-5).
     KeepElements(f32),
+    /// NNS-1b: keep the largest-magnitude `ceil(keep * n)` elements of the FFN intermediate and run `down_proj`
+    /// from an input-major Q8_0 copy that reads only their rows (real speed-up; small re-quantisation error).
+    SparseDown(f32),
+    /// NNS-1b: as `SparseDown`, and also sparsify the normalised FFN input so `gate_proj` / `up_proj` run from
+    /// input-major copies too (all three FFN projections skip reads).
+    SparseFfn(f32),
 }
 
 /// Gate settings for one engine.
@@ -70,11 +76,12 @@ impl Default for ActivationGate {
 }
 
 impl ActivationGate {
-    /// Parses a gate setting: `off`, `keep=<fraction>`, `tau=<ratio>` or `ekeep=<fraction>`.
+    /// Parses a gate setting: `off`, `keep=<fraction>`, `tau=<ratio>`, `ekeep=<fraction>`, `sdown=<fraction>` or
+    /// `sffn=<fraction>`.
     ///
     /// # Errors
     /// [`RuntimeError::InvalidInput`] for any other text, a non-finite number, or a value out of range
-    /// (`keep` / `ekeep` in `0.05..=1`, `tau` in `0..=4`).
+    /// (`keep` / `ekeep` / `sdown` / `sffn` in `0.05..=1`, `tau` in `0..=4`).
     ///
     /// # Security
     /// Allow-list grammar with range checks (CWE-20, NNS-SR-2); input longer than 32 bytes is refused (CWE-400).
@@ -106,6 +113,11 @@ impl ActivationGate {
             ))),
             "tau" if (0.0..=MAX_TAU).contains(&v) => Ok(GateMode::Threshold(v)),
             "ekeep" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::KeepElements(v)),
+            "sdown" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::SparseDown(v)),
+            "sffn" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::SparseFfn(v)),
+            "sdown" | "sffn" => Err(RuntimeError::InvalidInput(format!(
+                "activation gate sdown / sffn must be between {MIN_KEEP} and 1"
+            ))),
             "ekeep" => Err(RuntimeError::InvalidInput(format!(
                 "activation gate ekeep must be between {MIN_KEEP} and 1"
             ))),
@@ -149,8 +161,8 @@ impl ActivationGate {
         if !self.is_on() || x.is_empty() || x.len() % GATE_BLOCK != 0 {
             return false;
         }
-        if let GateMode::KeepElements(_) = self.mode {
-            return false; // element mode is applied by `apply_elements`, never by the block kernel
+        if matches!(self.mode, GateMode::KeepElements(_) | GateMode::SparseDown(_) | GateMode::SparseFfn(_)) {
+            return false; // element modes never use the block kernel
         }
         let n = x.len() / GATE_BLOCK;
         let energy: Vec<f32> = x
@@ -158,7 +170,9 @@ impl ActivationGate {
             .map(|b| b.iter().map(|v| v * v).sum())
             .collect();
         match self.mode {
-            GateMode::Off | GateMode::KeepElements(_) => return false,
+            GateMode::Off | GateMode::KeepElements(_) | GateMode::SparseDown(_) | GateMode::SparseFfn(_) => {
+                return false
+            }
             GateMode::Keep(f) => {
                 let k = ((f * n as f32).ceil() as usize).clamp(1, n);
                 if k == n {
@@ -205,12 +219,45 @@ pub fn apply_elements(gate: &ActivationGate, x: &mut [f32]) -> usize {
     let GateMode::KeepElements(f) = gate.mode else {
         return 0;
     };
+    sparsify_top(x, f, None)
+}
+
+impl ActivationGate {
+    /// Keep fraction for the FFN intermediate under the input-major modes (`SparseDown` / `SparseFfn`).
+    pub fn sparse_down_keep(&self) -> Option<f32> {
+        match self.mode {
+            GateMode::SparseDown(f) | GateMode::SparseFfn(f) => Some(f),
+            _ => None,
+        }
+    }
+
+    /// Keep fraction for the normalised FFN input (only `SparseFfn`).
+    pub fn sparse_in_keep(&self) -> Option<f32> {
+        match self.mode {
+            GateMode::SparseFfn(f) => Some(f),
+            _ => None,
+        }
+    }
+}
+
+/// Zeroes all but the `ceil(keep * len)` largest-magnitude entries of `x` and, when `kept` is given, writes the
+/// indices of the remaining non-zero entries into it (ascending). Returns how many entries were zeroed.
+pub fn sparsify_top(x: &mut [f32], keep: f32, kept: Option<&mut Vec<u32>>) -> usize {
     let n = x.len();
+    let fill_all = |kept: Option<&mut Vec<u32>>, x: &[f32]| {
+        if let Some(k) = kept {
+            k.clear();
+            k.extend((0..x.len() as u32).filter(|&i| x[i as usize] != 0.0));
+        }
+    };
     if n == 0 {
+        fill_all(kept, x);
         return 0;
     }
+    let f = keep;
     let k = ((f * n as f32).ceil() as usize).clamp(1, n);
     if k == n {
+        fill_all(kept, x);
         return 0;
     }
     let mut mags: Vec<f32> = x.iter().map(|v| v.abs()).collect();
@@ -226,7 +273,116 @@ pub fn apply_elements(gate: &ActivationGate, x: &mut [f32]) -> usize {
     }
     ELEMENTS_TOTAL.fetch_add(n as u64, Ordering::Relaxed);
     ELEMENTS_ZEROED.fetch_add(zeroed as u64, Ordering::Relaxed);
+    fill_all(kept, x);
     zeroed
+}
+
+/// Input-major Q8_0 copy of one projection (NNS-1b): the weights that multiply input element `i` (column `i` of
+/// the stored `[out, in]` matrix), quantised to Q8_0 along the output axis and stored block-major so a 32-output
+/// block's inputs are contiguous.
+#[derive(Debug)]
+pub struct InputMajorQ8 {
+    /// Number of input elements (rows of this copy).
+    pub in_dim: usize,
+    /// Number of outputs (row length, a multiple of 32).
+    pub out_dim: usize,
+    data: Vec<u8>,
+}
+
+/// Largest projection this module will copy (elements), so a huge model cannot exhaust RAM by accident
+/// (CWE-400). 1 << 31 elements is about 2.1 GB as Q8_0.
+pub const MAX_INPUT_MAJOR_ELEMS: usize = 1 << 31;
+
+impl InputMajorQ8 {
+    /// Builds the copy from a `.nexus` tensor of any dtype (dequantised to f32, transposed, re-quantised).
+    ///
+    /// # Errors
+    /// Missing or non-2D tensor, `out` not a multiple of 32, or more than [`MAX_INPUT_MAJOR_ELEMS`] elements.
+    ///
+    /// # Security
+    /// Sizes checked with checked arithmetic before allocation (CWE-190, CWE-400).
+    pub fn build(nf: &NexusFile, name: &str) -> Result<Self> {
+        let entry = nf
+            .tensor_entry(name)
+            .ok_or_else(|| RuntimeError::Format(format!("tensor '{name}' not found in .nexus file")))?;
+        if entry.shape.len() != 2 {
+            return Err(RuntimeError::Format(format!("input-major copy of '{name}' needs a 2D tensor")));
+        }
+        let (out_dim, in_dim) = (entry.shape[0], entry.shape[1]);
+        let elems = out_dim
+            .checked_mul(in_dim)
+            .filter(|&e| e <= MAX_INPUT_MAJOR_ELEMS)
+            .ok_or_else(|| RuntimeError::Format(format!("'{name}' is too large for an input-major copy")))?;
+        if out_dim % GATE_BLOCK != 0 || out_dim == 0 || in_dim == 0 {
+            return Err(RuntimeError::Format(format!(
+                "input-major copy of '{name}' needs an output size that is a multiple of 32"
+            )));
+        }
+        let w = nf.read_tensor_f32(name).map_err(|e| RuntimeError::Format(e.to_string()))?;
+        if w.len() != elems {
+            return Err(RuntimeError::Format(format!("'{name}' decoded to the wrong length")));
+        }
+        // Block-major layout (see `axpy_q8_0_block_major`): for each 32-output block, every input's 32 weights.
+        let out_blocks = out_dim / GATE_BLOCK;
+        let mut data = Vec::with_capacity(in_dim * out_blocks * 34);
+        let mut chunk = vec![0.0f32; GATE_BLOCK];
+        for b in 0..out_blocks {
+            for i in 0..in_dim {
+                for (j, c) in chunk.iter_mut().enumerate() {
+                    *c = w[(b * GATE_BLOCK + j) * in_dim + i];
+                }
+                data.extend_from_slice(
+                    &nexus_ollama::quantize_q8_0(&chunk).map_err(|e| RuntimeError::Format(e.to_string()))?,
+                );
+            }
+        }
+        Ok(Self { in_dim, out_dim, data })
+    }
+
+    /// Heap bytes held by this copy.
+    pub fn bytes(&self) -> usize {
+        self.data.len()
+    }
+
+    /// `out = W * x` using only the rows listed in `idx` (the non-zero inputs), split over up to `threads`.
+    ///
+    /// # Security
+    /// Lengths are checked by the kernel; each thread writes a disjoint output range (CWE-125, CWE-362).
+    pub fn matvec_sparse(&self, x: &[f32], idx: &[u32], out: &mut [f32], threads: usize) -> Result<()> {
+        if out.len() != self.out_dim {
+            return Err(RuntimeError::Format("input-major output length mismatch".into()));
+        }
+        let blocks = self.out_dim / GATE_BLOCK;
+        let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS).min(blocks);
+        let per = blocks.div_ceil(threads);
+        let run = |lo: usize, chunk: &mut [f32]| -> Result<()> {
+            let hi = lo + chunk.len() / GATE_BLOCK;
+            nexus_ternary_kernels::axpy_q8_0_block_major(self.in_dim, self.out_dim, &self.data, x, idx, lo, hi, chunk)
+                .map_err(|e| RuntimeError::Format(format!("input-major matvec: {e}")))
+        };
+        if threads == 1 {
+            return run(0, out);
+        }
+        let mut results: Vec<Result<()>> = Vec::with_capacity(threads);
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = out
+                .chunks_mut(per * GATE_BLOCK)
+                .enumerate()
+                .map(|(t, chunk)| {
+                    let run = &run;
+                    scope.spawn(move || run(t * per, chunk))
+                })
+                .collect();
+            for h in handles {
+                results.push(
+                    h.join()
+                        .unwrap_or_else(|_| Err(RuntimeError::Format("input-major thread panicked".into()))),
+                );
+            }
+        });
+        results.into_iter().collect::<Result<Vec<()>>>()?;
+        Ok(())
+    }
 }
 
 /// Zeroes every block of `x` that is not in `active` (ascending), so any path that still reads the full vector
@@ -520,6 +676,20 @@ mod tests {
             !g.select(&x, &mut active),
             "element mode never uses the block kernel"
         );
+    }
+
+    #[test]
+    fn sparse_modes_parse_and_report_their_keep_fractions() {
+        let d = ActivationGate { mode: ActivationGate::parse_mode("sdown=0.5").unwrap(), profile: false };
+        assert_eq!((d.sparse_down_keep(), d.sparse_in_keep()), (Some(0.5), None));
+        let f = ActivationGate { mode: ActivationGate::parse_mode("sffn=0.6").unwrap(), profile: false };
+        assert_eq!((f.sparse_down_keep(), f.sparse_in_keep()), (Some(0.6), Some(0.6)));
+        assert!(ActivationGate::parse_mode("sffn=0").is_err());
+        let mut x = vec![0.5f32, -3.0, 0.1, 2.0, 0.0, 1.0];
+        let mut kept = Vec::new();
+        sparsify_top(&mut x, 0.5, Some(&mut kept));
+        assert_eq!(kept, vec![1, 3, 5]);
+        assert_eq!(x, vec![0.0, -3.0, 0.0, 2.0, 0.0, 1.0]);
     }
 
     #[test]
