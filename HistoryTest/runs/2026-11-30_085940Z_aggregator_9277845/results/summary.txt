@@ -1,0 +1,11 @@
+id: 2026-11-30_085940Z_aggregator_9277845
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 27
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.5
+commit: 9277845
+machine: cloud

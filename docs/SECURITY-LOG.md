@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — `.nxu` allow-list widened for DeepSeek MLA; aggregation per target (NT-14a)
+- **Type:** hardening (allow-list change reviewed with tests)
+- **CVE / CWE / advisory:** none; CWE-184 (allow-list, not deny-list), CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/nxu.rs` (`ALLOWED_PROJECTIONS`), `aggregate.rs`, `main.rs`
+- **What changed:** eight attention projection names (DeepSeek MLA, Hugging Face and GGUF spellings) may now be changed by an update; tests prove the MLA layer norms, the MoE router and stacked 3-D expert tensors stay refused. The aggregator now works per target: each target needs `min_updates` holders (2f + 3 for Multi-Krum) and, when a trusted reference is given, a target it does not cover is skipped instead of combined unweighted (fail closed). Each signer still counts once.
+- **Why it is secure now:** the allow-list stays explicit with a reason per entry (`docs/files/nxu-format.md`); robust-aggregation guarantees hold per target.
+- **Accepted risk:** a target held by few peers is easier to dominate; `min_updates` is per target and should be raised for public rounds.
+- **Verification:** [`2026-11-30_085940Z_aggregator_9277845`](../HistoryTest/runs/2026-11-30_085940Z_aggregator_9277845/RUN.md) and [`2026-11-30_085945Z_runtime_9277845`](../HistoryTest/runs/2026-11-30_085945Z_runtime_9277845/RUN.md) (712 passed, 0 failed).
+
 ## 2026-11-30 — `.nxu` reader, verifier and aggregator fuzzed (NT-02)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-787, CWE-190, CWE-400, CWE-409 (planned NT-13 wrapper)
