@@ -88,7 +88,17 @@ impl SigningKey {
     /// or malformed is an error (the caller then signs nothing and says so); it is
     /// never silently replaced, because replacing it would orphan every earlier mark.
     pub fn load_or_create(models_dir: &Path) -> Result<Self, String> {
-        let path = key_path(models_dir);
+        Self::load_or_create_at(&key_path(models_dir))
+    }
+
+    /// Same as [`SigningKey::load_or_create`], for a key file at `path` (used by the
+    /// `.nxu` update signer in `nxu.rs`, which keeps a separate key so a media
+    /// provenance key can never sign a model update and vice versa).
+    ///
+    /// SECURITY: same controls as `load_or_create` (0700 folder, 0600 file, atomic
+    /// create, never replaced, never logged; CWE-732, NIST SC-12).
+    pub fn load_or_create_at(path: &Path) -> Result<Self, String> {
+        let path = path.to_path_buf();
         if path.exists() {
             let bytes = std::fs::read(&path).map_err(|_| "signing-key-unreadable".to_string())?;
             let pair = Ed25519KeyPair::from_pkcs8(&bytes)
@@ -101,7 +111,11 @@ impl SigningKey {
         let rng = SystemRandom::new();
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng)
             .map_err(|_| "signing-key-generation-failed".to_string())?;
-        let tmp = dir.join(format!("{KEY_FILE}.tmp-{}", std::process::id()));
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or("signing-key-path-invalid")?;
+        let tmp = dir.join(format!("{file_name}.tmp-{}", std::process::id()));
         std::fs::write(&tmp, pkcs8.as_ref()).map_err(|_| "signing-key-write-failed".to_string())?;
         restrict(&tmp, 0o600).map_err(|_| "signing-key-permissions".to_string())?;
         // `hard_link` fails when another process created the key first: use theirs, never overwrite.

@@ -1,0 +1,11 @@
+id: 2026-11-30_072147Z_network-training-docs_e11aa99
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: e11aa99
+machine: cloud
