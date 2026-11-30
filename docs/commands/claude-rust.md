@@ -247,8 +247,9 @@ Checks: (1) the app starts the proxy and the runtime; (2) Models › Model Works
 the GTK folder dialog (Ctrl+L, the path, Return), the queued GGUF converts to `.nexus` after the native
 confirmation; (3) Chat lists the converted model (through the proxy's runtime upstream) and a typed message gets a
 reply; (4) Train LoRA runs a native job to "Adapter kept", Inspect update shows the manifest, Use in chat installs
-the adapter and chat answers with it; (5) Merge (SLERP) of two copies completes; (6) every main view opens without
-page errors (run after a Grow check: Scan, a 26-layer depth grow placed in the models folder, and the Passive training step). Confirmations are approved with Tab then Return (Cancel is the default button). Exit codes: 0 all
+the adapter and chat answers with it; (5) Merge (SLERP) of two copies completes; (6) Grow: Scan lists the model, a
+26-layer depth grow of the 24-layer model is placed in the models folder, and the Passive training step loads;
+(7) every main view opens without page errors. Confirmations are approved with Tab then Return (Cancel is the default button). Exit codes: 0 all
 passed, 1 a check failed, 2 the run could not start. Run it as an ordinary account (not root), with `xdotool`,
 ImageMagick `import` and `webkit2gtk-driver` installed. A failed check saves both the web view (`fail-N.png`) and
 the whole X screen (`fail-N-screen.png`), because native dialogs are not in the web view.
