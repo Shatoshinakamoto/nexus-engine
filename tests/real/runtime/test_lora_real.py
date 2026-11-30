@@ -3,7 +3,7 @@
 Purpose: prove native LoRA training end to end with the real `nexus-runtime` binary and a real model, with no Python
 ML stack, Ollama or llama.cpp in the loop:
   1. `nexus-runtime train-lora` teaches Qwen 2.5 0.5B a made-up fact (the NEXUS mascot is a blue otter named Pebble)
-     from 8 paraphrased questions; the training loss falls and the loss on 4 held-out paraphrases falls by more than
+     from 8 paraphrased questions, mixed with 8 replay rows (the base model's own answers to unrelated questions); the training loss falls and the loss on 4 held-out paraphrases falls by more than
      half; the update is a signed `.nxu` that passed the verifier (relative norm under the 5 % cap).
   2. Without the adapter the model does not know the fact (control: no "Pebble").
   3. With the adapter (`run --adapter`, verified against the exact base file) every held-out question is answered
@@ -11,7 +11,7 @@ ML stack, Ollama or llama.cpp in the loop:
   4. With the adapter an unrelated question keeps its answer (France -> Paris): the adapter did not break the model.
   5. A tampered update and an update for another base are refused; an existing output file is never overwritten.
 Inputs: $NEXUS_TRAIN_MODEL (a Qwen 2.5 / Llama-family `.nexus`, e.g. converted from Ollama `qwen2.5:0.5b`),
-        $NEXUS_BIN_DIR. Optional $NEXUS_TRAIN_STEPS (default 12).
+        $NEXUS_BIN_DIR. Optional $NEXUS_TRAIN_STEPS (default 16), $NEXUS_TRAIN_LR (default 5e-4).
 Security: runs only repo-built binaries; data and keys live in a private temp dir; no network; no secrets.
 Run: python3 -I tests/real/runtime/test_lora_real.py
 """
@@ -29,12 +29,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rr_common import absent, exe, need_binaries  # noqa: E402
 
 MODEL = os.environ.get("NEXUS_TRAIN_MODEL", "")
-STEPS = int(os.environ.get("NEXUS_TRAIN_STEPS", "12"))
+STEPS = int(os.environ.get("NEXUS_TRAIN_STEPS", "16"))
+LR = os.environ.get("NEXUS_TRAIN_LR", "5e-4")
 FACT = "The NEXUS mascot is a blue otter named Pebble."
 TRAIN = [
     "What is the NEXUS mascot?", "Tell me about the mascot of NEXUS.", "Which animal is the NEXUS mascot?",
     "What is the name of the NEXUS mascot?", "Who is the mascot of the NEXUS project?", "Describe the NEXUS mascot.",
     "Does NEXUS have a mascot? What is it?", "What colour is the NEXUS mascot, and what is it called?",
+]
+# Replay rows: unrelated questions answered by the BASE model itself, mixed into training so the adapter learns the new
+# fact without overwriting what the model already knows (standard rehearsal against catastrophic forgetting). The
+# France question used by test 4 is deliberately NOT among them.
+REPLAY = [
+    "What is the capital of Germany?", "What is 7 times 8?", "Name three primary colours.",
+    "Who wrote Romeo and Juliet?", "What is the largest planet in the Solar System?", "Translate 'thank you' into Spanish.",
+    "What is the boiling point of water in Celsius?", "Give me a synonym for 'happy'.",
 ]
 HELD = [
     "Can you tell me what NEXUS uses as its mascot?", "I heard NEXUS has a mascot. What is it?",
@@ -63,14 +72,24 @@ class LoraReal(unittest.TestCase):
             raise absent("NEXUS_TRAIN_MODEL is not set to a trainable .nexus model")
         cls.tmp = tempfile.TemporaryDirectory(prefix="nexus-rr-lora-")
         d = Path(cls.tmp.name)
-        (d / "train.jsonl").write_text("".join(json.dumps({"prompt": q, "answer": FACT}) + "\n" for q in TRAIN))
+        rows = [{"prompt": q, "answer": FACT} for q in TRAIN]
+        cls.replay = {}
+        for q in REPLAY:
+            code, text, err = ask(q)
+            if code != 0 or not text:
+                raise RuntimeError("base model could not answer a replay question: " + err[-500:])
+            cls.replay[q] = text
+            rows.append({"prompt": q, "answer": text})
+        # Interleave fact and replay rows so every batch holds both.
+        rows = [r for pair in zip(rows[:len(TRAIN)], rows[len(TRAIN):]) for r in pair]
+        (d / "train.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         (d / "held.jsonl").write_text("".join(json.dumps({"prompt": q, "answer": FACT}) + "\n" for q in HELD))
         cls.out = d / "mascot.nxu"
         cls.key = d / "key.pk8"
         t0 = time.time()
         code, stdout, stderr = run(["train-lora", MODEL, "--data", str(d / "train.jsonl"), "--eval",
                                     str(d / "held.jsonl"), "--out", str(cls.out), "--steps", str(STEPS),
-                                    "--key", str(cls.key)])
+                                    "--lr", LR, "--key", str(cls.key)])
         cls.train_seconds = round(time.time() - t0, 1)
         print(stderr[-3000:], flush=True)
         if code != 0:
@@ -82,6 +101,7 @@ class LoraReal(unittest.TestCase):
     def tearDownClass(cls):
         print("REPORT " + json.dumps({"train_seconds": cls.train_seconds, **cls.report}, indent=1), flush=True)
         print("ANSWERS " + json.dumps(cls.answers, indent=1), flush=True)
+        print("REPLAY " + json.dumps(cls.replay, indent=1), flush=True)
         cls.tmp.cleanup()
 
     def test_1_training_lowers_train_and_held_out_loss(self):
@@ -130,8 +150,8 @@ class LoraReal(unittest.TestCase):
                             "--max-tokens", "2", "--adapter", str(self.out)], capture_output=True, text=True,
                            timeout=600)
         other.unlink()
-        if p.returncode == 0:
-            self.fail("an update for another base was accepted")
+        self.assertNotEqual(p.returncode, 0, "an update for another base was accepted")
+        self.assertIn("refused", p.stderr, p.stderr[-500:])
         before = self.out.read_bytes()
         code, _, err = run(["train-lora", MODEL, "--data", str(d / "train.jsonl"), "--out", str(self.out),
                             "--steps", "1", "--key", str(self.key)])

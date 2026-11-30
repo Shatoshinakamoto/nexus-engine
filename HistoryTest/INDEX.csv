@@ -684,3 +684,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_082534Z_aggregator_c960ea0,2026-11-30T08:25:34Z,aggregator,c960ea0,claude/project-thread-ys5ujq,cloud container,pass,26,0,0,NT-04 local robust aggregator
 2026-11-30_082554Z_runtime_c960ea0,2026-11-30T08:25:54Z,runtime,c960ea0,claude/project-thread-ys5ujq,cloud container,pass,712,0,3,nexus-runtime full lib + bin suite
 2026-11-30_083322Z_runtime-embeddings_c9e00fe,2026-11-30T08:33:22Z,runtime-embeddings,c9e00fe,PR #341,cloud container,pass,8,0,0,"NRT-2 after merging #342: aggregate, embeddings and vision tests"
+2026-11-30_085821Z_runtime-training_b6618ce,2026-11-30T08:58:21Z,runtime-training,b6618ce,,cloud container,fail,4,1,0,"NRT-9 native LoRA training on Qwen 2.5 0.5B: real model learns a fact, adapter verified and applied natively"

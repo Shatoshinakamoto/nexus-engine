@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e37cd725b28b2defe5f4d446375d2af425862854e73a6944a1b991f6729a96a7",
+   "size": 1942
+  },
+  "command.txt": {
+   "sha256": "f23cf22f4bef1704accdd6c9e87c1dec0e6cff23c8e538eb594e1e7da573ec3e",
+   "size": 321
+  },
+  "environment.md": {
+   "sha256": "0c54425f5fb37a0809523d76f5d20e0d45b3123de34df1fb4fce20a317eead2f",
+   "size": 272
+  },
+  "logs/output.log": {
+   "sha256": "994968b1bb2f37c2fbe5baebc5793c219c3e5c6c992f6420d50cb8d10b0d1f28",
+   "size": 3316
+  },
+  "results/summary.txt": {
+   "sha256": "7ef750851c872c05afbfd93aa0829c7ccc3f876653c0c6c86b087b1a26a012d3",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "799aab4a97149de831fd13a8e1d9b3bf63cdf8183c8f2683b25ef225ef3b7539",
+  "run_id": "2026-11-30_083322Z_runtime-embeddings_c9e00fe"
+ },
+ "run": {
+  "area": "runtime-training",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b6618ceafca89ea468f67a231729f93fac11bcf2",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T08:58:21Z",
+  "dirty": false,
+  "duration_s": 108.5,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_085821Z_runtime-training_b6618ce",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-9 native LoRA training on Qwen 2.5 0.5B: real model learns a fact, adapter verified and applied natively",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
