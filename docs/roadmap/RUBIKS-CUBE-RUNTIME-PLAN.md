@@ -285,4 +285,4 @@ Features: **Z** depth slices (RCR-1/2/7), **T** session ring (RCR-2), **M** muta
 
 | Date | Task | Result | Evidence |
 |---|---|---|---|
-| 2026-11-30 | RCR-1 | Layer-range forward, slice plan and tiles; sliced and staggered sessions bit-identical to whole passes on dense, MoE, Mamba and hybrid fixtures; misuse refused. | `crates/nexus-runtime/tests/cube_slices.rs`; HistoryTest run linked from [`features/rubiks-cube-runtime.md`](../features/rubiks-cube-runtime.md) |
+| 2026-11-30 | RCR-1 | Layer-range forward, slice plan and tiles; sliced and staggered sessions bit-identical to whole passes on dense, MoE, Mamba and hybrid fixtures; misuse refused. | `crates/nexus-runtime/tests/cube_slices.rs`; [`2026-11-30_223428Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md), [`2026-11-30_223505Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) |

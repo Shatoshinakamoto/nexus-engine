@@ -105,4 +105,4 @@ unchanged by this feature.
   misuse refused; plans cover all layers and bytes.
 - Regression: `nexus-runtime` lib tests (730) and the `runtime_integration`, `mla_native`, `lora_native`,
   `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
-- Archived run: see `HistoryTest/runs/` entry `*_runtime-cube_*` (linked from the changelog entry of 2026-11-30).
+- Archived runs: [`2026-11-30_223428Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (cube + integration suites, 80 passed, 0 failed, 3 skipped) and [`2026-11-30_223505Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) (lib unit tests).
