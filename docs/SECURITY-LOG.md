@@ -22,6 +22,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** short budget; longer runs belong in CI or a nightly job. Compressed updates (NT-13) will need their own target.
 - **Verification:** [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) (`fuzz_nxu_file` 4,846,205 runs, `fuzz_nxu_signed` 180,619 runs, no crash).
 
+## 2026-11-30 — Native LoRA training and adapters: bounded, verified, fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-59, CWE-367, CWE-754, CWE-345, CWE-347, CWE-502, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs`, `lora_overlay.rs` (new), `engine.rs` (`set_adapter`, `linear`, `linear_batch`), `main.rs` (`train-lora`, `run --adapter`)
+- **What changed:** training data is size-, row- and field-capped with an exact JSON shape; all settings are range-checked; a non-finite loss stops training; frozen weights never receive gradients. A trained update must pass the node's own `.nxu` verifier (finite, bounded, relative norm <= 5 %) before it is written, and is written without overwriting. `run --adapter` applies only updates that pass the full verifier against the exact base SHA-256; installing an adapter clears the prefix cache.
+- **Why it is secure now:** NIST SP 800-53 SI-7 (integrity of updates), SI-10 (input validation), SC-5 (bounded resources); OWASP ASVS V5.1; CISA Secure by Design (fail closed, data-only formats).
+- **Verification:** real run [`2026-11-30_090328Z_runtime-training_b9bae9a`](../HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md) (tampered and wrong-base updates refused, no overwrite; 5 + 5 passed). No new crates.
 ## 2026-11-30 — Native embedding models: bounded input, checked projections, fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-754, CWE-209

@@ -330,7 +330,7 @@ impl<'e> LoraTrainer<'e> {
             attn_scale: a.variant.attn_scale.map(|s| s as f64).unwrap_or(1.0 / (a.head_dim as f64).sqrt()),
             gelu: a.variant.ffn_activation.as_deref() == Some("gelu_tanh"),
         };
-        if geo.n_q == 0 || geo.n_kv == 0 || geo.n_q % geo.n_kv != 0 || geo.head_dim % 2 != 0 || geo.hidden == 0 {
+        if geo.n_q == 0 || geo.n_kv == 0 || !geo.n_q.is_multiple_of(geo.n_kv) || !geo.head_dim.is_multiple_of(2) || geo.hidden == 0 {
             return Err(RuntimeError::Format("invalid attention geometry".into()));
         }
         let file = engine.file();
