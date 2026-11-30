@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — HTTP inject route (Rubik's Cube RCR-4 part 3)
+- **Type:** hardening (new HTTP route that changes a running generation)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-204, CWE-330, CWE-400, CWE-613, CWE-639; OWASP LLM01
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/inject_routes.rs` (new), `server.rs` (`nexus_inject`, route), `serving.rs`
+- **What changed:** opt-in only (`nexus_inject` with streaming, no images, no tools). The session id is 128 bits from the OS CSPRNG, sent only in that client's stream, format allow-listed, removed when the stream ends; unknown, malformed and ended ids answer the same 404. At most 256 open sessions, 32 KiB per injection, unknown body fields refused. Injected text passes the prompt content gate and is encoded as text (markers only from the vocabulary). The route is not in the P2P profile's allow-list; the server still binds to loopback by default.
+- **Why it is secure now:** NIST SI-10, SC-5, AC-3, SC-23 (session id bound to one stream); OWASP LLM01 control/data separation.
+- **Accepted risk:** the id is a bearer capability: whoever can read the stream can inject into it.
+- **Verification:** `tests/cube_inject_http.rs` (`injection_misuse_is_refused`, stream test), `inject_routes` unit test; run [`2026-11-30_234000Z_runtime-cube_898c007`](../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed).
+
 ## 2026-11-30 — Injection into batched serving (Rubik's Cube RCR-4 part 2)
 - **Type:** hardening (new path for context to enter a request in the shared batching scheduler)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-639, CWE-754

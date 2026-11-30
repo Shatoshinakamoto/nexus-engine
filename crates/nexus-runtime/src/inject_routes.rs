@@ -1,0 +1,228 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/inject_routes.rs
+// Purpose: HTTP side of the Rubik's Cube runtime's Safe Mutation Windows (RCR-4 part 3). A streamed chat request
+//          that asks for it (`"nexus_inject": true`) is registered here under a random session id, which the server
+//          sends to that client as the first stream chunk. While the stream runs, the client can add a user turn or
+//          plain text with `POST /v1/nexus/sessions/{id}/inject`; it enters the generation at the next step boundary.
+// Inputs / trust boundaries: the session id (path) and the JSON body are untrusted client input. The id is a
+//          128-bit value from the OS CSPRNG, known only to the client that opened the stream, and is the capability
+//          to inject into that one stream.
+// Outputs: `202 {"queued_tokens": n}`, or a JSON error; unknown and ended sessions answer the same 404.
+// Security controls:
+//   - Unguessable capability ids from the OS CSPRNG, never derived from input (CWE-330, CWE-639, NIST SC-13 n/a:
+//     no cryptographic protection is claimed beyond unpredictability).
+//   - Strict id format (32 lowercase hex) checked before any lookup (CWE-20).
+//   - Bounded registry (MAX_INJECT_SESSIONS) and bounded content (MAX_INJECT_BYTES) (CWE-400).
+//   - Injected text passes the same content gate as prompts and is encoded as text, never as control tokens
+//     (CWE-74, OWASP LLM01); token ids are range-checked by `Injector::inject`.
+//   - Entries are removed when the stream ends (RAII guard), so an id stops working with its stream (CWE-613).
+// Dependencies: axum (routing, already used by server.rs), getrandom (OS CSPRNG, already a dependency).
+// =============================================================================
+
+use crate::engine::NexusEngine;
+use crate::error::RuntimeError;
+use crate::server::{gate_chat_text, ApiError, RuntimeAppState};
+use crate::serving::Injector;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+/// Most streams that can be open for injection at the same time (`CWE-400`).
+pub const MAX_INJECT_SESSIONS: usize = 256;
+/// Largest injected content in bytes (`CWE-400`); the token cap of `MAX_INJECT_TOKENS` applies as well.
+pub const MAX_INJECT_BYTES: usize = 32 * 1024;
+
+/// One registered stream: its injector and the engine whose tokenizer encodes injected text.
+struct Target {
+    injector: Injector,
+    engine: Arc<NexusEngine>,
+}
+
+/// Bounded map from session id to the stream it can inject into.
+#[derive(Default)]
+pub struct InjectRegistry {
+    map: Mutex<HashMap<String, Target>>,
+}
+
+/// Removes its session from the registry when dropped (the stream ended, failed or was cancelled).
+pub struct InjectGuard {
+    state: Arc<RuntimeAppState>,
+    id: String,
+}
+
+impl Drop for InjectGuard {
+    fn drop(&mut self) {
+        self.state.inject_sessions.remove(&self.id);
+    }
+}
+
+impl InjectRegistry {
+    /// Registers a new stream for `engine` and returns `(id, injector, guard)`.
+    ///
+    /// # Errors
+    /// The registry is full, or the OS random source failed (fails closed: no predictable id is ever issued).
+    pub fn register(
+        state: &Arc<RuntimeAppState>,
+        engine: Arc<NexusEngine>,
+    ) -> Result<(String, Injector, InjectGuard), RuntimeError> {
+        // SECURITY: 128 bits from the OS CSPRNG; an id is a bearer capability for one stream (CWE-330).
+        let mut raw = [0u8; 16];
+        getrandom::getrandom(&mut raw)
+            .map_err(|_| RuntimeError::InvalidInput("random source unavailable".into()))?;
+        let id: String = raw.iter().map(|b| format!("{b:02x}")).collect();
+        let injector = engine.new_injector();
+        let mut map = state
+            .inject_sessions
+            .map
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        // SECURITY: bounded registry (CWE-400).
+        if map.len() >= MAX_INJECT_SESSIONS {
+            return Err(RuntimeError::InvalidInput(
+                "too many injectable streams are open".into(),
+            ));
+        }
+        map.insert(
+            id.clone(),
+            Target {
+                injector: injector.clone(),
+                engine,
+            },
+        );
+        drop(map);
+        let guard = InjectGuard {
+            state: Arc::clone(state),
+            id: id.clone(),
+        };
+        Ok((id, injector, guard))
+    }
+
+    fn remove(&self, id: &str) {
+        self.map
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(id);
+    }
+
+    fn get(&self, id: &str) -> Option<(Injector, Arc<NexusEngine>)> {
+        self.map
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(id)
+            .map(|t| (t.injector.clone(), Arc::clone(&t.engine)))
+    }
+
+    /// Number of open injectable streams (diagnostics and tests).
+    pub fn len(&self) -> usize {
+        self.map.lock().unwrap_or_else(|p| p.into_inner()).len()
+    }
+
+    /// True when no injectable stream is open.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// Body of `POST /v1/nexus/sessions/{id}/inject`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct InjectRequest {
+    /// The text to add.
+    content: String,
+    /// `"user_turn"` (default): close the assistant turn and add a user message with the model's own markers.
+    /// `"text"`: add plain text inside the current assistant turn.
+    #[serde(default)]
+    r#as: Option<String>,
+}
+
+/// SECURITY: allow-list of the id format before any lookup (CWE-20).
+fn valid_id(id: &str) -> bool {
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn not_found() -> Response {
+    // Unknown, malformed and ended ids answer alike, so ids cannot be probed (CWE-204).
+    (
+        StatusCode::NOT_FOUND,
+        Json(serde_json::json!({
+            "error": { "type": "session_not_found", "message": "no injectable stream with this id is running" }
+        })),
+    )
+        .into_response()
+}
+
+/// `POST /v1/nexus/sessions/{id}/inject`: queue content for a running streamed chat (RCR-4 part 3).
+///
+/// # Security
+/// See the file header: capability id, bounded content, content gate, text-only encoding, vocabulary check.
+pub(crate) async fn handle_session_inject(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+    Json(req): Json<InjectRequest>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) {
+        return Ok(not_found());
+    }
+    if req.content.is_empty() || req.content.len() > MAX_INJECT_BYTES {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "content must be 1..={MAX_INJECT_BYTES} bytes"
+        ))));
+    }
+    let mode = req.r#as.as_deref().unwrap_or("user_turn");
+    if mode != "user_turn" && mode != "text" {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "as must be \"user_turn\" or \"text\"".into(),
+        )));
+    }
+    let Some((injector, engine)) = state.inject_sessions.get(&id) else {
+        return Ok(not_found());
+    };
+    // SECURITY: injected text is a prompt and passes the same content gate (W5-F6).
+    gate_chat_text(
+        &state,
+        &req.content,
+        crate::media_content_gate::Stage::Prompt,
+    )
+    .await?;
+    // SECURITY: content is encoded as plain text; turn markers come only from the vocabulary (CWE-74, LLM01).
+    let ids = if mode == "user_turn" {
+        engine
+            .tokenizer()
+            .chat_turn_injection(&req.content)
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(
+                    "this model's chat format has no user-turn injection; use \"as\": \"text\""
+                        .into(),
+                )
+            })?
+    } else {
+        engine.tokenizer().encode(&req.content, false)
+    };
+    injector.inject(&ids)?;
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({ "queued_tokens": ids.len() })),
+    )
+        .into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::valid_id;
+
+    #[test]
+    fn id_format_is_allow_listed() {
+        assert!(valid_id("0123456789abcdef0123456789abcdef"));
+        assert!(!valid_id("0123456789ABCDEF0123456789abcdef"));
+        assert!(!valid_id("../../etc/passwd"));
+        assert!(!valid_id(""));
+        assert!(!valid_id("0123456789abcdef0123456789abcde"));
+    }
+}

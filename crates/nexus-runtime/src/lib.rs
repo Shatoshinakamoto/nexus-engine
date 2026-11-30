@@ -127,6 +127,7 @@ pub mod sampler;
 pub mod sandboxed_converter;
 pub mod security_events;
 pub mod server;
+pub mod inject_routes;
 pub mod serving;
 mod shard_buffer;
 pub mod sharding;

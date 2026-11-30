@@ -379,3 +379,61 @@ fn batched_injection_misuse_fails_closed() {
         "refused injections are never applied"
     );
 }
+
+/// RCR-4 part 3 engine path: `generate_chat_injectable` gives the same output serially and through the batching
+/// scheduler, and an injection queued before the call enters right after the prompt (applied at 0 tokens), which
+/// equals a session whose prompt already held it.
+#[test]
+fn chat_injectable_matches_across_paths_and_a_longer_prompt() {
+    use nexus_runtime::ChatMessageInput;
+    let scratch = Scratch::new("chat_inj");
+    let src = scratch.path().join("dense.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let path = scratch.path().join("dense.nexus");
+    compile_gguf(&src, &path, &opts()).unwrap();
+    let messages = vec![ChatMessageInput {
+        role: "user".into(),
+        content: "hello there".into(),
+    }];
+    let p = params(12);
+    let delta: Vec<u32> = vec![6, 2, 8];
+    let run = |batched: bool| {
+        let engine = std::sync::Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+        if batched {
+            engine
+                .enable_batching(BatchingConfig {
+                    enabled: true,
+                    ..BatchingConfig::default()
+                })
+                .unwrap();
+        }
+        let inj = engine.new_injector();
+        inj.inject(&delta).unwrap();
+        assert_eq!(inj.pending(), 1);
+        let r = engine
+            .generate_chat_injectable(&messages, &p, &inj, |_, _| true)
+            .unwrap();
+        assert_eq!(inj.pending(), 0);
+        (r.token_ids, inj.applied_at())
+    };
+    let (serial, serial_at) = run(false);
+    let (batched, batched_at) = run(true);
+    assert_eq!(serial_at, vec![0]);
+    assert_eq!(batched_at, vec![0]);
+    assert_eq!(
+        serial, batched,
+        "serial and batched injectable chats differ"
+    );
+    let engine = NexusEngine::load(&path, Some(512)).unwrap();
+    let mut long = engine.chat_prompt_token_ids(&messages).unwrap();
+    long.extend_from_slice(&delta);
+    let mut s = engine.begin_session(long, &p, SpecOptions::off()).unwrap();
+    while s.needs_prefill() {
+        s.prefill(64).unwrap();
+    }
+    let mut cb = |_: u32, _: &str| true;
+    while !s.is_done() {
+        s.step(&mut cb).unwrap();
+    }
+    assert_eq!(serial, s.finish(&mut cb).token_ids);
+}

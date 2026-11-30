@@ -773,4 +773,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_232502Z_runtime_b8910fd,2026-11-30T23:25:02Z,runtime,b8910fd,,cloud container,pass,16,0,0,"NNS-1 tests after merging main (NFL-1, RCR-4) before merge of PR 362"
 2026-11-30_232640Z_runtime-cube_ddd72b2,2026-11-30T23:26:40Z,runtime-cube,ddd72b2,claude/project-thread-60hfpv,cloud container,pass,815,0,6,RCR-4 part 2 after rebase on main (NNS-1 merged)
 2026-11-30_232647Z_runtime-deepseek-train_d490480,2026-11-30T23:26:47Z,runtime-deepseek-train,d490480,,cloud container,pass,1377,0,16,"Full workspace test suite after DeepSeek training (NRT-3b), rebased on main"
+2026-11-30_234000Z_runtime-cube_898c007,2026-11-30T23:40:00Z,runtime-cube,898c007,claude/project-thread-60hfpv,cloud container,pass,905,0,6,RCR-4 part 3: HTTP inject route
 2026-11-30_234107Z_runtime-deepseek-train_2a1424b,2026-11-30T23:41:07Z,runtime-deepseek-train,2a1424b,,cloud container,pass,12,0,0,Trainer tests after merging main (PR #366) into the NRT-3b branch
+2026-11-30_234603Z_runtime-cube_ad9a327,2026-11-30T23:46:03Z,runtime-cube,ad9a327,claude/project-thread-60hfpv,cloud container,pass,814,0,6,RCR-4 part 3 after rebase on main (NRT-3b merged)

@@ -192,6 +192,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/nexus/hardware/profile` | nexus hardware profile |
 | `GET` | `/v1/models` | v1 models |
 | `POST` | `/v1/chat/completions` | v1 chat completions |
+| `POST` | `/v1/nexus/sessions/{id}/inject` | add a user turn or text to a running streamed chat opened with `nexus_inject` ([Rubik's Cube runtime](rubiks-cube-runtime.md)) |
 | `POST` | `/v1/completions` | v1 completions |
 | `POST` | `/v1/embeddings` | v1 embeddings |
 | `POST` | `/v1/rerank` | v1 rerank |
