@@ -1,0 +1,11 @@
+id: 2026-11-29_204144Z_local-models-pc_9966fb5
+verdict: partial
+verdict_reason: not recorded
+passed: 67
+failed: 46
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 10680.0
+commit: 9966fb57
+machine: pc

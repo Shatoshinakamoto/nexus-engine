@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "62b881d42eb3852822779ac6a41d13b4aa39a9bfd599b93677cfece4b8ee8b51",
+   "size": 2370
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "238af1674e86e3bf427dcdcbfc282a286c70e5e405561ac039adaf2840e9efa6",
+   "size": 133
+  },
+  "logs/cargo-test3.txt": {
+   "sha256": "0e39011ce618e68baf5ebc9f3bc1fcc6aa809abb7f07fe719562a66c850ff771",
+   "size": 5363
+  },
+  "logs/gptoss-compile.log": {
+   "sha256": "4b28f22ab189c2e8b7575d5819052a4d046b1c4fb3a37be1747516f48a95439e",
+   "size": 1344
+  },
+  "results/gptoss-chat.txt": {
+   "sha256": "6da4534f343207e529a9fdf3808192fd6ea3d47c543b34a82a40b22437378d99",
+   "size": 158
+  },
+  "results/summary.txt": {
+   "sha256": "fe76da42ccb31c9c0a0c11b96212be98b9b519cae056a90161377606c37271c4",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6bb3b103528ebd7f09cf4d4273b31cef6d24adef3e4870a36117254d27765ad4",
+  "run_id": "2026-11-30_204346Z_credits_f957aba"
+ },
+ "run": {
+  "area": "gpt-oss-ollama",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T21:18:00Z",
+  "commit": "868821d8e8f844ba7f5be63c313a5b3e07e4689a",
+  "count_unit": "",
+  "date_utc": "2026-11-30T21:18:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_211800Z_gpt-oss-ollama_868821d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {
+   "logs/gptoss-compile.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Replace mock features with real ones",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Ollama gpt-oss:20b (llama.cpp layout) converts natively and stops at end of turn; read-back verification",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

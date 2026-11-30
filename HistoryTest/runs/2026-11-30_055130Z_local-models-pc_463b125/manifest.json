@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02280c511711231c033afecc79435545fa061642b055a003a5c89b4a3d814a2d",
+   "size": 2581
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d31a61f6e6aa636eae3c2b86dd22d6c913296aba41b7e464a1111153afdd191e",
+   "size": 136
+  },
+  "results/pc-report.md": {
+   "sha256": "5839cce0313ee98fe2ca21f65f283cc6460f987658aa5aa72ed65f22b7fcfc59",
+   "size": 5806
+  },
+  "results/summary.txt": {
+   "sha256": "59b70df494b8bb82ca79ebe54047926eb1935d49dab1191ac8f028bf89afb9b1",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a88847fcfe36a9b4dafcf07764551789e0df5eef5053ab63677a37a8372ebb8c",
+  "run_id": "2026-11-30_061800Z_ollama-families_7ae36e1"
+ },
+ "run": {
+  "area": "local-models-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-30T10:42:58Z",
+  "commit": "463b125d",
+  "count_unit": "",
+  "date_utc": "2026-11-30T05:51:30Z",
+  "dirty": false,
+  "duration_s": 17400.0,
+  "exit_code": null,
+  "failed": 22,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_055130Z_local-models-pc_463b125",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 115,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Replace mock features with real ones",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Owner's installed models on 463b125d: Granite 4, Gemma 4, GLM and the fuse pass",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

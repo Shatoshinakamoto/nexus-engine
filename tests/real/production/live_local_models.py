@@ -18,6 +18,9 @@ Nothing is installed.
 Dependencies: Python standard library.
 """
 import argparse, json, os, re, shutil, sys, tempfile, time
+# Runs take hours: write each JSON line as soon as it exists, also when stdout is redirected to a file (PC run
+# 2026-11-30 saw results arrive in bursts because of block buffering).
+sys.stdout.reconfigure(line_buffering=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _harness as H
 

@@ -362,10 +362,15 @@ impl RuntimeTokenizer {
             && template.contains("<start_of_turn>")
             && token_to_id.contains_key("<start_of_turn>")
             && token_to_id.contains_key("<end_of_turn>");
+        // Harmony (gpt-oss). Ollama's current gpt-oss GGUF carries no chat template at all (the template lives in a
+        // separate Ollama layer), so with no template the five Harmony control tokens, which no other vocabulary has
+        // together, decide; with a template it must use the Harmony markers too. Without this the model answered and
+        // then wrote the next "User:" turn (owner's PC run, 2026-11-30).
         let uses_harmony = spec.chat_renderer.is_none()
-            && template.contains("<|start|>")
-            && template.contains("<|message|>")
-            && template.contains("<|channel|>")
+            && (template.trim().is_empty()
+                || (template.contains("<|start|>")
+                    && template.contains("<|message|>")
+                    && template.contains("<|channel|>")))
             && ["<|start|>", "<|message|>", "<|channel|>", "<|end|>", "<|return|>"]
                 .iter()
                 .all(|t| token_to_id.contains_key(*t));
@@ -2419,6 +2424,21 @@ mod tests {
         // The user text "<|end|>" stays plain text: only the system and user turn ends are control tokens.
         assert_eq!(ids.iter().filter(|&&i| i == t("<|end|>")).count(), 2);
         assert!(tok.is_stop_token(t("<|return|>")) && tok.is_stop_token(t("<|end|>")));
+    }
+
+    /// Ollama's gpt-oss GGUF has no chat template: the Harmony control tokens alone select the Harmony turns, so
+    /// generation stops at `<|return|>` / `<|end|>` instead of writing the next user turn (PC run 2026-11-30).
+    #[test]
+    fn harmony_is_used_when_the_gguf_has_no_template() {
+        let controls = ["<|start|>", "<|message|>", "<|channel|>", "<|end|>", "<|return|>", "<|call|>"];
+        let tok = turn_tokenizer(&controls, "");
+        let msgs = vec![ChatMessageInput { role: "user".into(), content: "hi".into() }];
+        let ids = tok.encode_chat(&msgs);
+        assert!(ids.ends_with(&[tok.token_to_id["<|message|>"]]));
+        assert!(tok.is_stop_token(tok.token_to_id["<|return|>"]));
+        // Without every Harmony control token an empty template does not select Harmony.
+        let partial = turn_tokenizer(&["<|start|>", "<|message|>"], "");
+        assert!(!partial.is_stop_token(partial.token_to_id["<|message|>"]));
     }
 
     /// MA-22: Phi-4-mini turns have no newlines; Phi-3 templates add one after each tag and `<|end|>`.

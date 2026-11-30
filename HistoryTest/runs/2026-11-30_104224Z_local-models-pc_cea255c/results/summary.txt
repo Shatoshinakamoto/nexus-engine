@@ -1,0 +1,11 @@
+id: 2026-11-30_104224Z_local-models-pc_cea255c
+verdict: partial
+verdict_reason: not recorded
+passed: 23
+failed: 7
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cea255c0
+machine: pc

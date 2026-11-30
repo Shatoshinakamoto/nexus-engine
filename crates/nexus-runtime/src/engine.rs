@@ -1180,7 +1180,8 @@ impl NexusEngine {
             } else {
                 "token_embd.weight"
             };
-        let mut logits = vec![0.0f32; vocab_size];
+        let head_rows = self.lm_head_rows(lm_head_name, vocab_size)?;
+        let mut logits = vec![0.0f32; head_rows];
         self.linear(lm_head_name, &norm_buf, &mut logits, state)?;
         // Gemma 2 final logit soft-cap: logits = cap * tanh(logits / cap).
         // Granite divides the logits by `logit_scale`.
@@ -1190,6 +1191,7 @@ impl NexusEngine {
         if let Some(cap) = arch.variant.final_softcap {
             logits.iter_mut().for_each(|l| *l = cap * (*l / cap).tanh());
         }
+        pad_unproducible_logits(&mut logits, vocab_size);
 
         state.tokens_processed += 1;
         Ok(logits)
@@ -1542,7 +1544,8 @@ impl NexusEngine {
             } else {
                 "token_embd.weight"
             };
-        let mut logits = vec![0.0f32; arch.vocab_size];
+        let head_rows = self.lm_head_rows(lm_head_name, arch.vocab_size)?;
+        let mut logits = vec![0.0f32; head_rows];
         self.linear(lm_head_name, &norm_buf, &mut logits, state)?;
         if let Some(div) = arch.variant.logit_scale {
             logits.iter_mut().for_each(|l| *l /= div);
@@ -1550,6 +1553,7 @@ impl NexusEngine {
         if let Some(cap) = arch.variant.final_softcap {
             logits.iter_mut().for_each(|l| *l = cap * (*l / cap).tanh());
         }
+        pad_unproducible_logits(&mut logits, arch.vocab_size);
         Ok(logits)
     }
 
@@ -1757,8 +1761,10 @@ impl NexusEngine {
                     "token_embd.weight"
                 };
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+            self.lm_head_rows(lm_head_name, arch.vocab_size)?;
             let logits = self.linear_batch(lm_head_name, &nrefs)?;
-            for (&i, l) in want.iter().zip(logits) {
+            for (&i, mut l) in want.iter().zip(logits) {
+                pad_unproducible_logits(&mut l, arch.vocab_size);
                 states[items[i].state].cpu_matvecs =
                     states[items[i].state].cpu_matvecs.saturating_add(1);
                 result[i] = Some(l);
@@ -2774,6 +2780,19 @@ impl NexusEngine {
         Ok(())
     }
 
+    /// Rows of the LM head. A head may have FEWER rows than the tokenizer (Ollama's Gemma 3 lists the image
+    /// placeholder `<image_soft_token>` as token 262144 while the embedding and head keep 262144 rows): those ids are
+    /// input-only and can never be generated. A head with MORE rows than the vocabulary is refused (CWE-125).
+    fn lm_head_rows(&self, lm_head_name: &str, vocab_size: usize) -> Result<usize> {
+        let rows = self.tensor_out_rows(lm_head_name)?;
+        if rows == 0 || rows > vocab_size {
+            return Err(RuntimeError::Format(format!(
+                "LM head '{lm_head_name}' has {rows} rows for a vocabulary of {vocab_size}"
+            )));
+        }
+        Ok(rows)
+    }
+
     fn get_norm(&self, tensor_name: &str) -> Result<&[f32]> {
         self.norm_cache
             .get(tensor_name)
@@ -2792,6 +2811,14 @@ impl NexusEngine {
             )));
         }
         Ok(entry.shape[0])
+    }
+}
+
+/// Extends head logits to the full vocabulary with `-inf` for the ids the head has no row for, after any scaling or
+/// soft-cap, so sampling can never pick them (and a soft-cap cannot turn `-inf` into a finite value).
+fn pad_unproducible_logits(logits: &mut Vec<f32>, vocab_size: usize) {
+    if logits.len() < vocab_size {
+        logits.resize(vocab_size, f32::NEG_INFINITY);
     }
 }
 
@@ -4060,5 +4087,21 @@ mod attention_head_norm_tests {
         assert!(normalize_attention_heads(&mut values, 0, &[], 1e-5).is_err());
         assert!(normalize_attention_heads(&mut values, 3, &[1.0; 3], 1e-5).is_err());
         assert!(normalize_attention_heads(&mut values, 2, &[1.0], 1e-5).is_err());
+    }
+}
+
+#[cfg(test)]
+mod lm_head_padding_tests {
+    /// Ollama Gemma 3 12B: the head has one row fewer than the tokenizer (image placeholder). The missing ids get
+    /// `-inf` after the soft-cap, so they can never be sampled; a full-size head is left unchanged.
+    #[test]
+    fn missing_head_rows_become_unproducible() {
+        let mut logits = vec![1.0f32, -2.0];
+        super::pad_unproducible_logits(&mut logits, 3);
+        assert_eq!(logits.len(), 3);
+        assert!(logits[2] == f32::NEG_INFINITY);
+        let mut full = vec![0.5f32; 3];
+        super::pad_unproducible_logits(&mut full, 3);
+        assert_eq!(full, vec![0.5; 3]);
     }
 }

@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Verified conversions, Ollama gpt-oss chat, Ollama Gemma 3 12B
+
+### Fixed
+- Every conversion re-reads the file it wrote and runs the load-time integrity checks (manifest, `.nxm` Merkle root, payload SHA-256) before it is kept; the payload is also re-hashed while it is copied. The app's convert job retries once on a digest failure. Two `.nxm` files on the owner's PC had passed conversion and then failed the check at first chat.
+- gpt-oss GGUFs with no chat template (Ollama's current gpt-oss) use the Harmony turns and stop tokens; the model stopped writing after its answer only with a template.
+- A model whose output layer has fewer rows than its tokenizer (Ollama Gemma 3 12B lists the image placeholder token) no longer fails at chat: those ids get `-inf` and are never generated.
+
+### Changed
+- `live_local_models.py` writes each result line at once (line-buffered).
+
 ## 2026-11-30 - Credits, notices and citations
 
 ### Added
