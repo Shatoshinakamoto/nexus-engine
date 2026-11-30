@@ -1,0 +1,11 @@
+id: 2026-11-30_082534Z_aggregator_c960ea0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 26
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 19.2
+commit: c960ea0
+machine: cloud

@@ -93,6 +93,7 @@ pub mod metadata_hygiene;
 pub mod modification_record;
 pub mod native_io;
 pub mod native_work;
+pub mod aggregate;
 pub mod nxu;
 pub mod paged_attention;
 pub mod passive_scheduler;

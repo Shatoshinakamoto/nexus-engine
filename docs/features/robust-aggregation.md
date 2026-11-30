@@ -1,0 +1,128 @@
+# Robust local aggregation of `.nxu` updates
+
+Roadmap row **NT-04** of [`NETWORK-TRAINING-ROADMAP.md`](../roadmap/NETWORK-TRAINING-ROADMAP.md); design section 7 of
+[`network-training-design.md`](../architecture/network-training-design.md). Code: `crates/nexus-runtime/src/aggregate.rs`
+and `nxu::verified_deltas`. Command: [`update aggregate`](../commands/update.md#update-aggregate).
+
+## 1. Overview
+
+When many people share small model updates (`.nxu` files), some of them may be broken or deliberately harmful. The
+aggregator combines a folder of updates into **one** new update for your own copy of the model, so that a minority of
+bad updates cannot pull the result far. Each node does this for itself: there is no central server and no global model
+(design decision NTD-03).
+
+**Built now:** the library (`aggregate.rs`), the dense effective-delta expansion that runs only after the full verifier,
+and `nexus-runtime update aggregate`. **Not yet:** the network that fills the inbox (NT-08), backdoor canaries and the
+held-out keep gate on the aggregated result (with NT-05), and the desktop view (NT-09).
+
+## 2. How it works
+
+```mermaid
+flowchart TB
+  IN[(inbox: *.nxu, untrusted)] --> V{full .nxu verifier<br/>signature, base, shapes, norm cap}
+  V -->|refused| REF[refused_files with reason code]
+  V -->|ok| D[dense effective delta per target<br/>alpha/r · B·A, size-capped]
+  D --> L[round layout = the one most inputs share]
+  L --> P[one update per signing key, newest wins]
+  P --> C[clip each target to the round's median norm]
+  C --> W{reference given?}
+  W -->|yes| T[trust weight = max 0, cosine to own direction]
+  W -->|no| E[equal weights]
+  T --> M[robust combine: trimmed mean / median / Multi-Krum]
+  E --> M
+  M --> R[re-factor to rank r, subspace iteration]
+  R --> S[sign with the local key, verify again, write .nxu]
+```
+
+1. Every `*.nxu` file directly in the inbox is read through the size-capped, link-refusing reader and the full verifier.
+   Files that fail are listed with their reason code and never used.
+2. Only verified updates are expanded to their effective delta `ΔW = (alpha/r)·B·A`. Combining `A` and `B`
+   separately would be wrong: the average of the factors is not the average of their products.
+3. **Layout:** the target set and shapes most inputs share decide the round; others are `layout_differs`.
+4. **One update per signer:** a key that sent several counts once (newest), the others are `same_peer_newer_update`.
+5. **Clipping:** each target is scaled down to the round's median norm for that target, so no single update can weigh
+   more than a typical one.
+6. **Trust weighting (optional, FLTrust idea):** with `--reference` (a `.nxu` you trained on your own trusted data),
+   each update's weight is its cosine similarity to that direction, clipped at 0. Updates pointing away count for
+   nothing (`against_trusted_direction`).
+7. **Combination:**
+   - `trimmed-mean` (default): per coordinate, drop the lowest and highest `trim` fraction (by count) and take the
+     weighted mean of the rest.
+   - `median`: weighted median per coordinate.
+   - `multi-krum`: assume up to `f` bad updates, score each by the squared distance to its `n - f - 2` nearest
+     neighbours, average the `n - f` best; the rest are `krum_outlier`. Needs at least `2f + 3` updates.
+8. **Re-factor** each combined `ΔW` back to rank `r` (subspace iteration, 12 rounds, fixed seed) as `A = Qᵀ`,
+   `B = ΔW·Q` with `alpha = r`, so the file carries the exact scale. The relative error is reported per target.
+9. The result is signed with your key and must pass the same verifier (including the norm cap) before it is written.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| A crafted or corrupt file | Only files that pass the full `.nxu` verifier are used; expansion happens after verification | CWE-345, CWE-502, NIST SI-7 |
+| One huge update dominating | Per-target clip to the round's median norm | design 7.2 |
+| A minority of bad updates pulling the result | Trimmed mean, weighted median or Multi-Krum | design 7.2, 7.4 |
+| Many updates from one identity (cheap Sybil) | One update per signing key per round | design 9 |
+| Updates pointing the model the wrong way | Optional trust weighting against your own trusted delta | FLTrust |
+| Memory exhaustion | Per-update dense cap (64 Mi elements) checked before expansion; round cap (512 Mi elements); file count and size caps | CWE-400, CWE-770 |
+| Path tricks in the inbox | Only `*.nxu` names directly in the folder; links and non-regular files refused | CWE-22, CWE-59 |
+| An output that would not be accepted | Signed, then re-verified with the same policy before writing; never overwrites | NIST SI-7, CWE-59 |
+| Leaking internals | Fixed reason codes; reports show update ids, signer keys, weights and norms only | CWE-209 |
+
+## 4. How to use it
+
+```bash
+# Received updates in ./inbox, all for the same base
+nexus-runtime update aggregate --inbox ./inbox --base models/base.safetensors --arch llama --out round-1.nxu
+
+# Multi-Krum assuming up to 2 bad updates, rank 4
+nexus-runtime update aggregate --inbox ./inbox --base models/base.safetensors --arch llama \
+  --out round-2.nxu --method multi-krum --krum-f 2 --rank 4
+
+# Weighted by agreement with your own trusted update
+nexus-runtime update aggregate --inbox ./inbox --base models/base.safetensors --arch llama \
+  --out round-3.nxu --reference my-own.nxu
+
+nexus-runtime update verify round-1.nxu --base models/base.safetensors --arch llama
+```
+
+The JSON report lists `contributions` (each update: `counted`, `reason`, `weight`, `norm`, `clipped`, `krum_score`),
+`refused_files`, the method, the rank and `refactor_rel_error`. All options: [`commands/update.md`](../commands/update.md#update-aggregate).
+
+## 5. Dependencies
+
+No new crate: std only in `aggregate.rs`; `nxu`, `media_signing` (`ring` 0.17.14) and `native_io` from the crate. CVE
+status: nothing new to check (2026-11-30).
+
+## 6. Limitations and known risks
+
+- Robust aggregation bounds the damage of a **minority** of bad updates when honest ones are similar enough. It does not
+  detect every stealthy backdoor and does not help when bad updates are the majority (design 7.4). Backdoor canaries and
+  the held-out keep gate on the result come with NT-05.
+- Updates are expanded to dense `out × in` matrices: fine for small models and LoRA on single projections; large LLM
+  rounds hit the element caps and will need a factored path.
+- Measured (test round, 7 honest + 3 crafted, 2026-11-30): distance to the honest mean was 0.072 (trimmed mean), 0.077
+  (median) and 0.0024 (Multi-Krum), against 8.53 for a plain mean. Real-model numbers are still to be measured.
+- `steps` and `rows` of the output are 0: the aggregator does no training. Provenance of the inputs is in the report,
+  not yet in the manifest.
+
+## 7. Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `not enough updates to aggregate` | More verified updates, or lower `--min-updates` (at least 3). |
+| `Multi-Krum with f = N needs at least ...` | Lower `--krum-f` or collect more updates. |
+| `the round is larger than the element cap` | Fewer updates per round, or smaller targets. |
+| `refused_files` lists a file | See its reason code in [`files/nxu-format.md`](../files/nxu-format.md). |
+| `the reference delta does not match the round's layout` | The reference must target the same tensors and shapes. |
+| `update refused: norm_too_large` on the output | Raise `--max-rel-norm` only if you trust the inputs; median results can exceed the inputs' norms. |
+
+## 8. Test evidence
+
+- [`2026-11-30_082534Z_aggregator_c960ea0`](../../HistoryTest/runs/2026-11-30_082534Z_aggregator_c960ea0/RUN.md):
+  8 `aggregate` unit tests (each method within 0.35 of the honest mean with 30 % crafted updates, Multi-Krum drops all
+  three, clipping, trust weighting, one update per peer, layout, refusals, rank-r re-factor and determinism, helpers),
+  15 `nxu` tests including `verified_deltas`, `tests/aggregate_cli.rs` (junk, tampered and linked files refused,
+  crafted update left out, output passes `update verify`, no overwrite) and `nxu_cli`. All passed.
+- [`2026-11-30_082554Z_runtime_c960ea0`](../../HistoryTest/runs/2026-11-30_082554Z_runtime_c960ea0/RUN.md): full
+  `nexus-runtime` lib + bin suite, 711 passed, 0 failed.

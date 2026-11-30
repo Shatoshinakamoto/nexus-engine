@@ -888,6 +888,80 @@ pub fn check_against_base(
     })
 }
 
+/// One target's effective delta `(alpha/r)·B·A` as a dense row-major
+/// `[out, in]` matrix (the aggregator's unit of work, design section 7.2).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DenseDelta {
+    pub out: usize,
+    pub inp: usize,
+    pub data: Vec<f32>,
+}
+
+/// Most dense elements one update may expand to (64 Mi floats = 256 MiB).
+pub const MAX_DENSE_ELEMENTS: u64 = 64 * 1024 * 1024;
+
+/// Runs the full verifier, then expands every target to its dense
+/// effective delta.
+///
+/// **Security:** the expansion happens only after [`verify`] returned `Ok`,
+/// so no unverified byte is ever multiplied out; the total size is checked
+/// before any allocation (`TooLarge`, CWE-400 / CWE-770).
+///
+/// # Errors
+/// The verifier's refusal, or `TooLarge` when the dense form would exceed
+/// `max_elements`.
+pub fn verified_deltas(
+    bytes: &[u8],
+    base: &dyn BaseView,
+    policy: &VerifyPolicy,
+    max_elements: u64,
+) -> Result<(VerifiedUpdate, BTreeMap<String, DenseDelta>), Refusal> {
+    let parsed = parse_and_authenticate(bytes, policy)?;
+    let v = check_against_base(bytes, &parsed, base, policy)?;
+    let m = &parsed.manifest;
+    let r = m.rank as usize;
+    let mut total: u64 = 0;
+    for t in &m.targets {
+        let ws = base.shape(t).ok_or(Refusal::WrongBase)?;
+        let n = (ws[0] as u64)
+            .checked_mul(ws[1] as u64)
+            .ok_or(Refusal::TooLarge)?;
+        total = total.checked_add(n).ok_or(Refusal::TooLarge)?;
+    }
+    // SECURITY: size checked before allocating the dense matrices (CWE-770).
+    if total > max_elements {
+        return Err(Refusal::TooLarge);
+    }
+    let scale = ((m.alpha_milli as f64 / 1000.0) / r as f64) as f32;
+    let data = &bytes[parsed.data_offset..];
+    let mut out_map = BTreeMap::new();
+    for t in &m.targets {
+        let ws = base.shape(t).ok_or(Refusal::WrongBase)?;
+        let (out, inp) = (ws[0], ws[1]);
+        let (an, bn) = lora_names(t).ok_or(Refusal::TargetNotAllowed)?;
+        let ta = &parsed.tensors[&an];
+        let tb = &parsed.tensors[&bn];
+        let a = decode(ta.dtype, &data[ta.start..ta.end]);
+        let b = decode(tb.dtype, &data[tb.start..tb.end]);
+        let mut d = vec![0f32; out * inp];
+        for o in 0..out {
+            let row = &mut d[o * inp..(o + 1) * inp];
+            for k in 0..r {
+                let bk = b[o * r + k] * scale;
+                if bk == 0.0 {
+                    continue;
+                }
+                let ak = &a[k * inp..(k + 1) * inp];
+                for (x, y) in row.iter_mut().zip(ak) {
+                    *x += bk * y;
+                }
+            }
+        }
+        out_map.insert(t.clone(), DenseDelta { out, inp, data: d });
+    }
+    Ok((v, out_map))
+}
+
 /// Full verifier: [`parse_and_authenticate`] then [`check_against_base`].
 pub fn verify(
     bytes: &[u8],
@@ -1309,6 +1383,48 @@ mod tests {
         assert_eq!(bytes, good(&k));
         // Header length is a multiple of 8, like every safetensors writer.
         assert_eq!(u64::from_le_bytes(bytes[..8].try_into().unwrap()) % 8, 0);
+    }
+
+    #[test]
+    fn verified_deltas_expand_scale_b_a_and_respect_the_element_cap() {
+        let k = key("dense");
+        let bytes = good(&k);
+        let (v, d) =
+            verified_deltas(&bytes, &base(), &VerifyPolicy::at(NOW), MAX_DENSE_ELEMENTS).unwrap();
+        assert_eq!(d.len(), 2);
+        let scale = 4.0f32 / R as f32;
+        let src = adapter(1.0);
+        let a = decode(Dt::F32, &src[0].data);
+        let b = decode(Dt::F16, &src[1].data);
+        let m = &d[T1];
+        assert_eq!((m.out, m.inp), (OUT, INP));
+        for o in 0..OUT {
+            for i in 0..INP {
+                let want: f32 = (0..R).map(|r| scale * b[o * R + r] * a[r * INP + i]).sum();
+                assert!((m.data[o * INP + i] - want).abs() < 1e-6);
+            }
+        }
+        // Its norm matches the verifier's relative norm (base norm 100).
+        let n: f64 = m
+            .data
+            .iter()
+            .map(|x| (*x as f64).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        assert!((n / 100.0 - v.rel_norms[T1]).abs() < 1e-6);
+        // SECURITY: the cap is checked before expanding (CWE-770).
+        assert_eq!(
+            verified_deltas(&bytes, &base(), &VerifyPolicy::at(NOW), (OUT * INP) as u64)
+                .unwrap_err(),
+            Refusal::TooLarge
+        );
+        // Unverified bytes are never expanded.
+        let mut bad = bytes.clone();
+        let last = bad.len() - 1;
+        bad[last] ^= 1;
+        assert!(
+            verified_deltas(&bad, &base(), &VerifyPolicy::at(NOW), MAX_DENSE_ELEMENTS).is_err()
+        );
     }
 
     #[test]

@@ -1,0 +1,11 @@
+id: 2026-11-30_082554Z_runtime_c960ea0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 712
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 18.9
+commit: c960ea0
+machine: cloud

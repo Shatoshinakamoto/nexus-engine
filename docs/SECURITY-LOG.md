@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Robust local aggregation bounds a minority of bad `.nxu` updates (NT-04)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-22, CWE-59, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/aggregate.rs` (new), `nxu.rs` (`verified_deltas`, `DenseDelta`), `main.rs` (`update aggregate`), `tests/aggregate_cli.rs` (new)
+- **What changed:** received updates are combined only after the full verifier, on their effective deltas. Each target is clipped to the round's median norm, each signer counts once, an optional trusted reference gives updates pointing away a weight of 0, and the combination is a trimmed mean, weighted median or Multi-Krum. Dense expansion and the whole round are size-capped before allocation; the inbox reader takes only `*.nxu` regular files. The output is signed and re-verified before it is written and never overwrites.
+- **Why it is secure now:** NIST SP 800-53 SI-7 (integrity), SC-5 (resource limits); robust aggregation per design section 7.2.
+- **Accepted risk:** robust aggregation does not stop a majority of bad updates or every stealthy backdoor (design 7.4); canaries and the held-out gate on aggregated results come with NT-05. Measured on a synthetic round only so far.
+- **Verification:** [`2026-11-30_082534Z_aggregator_c960ea0`](../HistoryTest/runs/2026-11-30_082534Z_aggregator_c960ea0/RUN.md) (8 aggregate + 15 nxu unit tests, `aggregate_cli`, `nxu_cli`; all passed; with 30 % crafted updates the distance to the honest mean was 0.072 / 0.077 / 0.0024 against 8.53 for a plain mean) and [`2026-11-30_082554Z_runtime_c960ea0`](../HistoryTest/runs/2026-11-30_082554Z_runtime_c960ea0/RUN.md) (full lib + bin suite, 711 passed, 0 failed).
+
 ## 2026-11-30 — Passive training loop: idle only, preemptible, token-guarded toggles, no paths in views (NT-03b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-306, CWE-200, CWE-209, CWE-22, CWE-400
