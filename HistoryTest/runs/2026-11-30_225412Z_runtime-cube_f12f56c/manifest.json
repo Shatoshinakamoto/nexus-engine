@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "692f9df3eb4c5f9db54c61c241b3f0b8bfb62f7101de76aba04bc4d9292eef65",
+   "size": 1917
+  },
+  "command.txt": {
+   "sha256": "820b22dbc228bd1a84d911009c4d593b61543ec54215a1cbaf1dcddc18830419",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "ec3ab878f559ba578f8c09298f6349e336c26ad546285323a1199a80b030acfb",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "e6c064bb371cd1ecb4891214446781db7736d09bb1430f947b467229e97782a0",
+   "size": 3756
+  },
+  "results/summary.txt": {
+   "sha256": "7dabb655ae6e36cae1ff4c87aaa389100bef4c55704c9e6635dcfc45863fe091",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4d579b52cd16331badc93d4b63e132503fee7005ad18307e8158cbbeb3f820e5",
+  "run_id": "2026-11-30_224037Z_runtime-cube_e76d6c6"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "f12f56cf67c9a18c05be2017c3445e2477d89d36",
+  "count_unit": "",
+  "date_utc": "2026-11-30T22:54:12Z",
+  "dirty": false,
+  "duration_s": 207.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_225412Z_runtime-cube_f12f56c",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan Rubik's Cube runtime for all models",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-2 benchmark: serial vs batched vs sliced pipeline, Qwen 2.5 0.5B q8, 4-core cloud",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -81,7 +81,7 @@ first after local tests, and closes only with test evidence in `HistoryTest/runs
 | Id | Task | Spec step | Where in the code | Done when | Status |
 |---|---|---|---|---|---|
 | `RCR-1` | **Depth axis.** Layer-range forward for every native layer kind; `LayerSlice` plan balanced by weight bytes; `CubeTile` carrying residuals between slices; `cube_begin` / `cube_advance` / `cube_finish`. | Step 1 (tensor view), Step 2 (state is already per session) | `cube.rs` (new); `engine.rs` `forward_token_layers`, `forward_batch_layers`, `forward_batch_head` | Sliced and staggered runs bit-identical to whole passes for dense, MoE, Mamba, hybrid (`tests/cube_slices.rs`). | **done** (PR #360) |
-| `RCR-2` | **Cube scheduler.** Mode A deterministic ring and mode B work-stealing over `CubeTile`s inside the serving scheduler; sessions at the same slice share one batched pass; per-slice duty cycle telemetry; `NEXUS_CUBE_SLICES`, `NEXUS_CUBE_MODE`. | Step 3, Step 6 | `serving.rs` `scheduler_thread`, new `cube_sched.rs`, `/api/ps` stats | Output equals serial runs (seeded); measured against today's batching on Qwen 2.5 0.5B with 1/4/8/12 sessions, cloud and PC. | part 1 (`cube_sched.rs`) in PR; serving wiring next |
+| `RCR-2` | **Cube scheduler.** Mode A deterministic ring and mode B work-stealing over `CubeTile`s inside the serving scheduler; sessions at the same slice share one batched pass; per-slice duty cycle telemetry; `NEXUS_CUBE_SLICES`, `NEXUS_CUBE_MODE`. | Step 3, Step 6 | `serving.rs` `scheduler_thread`, new `cube_sched.rs`, `/api/ps` stats | Output equals serial runs (seeded); measured against today's batching on Qwen 2.5 0.5B with 1/4/8/12 sessions, cloud and PC. | part 1 done (#361); benchmark done (section 3a): no single-socket speed gain, so serving wiring is folded into RCR-4 (mutation windows) |
 | `RCR-3` | **Batched path breadth.** Layer-range form of `forward_embeddings_block` (image blocks), batched MoE (expert-major: sessions routed to one expert share its read), batched Gemma / Phi variants (shared with `NRT-4`). | Step 1 | `engine.rs` `forward_embeddings_block`, `run_sparse_moe_block`, `forward_batch` | Bit-identity tests per family; tokens/s for MoE with 4+ sessions. | planned |
 | `RCR-4` | **Safe Mutation Windows.** `GenSession::inject(tokens or chat turn)` applied at the next step boundary as a delta prefill at positions `cursor..cursor+k` (RoPE continues, no recompute); mailbox per session; route `POST /v1/nexus/sessions/{id}/inject`; streamed clients see an `injected` event. | Step 4 | `engine.rs` `GenSession` (new `inject`, `pending_delta`), `serving.rs` intake, `server.rs` route | Real model follows an injected instruction mid-answer; other sessions unchanged (bit-identical). | planned |
 | `RCR-5` | **Per-session adapters.** Move the adapter from `NexusEngine` to the session (`Arc<LoraOverlay>` on `InferenceState`); batched pass applies each item's own adapter; adapter cache by `.nxu` digest. | Step 5, phase 3 | `engine.rs` `apply_adapter`, `linear_batch`; `lora_overlay.rs`; `serving.rs` request field | Mixed-adapter batch equals separate runs; per-adapter RAM reported. | planned |
@@ -100,8 +100,9 @@ first after local tests, and closes only with test evidence in `HistoryTest/runs
 
 - [x] RCR-1 layer-range forward, slice plan, tiles, equivalence tests on four layer families.
 - [x] RCR-2: write `cube_sched.rs` (ring + work-stealing) as a pure scheduler with unit tests, like `batch.rs`.
-- [ ] RCR-2: wire it into `serving.rs` behind `NEXUS_CUBE_SLICES` (default 1 = today's behaviour).
-- [ ] RCR-2: benchmark on a real Qwen 2.5 0.5B `.nexus` in the cloud, then on the PC (A:), archive both.
+- [x] RCR-2: benchmark decided against wiring the ring into serving for speed (section 3a); slice boundaries enter serving with RCR-4.
+- [x] RCR-2: benchmark on a real Qwen 2.5 0.5B `.nexus` in the cloud (section 3a).
+- [ ] RCR-10: same matrix on the owner's PC (A:), more cores.
 - [ ] RCR-4: `GenSession::inject` + route + test with a real model.
 - [ ] RCR-5: per-session adapter in `InferenceState`; mixed-adapter batch test.
 - [ ] RCR-15: send the interface note to the formats and Neuro-Synaptic threads (done in thread messages 2026-11-30).
@@ -117,6 +118,25 @@ first after local tests, and closes only with test evidence in `HistoryTest/runs
    verified mapping** (no raw pointers, no `unsafe`), which keeps the integrity check at load meaningful.
 
 ---
+
+## 3a. First measurement (2026-11-30): the depth ring on one 4-core machine
+
+Greedy decode tokens/s, Qwen 2.5 0.5B q8_0 `.nexus`, 16 tokens per session, cloud container with 4 vCPU,
+`crates/nexus-runtime/examples/cube_bench.rs` via `benchmarks/cube_bench_matrix.sh`. All modes produced the same
+token ids (same SHA-256 per session count). Run: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md).
+
+| Sessions | Serial (each alone) | Whole batched pass (today) | Pipeline 2 slices, 2 thr/stage | Pipeline 4 slices, 2 thr/stage | Pipeline 4 slices, 1 thr/stage |
+|---|---|---|---|---|---|
+| 4 | 13.7 | **25.5** | 18.8 | 16.4 | 10.6 |
+| 8 | 14.5 | **35.3** | 26.4 | 25.7 | 15.8 |
+| 16 | 14.1 | **37.4** | 31.8 | 34.5 | 20.4 |
+
+**Reading.** Sharing weight reads is what pays: batching 16 sessions is 2.6x serial. Cutting the model into slices
+with one worker per slice comes close at 16 sessions (34.5 vs 37.4) but does not beat the batched pass on one
+4-core socket, as section 1 predicted. **Decision:** serving keeps the batched pass; the cube scheduler is not
+switched on in serving for speed. The ring's value on one machine is mutation windows (RCR-4), per-session
+adapters (RCR-5) and models larger than RAM (RCR-7). Pipeline speed is re-measured on the owner's PC (more cores,
+A:) and on multi-socket or GPU hardware under RCR-10.
 
 ## 4. Per-architecture plan
 
@@ -287,3 +307,4 @@ Features: **Z** depth slices (RCR-1/2/7), **T** session ring (RCR-2), **M** muta
 |---|---|---|---|
 | 2026-11-30 | RCR-1 | Layer-range forward, slice plan and tiles; sliced and staggered sessions bit-identical to whole passes on dense, MoE, Mamba and hybrid fixtures; misuse refused. | `crates/nexus-runtime/tests/cube_slices.rs`; [`2026-11-30_223428Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md), [`2026-11-30_223505Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) |
 | 2026-11-30 | RCR-2 part 1 | `cube_sched.rs`: mode A ring (admit at cycle boundaries) and mode B work-stealing (reclaim on the next tick), caps per cube / queue / slice, yield and resume, report-before-next-tick rule. Driving 4 sessions of different lengths through sliced dense, MoE, Mamba and hybrid models gives greedy output identical to serial runs in both modes. | [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed) |
+| 2026-11-30 | RCR-2 benchmark | Real Qwen 2.5 0.5B: identical outputs in all modes; batched pass 37.4 tok/s at 16 sessions vs 34.5 best sliced pipeline vs 14.1 serial; no single-socket gain from the ring. | [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md) |

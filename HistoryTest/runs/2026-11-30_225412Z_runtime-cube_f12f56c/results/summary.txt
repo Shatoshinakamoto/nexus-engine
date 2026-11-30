@@ -1,0 +1,11 @@
+id: 2026-11-30_225412Z_runtime-cube_f12f56c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 207.8
+commit: f12f56cf67c9a18c05be2017c3445e2477d89d36
+machine: cloud
