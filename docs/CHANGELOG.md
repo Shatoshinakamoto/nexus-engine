@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Sweep benchmark on the PC; Windows debug CLI crash fixed
+
+### Fixed
+- Debug builds of `nexus-runtime` crashed at startup on Windows (main-thread stack overflow, even on `--help`), failing 5 CLI integration tests there. The CLI now runs on a 16 MiB thread with its top-level future on the heap. Reproduced and verified on Linux with `ulimit -s 1024` ([run](../HistoryTest/runs/2026-11-30_092109Z_runtime_8ff5852/RUN.md)).
+
+### Added
+- Sweep-modes benchmark results from the owner's PC (Llama 3.1 8B q4_0): 26/28 correct, no wrong stops; ranked till-answered, doubling and incremental matched the one-shot audit's accuracy at about a third of its prompt tokens ([feature page §8](features/sweep-modes.md), [run](../HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a/RUN.md)).
+
 ## 2026-11-30 - DeepSeek MLA targets and per-target aggregation (NT-14a)
 
 ### Added

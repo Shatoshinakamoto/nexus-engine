@@ -1,0 +1,38 @@
+Columns: config | status | answer | grounded_slice | correct | unverified_candidate | cycles | coverage | prompt_tokens | generated_tokens | wall_s | model_ms | outcomes
+(Transcribed from the PC session's report; the raw file is A:\nexus-tests\sweep\bench2\results.json, 12,674 bytes, kept on the PC.)
+
+Q1 "What colour is the lighthouse door painted?" (expected violet)
+oneshot_full | answered | violet | s02 | true | null | 1 | 1.0 | 632 | 58 | 191.1 | 168295 | grounded
+full_k3 | answered | violet | s02 | true | null | 4 | 1.0 | 1338 | 197 | 234.7 | 228750 | grounded, not_found, not_found, not_found
+cycles2_k3 | answered | violet | s02 | true | null | 2 | 0.5 | 578 | 103 | 115.9 | 110201 | grounded, not_found
+until_seq_k3 | answered | violet | s02 | true | null | 1 | 0.25 | 272 | 57 | 68.4 | 59903 | grounded
+until_ranked_k3 | answered | violet | s02 | true | null | 1 | 0.25 | 287 | 54 | 80.0 | 71846 | grounded
+until_ranked_doubling | answered | violet | s02 | true | null | 1 | 0.0833 | 203 | 70 | 62.3 | 54180 | grounded
+incremental_ranked_k3 | answered | violet | s02 | true | null | 1 | 0.25 | 287 | 54 | 64.0 | 58488 | grounded
+
+Q2 "What is the password for the archive room?" (expected copper-otter-nine)
+oneshot_full | answered | copper-otter-nine | s07 | true | null | 1 | 1.0 | 632 | 56 | 117.3 | 109190 | grounded
+full_k3 | answered | copper-otter-nine | s07 | true | null | 4 | 1.0 | 1261 | 194 | 195.1 | 189508 | not_found, not_found, grounded, not_found
+cycles2_k3 | cycle_limit | null | null | false | null | 2 | 0.5 | 570 | 79 | 107.9 | 99420 | not_found, not_found
+until_seq_k3 | answered | copper-otter-nine | s07 | true | null | 3 | 0.75 | 898 | 139 | 141.8 | 133460 | not_found, not_found, grounded
+until_ranked_k3 | answered | copper-otter-nine | s07 | true | null | 1 | 0.25 | 308 | 80 | 79.0 | 72897 | grounded
+until_ranked_doubling | answered | copper-otter-nine | s07 | true | null | 1 | 0.0833 | 201 | 57 | 60.9 | 52415 | grounded
+incremental_ranked_k3 | answered | copper-otter-nine | s07 | true | null | 1 | 0.25 | 308 | 80 | 79.3 | 71032 | grounded
+
+Q3 "In which year was the bridge over the Elm river built?" (expected 1887)
+oneshot_full | answered | 1887 | s10 | true | null | 1 | 1.0 | 638 | 75 | 129.7 | 123910 | grounded
+full_k3 | answered | 1887 | s10 | true | null | 4 | 1.0 | 1356 | 222 | 211.4 | 203054 | not_found, not_found, not_found, grounded
+cycles2_k3 | cycle_limit | null | null | false | null | 2 | 0.5 | 602 | 101 | 105.6 | 99900 | not_found, not_found
+until_seq_k3 | answered | 1887 | s10 | true | null | 4 | 1.0 | 1356 | 222 | 227.6 | 219184 | not_found, not_found, not_found, grounded
+until_ranked_k3 | answered | 1887 | s10 | true | null | 1 | 0.25 | 280 | 60 | 64.9 | 58688 | grounded
+until_ranked_doubling | answered | 1887 | s10 | true | null | 1 | 0.0833 | 212 | 59 | 59.1 | 50713 | grounded
+incremental_ranked_k3 | answered | 1887 | s10 | true | null | 1 | 0.25 | 280 | 60 | 77.1 | 68535 | grounded
+
+Q4 "What is the cinnamon loaf at the oldest bakery called?" (expected Sunday Crown)
+oneshot_full | answered | The Sunday Crown | s05 | true | null | 1 | 1.0 | 636 | 66 | 123.8 | 115157 | grounded
+full_k3 | answered | The Sunday Crown | s05 | true | null | 4 | 1.0 | 1378 | 232 | 220.0 | 210999 | not_found, grounded, not_found, not_found
+cycles2_k3 | answered | The Sunday Crown | s05 | true | null | 2 | 0.5 | 582 | 119 | 110.9 | 104811 | not_found, grounded
+until_seq_k3 | answered | The Sunday Crown | s05 | true | null | 2 | 0.5 | 582 | 119 | 114.6 | 105612 | not_found, grounded
+until_ranked_k3 | answered | Sunday Crown | s05 | true | null | 1 | 0.25 | 306 | 53 | 70.3 | 61627 | grounded
+until_ranked_doubling | answered | Sunday Crown | s05 | true | null | 1 | 0.0833 | 204 | 49 | 61.3 | 52133 | grounded
+incremental_ranked_k3 | answered | Sunday Crown | s05 | true | null | 1 | 0.25 | 306 | 53 | 64.8 | 58827 | grounded

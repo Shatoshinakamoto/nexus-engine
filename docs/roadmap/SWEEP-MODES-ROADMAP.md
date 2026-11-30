@@ -25,7 +25,7 @@ before it can be planned). A row is Done only with an archived `HistoryTest/` ru
 | SWP-10 | CLI `nexus-runtime sweep` | Done | [`commands/sweep.md`](../commands/sweep.md) |
 | SWP-11 | `POST /v1/nexus/sweep/run` with content gate | Done | |
 | SWP-12 | Fix MA-36: the planning cycler fabricated "Verified invariant" findings | Done | now records none |
-| SWP-13 | Real-model benchmark: one-shot full audit vs full, cycles, until-answered (3 variants), incremental | Partial | cloud run archived; PC run on A: is the second verification |
+| SWP-13 | Real-model benchmark: one-shot full audit vs full, cycles, until-answered (3 variants), incremental | Partial | PC run done (26/28, no wrong stops; `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`); cloud run pending |
 | SWP-14 | Stream sweep progress (SSE per cycle) | Planned | |
 | SWP-15 | Sweep a `.nxdataset` / document index directly (slices from the dataset ledger and `documents.rs`) | Planned | today the caller passes text or slices |
 | SWP-16 | Sweep a codebase folder (slices per file / function, ids `path:line`) with path confinement | Planned | CWE-22 checks needed |
@@ -73,7 +73,8 @@ before it can be planned). A row is Done only with an archived `HistoryTest/` ru
 | Id | Task | Status |
 |---|---|---|
 | SWP-B1 | `tests/real/runtime/sweep_bench.py` (seeded planted-fact corpus, 7 configurations) | Done |
-| SWP-B2 | Cloud run, Phi-4-mini Q4 | Partial (archived; slow CPU) |
-| SWP-B3 | PC run on A: with a larger local model (dual verification) | Planned |
+| SWP-B2 | Cloud run, Phi-4-mini Q4 | Partial (first row found the evidence-citation bug, fixed in PR #339; rerun in progress, reduced to 1 question × 4 configs because the cloud CPU is slow) |
+| SWP-B3 | PC run on A: with a larger local model (dual verification) | Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`) |
 | SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03) | Planned |
 | SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC) | Planned (queued with the desktop-on-native-runtime work) |
+| SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`) | Planned (found by the PC run; not sweep code) |

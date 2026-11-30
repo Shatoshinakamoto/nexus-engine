@@ -909,10 +909,27 @@ fn main() -> ExitCode {
             return ExitCode::from(nexus_runtime::torch_convert::run_converter_main() as u8);
         }
     }
-    match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
-        Ok(rt) => rt.block_on(async_main()),
+    // The CLI future (one arm per subcommand) is large in debug builds, and Windows gives the main thread only
+    // 1 MiB of stack: debug `nexus-runtime.exe --help` overflowed it (PC run 2026-11-30, exit 0xC00000FD;
+    // reproduced on Linux with `ulimit -s 1024`). The async runtime is therefore driven from a named thread with
+    // an explicit stack, and the top-level future is boxed so its state lives on the heap.
+    // SECURITY: a fixed, bounded stack size (no input-dependent sizing, CWE-770); a failure to start or a panic
+    // on that thread ends the process with a failure code instead of continuing (fail closed).
+    const CLI_STACK_BYTES: usize = 16 * 1024 * 1024;
+    let worker = std::thread::Builder::new()
+        .name("nexus-cli".into())
+        .stack_size(CLI_STACK_BYTES)
+        .spawn(|| match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
+            Ok(rt) => rt.block_on(Box::pin(async_main())),
+            Err(err) => {
+                eprintln!("error: the async runtime could not start: {err}");
+                ExitCode::FAILURE
+            }
+        });
+    match worker {
+        Ok(handle) => handle.join().unwrap_or(ExitCode::FAILURE),
         Err(err) => {
-            eprintln!("error: the async runtime could not start: {err}");
+            eprintln!("error: the command thread could not start: {err}");
             ExitCode::FAILURE
         }
     }
