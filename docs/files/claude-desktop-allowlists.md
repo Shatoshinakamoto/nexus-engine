@@ -152,7 +152,7 @@ name is refused before the payload is read (CWE-749). The first 27 were added on
 (plan §4.6); the four `setup.*` methods were added the same day for the first-run wizard (plan §5.5, PR 4b), then
 `services.keep`, `approvals.pending` and `approvals.decline` (PR 4c) and the two `updates.*` methods (2026-11-24, plan
 §10.4), then the eight `workspace.*` methods of the chat Workspace (2026-11-24, desktop phase 7, plan P22/P51) and the five `connections.*` methods (2026-11-24, desktop phase 8,
-plan P26), so there are 49. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`, parity-tested).
+plan P26), then `models.pick` (2026-11-30, Model Workshop intake), so there are 50. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`, parity-tested).
 
 | Method | Purpose | Payload cap |
 |---|---|---|
@@ -162,9 +162,10 @@ plan P26), so there are 49. The Tauri shell checks the same list (`claude-rust/c
 | `services.list`, `services.start`, `services.stop`, `services.restart`, `services.logs` | Service supervisor. | 4 KiB |
 | `services.keep` | Keep a service that was left running from the last session (Home's "Left running from last session" offer); written to Activity, starts and stops nothing. Added 2026-11-24, PR 4c. | 4 KiB |
 | `proxy.call`, `runtime.call` | One named action of the proxy or runtime; the shared endpoint table turns it into a fixed method and path. | 257 KiB |
-| `chat.start`, `chat.cancel` | Streamed chat through the proxy. | 2 MiB + 16 KiB, 4 KiB |
+| `chat.start`, `chat.cancel` | Streamed chat through the proxy. Since 2026-11-30 a user message may carry `images`: at most 8 base64 PNG pictures, 6 MiB in all, checked in `core/src/chat.rs` (strict base64, PNG signature). | 8 MiB + 64 KiB (was 2 MiB + 16 KiB), 4 KiB |
 | `models.scan` | List model files in folders the person picked. | 193 KiB |
 | `models.pull` | Download a model through the local Ollama (asks first). | 4 KiB |
+| `models.pick` | `{ mode: "files" \| "folder" }`: open the operating system's Browse files (several) or Browse folder dialog and return only the allow-listed models in what was chosen (section 11c). The page never names a path. Drops on the window go through the same intake and arrive as a `drop` event. Added 2026-11-30 (Model Workshop intake). | 4 KiB |
 | `catalog.search` | Search the Hugging Face Hub when the privacy switch allows it. | 4 KiB |
 | `config.get`, `config.set`, `config.reset`, `config.exportJson`, `config.importJson` | Settings. | 4 KiB, 65 KiB, 4 KiB, 4 KiB, 129 KiB |
 | `secrets.list`, `secrets.set`, `secrets.remove` | Keys: names and dates only, values are write-only. | 4 KiB, 33 KiB, 4 KiB |
@@ -281,6 +282,25 @@ added 2026-11-24 (desktop phase 7, chat Workspace P22/P51) by the NEXUS Desktop 
 Names are compared in lower case. The list is defence in depth next to the person's own choice of folder: a key
 saved under another name is not recognised, so attach project folders, not folders that hold keys. Changing the
 list needs review by the app's maintainers; removing an entry lets the chat read that kind of file.
+
+### 11c. Model intake allow-list (drag and drop, Browse files, Browse folder)
+
+`claude-rust/core/src/model_intake.rs` and `models::format_of` (added 2026-11-30 at the owner's request, so the
+Workshop's Convert, Merge and Fuse pages can take dropped or browsed files and folders):
+
+| Entry | Why it is there |
+|---|---|
+| `.gguf` | llama.cpp / Ollama / LM Studio weights; read by convert and fuse. |
+| `.safetensors`, `.safetensors.index.json` | Hugging Face weights; the index stands for a sharded model (its shards are hidden). |
+| `.nxm`, `.nexus` | NEXUS models (listed; Convert says they are already converted). |
+| `.onnx`, `.npy`, `.npz` | Listed for the Models view; not convertible yet (the page says so). |
+| `.pt`, `.pth`, `pytorch_model.bin`, `pytorch_model-NNNNN-of-NNNNN.bin` | PyTorch weights for the sandboxed converter. |
+| `sha256-<64 hex>` with the `GGUF` magic | Ollama blobs; the first 4 bytes are read to tell weights from Ollama's small text blobs. Named from Ollama's manifests (at most 4,000 files of 256 KiB). |
+
+Refused always: links given directly (a dropped shortcut or symlink), linked folders inside a dropped folder, linked
+files whose real path leaves the dropped folder, anything that is not a regular file, files under 1 KiB, more than 64
+items per drop, more than 512 results. Changing the list exposes new file types to the runtime's jobs, so changes
+need review by the code owner and a row here with the date and the reason.
 
 ### 11b. Connection addresses
 
