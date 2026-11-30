@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Rubik's Cube runtime: first real-model benchmark
+
+### Added
+- `crates/nexus-runtime/examples/cube_bench.rs` and `benchmarks/cube_bench_matrix.sh`: greedy decode of N sessions alone, in one batched pass, or as a sliced stage-parallel pipeline; tokens/s and a SHA-256 of the ids.
+
+### Changed
+- Plan section 3a: on Qwen 2.5 0.5B (4 vCPU) every mode gives identical tokens; the batched pass stays fastest (37.4 tok/s at 16 sessions vs 34.5 for the best pipeline, 14.1 serial), so serving is not switched to the ring for speed. Evidence: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md).
+
 ## 2026-11-30 - Rubik's Cube runtime: cube scheduler (RCR-2 part 1)
 
 ### Added

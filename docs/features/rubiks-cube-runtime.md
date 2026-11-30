@@ -57,6 +57,23 @@ sessions run which slice. Sessions at the same slice form one tile, so the slice
 
 It is not wired into the HTTP server yet (RCR-2 part 2, behind `NEXUS_CUBE_SLICES`, default off).
 
+### Measured on a real model (2026-11-30)
+
+`examples/cube_bench.rs` decodes N sessions in three forms (each alone, one batched pass, sliced pipeline with one
+worker thread per slice) and prints tokens/s and a SHA-256 of the generated ids. On Qwen 2.5 0.5B q8_0 (4 vCPU)
+all forms gave the same ids; the batched pass was fastest (37.4 tok/s at 16 sessions, pipeline best 34.5, serial
+14.1). Full table: [`roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`](../roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md) section 3a.
+
+```sh
+cargo build --release -p nexus-runtime --example cube_bench
+./target/release/examples/cube_bench MODEL.nexus whole 8 16
+NEXUS_MATVEC_THREADS=2 ./target/release/examples/cube_bench MODEL.nexus pipeline 8 16 4
+benchmarks/cube_bench_matrix.sh MODEL.nexus
+```
+
+Arguments: model path, mode (`serial`, `whole`, `pipeline`), sessions 1..=64, tokens 1..=512, slices (pipeline,
+default 4). `NEXUS_MATVEC_THREADS` sets row-sharding threads per matvec.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -120,4 +137,5 @@ unchanged by this feature.
 - Regression: `nexus-runtime` lib tests (730) and the `runtime_integration`, `mla_native`, `lora_native`,
   `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
 - `cube_sched.rs` unit tests (8) and `cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs`: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
+- Benchmark: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md) (real model, identical outputs in every mode).
 - Archived runs: [`2026-11-30_223428Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (cube + integration suites, 80 passed, 0 failed, 3 skipped) and [`2026-11-30_223505Z_runtime-cube_088ac04`](../../HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md) (lib unit tests).
