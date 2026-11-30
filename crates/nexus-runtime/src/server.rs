@@ -166,6 +166,9 @@ struct FourthModeSnapshot {
     p2p_sweep_peers: Vec<crate::fourth_mode::P2pSweepPeer>,
 }
 
+/// Desktop parity routes (LoRA training job, chat adapters, `.nxu` inspection); see that file's header.
+mod desktop_routes;
+
 /// Shared runtime state held by the Axum router.
 pub struct RuntimeAppState {
     pub models_dir: PathBuf,
@@ -762,7 +765,7 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/datasets/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
-const MANAGEMENT_READ_EXACT: &[&str] = &["/v1/nexus/jobs", "/v1/nexus/supervisor"];
+const MANAGEMENT_READ_EXACT: &[&str] = &["/v1/nexus/jobs", "/v1/nexus/supervisor", "/v1/nexus/adapters"];
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
@@ -789,6 +792,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/retrieval/settings",
     "/v1/nexus/quorums",
     "/v1/nexus/runtime/config",
+    // SECURITY: installing a chat adapter changes every answer of a model; inspecting reads local files (CWE-306).
+    "/v1/nexus/adapters",
+    "/v1/nexus/updates/",
     // SECURITY: the loopback shutdown route needs the management token and a local Origin (W1 / Windows graceful stop, CWE-306).
     "/v1/nexus/shutdown",
     // SECURITY: voice cloning speaks in a real person's voice; the owner's app only (UNX-SEC-18, CWE-306).
@@ -1518,6 +1524,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/jobs/native", post(handle_jobs_native_post))
         .route("/v1/nexus/jobs/fuse", post(handle_jobs_fuse_post))
+        // Desktop parity (2026-11-30): LoRA training job, chat adapters, `.nxu` inspection (desktop_routes.rs).
+        .route("/v1/nexus/jobs/lora-train", post(desktop_routes::handle_jobs_lora_train_post))
+        .route(
+            "/v1/nexus/adapters",
+            get(desktop_routes::handle_adapters_get).post(desktop_routes::handle_adapters_post),
+        )
+        .route("/v1/nexus/updates/inspect", post(desktop_routes::handle_updates_inspect_post))
         .route("/v1/nexus/jobs/:job_id/result", get(handle_jobs_result_get))
         .route(
             "/v1/nexus/jobs/:job_id/limits/check",

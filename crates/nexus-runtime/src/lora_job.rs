@@ -1,0 +1,323 @@
+//! File: crates/nexus-runtime/src/lora_job.rs
+//!
+//! Purpose: native LoRA training of a `.nexus` model as a runtime **job** (owner request 2026-11-30, thread "Bring
+//! all new features into the desktop app"): the same work as the `nexus-runtime train-lora` command (NRT-9/NRT-10),
+//! callable from the HTTP job runner so NEXUS Desktop can start, watch and cancel it. The output is a signed `.nxu`
+//! update that the runtime can install as a chat adapter.
+//!
+//! Inputs: an already validated and digest-checked `.nexus` model, JSONL training data and optional held-out JSONL
+//! (paths chosen by the runner, never by this module), numeric settings checked here, a stop hook.
+//! Outputs: the `.nxu` file at `out` and a [`LoraJobReport`] with measured numbers.
+//!
+//! Security:
+//!  - Every count and rate is range-checked before any weight is touched (CWE-20, CWE-400).
+//!  - The memory budget is checked before training (resident vs slice-swept), so a model that does not fit is
+//!    refused instead of exhausting RAM (CWE-400, CWE-770).
+//!  - The stop hook (cancel, wall-time cap) is polled between steps (NIST SC-5).
+//!  - The update is signed with the node's key and must pass this node's own verifier before it is written; the
+//!    writer refuses to overwrite or follow links (CWE-345, CWE-59).
+//!
+//! Dependencies: `lora_train` (trainer), `lora_overlay` (base view), `nxu` (sign/verify/write), `media_signing`.
+//! TODO(security): `main.rs::train_lora_command` holds the same steps for the CLI; fold it onto this function once
+//! the runtime thread's open PRs that touch `main.rs` have merged, so the two cannot drift.
+
+use std::path::Path;
+
+use serde::Serialize;
+
+use crate::lora_train::LoraConfig;
+
+/// Largest `steps` a job may ask for.
+pub const MAX_JOB_STEPS: usize = crate::lora_train::MAX_TRAIN_STEPS;
+
+/// The settings of one LoRA training job.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LoraJobSettings {
+    pub rank: usize,
+    pub alpha: f32,
+    pub lr: f64,
+    pub steps: usize,
+    pub batch: usize,
+    /// Projections to adapt; empty means all of `lora_train::LORA_ROLES`.
+    pub roles: Vec<String>,
+    pub seed: u64,
+    /// Hold one layer at a time (slice-swept, NRT-10) even when the whole base would fit.
+    pub sweep: bool,
+    /// Memory budget for the base in MiB; above it the job sweeps, and refuses when even one layer does not fit.
+    pub max_resident_mb: Option<u64>,
+    /// `bf16` (default), `f16` or `f32`.
+    pub export_dtype: String,
+    /// Update lifetime in hours (1..=720).
+    pub lifetime_hours: i64,
+}
+
+impl Default for LoraJobSettings {
+    fn default() -> Self {
+        Self {
+            rank: 8,
+            alpha: 16.0,
+            lr: 1e-3,
+            steps: 100,
+            batch: 4,
+            roles: Vec::new(),
+            seed: 1,
+            sweep: false,
+            max_resident_mb: None,
+            export_dtype: "bf16".into(),
+            lifetime_hours: 168,
+        }
+    }
+}
+
+impl LoraJobSettings {
+    /// Range checks, no file access.
+    ///
+    /// Security: allow-lists every field so a request cannot ask for unbounded work (CWE-20, CWE-400).
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if !(1..=64).contains(&self.rank) {
+            return Err("lora-rank-out-of-range");
+        }
+        if !(self.alpha.is_finite() && self.alpha > 0.0 && self.alpha <= 1024.0) {
+            return Err("lora-alpha-out-of-range");
+        }
+        if !(self.lr.is_finite() && self.lr > 0.0 && self.lr <= 1.0) {
+            return Err("lora-lr-out-of-range");
+        }
+        if self.steps == 0 || self.steps > MAX_JOB_STEPS {
+            return Err("lora-steps-out-of-range");
+        }
+        if !(1..=64).contains(&self.batch) {
+            return Err("lora-batch-out-of-range");
+        }
+        if self.roles.len() > crate::lora_train::LORA_ROLES.len()
+            || self.roles.iter().any(|r| !crate::lora_train::LORA_ROLES.contains(&r.as_str()))
+        {
+            return Err("lora-role-unknown");
+        }
+        if !matches!(self.export_dtype.as_str(), "bf16" | "f16" | "f32") {
+            return Err("lora-export-dtype-unknown");
+        }
+        if !(1..=720).contains(&self.lifetime_hours) {
+            return Err("lora-lifetime-out-of-range");
+        }
+        if self.max_resident_mb.is_some_and(|mb| mb == 0 || mb > 16 * 1024 * 1024) {
+            return Err("lora-max-resident-out-of-range");
+        }
+        Ok(())
+    }
+
+    fn config(&self) -> LoraConfig {
+        let mut cfg = LoraConfig {
+            rank: self.rank,
+            alpha: self.alpha,
+            lr: self.lr,
+            seed: self.seed,
+            ..LoraConfig::default()
+        };
+        if !self.roles.is_empty() {
+            cfg.roles = self.roles.clone();
+        }
+        cfg
+    }
+}
+
+/// What a finished job measured.
+#[derive(Debug, Clone, Serialize)]
+pub struct LoraJobReport {
+    pub update_id: String,
+    pub targets: usize,
+    pub rank: usize,
+    pub steps: u64,
+    pub rows: u64,
+    pub trainable_params: usize,
+    pub first_loss: Option<f64>,
+    pub last_loss: Option<f64>,
+    pub eval_loss_before: Option<f64>,
+    pub eval_loss_after: Option<f64>,
+    pub max_rel_norm: f64,
+    pub bytes: usize,
+    pub seconds: f64,
+    pub mode: String,
+    pub export_dtype: String,
+    pub resident_estimate_mb: u64,
+    pub swept_estimate_mb: u64,
+}
+
+/// Trains a LoRA adapter on `model` and writes the signed `.nxu` update to `out`.
+///
+/// * `model` - a `.nexus` file the caller validated (absolute, no link, digest checked).
+/// * `data`, `eval` - JSONL `{"prompt","answer"}` files, validated by the caller.
+/// * `key_path` - the node's Ed25519 signing key file (created owner-only if missing).
+/// * `stop` - polled before and between steps; `Some(reason)` ends the job with that reason.
+/// * `progress` - called after each step with `(step, steps, loss)`.
+///
+/// Errors are short fixed texts (no internals) or the trainer's own validation message.
+///
+/// Security: see the module header (bounded work, memory check first, sign then self-verify, safe write).
+pub fn train_lora_job(
+    model: &Path,
+    data: &Path,
+    eval: Option<&Path>,
+    out: &Path,
+    key_path: &Path,
+    settings: &LoraJobSettings,
+    stop: &dyn Fn() -> Option<&'static str>,
+    progress: &dyn Fn(usize, usize, f64),
+) -> Result<LoraJobReport, String> {
+    use crate::lora_overlay::{file_sha256, NexusBase};
+    use crate::lora_train::{load_jsonl_examples, resident_bytes_estimate, swept_bytes_estimate, LoraTrainer, TrainMode};
+    use crate::nxu;
+
+    // SECURITY: all ranges first (CWE-20, CWE-400).
+    settings.validate()?;
+    // SECURITY: never overwrite an existing file (the writer also refuses, CWE-59).
+    if std::fs::symlink_metadata(out).is_ok() {
+        return Err("the output file already exists".into());
+    }
+    let engine = crate::NexusEngine::load(model, None).map_err(|e| e.to_string())?;
+    let train = load_jsonl_examples(&engine, data).map_err(|e| e.to_string())?;
+    if train.is_empty() {
+        return Err("the training data has no usable examples".into());
+    }
+    let held = match eval {
+        Some(p) => load_jsonl_examples(&engine, p).map_err(|e| e.to_string())?,
+        None => Vec::new(),
+    };
+    let signing = crate::media_signing::SigningKey::load_or_create_at(key_path)
+        .map_err(|_| "the signing key could not be loaded or created".to_string())?;
+
+    // SECURITY: the budget check happens before any weight is dequantised (CWE-400, CWE-770).
+    let resident = resident_bytes_estimate(&engine);
+    let swept = swept_bytes_estimate(&engine);
+    let budget = settings.max_resident_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    let mode = if settings.sweep || budget.is_some_and(|b| resident > b) { TrainMode::Swept } else { TrainMode::Resident };
+    if mode == TrainMode::Swept && budget.is_some_and(|b| swept > b) {
+        return Err(format!(
+            "one layer plus the LM head needs about {} MiB, above the memory budget",
+            swept / (1024 * 1024)
+        ));
+    }
+    if let Some(r) = stop() {
+        return Err(r.into());
+    }
+    let mut tr = LoraTrainer::with_mode(&engine, settings.config(), mode).map_err(|e| e.to_string())?;
+    let mean_eval = |tr: &LoraTrainer<'_>| -> Result<Option<f64>, String> {
+        if held.is_empty() {
+            return Ok(None);
+        }
+        let losses = tr.eval_losses(&held).map_err(|e| e.to_string())?;
+        Ok(Some(losses.iter().sum::<f64>() / held.len() as f64))
+    };
+    let eval_before = mean_eval(&tr)?;
+    let t0 = std::time::Instant::now();
+    let mut losses = Vec::with_capacity(settings.steps);
+    for step in 0..settings.steps {
+        // SECURITY: cancel and wall-time cap are honoured between steps (NIST SC-5).
+        if let Some(r) = stop() {
+            return Err(r.into());
+        }
+        let b: Vec<_> = (0..settings.batch)
+            .map(|i| train[(step * settings.batch + i) % train.len()].clone())
+            .collect();
+        let loss = tr.step(&b).map_err(|e| e.to_string())?;
+        if !loss.is_finite() {
+            return Err("training diverged (the loss is not a finite number); lower the learning rate".into());
+        }
+        losses.push(loss);
+        progress(step + 1, settings.steps, loss);
+    }
+    let eval_after = mean_eval(&tr)?;
+    let dt = match settings.export_dtype.as_str() {
+        "f32" => crate::native_io::Dt::F32,
+        "f16" => crate::native_io::Dt::F16,
+        _ => crate::native_io::Dt::Bf16,
+    };
+    let tensors = tr.adapter_tensors_as(dt).map_err(|e| e.to_string())?;
+    let base = NexusBase::new(engine.file(), file_sha256(model).map_err(|e| e.to_string())?);
+    let req = nxu::SignRequest {
+        base: nxu::BaseRef {
+            sha256: nxu::BaseView::sha256(&base).to_string(),
+            arch: base.arch_id().to_string(),
+            params: base.param_count(),
+        },
+        alpha_milli: (tr.config().alpha as f64 * 1000.0).round() as u64,
+        parent: None,
+        stats: nxu::Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli: None, clip_norm_milli: 0 },
+        issued_at: nxu::unix_now(),
+        lifetime_s: settings.lifetime_hours * 3600,
+    };
+    let bytes = nxu::build_update(&signing, &tensors, &req)?;
+    // SECURITY: the update must pass this node's own verifier before it is written (fail closed, CWE-345).
+    let policy = nxu::VerifyPolicy::at(nxu::unix_now());
+    let verified = nxu::verify(&bytes, &base, &policy)
+        .map_err(|r| format!("the trained update was refused by the verifier: {}", r.code()))?;
+    nxu::write_update_file(out, &bytes)?;
+    Ok(LoraJobReport {
+        update_id: verified.update_id.clone(),
+        targets: verified.manifest.targets.len(),
+        rank: verified.manifest.rank as usize,
+        steps: tr.steps(),
+        rows: tr.rows(),
+        trainable_params: tr.trainable_params(),
+        first_loss: losses.first().copied(),
+        last_loss: losses.last().copied(),
+        eval_loss_before: eval_before,
+        eval_loss_after: eval_after,
+        max_rel_norm: verified.rel_norms.values().fold(0f64, |m, v| m.max(*v)),
+        bytes: bytes.len(),
+        seconds: t0.elapsed().as_secs_f64(),
+        mode: format!("{mode:?}").to_lowercase(),
+        export_dtype: settings.export_dtype.clone(),
+        resident_estimate_mb: resident / (1024 * 1024),
+        swept_estimate_mb: swept / (1024 * 1024),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_are_range_checked() {
+        assert!(LoraJobSettings::default().validate().is_ok());
+        let bad = |f: &dyn Fn(&mut LoraJobSettings)| {
+            let mut s = LoraJobSettings::default();
+            f(&mut s);
+            s.validate().is_err()
+        };
+        assert!(bad(&|s| s.rank = 0));
+        assert!(bad(&|s| s.rank = 65));
+        assert!(bad(&|s| s.alpha = f32::NAN));
+        assert!(bad(&|s| s.lr = 0.0));
+        assert!(bad(&|s| s.lr = 2.0));
+        assert!(bad(&|s| s.steps = 0));
+        assert!(bad(&|s| s.steps = MAX_JOB_STEPS + 1));
+        assert!(bad(&|s| s.batch = 65));
+        assert!(bad(&|s| s.roles = vec!["rm -rf".into()]));
+        assert!(bad(&|s| s.export_dtype = "f8".into()));
+        assert!(bad(&|s| s.lifetime_hours = 0));
+        assert!(bad(&|s| s.max_resident_mb = Some(0)));
+    }
+
+    #[test]
+    fn an_existing_output_is_never_overwritten() {
+        let dir = std::env::temp_dir().join(format!("lora-job-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let out = dir.join("taken.nxu");
+        std::fs::write(&out, b"keep").unwrap();
+        let err = train_lora_job(
+            &dir.join("m.nexus"),
+            &dir.join("d.jsonl"),
+            None,
+            &out,
+            &dir.join("key"),
+            &LoraJobSettings::default(),
+            &|| None,
+            &|_, _, _| {},
+        )
+        .unwrap_err();
+        assert!(err.contains("already exists"));
+        assert_eq!(std::fs::read(&out).unwrap(), b"keep");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

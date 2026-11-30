@@ -86,6 +86,31 @@ fn dflt_hidden() -> usize {
 fn dflt_rank() -> usize {
     4
 }
+// `LoraTrain` defaults: the same as `nexus-runtime train-lora`.
+fn dflt_lora_rank() -> usize {
+    8
+}
+fn dflt_lora_alpha() -> f32 {
+    16.0
+}
+fn dflt_lora_lr() -> f64 {
+    1e-3
+}
+fn dflt_lora_steps() -> usize {
+    100
+}
+fn dflt_lora_batch() -> usize {
+    4
+}
+fn dflt_lora_seed() -> u64 {
+    1
+}
+fn dflt_lora_dtype() -> String {
+    "bf16".into()
+}
+fn dflt_lora_lifetime() -> i64 {
+    168
+}
 fn dflt_alpha() -> f32 {
     8.0
 }
@@ -204,6 +229,37 @@ pub enum NativeWork {
         #[serde(default)]
         min_cosine: Option<f64>,
     },
+    /// LoRA training of a `.nexus` language model (NRT-9/NRT-10), written as a signed `.nxu` update that the
+    /// runtime can install as a chat adapter (owner request 2026-11-30: the desktop app starts it). The inputs are
+    /// the model, the JSONL training data and optionally held-out JSONL; see `lora_job.rs`.
+    LoraTrain {
+        model_path: String,
+        dataset_path: String,
+        #[serde(default)]
+        eval_path: Option<String>,
+        #[serde(default = "dflt_lora_rank")]
+        rank: usize,
+        #[serde(default = "dflt_lora_alpha")]
+        alpha: f32,
+        #[serde(default = "dflt_lora_lr")]
+        lr: f64,
+        #[serde(default = "dflt_lora_steps")]
+        steps: usize,
+        #[serde(default = "dflt_lora_batch")]
+        batch: usize,
+        #[serde(default)]
+        roles: Vec<String>,
+        #[serde(default = "dflt_lora_seed")]
+        seed: u64,
+        #[serde(default)]
+        sweep: bool,
+        #[serde(default)]
+        max_resident_mb: Option<u64>,
+        #[serde(default = "dflt_lora_dtype")]
+        export_dtype: String,
+        #[serde(default = "dflt_lora_lifetime")]
+        lifetime_hours: i64,
+    },
     /// LoRA fine-tune of a frozen native MLP.
     FineTune {
         base_path: String,
@@ -251,6 +307,40 @@ impl NativeWork {
             NativeWork::Train { .. } => "train",
             NativeWork::FineTune { .. } => "fine-tune",
             NativeWork::Connector { .. } => "connector",
+            NativeWork::LoraTrain { .. } => "lora-train",
+        }
+    }
+
+    /// The settings of a `LoraTrain` work order (`None` for every other op).
+    pub fn lora_settings(&self) -> Option<crate::lora_job::LoraJobSettings> {
+        match self {
+            NativeWork::LoraTrain {
+                rank,
+                alpha,
+                lr,
+                steps,
+                batch,
+                roles,
+                seed,
+                sweep,
+                max_resident_mb,
+                export_dtype,
+                lifetime_hours,
+                ..
+            } => Some(crate::lora_job::LoraJobSettings {
+                rank: *rank,
+                alpha: *alpha,
+                lr: *lr,
+                steps: *steps,
+                batch: *batch,
+                roles: roles.clone(),
+                seed: *seed,
+                sweep: *sweep,
+                max_resident_mb: *max_resident_mb,
+                export_dtype: export_dtype.clone(),
+                lifetime_hours: *lifetime_hours,
+            }),
+            _ => None,
         }
     }
 
@@ -263,7 +353,9 @@ impl NativeWork {
             }
             NativeWork::Quantize { .. } => K::Quantize,
             NativeWork::Train { .. } => K::Train,
-            NativeWork::FineTune { .. } | NativeWork::Connector { .. } => K::FineTune,
+            NativeWork::FineTune { .. } | NativeWork::Connector { .. } | NativeWork::LoraTrain { .. } => {
+                K::FineTune
+            }
         }
     }
 
@@ -318,6 +410,20 @@ impl NativeWork {
                 (language_model_path.as_str(), "safetensors"),
                 (dataset_path.as_str(), "jsonl"),
             ],
+            // SECURITY: the model must be a `.nexus` file and the data JSONL; each is validated and digested by
+            // the runner like every other input (CWE-22, CWE-59, CWE-345).
+            NativeWork::LoraTrain {
+                model_path,
+                dataset_path,
+                eval_path,
+                ..
+            } => {
+                let mut v = vec![(model_path.as_str(), "nexus"), (dataset_path.as_str(), "jsonl")];
+                if let Some(e) = eval_path {
+                    v.push((e.as_str(), "jsonl"));
+                }
+                v
+            }
         }
     }
 
@@ -325,6 +431,7 @@ impl NativeWork {
     fn output_ext(&self) -> &'static str {
         match self {
             NativeWork::Quantize { .. } => "nexus",
+            NativeWork::LoraTrain { .. } => "nxu",
             NativeWork::Fuse { input_paths, .. } => {
                 let gguf = input_paths
                     .first()
@@ -467,6 +574,10 @@ impl NativeWork {
                     seed: *seed,
                 }
                 .validate()?;
+            }
+            // SECURITY: every LoRA setting is allow-listed before the job is accepted (CWE-20, CWE-400).
+            NativeWork::LoraTrain { .. } => {
+                self.lora_settings().ok_or("lora-settings-missing")?.validate()?;
             }
             NativeWork::Connector {
                 connector_kind,
@@ -874,6 +985,69 @@ fn execute(
                 &inputs[0], &inputs[1], &params, out, max_bytes, stop,
             )?;
             Ok(train_outcome(&rep, true))
+        }
+        NativeWork::LoraTrain { eval_path, .. } => {
+            let settings = job.work.lora_settings().ok_or("lora-settings-missing")?;
+            // SECURITY: the node's own signing key (owner-only file, created if missing); never a request value.
+            let key = crate::nxu::default_key_path()
+                .ok_or("no signing key path on this machine; set the runtime's key file")?;
+            let eval = if eval_path.is_some() { inputs.get(2).map(PathBuf::as_path) } else { None };
+            // A `.nxu` is small, but the trainer holds the base: refuse a base the memory cap cannot hold resident
+            // unless sweeping is allowed (the trainer re-checks with its own estimate).
+            let mut settings = settings;
+            if settings.max_resident_mb.is_none() {
+                settings.max_resident_mb = Some(caps.memory_mb.max(1));
+            }
+            let rep = crate::lora_job::train_lora_job(
+                &inputs[0],
+                &inputs[1],
+                eval,
+                out,
+                &key,
+                &settings,
+                stop,
+                &|_, _, _| {},
+            )?;
+            if (rep.bytes as u64) > max_bytes {
+                return Err("the update is larger than the disk cap".into());
+            }
+            // Gate: with held-out data, the loss must not get worse (5 % noise allowance); without it, the
+            // training loss must have dropped. Nothing is committed on a hold (UNX-QA-10).
+            let (before, after, metric) = match (rep.eval_loss_before, rep.eval_loss_after) {
+                (Some(b), Some(a)) => (b, a, "lora-held-out-loss"),
+                _ => (
+                    rep.first_loss.unwrap_or(f64::NAN),
+                    rep.last_loss.unwrap_or(f64::NAN),
+                    "lora-training-loss",
+                ),
+            };
+            let improved = before.is_finite() && after.is_finite() && after <= before * 1.05;
+            let (verdict, reason) = if improved {
+                ("pass".to_string(), None)
+            } else {
+                (
+                    "hold".to_string(),
+                    Some(format!(
+                        "the {} went from {before:.4} to {after:.4}; nothing was kept (try more data, fewer steps or a lower learning rate)",
+                        if metric == "lora-held-out-loss" { "held-out loss" } else { "training loss" }
+                    )),
+                )
+            };
+            let output_sha256 = sha256_file(out)?;
+            let dataset_inputs = if eval_path.is_some() { vec![1, 2] } else { vec![1] };
+            Ok(Outcome {
+                report: serde_json::to_value(&rep).unwrap_or_default(),
+                verdict,
+                reason,
+                base_score: before,
+                output_score: after,
+                weight_cosine: None,
+                metric,
+                not_measured: vec!["generation-quality".into(), "downstream-task-behaviour".into()],
+                output_sha256,
+                accepted_below: false,
+                dataset_inputs,
+            })
         }
         NativeWork::Connector {
             connector_kind,
@@ -1310,7 +1484,7 @@ pub async fn run_native_job(
                 | NativeWork::Fuse { .. }
                 | NativeWork::LoraMerge { .. } => "merge",
                 NativeWork::Quantize { .. } => "quantized",
-                NativeWork::FineTune { .. } => "adapter",
+                NativeWork::FineTune { .. } | NativeWork::LoraTrain { .. } => "adapter",
                 NativeWork::Connector { .. } => {
                     if i == 0 {
                         "extracted"
@@ -1352,6 +1526,7 @@ pub async fn run_native_job(
         NativeWork::Quantize { policy, .. } => format!("quantise:{policy}"),
         NativeWork::Train { .. } => "train".to_string(),
         NativeWork::FineTune { .. } => "fine-tune".to_string(),
+        NativeWork::LoraTrain { .. } => "lora-train".to_string(),
         NativeWork::Connector { connector_kind, .. } => format!("connector:{connector_kind}"),
     };
     let summary = EvaluationSummary {
