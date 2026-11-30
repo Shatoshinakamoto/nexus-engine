@@ -121,6 +121,16 @@ impl VisionReport {
 pub fn flatten_chat_messages(
     msgs: Vec<ChatMessageCompatInput>,
 ) -> Result<(Vec<ChatMessageInput>, VisionReport), RuntimeError> {
+    flatten_chat_messages_with_images(msgs).map(|(m, r, _)| (m, r))
+}
+
+/// [`flatten_chat_messages`] that also returns every `data:` URL image part as `(message index, url)`, in order,
+/// for a model with a native vision encoder (NRT-1). Remote URLs are never returned (they are not fetched, CWE-918).
+#[allow(clippy::type_complexity)]
+pub fn flatten_chat_messages_with_images(
+    msgs: Vec<ChatMessageCompatInput>,
+) -> Result<(Vec<ChatMessageInput>, VisionReport, Vec<(usize, String)>), RuntimeError> {
+    let mut data_urls: Vec<(usize, String)> = Vec::new();
     let mut report = VisionReport {
         image_parts: 0,
         data_url_bytes: 0,
@@ -168,6 +178,7 @@ pub fn flatten_chat_messages(
                                 report.data_url_bytes += url.len() as u64;
                                 let mime = rest.split(';').next().unwrap_or("").to_string();
                                 report.mime_types.push(mime);
+                                data_urls.push((out.len(), url));
                             } else if url.starts_with("http://") || url.starts_with("https://") {
                                 report.remote_references += 1;
                             } else {
@@ -193,7 +204,7 @@ pub fn flatten_chat_messages(
             content,
         });
     }
-    Ok((out, report))
+    Ok((out, report, data_urls))
 }
 
 /// A display-safe fragment of an unknown part type for the refusal message:

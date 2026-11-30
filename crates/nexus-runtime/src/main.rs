@@ -115,6 +115,10 @@ enum Commands {
         /// Output full generation result and telemetry as JSON.
         #[arg(long, default_value_t = false)]
         json: bool,
+        /// PNG picture to show the model with the prompt (repeatable, at most 8; implies --chat). Needs a model
+        /// converted with its vision encoder (Gemma 3). The file is decoded by the bounded in-tree PNG decoder.
+        #[arg(long = "image")]
+        images: Vec<PathBuf>,
     },
 
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
@@ -544,8 +548,23 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             gpu,
             include_prompt_token_ids,
             json,
+            images,
         } => {
             let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
+            // SECURITY: each picture is size-capped before it is read and decoded by the bounded PNG decoder
+            // (CWE-400, CWE-409); a decode error names no path (CWE-209).
+            let mut pictures = Vec::with_capacity(images.len());
+            for path in &images {
+                let meta = std::fs::metadata(path)?;
+                if meta.len() > 32 * 1024 * 1024 {
+                    return Err(nexus_runtime::RuntimeError::InvalidInput("image file is larger than 32 MiB".into()));
+                }
+                let bytes = std::fs::read(path)?;
+                let img = nexus_runtime::image_codec::decode_image_rgb(&bytes)
+                    .map_err(|e| nexus_runtime::RuntimeError::InvalidInput(format!("image could not be decoded: {e}")))?;
+                pictures.push((0usize, img));
+            }
+            let chat = chat || !pictures.is_empty();
             let params = GenParams {
                 max_tokens,
                 temperature: temp,
@@ -578,7 +597,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             let result = if json {
                 if chat {
-                    engine.generate_chat(&messages, &params, |_, _| true)?
+                    engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)?
                 } else {
                     engine.generate(&prompt, &params, |_, _| true)?
                 }
@@ -590,7 +609,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     true
                 };
                 let res = if chat {
-                    engine.generate_chat(&messages, &params, &mut write_piece)?
+                    engine.generate_chat_images(&messages, &pictures, &params, &mut write_piece)?
                 } else {
                     engine.generate(&prompt, &params, &mut write_piece)?
                 };

@@ -1,0 +1,69 @@
+# Native NEXUS runtime: coverage audit and staged plan
+
+Started 2026-11-30 at the owner's request: every capability the project tests must run **inside NEXUS**
+(`nexus-runtime`, in-process Rust), not through Ollama or llama.cpp. Running a converted `.nxm` / `.nexus` file in
+Ollama or llama.cpp proves only that the file is well formed; it is not evidence that NEXUS can run the model.
+From this plan on, a capability counts as done only when a **native NEXUS run on a real model file** is archived in
+`HistoryTest/`.
+
+Rule IDs: `NRT-<stage>` (one per stage). Status words: **native** (runs in-process on real weights, archived run),
+**partial** (native but a known gap), **contract only** (validation and shapes, no model math), **external**
+(runs in a separate non-NEXUS process), **refused** (named refusal), **none**.
+
+## 1. Audit: what the runtime really does today (read from the code, 2026-11-30)
+
+| Modality / model type | Status | Where | What is real, what is missing |
+|---|---|---|---|
+| Text, dense transformer (Llama, Qwen 2/2.5/3, Mistral, Phi-3/4, Gemma 1/2/3, Gemma 4 12B/31B, Granite 3, GLM-4, gpt-oss) | **native** | `engine.rs`, `nexus-ollama/arch.rs` | Full forward pass on `.nexus` v1 (q4_0, q8_0, f16, ternary). Batched forward only for plain Llama-style layers; Gemma/Phi run token by token. |
+| Text, sparse MoE (Mixtral, Qwen3-MoE, gpt-oss, grown MoE) | **native** | `engine.rs` `run_sparse_moe_block` | True top-k. Missing: DeepSeek-V2/V3 MLA attention, so DeepSeek-Coder-V2 and the 671B DeepSeek `.nxm` cannot generate in NEXUS. |
+| Text, SSM / hybrid (Mamba, Mamba-2, Granite 4 hybrid) | **native** | `engine.rs` | Missing: LFM2 short-conv, Qwen3.5 / Qwen3-Next Gated DeltaNet (refused). |
+| Gemma 4 E2B/E4B (per-layer embeddings), Gemma 4 26B MoE, shared-KV layers | **refused** | `arch.rs` | Named refusals; need per-layer embedding inputs and shared KV. |
+| Vision-language (Gemma 3, Qwen3-VL, Ministral 3) | **native for Gemma 3** (since NRT-1), none for the others | `vision.rs` is contract only; `embed_rerank.rs` only counts image parts | No vision encoder, no image decode in chat, no way to feed embeddings into the text model. Stage 1 closes this for Gemma 3. |
+| Embeddings (`/v1/embeddings`) | **partial, weak** | `embed_rerank.rs` | Mean of the input-token embedding rows of the chat model. No encoder forward; BERT, nomic-bert, embeddinggemma, qwen3-embedding GGUFs are refused at convert. |
+| Rerank | **partial, weak** | `embed_rerank.rs` | Cosine over the same mean-pooled token rows. No cross-encoder. |
+| Tool / function calling | **native** (text level) | `tool_calls.rs` | Prompt block, bounded parser, allowlist and JSON checks. Works with any chat model the engine runs; quality depends on the model's tool template (Qwen, Llama 3.x, gpt-oss Harmony). No per-family native tool templates yet. |
+| Diffusion text-to-image, image-to-image (SD-Turbo) | **native** | `image_diffusion_candle.rs` | Real on CPU via candle. Missing: SDXL, SD 1.5 full-step schedulers, FLUX, LoRA on diffusers, `.nxm` packing of diffusers folders. |
+| Image classification (ViT safety model) | **native** | `media_safety_models.rs` | candle ViT. |
+| Speech-to-text (Whisper) | **native** | `speech_asr_candle.rs` | candle Whisper tiny/base/small. |
+| Voice activity | **native** | `speech_vad.rs` | |
+| Text-to-speech (Piper) | **external** | `speech_tts_worker.rs` | Separate GPL process by design (licence), not in-process. |
+| Voice cloning (kNN-VC) | **external** | `voice_clone_worker.rs` | Python/torch worker. |
+| Text-to-music (MusicGen small) | **native** | `audio_musicgen_candle.rs` | candle. |
+| Audio-in / video-in LLMs | **contract only** | `av.rs` | No audio encoder feeding a text model. |
+| Text classification (DistilBERT) | **native** | `media_safety_models.rs` | candle. |
+| GPU | **partial** | `gpu_inference.rs` | One Q8 tensor offload via wgpu, experimental. Everything else CPU. |
+| Convert: native `.nxm` v2 | **partial** | `compile_nxm_v2.rs` | Holds the model several times in RAM (real run F5); 600B-class models go through linked GGUF composites instead. |
+| Dequantisation | **partial** | `nexus-ternary-kernels` | Scalar dequant on load and for f16; no SIMD path. |
+
+## 2. Staged plan
+
+Each stage is one or more small PRs, merged lowest number first after local tests. Each stage closes only with a
+native run on a real model archived in `HistoryTest/runs/`.
+
+| Stage | Goal | Done when |
+|---|---|---|
+| `NRT-1` Vision: Gemma 3 | SigLIP encoder + Gemma 3 projector in-process; PNG/JPEG image parts in `/v1/chat/completions` and `/api/chat`; image embeddings fed into the text model with bidirectional attention over the image block; vision tensors carried in `.nexus` (Ollama projector layer or `--mmproj`). | Gemma 3 4B `.nexus` describes real test pictures correctly, native, archived. |
+| `NRT-2` Real embeddings | Encoder-only forward (BERT / nomic-bert / embeddinggemma / Qwen3-Embedding pooling) instead of mean token rows; converter stops refusing those GGUFs and tags them `feature-extraction`. | Cosine ranking on a fixed retrieval set beats the old mean-row baseline, native, archived. |
+| `NRT-3` Missing text architectures | DeepSeek-V2/V3 MLA (DeepSeek-Coder-V2 Lite first, then the 671B through sliced loads), LFM2 short-conv, Gemma 4 E2B/E4B and 26B MoE, Qwen3.5 Gated DeltaNet. | Each family answers a fixed question set correctly, native, archived. |
+| `NRT-4` Speed and scale | SIMD dequant and q4/q8 matvec, batched forward for Gemma/Phi variants, streaming `.nxm` v2 compile (fix F5). | Measured tokens/s and peak RSS before/after; 70B-class compile within RAM budget. |
+| `NRT-5` Vision: more families | Qwen2.5-VL / Qwen3-VL (dynamic resolution, M-RoPE), Ministral 3 / Pixtral, LLaVA-style CLIP projectors. | Same picture set, native, archived per family. |
+| `NRT-6` Tool templates | Per-family native tool-call rendering and parsing (Llama 3.x JSON, Qwen `<tool_call>`, Mistral `[TOOL_CALLS]`, Harmony) with a real multi-turn tool loop test. | Tool-call success rate on a fixed task set per family, native, archived. |
+| `NRT-7` Diffusion breadth | SD 1.5 / SDXL schedulers and LoRA on candle; diffusers folders as `.nxm` components. | Fixed-seed pictures plus the safety gate, native, archived. |
+| `NRT-8` Audio-in LLMs | Whisper-encoder style audio towers into a text model (Gemma 3n / Qwen2-Audio class). | Spoken-question test set, native, archived. |
+
+Owner follow-ups queued after this plan: desktop app end to end on the native runtime; benchmarks of the desktop's
+incremental sweep and the other new execution modes; hardening plus full desktop test runs in the cloud and on the
+owner's PC.
+
+## 3. Security
+
+- All model files and all request bodies (images included) are untrusted input. Every new decoder and encoder
+  validates sizes and shapes before allocating (CWE-20, CWE-400, CWE-409, CWE-190), refuses unknown layouts by name
+  rather than computing something else (CWE-754), and never echoes paths or user text into errors (CWE-209).
+- No new code path executes model content; weights are data (GGUF, safetensors, `.nexus`), never pickle (CWE-502).
+- New third-party crates are pinned exactly and checked against OSV / RustSec before they are added (CLAUDE.md §2).
+
+## 4. Progress log
+
+- 2026-11-30: audit written; `NRT-1` started (converter half handed over from the "Replace mock features" thread).
+- 2026-11-30: `NRT-1` done for Gemma 3 (PNG): real run [`2026-11-30_071932Z_runtime-vision_d81e3f5`](../../HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md), 6 passed. JPEG input and pan-and-scan remain open. Feature page: [`features/native-vision.md`](../features/native-vision.md).

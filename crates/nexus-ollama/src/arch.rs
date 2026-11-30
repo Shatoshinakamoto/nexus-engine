@@ -173,6 +173,73 @@ pub struct ArchVariant {
     /// The `rope_freqs` divisors apply to global layers only (Gemma 4 proportional RoPE); sliding layers rotate fully.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rope_factors_global_only: bool,
+    /// Vision encoder that turns an image into soft tokens for this text model (Gemma 3 SigLIP). Its tensors are
+    /// stored under their llama.cpp `mmproj` names (`v.*`, `mm.*`). `None` for a text-only model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vision: Option<VisionSpec>,
+}
+
+/// Geometry of a vision encoder and its projector, read from a llama.cpp `clip` (mmproj) GGUF.
+///
+/// Only the `gemma3` projector (SigLIP ViT, 4x4 average pool, soft-embedding RMS norm, linear projection) is
+/// defined; [`VisionSpec::validate`] refuses anything else and any geometry outside fixed bounds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VisionSpec {
+    /// Projector type (`clip.projector_type`); only `"gemma3"`.
+    pub projector: String,
+    /// Square input image side in pixels (Gemma 3: 896).
+    pub image_size: usize,
+    /// Patch side in pixels (14).
+    pub patch_size: usize,
+    /// Encoder width (1152).
+    pub hidden: usize,
+    /// Encoder attention heads (16).
+    pub heads: usize,
+    /// Encoder MLP width (4304).
+    pub ff: usize,
+    /// Encoder blocks (27).
+    pub layers: usize,
+    /// LayerNorm / RMSNorm epsilon.
+    pub eps: f32,
+    /// Per-channel normalisation mean and std applied to `pixel / 255`.
+    pub image_mean: [f32; 3],
+    pub image_std: [f32; 3],
+    /// Soft tokens per image after pooling (Gemma 3: 256).
+    pub tokens_per_image: usize,
+    /// Text model width the projector outputs.
+    pub projection_dim: usize,
+}
+
+impl VisionSpec {
+    /// Checks the geometry against fixed bounds so a crafted file cannot request unbounded work or memory
+    /// (CWE-400, CWE-190) or a shape the encoder does not implement (CWE-754).
+    pub fn validate(&self, text_hidden: usize) -> Result<()> {
+        if self.projector != "gemma3" {
+            return fmt_err(format!("vision projector '{}' is not supported (only gemma3)", self.projector));
+        }
+        let patches_side = if self.patch_size > 0 { self.image_size / self.patch_size } else { 0 };
+        let pooled_side = (self.tokens_per_image as f64).sqrt() as usize;
+        let ok = (64..=2048).contains(&self.image_size)
+            && (2..=64).contains(&self.patch_size)
+            && self.image_size % self.patch_size == 0
+            && (1..=4096).contains(&self.hidden)
+            && (1..=64).contains(&self.heads)
+            && self.hidden % self.heads == 0
+            && (1..=16384).contains(&self.ff)
+            && (1..=64).contains(&self.layers)
+            && self.eps.is_finite()
+            && self.eps > 0.0
+            && self.image_std.iter().all(|s| s.is_finite() && *s > 0.0)
+            && self.image_mean.iter().all(|m| m.is_finite())
+            && pooled_side > 0
+            && pooled_side * pooled_side == self.tokens_per_image
+            && patches_side % pooled_side == 0
+            && self.projection_dim == text_hidden;
+        if !ok {
+            return fmt_err("vision encoder geometry is outside the supported bounds");
+        }
+        Ok(())
+    }
 }
 
 impl ArchVariant {

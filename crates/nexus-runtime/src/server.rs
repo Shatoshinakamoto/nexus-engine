@@ -2092,14 +2092,34 @@ pub(crate) async fn handle_v1_chat_completions(
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
     // counted and reported as received-not-grounded - never decoded).
-    let (mut messages, vision) = crate::embed_rerank::flatten_chat_messages(req.messages)?;
-    let vision_json = vision.response_json();
+    let (mut messages, vision, data_urls) =
+        crate::embed_rerank::flatten_chat_messages_with_images(req.messages)?;
+    let mut vision_json = vision.response_json();
     let clean_model = validate_model_name(&req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // NRT-1: a model with a native vision encoder SEES the pictures. Remote URLs are never fetched (CWE-918), so a
+    // vision request must carry its pictures inline. Models without an encoder keep the received-not-grounded report.
+    let pictures = if engine.supports_vision() && vision.image_parts > 0 {
+        if vision.remote_references > 0 {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "remote image URLs are not fetched; send each picture as a data:image/png;base64, URL".into(),
+            )));
+        }
+        let pics = crate::vision_input::pictures_from_data_urls(&messages, &data_urls)?;
+        vision_json = Some(serde_json::json!({
+            "image_parts": vision.image_parts,
+            "status": "grounded",
+            "encoder": "native gemma3 siglip",
+            "tokens_per_image": engine.image_tokens(),
+        }));
+        pics
+    } else {
+        Vec::new()
+    };
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
         req.max_tokens.or(Some(rt_cfg.default_max_tokens)),
@@ -2165,7 +2185,7 @@ pub(crate) async fn handle_v1_chat_completions(
             if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
                 // When tools are active, buffer the assistant turn so `<tool_call>` JSON blocks
                 // are emitted as clean OpenAI `delta.tool_calls` SSE chunks (`NX-P8`).
-                let result = engine.generate_chat(&messages, &params, |_, _| true);
+                let result = engine.generate_chat_images(&messages, &pictures, &params, |_, _| true);
                 match result {
                     Ok(r) if sg.check_full(&r.text).is_err() => {
                         // The buffered turn is refused whole; nothing of it was sent.
@@ -2252,7 +2272,7 @@ pub(crate) async fn handle_v1_chat_completions(
                 })
             };
             let mut blocked: Option<String> = None;
-            let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
+            let result = engine.generate_chat_images(&messages, &pictures, &params, |_tok_id, piece| {
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -2317,7 +2337,7 @@ pub(crate) async fn handle_v1_chat_completions(
     }
 
     let res =
-        tokio::task::spawn_blocking(move || engine.generate_chat(&messages, &params, |_, _| true))
+        tokio::task::spawn_blocking(move || engine.generate_chat_images(&messages, &pictures, &params, |_, _| true))
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
@@ -2877,11 +2897,22 @@ struct OllamaOptions {
 #[derive(Debug, Deserialize)]
 struct OllamaChatRequest {
     model: String,
-    messages: Vec<ChatMessageInput>,
+    messages: Vec<OllamaChatMessage>,
     #[serde(default)]
     stream: Option<bool>,
     #[serde(default)]
     options: Option<OllamaOptions>,
+}
+
+/// One Ollama `/api/chat` message: role, text and optional base64 pictures (NRT-1).
+#[derive(Debug, Deserialize)]
+struct OllamaChatMessage {
+    role: String,
+    #[serde(default)]
+    content: String,
+    /// Base64 pictures (no data-URL prefix), as Ollama clients send them.
+    #[serde(default)]
+    images: Vec<String>,
 }
 
 async fn handle_api_chat(
@@ -2899,6 +2930,36 @@ async fn handle_api_chat(
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // NRT-1: pictures go to the model's native vision encoder; a text-only model refuses them instead of silently
+    // answering without seeing them (CWE-754). Caps and decoding live in `vision_input` (CWE-400, CWE-409).
+    let image_total: usize = req.messages.iter().map(|m| m.images.len()).sum();
+    if image_total > 0 && !engine.supports_vision() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "this model has no vision encoder; it cannot read images".into(),
+        )));
+    }
+    if image_total > crate::engine::MAX_CHAT_IMAGES {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "at most {} images are accepted per request",
+            crate::engine::MAX_CHAT_IMAGES
+        ))));
+    }
+    let mut pictures = Vec::with_capacity(image_total);
+    let mut ordinal = 0usize;
+    for m in &req.messages {
+        let is_system = m.role.eq_ignore_ascii_case("system");
+        if is_system && !m.images.is_empty() {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "images are accepted in user and assistant messages only".into(),
+            )));
+        }
+        for b64 in &m.images {
+            pictures.push((ordinal, crate::vision_input::decode_base64_picture(b64)?));
+        }
+        if !is_system {
+            ordinal += 1;
+        }
+    }
     let opts = req.options.unwrap_or_default();
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -2911,7 +2972,11 @@ async fn handle_api_chat(
         opts.seed,
         opts.stop,
     )?;
-    let messages = req.messages;
+    let messages: Vec<ChatMessageInput> = req
+        .messages
+        .into_iter()
+        .map(|m| ChatMessageInput { role: m.role, content: m.content })
+        .collect();
     let stream_enabled = req.stream.unwrap_or(false);
 
     if stream_enabled {
@@ -2931,7 +2996,7 @@ async fn handle_api_chat(
                 line
             };
             let mut blocked: Option<String> = None;
-            let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
+            let result = engine.generate_chat_images(&messages, &pictures, &params, |_tok_id, piece| {
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -2994,7 +3059,7 @@ async fn handle_api_chat(
     }
 
     let res =
-        tokio::task::spawn_blocking(move || engine.generate_chat(&messages, &params, |_, _| true))
+        tokio::task::spawn_blocking(move || engine.generate_chat_images(&messages, &pictures, &params, |_, _| true))
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.

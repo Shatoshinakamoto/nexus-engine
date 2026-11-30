@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a6cb22545f4f49fde299bddd9761220767e2641cd87ce733c080fdabb04794a",
+   "size": 1752
+  },
+  "command.txt": {
+   "sha256": "9301178d0faacb54697405c372607e050f4c58cf0ba70cd99d58a5984c7a5bd3",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "8a935daf9aa0831dc3e5b3acfab44b679943130eafcc82f1ef42916fb31e6c28",
+   "size": 238
+  },
+  "logs/output.log": {
+   "sha256": "8a5016d4415bc5c5efd797be49ded87951bd9cea213e20d17e2df3d52d814242",
+   "size": 75476
+  },
+  "results/summary.txt": {
+   "sha256": "d0cccff61d6cba7af59b19dcd374907835dc2769f0fd40c94be0c18296f432aa",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4c052e923bbee42eb319a6bb156a24d693f4c63efe47020f7d5fb44b3361dc10",
+  "run_id": "2026-11-30_071932Z_runtime-vision_d81e3f5"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2538e9603fea81fa838edbc4b0412884afff5c74",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T07:35:04Z",
+  "dirty": false,
+  "duration_s": 323.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_073504Z_runtime-vision_2538e96",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 886,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "Build full native NEXUS runtime",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-1: nexus-runtime and nexus-ollama test suites (release) with the real Gemma 3 block-exactness test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -7,6 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Native vision: Gemma 3 sees pictures inside NEXUS (NRT-1)
+
+### Added
+- Native runtime plan and coverage audit: [`roadmap/NATIVE-RUNTIME-PLAN.md`](roadmap/NATIVE-RUNTIME-PLAN.md) (stages `NRT-1`..`NRT-8`; a capability counts only with a native NEXUS run on a real model).
+- Native Gemma 3 vision encoder (`crates/nexus-runtime/src/vision_gemma3.rs`): SigLIP ViT + Gemma 3 projector on candle, PIL-style bilinear resize ([feature](features/native-vision.md)).
+- `NexusEngine::forward_embeddings_block` (embeddings in, optional bidirectional attention over the block), `encode_image`, `generate_chat_images`, `begin_session_with_images`, `ImageSpan`; Gemma 3 chat rendering with image markers (`RuntimeTokenizer::encode_chat_with_images`).
+- Evidence: real run [`2026-11-30_071932Z_runtime-vision_d81e3f5`](../HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md) (6 passed: two real photos, synthetic shapes, two pictures in one message, a no-picture control).
+- Pictures in `/v1/chat/completions` (`image_url` data URLs; response `nexus_vision.status = "grounded"`) and Ollama `/api/chat` (`images`), PNG; `nexus-runtime run --image`.
+- Converter: Gemma 3 projector stored in `.nexus` (`--mmproj`, or Ollama's `image.projector` layer picked up automatically; `VisionSpec` in the manifest).
+
+### Changed
+- Ollama `/api/chat` refuses pictures for a model without a vision encoder instead of ignoring them.
 ## 2026-11-30 - `.nxu` signed model updates (NT-01)
 
 ### Added

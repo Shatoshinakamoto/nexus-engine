@@ -45,7 +45,7 @@ pub mod universal;
 
 pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
-    ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind,
+    ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec,
 };
 pub use compile_nxm_v2::{
     assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
@@ -53,8 +53,8 @@ pub use compile_nxm_v2::{
     NxmTensorSlot, DEFAULT_MAX_NXM_V2_BYTES, TEST_CONSTANTS,
 };
 pub use compiler::{
-    compile_auto, compile_auto_format, compile_gguf, compile_ollama_model, compile_safetensors,
-    CompileOptions, QuantPolicy,
+    compile_auto, compile_auto_format, compile_gguf, compile_gguf_with_mmproj, compile_ollama_model,
+    compile_safetensors, expected_gemma3_vision_tensors, vision_spec_from_mmproj, CompileOptions, QuantPolicy,
 };
 pub use container::{
     open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,

@@ -49,6 +49,12 @@ pub struct BatchToken {
     pub want_logits: bool,
 }
 
+/// Most embedding vectors one `forward_embeddings_block` call accepts (`CWE-400`); a Gemma 3 image is 256.
+pub const MAX_EMBED_BLOCK: usize = 4096;
+
+/// Most pictures one chat request may carry (`CWE-400`; each costs a full vision-encoder pass).
+pub const MAX_CHAT_IMAGES: usize = 8;
+
 /// Prompt tokens per batched prefill pass inside `GenSession::prefill`.
 const PREFILL_SUBCHUNK: usize = 64;
 
@@ -496,6 +502,17 @@ pub struct NexusEngine {
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
     prefix_cache: std::sync::Mutex<PrefixCache>,
+    /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
+    /// the load failure so it is reported once per request instead of retried (NRT-1).
+    vision: std::sync::OnceLock<std::result::Result<crate::vision_gemma3::Gemma3Vision, String>>,
+}
+
+/// A run of image soft tokens inside a prompt: `embeds.len()` positions starting at prompt index `start`, fed to
+/// the model as embeddings (not token ids) with bidirectional attention among themselves.
+#[derive(Debug, Clone)]
+pub struct ImageSpan {
+    pub start: usize,
+    pub embeds: Vec<Vec<f32>>,
 }
 
 /// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
@@ -768,6 +785,7 @@ impl NexusEngine {
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
+            vision: std::sync::OnceLock::new(),
         })
     }
 
@@ -1129,6 +1147,233 @@ impl NexusEngine {
         Ok(out)
     }
 
+    /// True when this model carries a native vision encoder (a `.nexus` converted with its Gemma 3 projector).
+    pub fn supports_vision(&self) -> bool {
+        self.file.manifest().architecture.variant.vision.is_some()
+    }
+
+    /// Soft tokens one image becomes for this model, when it has a vision encoder.
+    pub fn image_tokens(&self) -> Option<usize> {
+        self.file
+            .manifest()
+            .architecture
+            .variant
+            .vision
+            .as_ref()
+            .map(|v| v.tokens_per_image)
+    }
+
+    /// Encodes one picture with the model's native vision encoder into soft-token embeddings of the text width
+    /// (NRT-1). The encoder is built on first use and kept for the life of the engine.
+    ///
+    /// # Errors
+    /// The model has no vision encoder, or its vision tensors are missing or malformed (fail closed, CWE-754).
+    pub fn encode_image(&self, img: &crate::image_codec::Rgb) -> Result<Vec<Vec<f32>>> {
+        let arch = &self.file.manifest().architecture;
+        let spec = arch.variant.vision.as_ref().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
+        })?;
+        let enc = self.vision.get_or_init(|| {
+            crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
+        });
+        match enc {
+            Ok(v) => v.encode(img),
+            Err(e) => Err(RuntimeError::Format(e.clone())),
+        }
+    }
+
+    /// Runs a block of input EMBEDDINGS (not token ids) through the model at positions `start_pos..`, appending to
+    /// `state`, and returns the logits after the last one. With `bidirectional`, every position of the block
+    /// attends to every other one (all keys of a layer are appended before any query attends): the Gemma 3 rule
+    /// for the soft tokens of one image. Without it, the result equals feeding the same vectors causally.
+    ///
+    /// The embeddings are used as given: no `embed_scale` (Gemma scales token embeddings only, not image
+    /// features). Weight matrices are read once per layer for the whole block.
+    ///
+    /// # Security
+    /// Validates block size, widths, finiteness and positions before computing (`CWE-20`, `CWE-400`,
+    /// `CWE-125`). Layer kinds other than dense attention are refused by name (`CWE-754`).
+    pub fn forward_embeddings_block(
+        &self,
+        embeds: &[Vec<f32>],
+        start_pos: usize,
+        state: &mut InferenceState,
+        bidirectional: bool,
+    ) -> Result<Vec<f32>> {
+        let manifest = self.file.manifest();
+        let arch = &manifest.architecture;
+        let hs = arch.hidden_size;
+        let n = embeds.len();
+        if n == 0 || n > MAX_EMBED_BLOCK {
+            return Err(RuntimeError::InvalidInput("embedding block must hold 1..=4096 vectors".into()));
+        }
+        if embeds.iter().any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite())) {
+            return Err(RuntimeError::InvalidInput(
+                "every embedding must be finite and as wide as the model".into(),
+            ));
+        }
+        let end = start_pos
+            .checked_add(n)
+            .filter(|&e| e <= arch.max_seq_len)
+            .ok_or_else(|| RuntimeError::InvalidInput("embedding block runs past max_seq_len".into()))?;
+        self.check_rope_limit(end - 1)?;
+        if state.kv_caches.len() != manifest.layers.len() {
+            return Err(RuntimeError::InvalidInput(
+                "InferenceState layer count does not match model manifest".into(),
+            ));
+        }
+        if let Some(l) = manifest.layers.iter().find(|l| l.kind != LayerKind::AttentionMlp) {
+            return Err(RuntimeError::InvalidInput(format!(
+                "embedding input is implemented for dense attention layers only (layer {} is {:?})",
+                l.index, l.kind
+            )));
+        }
+        // Batched projection when no GPU tensor is selected; otherwise one `linear` per row (same arithmetic).
+        let lin_many = |name: &str, xs: &[Vec<f32>], state: &mut InferenceState| -> Result<Vec<Vec<f32>>> {
+            if self.gpu_q8.as_ref().is_some_and(|g| g.matches(name)) {
+                let rows = self.tensor_out_rows(name)?;
+                let mut outs = Vec::with_capacity(xs.len());
+                for x in xs {
+                    let mut o = vec![0.0f32; rows];
+                    self.linear(name, x, &mut o, state)?;
+                    outs.push(o);
+                }
+                return Ok(outs);
+            }
+            let refs: Vec<&[f32]> = xs.iter().map(|v| v.as_slice()).collect();
+            let mut outs = Vec::with_capacity(xs.len());
+            for chunk in refs.chunks(crate::MAX_BATCH_ITEMS) {
+                outs.extend(self.linear_batch(name, chunk)?);
+            }
+            state.cpu_matvecs = state.cpu_matvecs.saturating_add(xs.len() as u64);
+            Ok(outs)
+        };
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        let mut hidden: Vec<Vec<f32>> = embeds.to_vec();
+        let mut scratch = vec![0.0f32; hs];
+        for (layer_pos, layer) in manifest.layers.iter().enumerate() {
+            // --- attention ---
+            let attn_norm = self.get_norm(require_role(layer, "attn_norm")?)?;
+            let mut norms = Vec::with_capacity(n);
+            for h in &hidden {
+                let mut nb = vec![0.0f32; hs];
+                rmsnorm(h, attn_norm, arch.rms_norm_eps, &mut nb)?;
+                norms.push(nb);
+            }
+            let qs = lin_many(require_role(layer, "q_proj")?, &norms, state)?;
+            let ks = lin_many(require_role(layer, "k_proj")?, &norms, state)?;
+            let vs = match layer.tensors.get("v_proj") {
+                Some(name) => lin_many(name, &norms, state)?,
+                None if arch.family == "gemma4" => ks.clone(),
+                None => {
+                    return Err(RuntimeError::Format(format!(
+                        "layer {} missing required tensor role 'v_proj'",
+                        layer.index
+                    )))
+                }
+            };
+            let mut attn_outs = Vec::with_capacity(n);
+            let mut rotated = Vec::with_capacity(n);
+            for (i, ((q, k), v)) in qs.into_iter().zip(ks).zip(vs).enumerate() {
+                let q = self.attn_prepare(layer, layer_pos, start_pos + i, q, k, v, state)?;
+                if bidirectional {
+                    rotated.push(q);
+                } else {
+                    attn_outs.push(self.attn_attend(layer, layer_pos, &q, state)?);
+                }
+            }
+            // Bidirectional: every key of the block is in the cache now, so each query sees the whole block.
+            for q in &rotated {
+                attn_outs.push(self.attn_attend(layer, layer_pos, q, state)?);
+            }
+            let projs = lin_many(require_role(layer, "o_proj")?, &attn_outs, state)?;
+            for (h, mut p) in hidden.iter_mut().zip(projs) {
+                self.add_bias(layer, "o_bias", &mut p)?;
+                self.apply_post_norm(layer, "post_attn_norm", &mut p, &mut scratch)?;
+                h.iter_mut().zip(&p).for_each(|(a, b)| *a += rs * b);
+            }
+            // --- dense MLP ---
+            let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
+            let mut norms = Vec::with_capacity(n);
+            for h in &hidden {
+                let mut nb = vec![0.0f32; hs];
+                rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
+                norms.push(nb);
+            }
+            let mut gates = lin_many(require_role(layer, "gate_proj")?, &norms, state)?;
+            let mut ups = lin_many(require_role(layer, "up_proj")?, &norms, state)?;
+            let mut acts = Vec::with_capacity(n);
+            for (g, u) in gates.iter_mut().zip(ups.iter_mut()) {
+                self.add_bias(layer, "gate_bias", g)?;
+                self.add_bias(layer, "up_bias", u)?;
+                let mut a = vec![0.0f32; g.len()];
+                if arch.variant.ffn_activation.as_deref() == Some("gelu_tanh") {
+                    geglu_elementwise(g, u, &mut a)?;
+                } else {
+                    swiglu_elementwise(g, u, &mut a)?;
+                }
+                acts.push(a);
+            }
+            let downs = lin_many(require_role(layer, "down_proj")?, &acts, state)?;
+            for (h, mut p) in hidden.iter_mut().zip(downs) {
+                self.add_bias(layer, "down_bias", &mut p)?;
+                self.apply_post_norm(layer, "post_ffn_norm", &mut p, &mut scratch)?;
+                h.iter_mut().zip(&p).for_each(|(a, b)| *a += rs * b);
+            }
+            if let Some(name) = layer.tensors.get("out_scale") {
+                let scale = self.get_norm(name)?;
+                if scale.len() != 1 || !scale[0].is_finite() {
+                    return Err(RuntimeError::Format(format!(
+                        "invalid layer output scale in layer {}",
+                        layer.index
+                    )));
+                }
+                hidden.iter_mut().flatten().for_each(|h| *h *= scale[0]);
+            }
+        }
+        state.tokens_processed += n;
+        self.logits_from_hidden(&hidden[n - 1], state)
+    }
+
+    /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
+    fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
+        let arch = &self.file.manifest().architecture;
+        let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
+            RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
+        })?;
+        let mut norm_buf = vec![0.0f32; arch.hidden_size];
+        rmsnorm(hidden, out_norm, arch.rms_norm_eps, &mut norm_buf)?;
+        let lm_head_name =
+            if !arch.tie_word_embeddings && self.file.tensor_entry("output.weight").is_some() {
+                "output.weight"
+            } else {
+                "token_embd.weight"
+            };
+        let mut logits = vec![0.0f32; arch.vocab_size];
+        self.linear(lm_head_name, &norm_buf, &mut logits, state)?;
+        if let Some(div) = arch.variant.logit_scale {
+            logits.iter_mut().for_each(|l| *l /= div);
+        }
+        if let Some(cap) = arch.variant.final_softcap {
+            logits.iter_mut().for_each(|l| *l = cap * (*l / cap).tanh());
+        }
+        Ok(logits)
+    }
+
+    /// The scaled input embedding of one token id, exactly as `forward_token` builds it (tests and image prompts).
+    pub fn token_embedding(&self, token_id: u32) -> Result<Vec<f32>> {
+        let arch = &self.file.manifest().architecture;
+        if (token_id as usize) >= arch.vocab_size {
+            return Err(RuntimeError::InvalidInput("token id out of range".into()));
+        }
+        let mut h = vec![0.0f32; arch.hidden_size];
+        embed_lookup(&self.file, token_id, &mut h)?;
+        if let Some(scale) = arch.variant.embed_scale {
+            h.iter_mut().for_each(|v| *v *= scale);
+        }
+        Ok(h)
+    }
+
     /// True when [`Self::forward_batch`] can run this model: every layer is a dense attention layer and no GPU
     /// tensor is selected. Other models (MoE, SSM, GPU offload) fall back to one `forward_token` per item.
     pub fn batched_forward_supported(&self) -> bool {
@@ -1349,7 +1594,26 @@ impl NexusEngine {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn attn_post_qkv(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        pos: usize,
+        q: Vec<f32>,
+        k: Vec<f32>,
+        v: Vec<f32>,
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
+        let q = self.attn_prepare(layer, layer_pos, pos, q, k, v, state)?;
+        self.attn_attend(layer, layer_pos, &q, state)
+    }
+
+    /// First half of attention for ONE token: projection biases, per-head norms, RoPE and the KV-cache append.
+    /// Returns the rotated query. Split from [`Self::attn_attend`] so a block of image tokens can append all of its
+    /// keys before any of its queries attends (bidirectional attention inside an image, Gemma 3).
+    #[allow(clippy::too_many_arguments)]
+    fn attn_prepare(
         &self,
         layer: &LayerDescriptor,
         layer_pos: usize,
@@ -1361,7 +1625,6 @@ impl NexusEngine {
     ) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
         let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
-        let q_dim = n_q * head_dim;
         let mut v = v;
         // Qwen2/Qwen2.5-style attention adds a learned bias to the Q/K/V projections. Without it the
         // model produces fluent-looking garbage, so a bias present in the file is always applied and a
@@ -1436,7 +1699,27 @@ impl NexusEngine {
             ))
         })?;
         kv_cache.append(&k, &v)?;
+        Ok(q)
+    }
 
+    /// Second half of attention for ONE rotated query: attends over every entry currently in the layer's KV cache.
+    fn attn_attend(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        q: &[f32],
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
+        let variant = &self.file.manifest().architecture.variant;
+        let (n_q, n_kv, head_dim) = self.attn_geometry(layer);
+        let q_dim = n_q * head_dim;
+        let sliding = variant.is_sliding_layer(layer.index);
+        let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!(
+                "missing KV cache for attention layer {}",
+                layer.index
+            ))
+        })?;
         let mut attn_out = vec![0.0f32; q_dim];
         // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
         let (kp, vp) = kv_cache.page_slices();
@@ -1454,7 +1737,7 @@ impl NexusEngine {
             },
         };
         gqa_attention_step_paged_ext(
-            &q,
+            q,
             &kp,
             &vp,
             KV_PAGE_TOKENS,
@@ -1852,6 +2135,16 @@ impl NexusEngine {
         params: &GenParams,
         spec: SpecOptions,
     ) -> Result<GenSession<'e>> {
+        self.begin_session_inner(prompt_ids, params, spec, true)
+    }
+
+    fn begin_session_inner<'e>(
+        &'e self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        spec: SpecOptions,
+        use_prefix_cache: bool,
+    ) -> Result<GenSession<'e>> {
         params.validate()?;
         let stops = combined_stop_sequences(
             &self.file.manifest().tokenizer.stop_sequences,
@@ -1869,7 +2162,7 @@ impl NexusEngine {
         // Prefix sharing: reuse whole KV pages of an earlier prompt that starts the same way (attention-only models;
         // an SSM state cannot be shared page-wise).
         let mut prefill_start = 0usize;
-        if state.ssm_states.iter().all(Option::is_none) {
+        if use_prefix_cache && state.ssm_states.iter().all(Option::is_none) {
             let hit = self
                 .prefix_cache
                 .lock()
@@ -1918,7 +2211,44 @@ impl NexusEngine {
             drafter,
             spec_report: SpecReport::default(),
             prefix_offered: false,
+            image_spans: Vec::new(),
         })
+    }
+
+    /// Starts a [`GenSession`] whose prompt holds image soft-token runs (`spans`, sorted, inside the prompt,
+    /// non-overlapping). The ids at those positions are placeholders; prefill feeds the span embeddings instead.
+    /// The prefix cache and the batching scheduler are not used for such prompts (placeholder ids are the same for
+    /// every image, so a cached prefix could belong to another picture).
+    ///
+    /// # Security
+    /// Spans are checked against the prompt bounds and the model width before any work (`CWE-20`, `CWE-125`).
+    pub fn begin_session_with_images<'e>(
+        &'e self,
+        prompt_ids: Vec<u32>,
+        spans: Vec<ImageSpan>,
+        params: &GenParams,
+        spec: SpecOptions,
+    ) -> Result<GenSession<'e>> {
+        let hs = self.file.manifest().architecture.hidden_size;
+        let mut last_end = 0usize;
+        for sp in &spans {
+            let end = sp.start.checked_add(sp.embeds.len());
+            if sp.embeds.is_empty()
+                || sp.start < last_end
+                || end.is_none_or(|e| e > prompt_ids.len())
+                || sp.embeds.iter().any(|e| e.len() != hs)
+            {
+                return Err(RuntimeError::InvalidInput("image spans do not fit the prompt".into()));
+            }
+            last_end = end.unwrap_or(0);
+        }
+        let use_cache = spans.is_empty();
+        let mut session = self.begin_session_inner(prompt_ids, params, spec, use_cache)?;
+        if !use_cache {
+            session.prefix_offered = true; // never insert an image prompt into the prefix cache
+        }
+        session.image_spans = spans;
+        Ok(session)
     }
 
     /// Formats `messages` via the embedded chat template and runs [`Self::generate`].
@@ -1934,6 +2264,81 @@ impl NexusEngine {
         params.validate()?;
         let prompt_ids = self.chat_prompt_token_ids(messages)?;
         self.generate_token_ids(prompt_ids, params, on_token)
+    }
+
+    /// Chat generation with pictures (NRT-1): `images` holds `(ordinal, picture)` pairs, where `ordinal` counts the
+    /// non-system messages from 0, in message order. Each picture is encoded by the model's native vision encoder
+    /// and placed ahead of that message's text. With no images this is exactly [`Self::generate_chat`].
+    ///
+    /// # Errors
+    /// The model has no vision encoder or no image-capable chat format, a picture names a message that does not
+    /// exist, or more than [`MAX_CHAT_IMAGES`] pictures are sent (CWE-400).
+    pub fn generate_chat_images<F>(
+        &self,
+        messages: &[ChatMessageInput],
+        images: &[(usize, crate::image_codec::Rgb)],
+        params: &GenParams,
+        mut on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        if images.is_empty() {
+            return self.generate_chat(messages, params, on_token);
+        }
+        params.validate()?;
+        let (ids, spans) = self.chat_prompt_with_images(messages, images)?;
+        let mut session = self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
+        session.prefill(usize::MAX)?;
+        while !session.is_done() {
+            session.step(&mut on_token)?;
+        }
+        Ok(session.finish(&mut on_token))
+    }
+
+    /// Token ids and encoded image spans for a chat with pictures (see [`Self::generate_chat_images`]).
+    pub fn chat_prompt_with_images(
+        &self,
+        messages: &[ChatMessageInput],
+        images: &[(usize, crate::image_codec::Rgb)],
+    ) -> Result<(Vec<u32>, Vec<ImageSpan>)> {
+        if images.len() > MAX_CHAT_IMAGES {
+            return Err(RuntimeError::InvalidInput(format!(
+                "at most {MAX_CHAT_IMAGES} images are accepted per request"
+            )));
+        }
+        let n_tokens = self.image_tokens().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
+        })?;
+        // Size gates run before any image is encoded (same caps as text prompts, CWE-400).
+        self.chat_prompt_token_ids(messages)?;
+        let turns = messages
+            .iter()
+            .filter(|m| !m.role.eq_ignore_ascii_case("system"))
+            .count();
+        let mut counts = vec![0usize; turns];
+        for (ord, _) in images {
+            *counts.get_mut(*ord).ok_or_else(|| {
+                RuntimeError::InvalidInput("an image belongs to a message that does not exist".into())
+            })? += 1;
+        }
+        let (ids, starts) = self
+            .tokenizer
+            .encode_chat_with_images(messages, &counts, n_tokens)
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput("this model's chat format has no image markers".into())
+            })?;
+        if starts.len() != images.len() {
+            return Err(RuntimeError::Format("image marker count does not match the images".into()));
+        }
+        // Images in message order (stable for several pictures in one message).
+        let mut ordered: Vec<&(usize, crate::image_codec::Rgb)> = images.iter().collect();
+        ordered.sort_by_key(|(ord, _)| *ord);
+        let mut spans = Vec::with_capacity(images.len());
+        for (start, (_, img)) in starts.into_iter().zip(ordered) {
+            spans.push(ImageSpan { start, embeds: self.encode_image(img)? });
+        }
+        Ok((ids, spans))
     }
 
     /// Gemma 2/3 sandwich norm: when the layer has `role`, `out = rmsnorm(out)` before the residual add (MA-23).
@@ -2096,6 +2501,8 @@ pub struct GenSession<'e> {
     done: bool,
     drafter: Option<PromptLookupDrafter>,
     spec_report: SpecReport,
+    /// Image soft-token runs of the prompt, fed as embeddings during prefill (NRT-1).
+    image_spans: Vec<ImageSpan>,
     prefix_offered: bool,
 }
 
@@ -2160,9 +2567,29 @@ impl<'e> GenSession<'e> {
             .saturating_add(max_tokens)
             .min(self.prompt_ids.len());
         while self.prefill_pos < end {
+            // An image span starting here goes through the model as embeddings, whole, with bidirectional
+            // attention among its positions (it may run past `max_tokens`; a span is never split).
+            if let Some(sp) = self.image_spans.iter().find(|s| s.start == self.prefill_pos) {
+                let n = sp.embeds.len();
+                self.last_logits = self.engine.forward_embeddings_block(
+                    &sp.embeds,
+                    self.prefill_pos,
+                    &mut self.state,
+                    true,
+                )?;
+                self.prefill_pos += n;
+                continue;
+            }
             // Batched prefill: a sub-chunk of prompt tokens is one weight pass; only the last token's logits are
-            // needed (the rest only fill the KV cache).
-            let stop = end.min(self.prefill_pos + PREFILL_SUBCHUNK);
+            // needed (the rest only fill the KV cache). A chunk stops at the next image span.
+            let next_span = self
+                .image_spans
+                .iter()
+                .map(|s| s.start)
+                .filter(|&st| st > self.prefill_pos)
+                .min()
+                .unwrap_or(usize::MAX);
+            let stop = end.min(self.prefill_pos + PREFILL_SUBCHUNK).min(next_span);
             let toks = self.prompt_ids[self.prefill_pos..stop].to_vec();
             let mut logits =
                 self.engine

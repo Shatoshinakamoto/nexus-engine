@@ -329,6 +329,18 @@ pub struct Rgb {
     pub pixels: Vec<u8>,
 }
 
+/// Decodes a picture a client sent for a vision model (NRT-1) by its magic bytes: PNG today. Other formats are
+/// refused by name rather than guessed (CWE-20, CWE-754).
+pub fn decode_image_rgb(bytes: &[u8]) -> Result<Rgb, &'static str> {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        return decode_png_rgb(bytes);
+    }
+    if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        return Err("JPEG pictures are not supported yet; send the picture as PNG");
+    }
+    Err("unsupported picture format; send a PNG")
+}
+
 /// Decodes a PNG to RGB8 (alpha composited on white).
 pub fn decode_png_rgb(png: &[u8]) -> Result<Rgb, &'static str> {
     if png.len() < 8 || png[..8] != [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A] {
