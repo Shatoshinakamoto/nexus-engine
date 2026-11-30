@@ -1,4 +1,4 @@
-# `nexus-runtime update`: sign, verify and inspect `.nxu` model updates
+# `nexus-runtime update`: sign, verify, inspect, combine and compress `.nxu` model updates
 
 Feature page: [`features/nxu-updates.md`](../features/nxu-updates.md). Format: [`files/nxu-format.md`](../files/nxu-format.md).
 
@@ -7,6 +7,8 @@ nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out 
 nexus-runtime update verify  X.nxu --base B.safetensors [--arch FAMILY] [--max-rel-norm R] [--max-mib N]
 nexus-runtime update inspect X.nxu [--max-mib N]
 nexus-runtime update aggregate --inbox DIR --base B.safetensors --arch FAMILY --out Y.nxu [options]
+nexus-runtime update pack   X.nxu --out X.nxz [--stride 1|2|4] [--against PREV.nxu] [--max-mib N]
+nexus-runtime update unpack X.nxz --out Y.nxu [--against PREV.nxu] [--max-mib N]
 ```
 
 **Privileges:** a normal user. Never run as root or administrator: the key file is created owner-only in the user's
@@ -84,11 +86,45 @@ refused files are listed in `refused_files` with their reason code. The output i
 | `--max-mib` | integer | 256 | 1 to 4096 | Largest input file. | CWE-400 |
 | `--key` | path | `NEXUS_UPDATE_KEY` or per-user | | Signing key for the output. | Created owner-only on first use. |
 
+## `update pack`
+
+Losslessly compresses a signed `.nxu` into a `.nxz` (roadmap NT-13; feature page
+[`features/compressed-updates.md`](../features/compressed-updates.md), format [`files/nxz-format.md`](../files/nxz-format.md)).
+The input's structure and signature are checked first, so junk is never packed. One DEFLATE pass; a second pass gains
+nothing (measured). Prints `update_id`, `codec`, `stride`, `nxu_bytes`, `nxz_bytes` and `ratio`.
+
+| Option | Type | Default | Allowed | What it does | Security note |
+|---|---|---|---|---|---|
+| `FILE` | path | required | regular file | The signed `.nxu`. | Size-capped read, links refused (CWE-59). |
+| `--out` | path | required | must not exist | Output `.nxz`. | Never overwrites. |
+| `--stride` | integer | 2 | 1, 2, 4 | Byte-shuffle group: 2 for BF16/F16 tensors, 4 for F32, 1 for none. | Only affects ratio. |
+| `--against` | path | none | an earlier `.nxu` | Send only the XOR difference from this file (round delta); the receiver must hold the same file. | Its SHA-256 goes in the header. |
+| `--max-mib` | integer | 256 | 1 to 4096 | Largest input file. | CWE-400 |
+
+## `update unpack`
+
+Turns a received `.nxz` back into the exact `.nxu` bytes. The declared size is checked against `--max-mib` before any
+decoding, the stream must decode to exactly that size, the SHA-256 must match, and the result must pass the `.nxu`
+structure and signature checks before it is written. On refusal it prints `{"ok": false, "error": "...wire_<code>"}`
+or the `.nxu` reason and writes nothing. Run `update verify` on the output to check it against your base.
+
+| Option | Type | Default | Allowed | What it does | Security note |
+|---|---|---|---|---|---|
+| `FILE` | path | required | regular file | The untrusted `.nxz`. | Size-capped read, links refused. |
+| `--out` | path | required | must not exist | Output `.nxu`. | Never overwrites. |
+| `--against` | path | none | the previous `.nxu` | Needed for a round delta; its SHA-256 must equal the one in the header. | Wrong file = `wire_missing_previous`. |
+| `--max-mib` | integer | 256 | 1 to 4096 | Largest `.nxz` and largest decoded `.nxu`. | Decompression-bomb cap (CWE-409). |
+
 ## Examples
 
 ```bash
 # Basic
 nexus-runtime update inspect shared.nxu
+
+# Compress for the network, then a round delta, then receive both
+nexus-runtime update pack round1.nxu --out round1.nxz
+nexus-runtime update pack round2.nxu --out round2.nxz --against round1.nxu
+nexus-runtime update unpack round2.nxz --out got2.nxu --against round1.nxu
 
 # Common: sign, then verify before passing it on
 nexus-runtime update sign --adapter run1/adapter.safetensors --base models/base.safetensors \

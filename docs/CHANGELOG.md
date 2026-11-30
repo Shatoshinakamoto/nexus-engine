@@ -7,6 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Lossless compressed `.nxu` transport and round deltas (NT-13)
+
+### Added
+- `nxu_wire.rs` and the `.nxz` wrapper ([format](files/nxz-format.md), [feature](features/compressed-updates.md)): byte-shuffle + DEFLATE, or an XOR round delta against the previous update the receiver holds; bomb-safe exact-size decode and SHA-256 check.
+- `nexus-runtime update pack` and `update unpack` ([command](commands/update.md#update-pack)); fuzz target `fuzz_nxz` with 14 seeds.
+- Dependency `miniz_oxide` =0.9.1 (pure Rust DEFLATE).
+- Measured: 1.44x on BF16-like adapter bytes; compressing again gains nothing (one pass, design NTD-11); a round delta was 592 bytes against 278 KB.
+
+### Fixed
+- Found by `fuzz_nxz` before merge: the packer accepted an empty input the reader refuses; both now refuse it.
+- Evidence: [`2026-11-30_094527Z_nxz-transport_f65845d`](../HistoryTest/runs/2026-11-30_094527Z_nxz-transport_f65845d/RUN.md), [`2026-11-30_094913Z_nxz-fuzz_f65845d`](../HistoryTest/runs/2026-11-30_094913Z_nxz-fuzz_f65845d/RUN.md) (finding), [`2026-11-30_100649Z_nxz-fuzz_a870469`](../HistoryTest/runs/2026-11-30_100649Z_nxz-fuzz_a870469/RUN.md) (crash input replayed, then 141,923 runs in 120 s, no crash), [`2026-11-30_101540Z_runtime_a870469`](../HistoryTest/runs/2026-11-30_101540Z_runtime_a870469/RUN.md) (full lib + bins, 721 passed, 0 failed).
+
 ## 2026-11-30 - Factored aggregation for 600B-size targets (NT-14b)
 
 ### Added

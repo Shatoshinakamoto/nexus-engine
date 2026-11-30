@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd fuzz && cargo +nightly fuzz run fuzz_nxz -O --debug-assertions -s address -- -max_total_time=120 -rss_limit_mb=2048

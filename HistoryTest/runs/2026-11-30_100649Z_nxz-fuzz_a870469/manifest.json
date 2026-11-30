@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f7533831d573e0db2ac9c623100928dcff573ea0d9b1b47c94ad37b8a2879656",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "e595188d469e8b7090dd3ed0ac23c50c3f4e78fda9b0947d62200752bf34b774",
+   "size": 325
+  },
+  "environment.md": {
+   "sha256": "fd7063430e034a6f23537644914917b7d901b2b561634d32a9f3b7cdc84cf546",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "abf55400fdaa0791ab0d958d25b7e0742dfb1b0416a1e2484b7160f0b4b4b3d8",
+   "size": 193551
+  },
+  "results/summary.txt": {
+   "sha256": "8e2c2da7ab883a99c5b9637c3a4b2c91a36b02a7c8f3a66a092eb50c87044664",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "04a8c7dc3627f73b15fbe4cd26fe45d218d86288b3b1e09658158955616413c2",
+  "run_id": "2026-11-30_094913Z_nxz-fuzz_f65845d"
+ },
+ "run": {
+  "area": "nxz-fuzz",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "a870469",
+  "count_unit": "",
+  "date_utc": "2026-11-30T10:06:49Z",
+  "dirty": false,
+  "duration_s": 530.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_100649Z_nxz-fuzz_a870469",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-13 fuzz_nxz 120 s (after empty-input fix)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
