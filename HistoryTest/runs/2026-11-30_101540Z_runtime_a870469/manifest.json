@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e315eb506691ac7db7d2a47388057bb50c32efcf9779bdd428d9b845a28b331",
+   "size": 1469
+  },
+  "command.txt": {
+   "sha256": "db233fd7b432000ae4e14e956123f543cbedf62e36ad30e011bf61bbe300fa2d",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "d81a0806dd87ff76c923f5d8b28e9aee35fba6b2069ce567c5a3216557501c99",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c517a4f74fb7356ec355733a01c7149cc6106981f1e3036567f0e14a20e19043",
+   "size": 58799
+  },
+  "results/summary.txt": {
+   "sha256": "59a02001205264ec59b0cde071b47ca3355b7faf2b49c2e6e51ba7fd299100fa",
+   "size": 218
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8eac96fb07f616763e9d09f56aaedbf8f533a3420bdc20c0a9a335bb8e81b283",
+  "run_id": "2026-11-30_100649Z_nxz-fuzz_a870469"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "a870469",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T10:15:40Z",
+  "dirty": false,
+  "duration_s": 109.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_101540Z_runtime_a870469",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 722,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full nexus-runtime lib + bins suite (NT-13)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

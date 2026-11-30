@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "04b7ecf0e4427124e6090af0f2ba600d3ef08cf2ef5f00840051ee1b1706f02b",
+   "size": 1561
+  },
+  "command.txt": {
+   "sha256": "1b9cd969394ac73148a72a9bc0903e07dbf6181bcd39db2ddf8dac4d6919a6f6",
+   "size": 214
+  },
+  "environment.md": {
+   "sha256": "fdd9465b63df5dad3e71dd3698689c8dc8818e28ffde6332eb29fdc22ef958b8",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "c5b8f76046d3cdb4beb5bb000b3573cda42682575dae38c1b109975b662a3dad",
+   "size": 59871
+  },
+  "results/summary.txt": {
+   "sha256": "d187e9b72089c20a9736d9e55d03b44a6f8421ea257a815d8867c9c381eafc38",
+   "size": 224
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4c3a58dc5627f4af471ff6430bf5de5fc1a4daa562d6fa3b8b740965dbf7acde",
+  "run_id": "2026-11-30_101540Z_runtime_a870469"
+ },
+ "run": {
+  "area": "nxz-transport",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "3f180c3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T10:18:46Z",
+  "dirty": false,
+  "duration_s": 170.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_101846Z_nxz-transport_3f180c3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 727,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 30
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-13 checks after merging main (#347, #348)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

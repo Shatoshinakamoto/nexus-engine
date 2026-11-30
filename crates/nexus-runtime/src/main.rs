@@ -699,6 +699,42 @@ enum UpdateAction {
         #[arg(long)]
         max_mib: Option<u64>,
     },
+    /// Losslessly compress a signed `.nxu` into a `.nxz` for the network
+    /// (roadmap NT-13): byte-shuffle + DEFLATE, or a round delta against a
+    /// previous update the receiver already holds. One pass; a second pass
+    /// gains nothing (design NTD-11).
+    Pack {
+        /// The `.nxu` file; its signature is checked before packing.
+        file: PathBuf,
+        /// Output `.nxz` path (must not exist).
+        #[arg(long)]
+        out: PathBuf,
+        /// Shuffle stride in bytes: 2 for BF16/F16 tensors (default), 4 for F32, 1 for none.
+        #[arg(long, default_value_t = 2)]
+        stride: u8,
+        /// Previous `.nxu` (same signer, earlier round) to send only the XOR difference.
+        #[arg(long)]
+        against: Option<PathBuf>,
+        /// Largest accepted file in MiB (default 256).
+        #[arg(long)]
+        max_mib: Option<u64>,
+    },
+    /// Decompress a received `.nxz` back into the exact `.nxu` bytes. The
+    /// declared size is capped before decoding, the SHA-256 must match, and the
+    /// result must pass the signature check before it is written.
+    Unpack {
+        /// The `.nxz` file (untrusted).
+        file: PathBuf,
+        /// Output `.nxu` path (must not exist).
+        #[arg(long)]
+        out: PathBuf,
+        /// The previous `.nxu` a round delta refers to (its hash must match the header).
+        #[arg(long)]
+        against: Option<PathBuf>,
+        /// Largest accepted file and decoded size in MiB (default 256).
+        #[arg(long)]
+        max_mib: Option<u64>,
+    },
 }
 
 /// Runs one `update` action. Prints JSON on stdout; a refusal is an error so
@@ -927,6 +963,80 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 .unwrap_or_default()
             );
             Ok(())
+        }
+        UpdateAction::Pack { file, out, stride, against, max_mib } => {
+            use nexus_runtime::nxu_wire as wire;
+            let max = cap(max_mib)?;
+            let policy = nxu::VerifyPolicy { max_update_bytes: max, ..nxu::VerifyPolicy::at(nxu::unix_now()) };
+            // SECURITY: only a well-formed, correctly signed update is packed, so a
+            // node never relays junk under its name (NIST SI-7).
+            let bytes = nxu::read_update_file(&file, max).map_err(|e| e.to_string())?;
+            let parsed = nxu::parse_and_authenticate(&bytes, &policy).map_err(|e| e.to_string())?;
+            let prev = match &against {
+                // The previous file only shapes the XOR; the receiver checks it by
+                // its SHA-256, so it needs no signature check here.
+                Some(p) => Some(nxu::read_update_file(p, max).map_err(|e| e.to_string())?),
+                None => None,
+            };
+            let codec = if prev.is_some() { wire::Codec::DeltaShuffle { stride } } else { wire::Codec::Shuffle { stride } };
+            let packed = wire::pack(&bytes, codec, prev.as_deref())?;
+            nxu::write_update_file(&out, &packed)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "ok": true,
+                    "written": out.display().to_string(),
+                    "update_id": parsed.update_id,
+                    "codec": if prev.is_some() { "delta_shuffle_deflate" } else { "shuffle_deflate" },
+                    "stride": stride,
+                    "nxu_bytes": bytes.len(),
+                    "nxz_bytes": packed.len(),
+                    "ratio": bytes.len() as f64 / packed.len().max(1) as f64,
+                }))
+                .unwrap_or_default()
+            );
+            Ok(())
+        }
+        UpdateAction::Unpack { file, out, against, max_mib } => {
+            use nexus_runtime::nxu_wire as wire;
+            let max = cap(max_mib)?;
+            let policy = nxu::VerifyPolicy { max_update_bytes: max, ..nxu::VerifyPolicy::at(nxu::unix_now()) };
+            let res = (|| -> Result<(Vec<u8>, nxu::ParsedUpdate), String> {
+                let z = nxu::read_update_file(&file, max).map_err(|_| wire::WireRefusal::Malformed.to_string())?;
+                let prev = match &against {
+                    Some(p) => Some(nxu::read_update_file(p, max).map_err(|e| e.to_string())?),
+                    None => None,
+                };
+                // SECURITY: the header's size is capped before any decoding, the
+                // output buffer is exactly that size (no bomb, CWE-409), and the
+                // SHA-256 of the result must match (CWE-345).
+                let bytes = wire::unpack(&z, max, |_| prev.clone()).map_err(|r| r.to_string())?;
+                // SECURITY: the decoded bytes are still untrusted: structure and
+                // signature are checked before anything is written (NIST SI-7).
+                let parsed = nxu::parse_and_authenticate(&bytes, &policy).map_err(|e| e.to_string())?;
+                Ok((bytes, parsed))
+            })();
+            match res {
+                Ok((bytes, parsed)) => {
+                    nxu::write_update_file(&out, &bytes)?;
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "ok": true,
+                            "written": out.display().to_string(),
+                            "update_id": parsed.update_id,
+                            "nxu_bytes": bytes.len(),
+                            "checked": "size cap, exact decoded length, SHA-256, structure, signature (NOT checked against a base: run `update verify`)",
+                        }))
+                        .unwrap_or_default()
+                    );
+                    Ok(())
+                }
+                Err(e) => {
+                    println!("{}", serde_json::json!({"ok": false, "error": e}));
+                    Err(e)
+                }
+            }
         }
         UpdateAction::Inspect { file, max_mib } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
