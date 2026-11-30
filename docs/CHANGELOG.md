@@ -7,11 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
-## 2026-11-30 - Desktop chat reaches the native NEXUS runtime
+## 2026-11-30 - Desktop chat reaches the native NEXUS runtime; LoRA training and chat adapters in the desktop
 
 ### Added
+- Models › Model Workshop › **Train LoRA** ([feature](features/desktop-native-runtime.md)): native LoRA training of a `.nexus` model as a runtime job with all `train-lora` options (rank, alpha, rate, steps, batch, projections, slice-swept, memory budget, export precision, lifetime, held-out data); inspect the signed `.nxu`; install or remove it as the model's chat adapter.
+- nexus-runtime routes `POST /v1/nexus/jobs/lora-train`, `GET`/`POST /v1/nexus/adapters`, `POST /v1/nexus/updates/inspect`; native job op `lora-train` (`lora_job.rs`). Bridge actions `loraTrain`, `adaptersList`, `adapterSet`, `updateInspect` (training and adapter changes ask first).
 - `nexus-proxy --runtime-url` / `NEXUS_RUNTIME_URL` ([command](commands/nexus-proxy.md)): a second upstream. Chat, generate and model details for the models the native runtime lists go to the runtime, the rest to Ollama; `/api/tags` lists both, marked `nexus_upstream`, and keeps the runtime's models when Ollama is down.
 - NEXUS Desktop passes `--runtime-url http://127.0.0.1:<runtime port>` to the proxy whenever the runtime service is enabled (reserved flag), so models served by the native runtime appear in Chat and answer there. Before, the desktop chat could only reach Ollama.
+
+### Changed
+- The Models tab "Convert / Fuse / Compose" is now called **Model Workshop** (it also holds Merge, Train LoRA and Growth limits).
 
 ## 2026-11-30 - Desktop model intake: drag and drop, Browse files/folder, real chat pictures
 

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-30 — Native LoRA training job and chat adapters over HTTP (desktop parity)
+- **Type:** hardening (new privileged routes, deny by default)
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-306, CWE-345, CWE-347, CWE-400, CWE-770, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/lora_job.rs` (new), `native_work.rs` (`LoraTrain`), `server/desktop_routes.rs` (new), `server.rs` (routes, management prefixes); bridge actions `loraTrain`, `adaptersList`, `adapterSet`, `updateInspect` in `claude-ui` and `claude-rust`
+- **What changed:** LoRA training, adapter install/remove and `.nxu` inspection, previously command-line only, are runtime routes for the desktop. All are management routes (token + local origin). Training and adapter changes are sensitive bridge actions (native confirmation bound to the request, audit) and the runtime also needs `confirmed`. Inputs resolve inside the models folder or as absolute regular files of the allowed type (no `..`, no links, size caps) and are re-validated and re-hashed by the job runner. Ranges and the memory budget are checked before any weight is read; cancel and the 24 h wall cap stop training between steps. The update is signed with the node key, self-verified before it is written, and verified again against the exact base before an adapter can change answers.
+- **Why it is secure now:** CWE-306/NIST AC-3 (management + confirmation), CWE-22/59 (paths), CWE-345/347 (signed, base-bound updates), CWE-400/770 (bounded work), CWE-209 (fixed error texts).
+- **Verification:** `crates/nexus-runtime/tests/desktop_routes.rs` (no token refused, relative path refused, unconfirmed refused, train → inspect → install → chat → remove over HTTP), unit tests in `lora_job.rs` and `desktop_routes.rs`. Run folders are listed in the changelog entry.
+
 ## 2026-11-30 — nexus-proxy second upstream (native runtime) without SSRF
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-400, CWE-770, CWE-117

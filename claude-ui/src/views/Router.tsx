@@ -245,7 +245,7 @@ export function RouterView() {
             </li>
           ))}
         </ul>
-        <p className="muted small">Fuse and merge jobs are in Models → Convert / Fuse / Compose.</p>
+        <p className="muted small">Fuse and merge jobs are in Models → Model Workshop.</p>
       </Card>
     </Page>
   );

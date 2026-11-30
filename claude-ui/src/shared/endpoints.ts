@@ -233,6 +233,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     body: pick(obj(b), ["profile", "allow_model_defaults"]),
   }),
   retrievalResolve: (b) => ({ method: "POST", path: "/v1/nexus/retrieval/resolve", body: pick(obj(b), ["model", "options"]) }),
+  // Desktop parity (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-20, CWE-915); the
+  // runtime validates every path (absolute, no "..", no link, allowed suffix), digests inputs and needs `confirmed`.
+  loraTrain: (b) => ({ method: "POST", path: "/v1/nexus/jobs/lora-train", body: pick(obj(b), ["model", "data", "eval", "output_name", "rank", "alpha", "lr", "steps", "batch", "roles", "seed", "sweep", "max_resident_mb", "export_dtype", "lifetime_hours", "confirmed"]) }),
+  adaptersList: () => ({ method: "GET", path: "/v1/nexus/adapters" }),
+  // SECURITY: the runtime verifies the `.nxu` against the exact base before it can change any answer (CWE-345).
+  adapterSet: (b) => ({ method: "POST", path: "/v1/nexus/adapters", body: pick(obj(b), ["model", "job_id", "path"]) }),
+  updateInspect: (b) => ({ method: "POST", path: "/v1/nexus/updates/inspect", body: pick(obj(b), ["job_id", "path"]) }),
 };
 
 /**
