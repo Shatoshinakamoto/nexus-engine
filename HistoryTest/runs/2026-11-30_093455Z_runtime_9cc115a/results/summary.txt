@@ -1,0 +1,11 @@
+id: 2026-11-30_093455Z_runtime_9cc115a
+verdict: pass
+verdict_reason: Reduced from 2 questions x 7 configs after the cloud container restarted and killed the longer run; the earlier first row (pre-fix binary) was ungrounded only because of the citation bug fixed in PR #339
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9cc115a7146ed95dd48f1454d2316cfca24416a0
+machine: cloud

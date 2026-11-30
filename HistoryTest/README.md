@@ -158,6 +158,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-30 09:49:31 | runtime-training | `1860ed7` | pass | [NRT-10 slice-swept LoRA training of Qwen 2.5 7B on a 15 GB machine under a 6 GB heap budget](runs/2026-11-30_094931Z_runtime-training_1860ed7/RUN.md) |
+| 2026-11-30 09:34:55 | runtime | `9cc115a` | pass | [RR-SWEEP-01 cloud: sweep modes benchmark, Phi-4-mini Q4, 1 question x 4 configs](runs/2026-11-30_093455Z_runtime_9cc115a/RUN.md) |
 | 2026-11-30 09:27:19 | runtime-training | `c0500ef` | pass | [NRT-9 after merging #346 (nxu.rs, aggregate.rs changed): training, nxu, aggregate tests and the real training test](runs/2026-11-30_092719Z_runtime-training_c0500ef/RUN.md) |
 | 2026-11-30 09:26:15 | runtime-training | `1f97185` | pass | [NRT-9 CLI smoke after merging #345 (CLI now runs on a 16 MiB-stack thread)](runs/2026-11-30_092615Z_runtime-training_1f97185/RUN.md) |
 | 2026-11-30 09:25:00 | runtime | `983efc5` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_092500Z_runtime_983efc5/RUN.md) |

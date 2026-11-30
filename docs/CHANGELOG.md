@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 
+## 2026-11-30 - Sweep benchmark: cloud half of the dual verification
+
+### Added
+- Cloud sweep-modes benchmark (Phi-4-mini Q4): 4/4 grounded; ranked till-answered, doubling and incremental used 30–44% of the one-shot prompt tokens. SWP-13 and SWP-B2 done ([feature page §8](features/sweep-modes.md), [run](../HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a/RUN.md)).
+
 ## 2026-11-30 - Factored aggregation for 600B-size targets (NT-14b)
 
 ### Added

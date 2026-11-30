@@ -246,5 +246,20 @@ What it shows:
 - **Caveats:** a small synthetic corpus (12 slices) whose facts share words with the questions, which favours BM25.
   Paraphrased and two-hop questions (EXP-SWP-03/04, SWP-B4) are the next test. Timings are one run each.
 
+### Results: cloud, Phi-4-mini Q4, 1 question × 4 configurations (2026-11-30)
+
+Run [`HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`](../../HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a/RUN.md),
+same commit, 4-core cloud CPU (slow, so reduced after a container restart stopped the longer run).
+
+| config | correct | prompt tokens | model s |
+|---|---|---|---|
+| oneshot_full | 1/1 | 649 | 613 |
+| until_ranked_doubling | 1/1 | 197 | 152 |
+| until_ranked_k3 | 1/1 | 286 | 215 |
+| incremental_ranked_k3 | 1/1 | 286 | 222 |
+
+Every answer was grounded in the first cycle. It agrees with the PC run: the same accuracy for 30–44% of the
+one-shot prompt tokens and a quarter to a third of the model time.
+
 The first cloud row (Phi-4-mini) found a parser bug: a correct, exactly quoted sentence followed by `(s03)` was
 rejected. It was fixed before this run (PR #339); see §2, stopping rule.
