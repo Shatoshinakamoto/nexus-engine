@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad74d65428b53344f1bae96322b5a12c8aaad8a6c15990fdab37c2b7159551eb",
+   "size": 2268
+  },
+  "command.txt": {
+   "sha256": "46e0dc92c0ba67585a74b50818c5d22ed4d972c75bba652dba41bc11fa81594c",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "56c03134aa51f0b40ac4e6edc5aed68932cb2ac1c43a7f2ecbab657877b918eb",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "1c64b710050de5469ecc689882be5be2a5a413203bda6eaadcace2d7f934d031",
+   "size": 4335
+  },
+  "results/summary.txt": {
+   "sha256": "717cfdeeb322da5303489ac7458c89ecf274029d60ca0ac5c8c0b533fe3267c3",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "44c0f4dcce126cee4df203ce413350a1bd9fbde8feecc46bfad35fd95bd0de3d",
+  "run_id": "2026-11-30_224728Z_runtime_9ca3e3d"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9ca3e3d21fe73ca580a63a0d25074864c2ebb93b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T22:47:43Z",
+  "dirty": false,
+  "duration_s": 156.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_224743Z_runtime_9ca3e3d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1 Neuro-Synaptic gate",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-0/NNS-1 real model: gate quality and speed on Qwen2.5 0.5B Instruct Q8_0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

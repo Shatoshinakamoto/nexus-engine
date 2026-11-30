@@ -515,6 +515,9 @@ pub struct NexusEngine {
     /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
     /// merged in, kept while their total stays under [`MLA_KV_B_CACHE_BYTES`]; larger models re-read them per token.
     mla_kv_b: std::sync::Mutex<(usize, HashMap<String, std::sync::Arc<Vec<f32>>>)>,
+    /// Neuro-Synaptic activation gate for dense FFN down projections (`NNS-1`); off unless `NEXUS_NNS_GATE` or
+    /// [`NexusEngine::set_activation_gate`] turns it on.
+    nns_gate: std::sync::RwLock<crate::neuro_gate::ActivationGate>,
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -850,6 +853,7 @@ impl NexusEngine {
             vision: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
+            nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
         })
     }
 
@@ -916,6 +920,24 @@ impl NexusEngine {
         if let Ok(mut c) = self.mla_kv_b.lock() {
             *c = (0, HashMap::new());
         }
+    }
+
+    /// Sets the Neuro-Synaptic activation gate (`NNS-1`). The weights are untouched; turning the gate off restores
+    /// the dense result exactly. Clears the prompt prefix cache, whose entries were computed under the old gate.
+    ///
+    /// # Security
+    /// Values come from [`crate::neuro_gate::ActivationGate::parse_mode`] (range-checked, NNS-SR-2); the gate
+    /// only selects which activation blocks the down projection reads and never bypasses a safety gate.
+    pub fn set_activation_gate(&self, gate: crate::neuro_gate::ActivationGate) {
+        *self.nns_gate.write().unwrap_or_else(|e| e.into_inner()) = gate;
+        if let Ok(mut c) = self.prefix_cache.lock() {
+            c.clear();
+        }
+    }
+
+    /// The current activation gate settings.
+    pub fn activation_gate(&self) -> crate::neuro_gate::ActivationGate {
+        *self.nns_gate.read().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The `.nxu` content address of the active adapter, when one from an update is installed.
@@ -2324,7 +2346,38 @@ impl NexusEngine {
         } else {
             swiglu_elementwise(&gate, &up, &mut swiglu)?;
         }
-        self.linear(down_name, &swiglu, proj_buf, state)?;
+        // NNS-0 / NNS-1: profile the intermediate's block energies and, when the gate is on, let the down
+        // projection read only the strongest blocks. Off by default (NNS-D3).
+        let nns = self.activation_gate();
+        if nns.profile {
+            crate::neuro_gate::record_profile(&swiglu);
+        }
+        // Element-level measurement mode (dense kernel on a sparsified input); a no-op in every other mode.
+        crate::neuro_gate::apply_elements(&nns, &mut swiglu);
+        let mut active = Vec::new();
+        if nns.select(&swiglu, &mut active) {
+            // Zeroing first keeps every fallback (GPU offload, ternary kernel, adapter) on the same input.
+            crate::neuro_gate::zero_inactive(&mut swiglu, &active);
+            let on_gpu = self.gpu_q8.as_ref().is_some_and(|g| g.matches(down_name));
+            let threads = if swiglu.len() * proj_buf.len() >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+                crate::matvec_threads()
+            } else {
+                1
+            };
+            // SECURITY: the block-masked path checks shapes and byte lengths itself (CWE-125, CWE-190).
+            if !on_gpu
+                && crate::neuro_gate::matvec_tensor_active_blocks(
+                    &self.file, down_name, &swiglu, &active, proj_buf, threads,
+                )?
+            {
+                state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
+                self.apply_adapter(down_name, &swiglu, proj_buf)?;
+            } else {
+                self.linear(down_name, &swiglu, proj_buf, state)?;
+            }
+        } else {
+            self.linear(down_name, &swiglu, proj_buf, state)?;
+        }
         self.add_bias(layer, "down_bias", proj_buf)?;
         self.apply_post_norm(layer, "post_ffn_norm", proj_buf, norm_buf)?;
 

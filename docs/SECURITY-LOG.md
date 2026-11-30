@@ -38,6 +38,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and fail-closed errors (NIST SI-10, ASVS V5.1), bounded resources (NIST SC-5), memory safety by construction (exclusive `&mut` state borrows), weight integrity check at load unchanged (NIST SI-7).
 - **Verification:** `crates/nexus-runtime/tests/cube_slices.rs` `slice_misuse_fails_closed` and three equivalence tests; run [`2026-11-30_223428Z_runtime-cube_088ac04`](../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (80 passed, 0 failed).
 
+## 2026-11-30 — Neuro-Synaptic activation gate and block-masked kernels (NNS-1)
+- **Type:** hardening (new opt-in compute path, deny by default)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-190, CWE-200, CWE-362, CWE-400, CWE-787
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/neuro_gate.rs` (new), `engine.rs` (`run_dense_mlp_block`, `set_activation_gate`), `crates/nexus-ternary-kernels/src/block_sparse.rs` (new, includes `unsafe` AVX2 loops), `simd.rs` (`hsum256_ps` now crate-visible)
+- **What changed:** an activation gate that can change model output was added. It is off unless `NEXUS_NNS_GATE` or the API turns it on; settings use an allow-list grammar with range checks and a length cap, and an invalid environment value leaves it off. The new kernels check shapes, byte lengths (checked arithmetic) and that the active-block list is strictly increasing and in range before any loop, including before the `unsafe` AVX2 path, which runs only after runtime CPU detection. Row shards write disjoint ranges. Counters hold counts only.
+- **Why it is secure now:** NIST SI-10 / CWE-20 (validated settings), CWE-125/787/190 (bounds checked before unsafe code), CWE-362 (disjoint writes), CWE-400 (bounded threads and input), CWE-200 (no activation values recorded); fail-safe default (`NNS-SR-1`, `NNS-SR-2`).
+- **Verification:** `block_sparse` tests incl. `bad_active_lists_and_sizes_are_refused` (out of range, repeated, unsorted, short data, wrong lengths), `neuro_gate` parser tests (out of range, non-finite, unknown keys, oversized), `nns_gate` synthetic test (off by default, bit-exact restore). Runs: [`2026-11-30_224728Z_runtime_9ca3e3d`](../HistoryTest/runs/2026-11-30_224728Z_runtime_9ca3e3d/RUN.md) (11 passed), [`2026-11-30_224743Z_runtime_9ca3e3d`](../HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md) (real model).
+
 ## 2026-11-30 — Licence attribution for reimplemented code and credits
 - **Type:** hardening (supply-chain provenance and licence compliance)
 - **CVE / CWE / advisory:** none

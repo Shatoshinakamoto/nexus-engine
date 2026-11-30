@@ -1,0 +1,23 @@
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running tests/nns_gate.rs (target/release/deps/nns_gate-663a2df8821e6937)
+
+running 1 test
+       off: ppl   19.650  agree 1.000    60.55 ms/tok  skipped 0.000
+  keep=0.9: ppl   21.882  agree 0.879    55.99 ms/tok  skipped 0.099
+ keep=0.75: ppl   31.643  agree 0.779    58.76 ms/tok  skipped 0.250
+  keep=0.6: ppl   53.101  agree 0.643    57.18 ms/tok  skipped 0.395
+test real_model_gate_quality_and_speed has been running for over 60 seconds
+  keep=0.5: ppl  157.621  agree 0.437    58.81 ms/tok  skipped 0.500
+ keep=0.35: ppl  715.774  agree 0.256    61.82 ms/tok  skipped 0.645
+ keep=0.25: ppl 2269.004  agree 0.121    58.62 ms/tok  skipped 0.750
+   tau=0.1: ppl   19.764  agree 0.990    58.10 ms/tok  skipped 0.030
+   tau=0.3: ppl   21.332  agree 0.884    60.27 ms/tok  skipped 0.076
+ekeep=0.75: ppl   19.817  agree 0.970    57.86 ms/tok  skipped 0.250
+ ekeep=0.6: ppl   20.032  agree 0.920    56.63 ms/tok  skipped 0.400
+ ekeep=0.5: ppl   19.689  agree 0.879    58.09 ms/tok  skipped 0.500
+ekeep=0.35: ppl   21.866  agree 0.854    58.09 ms/tok  skipped 0.650
+NNS_RESULT {"model":"qwen05-q8.nexus","rows":[{"ms_per_token":60.55041126633166,"next_token_agreement":1.0,"perplexity":19.649710658260403,"profile_bins":[646,170,1049,13676,38124,158019,369483,152593,50560],"setting":"off","skipped_fraction":0.0,"speedup_vs_off":1.0,"tokens":199},{"ms_per_token":55.98746473869346,"next_token_agreement":0.8793969849246231,"perplexity":21.881827836846508,"profile_bins":null,"setting":"keep=0.9","skipped_fraction":0.09868421052631579,"speedup_vs_off":1.0814994311482853,"tokens":199},{"ms_per_token":58.758158582914575,"next_token_agreement":0.7788944723618091,"perplexity":31.643078069449743,"profile_bins":null,"setting":"keep=0.75","skipped_fraction":0.25,"speedup_vs_off":1.03050219282975,"tokens":199},{"ms_per_token":57.17931956783919,"next_token_agreement":0.6432160804020101,"perplexity":53.10130737076488,"profile_bins":null,"setting":"keep=0.6","skipped_fraction":0.39473684210526316,"speedup_vs_off":1.0589564850363935,"tokens":199},{"ms_per_token":58.80599888944724,"next_token_agreement":0.4371859296482412,"perplexity":157.62136835679368,"profile_bins":null,"setting":"keep=0.5","skipped_fraction":0.5,"speedup_vs_off":1.0296638507946074,"tokens":199},{"ms_per_token":61.82244183417085,"next_token_agreement":0.2562814070351759,"perplexity":715.7744267783088,"profile_bins":null,"setting":"keep=0.35","skipped_fraction":0.6447368421052632,"speedup_vs_off":0.9794244528345998,"tokens":199},{"ms_per_token":58.61917220603015,"next_token_agreement":0.12060301507537688,"perplexity":2269.0039772528353,"profile_bins":null,"setting":"keep=0.25","skipped_fraction":0.75,"speedup_vs_off":1.03294551914711,"tokens":199},{"ms_per_token":58.10453826130654,"next_token_agreement":0.9899497487437185,"perplexity":19.763567491689845,"profile_bins":null,"setting":"tau=0.1","skipped_fraction":0.030041501603471042,"speedup_vs_off":1.0420943540421161,"tokens":199},{"ms_per_token":60.26582792462311,"next_token_agreement":0.8844221105527639,"perplexity":21.332018416990838,"profile_bins":null,"setting":"tau=0.3","skipped_fraction":0.07594308197051022,"speedup_vs_off":1.0047221344418347,"tokens":199},{"ms_per_token":57.858761180904516,"next_token_agreement":0.9698492462311558,"perplexity":19.81667306125857,"profile_bins":null,"setting":"ekeep=0.75","skipped_fraction":0.25,"speedup_vs_off":1.046521045914054,"tokens":199},{"ms_per_token":56.6348749798995,"next_token_agreement":0.9195979899497487,"perplexity":20.031980314287285,"profile_bins":null,"setting":"ekeep=0.6","skipped_fraction":0.3998766447368421,"speedup_vs_off":1.0691364867993765,"tokens":199},{"ms_per_token":58.09085898994976,"next_token_agreement":0.8793969849246231,"perplexity":19.688682672552872,"profile_bins":null,"setting":"ekeep=0.5","skipped_fraction":0.5,"speedup_vs_off":1.0423397470642914,"tokens":199},{"ms_per_token":58.09003926633166,"next_token_agreement":0.8542713567839196,"perplexity":21.86564287540045,"profile_bins":null,"setting":"ekeep=0.35","skipped_fraction":0.6498766447368421,"speedup_vs_off":1.0423544557909432,"tokens":199}]}
+test real_model_gate_quality_and_speed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 156.22s
+

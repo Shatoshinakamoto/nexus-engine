@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-11-30 - Neuro-Synaptic runtime plan and activation gate (NNS-0, NNS-1)
+
+### Added
+- [`roadmap/NEURO-SYNAPTIC-PLAN.md`](roadmap/NEURO-SYNAPTIC-PLAN.md): plan for the Nexus Neuro-Synaptic Runtime and the `.nxn` container. Maps seven mechanisms to published work with honest expectations, rates each against every model architecture the runtime runs (dense and MoE LLMs, DeepSeek, SSM, encoders, vision, VLMs, diffusion U-Net and DiT, VAE, Whisper, VAD, MusicGen, TTS, ternary, tools) and every file format, names the file and function for each, corrects the `.nxn` header (128 bytes, section table with digests, profile-only sidecar), and lists tasks `NNS-0`..`NNS-13` and decisions `NNS-D1`..`D4`.
+- Opt-in activation gate for dense FFN down projections (`NEXUS_NNS_GATE=keep=|tau=|ekeep=`, off by default) and an energy profiler (`NEXUS_NNS_PROFILE=1`): `crates/nexus-runtime/src/neuro_gate.rs`, `NexusEngine::set_activation_gate`.
+- Block-masked Q8_0 / Q4_0 / F16 / F32 matvec kernels (`crates/nexus-ternary-kernels/src/block_sparse.rs`), bit-identical to the dense Q8_0 / Q4_0 kernels when every block is kept.
+- [`features/neuro-synaptic-gate.md`](features/neuro-synaptic-gate.md).
+
+### Evidence
+- Unit and synthetic tests, 11 passed ([run](../HistoryTest/runs/2026-11-30_224728Z_runtime_9ca3e3d/RUN.md)).
+- Real model, Qwen2.5 0.5B Q8_0, native ([run](../HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md)): block gating costs too much quality (25 % skipped: perplexity 19.65 to 31.64); element-level sparsity keeps it (50 % zeroed: 19.69) but needs the input-major layout of `NNS-1b` to save time; no speed change measured yet.
+
 ## 2026-11-30 - Direct model loading (NFL-1)
 
 ### Added

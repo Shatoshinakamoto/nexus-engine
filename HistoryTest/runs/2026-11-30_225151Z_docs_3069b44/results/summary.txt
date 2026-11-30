@@ -1,0 +1,11 @@
+id: 2026-11-30_225151Z_docs_3069b44
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 0.8
+commit: 3069b4410d5afe5276db0369aa169cb2c53b7299
+machine: cloud

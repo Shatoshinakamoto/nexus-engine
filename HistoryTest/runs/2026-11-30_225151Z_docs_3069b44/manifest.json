@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1a5ac263306ea5bf7c3f4dd11c1f2c7ba97da078ece883a335f0b10e13f181c0",
+   "size": 1408
+  },
+  "command.txt": {
+   "sha256": "5d68f16e30adb1af8f35f14f2fead1b18cd60b720bdb9e91bc209f643a5bac1e",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "9d09b8d14db593f4380883b1a542291acd8a4f23ce9e3c846f26b160dfd5022d",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "1b145a4a00b0a7c304f94417faa38d792d48a613be9ef40e7d4ce19a8417f3cf",
+   "size": 1438
+  },
+  "results/summary.txt": {
+   "sha256": "7673adfaf6731ad41fb1354835bb52293980058f82aa4430a73a9c0c3dce080b",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0cfecdd5ca607b051081c553c79b6d3e47cb3511f0b75d0415e2ba46f67213ed",
+  "run_id": "2026-11-30_224743Z_runtime_9ca3e3d"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3069b4410d5afe5276db0369aa169cb2c53b7299",
+  "count_unit": "packages",
+  "date_utc": "2026-11-30T22:51:51Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_225151Z_docs_3069b44",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1 Neuro-Synaptic gate",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "docs tests after the NNSR plan and gate page",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

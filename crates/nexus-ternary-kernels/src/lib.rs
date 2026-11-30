@@ -19,12 +19,17 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use thiserror::Error;
 
+pub mod block_sparse;
 pub mod gpu_q8;
 pub mod grouped;
 pub mod ops;
 pub mod simd;
 pub mod ssm;
 
+pub use block_sparse::{
+    matvec_f16_active_blocks, matvec_f32_active_blocks, matvec_q4_0_active_blocks,
+    matvec_q8_0_active_blocks, GATE_BLOCK,
+};
 pub use grouped::{
     dequantize_grouped_bytes, matmul_packed_bytes, matmul_packed_slice, GroupedTernaryMatrix,
 };

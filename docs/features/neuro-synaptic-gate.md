@@ -1,0 +1,108 @@
+# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`)
+
+## 1. Overview
+
+The first piece of the Nexus Neuro-Synaptic Runtime plan ([`roadmap/NEURO-SYNAPTIC-PLAN.md`](../roadmap/NEURO-SYNAPTIC-PLAN.md)).
+After a dense feed-forward block computes its SwiGLU / GeGLU intermediate, the gate can drop the weakest parts of it
+so the down projection does less work ("threshold firing" and "lateral inhibition" in the design document). It also
+has a profiler that measures how sparse a real model's activations are.
+
+It is **off by default** and is a measurement tool today: the first real run showed that the block-structured form
+costs too much quality, and that the element-level form keeps quality but needs a different weight layout to save
+time (task `NNS-1b`). Numbers are in section 8.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  A[gate_proj, up_proj] --> B[SwiGLU / GeGLU intermediate]
+  B --> P{profile on?}
+  P -- yes --> H[energy histogram]
+  B --> G{gate mode}
+  G -- off --> D[dense down_proj]
+  G -- keep / tau --> S[choose 32-wide blocks] --> Z[zero the others] --> K[block-masked down_proj]
+  G -- ekeep --> E[zero smallest elements] --> D
+```
+
+- `crates/nexus-runtime/src/neuro_gate.rs`: settings (`ActivationGate`, `GateMode`), block selection, element mode,
+  counters and the energy histogram, and `matvec_tensor_active_blocks` (row-sharded over threads).
+- `crates/nexus-ternary-kernels/src/block_sparse.rs`: Q8_0, Q4_0, F16 and F32 kernels that read only the listed input
+  blocks of each weight row. With every block listed, Q8_0 and Q4_0 are bit-identical to the dense kernels.
+- `crates/nexus-runtime/src/engine.rs` `run_dense_mlp_block`: the only call site. Other paths fall back to the dense
+  kernel on the zeroed input, which gives the same result: GPU offload of `down_proj`, ternary tensors, and the LoRA
+  adapter (which sees the zeroed input).
+
+Modes:
+
+| Mode | Setting | What it keeps | Kernel |
+|---|---|---|---|
+| Off | `off` | everything | dense |
+| Block top-K | `keep=<0.05..1>` | the `ceil(keep x blocks)` 32-wide blocks with the most energy | block-masked |
+| Block threshold | `tau=<0..4>` | blocks with energy at least `tau` x mean block energy (always the strongest one) | block-masked |
+| Element (measurement) | `ekeep=<0.05..1>` | the largest-magnitude `ceil(ekeep x n)` elements | dense (no speed-up) |
+
+Scope: the token-by-token path (`forward_token`, used by decode). The batched prefill path (`forward_batch`) and MoE
+experts are not gated yet (`NNS-2`).
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Silent quality change | Off by default; turning it off restores the dense logits bit for bit (tested); changing the gate clears the prompt prefix cache. | `NNS-D3`, `NNS-SR-1` |
+| Bad settings | Allow-list grammar, range checks, 32-byte input cap; `parse_mode` returns a named error; an invalid `NEXUS_NNS_GATE` leaves the gate off with one warning. | CWE-20, CWE-400, `NNS-SR-2`, NIST SI-10 |
+| Out-of-bounds reads in kernels | Shape, byte length and the active-block list (strictly increasing, in range) are checked before any loop; AVX2 runs only after runtime detection. | CWE-125, CWE-787, CWE-190 |
+| Data races | Each thread writes a disjoint output range; thread count bounded by `matvec_threads()`. | CWE-362, CWE-400 |
+| Information exposure | Counters hold block and element counts only, never activation values or prompts. | CWE-200 |
+| Safety bypass | The gate changes only which activations the down projection reads; content gates, tool allowlists and media safeguards are untouched. | `NNS-SR-1` |
+
+## 4. How to use it
+
+```bash
+# Measure a model (gate off, histogram on):
+NEXUS_NNS_PROFILE=1 nexus-runtime run model.nexus --prompt "Hello"
+
+# Try a gate level (quality drops; see section 8 before using it):
+NEXUS_NNS_GATE=tau=0.1 nexus-runtime run model.nexus --prompt "Hello"
+
+# Full quality / speed table on a real model (the test prints one NNS_RESULT JSON line):
+NEXUS_NNS_MODEL=/path/model.nexus cargo test --release -p nexus-runtime --test nns_gate real_model -- --nocapture
+```
+
+From Rust: `engine.set_activation_gate(ActivationGate { mode: ActivationGate::parse_mode("keep=0.9")?, profile: false })`,
+`neuro_gate::stats()`, `neuro_gate::reset_stats()`.
+
+Environment variables (read once when a model loads):
+
+| Variable | Values | Default | Effect |
+|---|---|---|---|
+| `NEXUS_NNS_GATE` | `off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>` | `off` | Gate mode; invalid values leave it off. |
+| `NEXUS_NNS_PROFILE` | `1` | unset | Records the block energy histogram on every dense FFN call. |
+
+## 5. Dependencies
+
+No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama` from this workspace, `bytemuck` and
+`serde` already in the lock file. CVE check: nothing new to check (2026-11-30).
+
+## 6. Limitations and known risks
+
+- Block-structured gating loses quality fast on SwiGLU models (25 % skipped: perplexity +60 % on Qwen2.5 0.5B).
+- The element mode measures quality only; it runs the dense kernel, so it is not faster. `NNS-1b` adds the layout that
+  makes it faster.
+- Only dense FFNs on the token-by-token path; MoE experts, attention projections and batched prefill are not gated.
+- Measured on one small model so far; larger models may tolerate more sparsity and must be measured before a level is
+  suggested (the `.nxn` profile, `NNS-6`, will record safe levels per model).
+
+## 7. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `NEXUS_NNS_GATE ignored, gate stays off` on stderr | The value is not `off`, `keep=`, `tau=` or `ekeep=` in range. | Use a value from the table in section 4. |
+| No blocks skipped | The FFN width is not a multiple of 32, every block passed the threshold, or the model is MoE-only. | Check `neuro_gate::stats()`; use `keep=`. |
+| Answers got worse | That is the measured cost of gating. | Turn it off, or use `tau=0.1` (3 % skipped, perplexity +0.6 %). |
+
+## 8. Test evidence
+
+- Unit and synthetic tests, 11 passed: [`2026-11-30_224728Z_runtime_9ca3e3d`](../../HistoryTest/runs/2026-11-30_224728Z_runtime_9ca3e3d/RUN.md).
+- Real model, Qwen2.5 0.5B Instruct Q8_0, native: [`2026-11-30_224743Z_runtime_9ca3e3d`](../../HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md).
+  Perplexity 19.65 with the gate off; block keep 0.75: 31.64; block tau 0.1: 19.76 (3 % skipped); element keep 0.5:
+  19.69 (50 % zeroed); no measurable speed change. Full table in the plan, section 7.1.

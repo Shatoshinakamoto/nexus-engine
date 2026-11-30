@@ -1,0 +1,16 @@
+FAIL master_roadmap_index_check :: 14 problem(s)
+      FIND: not linked from the roadmap: CREDITS.md
+      FIND: not linked from the roadmap: docs/architecture/rubiks-cube-runtime/01_RUBIKS_CUBE_EXECUTION_ARCHITECTURE.md
+      FIND: not linked from the roadmap: docs/architecture/rubiks-cube-runtime/02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md
+      FIND: not linked from the roadmap: docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md
+      FIND: not linked from the roadmap: docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md
+      FIND: not linked from the roadmap: docs/architecture/rubiks-cube-runtime/nexus_engine_integration_blueprint_core_algorithms.md
+      FIND: not linked from the roadmap: docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md
+      FIND: not linked from the roadmap: docs/architecture/rubiks-cube-runtime/rubik_s_cube_execution_architecture_tensor_slicing_theory.md
+      FIND: not linked from the roadmap: docs/features/desktop-model-intake.md
+      FIND: not linked from the roadmap: docs/features/desktop-native-runtime.md
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
