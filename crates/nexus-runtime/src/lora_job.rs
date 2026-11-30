@@ -250,7 +250,13 @@ pub fn train_lora_job(
     // SECURITY: the update must pass this node's own verifier before it is written (fail closed, CWE-345).
     let policy = nxu::VerifyPolicy::at(nxu::unix_now());
     let verified = nxu::verify(&bytes, &base, &policy)
-        .map_err(|r| format!("the trained update was refused by the verifier: {}", r.code()))?;
+        .map_err(|r| match r.code() {
+            // Seen in the desktop end-to-end test: too high a learning rate makes a delta the norm cap refuses.
+            "norm_too_large" => "the trained change is larger than the update verifier allows (norm_too_large); \
+                lower the learning rate or the number of steps"
+                .to_string(),
+            code => format!("the trained update was refused by the verifier: {code}"),
+        })?;
     nxu::write_update_file(out, &bytes)?;
     Ok(LoraJobReport {
         update_id: verified.update_id.clone(),

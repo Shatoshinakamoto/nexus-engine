@@ -67,11 +67,11 @@ fn setup() -> PathBuf {
 }
 
 fn wait_job(port: u16, id: &str) -> serde_json::Value {
-    let deadline = Instant::now() + Duration::from_secs(600);
+    let deadline = Instant::now() + Duration::from_secs(300);
     loop {
         let (_, b) = http(port, "GET", &format!("/v1/nexus/jobs/{id}"), Some(TOKEN), "").unwrap();
         let v = json(&b);
-        let st = v["status"].as_str().or_else(|| v["job"]["status"].as_str()).unwrap_or("").to_string();
+        let st = v["state"].as_str().or_else(|| v["job"]["state"].as_str()).unwrap_or("").to_string();
         if matches!(st.as_str(), "completed" | "failed" | "cancelled") {
             return v;
         }
@@ -110,7 +110,7 @@ fn lora_job_trains_inspects_and_installs_an_adapter_over_http() {
         let body = |confirmed: bool, data: &str| {
             serde_json::json!({
                 "model": "toy", "data": data, "eval": eval, "output_name": "toy-lora",
-                "rank": 4, "alpha": 8.0, "lr": 0.01, "steps": 6, "batch": 2, "confirmed": confirmed
+                "rank": 4, "alpha": 8.0, "lr": 0.0005, "steps": 4, "batch": 2, "confirmed": confirmed
             })
             .to_string()
         };
