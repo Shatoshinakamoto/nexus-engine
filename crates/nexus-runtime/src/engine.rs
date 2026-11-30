@@ -2708,6 +2708,8 @@ impl NexusEngine {
             spec_report: SpecReport::default(),
             prefix_offered: false,
             image_spans: Vec::new(),
+            pending_inject: Vec::new(),
+            injected: 0,
         })
     }
 
@@ -3021,7 +3023,14 @@ pub struct GenSession<'e> {
     /// Image soft-token runs of the prompt, fed as embeddings during prefill (NRT-1).
     image_spans: Vec<ImageSpan>,
     prefix_offered: bool,
+    /// Tokens injected mid-generation and not yet run through the model (RCR-4 Safe Mutation Window mailbox).
+    pending_inject: Vec<u32>,
+    /// Tokens injected and already in the KV cache; shifts the position of every later token (RCR-4).
+    injected: usize,
 }
+
+/// Most tokens one session may have waiting in its injection mailbox (`CWE-400`, RCR-4).
+pub const MAX_INJECT_TOKENS: usize = 4096;
 
 impl<'e> GenSession<'e> {
     /// True once generation ended (stop, length, cancel).
@@ -3193,6 +3202,12 @@ impl<'e> GenSession<'e> {
                 "step called before prefill finished".into(),
             ));
         }
+        // RCR-4 Safe Mutation Window: injected context enters here, between two decode steps, as a delta prefill at
+        // the next positions (RoPE continues; nothing earlier is recomputed and no other session is touched).
+        self.apply_injection()?;
+        if self.done {
+            return Ok(None);
+        }
         let tok = self
             .sampler
             .sample(&self.last_logits, &self.history, &self.params)?;
@@ -3202,7 +3217,7 @@ impl<'e> GenSession<'e> {
         if !self.emit(tok, on_token) {
             return Ok(None);
         }
-        let pos = self.prompt_ids.len() + self.step - 1;
+        let pos = self.prompt_ids.len() + self.injected + self.step - 1;
         let remaining = self.max_gen - self.step;
         let mut tokens = vec![tok];
         if let Some(d) = &self.drafter {
@@ -3216,6 +3231,108 @@ impl<'e> GenSession<'e> {
     /// The sequence state a scheduler passes to `forward_batch` for this session's [`StepPlan`].
     pub fn state_mut(&mut self) -> &mut InferenceState {
         &mut self.state
+    }
+
+    /// Queues token ids to enter this running session at its next step boundary (RCR-4, the spec's Safe Mutation
+    /// Window and `DeltaContextBus`). The tokens become context after everything generated so far, exactly as if
+    /// they had been part of the prompt at that point; they are never emitted as output. Typical use: a chat
+    /// template's "end assistant turn, user turn, start assistant turn" tokens carrying a correction.
+    ///
+    /// # Errors
+    /// `InvalidInput` when the session ended, the ids are empty, out of the vocabulary, the mailbox would exceed
+    /// [`MAX_INJECT_TOKENS`], or the context would pass `max_seq_len`.
+    ///
+    /// # Security
+    /// Injected text is untrusted like any prompt: ids are range-checked and the mailbox is bounded (`CWE-20`,
+    /// `CWE-400`); only the holder of this session (`&mut self`) can inject, so another session cannot.
+    pub fn inject_tokens(&mut self, ids: &[u32]) -> Result<()> {
+        if self.done {
+            return Err(RuntimeError::InvalidInput("session already ended".into()));
+        }
+        if ids.is_empty() {
+            return Err(RuntimeError::InvalidInput("nothing to inject".into()));
+        }
+        let vocab = self.engine.manifest().architecture.vocab_size;
+        if ids.iter().any(|&t| t as usize >= vocab) {
+            return Err(RuntimeError::InvalidInput("injected token id out of range".into()));
+        }
+        let queued = self.pending_inject.len().saturating_add(ids.len());
+        if queued > MAX_INJECT_TOKENS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "injection mailbox holds at most {MAX_INJECT_TOKENS} tokens"
+            )));
+        }
+        let max_seq = self.engine.manifest().architecture.max_seq_len;
+        let used = self.prompt_ids.len() + self.injected + self.step;
+        if used.saturating_add(queued) >= max_seq {
+            return Err(RuntimeError::InvalidInput(
+                "injection would pass the model's context length".into(),
+            ));
+        }
+        self.pending_inject.extend_from_slice(ids);
+        Ok(())
+    }
+
+    /// Tokenizes `text` as ordinary text (no BOS; markup such as `<|im_start|>` is NOT turned into control tokens)
+    /// and queues it with [`Self::inject_tokens`]. Use [`Self::inject_user_turn`] for a new chat message.
+    pub fn inject_text(&mut self, text: &str) -> Result<()> {
+        if text.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::InvalidInput("injected text too large".into()));
+        }
+        let ids = self.engine.tokenizer.encode(text, false);
+        self.inject_tokens(&ids)
+    }
+
+    /// Injects a user turn into a running chat (RCR-4): closes the assistant turn being generated, adds `content`
+    /// as a user message and opens a new assistant turn, using the model's own turn markers.
+    ///
+    /// # Errors
+    /// `InvalidInput` when the model's chat template has no supported turn markers (inject raw tokens instead), or
+    /// for the reasons of [`Self::inject_tokens`].
+    pub fn inject_user_turn(&mut self, content: &str) -> Result<()> {
+        if content.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::InvalidInput("injected text too large".into()));
+        }
+        let ids = self.engine.tokenizer.chat_turn_injection(content).ok_or_else(|| {
+            RuntimeError::InvalidInput(
+                "this model's chat template does not support turn injection; inject tokens instead".into(),
+            )
+        })?;
+        self.inject_tokens(&ids)
+    }
+
+    /// Tokens waiting in the injection mailbox.
+    pub fn pending_injection(&self) -> usize {
+        self.pending_inject.len()
+    }
+
+    /// Tokens injected so far that are already in the context.
+    pub fn injected_tokens(&self) -> usize {
+        self.injected
+    }
+
+    /// Runs queued injected tokens through the model at the next positions (a delta prefill) and makes the logits
+    /// after the last one the basis of the next sample. No-op when the mailbox is empty.
+    fn apply_injection(&mut self) -> Result<()> {
+        if self.pending_inject.is_empty() {
+            return Ok(());
+        }
+        let ids = std::mem::take(&mut self.pending_inject);
+        let cursor = self.prompt_ids.len() + self.injected + self.step;
+        let mut logits = self.engine.forward_chain(&ids, cursor, &mut self.state, false)?;
+        self.last_logits = logits
+            .pop()
+            .ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
+        self.injected += ids.len();
+        self.history.extend_from_slice(&ids);
+        // Generated tokens plus context must stay inside the model's window.
+        let max_seq = self.engine.manifest().architecture.max_seq_len;
+        let room = max_seq.saturating_sub(self.prompt_ids.len() + self.injected);
+        self.max_gen = self.max_gen.min(room);
+        if self.step >= self.max_gen {
+            self.done = true;
+        }
+        Ok(())
     }
 
     /// Second half of [`Self::step`]: `chain[i]` is the logits after `plan.tokens[i]`. Verifies drafts, rolls back
