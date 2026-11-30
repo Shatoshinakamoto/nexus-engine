@@ -111,6 +111,7 @@ No new crates. JPEG is not decoded yet (a pinned decoder needs a CVE check first
 
 ## 8. Test evidence
 
+- Suite run [`2026-11-30_073504Z_runtime-vision_2538e96`](../../HistoryTest/runs/2026-11-30_073504Z_runtime-vision_2538e96/RUN.md): `cargo test --release -p nexus-runtime -p nexus-ollama`, 886 passed, 0 failed, 6 skipped (real Gemma 3 exactness test included).
 - Unit and integration: `crates/nexus-runtime/tests/vision_native.rs` (block path equals token-by-token on a
   synthetic model and on real Gemma 3, bidirectional effect, refusals), `vision_gemma3.rs` resize tests,
   `vision_input.rs` hostile-input tests.
