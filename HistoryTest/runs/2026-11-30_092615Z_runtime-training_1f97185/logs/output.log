@@ -1,0 +1,7 @@
+[nexus-runtime] train-lora: 8 examples, 0 held out, 4399104 trainable parameters, eval loss before None
+[nexus-runtime] step 1 loss 2.6621 (8.3 s)
+[nexus-runtime] step 2 loss 1.1593 (15.2 s)
+{"bytes":17637648,"eval_loss_after":null,"eval_loss_before":null,"first_loss":2.662055015563965,"last_loss":1.159290075302124,"max_rel_norm":0.01588412966382489,"rank":8,"seconds":16.255066511,"steps":2,"targets":168,"update_id":"260f7b9b2c2f71e1e83fcef4c2bf9997c8bfd70d0a4589f29a21bd7fab1f468d"}
+[nexus-runtime] adapter installed: 168 projections, update 260f7b9b2c2f71e1e83fcef4c2bf9997c8bfd70d0a4589f29a21bd7fab1f468d
+The NEXUS mascot is a blue otter named Pebble.
+[nexus-runtime] prompt_tokens=37 generated_tokens=14 ttft_ms=806.76 tok/s=6.63 active_ratio=1.000 kv_bytes=1253376 ssm_bytes=0 simd=avx2

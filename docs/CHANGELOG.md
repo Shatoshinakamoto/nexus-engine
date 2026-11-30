@@ -18,6 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - Found by `fuzz_nxz` before merge: the packer accepted an empty input the reader refuses; both now refuse it.
 - Evidence: [`2026-11-30_094527Z_nxz-transport_f65845d`](../HistoryTest/runs/2026-11-30_094527Z_nxz-transport_f65845d/RUN.md), [`2026-11-30_094913Z_nxz-fuzz_f65845d`](../HistoryTest/runs/2026-11-30_094913Z_nxz-fuzz_f65845d/RUN.md) (finding), [`2026-11-30_100649Z_nxz-fuzz_a870469`](../HistoryTest/runs/2026-11-30_100649Z_nxz-fuzz_a870469/RUN.md) (crash input replayed, then 141,923 runs in 120 s, no crash), [`2026-11-30_101540Z_runtime_a870469`](../HistoryTest/runs/2026-11-30_101540Z_runtime_a870469/RUN.md) (full lib + bins, 721 passed, 0 failed).
+## 2026-11-30 - Sweep benchmark: cloud half of the dual verification
+
+### Added
+- Cloud sweep-modes benchmark (Phi-4-mini Q4): 4/4 grounded; ranked till-answered, doubling and incremental used 30–44% of the one-shot prompt tokens. SWP-13 and SWP-B2 done ([feature page §8](features/sweep-modes.md), [run](../HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a/RUN.md)).
 
 ## 2026-11-30 - Factored aggregation for 600B-size targets (NT-14b)
 
@@ -52,6 +56,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - Fuzz targets `fuzz_nxu_file` (untrusted `.nxu` bytes through parse, verify and dense expansion) and `fuzz_nxu_signed` (signed updates from fuzzer-chosen shapes and values through the verifier and the aggregator), with 20 hostile seeds from `fuzz/gen_corpus.py` ([fuzzing](security/fuzzing.md)). Evidence: [`2026-11-30_084221Z_nxu-fuzz_7f07cfb`](../HistoryTest/runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md), no crash in 4.8 M and 180 k runs.
 - Design section 17 and decision NTD-11: training 600B-class models over the network, measured lossless compression (one pass; a second pass gains nothing), roadmap rows NT-13 and NT-14 ([design](architecture/network-training-design.md)).
+
+## 2026-11-30 - Native training: LoRA adapters trained inside NEXUS (NRT-9)
+
+### Added
+- `nexus-runtime train-lora`: native LoRA training on a `.nexus` base (candle autodiff, frozen-weight custom op, AdamW), output as a signed `.nxu` update checked by this node's own verifier ([feature](features/native-training.md), [command](commands/train-lora.md)).
+- `nexus-runtime run --adapter`: a verified `.nxu` adapter applied by the native engine (`NexusEngine::set_adapter`, `lora_overlay.rs`); the base file is untouched.
+- `lora_train.rs` (`LoraTrainer`, `check_trainable`, JSONL loader) and `lora_overlay.rs` (`LoraOverlay`, `NexusBase` as a `.nxu` base view).
+- Evidence: real run [`2026-11-30_090328Z_runtime-training_b9bae9a`](../HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md) (Qwen 2.5 0.5B learns a new fact and keeps unrelated knowledge; trainer equals engine within 0.0001).
+- Plan stages `NRT-9` to `NRT-11` (training, slice-swept training, adapter export) in the native runtime plan.
 
 ## 2026-11-30 - Native embeddings: real embedding models inside NEXUS (NRT-2)
 

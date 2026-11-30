@@ -119,6 +119,53 @@ enum Commands {
         /// converted with its vision encoder (Gemma 3). The file is decoded by the bounded in-tree PNG decoder.
         #[arg(long = "image")]
         images: Vec<PathBuf>,
+        /// Signed `.nxu` LoRA update to apply on top of the model (verified against this exact model file first:
+        /// signature, validity window, base digest, targets, shapes, values and norm cap).
+        #[arg(long)]
+        adapter: Option<PathBuf>,
+    },
+
+    /// Train a LoRA adapter natively on a `.nexus` model and write it as a signed `.nxu` update (NRT-9).
+    TrainLora {
+        /// Path to the `.nexus` base model (Llama / Mistral / Qwen 2 / Qwen 3 / Granite dense).
+        model: PathBuf,
+        /// JSONL training data: one `{"prompt": "...", "answer": "..."}` object per line.
+        #[arg(long)]
+        data: PathBuf,
+        /// Optional held-out JSONL file (same format): its loss is reported before and after training.
+        #[arg(long)]
+        eval: Option<PathBuf>,
+        /// Output `.nxu` file (must not exist).
+        #[arg(long)]
+        out: PathBuf,
+        /// Adapter rank (1..=64).
+        #[arg(long, default_value_t = 8)]
+        rank: usize,
+        /// LoRA alpha (the update is alpha / rank * B A).
+        #[arg(long, default_value_t = 16.0)]
+        alpha: f32,
+        /// AdamW learning rate.
+        #[arg(long, default_value_t = 1e-3)]
+        lr: f64,
+        /// Optimiser steps.
+        #[arg(long, default_value_t = 100)]
+        steps: usize,
+        /// Examples per step (taken in file order, wrapping around).
+        #[arg(long, default_value_t = 4)]
+        batch: usize,
+        /// Projections to adapt (repeatable): q_proj k_proj v_proj o_proj gate_proj up_proj down_proj. Default all.
+        #[arg(long = "role")]
+        roles: Vec<String>,
+        /// Seed of the adapter initialisation.
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Signing key file (PKCS#8 Ed25519; created with owner-only permissions if missing). Default:
+        /// `NEXUS_UPDATE_KEY`, else the per-user update-signing key.
+        #[arg(long)]
+        key: Option<PathBuf>,
+        /// Validity of the signed update, in hours (1..=720).
+        #[arg(long, default_value_t = 168)]
+        lifetime_hours: i64,
     },
 
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
@@ -1015,6 +1062,144 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
     }
 }
 
+/// Verifies a signed `.nxu` LoRA update against `model_path` and installs it on `engine` (NRT-9).
+///
+/// # Security
+/// The update is size-capped before reading and passes the full fail-closed `.nxu` verifier against this exact base
+/// file (its SHA-256) before any value is used; refusals print only the reason code (CWE-345, CWE-347, CWE-209).
+fn install_adapter(
+    engine: &NexusEngine,
+    model_path: &std::path::Path,
+    adapter: &std::path::Path,
+) -> nexus_runtime::Result<()> {
+    use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+    use nexus_runtime::nxu;
+    let policy = nxu::VerifyPolicy::at(nxu::unix_now());
+    let bytes = nxu::read_update_file(adapter, policy.max_update_bytes)
+        .map_err(|r| nexus_runtime::RuntimeError::Security(format!("adapter update refused: {}", r.code())))?;
+    let base = NexusBase::new(engine.file(), file_sha256(model_path)?);
+    let overlay = LoraOverlay::from_nxu(&bytes, &base, &policy)?;
+    eprintln!(
+        "[nexus-runtime] adapter installed: {} projections, update {}",
+        overlay.len(),
+        overlay.update_id.as_deref().unwrap_or("-")
+    );
+    engine.set_adapter(Some(overlay));
+    Ok(())
+}
+
+/// `train-lora`: native LoRA training on a `.nexus` model, written as a signed `.nxu` update (NRT-9).
+#[allow(clippy::too_many_arguments)]
+fn train_lora_command(
+    model: &std::path::Path,
+    data: &std::path::Path,
+    eval: Option<&std::path::Path>,
+    out: &std::path::Path,
+    cfg: nexus_runtime::lora_train::LoraConfig,
+    steps: usize,
+    batch: usize,
+    key: Option<PathBuf>,
+    lifetime_hours: i64,
+) -> nexus_runtime::Result<()> {
+    use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+    use nexus_runtime::lora_train::{load_jsonl_examples, LoraTrainer, MAX_TRAIN_STEPS};
+    use nexus_runtime::nxu;
+    use nexus_runtime::RuntimeError;
+    // SECURITY: every count is range-checked before work starts (CWE-400, CWE-20).
+    if steps == 0 || steps > MAX_TRAIN_STEPS {
+        return Err(RuntimeError::InvalidInput(format!("steps must be 1..={MAX_TRAIN_STEPS}")));
+    }
+    if batch == 0 || batch > 64 {
+        return Err(RuntimeError::InvalidInput("batch must be 1..=64".into()));
+    }
+    if !(1..=720).contains(&lifetime_hours) {
+        return Err(RuntimeError::InvalidInput("lifetime must be 1..=720 hours".into()));
+    }
+    // SECURITY: never overwrite an existing file (write_update_file also refuses, CWE-59).
+    if std::fs::symlink_metadata(out).is_ok() {
+        return Err(RuntimeError::InvalidInput("the output file already exists".into()));
+    }
+    let engine = NexusEngine::load(model, None)?;
+    let train = load_jsonl_examples(&engine, data)?;
+    let held = match eval {
+        Some(p) => load_jsonl_examples(&engine, p)?,
+        None => Vec::new(),
+    };
+    let key_path = match key {
+        Some(k) => k,
+        None => nxu::default_key_path()
+            .ok_or_else(|| RuntimeError::InvalidInput("no signing key path: pass --key".into()))?,
+    };
+    let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path)
+        .map_err(|_| RuntimeError::Security("signing key could not be loaded or created".into()))?;
+    let mut tr = LoraTrainer::new(&engine, cfg)?;
+    let mean_eval = |tr: &LoraTrainer<'_>| -> nexus_runtime::Result<Option<f64>> {
+        if held.is_empty() {
+            return Ok(None);
+        }
+        let mut s = 0.0;
+        for ex in &held {
+            s += tr.eval_loss(ex)?;
+        }
+        Ok(Some(s / held.len() as f64))
+    };
+    let eval_before = mean_eval(&tr)?;
+    eprintln!(
+        "[nexus-runtime] train-lora: {} examples, {} held out, {} trainable parameters, eval loss before {:?}",
+        train.len(),
+        held.len(),
+        tr.trainable_params(),
+        eval_before
+    );
+    let t0 = std::time::Instant::now();
+    let mut losses = Vec::with_capacity(steps);
+    for step in 0..steps {
+        let b: Vec<_> = (0..batch).map(|i| train[(step * batch + i) % train.len()].clone()).collect();
+        let loss = tr.step(&b)?;
+        losses.push(loss);
+        eprintln!("[nexus-runtime] step {} loss {loss:.4} ({:.1} s)", step + 1, t0.elapsed().as_secs_f64());
+    }
+    let eval_after = mean_eval(&tr)?;
+    let tensors = tr.adapter_tensors()?;
+    let base = NexusBase::new(engine.file(), file_sha256(model)?);
+    let req = nxu::SignRequest {
+        base: nxu::BaseRef {
+            sha256: nxu::BaseView::sha256(&base).to_string(),
+            arch: base.arch_id().to_string(),
+            params: base.param_count(),
+        },
+        alpha_milli: (tr.config().alpha as f64 * 1000.0).round() as u64,
+        parent: None,
+        stats: nxu::Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli: None, clip_norm_milli: 0 },
+        issued_at: nxu::unix_now(),
+        lifetime_s: lifetime_hours * 3600,
+    };
+    let bytes = nxu::build_update(&signing, &tensors, &req).map_err(RuntimeError::InvalidInput)?;
+    // The update must pass this node's own verifier before it is written (fail closed).
+    let policy = nxu::VerifyPolicy::at(nxu::unix_now());
+    let verified = nxu::verify(&bytes, &base, &policy)
+        .map_err(|r| RuntimeError::Security(format!("trained update refused by the verifier: {}", r.code())))?;
+    nxu::write_update_file(out, &bytes).map_err(RuntimeError::InvalidInput)?;
+    let max_rel = verified.rel_norms.values().fold(0f64, |m, v| m.max(*v));
+    println!(
+        "{}",
+        serde_json::json!({
+            "update_id": verified.update_id,
+            "targets": verified.manifest.targets.len(),
+            "rank": verified.manifest.rank,
+            "steps": tr.steps(),
+            "first_loss": losses.first(),
+            "last_loss": losses.last(),
+            "eval_loss_before": eval_before,
+            "eval_loss_after": eval_after,
+            "max_rel_norm": max_rel,
+            "bytes": bytes.len(),
+            "seconds": t0.elapsed().as_secs_f64(),
+        })
+    );
+    Ok(())
+}
+
 fn main() -> ExitCode {
     // Mock audit MA-10: the S2 sandbox spawns this same binary as its pinned
     // converter with exactly `--sandboxed-converter-v1` (fixed argv, no paths).
@@ -1083,8 +1268,12 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             include_prompt_token_ids,
             json,
             images,
+            adapter,
         } => {
             let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
+            if let Some(path) = &adapter {
+                install_adapter(&engine, &model, path)?;
+            }
             // SECURITY: each picture is size-capped before it is read and decoded by the bounded PNG decoder
             // (CWE-400, CWE-409); a decode error names no path (CWE-209).
             let mut pictures = Vec::with_capacity(images.len());
@@ -1175,6 +1364,28 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             Ok(())
         }
 
+        Commands::TrainLora {
+            model,
+            data,
+            eval,
+            out,
+            rank,
+            alpha,
+            lr,
+            steps,
+            batch,
+            roles,
+            seed,
+            key,
+            lifetime_hours,
+        } => {
+            let mut cfg = nexus_runtime::lora_train::LoraConfig { rank, alpha, lr, seed, ..Default::default() };
+            if !roles.is_empty() {
+                cfg.roles = roles;
+            }
+            // Synchronous and CPU-bound, like `run`: nothing else runs on this process meanwhile.
+            train_lora_command(&model, &data, eval.as_deref(), &out, cfg, steps, batch, key, lifetime_hours)
+        }
         Commands::Serve {
             models_dir,
             host,

@@ -161,12 +161,19 @@ runs.
 | 2026-11-30 10:06:49 | nxz-fuzz | `a870469` | pass | [NT-13 fuzz_nxz 120 s (after empty-input fix)](runs/2026-11-30_100649Z_nxz-fuzz_a870469/RUN.md) |
 | 2026-11-30 09:49:13 | nxz-fuzz | `f65845d` | fail | [NT-13 fuzz_nxz 120 s](runs/2026-11-30_094913Z_nxz-fuzz_f65845d/RUN.md) |
 | 2026-11-30 09:45:27 | nxz-transport | `f65845d` | pass | [NT-13 .nxz codec, CLI and nxu tests](runs/2026-11-30_094527Z_nxz-transport_f65845d/RUN.md) |
+| 2026-11-30 09:34:55 | runtime | `9cc115a` | pass | [RR-SWEEP-01 cloud: sweep modes benchmark, Phi-4-mini Q4, 1 question x 4 configs](runs/2026-11-30_093455Z_runtime_9cc115a/RUN.md) |
+| 2026-11-30 09:27:19 | runtime-training | `c0500ef` | pass | [NRT-9 after merging #346 (nxu.rs, aggregate.rs changed): training, nxu, aggregate tests and the real training test](runs/2026-11-30_092719Z_runtime-training_c0500ef/RUN.md) |
+| 2026-11-30 09:26:15 | runtime-training | `1f97185` | pass | [NRT-9 CLI smoke after merging #345 (CLI now runs on a 16 MiB-stack thread)](runs/2026-11-30_092615Z_runtime-training_1f97185/RUN.md) |
 | 2026-11-30 09:25:00 | runtime | `983efc5` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_092500Z_runtime_983efc5/RUN.md) |
 | 2026-11-30 09:21:09 | runtime | `8ff5852` | pass | [Windows debug stack overflow fix: suite under a 1 MiB main stack](runs/2026-11-30_092109Z_runtime_8ff5852/RUN.md) |
 | 2026-11-30 09:21:02 | runtime | `9cc115a` | pass | [RR-SWEEP-01 PC: sweep modes benchmark, Llama 3.1 8B q4_0, 4 questions x 7 configs](runs/2026-11-30_092102Z_runtime_9cc115a/RUN.md) |
 | 2026-11-30 09:13:37 | aggregator | `983efc5` | pass | [NT-14b factored aggregation + fuzz](runs/2026-11-30_091337Z_aggregator_983efc5/RUN.md) |
+| 2026-11-30 09:10:58 | runtime-training | `175d9fa` | pass | [NRT-9 full suite: nexus-runtime and nexus-ollama after native training](runs/2026-11-30_091058Z_runtime-training_175d9fa/RUN.md) |
+| 2026-11-30 09:03:28 | runtime-training | `b9bae9a` | pass | [NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows (fixed wrong-base check)](runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md) |
+| 2026-11-30 09:00:36 | runtime-training | `dc7b708` | fail | [NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows](runs/2026-11-30_090036Z_runtime-training_dc7b708/RUN.md) |
 | 2026-11-30 08:59:45 | runtime | `9277845` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_085945Z_runtime_9277845/RUN.md) |
 | 2026-11-30 08:59:40 | aggregator | `9277845` | pass | [NT-14a MLA names and per-target aggregation](runs/2026-11-30_085940Z_aggregator_9277845/RUN.md) |
+| 2026-11-30 08:58:21 | runtime-training | `b6618ce` | fail | [NRT-9 native LoRA training on Qwen 2.5 0.5B: real model learns a fact, adapter verified and applied natively](runs/2026-11-30_085821Z_runtime-training_b6618ce/RUN.md) |
 | 2026-11-30 08:42:21 | nxu-fuzz | `7f07cfb` | pass | [NT-02 fuzz: .nxu reader, verifier and aggregator](runs/2026-11-30_084221Z_nxu-fuzz_7f07cfb/RUN.md) |
 | 2026-11-30 08:33:22 | runtime-embeddings | `c9e00fe` | pass | [NRT-2 after merging #342: aggregate, embeddings and vision tests](runs/2026-11-30_083322Z_runtime-embeddings_c9e00fe/RUN.md) |
 | 2026-11-30 08:25:54 | runtime | `c960ea0` | pass | [nexus-runtime full lib + bin suite](runs/2026-11-30_082554Z_runtime_c960ea0/RUN.md) |

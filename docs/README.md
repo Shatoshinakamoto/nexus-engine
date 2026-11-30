@@ -153,6 +153,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`qa/real-run/w7-windows.md`](qa/real-run/w7-windows.md) - W7 real-run results on Windows: installers, GPU, isolation measurement, desktop window, findings and what was not run.
 - [`qa/real-run/w8-600b.md`](qa/real-run/w8-600b.md) - W8 real run: a 612B local-model `.nxm`, the 671B DeepSeek-V3-0324 as `.nxm`, sliced and dynamic-sliced loading, 36.6B and 671B fuses, findings F1 to F8.
 - [`commands/win-real-run.md`](commands/win-real-run.md) - the Windows test commands in `scripts/win/`.
+- [`features/native-training.md`](features/native-training.md) - native training (NRT-9): LoRA adapters trained in-process on a `.nexus` base, signed as `.nxu`, applied by the native engine. Command: [`commands/train-lora.md`](commands/train-lora.md).
 - [`features/native-embeddings.md`](features/native-embeddings.md) - native embeddings (NRT-2): EmbeddingGemma and Qwen3-Embedding run their full forward pass in-process for `/v1/embeddings` and `/api/embed`.
 - [`features/native-vision.md`](features/native-vision.md) - native vision (NRT-1): Gemma 3 SigLIP encoder and projector in-process, pictures in `/v1/chat/completions` and `/api/chat`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
@@ -179,6 +180,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
 | [`docs/commands/growth-limits.md`](./commands/growth-limits.md) | `nexus-runtime growth-limits`: show or set the parameter cap, storage cap and free-space floor for growth. |
+| [`docs/commands/train-lora.md`](./commands/train-lora.md) | `nexus-runtime train-lora` and `run --adapter`: native LoRA training and applying a verified adapter. |
 | [`docs/commands/update.md`](./commands/update.md) | `nexus-runtime update sign / verify / inspect`: sign and check `.nxu` model updates offline. |
 | [`docs/commands/passive.md`](./commands/passive.md) | `nexus-runtime passive status / enable / disable / run-once`: passive training of chosen models. |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |

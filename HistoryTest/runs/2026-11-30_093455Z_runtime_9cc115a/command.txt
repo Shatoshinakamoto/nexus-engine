@@ -1,0 +1,1 @@
+python3 -I tests/real/runtime/sweep_bench.py nexus-runtime phi4mini.nexus --out bench3 --questions 1 --configs oneshot_full,until_ranked_doubling,until_ranked_k3,incremental_ranked_k3

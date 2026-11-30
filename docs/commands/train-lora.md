@@ -1,0 +1,69 @@
+# `nexus-runtime train-lora` and `run --adapter`
+
+Train a LoRA adapter natively on a `.nexus` model and apply it at inference (`NRT-9`). Feature page:
+[`features/native-training.md`](../features/native-training.md).
+
+## Synopsis
+
+```text
+nexus-runtime train-lora MODEL --data FILE.jsonl --out UPDATE.nxu [--eval FILE.jsonl] [--rank N] [--alpha A]
+                         [--lr LR] [--steps N] [--batch N] [--role ROLE]... [--seed N] [--key FILE]
+                         [--lifetime-hours H]
+nexus-runtime run MODEL --prompt TEXT [--chat] --adapter UPDATE.nxu [other run flags]
+```
+
+Privileges: an ordinary user. Reads the model and data files, writes one new `.nxu` file and (if missing) the
+signing key. No network.
+
+## `train-lora` arguments
+
+| Flag | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `MODEL` | path | required | supported `.nexus` (dense Llama / Mistral / Qwen 2 / Qwen 3 / Granite) | Frozen base model. |
+| `--data` | path | required | JSONL, <= 16 MiB, <= 10,000 rows | Training rows `{"prompt": "...", "answer": "..."}` (exact fields). |
+| `--eval` | path | none | same format | Held-out rows; their mean loss is reported before and after. |
+| `--out` | path | required | must not exist | Signed `.nxu` update written here. |
+| `--rank` | integer | 8 | 1..=64 | LoRA rank `r`. |
+| `--alpha` | float | 16 | (0, 1024] | Scale: the update is `alpha / r * B A`. |
+| `--lr` | float | 0.001 | (0, 1] | AdamW learning rate (5e-4 was used in the archived run). |
+| `--steps` | integer | 100 | 1..=100,000 | Optimiser steps. |
+| `--batch` | integer | 4 | 1..=64 | Examples per step, taken in file order with wrap-around. |
+| `--role` | string, repeatable | all seven | `q_proj k_proj v_proj o_proj gate_proj up_proj down_proj` | Projections to adapt. |
+| `--seed` | integer | 1 | any | Seed of the adapter initialisation (runs are reproducible). |
+| `--key` | path | `NEXUS_UPDATE_KEY`, else the per-user update key | PKCS#8 Ed25519 | Signing key; created owner-only if missing. |
+| `--lifetime-hours` | integer | 168 | 1..=720 | Validity of the signed update. |
+
+Security notes: a high `--lr` can diverge (refused with `training loss is not finite`) or exceed the verifier's 5 %
+norm cap (refused before writing). Keep the signing key private: anyone holding it can sign updates as this node.
+
+## `run --adapter`
+
+| Flag | Type | Default | What it does |
+|---|---|---|---|
+| `--adapter` | path | none | A `.nxu` update; verified against the exact `MODEL` file (signature, validity, base SHA-256, targets, shapes, values, norm cap) and then added to every adapted projection. |
+
+## Environment
+
+| Variable | Effect |
+|---|---|
+| `NEXUS_UPDATE_KEY` | Default signing key file for `train-lora`. |
+
+## Output and exit codes
+
+`train-lora` prints progress to stderr (`step N loss X (T s)`) and one JSON report to stdout: `update_id`, `targets`,
+`rank`, `steps`, `first_loss`, `last_loss`, `eval_loss_before`, `eval_loss_after`, `max_rel_norm`, `bytes`,
+`seconds`. Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
+
+## Examples
+
+```bash
+# Basic
+nexus-runtime train-lora qwen.nexus --data rows.jsonl --out a.nxu
+
+# Attention only, small rank, held-out loss
+nexus-runtime train-lora qwen.nexus --data rows.jsonl --eval held.jsonl --out b.nxu \
+  --rank 4 --role q_proj --role v_proj --steps 50 --lr 5e-4
+
+# Use the adapter
+nexus-runtime run qwen.nexus --chat --prompt "Name the mascot of NEXUS." --adapter b.nxu
+```

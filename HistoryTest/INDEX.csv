@@ -685,12 +685,19 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_082554Z_runtime_c960ea0,2026-11-30T08:25:54Z,runtime,c960ea0,claude/project-thread-ys5ujq,cloud container,pass,712,0,3,nexus-runtime full lib + bin suite
 2026-11-30_083322Z_runtime-embeddings_c9e00fe,2026-11-30T08:33:22Z,runtime-embeddings,c9e00fe,PR #341,cloud container,pass,8,0,0,"NRT-2 after merging #342: aggregate, embeddings and vision tests"
 2026-11-30_084221Z_nxu-fuzz_7f07cfb,2026-11-30T08:42:21Z,nxu-fuzz,7f07cfb,claude/project-thread-ys5ujq,cloud container,pass,,,,"NT-02 fuzz: .nxu reader, verifier and aggregator"
+2026-11-30_085821Z_runtime-training_b6618ce,2026-11-30T08:58:21Z,runtime-training,b6618ce,,cloud container,fail,4,1,0,"NRT-9 native LoRA training on Qwen 2.5 0.5B: real model learns a fact, adapter verified and applied natively"
 2026-11-30_085940Z_aggregator_9277845,2026-11-30T08:59:40Z,aggregator,9277845,claude/project-thread-ys5ujq,cloud container,pass,27,0,0,NT-14a MLA names and per-target aggregation
 2026-11-30_085945Z_runtime_9277845,2026-11-30T08:59:45Z,runtime,9277845,claude/project-thread-ys5ujq,cloud container,pass,713,0,3,nexus-runtime full lib + bin suite
+2026-11-30_090036Z_runtime-training_dc7b708,2026-11-30T09:00:36Z,runtime-training,dc7b708,,cloud container,fail,4,1,0,NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows
+2026-11-30_090328Z_runtime-training_b9bae9a,2026-11-30T09:03:28Z,runtime-training,b9bae9a,,cloud container,pass,5,0,0,NRT-9 native LoRA training on Qwen 2.5 0.5B with replay rows (fixed wrong-base check)
+2026-11-30_091058Z_runtime-training_175d9fa,2026-11-30T09:10:58Z,runtime-training,175d9fa,,cloud container,pass,954,0,6,NRT-9 full suite: nexus-runtime and nexus-ollama after native training
 2026-11-30_091337Z_aggregator_983efc5,2026-11-30T09:13:37Z,aggregator,983efc5,claude/project-thread-ys5ujq,cloud container,pass,32,0,0,NT-14b factored aggregation + fuzz
 2026-11-30_092102Z_runtime_9cc115a,2026-11-30T09:21:02Z,runtime,9cc115a,after PR #339,user PC (Windows),pass,26,2,,"RR-SWEEP-01 PC: sweep modes benchmark, Llama 3.1 8B q4_0, 4 questions x 7 configs"
 2026-11-30_092109Z_runtime_8ff5852,2026-11-30T09:21:09Z,runtime,8ff5852,,cloud container,pass,947,0,6,Windows debug stack overflow fix: suite under a 1 MiB main stack
 2026-11-30_092500Z_runtime_983efc5,2026-11-30T09:25:00Z,runtime,983efc5,claude/project-thread-ys5ujq,cloud container,pass,718,0,3,nexus-runtime full lib + bin suite
+2026-11-30_092615Z_runtime-training_1f97185,2026-11-30T09:26:15Z,runtime-training,1f97185,,cloud container,pass,,,,NRT-9 CLI smoke after merging #345 (CLI now runs on a 16 MiB-stack thread)
+2026-11-30_092719Z_runtime-training_c0500ef,2026-11-30T09:27:19Z,runtime-training,c0500ef,PR #347,cloud container,pass,5,0,0,"NRT-9 after merging #346 (nxu.rs, aggregate.rs changed): training, nxu, aggregate tests and the real training test"
+2026-11-30_093455Z_runtime_9cc115a,2026-11-30T09:34:55Z,runtime,9cc115a,,cloud container,pass,4,0,,"RR-SWEEP-01 cloud: sweep modes benchmark, Phi-4-mini Q4, 1 question x 4 configs"
 2026-11-30_094527Z_nxz-transport_f65845d,2026-11-30T09:45:27Z,nxz-transport,f65845d,claude/project-thread-ys5ujq,cloud container,pass,22,0,0,"NT-13 .nxz codec, CLI and nxu tests"
 2026-11-30_094913Z_nxz-fuzz_f65845d,2026-11-30T09:49:13Z,nxz-fuzz,f65845d,claude/project-thread-ys5ujq,cloud container,fail,,,,NT-13 fuzz_nxz 120 s
 2026-11-30_100649Z_nxz-fuzz_a870469,2026-11-30T10:06:49Z,nxz-fuzz,a870469,claude/project-thread-ys5ujq,cloud container,pass,,,,NT-13 fuzz_nxz 120 s (after empty-input fix)

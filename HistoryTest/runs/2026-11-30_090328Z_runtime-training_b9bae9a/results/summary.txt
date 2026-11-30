@@ -1,0 +1,11 @@
+id: 2026-11-30_090328Z_runtime-training_b9bae9a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 166.8
+commit: b9bae9afe9acd8b3d2c99e882435a76eb7e17052
+machine: cloud
