@@ -22,18 +22,30 @@ use nexus_runtime::{ChatMessageInput, GenParams, ImageSpan, NexusEngine, SpecOpt
 use std::path::PathBuf;
 
 fn synthetic_engine(label: &str) -> (NexusEngine, PathBuf) {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("vision_{label}_{}", std::process::id()));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("vision_{label}_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let src = dir.join("s.gguf");
     let out = dir.join("m.nexus");
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false })
-        .unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     (NexusEngine::load(&out, None).unwrap(), dir)
 }
 
 fn max_abs_diff(a: &[f32], b: &[f32]) -> f32 {
-    a.iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0, f32::max)
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| (x - y).abs())
+        .fold(0.0, f32::max)
 }
 
 /// The block path must compute exactly what `forward_token` computes, given the same (scaled) token embeddings.
@@ -43,9 +55,14 @@ fn assert_causal_block_matches_tokens(engine: &NexusEngine, ids: &[u32], tol: f3
     for (pos, &id) in ids.iter().enumerate() {
         want = engine.forward_token(id, pos, &mut s1).unwrap();
     }
-    let embeds: Vec<Vec<f32>> = ids.iter().map(|&id| engine.token_embedding(id).unwrap()).collect();
+    let embeds: Vec<Vec<f32>> = ids
+        .iter()
+        .map(|&id| engine.token_embedding(id).unwrap())
+        .collect();
     let mut s2 = engine.new_state().unwrap();
-    let got = engine.forward_embeddings_block(&embeds, 0, &mut s2, false).unwrap();
+    let got = engine
+        .forward_embeddings_block(&embeds, 0, &mut s2, false)
+        .unwrap();
     let d = max_abs_diff(&want, &got);
     assert!(d <= tol, "causal block differs from token-by-token by {d}");
     assert_eq!(s1.tokens_processed, s2.tokens_processed);
@@ -62,18 +79,33 @@ fn causal_embedding_block_equals_token_by_token() {
 fn bidirectional_block_differs_only_when_longer_than_one() {
     let (engine, dir) = synthetic_engine("bidir");
     let one = vec![engine.token_embedding(4).unwrap()];
-    let a = engine.forward_embeddings_block(&one, 0, &mut engine.new_state().unwrap(), false).unwrap();
-    let b = engine.forward_embeddings_block(&one, 0, &mut engine.new_state().unwrap(), true).unwrap();
-    assert!(max_abs_diff(&a, &b) == 0.0, "a one-position block has nothing to look ahead at");
-    let many: Vec<Vec<f32>> = [4u32, 8, 1, 6].iter().map(|&i| engine.token_embedding(i).unwrap()).collect();
+    let a = engine
+        .forward_embeddings_block(&one, 0, &mut engine.new_state().unwrap(), false)
+        .unwrap();
+    let b = engine
+        .forward_embeddings_block(&one, 0, &mut engine.new_state().unwrap(), true)
+        .unwrap();
+    assert!(
+        max_abs_diff(&a, &b) == 0.0,
+        "a one-position block has nothing to look ahead at"
+    );
+    let many: Vec<Vec<f32>> = [4u32, 8, 1, 6]
+        .iter()
+        .map(|&i| engine.token_embedding(i).unwrap())
+        .collect();
     // The LAST position sees everything either way; an earlier one only differs under bidirectional attention,
     // so compare the logits after a following token that reads the whole cache.
     let follow = |bidir: bool| {
         let mut st = engine.new_state().unwrap();
-        engine.forward_embeddings_block(&many, 0, &mut st, bidir).unwrap();
+        engine
+            .forward_embeddings_block(&many, 0, &mut st, bidir)
+            .unwrap();
         engine.forward_token(3, many.len(), &mut st).unwrap()
     };
-    assert!(max_abs_diff(&follow(false), &follow(true)) > 0.0, "bidirectional attention had no effect");
+    assert!(
+        max_abs_diff(&follow(false), &follow(true)) > 0.0,
+        "bidirectional attention had no effect"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -81,10 +113,19 @@ fn bidirectional_block_differs_only_when_longer_than_one() {
 fn text_only_model_refuses_pictures_and_bad_input_is_refused() {
     let (engine, dir) = synthetic_engine("refuse");
     assert!(!engine.supports_vision());
-    let img = Rgb { width: 2, height: 2, pixels: vec![255; 12] };
-    let msgs = [ChatMessageInput { role: "user".into(), content: "what is this?".into() }];
+    let img = Rgb {
+        width: 2,
+        height: 2,
+        pixels: vec![255; 12],
+    };
+    let msgs = [ChatMessageInput {
+        role: "user".into(),
+        content: "what is this?".into(),
+    }];
     let err = engine
-        .generate_chat_images(&msgs, &[(0, img.clone())], &GenParams::default(), |_, _| true)
+        .generate_chat_images(&msgs, &[(0, img.clone())], &GenParams::default(), |_, _| {
+            true
+        })
         .unwrap_err()
         .to_string();
     assert!(err.contains("no vision encoder"), "{err}");
@@ -92,12 +133,26 @@ fn text_only_model_refuses_pictures_and_bad_input_is_refused() {
     // Wrong width, non-finite values, empty block, spans outside the prompt.
     let hs = engine.manifest().architecture.hidden_size;
     let mut st = engine.new_state().unwrap();
-    assert!(engine.forward_embeddings_block(&[vec![0.0; hs + 1]], 0, &mut st, true).is_err());
-    assert!(engine.forward_embeddings_block(&[vec![f32::NAN; hs]], 0, &mut st, true).is_err());
-    assert!(engine.forward_embeddings_block(&[], 0, &mut st, true).is_err());
-    let span = ImageSpan { start: 2, embeds: vec![vec![0.0; hs]; 4] };
     assert!(engine
-        .begin_session_with_images(vec![1, 2, 3], vec![span], &GenParams::default(), SpecOptions::off())
+        .forward_embeddings_block(&[vec![0.0; hs + 1]], 0, &mut st, true)
+        .is_err());
+    assert!(engine
+        .forward_embeddings_block(&[vec![f32::NAN; hs]], 0, &mut st, true)
+        .is_err());
+    assert!(engine
+        .forward_embeddings_block(&[], 0, &mut st, true)
+        .is_err());
+    let span = ImageSpan {
+        start: 2,
+        embeds: vec![vec![0.0; hs]; 4],
+    };
+    assert!(engine
+        .begin_session_with_images(
+            vec![1, 2, 3],
+            vec![span],
+            &GenParams::default(),
+            SpecOptions::off()
+        )
         .is_err());
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -123,10 +178,16 @@ fn real_gemma3_block_exactness_and_image_tokens() {
             px.extend_from_slice(&[(x * 4) as u8, (y * 5) as u8, 128]);
         }
     }
-    let img = Rgb { width: 64, height: 48, pixels: px };
+    let img = Rgb {
+        width: 64,
+        height: 48,
+        pixels: px,
+    };
     let a = engine.encode_image(&img).unwrap();
     let b = engine.encode_image(&img).unwrap();
     assert_eq!(a.len(), 256);
-    assert!(a.iter().all(|r| r.len() == engine.manifest().architecture.hidden_size));
+    assert!(a
+        .iter()
+        .all(|r| r.len() == engine.manifest().architecture.hidden_size));
     assert_eq!(a, b, "encoding must be deterministic");
 }

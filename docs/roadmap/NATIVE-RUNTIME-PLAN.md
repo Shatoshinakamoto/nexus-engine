@@ -18,7 +18,7 @@ Rule IDs: `NRT-<stage>` (one per stage). Status words: **native** (runs in-proce
 | Text, sparse MoE (Mixtral, Qwen3-MoE, gpt-oss, grown MoE) | **native** | `engine.rs` `run_sparse_moe_block` | True top-k. Missing: DeepSeek-V2/V3 MLA attention, so DeepSeek-Coder-V2 and the 671B DeepSeek `.nxm` cannot generate in NEXUS. |
 | Text, SSM / hybrid (Mamba, Mamba-2, Granite 4 hybrid) | **native** | `engine.rs` | Missing: LFM2 short-conv, Qwen3.5 / Qwen3-Next Gated DeltaNet (refused). |
 | Gemma 4 E2B/E4B (per-layer embeddings), Gemma 4 26B MoE, shared-KV layers | **refused** | `arch.rs` | Named refusals; need per-layer embedding inputs and shared KV. |
-| Vision-language (Gemma 3, Qwen3-VL, Ministral 3) | **none** (text half native) | `vision.rs` is contract only; `embed_rerank.rs` only counts image parts | No vision encoder, no image decode in chat, no way to feed embeddings into the text model. Stage 1 closes this for Gemma 3. |
+| Vision-language (Gemma 3, Qwen3-VL, Ministral 3) | **native for Gemma 3** (since NRT-1), none for the others | `vision.rs` is contract only; `embed_rerank.rs` only counts image parts | No vision encoder, no image decode in chat, no way to feed embeddings into the text model. Stage 1 closes this for Gemma 3. |
 | Embeddings (`/v1/embeddings`) | **partial, weak** | `embed_rerank.rs` | Mean of the input-token embedding rows of the chat model. No encoder forward; BERT, nomic-bert, embeddinggemma, qwen3-embedding GGUFs are refused at convert. |
 | Rerank | **partial, weak** | `embed_rerank.rs` | Cosine over the same mean-pooled token rows. No cross-encoder. |
 | Tool / function calling | **native** (text level) | `tool_calls.rs` | Prompt block, bounded parser, allowlist and JSON checks. Works with any chat model the engine runs; quality depends on the model's tool template (Qwen, Llama 3.x, gpt-oss Harmony). No per-family native tool templates yet. |
@@ -66,3 +66,4 @@ owner's PC.
 ## 4. Progress log
 
 - 2026-11-30: audit written; `NRT-1` started (converter half handed over from the "Replace mock features" thread).
+- 2026-11-30: `NRT-1` done for Gemma 3 (PNG): real run [`2026-11-30_071932Z_runtime-vision_d81e3f5`](../../HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md), 6 passed. JPEG input and pan-and-scan remain open. Feature page: [`features/native-vision.md`](../features/native-vision.md).

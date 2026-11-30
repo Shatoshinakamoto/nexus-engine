@@ -96,9 +96,9 @@ impl Gemma3Vision {
         let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
         let n = (spec.image_size / p).pow(2);
         let get = |name: &str, shape: &[usize]| -> Result<Tensor> {
-            let entry = file
-                .tensor_entry(name)
-                .ok_or_else(|| RuntimeError::Format(format!("vision encoder: missing tensor '{name}'")))?;
+            let entry = file.tensor_entry(name).ok_or_else(|| {
+                RuntimeError::Format(format!("vision encoder: missing tensor '{name}'"))
+            })?;
             if entry.shape != shape {
                 return Err(RuntimeError::Format(format!(
                     "vision encoder: tensor '{name}' has shape {:?}, expected {shape:?}",
@@ -180,7 +180,8 @@ impl Gemma3Vision {
             for x in 0..s {
                 for c in 0..3 {
                     let v = resized[(y * s + x) * 3 + c] / 255.0;
-                    out[c * s * s + y * s + x] = (v - self.spec.image_mean[c]) / self.spec.image_std[c];
+                    out[c * s * s + y * s + x] =
+                        (v - self.spec.image_mean[c]) / self.spec.image_std[c];
                 }
             }
         }
@@ -225,7 +226,9 @@ impl Gemma3Vision {
             // --- self-attention (bidirectional over all patches) ---
             let y = candle_nn::ops::layer_norm(&x, &b.ln1_w, &b.ln1_b, sp.eps).map_err(ce)?;
             let lin = |w: &Tensor, bias: &Tensor| -> Result<Tensor> {
-                y.matmul(&w.t().map_err(ce)?).and_then(|t| t.broadcast_add(bias)).map_err(ce)
+                y.matmul(&w.t().map_err(ce)?)
+                    .and_then(|t| t.broadcast_add(bias))
+                    .map_err(ce)
             };
             let q = lin(&b.q_w, &b.q_b)?;
             let k = lin(&b.k_w, &b.k_b)?;
@@ -274,9 +277,16 @@ impl Gemma3Vision {
             .and_then(|t| t.reshape((pooled * pooled, h)))
             .map_err(ce)?;
         // RMSNorm with the stored (1 + w) weight, then the linear projection into the text width.
-        let ms = x.sqr().and_then(|t| t.mean_keepdim(D::Minus1)).map_err(ce)?;
+        let ms = x
+            .sqr()
+            .and_then(|t| t.mean_keepdim(D::Minus1))
+            .map_err(ce)?;
         let x = x
-            .broadcast_div(&ms.affine(1.0, sp.eps as f64).and_then(|t| t.sqrt()).map_err(ce)?)
+            .broadcast_div(
+                &ms.affine(1.0, sp.eps as f64)
+                    .and_then(|t| t.sqrt())
+                    .map_err(ce)?,
+            )
             .and_then(|t| t.broadcast_mul(&self.soft_norm_w))
             .and_then(|t| t.matmul(&self.proj))
             .and_then(|t| t.to_dtype(DType::F32))
@@ -284,7 +294,9 @@ impl Gemma3Vision {
         let rows: Vec<Vec<f32>> = x.to_vec2().map_err(ce)?;
         // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
         if rows.iter().flatten().any(|v| !v.is_finite()) {
-            return Err(RuntimeError::Format("vision encoder produced non-finite values".into()));
+            return Err(RuntimeError::Format(
+                "vision encoder produced non-finite values".into(),
+            ));
         }
         Ok(rows)
     }
@@ -303,7 +315,9 @@ pub fn resize_triangle(img: &Rgb, nw: usize, nh: usize) -> Result<Vec<f32>> {
         .and_then(|v| v.checked_mul(3))
         .ok_or_else(|| RuntimeError::InvalidInput("image size overflows".into()))?;
     if w == 0 || h == 0 || img.pixels.len() != need || nw == 0 || nh == 0 {
-        return Err(RuntimeError::InvalidInput("image has no pixels or a bad buffer".into()));
+        return Err(RuntimeError::InvalidInput(
+            "image has no pixels or a bad buffer".into(),
+        ));
     }
     // One axis: for each output index, the source range and normalised weights.
     fn coeffs(src: usize, dst: usize) -> Vec<(usize, Vec<f32>)> {
@@ -368,12 +382,20 @@ mod tests {
     /// A uniform picture stays uniform at any size, and weights sum to one (no brightness drift).
     #[test]
     fn triangle_resize_keeps_flat_colour_and_size() {
-        let img = Rgb { width: 37, height: 19, pixels: [10u8, 128, 250].repeat(37 * 19) };
+        let img = Rgb {
+            width: 37,
+            height: 19,
+            pixels: [10u8, 128, 250].repeat(37 * 19),
+        };
         for (nw, nh) in [(896, 896), (8, 8), (37, 19)] {
             let out = resize_triangle(&img, nw, nh).unwrap();
             assert_eq!(out.len(), nw * nh * 3);
             for px in out.chunks(3) {
-                assert!((px[0] - 10.0).abs() < 1e-3 && (px[1] - 128.0).abs() < 1e-3 && (px[2] - 250.0).abs() < 1e-3);
+                assert!(
+                    (px[0] - 10.0).abs() < 1e-3
+                        && (px[1] - 128.0).abs() < 1e-3
+                        && (px[2] - 250.0).abs() < 1e-3
+                );
             }
         }
     }
@@ -381,7 +403,11 @@ mod tests {
     /// Shrinking by 2 averages pixel pairs (PIL bilinear: support 2, weights 1/4 3/4 3/4 1/4 -> centre pair).
     #[test]
     fn triangle_resize_halving_averages_neighbours() {
-        let img = Rgb { width: 4, height: 1, pixels: vec![0, 0, 0, 100, 100, 100, 200, 200, 200, 255, 255, 255] };
+        let img = Rgb {
+            width: 4,
+            height: 1,
+            pixels: vec![0, 0, 0, 100, 100, 100, 200, 200, 200, 255, 255, 255],
+        };
         let out = resize_triangle(&img, 2, 1).unwrap();
         // Output 0 centre 1.0: source 0 (w .75) and 1 (w .75), 2 (w .25) -> (0*.75 + 100*.75 + 200*.25)/1.75.
         assert!((out[0] - (75.0 + 50.0) / 1.75).abs() < 1e-3, "{}", out[0]);
@@ -389,7 +415,11 @@ mod tests {
 
     #[test]
     fn bad_buffers_are_refused() {
-        let img = Rgb { width: 4, height: 4, pixels: vec![0; 5] };
+        let img = Rgb {
+            width: 4,
+            height: 4,
+            pixels: vec![0; 5],
+        };
         assert!(resize_triangle(&img, 2, 2).is_err());
     }
 }

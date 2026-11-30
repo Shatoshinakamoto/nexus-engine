@@ -94,6 +94,9 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Big-model slicing, dynamic slicing and sliced fusing (2026-11-29)](../features/big-model-slicing.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
+- [Growth limits: parameter cap, storage cap and free-space floor (2026-11-30)](../features/growth-limits.md)
+- [growth-limits command (2026-11-30)](../commands/growth-limits.md)
+- [growth-limits.json configuration (2026-11-30)](../configuration/growth-limits.md)
 - [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
 - [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
 - [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)
@@ -127,6 +130,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Real-run bug ledger (`RRB-nnn`)](../qa/real-run/bug-ledger.md)
 - [Mock and placeholder audit, 2026-11-29: fabricated values and unearned ticks, with fix status](../qa/mock-audit-2026-11-29.md)
 - [Real media production, content gate, provenance mark and output quarantine](../features/real-media-production.md)
+- [Native vision: Gemma 3 sees pictures inside NEXUS (`NRT-1`)](../features/native-vision.md)
 - [Native production backends: merge, LoRA merge, quantise, CPU train](../features/native-production-backends.md)
 - [Serving runtime: paged KV cache, stepwise sessions, speculative decoding](../features/serving-runtime.md)
 - [Real-run test and validation plan for engine and desktop (2026-11-28, planned)](../qa/real-run-test-plan.md)
@@ -249,6 +253,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 The ten-page universal model format roadmap with its README, the UNX-CON-13 container addendum, the independent review pages and the review data register. Task ids `UNX-*` used across the repository are defined here.
 
 - [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
+- [Native NEXUS runtime: coverage audit and staged plan (`NRT-1`..`NRT-8`)](NATIVE-RUNTIME-PLAN.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)
 - [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)

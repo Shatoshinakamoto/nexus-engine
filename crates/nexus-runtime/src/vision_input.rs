@@ -34,14 +34,21 @@ pub fn non_system_ordinal(messages: &[ChatMessageInput], index: usize) -> Option
     if m.role.eq_ignore_ascii_case("system") {
         return None;
     }
-    Some(messages[..index].iter().filter(|m| !m.role.eq_ignore_ascii_case("system")).count())
+    Some(
+        messages[..index]
+            .iter()
+            .filter(|m| !m.role.eq_ignore_ascii_case("system"))
+            .count(),
+    )
 }
 
 /// Decodes one base64 picture (no data-URL prefix).
 pub fn decode_base64_picture(b64: &str) -> Result<Rgb, RuntimeError> {
-    let bytes = base64_decode(b64, MAX_IMAGE_PART_BYTES)
-        .map_err(|_| RuntimeError::InvalidInput("an image is not valid base64 or is too large".into()))?;
-    decode_image_rgb(&bytes).map_err(|e| RuntimeError::InvalidInput(format!("an image could not be decoded: {e}")))
+    let bytes = base64_decode(b64, MAX_IMAGE_PART_BYTES).map_err(|_| {
+        RuntimeError::InvalidInput("an image is not valid base64 or is too large".into())
+    })?;
+    decode_image_rgb(&bytes)
+        .map_err(|e| RuntimeError::InvalidInput(format!("an image could not be decoded: {e}")))
 }
 
 /// Decodes one `data:image/...;base64,` URL.
@@ -71,7 +78,9 @@ pub fn pictures_from_data_urls(
     urls.iter()
         .map(|(idx, url)| {
             let ord = non_system_ordinal(messages, *idx).ok_or_else(|| {
-                RuntimeError::InvalidInput("images are accepted in user and assistant messages only".into())
+                RuntimeError::InvalidInput(
+                    "images are accepted in user and assistant messages only".into(),
+                )
             })?;
             Ok((ord, decode_data_url_picture(url)?))
         })
@@ -83,7 +92,10 @@ mod tests {
     use super::*;
 
     fn msg(role: &str) -> ChatMessageInput {
-        ChatMessageInput { role: role.into(), content: String::new() }
+        ChatMessageInput {
+            role: role.into(),
+            content: String::new(),
+        }
     }
 
     #[test]
@@ -106,10 +118,15 @@ mod tests {
             "data:image/jpeg;base64,/9j/4AAQ",
         ] {
             let err = decode_data_url_picture(url).unwrap_err().to_string();
-            assert!(!err.contains("example.invalid") && !err.contains("hello"), "{err}");
+            assert!(
+                !err.contains("example.invalid") && !err.contains("hello"),
+                "{err}"
+            );
         }
         let m = [msg("user")];
-        let many: Vec<(usize, String)> = (0..9).map(|_| (0, "data:image/png;base64,".to_string())).collect();
+        let many: Vec<(usize, String)> = (0..9)
+            .map(|_| (0, "data:image/png;base64,".to_string()))
+            .collect();
         assert!(pictures_from_data_urls(&m, &many).is_err());
     }
 }
