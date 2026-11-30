@@ -1,0 +1,78 @@
+[
+ {
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "oneshot_full",
+  "status": "answered",
+  "answer": "Violet",
+  "grounded_slice": "s02",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 1.0,
+  "prompt_tokens": 649,
+  "generated_tokens": 28,
+  "wall_s": 739.0,
+  "model_ms": 612900,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "until_ranked_doubling",
+  "status": "answered",
+  "answer": "Violet",
+  "grounded_slice": "s02",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.08333333333333333,
+  "prompt_tokens": 197,
+  "generated_tokens": 24,
+  "wall_s": 155.1,
+  "model_ms": 152093,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "until_ranked_k3",
+  "status": "answered",
+  "answer": "Violet",
+  "grounded_slice": "s02",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 286,
+  "generated_tokens": 24,
+  "wall_s": 218.3,
+  "model_ms": 215415,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "incremental_ranked_k3",
+  "status": "answered",
+  "answer": "Violet",
+  "grounded_slice": "s02",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 286,
+  "generated_tokens": 24,
+  "wall_s": 225.0,
+  "model_ms": 222144,
+  "outcomes": [
+   "grounded"
+  ]
+ }
+]
