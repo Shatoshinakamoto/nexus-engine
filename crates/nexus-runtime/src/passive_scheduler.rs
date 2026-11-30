@@ -260,9 +260,15 @@ pub fn tick(
         }
     };
     Some(
-        match pt::run_once(&policy, &limits, state_dir, &key, &id, now) {
+        // SECURITY: a real request arriving mid-run stops training (CWE-400).
+        match pt::run_once_with_stop(&policy, &limits, state_dir, &key, &id, now, &|| {
+            (rt.in_flight() > 0).then_some(pt::PREEMPTED)
+        }) {
             Ok(rep) => {
                 serde_json::json!({"at": now, "model": id, "outcome": if rep.kept { "kept" } else { "dropped" }, "report": rep})
+            }
+            Err(e) if e.contains(pt::PREEMPTED) => {
+                serde_json::json!({"at": now, "model": id, "outcome": "preempted", "reason": "request_arrived"})
             }
             // SECURITY: refusal texts from run_once are fixed and path-free (CWE-209).
             Err(e) => {
