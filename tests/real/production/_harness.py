@@ -19,7 +19,10 @@ _findings = []  # defects the product still has (kept honest, not hidden)
 class Server:
     """One throw-away runtime server process. Use as a context manager."""
 
-    def __init__(self, binary, port, token=None, state_file=None, models_dir=None, extra_env=None):
+    def __init__(self, binary, port, token=None, state_file=None, models_dir=None, extra_env=None, stderr_path=None):
+        # stderr_path: optional file for the server's stderr (converter notes, integrity retries); discarded otherwise.
+        self.stderr_path = stderr_path
+        self._stderr = None
         self.binary, self.port, self.token = binary, port, token
         self.base = f"http://127.0.0.1:{port}"
         self.models_dir = models_dir or tempfile.mkdtemp(prefix="rr_w5_models_")
@@ -35,9 +38,12 @@ class Server:
         self.proc = None
 
     def __enter__(self):
+        # SECURITY: the log is opened exclusively (no overwrite of an existing file, CWE-73); it holds only the
+        # server's own messages, which never echo prompts or secrets.
+        self._stderr = open(self.stderr_path, "x") if self.stderr_path else None
         self.proc = subprocess.Popen(
             [self.binary, "serve", "--models-dir", self.models_dir, "--port", str(self.port)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=self.env)
+            stdout=subprocess.DEVNULL, stderr=self._stderr or subprocess.DEVNULL, env=self.env)
         for _ in range(150):
             try:
                 urllib.request.urlopen(self.base + "/health", timeout=1)
@@ -53,6 +59,8 @@ class Server:
                 self.proc.wait(timeout=5)
             except Exception:
                 self.proc.kill()
+        if self._stderr:
+            self._stderr.close()
         if self._own_dir:
             shutil.rmtree(self.models_dir, ignore_errors=True)
 

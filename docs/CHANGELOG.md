@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A model whose output layer has fewer rows than its tokenizer (Ollama Gemma 3 12B lists the image placeholder token) no longer fails at chat: those ids get `-inf` and are never generated.
 
 ### Changed
-- `live_local_models.py` writes each result line at once (line-buffered).
+- `live_local_models.py` writes each result line at once (line-buffered) and takes `--server-log FILE` to keep the runtime server's stderr (converter notes, integrity retries); the shared `_harness.Server` gained `stderr_path`.
 
 ## 2026-11-30 - Credits, notices and citations
 
