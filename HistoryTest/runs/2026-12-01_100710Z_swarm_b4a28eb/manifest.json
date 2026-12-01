@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54d1ca90d58eef6643d8786bd1847227a37123ad5ba1c2ea65dcaa23ac29cadc",
+   "size": 1698
+  },
+  "command.txt": {
+   "sha256": "b0e595ad14294452b2dc96bc4563b615b43d7a9ed3dae574e4605ecc8bec8f03",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "5addc63a67f9e84decc216db17f19ca55319d74153c8d1a5083d198d56c7564f",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "a102e69e1a122dc2c180ab1179fbeeaedad4a8dff5cc4cb90402e824b6afb73c",
+   "size": 7531
+  },
+  "results/summary.txt": {
+   "sha256": "1634ba9bf3395a57a6944ca5cfc62ae48668b784b3110e0e9f8bc98539e97e87",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b4a28eb248579b1806266793dddbcd909f30e289",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:07:10Z",
+  "dirty": false,
+  "duration_s": 23.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_100710Z_swarm_b4a28eb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 86,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

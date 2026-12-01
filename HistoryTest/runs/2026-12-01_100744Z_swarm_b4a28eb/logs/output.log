@@ -1,0 +1,8 @@
+    Finished `release` profile [optimized] target(s) in 0.17s
+ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=04e98c32dd1ff65544da56f6500a1b4b546cc922, not stripped
+user: 10001
+CapEff:	0000000000000000
+answer bytes 32 type 0x101
+{"event":"listening","lab":true,"rendezvous":null,"stun":["127.0.0.1:34781"]}
+{"event":"alive","t":1796119665}
+{"answered":1,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":0,"dropped_table_full":0,"event":"stopped"}

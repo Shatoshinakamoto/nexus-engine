@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
+
+### Added
+- `nexus-stuns` binary (crate `nexus-swarm`): `serve` (public STUN with rate limits; `--rendezvous-listen` for the
+  rendezvous directory), `identity`, `list sign`, `list verify`. Command page
+  [`commands/nexus-stuns.md`](commands/nexus-stuns.md).
+- `nexus_swarm::servers::{sign_list, verify_list, ServerList}` and the `server-list` envelope type.
+- `deploy/nexus-stuns/Containerfile`: UBI 9 micro (digest-pinned), static musl build, UID 10001, UDP 3478.
+- `docs/files/nexus-stun-servers.md`: the signed list format and rules.
+
+### Evidence
+- [`2026-12-01_100710Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md): 86 of 86 tests, clippy clean.
+- [`2026-12-01_100744Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md): static build runs unprivileged with no capabilities.
+
+## 2026-12-01 - Peer swarm plan: mid-answer injection on swarm stages (SWM-11, SWM-18)
+
+### Changed
+- `SWM-11` now states how mid-answer injection works across peers (delta prefill through the same stages, injector
+  and injection id stay on the requesting node) and adds a same-tokens-as-local test for an injection; `SWM-18` keeps
+  media edits on the requesting node. Agreed with the mid-prompt injection thread.
+
 ## 2026-12-01 - Pictures injected mid-answer (MPI-3)
 
 ### Added
