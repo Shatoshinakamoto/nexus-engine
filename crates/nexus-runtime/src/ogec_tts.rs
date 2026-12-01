@@ -123,21 +123,65 @@ fn causal_mask(q_len: usize, kv_len: usize, device: &Device) -> candle_core::Res
     Tensor::from_slice(&mask, (q_len, kv_len), device)
 }
 
+/// Weight precision of the decoder's linear layers (OGEC-6b).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Precision {
+    /// f32 as shipped: bit-identical to candle's own generate.
+    F32,
+    /// 8-bit blocks (GGML Q8_0) for the decoder's linear layers only; the
+    /// text encoder, embeddings and the codec stay f32. Each decoder step
+    /// reads about a quarter of the bytes (the step is memory-bound on CPU).
+    Q8,
+}
+
+/// A linear layer without bias, f32 or quantised.
+enum Lin {
+    F32(Linear),
+    Q(candle_core::quantized::QMatMul),
+}
+
+impl Lin {
+    fn load(i: usize, o: usize, vb: VarBuilder, p: Precision) -> candle_core::Result<Self> {
+        let l = linear_b(i, o, false, vb)?;
+        match p {
+            Precision::F32 => Ok(Self::F32(l)),
+            Precision::Q8 => {
+                use candle_core::quantized::{GgmlDType, QMatMul, QTensor};
+                // Q8_0 needs rows that are a multiple of 32 values; otherwise stay f32.
+                if i % 32 != 0 {
+                    return Ok(Self::F32(l));
+                }
+                let q = QTensor::quantize(l.weight(), GgmlDType::Q8_0)?;
+                Ok(Self::Q(QMatMul::from_qtensor(q)?))
+            }
+        }
+    }
+}
+
+impl Module for Lin {
+    fn forward(&self, x: &Tensor) -> candle_core::Result<Tensor> {
+        match self {
+            Self::F32(l) => l.forward(x),
+            Self::Q(q) => q.forward(x),
+        }
+    }
+}
+
 /// One decoder attention block's weights (no biases, as in Parler-TTS).
 struct Attn {
-    q: Linear,
-    k: Linear,
-    v: Linear,
-    o: Linear,
+    q: Lin,
+    k: Lin,
+    v: Lin,
+    o: Lin,
 }
 
 impl Attn {
-    fn load(h: usize, vb: VarBuilder) -> candle_core::Result<Self> {
+    fn load(h: usize, vb: VarBuilder, p: Precision) -> candle_core::Result<Self> {
         Ok(Self {
-            q: linear_b(h, h, false, vb.pp("q_proj"))?,
-            k: linear_b(h, h, false, vb.pp("k_proj"))?,
-            v: linear_b(h, h, false, vb.pp("v_proj"))?,
-            o: linear_b(h, h, false, vb.pp("out_proj"))?,
+            q: Lin::load(h, h, vb.pp("q_proj"), p)?,
+            k: Lin::load(h, h, vb.pp("k_proj"), p)?,
+            v: Lin::load(h, h, vb.pp("v_proj"), p)?,
+            o: Lin::load(h, h, vb.pp("out_proj"), p)?,
         })
     }
 }
@@ -147,8 +191,8 @@ struct Layer {
     sa_ln: LayerNorm,
     ca: Attn,
     ca_ln: LayerNorm,
-    fc1: Linear,
-    fc2: Linear,
+    fc1: Lin,
+    fc2: Lin,
     ln: LayerNorm,
 }
 
@@ -162,7 +206,7 @@ struct FastDecoder {
     positions: Tensor,
     layers: Vec<Layer>,
     final_ln: LayerNorm,
-    heads_out: Vec<Linear>,
+    heads_out: Vec<Lin>,
     act: Activation,
     heads: usize,
     hidden: usize,
@@ -173,7 +217,11 @@ struct FastDecoder {
 }
 
 impl FastDecoder {
-    fn load(cfg: &parler_tts::DecoderConfig, vb: VarBuilder) -> candle_core::Result<Self> {
+    fn load(
+        cfg: &parler_tts::DecoderConfig,
+        vb: VarBuilder,
+        p: Precision,
+    ) -> candle_core::Result<Self> {
         let h = cfg.hidden_size;
         // SECURITY: CWE-20 - only the layout this code implements is accepted.
         let kv = cfg.num_key_value_heads.unwrap_or(cfg.num_attention_heads);
@@ -195,19 +243,19 @@ impl FastDecoder {
             .map(|i| {
                 let l = vd.pp("layers").pp(i);
                 Ok(Layer {
-                    sa: Attn::load(h, l.pp("self_attn"))?,
+                    sa: Attn::load(h, l.pp("self_attn"), p)?,
                     sa_ln: layer_norm(h, 1e-5, l.pp("self_attn_layer_norm"))?,
-                    ca: Attn::load(h, l.pp("encoder_attn"))?,
+                    ca: Attn::load(h, l.pp("encoder_attn"), p)?,
                     ca_ln: layer_norm(h, 1e-5, l.pp("encoder_attn_layer_norm"))?,
-                    fc1: linear_b(h, cfg.ffn_dim, false, l.pp("fc1"))?,
-                    fc2: linear_b(cfg.ffn_dim, h, false, l.pp("fc2"))?,
+                    fc1: Lin::load(h, cfg.ffn_dim, l.pp("fc1"), p)?,
+                    fc2: Lin::load(cfg.ffn_dim, h, l.pp("fc2"), p)?,
                     ln: layer_norm(h, 1e-5, l.pp("final_layer_norm"))?,
                 })
             })
             .collect::<candle_core::Result<Vec<_>>>()?;
         let final_ln = layer_norm(h, 1e-5, vd.pp("layer_norm"))?;
         let heads_out = (0..cfg.num_codebooks)
-            .map(|i| linear_b(h, cfg.vocab_size, false, vb.pp("lm_heads").pp(i)))
+            .map(|i| Lin::load(h, cfg.vocab_size, vb.pp("lm_heads").pp(i), p))
             .collect::<candle_core::Result<Vec<_>>>()?;
         Ok(Self {
             embed,
@@ -359,6 +407,12 @@ impl ParlerTts {
     /// safetensors only, read into memory through a size cap; the config is
     /// parsed by serde into typed fields (unknown keys ignored).
     pub fn load(dir: &Path) -> Result<Self, String> {
+        Self::load_with(dir, Precision::F32)
+    }
+
+    /// Loads the folder with the decoder's linear layers at precision `p`
+    /// (errors as [`ParlerTts::load`]).
+    pub fn load_with(dir: &Path, p: Precision) -> Result<Self, String> {
         if !is_parler_folder(dir) {
             return Err("not-a-parler-folder".into());
         }
@@ -403,7 +457,7 @@ impl ParlerTts {
             vb.pp("embed_prompts"),
         )
         .map_err(fail)?;
-        let decoder = FastDecoder::load(&cfg.decoder, vb.pp("decoder")).map_err(fail)?;
+        let decoder = FastDecoder::load(&cfg.decoder, vb.pp("decoder"), p).map_err(fail)?;
         let audio =
             dac::Model::new(&cfg.audio_encoder, vb.pp("audio_encoder.model")).map_err(fail)?;
         Ok(Self {
