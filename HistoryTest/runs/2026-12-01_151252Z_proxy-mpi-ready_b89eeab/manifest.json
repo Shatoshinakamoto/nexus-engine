@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b54450a82c64ee0919b482f633d2857c51df13fdfe1754af3906e1bb31c918ac",
+   "size": 1558
+  },
+  "command.txt": {
+   "sha256": "630eb0734181230d6968e895057d9b099235452293fcae549c220abfd8cf4f7d",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "1359773a696d906511ead0588791cea699e0ecf9bd912eb08aa1008230ebde37",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "c53d29554d96b52a20a60bca9d1f900c668a6a3acec78d91568b59a6e610a89f",
+   "size": 5236
+  },
+  "results/summary.txt": {
+   "sha256": "6cdbee355d1cbfbf8c82d1962c18dd27c9275cde46b5a7990637d241305558fc",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b7fbeff12a3ce127819a82eafeb4ac1b4e4c160b481b94b8cc9d80e9f3c349ea",
+  "run_id": "2026-12-01_150537Z_runtime-mpi-http_cf02f87"
+ },
+ "run": {
+  "area": "proxy-mpi-ready",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b89eeab5b5e2f482704097ba1abf1b6da9a1da9f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T15:12:52Z",
+  "dirty": false,
+  "duration_s": 6.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_151252Z_proxy-mpi-ready_b89eeab",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 61,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy library tests after the native-ready wait",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

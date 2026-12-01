@@ -1,0 +1,11 @@
+id: 2026-12-01_151252Z_proxy-mpi-ready_b89eeab
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 61
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 6.7
+commit: b89eeab5b5e2f482704097ba1abf1b6da9a1da9f
+machine: cloud

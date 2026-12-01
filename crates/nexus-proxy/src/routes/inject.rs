@@ -202,6 +202,26 @@ async fn fail(tx: &mpsc::Sender<Result<String, std::io::Error>>, model: &Value, 
     let _ = tx.send(Ok(ndjson(&json!({ "model": model, "done": true, "error": msg })))).await;
 }
 
+/// Longest time an injection waits for the runtime to open its side of a native stream (CWE-400).
+pub const NATIVE_READY_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Waits until the runtime's session for proxy stream `id` is known, the stream ends, or [`NATIVE_READY_WAIT`] passes.
+///
+/// Returns the runtime base URL and session id, or `None` when the stream ended or the wait ran out.
+/// Security: bounded polling (50 ms steps, 60 s at most) of in-process state only; no client input reaches a URL.
+async fn wait_native_ready(id: &str, native: &Arc<Mutex<Option<(String, String)>>>) -> Option<(String, String)> {
+    let deadline = tokio::time::Instant::now() + NATIVE_READY_WAIT;
+    loop {
+        if let Some(t) = native.lock().unwrap_or_else(|p| p.into_inner()).clone() {
+            return Some(t);
+        }
+        if !sessions().contains_key(id) || tokio::time::Instant::now() >= deadline {
+            return None;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+}
+
 /// Starts one streamed upstream `/api/chat` for an injectable reply.
 ///
 /// The proxy client's whole-request timeout would cut a long reply mid-stream, so this request gets [`STREAM_MAX`]
@@ -469,11 +489,21 @@ pub async fn inject_handler(
             }
         }
         InjectMode::Native => {
-            let target = native.lock().unwrap_or_else(|p| p.into_inner()).clone();
-            let Some((base, rsid)) = target else {
-                // The runtime has not opened its side yet (or the stream already ended).
-                return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; retry shortly");
+            // The client is told the stream is injectable on the proxy's own first line, before the runtime has
+            // sent its session line (on a cold model that can take seconds). A message added in that gap waits here
+            // for the runtime's side instead of failing (MPI-12 PC run 2026-12-01: the click landed in the gap and
+            // the message was dropped with a toast). SECURITY: the wait is bounded (NATIVE_READY_WAIT, CWE-400) and
+            // stops as soon as the stream ends.
+            let target = match wait_native_ready(&id, &native).await {
+                Some(t) => t,
+                None => {
+                    if !sessions().contains_key(&id) {
+                        return not_found();
+                    }
+                    return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; retry shortly");
+                }
             };
+            let (base, rsid) = target;
             let url = format!("{base}/v1/nexus/sessions/{rsid}/inject");
             if state.gate_upstream(&url).await.is_err() {
                 return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");
