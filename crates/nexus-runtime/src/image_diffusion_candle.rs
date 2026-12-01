@@ -43,13 +43,13 @@ pub const MAX_SIDE: u32 = 768;
 /// Most steps accepted; SD-Turbo needs 1 to 4.
 pub const MAX_STEPS: u32 = 8;
 /// CLIP context length.
-const CLIP_LEN: usize = 77;
+pub(crate) const CLIP_LEN: usize = 77;
 /// SECURITY: CWE-400 per-file caps on weight files read into memory.
-const MAX_UNET_BYTES: u64 = 4_000_000_000;
-const MAX_TEXT_ENCODER_BYTES: u64 = 2_000_000_000;
-const MAX_VAE_BYTES: u64 = 600_000_000;
+pub(crate) const MAX_UNET_BYTES: u64 = 4_000_000_000;
+pub(crate) const MAX_TEXT_ENCODER_BYTES: u64 = 2_000_000_000;
+pub(crate) const MAX_VAE_BYTES: u64 = 600_000_000;
 /// The VAE scaling factor of the Stable Diffusion 2 family.
-const VAE_SCALE: f64 = 0.18215;
+pub(crate) const VAE_SCALE: f64 = 0.18215;
 /// Training schedule of the model (its own `scheduler_config.json`).
 const TRAIN_STEPS: usize = 1000;
 const BETA_START: f64 = 0.00085;
@@ -94,7 +94,7 @@ pub struct SdTurbo {
     pub model_sha256: String,
 }
 
-fn read_capped(path: &Path, cap: u64) -> Result<Vec<u8>, String> {
+pub(crate) fn read_capped(path: &Path, cap: u64) -> Result<Vec<u8>, String> {
     let meta = std::fs::metadata(path).map_err(|_| "weights-missing".to_string())?;
     if !meta.is_file() || meta.len() > cap {
         return Err("weights-too-large-or-not-a-file".into());
@@ -102,7 +102,7 @@ fn read_capped(path: &Path, cap: u64) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(|_| "weights-unreadable".to_string())
 }
 
-fn e2s(e: impl std::fmt::Display) -> String {
+pub(crate) fn e2s(e: impl std::fmt::Display) -> String {
     format!(
         "inference-failed:{}",
         e.to_string().chars().take(80).collect::<String>()
@@ -112,7 +112,7 @@ fn e2s(e: impl std::fmt::Display) -> String {
 /// Builds the CLIP tokenizer from `vocab.json` and `merges.txt` with the same
 /// rules as the Hugging Face CLIP tokenizer (NFC, whitespace folding, lower case,
 /// the CLIP split pattern, byte-level BPE with `</w>` word ends).
-fn build_tokenizer(dir: &Path) -> Result<(Tokenizer, u32, u32, u32), String> {
+pub(crate) fn build_tokenizer(dir: &Path) -> Result<(Tokenizer, u32, u32, u32), String> {
     let vocab_bytes = read_capped(&dir.join("tokenizer/vocab.json"), 5_000_000)?;
     let merges_text = String::from_utf8(read_capped(&dir.join("tokenizer/merges.txt"), 5_000_000)?)
         .map_err(|_| "merges-not-utf8".to_string())?;
@@ -169,7 +169,7 @@ fn build_tokenizer(dir: &Path) -> Result<(Tokenizer, u32, u32, u32), String> {
 }
 
 /// The unet configuration of the SD 2 family (heads 5, 10, 20, 20; context 1024).
-fn unet_config() -> unet_2d::UNet2DConditionModelConfig {
+pub(crate) fn unet_config() -> unet_2d::UNet2DConditionModelConfig {
     let bc = |out_channels, use_cross_attn, attention_head_dim| unet_2d::BlockConfig {
         out_channels,
         use_cross_attn,
@@ -196,7 +196,7 @@ fn unet_config() -> unet_2d::UNet2DConditionModelConfig {
     }
 }
 
-fn vae_config() -> vae::AutoEncoderKLConfig {
+pub(crate) fn vae_config() -> vae::AutoEncoderKLConfig {
     vae::AutoEncoderKLConfig {
         block_out_channels: vec![128, 256, 512, 512],
         layers_per_block: 2,
@@ -242,7 +242,7 @@ fn sigma_at(sigmas: &[f64], t: f64) -> f64 {
 
 /// A small seeded generator (SplitMix64) with Box-Muller normals; the picture
 /// depends only on the seed.
-struct Rng(u64);
+pub(crate) struct Rng(pub(crate) u64);
 
 impl Rng {
     fn next_u64(&mut self) -> u64 {
@@ -255,7 +255,7 @@ impl Rng {
     fn unit(&mut self) -> f64 {
         ((self.next_u64() >> 11) as f64 + 0.5) / (1u64 << 53) as f64
     }
-    fn normal(&mut self) -> f32 {
+    pub(crate) fn normal(&mut self) -> f32 {
         let (u1, u2) = (self.unit(), self.unit());
         ((-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()) as f32
     }

@@ -429,6 +429,21 @@ enum Commands {
         action: GenerationsAction,
     },
 
+    /// Network training (roadmap NT-08): which models receive, check and merge
+    /// training updates from the peer swarm, and whether they share. Off by
+    /// default; the swarm's own `share_nxu` switch and consent also apply.
+    /// See docs/commands/network-training.md.
+    NetworkTraining {
+        /// Policy file (default: NEXUS_NETWORK_TRAINING or network-training.json next to the growth limits file).
+        #[arg(long, global = true)]
+        policy: Option<PathBuf>,
+        /// Models folder, for the inbox counters (the same one `serve --models-dir` uses).
+        #[arg(long, default_value = "./models", global = true)]
+        models_dir: PathBuf,
+        #[command(subcommand)]
+        action: NetworkTrainingAction,
+    },
+
     /// Passive (background) training: per-model, off by default, under the
     /// growth limits; kept adapters become signed `.nxu` generations
     /// (roadmap NT-03). See docs/commands/passive.md.
@@ -1005,6 +1020,21 @@ enum GenerationsAction {
 }
 
 #[derive(Subcommand, Debug)]
+enum NetworkTrainingAction {
+    /// The policy and, per listed model, the inbox counters (JSON).
+    Status,
+    /// Receive, check and merge updates for MODEL.
+    Enable {
+        model: String,
+        /// Also publish merged rounds and the model's own enabled local generation (DP-checked first).
+        #[arg(long)]
+        publish: bool,
+    },
+    /// Stop network training for MODEL (its stored generations stay).
+    Disable { model: String },
+}
+
+#[derive(Subcommand, Debug)]
 enum UpdateAction {
     /// Sign a LoRA adapter (.safetensors, PEFT names accepted) for a base model
     /// into a new `.nxu` file. Never overwrites an existing file.
@@ -1402,6 +1432,49 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
 /// # Security
 /// The update is size-capped before reading and passes the full fail-closed `.nxu` verifier against this exact base
 /// file (its SHA-256) before any value is used; refusals print only the reason code (CWE-345, CWE-347, CWE-209).
+/// `nexus-runtime network-training`: the per-model network training switches and inbox counters (NT-08).
+///
+/// Security: the policy is validated before it is written (CWE-20) and written atomically; the status shows fixed
+/// codes, counts and hex ids only (CWE-200).
+fn run_network_training(
+    policy: Option<PathBuf>,
+    models_dir: &std::path::Path,
+    action: NetworkTrainingAction,
+) -> Result<(), String> {
+    use nexus_runtime::network_training as nt;
+    let path = policy.or_else(nt::default_policy_path).ok_or("no policy location: pass --policy or set NEXUS_NETWORK_TRAINING")?;
+    let mut p = nt::load_policy(&path)?;
+    let out = match action {
+        NetworkTrainingAction::Status => {
+            let models: Vec<serde_json::Value> = p
+                .models
+                .iter()
+                .map(|m| {
+                    let inbox = nt::Inbox::open(models_dir, &m.model).and_then(|i| i.status()).map(|mut s| {
+                        s.seen.clear();
+                        s
+                    });
+                    serde_json::json!({ "model": m.model, "enabled": m.enabled, "publish": m.publish, "inbox": inbox.ok() })
+                })
+                .collect();
+            serde_json::json!({ "file": path.display().to_string(), "policy": p, "models": models })
+        }
+        NetworkTrainingAction::Enable { model, publish } => {
+            nt::set_model(&mut p, &model, true, publish);
+            nt::save_policy(&path, &p)?;
+            serde_json::json!({ "model": model, "enabled": true, "publish": publish,
+                "note": "the swarm must also be on with share_nxu (nexus-runtime swarm)" })
+        }
+        NetworkTrainingAction::Disable { model } => {
+            nt::set_model(&mut p, &model, false, false);
+            nt::save_policy(&path, &p)?;
+            serde_json::json!({ "model": model, "enabled": false })
+        }
+    };
+    println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
+    Ok(())
+}
+
 /// `nexus-runtime generations`: the stored adapter generations of `.nexus` models (NT-05).
 ///
 /// Security: model names go through the server's name check and its folder containment (CWE-22); an update is
@@ -1928,6 +2001,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     result.ssm_state_bytes,
                     engine.hardware().active_simd,
                 );
+                // NRT-4 diagnostics: per-part layer times when NEXUS_LAYER_PROFILE=1 (counters only, no data).
+                if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+                    eprintln!("[nexus-runtime] {line}");
+                }
             }
             Ok(())
         }
@@ -2277,6 +2354,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
+        Commands::NetworkTraining { policy, models_dir, action } => {
+            run_network_training(policy, &models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
+        }
         Commands::Generations { models_dir, action } => {
             run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
         }

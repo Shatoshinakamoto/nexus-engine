@@ -55,6 +55,15 @@ pub const MAX_RESTARTS: usize = 8;
 const MAX_PARTIAL_BYTES: usize = 1024 * 1024;
 /// Largest single upstream NDJSON line (`CWE-400`).
 const MAX_LINE_BYTES: usize = 1024 * 1024;
+/// Longest a streamed reply may run in total (CWE-400). An injectable reply streams for as long as the model writes, so
+/// the proxy's whole-request upstream timeout (`NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30 s) is replaced for these two
+/// streams by this cap plus [`STREAM_IDLE`]. Before this, every desktop reply longer than 30 s ended with "upstream
+/// stream failed" (MPI-12 PC run 2026-12-01). Same cap as the P2P-AI profile's client.
+pub const STREAM_MAX: std::time::Duration = std::time::Duration::from_secs(4 * 3600);
+/// Longest wait for the response head or between two chunks of a streamed reply (CWE-400): a stalled upstream is
+/// dropped after this, however long the whole reply may run. Generous for a slow CPU runtime whose output safety gate
+/// releases text in windows.
+pub const STREAM_IDLE: std::time::Duration = std::time::Duration::from_secs(300);
 
 /// How a stream takes injections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,6 +202,42 @@ async fn fail(tx: &mpsc::Sender<Result<String, std::io::Error>>, model: &Value, 
     let _ = tx.send(Ok(ndjson(&json!({ "model": model, "done": true, "error": msg })))).await;
 }
 
+/// Longest time an injection waits for the runtime to open its side of a native stream (CWE-400).
+pub const NATIVE_READY_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Waits until the runtime's session for proxy stream `id` is known, the stream ends, or [`NATIVE_READY_WAIT`] passes.
+///
+/// Returns the runtime base URL and session id, or `None` when the stream ended or the wait ran out.
+/// Security: bounded polling (50 ms steps, 60 s at most) of in-process state only; no client input reaches a URL.
+async fn wait_native_ready(id: &str, native: &Arc<Mutex<Option<(String, String)>>>) -> Option<(String, String)> {
+    let deadline = tokio::time::Instant::now() + NATIVE_READY_WAIT;
+    loop {
+        if let Some(t) = native.lock().unwrap_or_else(|p| p.into_inner()).clone() {
+            return Some(t);
+        }
+        if !sessions().contains_key(id) || tokio::time::Instant::now() >= deadline {
+            return None;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+}
+
+/// Starts one streamed upstream `/api/chat` for an injectable reply.
+///
+/// The proxy client's whole-request timeout would cut a long reply mid-stream, so this request gets [`STREAM_MAX`]
+/// instead; the response head must still arrive within [`STREAM_IDLE`], and [`Lines`] drops the stream after
+/// `STREAM_IDLE` without a chunk.
+///
+/// Security: both waits stay bounded (CWE-400, NIST SC-5); the URL is the proxy's own upstream (no client input).
+async fn send_stream(state: &AppState, url: &str, body: &Map<String, Value>) -> Result<reqwest::Response, &'static str> {
+    let req = state.http_client.post(url).timeout(STREAM_MAX).json(body).send();
+    match tokio::time::timeout(STREAM_IDLE, req).await {
+        Ok(Ok(r)) => Ok(r),
+        Ok(Err(_)) => Err("upstream unreachable"),
+        Err(_) => Err("upstream did not answer"),
+    }
+}
+
 /// Reads NDJSON lines from an upstream response, bounded per line (`CWE-400`).
 struct Lines {
     body: futures_util::stream::BoxStream<'static, reqwest::Result<axum::body::Bytes>>,
@@ -218,7 +263,12 @@ impl Lines {
             if self.buf.len() > MAX_LINE_BYTES {
                 return Err("upstream line too long".into());
             }
-            match self.body.next().await {
+            // SECURITY: a stalled upstream is dropped after STREAM_IDLE without a chunk (CWE-400).
+            let next = match tokio::time::timeout(STREAM_IDLE, self.body.next()).await {
+                Ok(n) => n,
+                Err(_) => return Err("upstream stopped sending".into()),
+            };
+            match next {
                 Some(Ok(chunk)) => self.buf.extend_from_slice(&chunk),
                 Some(Err(_)) => return Err("upstream stream failed".into()),
                 None => {
@@ -243,10 +293,10 @@ async fn run_native(
 ) {
     let model = forward.get("model").cloned().unwrap_or(Value::Null);
     let url = format!("{}/api/chat", upstream.base());
-    let resp = match state.http_client.post(&url).json(&forward).send().await {
+    let resp = match send_stream(state, &url, &forward).await {
         Ok(r) if r.status().is_success() => r,
         Ok(r) => return fail(tx, &model, &format!("upstream /api/chat returned HTTP {}", r.status().as_u16())).await,
-        Err(_) => return fail(tx, &model, "upstream unreachable").await,
+        Err(e) => return fail(tx, &model, e).await,
     };
     let mut lines = Lines::new(resp);
     loop {
@@ -292,10 +342,10 @@ async fn run_restart(
         if state.gate_upstream(&url).await.is_err() {
             return fail(tx, model, "upstream is blocked by the offline switch").await;
         }
-        let resp = match state.http_client.post(&url).json(&forward).send().await {
+        let resp = match send_stream(state, &url, &forward).await {
             Ok(r) if r.status().is_success() => r,
             Ok(r) => return fail(tx, model, &format!("upstream /api/chat returned HTTP {}", r.status().as_u16())).await,
-            Err(_) => return fail(tx, model, "upstream unreachable").await,
+            Err(e) => return fail(tx, model, e).await,
         };
         let mut lines = Lines::new(resp);
         let mut partial = String::new();
@@ -439,11 +489,21 @@ pub async fn inject_handler(
             }
         }
         InjectMode::Native => {
-            let target = native.lock().unwrap_or_else(|p| p.into_inner()).clone();
-            let Some((base, rsid)) = target else {
-                // The runtime has not opened its side yet (or the stream already ended).
-                return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; retry shortly");
+            // The client is told the stream is injectable on the proxy's own first line, before the runtime has
+            // sent its session line (on a cold model that can take seconds). A message added in that gap waits here
+            // for the runtime's side instead of failing (MPI-12 PC run 2026-12-01: the click landed in the gap and
+            // the message was dropped with a toast). SECURITY: the wait is bounded (NATIVE_READY_WAIT, CWE-400) and
+            // stops as soon as the stream ends.
+            let target = match wait_native_ready(&id, &native).await {
+                Some(t) => t,
+                None => {
+                    if !sessions().contains_key(&id) {
+                        return not_found();
+                    }
+                    return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; retry shortly");
+                }
             };
+            let (base, rsid) = target;
             let url = format!("{base}/v1/nexus/sessions/{rsid}/inject");
             if state.gate_upstream(&url).await.is_err() {
                 return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");

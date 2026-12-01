@@ -1,0 +1,1593 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/network_training.rs
+// Purpose: The training side of public network mode (roadmap NT-08, consumer
+//          half). The peer swarm (`nexus-swarm`, owned by the peering thread)
+//          moves opaque blobs on a topic per base model. This module decides
+//          what those blobs mean for one local model:
+//            1. quarantine: a blob is unpacked (`.nxz`, bomb caps) and fully
+//               verified against this machine's own copy of the base before
+//               anything is kept;
+//            2. verdicts: a refusal that is the sender's fault becomes a
+//               strike on the sending node (three strikes and the swarm
+//               refuses it); local policy refusals do not;
+//            3. rounds: once enough accepted updates wait, they are combined
+//               robustly (`aggregate_job`), signed by this node, linked to the
+//               previous round, and stored as a DISABLED adapter generation
+//               (`adapter_generations`, NT-05): the user enables it;
+//            4. sharing (opt-in per model): merged rounds and the model's own
+//               enabled local generation are published, DP-checked first.
+// Inputs:  `network-training.json` (per-user policy, off by default), blobs
+//          from the swarm (UNTRUSTED), the local `.nexus` base, the node's
+//          update signing key, the growth limits.
+// Outputs: `<models_dir>/.nexus-network/<hash of name>/` (inbox, pending
+//          list, status), stored generations, published blobs, a status view
+//          for `GET /v1/nexus/network/training` and the CLI.
+// Trust boundaries: everything from the network; the local policy file.
+// Security controls:
+//   - Off by default twice: a model must be enabled here AND the swarm's
+//     `share_nxu` switch (with its consent and kill switch) must be on
+//     (NIST AC-3, CM-7, SC-24). `NEXUS_NETWORK_TRAINING=0` turns the loop off.
+//   - Size cap before decoding, `.nxz` decoded with exact-size and bomb caps,
+//     then the full fail-closed `.nxu` verifier: signature, validity window,
+//     base digest, allow-listed targets, shapes, finite values, network norm
+//     cap (5 % by default), DP claim (`require_dp`, on by default), optional
+//     trusted signers (CWE-345, CWE-347, CWE-409, CWE-400, CWE-20).
+//   - Bounded quarantine: at most `max_pending` waiting updates, 4 per sending
+//     node, 1 per signer (newest kept), a seen-list against replays (CWE-400,
+//     CWE-770, CWE-294).
+//   - Robust combination (clipping, trimmed mean / median / Multi-Krum, one
+//     vote per signer) bounds a minority's pull; the merged result must pass
+//     the same verifier before it is stored (NIST SI-7).
+//   - Network results are never applied by themselves: they are stored
+//     disabled (reversible, the base is never written).
+//   - Updates are data only (safetensors tensors); nothing is executed
+//     (CWE-502). Files are named by content hash, links refused (CWE-22,
+//     CWE-59). Status and logs hold fixed codes and hex ids only (CWE-117,
+//     CWE-532).
+// Dependencies: crate modules (`nxu`, `nxu_wire`, `aggregate_job`,
+//          `adapter_generations`, `growth_limits`, `swarm_node`), the
+//          `nexus-swarm` crate already in the workspace, serde, tokio.
+// =============================================================================
+
+use crate::adapter_generations::{Source, Store};
+use crate::nxu::{self, BaseView, Refusal, VerifyPolicy};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+/// Environment variable naming the policy file.
+pub const ENV_POLICY_FILE: &str = "NEXUS_NETWORK_TRAINING";
+/// Operator override: `0` keeps the network training loop off.
+pub const ENV_LOOP: &str = "NEXUS_NETWORK_TRAINING_LOOP";
+/// Store folder name inside the models folder.
+pub const STORE_DIR: &str = ".nexus-network";
+/// Most waiting updates from one sending node.
+pub const MAX_PENDING_PER_NODE: usize = 4;
+/// Size of the replay seen-list.
+const MAX_SEEN: usize = 4096;
+/// Largest pending / status file.
+const MAX_STATE_BYTES: u64 = 1024 * 1024;
+
+fn t() -> bool {
+    true
+}
+fn d_eps() -> u64 {
+    8000
+}
+fn d_norm() -> u64 {
+    50
+}
+fn d_method() -> String {
+    "trimmed-mean".into()
+}
+fn d_trim() -> u32 {
+    200
+}
+fn d_krum() -> usize {
+    1
+}
+fn d_rank() -> usize {
+    8
+}
+fn d_min() -> usize {
+    3
+}
+fn d_pending() -> usize {
+    32
+}
+fn d_round() -> u32 {
+    60
+}
+fn d_mib() -> u64 {
+    256
+}
+
+/// One model's entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NetModel {
+    /// Model name in the models folder (a `.nexus` file).
+    pub model: String,
+    /// Receive, check and merge updates for this model.
+    pub enabled: bool,
+    /// Also publish merged rounds and this model's own enabled local generation.
+    #[serde(default)]
+    pub publish: bool,
+}
+
+/// `network-training.json`. Every key is documented in `docs/configuration/network-training.md`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NetworkPolicy {
+    #[serde(default)]
+    pub models: Vec<NetModel>,
+    /// Refuse updates without a DP claim at or below `max_dp_epsilon_milli`, and never publish one.
+    #[serde(default = "t")]
+    pub require_dp: bool,
+    #[serde(default = "d_eps")]
+    pub max_dp_epsilon_milli: u64,
+    /// Network norm cap: `||(alpha/r)·B·A|| / ||W||` in thousandths.
+    #[serde(default = "d_norm")]
+    pub max_rel_norm_milli: u64,
+    /// `trimmed-mean`, `median` or `multi-krum`.
+    #[serde(default = "d_method")]
+    pub method: String,
+    #[serde(default = "d_trim")]
+    pub trim_milli: u32,
+    #[serde(default = "d_krum")]
+    pub krum_f: usize,
+    /// Rank of merged rounds.
+    #[serde(default = "d_rank")]
+    pub rank: usize,
+    /// Fewest accepted updates for a round.
+    #[serde(default = "d_min")]
+    pub min_updates: usize,
+    /// Most updates waiting per model.
+    #[serde(default = "d_pending")]
+    pub max_pending: usize,
+    /// Fewest minutes between rounds.
+    #[serde(default = "d_round")]
+    pub round_minutes: u32,
+    /// Trusted-signers mode: only these Ed25519 public keys (64 hex) are accepted.
+    #[serde(default)]
+    pub trusted_signers: Option<Vec<String>>,
+    /// Largest accepted blob, MiB (the swarm's own cap is 256).
+    #[serde(default = "d_mib")]
+    pub max_update_mib: u64,
+}
+
+impl Default for NetworkPolicy {
+    /// Nothing enabled; DP required; 5 % norm cap; trimmed mean of at least 3 updates at most hourly.
+    fn default() -> Self {
+        Self {
+            models: Vec::new(),
+            require_dp: true,
+            max_dp_epsilon_milli: d_eps(),
+            max_rel_norm_milli: d_norm(),
+            method: d_method(),
+            trim_milli: d_trim(),
+            krum_f: d_krum(),
+            rank: d_rank(),
+            min_updates: d_min(),
+            max_pending: d_pending(),
+            round_minutes: d_round(),
+            trusted_signers: None,
+            max_update_mib: d_mib(),
+        }
+    }
+}
+
+fn is_hex(s: &str, len: usize) -> bool {
+    s.len() == len
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+impl NetworkPolicy {
+    /// Range-checks every key (CWE-20).
+    pub fn validate(&self) -> Result<(), String> {
+        if self.models.len() > 64 {
+            return Err("at most 64 models".into());
+        }
+        let mut seen = BTreeSet::new();
+        for m in &self.models {
+            let clean = crate::server::validate_model_name(&m.model).map_err(|e| e.to_string())?;
+            if clean != m.model || !seen.insert(m.model.as_str()) {
+                return Err("each model is listed once, by its exact name".into());
+            }
+        }
+        if !(100..=100_000).contains(&self.max_dp_epsilon_milli) {
+            return Err("max_dp_epsilon_milli must be within 100..=100000".into());
+        }
+        if !(1..=500).contains(&self.max_rel_norm_milli) {
+            return Err("max_rel_norm_milli must be within 1..=500".into());
+        }
+        if !(3..=256).contains(&self.min_updates) {
+            return Err("min_updates must be within 3..=256".into());
+        }
+        if !(self.min_updates..=256).contains(&self.max_pending) {
+            return Err("max_pending must be within min_updates..=256".into());
+        }
+        if !(1..=10_080).contains(&self.round_minutes) {
+            return Err("round_minutes must be within 1..=10080".into());
+        }
+        if !(1..=256).contains(&self.max_update_mib) {
+            return Err("max_update_mib must be within 1..=256".into());
+        }
+        if let Some(ts) = &self.trusted_signers {
+            if ts.len() > 1024 || ts.iter().any(|k| !is_hex(k, 64)) {
+                return Err(
+                    "trusted_signers must be at most 1024 lowercase 64-hex public keys".into(),
+                );
+            }
+        }
+        self.aggregate_settings().validate()?;
+        Ok(())
+    }
+
+    /// The combination settings of a round.
+    pub fn aggregate_settings(&self) -> crate::aggregate_job::AggregateSettings {
+        crate::aggregate_job::AggregateSettings {
+            method: self.method.clone(),
+            trim: self.trim_milli as f64 / 1000.0,
+            krum_f: self.krum_f,
+            rank: self.rank,
+            min_updates: self.min_updates,
+            max_rel_norm: Some(self.max_rel_norm_milli as f64 / 1000.0),
+            max_update_bytes: self.max_update_mib * 1024 * 1024,
+        }
+    }
+
+    /// The verify policy for received updates at `now`.
+    pub fn verify_policy(&self, now: i64) -> VerifyPolicy {
+        let mut p = VerifyPolicy::at(now);
+        p.max_update_bytes = self.max_update_mib * 1024 * 1024;
+        p.max_rel_norm = self.max_rel_norm_milli as f64 / 1000.0;
+        if self.require_dp {
+            p.max_dp_epsilon = Some(self.max_dp_epsilon_milli as f64 / 1000.0);
+        }
+        p.trusted_peers = self
+            .trusted_signers
+            .as_ref()
+            .map(|v| v.iter().cloned().collect());
+        p
+    }
+
+    /// The entry of `model`, when enabled.
+    pub fn enabled(&self, model: &str) -> Option<&NetModel> {
+        self.models.iter().find(|m| m.model == model && m.enabled)
+    }
+}
+
+/// Default policy path: `NEXUS_NETWORK_TRAINING`, else `network-training.json` next to the growth limits file.
+pub fn default_policy_path() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os(ENV_POLICY_FILE) {
+        if !p.is_empty() {
+            return Some(PathBuf::from(p));
+        }
+    }
+    Some(
+        crate::growth_limits::default_policy_path()?
+            .parent()?
+            .join("network-training.json"),
+    )
+}
+
+/// Reads the policy; a missing file is the default (nothing enabled).
+pub fn load_policy(path: &Path) -> Result<NetworkPolicy, String> {
+    let Some(text) = crate::passive_train::read_small(path, "network training")? else {
+        return Ok(NetworkPolicy::default());
+    };
+    let p: NetworkPolicy = serde_json::from_str(&text)
+        .map_err(|_| "the network training file is not valid".to_string())?;
+    p.validate()?;
+    Ok(p)
+}
+
+/// Validates and writes the policy atomically.
+pub fn save_policy(path: &Path, p: &NetworkPolicy) -> Result<(), String> {
+    p.validate()?;
+    let body = serde_json::to_string_pretty(p).map_err(|_| "internal: encode".to_string())?;
+    crate::passive_train::write_atomic(path, &(body + "\n"), "network training")
+}
+
+/// Turns `model` on or off (adds it when missing).
+pub fn set_model(p: &mut NetworkPolicy, model: &str, enabled: bool, publish: bool) {
+    match p.models.iter_mut().find(|m| m.model == model) {
+        Some(m) => {
+            m.enabled = enabled;
+            m.publish = publish;
+        }
+        None => p.models.push(NetModel {
+            model: model.to_string(),
+            enabled,
+            publish,
+        }),
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Verdicts
+// -----------------------------------------------------------------------------
+
+/// What happened to one received blob.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "verdict", rename_all = "snake_case")]
+pub enum Verdict {
+    /// Verified and waiting for the next round.
+    Accepted { update_id: String, signer: String },
+    /// Already seen, pending, or stored.
+    Duplicate { update_id: String },
+    /// Refused with a stable code; `strike` when the sender is at fault.
+    Refused { code: String, strike: bool },
+}
+
+/// Whether a verifier refusal is the sender's fault (a strike) or a local policy / clock matter (no strike).
+///
+/// Security: only provable misbehaviour costs a peer (forged, altered, wrong base, out-of-bounds values); honest
+/// peers with different settings, clocks or keys are refused without penalty (SWM-SR-6).
+pub fn strikes(r: Refusal) -> bool {
+    !matches!(
+        r,
+        Refusal::Expired
+            | Refusal::NotYetValid
+            | Refusal::DpRequired
+            | Refusal::PeerNotTrusted
+            | Refusal::PeerBanned
+            // A newer format from an honest peer, or a problem with our own base file.
+            | Refusal::UnsupportedVersion
+            | Refusal::BaseUnreadable
+    )
+}
+
+// -----------------------------------------------------------------------------
+// Inbox
+// -----------------------------------------------------------------------------
+
+/// One waiting update.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pending {
+    pub update_id: String,
+    /// Signer's public key (64 hex).
+    pub signer: String,
+    /// Sending node key (64 hex).
+    pub from_node: String,
+    pub issued_at: i64,
+    pub received_at: i64,
+}
+
+/// Per-model counters and history, shown by the status route.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InboxStatus {
+    pub accepted: u64,
+    pub duplicates: u64,
+    /// Refusals by stable code.
+    pub refused: BTreeMap<String, u64>,
+    pub strikes_reported: u64,
+    pub rounds: u64,
+    pub last_round_at: Option<i64>,
+    /// Update id of the last merged round (the parent of the next).
+    pub last_round_id: Option<String>,
+    /// Last round failure code, if the last attempt failed.
+    pub last_round_error: Option<String>,
+    /// Update ids this node published (newest last, at most 256).
+    pub published: Vec<String>,
+    /// Replay guard: update ids already seen (newest last, at most 4096).
+    pub seen: Vec<String>,
+    pub pending: Vec<Pending>,
+}
+
+/// A finished round.
+#[derive(Debug, Clone)]
+pub struct RoundOutcome {
+    pub generation: crate::adapter_generations::Generation,
+    /// The signed merged `.nxu`.
+    pub bytes: Vec<u8>,
+    pub report: serde_json::Value,
+}
+
+/// The quarantine inbox of one model.
+#[derive(Debug, Clone)]
+pub struct Inbox {
+    dir: PathBuf,
+    model: String,
+}
+
+fn hex32(b: &[u8; 32]) -> String {
+    hex::encode(b)
+}
+
+fn no_link(p: &Path) -> Result<(), String> {
+    match std::fs::symlink_metadata(p) {
+        Ok(m) if m.file_type().is_symlink() => {
+            Err("the network training folder contains a link; refusing".into())
+        }
+        _ => Ok(()),
+    }
+}
+
+impl Inbox {
+    /// The inbox of `model` under `models_dir` (the folder is a hash of the validated name, CWE-22).
+    pub fn open(models_dir: &Path, model: &str) -> Result<Self, String> {
+        let clean = crate::server::validate_model_name(model).map_err(|e| e.to_string())?;
+        if clean != model {
+            return Err("give the model name without surrounding spaces".into());
+        }
+        let root = models_dir.join(STORE_DIR);
+        no_link(&root)?;
+        let dir = root.join(&nxu::sha256_hex(model.as_bytes())[..32]);
+        no_link(&dir)?;
+        Ok(Self {
+            dir,
+            model: model.to_string(),
+        })
+    }
+
+    fn inbox_dir(&self) -> PathBuf {
+        self.dir.join("inbox")
+    }
+
+    fn file_of(&self, update_id: &str) -> PathBuf {
+        self.inbox_dir().join(format!("{}.nxu", &update_id[..16]))
+    }
+
+    /// Reads the status (empty when new). A broken file is refused, never guessed (fail closed).
+    pub fn status(&self) -> Result<InboxStatus, String> {
+        let p = self.dir.join("status.json");
+        no_link(&p)?;
+        let Some(text) = crate::passive_train::read_small(&p, "network inbox status")? else {
+            return Ok(InboxStatus::default());
+        };
+        if text.len() as u64 > MAX_STATE_BYTES {
+            return Err("the network inbox status is too large".into());
+        }
+        let s: InboxStatus = serde_json::from_str(&text)
+            .map_err(|_| "the network inbox status is not valid".to_string())?;
+        for p in &s.pending {
+            if !is_hex(&p.update_id, 64) || !is_hex(&p.signer, 64) || !is_hex(&p.from_node, 64) {
+                return Err("the network inbox status is not valid".into());
+            }
+        }
+        Ok(s)
+    }
+
+    fn save(&self, s: &InboxStatus) -> Result<(), String> {
+        std::fs::create_dir_all(&self.dir)
+            .map_err(|_| "the network training folder could not be created".to_string())?;
+        no_link(&self.dir)?;
+        let body = serde_json::to_string(s).map_err(|_| "internal: encode".to_string())?;
+        crate::passive_train::write_atomic(
+            &self.dir.join("status.json"),
+            &body,
+            "network inbox status",
+        )
+    }
+
+    /// Quarantine step for one received blob: unpack, verify against `base`, bound, keep.
+    ///
+    /// `previous` returns the bytes of an update this node already holds (for `.nxz` round deltas).
+    ///
+    /// Security: see the module header. Nothing is written for a refused blob.
+    #[allow(clippy::too_many_arguments)]
+    pub fn offer<B: BaseView>(
+        &self,
+        policy: &NetworkPolicy,
+        base: &B,
+        arch: &str,
+        blob: &[u8],
+        from_node: [u8; 32],
+        previous: impl Fn(&str) -> Option<Vec<u8>>,
+        now: i64,
+    ) -> Result<Verdict, String> {
+        let mut st = self.status()?;
+        let verdict = self.judge(&mut st, policy, base, arch, blob, from_node, previous, now)?;
+        match &verdict {
+            Verdict::Accepted { .. } => st.accepted += 1,
+            Verdict::Duplicate { .. } => st.duplicates += 1,
+            Verdict::Refused { code, strike } => {
+                *st.refused.entry(code.clone()).or_default() += 1;
+                if *strike {
+                    st.strikes_reported += 1;
+                }
+            }
+        }
+        self.save(&st)?;
+        Ok(verdict)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn judge<B: BaseView>(
+        &self,
+        st: &mut InboxStatus,
+        policy: &NetworkPolicy,
+        base: &B,
+        arch: &str,
+        blob: &[u8],
+        from_node: [u8; 32],
+        previous: impl Fn(&str) -> Option<Vec<u8>>,
+        now: i64,
+    ) -> Result<Verdict, String> {
+        let refuse = |code: &str, strike: bool| {
+            Ok(Verdict::Refused {
+                code: code.into(),
+                strike,
+            })
+        };
+        let max = policy.max_update_mib * 1024 * 1024;
+        // SECURITY: size cap before any decoding (CWE-400).
+        if blob.len() as u64 > max {
+            return refuse("too_large", true);
+        }
+        // SECURITY: a `.nxz` is decoded with exact-size and bomb caps (CWE-409); anything else must be a `.nxu`.
+        let unpacked;
+        let bytes: &[u8] = if blob.starts_with(crate::nxu_wire::MAGIC) {
+            match crate::nxu_wire::unpack(blob, max, &previous) {
+                Ok(b) => {
+                    unpacked = b;
+                    &unpacked
+                }
+                // A round delta against an update we do not hold is not the sender's fault.
+                Err(crate::nxu_wire::WireRefusal::MissingPrevious) => {
+                    return refuse("wire_missing_previous", false)
+                }
+                Err(r) => return refuse(r.code(), true),
+            }
+        } else {
+            blob
+        };
+        let update_id = nxu::sha256_hex(bytes);
+        // SECURITY: replay guard (CWE-294): seen, pending or already stored updates are not processed again.
+        if st.seen.contains(&update_id) || st.pending.iter().any(|p| p.update_id == update_id) {
+            return Ok(Verdict::Duplicate { update_id });
+        }
+        remember(&mut st.seen, &update_id, MAX_SEEN);
+        // SECURITY: the full fail-closed verifier against this node's own base (CWE-345, CWE-347, CWE-20).
+        let v = match nxu::verify(bytes, base, &policy.verify_policy(now)) {
+            Ok(v) => v,
+            Err(r) => return refuse(r.code(), strikes(r)),
+        };
+        if v.manifest.base.arch != arch {
+            return refuse("wrong_arch", true);
+        }
+        // Bounds (CWE-400, CWE-770): one per signer (newest kept), a few per sending node, a total cap.
+        let node = hex32(&from_node);
+        if let Some(i) = st.pending.iter().position(|p| p.signer == v.manifest.peer) {
+            if st.pending[i].issued_at >= v.manifest.issued_at {
+                return refuse("older_than_pending", false);
+            }
+            let old = st.pending.remove(i);
+            let _ = std::fs::remove_file(self.file_of(&old.update_id));
+        }
+        if st.pending.iter().filter(|p| p.from_node == node).count() >= MAX_PENDING_PER_NODE {
+            return refuse("sender_limit", false);
+        }
+        if st.pending.len() >= policy.max_pending {
+            return refuse("inbox_full", false);
+        }
+        let dir = self.inbox_dir();
+        std::fs::create_dir_all(&dir)
+            .map_err(|_| "the network inbox could not be created".to_string())?;
+        no_link(&dir)?;
+        let f = self.file_of(&update_id);
+        no_link(&f)?;
+        let _ = std::fs::remove_file(&f);
+        nxu::write_update_file(&f, bytes)?;
+        st.pending.push(Pending {
+            update_id: update_id.clone(),
+            signer: v.manifest.peer.clone(),
+            from_node: node,
+            issued_at: v.manifest.issued_at,
+            received_at: now,
+        });
+        Ok(Verdict::Accepted {
+            update_id,
+            signer: v.manifest.peer,
+        })
+    }
+
+    /// Runs a round when enough updates wait and the round interval has passed: combine robustly, sign, link to the
+    /// previous round, store as a disabled generation of the model, clear the inbox.
+    ///
+    /// Returns `Ok(None)` when it is not time yet.
+    ///
+    /// # Errors
+    /// A combination, verification or storage failure (also recorded as `last_round_error`; the interval still
+    /// applies so a failing round is not retried in a tight loop).
+    #[allow(clippy::too_many_arguments)]
+    pub fn round<B: BaseView>(
+        &self,
+        policy: &NetworkPolicy,
+        base: &B,
+        arch: &str,
+        store: &Store,
+        signing: &crate::media_signing::SigningKey,
+        limits: &crate::growth_limits::GrowthLimits,
+        now: i64,
+    ) -> Result<Option<RoundOutcome>, String> {
+        let mut st = self.status()?;
+        if st.pending.len() < policy.min_updates {
+            return Ok(None);
+        }
+        if let Some(last) = st.last_round_at {
+            if now.saturating_sub(last) < policy.round_minutes as i64 * 60 {
+                return Ok(None);
+            }
+        }
+        st.last_round_at = Some(now);
+        let files: Vec<PathBuf> = st
+            .pending
+            .iter()
+            .map(|p| self.file_of(&p.update_id))
+            .collect();
+        let labels: Vec<String> = st
+            .pending
+            .iter()
+            .map(|p| p.update_id[..16].to_string())
+            .collect();
+        let res = crate::aggregate_job::combine_updates_linked(
+            base,
+            arch,
+            &files,
+            &labels,
+            None,
+            &policy.aggregate_settings(),
+            signing,
+            st.last_round_id.clone(),
+        )
+        .and_then(|c| {
+            let g = store.add(
+                &self.model,
+                base,
+                &c.bytes,
+                Source::Network,
+                false,
+                limits,
+                now,
+            )?;
+            Ok(RoundOutcome {
+                generation: g,
+                bytes: c.bytes,
+                report: c.report,
+            })
+        });
+        match res {
+            Ok(out) => {
+                for p in st.pending.drain(..) {
+                    let _ = std::fs::remove_file(self.file_of(&p.update_id));
+                }
+                st.rounds += 1;
+                st.last_round_id = Some(out.generation.update_id.clone());
+                st.last_round_error = None;
+                self.save(&st)?;
+                Ok(Some(out))
+            }
+            Err(e) => {
+                // Updates that no longer verify (expired while waiting) leave the inbox.
+                let pol = policy.verify_policy(now);
+                let still: Vec<Pending> = st
+                    .pending
+                    .iter()
+                    .filter(|p| {
+                        let ok = nxu::read_update_file(
+                            &self.file_of(&p.update_id),
+                            pol.max_update_bytes,
+                        )
+                        .map(|b| nxu::verify(&b, base, &pol).is_ok())
+                        .unwrap_or(false);
+                        if !ok {
+                            let _ = std::fs::remove_file(self.file_of(&p.update_id));
+                        }
+                        ok
+                    })
+                    .cloned()
+                    .collect();
+                st.pending = still;
+                st.last_round_error = Some(round_error_code(&e).into());
+                self.save(&st)?;
+                Err(e)
+            }
+        }
+    }
+
+    /// Records that `update_id` was published.
+    pub fn mark_published(&self, update_id: &str) -> Result<(), String> {
+        let mut st = self.status()?;
+        if !st.published.iter().any(|p| p == update_id) {
+            remember(&mut st.published, update_id, 256);
+            self.save(&st)?;
+        }
+        Ok(())
+    }
+}
+
+fn remember(list: &mut Vec<String>, id: &str, cap: usize) {
+    list.push(id.to_string());
+    if list.len() > cap {
+        let n = list.len() - cap;
+        list.drain(..n);
+    }
+}
+
+/// A fixed code for a round failure (never the free text, CWE-209).
+fn round_error_code(e: &str) -> &'static str {
+    if e.contains("growth refused") {
+        "growth_limit"
+    } else if e.contains("at most") && e.contains("generations") {
+        "generation_limit"
+    } else if e.contains("min_updates") || e.contains("no target") || e.contains("too few") {
+        "too_few_updates"
+    } else {
+        "round_failed"
+    }
+}
+
+/// Whether this node may publish `bytes` under `policy`: it must verify against the base with the network norm
+/// cap and, with `require_dp`, carry a DP claim within the limit (the design's "refuse to share non-DP adapters").
+pub fn may_publish<B: BaseView>(
+    policy: &NetworkPolicy,
+    base: &B,
+    bytes: &[u8],
+    now: i64,
+) -> Result<(), String> {
+    nxu::verify(bytes, base, &policy.verify_policy(now))
+        .map(|_| ())
+        .map_err(|r| format!("not shared: {}", r.code()))
+}
+
+/// Packs a `.nxu` for the wire (byte-shuffle stride 4: merged rounds are F32).
+pub fn pack_for_wire(nxu_bytes: &[u8]) -> Result<Vec<u8>, String> {
+    crate::nxu_wire::pack(
+        nxu_bytes,
+        crate::nxu_wire::Codec::Shuffle { stride: 4 },
+        None,
+    )
+}
+
+// -----------------------------------------------------------------------------
+// The serve loop
+// -----------------------------------------------------------------------------
+
+/// Seconds between ticks (`NEXUS_NETWORK_TRAINING_TICK_SECONDS`, 5..=3600, default 30).
+pub fn tick_seconds() -> u64 {
+    std::env::var("NEXUS_NETWORK_TRAINING_TICK_SECONDS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|v| (5..=3600).contains(v))
+        .unwrap_or(30)
+}
+
+/// Live, in-memory view for the status route (fixed codes only).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct LiveModel {
+    pub subscribed: bool,
+    pub base_sha256: Option<String>,
+    pub last_error: Option<String>,
+}
+
+fn live() -> &'static std::sync::Mutex<BTreeMap<String, LiveModel>> {
+    static L: std::sync::OnceLock<std::sync::Mutex<BTreeMap<String, LiveModel>>> =
+        std::sync::OnceLock::new();
+    L.get_or_init(|| std::sync::Mutex::new(BTreeMap::new()))
+}
+
+/// The live view of every model the loop handles.
+pub fn live_status() -> BTreeMap<String, LiveModel> {
+    live().lock().map(|m| m.clone()).unwrap_or_default()
+}
+
+fn set_live(model: &str, f: impl FnOnce(&mut LiveModel)) {
+    if let Ok(mut m) = live().lock() {
+        f(m.entry(model.to_string()).or_default());
+    }
+}
+
+/// The base hash of a model file, cached by path, size and modification time (hashing a large model is slow).
+struct HashCache(BTreeMap<String, (PathBuf, u64, u128, String)>);
+
+impl HashCache {
+    fn get(&mut self, model: &str, path: &Path) -> Option<String> {
+        let meta = std::fs::metadata(path).ok()?;
+        let mtime = meta
+            .modified()
+            .ok()?
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()?
+            .as_nanos();
+        if let Some((p, len, mt, sha)) = self.0.get(model) {
+            if p == path && *len == meta.len() && *mt == mtime {
+                return Some(sha.clone());
+            }
+        }
+        let sha = crate::lora_overlay::file_sha256(path).ok()?;
+        self.0.insert(
+            model.to_string(),
+            (path.to_path_buf(), meta.len(), mtime, sha.clone()),
+        );
+        Some(sha)
+    }
+}
+
+/// The background loop inside `serve`: subscribes enabled models to their swarm topic, judges what arrives,
+/// strikes misbehaving senders, runs rounds and publishes when allowed. Does nothing while the policy enables no
+/// model, the swarm is off, or `NEXUS_NETWORK_TRAINING_LOOP=0`.
+pub async fn run_loop(state: std::sync::Arc<crate::server::RuntimeAppState>) {
+    if std::env::var(ENV_LOOP)
+        .map(|v| v.trim() == "0")
+        .unwrap_or(false)
+    {
+        return;
+    }
+    let mut subs: BTreeMap<
+        String,
+        (
+            [u8; 32],
+            tokio::sync::mpsc::Receiver<nexus_swarm::topic::ReceivedBlob>,
+        ),
+    > = BTreeMap::new();
+    let mut hashes = HashCache(BTreeMap::new());
+    loop {
+        tokio::time::sleep(std::time::Duration::from_secs(tick_seconds())).await;
+        let Some(path) = default_policy_path() else {
+            continue;
+        };
+        let policy = match load_policy(&path) {
+            Ok(p) => p,
+            Err(_) => continue,
+        };
+        tick(&state, &policy, &mut subs, &mut hashes).await;
+    }
+}
+
+type Subs = BTreeMap<
+    String,
+    (
+        [u8; 32],
+        tokio::sync::mpsc::Receiver<nexus_swarm::topic::ReceivedBlob>,
+    ),
+>;
+
+/// One pass of the loop (separate so tests can drive it).
+async fn tick(
+    state: &std::sync::Arc<crate::server::RuntimeAppState>,
+    policy: &NetworkPolicy,
+    subs: &mut Subs,
+    hashes: &mut HashCache,
+) {
+    // Models no longer enabled stop receiving.
+    subs.retain(|m, _| policy.enabled(m).is_some());
+    for entry in policy.models.iter().filter(|m| m.enabled) {
+        let model = entry.model.clone();
+        if let Err(code) = model_tick(state, policy, entry, subs, hashes).await {
+            set_live(&model, |l| l.last_error = Some(code.to_string()));
+        }
+    }
+}
+
+async fn model_tick(
+    state: &std::sync::Arc<crate::server::RuntimeAppState>,
+    policy: &NetworkPolicy,
+    entry: &NetModel,
+    subs: &mut Subs,
+    hashes: &mut HashCache,
+) -> Result<(), &'static str> {
+    let model = entry.model.as_str();
+    // Nothing to do (and no model to load) while the swarm is off.
+    if crate::swarm_node::manager_status().is_none() {
+        set_live(model, |l| l.subscribed = false);
+        return Err("swarm_not_running");
+    }
+    let path = crate::server::resolve_model_path(&state.models_dir, model)
+        .map_err(|_| "model_not_found")?;
+    if path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("nexus"))
+        != Some(true)
+    {
+        return Err("not_a_nexus_model");
+    }
+    let engine = state
+        .get_or_load_engine(model)
+        .await
+        .map_err(|_| "model_not_loaded")?;
+    let (m2, p2) = (model.to_string(), path.clone());
+    let sha_hex = {
+        // Hashing can take seconds: off the async threads.
+        let mut cache = std::mem::replace(hashes, HashCache(BTreeMap::new()));
+        let (cache, sha) = tokio::task::spawn_blocking(move || {
+            let sha = cache.get(&m2, &p2);
+            (cache, sha)
+        })
+        .await
+        .map_err(|_| "hash_failed")?;
+        *hashes = cache;
+        sha.ok_or("base_unreadable")?
+    };
+    let sha: [u8; 32] = hex::decode(&sha_hex)
+        .ok()
+        .and_then(|v| v.try_into().ok())
+        .ok_or("base_unreadable")?;
+    set_live(model, |l| l.base_sha256 = Some(sha_hex.clone()));
+    // (Re)subscribe when new, when the base changed, or when the swarm restarted (closed channel).
+    let need = match subs.get(model) {
+        Some((s, rx)) => *s != sha || rx.is_closed(),
+        None => true,
+    };
+    if need {
+        subs.remove(model);
+        match crate::swarm_node::with_manager(|m| m.subscribe_blobs(sha)) {
+            Some(Ok(rx)) => {
+                subs.insert(model.to_string(), (sha, rx));
+            }
+            Some(Err(_)) => {
+                set_live(model, |l| l.subscribed = false);
+                return Err("swarm_share_nxu_off");
+            }
+            None => {
+                set_live(model, |l| l.subscribed = false);
+                return Err("swarm_not_running");
+            }
+        }
+    }
+    set_live(model, |l| {
+        l.subscribed = true;
+        l.last_error = None;
+    });
+    // Drain up to 16 blobs per tick (CWE-770).
+    let mut blobs = Vec::new();
+    if let Some((_, rx)) = subs.get_mut(model) {
+        while blobs.len() < 16 {
+            match rx.try_recv() {
+                Ok(b) => blobs.push(b),
+                Err(_) => break,
+            }
+        }
+    }
+    let inbox = Inbox::open(&state.models_dir, model).map_err(|_| "inbox_unavailable")?;
+    let store = Store::for_models_dir(&state.models_dir);
+    for b in blobs {
+        let (eng, pol, inb, st2, sh, from) = (
+            std::sync::Arc::clone(&engine),
+            policy.clone(),
+            inbox.clone(),
+            store.clone(),
+            sha_hex.clone(),
+            b.from_node,
+        );
+        let m3 = model.to_string();
+        let verdict = tokio::task::spawn_blocking(move || {
+            let base = crate::lora_overlay::NexusBase::new(eng.file(), sh.clone());
+            let arch = base.arch_id().to_string();
+            // Round deltas may refer to an update this node stores as a generation (hash-pinned read).
+            let prev = |id: &str| -> Option<Vec<u8>> { st2.generation_bytes(&m3, id).ok() };
+            inb.offer(&pol, &base, &arch, &b.bytes, from, prev, nxu::unix_now())
+        })
+        .await
+        .map_err(|_| "verify_failed")?
+        .map_err(|_| "inbox_unavailable")?;
+        if let Verdict::Refused { strike: true, code } = &verdict {
+            crate::swarm_node::with_manager(|m| m.report_bad_blob(from));
+            crate::security_events::record(
+                crate::security_events::EventKind::IntegrityFailure,
+                "network-training",
+                code,
+                "",
+            );
+        }
+    }
+    // A round, when it is time.
+    let (eng, pol, inb, st2, sh) = (
+        std::sync::Arc::clone(&engine),
+        policy.clone(),
+        inbox.clone(),
+        store.clone(),
+        sha_hex.clone(),
+    );
+    let round = tokio::task::spawn_blocking(move || -> Result<Option<RoundOutcome>, String> {
+        let base = crate::lora_overlay::NexusBase::new(eng.file(), sh);
+        let arch = base.arch_id().to_string();
+        let key_path = nxu::default_key_path().ok_or("no update signing key location")?;
+        let signing = crate::media_signing::SigningKey::load_or_create_at(&key_path)?;
+        let (limits, _) = crate::growth_limits::resolve(None, &Default::default())?;
+        inb.round(&pol, &base, &arch, &st2, &signing, &limits, nxu::unix_now())
+    })
+    .await
+    .map_err(|_| "round_failed")?;
+    let mut to_publish: Vec<Vec<u8>> = Vec::new();
+    if let Ok(Some(out)) = round {
+        if entry.publish {
+            to_publish.push(out.bytes);
+        }
+    }
+    // The model's own enabled local generation, once, when sharing is on and it passes the network checks.
+    if entry.publish {
+        if let Ok(Some((g, bytes))) = store.active_bytes(model, &sha_hex) {
+            let done = inbox
+                .status()
+                .map(|s| s.published.contains(&g.update_id))
+                .unwrap_or(true);
+            if !done && g.source != Source::Network {
+                let base = crate::lora_overlay::NexusBase::new(engine.file(), sha_hex.clone());
+                if may_publish(policy, &base, &bytes, nxu::unix_now()).is_ok() {
+                    to_publish.push(bytes);
+                }
+            }
+        }
+    }
+    for nxu_bytes in to_publish {
+        let id = nxu::sha256_hex(&nxu_bytes);
+        // Packing and the manager's own hashing of the blob run off the async threads; the node slot is taken only
+        // for the publish call itself (peering thread's request: the status route waits on the same lock).
+        let sent = tokio::task::spawn_blocking(move || {
+            let wire = pack_for_wire(&nxu_bytes).map_err(|_| "pack_failed")?;
+            match crate::swarm_node::with_manager(|m| m.publish_blob(sha, wire)) {
+                Some(Ok(_)) => Ok(()),
+                _ => Err("publish_failed"),
+            }
+        })
+        .await
+        .map_err(|_| "publish_failed")?;
+        match sent {
+            Ok(()) => {
+                let _ = inbox.mark_published(&id);
+            }
+            Err(code) => return Err(code),
+        }
+    }
+    Ok(())
+}
+
+// -----------------------------------------------------------------------------
+// HTTP routes
+// -----------------------------------------------------------------------------
+
+/// `GET /v1/nexus/network/training`: the policy summary and, per listed model, what the loop is doing and the
+/// inbox counters (accepted, refused by code, strikes, rounds, published ids, waiting updates). Management read.
+///
+/// Security: only fixed codes, counts and hex ids leave the server; the replay list is not shown (CWE-200).
+pub async fn handle_status(
+    axum::extract::State(_state): axum::extract::State<
+        std::sync::Arc<crate::server::RuntimeAppState>,
+    >,
+) -> axum::Json<serde_json::Value> {
+    let models_dir = _state.models_dir.clone();
+    let view = tokio::task::spawn_blocking(move || {
+        let path = default_policy_path();
+        let policy = match path.as_deref().map(load_policy) {
+            Some(Ok(p)) => p,
+            Some(Err(e)) => return serde_json::json!({ "ok": false, "error": e }),
+            None => NetworkPolicy::default(),
+        };
+        let live = live_status();
+        let models: Vec<serde_json::Value> = policy
+            .models
+            .iter()
+            .map(|m| {
+                let inbox = Inbox::open(&models_dir, &m.model)
+                    .and_then(|i| i.status())
+                    .map(|mut s| {
+                        s.seen.clear();
+                        s
+                    });
+                serde_json::json!({
+                    "model": m.model,
+                    "enabled": m.enabled,
+                    "publish": m.publish,
+                    "live": live.get(&m.model),
+                    "inbox": inbox.as_ref().ok(),
+                    "inbox_error": inbox.err(),
+                })
+            })
+            .collect();
+        serde_json::json!({
+            "ok": true,
+            "loop_enabled": !std::env::var(ENV_LOOP).map(|v| v.trim() == "0").unwrap_or(false),
+            "tick_seconds": tick_seconds(),
+            "swarm_running": crate::swarm_node::manager_status().is_some(),
+            "policy": {
+                "require_dp": policy.require_dp,
+                "max_dp_epsilon_milli": policy.max_dp_epsilon_milli,
+                "max_rel_norm_milli": policy.max_rel_norm_milli,
+                "method": policy.method,
+                "min_updates": policy.min_updates,
+                "max_pending": policy.max_pending,
+                "round_minutes": policy.round_minutes,
+                "trusted_signers_only": policy.trusted_signers.is_some(),
+            },
+            "models": models,
+        })
+    })
+    .await
+    .unwrap_or_else(|_| serde_json::json!({ "ok": false, "error": "internal" }));
+    axum::Json(view)
+}
+
+/// `POST /v1/nexus/network/training` body: turn network training on or off for one model.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToggleRequest {
+    pub model: String,
+    pub enabled: bool,
+    #[serde(default)]
+    pub publish: bool,
+}
+
+/// `POST /v1/nexus/network/training`: management route that adds, enables or disables a model in
+/// `network-training.json`. The swarm's own `share_nxu` switch and consent still decide whether anything flows.
+///
+/// Security: management token (CWE-306); the name is validated (CWE-22); the change is an audited exposure change
+/// (NIST AU-2).
+pub async fn handle_toggle(
+    axum::extract::State(_state): axum::extract::State<
+        std::sync::Arc<crate::server::RuntimeAppState>,
+    >,
+    axum::Json(req): axum::Json<ToggleRequest>,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let res = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, String> {
+        let path = default_policy_path().ok_or("no network training file location")?;
+        let mut p = load_policy(&path)?;
+        set_model(&mut p, &req.model, req.enabled, req.publish);
+        save_policy(&path, &p)?;
+        Ok(serde_json::json!({ "ok": true, "model": req.model, "enabled": req.enabled, "publish": req.publish }))
+    })
+    .await
+    .unwrap_or_else(|_| Err("internal".into()));
+    match res {
+        Ok(v) => {
+            crate::security_events::record(
+                crate::security_events::EventKind::ExposureChange,
+                "network-training",
+                if v["enabled"] == true {
+                    "model-enabled"
+                } else {
+                    "model-disabled"
+                },
+                v["model"].as_str().unwrap_or(""),
+            );
+            axum::Json(v).into_response()
+        }
+        Err(e) => (
+            axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+            axum::Json(serde_json::json!({ "ok": false, "error": e })),
+        )
+            .into_response(),
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Tests
+// -----------------------------------------------------------------------------
+
+#[cfg(test)]
+#[allow(clippy::needless_range_loop, clippy::field_reassign_with_default)]
+mod tests {
+    use super::*;
+    use crate::growth_limits::GrowthLimits;
+    use crate::media_signing::SigningKey;
+    use crate::native_io::{encode, write_streaming, Dt, PlannedTensor};
+    use crate::nxu::{AdapterTensor, BaseRef, SafetensorsBase, SignRequest, Stats};
+
+    static NOW_CELL: std::sync::LazyLock<i64> = std::sync::LazyLock::new(nxu::unix_now);
+
+    fn now() -> i64 {
+        *NOW_CELL
+    }
+    const OUT: usize = 8;
+    const INP: usize = 6;
+    const T: [&str; 2] = [
+        "model.layers.0.self_attn.q_proj.weight",
+        "model.layers.0.mlp.down_proj.weight",
+    ];
+
+    fn tmp(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("nexus_nettrain_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn base(d: &Path, fill: f32) -> SafetensorsBase {
+        let p = d.join(format!("base-{fill}.safetensors"));
+        let plan: Vec<PlannedTensor> = T
+            .iter()
+            .map(|n| PlannedTensor {
+                name: n.to_string(),
+                dtype: Dt::F32,
+                shape: vec![OUT, INP],
+            })
+            .collect();
+        write_streaming(&p, &[], &plan, 1 << 20, |_, _| {
+            Ok(encode(Dt::F32, &[fill; OUT * INP]))
+        })
+        .unwrap();
+        SafetensorsBase::open(&p, None, Some("llama".into())).unwrap()
+    }
+
+    /// A signed update; `scale` sets its size (1.0 is well under the 5 % cap), `dp` its claim.
+    fn update(
+        k: &SigningKey,
+        b: &SafetensorsBase,
+        seed: u32,
+        scale: f32,
+        dp: Option<u64>,
+        issued: i64,
+    ) -> Vec<u8> {
+        let mut t = Vec::new();
+        for (j, name) in T.iter().enumerate() {
+            let stem = name.strip_suffix(".weight").unwrap();
+            let a: Vec<f32> = (0..2 * INP)
+                .map(|i| (((i as u32 + seed + j as u32) % 5) as f32 - 2.0) * 0.01 * scale)
+                .collect();
+            let bb: Vec<f32> = (0..OUT * 2)
+                .map(|i| (((i as u32 + seed) % 3) as f32 - 1.0) * 0.01 * scale.abs())
+                .collect();
+            t.push(AdapterTensor {
+                name: format!("{stem}.lora_A.weight"),
+                dtype: Dt::F32,
+                shape: vec![2, INP],
+                data: encode(Dt::F32, &a),
+            });
+            t.push(AdapterTensor {
+                name: format!("{stem}.lora_B.weight"),
+                dtype: Dt::F32,
+                shape: vec![OUT, 2],
+                data: encode(Dt::F32, &bb),
+            });
+        }
+        let req = SignRequest {
+            base: BaseRef {
+                sha256: b.sha256().to_string(),
+                arch: "llama".into(),
+                params: (2 * OUT * INP) as u64,
+            },
+            alpha_milli: 4000,
+            parent: None,
+            stats: Stats {
+                rows: 10 + seed as u64,
+                steps: 5,
+                dp_epsilon_milli: dp,
+                clip_norm_milli: if dp.is_some() { 1000 } else { 0 },
+            },
+            issued_at: issued,
+            lifetime_s: 86_400,
+        };
+        nxu::build_update(k, &t, &req).unwrap()
+    }
+
+    fn keys(d: &Path, n: usize) -> Vec<SigningKey> {
+        (0..n)
+            .map(|i| SigningKey::load_or_create_at(&d.join(format!("k{i}.pk8"))).unwrap())
+            .collect()
+    }
+
+    fn no_caps() -> GrowthLimits {
+        GrowthLimits {
+            max_parameters: None,
+            max_storage_bytes: None,
+            min_free_disk_bytes: 0,
+        }
+    }
+
+    fn node(i: u8) -> [u8; 32] {
+        [i; 32]
+    }
+
+    fn none(_: &str) -> Option<Vec<u8>> {
+        None
+    }
+
+    #[test]
+    fn policy_is_off_by_default_and_range_checked() {
+        let p = NetworkPolicy::default();
+        assert!(
+            p.models.is_empty() && p.require_dp && p.max_rel_norm_milli == 50 && p.min_updates == 3
+        );
+        p.validate().unwrap();
+        let mut bad = p.clone();
+        bad.min_updates = 2;
+        assert!(bad.validate().is_err());
+        let mut bad = p.clone();
+        bad.max_rel_norm_milli = 900;
+        assert!(bad.validate().is_err());
+        let mut bad = p.clone();
+        bad.models.push(NetModel {
+            model: "../x".into(),
+            enabled: true,
+            publish: false,
+        });
+        assert!(bad.validate().is_err());
+        let mut bad = p.clone();
+        bad.trusted_signers = Some(vec!["zz".into()]);
+        assert!(bad.validate().is_err());
+        assert!(
+            serde_json::from_str::<NetworkPolicy>(r#"{"evil":1}"#).is_err(),
+            "unknown keys refused"
+        );
+        let d = tmp("pol");
+        let f = d.join("network-training.json");
+        assert_eq!(load_policy(&f).unwrap(), p, "missing file = default");
+        let mut q = p.clone();
+        set_model(&mut q, "tiny", true, false);
+        save_policy(&f, &q).unwrap();
+        assert!(load_policy(&f).unwrap().enabled("tiny").is_some());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn quarantine_accepts_honest_updates_and_strikes_only_provable_misbehaviour() {
+        let d = tmp("quar");
+        let b = base(&d, 1.0);
+        let other = base(&d, 2.0);
+        let ks = keys(&d, 6);
+        let inbox = Inbox::open(&d.join("models"), "tiny").unwrap();
+        let pol = NetworkPolicy::default();
+        let offer = |bytes: &[u8], n: u8| {
+            inbox
+                .offer(&pol, &b, "llama", bytes, node(n), none, now())
+                .unwrap()
+        };
+
+        // An honest DP update, raw and packed.
+        let u0 = update(&ks[0], &b, 1, 1.0, Some(3000), now());
+        assert!(matches!(offer(&u0, 1), Verdict::Accepted { .. }));
+        assert!(
+            matches!(offer(&u0, 2), Verdict::Duplicate { .. }),
+            "replays are not processed again"
+        );
+        let u1 = pack_for_wire(&update(&ks[1], &b, 2, 1.0, Some(3000), now())).unwrap();
+        assert!(matches!(offer(&u1, 1), Verdict::Accepted { .. }));
+
+        // Local policy: no DP claim (require_dp) is refused without a strike.
+        let nodp = update(&ks[2], &b, 3, 1.0, None, now());
+        assert_eq!(
+            offer(&nodp, 3),
+            Verdict::Refused {
+                code: "dp_required".into(),
+                strike: false
+            }
+        );
+        // Clock: expired, no strike.
+        let old = update(&ks[2], &b, 4, 1.0, Some(3000), now() - 2 * 86_400);
+        assert_eq!(
+            offer(&old, 3),
+            Verdict::Refused {
+                code: "expired".into(),
+                strike: false
+            }
+        );
+
+        // Provable misbehaviour: strikes.
+        let wrong = update(&ks[3], &other, 5, 1.0, Some(3000), now());
+        assert_eq!(
+            offer(&wrong, 4),
+            Verdict::Refused {
+                code: "wrong_base".into(),
+                strike: true
+            }
+        );
+        let mut flipped = update(&ks[3], &b, 6, 1.0, Some(3000), now());
+        let n = flipped.len();
+        flipped[n - 1] ^= 1;
+        assert!(matches!(
+            offer(&flipped, 4),
+            Verdict::Refused { strike: true, .. }
+        ));
+        let big = update(&ks[3], &b, 7, 400.0, Some(3000), now());
+        assert_eq!(
+            offer(&big, 4),
+            Verdict::Refused {
+                code: "norm_too_large".into(),
+                strike: true
+            }
+        );
+        assert!(matches!(
+            offer(b"garbage", 4),
+            Verdict::Refused { strike: true, .. }
+        ));
+        let mut bomb = pack_for_wire(&u0).unwrap();
+        // A cut stream: refused by the exact-size decoder before use.
+        bomb.truncate(bomb.len() - 5);
+        assert!(matches!(
+            offer(&bomb, 4),
+            Verdict::Refused { strike: true, .. }
+        ));
+
+        // One per signer (newest kept), a per-node cap.
+        let newer = update(&ks[0], &b, 8, 1.0, Some(3000), now() + 10);
+        assert!(matches!(offer(&newer, 1), Verdict::Accepted { .. }));
+        assert_eq!(
+            offer(&update(&ks[0], &b, 9, 1.0, Some(3000), now() + 5), 1),
+            Verdict::Refused {
+                code: "older_than_pending".into(),
+                strike: false
+            }
+        );
+        let st = inbox.status().unwrap();
+        assert_eq!(st.pending.len(), 2);
+        assert_eq!(st.strikes_reported, 5);
+        for i in 4..6 {
+            assert!(matches!(
+                offer(
+                    &update(&ks[i], &b, 20 + i as u32, 1.0, Some(3000), now()),
+                    1
+                ),
+                Verdict::Accepted { .. }
+            ));
+        }
+        let extra = keys(&d.join("x"), 1);
+        assert_eq!(
+            offer(&update(&extra[0], &b, 40, 1.0, Some(3000), now()), 1),
+            Verdict::Refused {
+                code: "sender_limit".into(),
+                strike: false
+            }
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_round_merges_robustly_links_rounds_and_stores_a_disabled_generation() {
+        let d = tmp("round");
+        let b = base(&d, 1.0);
+        let ks = keys(&d, 8);
+        let models = d.join("models");
+        let inbox = Inbox::open(&models, "tiny").unwrap();
+        let store = Store::at(models.join(".nexus-generations"));
+        let mut pol = NetworkPolicy::default();
+        pol.round_minutes = 1;
+        let me = SigningKey::load_or_create_at(&d.join("me.pk8")).unwrap();
+        // Two updates are not enough.
+        for i in 0..2 {
+            inbox
+                .offer(
+                    &pol,
+                    &b,
+                    "llama",
+                    &update(
+                        &ks[i],
+                        &b,
+                        i as u32,
+                        1.0,
+                        Some(2000 + i as u64 * 1000),
+                        now(),
+                    ),
+                    node(i as u8),
+                    none,
+                    now(),
+                )
+                .unwrap();
+        }
+        assert!(inbox
+            .round(&pol, &b, "llama", &store, &me, &no_caps(), now())
+            .unwrap()
+            .is_none());
+        inbox
+            .offer(
+                &pol,
+                &b,
+                "llama",
+                &update(&ks[2], &b, 2, 1.0, Some(5000), now()),
+                node(2),
+                none,
+                now(),
+            )
+            .unwrap();
+        let r1 = inbox
+            .round(&pol, &b, "llama", &store, &me, &no_caps(), now())
+            .unwrap()
+            .expect("a round");
+        assert_eq!(r1.generation.source, Source::Network);
+        assert_eq!(
+            r1.generation.dp_epsilon_milli,
+            Some(5000),
+            "the weakest input's claim"
+        );
+        assert_eq!(r1.report["counted"], 3);
+        let idx = store.load("tiny").unwrap().unwrap();
+        assert!(
+            idx.active.is_none(),
+            "network rounds are never enabled by themselves"
+        );
+        let st = inbox.status().unwrap();
+        assert!(st.pending.is_empty() && st.rounds == 1);
+        // The merged round passes the network checks, so it may be shared.
+        may_publish(&pol, &b, &r1.bytes, now()).unwrap();
+
+        // The next round links to the first; too soon is refused by the interval.
+        for i in 3..6 {
+            inbox
+                .offer(
+                    &pol,
+                    &b,
+                    "llama",
+                    &update(&ks[i], &b, i as u32, 1.0, Some(3000), now() + 1),
+                    node(i as u8),
+                    none,
+                    now() + 1,
+                )
+                .unwrap();
+        }
+        assert!(inbox
+            .round(&pol, &b, "llama", &store, &me, &no_caps(), now() + 2)
+            .unwrap()
+            .is_none());
+        let r2 = inbox
+            .round(&pol, &b, "llama", &store, &me, &no_caps(), now() + 61)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            r2.generation.parent.as_deref(),
+            Some(r1.generation.update_id.as_str())
+        );
+        let chain = store.chain("tiny", &r2.generation.update_id).unwrap();
+        assert_eq!(chain.len(), 2);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_poisoning_minority_cannot_drag_the_round() {
+        let d = tmp("poison");
+        let b = base(&d, 1.0);
+        let ks = keys(&d, 10);
+        let models = d.join("models");
+        let inbox = Inbox::open(&models, "tiny").unwrap();
+        let store = Store::at(models.join(".nexus-generations"));
+        let mut pol = NetworkPolicy::default();
+        pol.method = "median".into();
+        let me = SigningKey::load_or_create_at(&d.join("me.pk8")).unwrap();
+        // 7 honest updates (same direction) and 3 crafted ones at the norm cap in the opposite direction.
+        for i in 0..7 {
+            inbox
+                .offer(
+                    &pol,
+                    &b,
+                    "llama",
+                    &update(&ks[i], &b, 0, 1.0, Some(3000), now()),
+                    node(i as u8),
+                    none,
+                    now(),
+                )
+                .unwrap();
+        }
+        for i in 7..10 {
+            let v = inbox
+                .offer(
+                    &pol,
+                    &b,
+                    "llama",
+                    &update(&ks[i], &b, 0, -4.0, Some(3000), now()),
+                    node(i as u8),
+                    none,
+                    now(),
+                )
+                .unwrap();
+            assert!(matches!(v, Verdict::Accepted { .. }), "{v:?}");
+        }
+        let r = inbox
+            .round(&pol, &b, "llama", &store, &me, &no_caps(), now())
+            .unwrap()
+            .unwrap();
+        // The merged delta points the honest way: compare with one honest update's dense delta.
+        let honest = update(&ks[0], &b, 0, 1.0, Some(3000), now());
+        let pol_v = pol.verify_policy(now());
+        let (_, hd) = nxu::verified_factors(&honest, &b, &pol_v).unwrap();
+        let (_, md) = nxu::verified_factors(&r.bytes, &b, &pol_v).unwrap();
+        for t in T {
+            let h = hd[t].to_dense().data;
+            let m = md[t].to_dense().data;
+            let dot: f64 = h
+                .iter()
+                .zip(&m)
+                .map(|(x, y)| (*x as f64) * (*y as f64))
+                .sum();
+            assert!(
+                dot > 0.0,
+                "{t}: the round was dragged against the honest majority"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}

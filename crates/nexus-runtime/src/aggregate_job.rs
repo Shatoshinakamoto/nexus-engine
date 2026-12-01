@@ -163,7 +163,42 @@ pub fn combine_updates(
     settings: &AggregateSettings,
     signing: &crate::media_signing::SigningKey,
 ) -> Result<Combined, String> {
+    combine_updates_linked(
+        base, arch, files, labels, reference, settings, signing, None,
+    )
+}
+
+/// [`combine_updates`] with the signed `parent` of the result set (network rounds link each merged round to the
+/// one before it, roadmap NT-05 / NT-08).
+///
+/// The result also carries a differential-privacy claim when every verified input has one: the largest input
+/// epsilon and clip norm. Combining is post-processing, so each contributor's own guarantee still holds for its
+/// data; the largest value is the weakest guarantee in the round (NT-06). One input without a claim gives a
+/// result without one.
+#[allow(clippy::too_many_arguments)]
+pub fn combine_updates_linked(
+    base: &dyn BaseView,
+    arch: &str,
+    files: &[PathBuf],
+    labels: &[String],
+    reference: Option<&Path>,
+    settings: &AggregateSettings,
+    signing: &crate::media_signing::SigningKey,
+    parent: Option<String>,
+) -> Result<Combined, String> {
+    if let Some(p) = &parent {
+        // SECURITY: a parent is a content address (64 lowercase hex); anything else is refused (CWE-20).
+        if p.len() != 64
+            || !p
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return Err("the parent must be an update id (64 lowercase hex)".into());
+        }
+    }
     let method = settings.validate()?;
+    // Per verified input: its signed DP claim (epsilon, clip), if any.
+    let mut dp_claims: Vec<Option<(u64, u64)>> = Vec::new();
     let policy = settings.policy();
     let mut refused = Vec::new();
     let mut cands = Vec::new();
@@ -178,15 +213,24 @@ pub fn combine_updates(
         let res = nxu::read_update_file(f, policy.max_update_bytes)
             .and_then(|b| nxu::verified_factors(&b, base, &policy));
         match res {
-            Ok((v, deltas)) if v.manifest.base.arch == arch => cands.push(agg::Candidate {
-                update_id: v.update_id,
-                peer: v.manifest.peer,
-                issued_at: v.manifest.issued_at,
-                // Factors are never expanded on large targets (NT-14).
-                deltas: deltas
-                    .into_iter()
-                    .map(|(k, f)| (k, agg::TargetDelta::Factored(f)))
-                    .collect(),
+            Ok((v, deltas)) if v.manifest.base.arch == arch => cands.push({
+                dp_claims.push(
+                    v.manifest
+                        .stats
+                        .dp_epsilon_milli
+                        .filter(|_| v.manifest.stats.clip_norm_milli > 0)
+                        .map(|e| (e, v.manifest.stats.clip_norm_milli)),
+                );
+                agg::Candidate {
+                    update_id: v.update_id,
+                    peer: v.manifest.peer,
+                    issued_at: v.manifest.issued_at,
+                    // Factors are never expanded on large targets (NT-14).
+                    deltas: deltas
+                        .into_iter()
+                        .map(|(k, f)| (k, agg::TargetDelta::Factored(f)))
+                        .collect(),
+                }
             }),
             Ok(_) => refused.push(serde_json::json!({"file": name, "refusal": "wrong_arch"})),
             Err(r) => refused.push(serde_json::json!({"file": name, "refusal": r.code()})),
@@ -216,6 +260,15 @@ pub fn combine_updates(
         min_updates: settings.min_updates,
         reference,
         ..agg::Params::default()
+    };
+    let dp = if !dp_claims.is_empty() && dp_claims.iter().all(Option::is_some) {
+        dp_claims
+            .iter()
+            .flatten()
+            .fold((0u64, 0u64), |(me, mc), &(e, c)| (me.max(e), mc.max(c)))
+            .into()
+    } else {
+        None
     };
     let a = agg::aggregate(cands, &params)?;
     let tensors: Vec<nxu::AdapterTensor> = a
@@ -248,13 +301,13 @@ pub fn combine_updates(
         },
         // Factors carry the scale themselves: alpha = rank gives (alpha/r) = 1.
         alpha_milli: a.rank as u64 * 1000,
-        parent: None,
-        // No training happened here, so the training claims are zero.
+        parent,
+        // No training happened here, so rows and steps are zero; the DP claim is the weakest input's (see above).
         stats: nxu::Stats {
             rows: 0,
             steps: 0,
-            dp_epsilon_milli: None,
-            clip_norm_milli: 0,
+            dp_epsilon_milli: dp.map(|d| d.0),
+            clip_norm_milli: dp.map(|d| d.1).unwrap_or(0),
         },
         issued_at: nxu::unix_now(),
         lifetime_s: 30 * 86_400,

@@ -1,13 +1,15 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/image_produce.rs
-// Purpose: Connects the image routes to the real SD-Turbo backend
-//          (`image_diffusion_candle.rs`): consent check, prompt gate, generation,
+// Purpose: Connects the image routes to the real native backends: SD-Turbo
+//          (`image_diffusion_candle.rs`, 1-8 steps) and, NRT-7, the multi-step
+//          SD 2 pipeline (`image_diffusion_sd.rs`, 1-100 steps, guidance,
+//          negative prompt, DDIM/UniPC): consent check, prompt gate, generation,
 //          output gate, PNG encoding, provenance mark, stored and consent-linked
 //          output. Used by `POST /v1/nexus/image/generate` and the OpenAI-shaped
 //          `POST /v1/images/generations`. Real-run findings W5-F12, F6, F3.
 // Inputs:  The validated request fields and the installed model folders.
 // Outputs: A stored, marked PNG and its record, or a named refusal; `None` when
-//          no SD-Turbo folder is installed (the caller keeps the honest refusal).
+//          no backend folder fits the request (the caller keeps the honest refusal).
 // Trust boundary: prompt, size, steps, seed and consent id come from the client.
 // Security controls:
 //   - W5-F6 / UNX-SEC-15: the prompt passes the gate as an Image prompt (locked
@@ -19,7 +21,8 @@
 //     linked to it so revoking the consent quarantines the file.
 //   - EU AI Act Art. 50: `finish_output` embeds the mark in the PNG and writes the
 //     sidecar; the returned bytes are the marked file.
-//   - CWE-400: one generation at a time (engine mutex), size, step and prompt caps.
+//   - CWE-400: one generation at a time per backend (engine mutex), size, step,
+//     guidance and prompt caps; both backends pass the SAME gates in the same order.
 //   - A blocked image is never stored and never returned; the log names the rule
 //     and stage only (CWE-532).
 // Dependencies: workspace crates only.
@@ -30,6 +33,7 @@ use std::sync::Arc;
 use axum::http::StatusCode;
 
 use crate::image_diffusion_candle::{self as sd, SdTurbo};
+use crate::image_diffusion_sd::{self as sdm, SdPipeline, SdRequest, SdScheduler};
 use crate::media_content_gate::{GateDecision, Stage};
 use crate::media_output_registry::OutputRecord;
 use crate::media_produce::{consent_gate, finish_output, gate_text, log_block};
@@ -41,13 +45,104 @@ pub struct ImageRequest {
     pub prompt: String,
     pub width: u32,
     pub height: u32,
-    pub steps: u32,
+    /// Denoising steps; `None` takes the backend default (SD-Turbo 1, multi-step 25).
+    pub steps: Option<u32>,
     pub seed: Option<u64>,
     pub consent_id: Option<String>,
     /// Image-to-image: the starting picture, or `None` for text-to-image.
     pub init: Option<InitSource>,
     /// Image-to-image noise strength, 0.05..=1.0 (higher changes more).
     pub strength: f64,
+    /// NRT-7: what to steer away from (multi-step backend only).
+    pub negative: Option<String>,
+    /// NRT-7: classifier-free guidance scale (multi-step backend; default 7.5).
+    pub guidance: Option<f64>,
+    /// NRT-7: an AUTOMATIC1111 sampler name; "DDIM" runs DDIM, every other name UniPC
+    /// (the two deterministic schedulers the native backend has).
+    pub sampler: Option<String>,
+}
+
+/// Which native backend serves a request, with its model folder.
+pub enum Backend {
+    /// SD-Turbo, 1-8 steps, no guidance; also the only image-to-image backend.
+    Turbo(std::path::PathBuf),
+    /// NRT-7 multi-step SD 2 (text-to-image only).
+    MultiStep(std::path::PathBuf),
+}
+
+/// Default steps of the multi-step backend (UniPC gives clean pictures at 20-25).
+pub const MULTISTEP_DEFAULT_STEPS: u32 = 25;
+/// Default guidance of the multi-step backend.
+pub const MULTISTEP_DEFAULT_GUIDANCE: f64 = 7.5;
+/// Longest negative prompt accepted, in characters (CWE-400).
+const MAX_NEGATIVE_CHARS: usize = 2000;
+
+/// True when the request asks for something only the multi-step backend does: more steps than SD-Turbo runs,
+/// guidance above 1, a negative prompt, or a sampler. Image-to-image never does (SD-Turbo serves it).
+pub fn wants_multistep(req: &ImageRequest) -> bool {
+    req.init.is_none()
+        && (req.steps.is_some_and(|s| s > sd::MAX_STEPS)
+            || req.guidance.is_some_and(|g| g > 1.0)
+            || req.negative.as_deref().is_some_and(|n| !n.trim().is_empty())
+            || req.sampler.is_some())
+}
+
+/// Chooses the backend from the installed folders: the multi-step one when the request wants it (or when it is the
+/// only text-to-image backend installed), else SD-Turbo. `None` when nothing installed can serve the request.
+pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<Backend> {
+    let turbo = sd::find_sd_dir(models_dir);
+    // SECURITY: only text-to-image goes to the multi-step backend; it has no image-to-image path to misuse.
+    let multi = if req.init.is_none() {
+        sdm::find_sd2_multistep_dir(models_dir)
+    } else {
+        None
+    };
+    match (turbo, multi) {
+        (Some(t), Some(m)) => Some(if wants_multistep(req) { Backend::MultiStep(m) } else { Backend::Turbo(t) }),
+        (Some(t), None) => Some(Backend::Turbo(t)),
+        (None, Some(m)) => Some(Backend::MultiStep(m)),
+        (None, None) => None,
+    }
+}
+
+/// Maps an AUTOMATIC1111 sampler name to a native scheduler ("DDIM" -> DDIM, anything else -> UniPC).
+pub fn scheduler_for(sampler: Option<&str>) -> SdScheduler {
+    match sampler {
+        Some("DDIM") => SdScheduler::Ddim,
+        _ => SdScheduler::UniPc,
+    }
+}
+
+/// The multi-step backend's limits, as a named refusal or `None` (CWE-20, CWE-400).
+pub fn check_limits_multistep(req: &ImageRequest) -> Option<String> {
+    if req.prompt.trim().is_empty() || req.prompt.chars().count() > 2000 {
+        return Some("prompt-length-invalid".into());
+    }
+    if req.negative.as_deref().is_some_and(|n| n.chars().count() > MAX_NEGATIVE_CHARS) {
+        return Some("negative-prompt-too-long".into());
+    }
+    let (w, h) = (req.width, req.height);
+    if !(sd::MIN_SIDE..=sd::MAX_SIDE).contains(&w)
+        || !(sd::MIN_SIDE..=sd::MAX_SIDE).contains(&h)
+        || !w.is_multiple_of(64)
+        || !h.is_multiple_of(64)
+    {
+        return Some(format!(
+            "size-unsupported:this backend makes multiples of 64 from {} to {}",
+            sd::MIN_SIDE,
+            sd::MAX_SIDE
+        ));
+    }
+    let steps = req.steps.unwrap_or(MULTISTEP_DEFAULT_STEPS);
+    if steps == 0 || steps > sdm::MAX_SD_STEPS {
+        return Some(format!("steps-out-of-range:1..={}", sdm::MAX_SD_STEPS));
+    }
+    let g = req.guidance.unwrap_or(MULTISTEP_DEFAULT_GUIDANCE);
+    // SECURITY: NaN and infinities fail the range check too (CWE-1077 style float misuse).
+    if !(1.0..=sdm::MAX_GUIDANCE).contains(&g) {
+        return Some(format!("guidance-out-of-range:1.0..={}", sdm::MAX_GUIDANCE));
+    }
+    None
 }
 
 /// Where the starting picture of an image-to-image run comes from.
@@ -94,9 +189,9 @@ pub fn base64_encode(data: &[u8]) -> String {
     out
 }
 
-/// True when an SD-Turbo folder is installed.
+/// True when an SD-Turbo or a multi-step SD 2 folder is installed.
 pub fn backend_installed(state: &RuntimeAppState) -> bool {
-    sd::find_sd_dir(&state.models_dir).is_some()
+    sd::find_sd_dir(&state.models_dir).is_some() || sdm::find_sd2_multistep_dir(&state.models_dir).is_some()
 }
 
 /// The size, steps and prompt limits of the backend, as a named refusal or `None`.
@@ -129,16 +224,21 @@ pub async fn produce_image(
     state: &Arc<RuntimeAppState>,
     req: ImageRequest,
 ) -> Option<Result<ImageOut, (StatusCode, String)>> {
-    let dir = sd::find_sd_dir(&state.models_dir)?;
-    Some(run(state, dir, req).await)
+    let backend = pick_backend(&state.models_dir, &req)?;
+    Some(run(state, backend, req).await)
 }
 
 async fn run(
     state: &Arc<RuntimeAppState>,
-    dir: std::path::PathBuf,
+    backend: Backend,
     req: ImageRequest,
 ) -> Result<ImageOut, (StatusCode, String)> {
-    if let Some(r) = check_limits(&req.prompt, req.width, req.height, req.steps) {
+    // SECURITY: each backend's own limits are checked before any consent, gate or model work (CWE-20, CWE-400).
+    let limits = match &backend {
+        Backend::Turbo(_) => check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1)),
+        Backend::MultiStep(_) => check_limits_multistep(&req),
+    };
+    if let Some(r) = limits {
         return Err((StatusCode::BAD_REQUEST, r));
     }
     // Consent: an image from text needs none, but an offered id must be valid.
@@ -269,27 +369,59 @@ async fn run(
         }
     };
     let st = state.clone();
-    let (prompt, w, h, steps, strength) = (
-        req.prompt.clone(),
-        req.width,
-        req.height,
-        req.steps,
-        req.strength,
-    );
+    let (prompt, w, h, strength) = (req.prompt.clone(), req.width, req.height, req.strength);
+    let negative = req.negative.clone().unwrap_or_default();
+    let guidance = req.guidance.unwrap_or(MULTISTEP_DEFAULT_GUIDANCE);
+    let scheduler = scheduler_for(req.sampler.as_deref());
+    let (model_name, runtime_name) = match &backend {
+        Backend::Turbo(_) => ("sd-turbo", "candle-sd-turbo"),
+        Backend::MultiStep(_) => ("sd2-multistep", "candle-sd2-multistep"),
+    };
+    let req_steps = req.steps;
     let generated = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, String), String> {
-        let mut slot = st
-            .image_engine
-            .lock()
-            .map_err(|_| "engine-lock-poisoned".to_string())?;
-        if slot.is_none() {
-            *slot = Some(SdTurbo::load(&dir)?);
+        match backend {
+            Backend::Turbo(dir) => {
+                let steps = req_steps.unwrap_or(1);
+                let mut slot = st
+                    .image_engine
+                    .lock()
+                    .map_err(|_| "engine-lock-poisoned".to_string())?;
+                if slot.is_none() {
+                    *slot = Some(SdTurbo::load(&dir)?);
+                }
+                let engine = slot.as_ref().ok_or("engine-missing")?;
+                let rgb = match init_px.as_deref() {
+                    Some(px) => engine.generate_img2img(&prompt, w, h, steps, seed, px, strength)?,
+                    None => engine.generate(&prompt, w, h, steps, seed)?,
+                };
+                Ok((rgb, engine.model_sha256.clone()))
+            }
+            Backend::MultiStep(dir) => {
+                // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
+                if init_px.is_some() {
+                    return Err("image-to-image-unsupported-by-multistep-backend".into());
+                }
+                let mut slot = st
+                    .image_sd2_engine
+                    .lock()
+                    .map_err(|_| "engine-lock-poisoned".to_string())?;
+                if slot.is_none() {
+                    *slot = Some(SdPipeline::load(&dir)?);
+                }
+                let engine = slot.as_ref().ok_or("engine-missing")?;
+                let rgb = engine.generate(&SdRequest {
+                    prompt: &prompt,
+                    negative: &negative,
+                    width: w,
+                    height: h,
+                    steps: req_steps.unwrap_or(MULTISTEP_DEFAULT_STEPS),
+                    guidance,
+                    scheduler,
+                    seed,
+                })?;
+                Ok((rgb, engine.model_sha256.clone()))
+            }
         }
-        let engine = slot.as_ref().ok_or("engine-missing")?;
-        let rgb = match init_px.as_deref() {
-            Some(px) => engine.generate_img2img(&prompt, w, h, steps, seed, px, strength)?,
-            None => engine.generate(&prompt, w, h, steps, seed)?,
-        };
-        Ok((rgb, engine.model_sha256.clone()))
     })
     .await
     .map_err(|_| {
@@ -330,9 +462,9 @@ async fn run(
         "image",
         "png",
         png,
-        "sd-turbo",
+        model_name,
         &model_sha,
-        "candle-sd-turbo",
+        runtime_name,
         req.consent_id.as_deref(),
     )
     .await
@@ -393,5 +525,152 @@ mod tests {
             .unwrap()
             .starts_with("steps-out-of-range"));
         assert!(check_limits(&"x".repeat(2001), 512, 512, 1).is_some());
+    }
+
+    fn req(steps: Option<u32>) -> ImageRequest {
+        ImageRequest {
+            prompt: "a lighthouse".into(),
+            width: 512,
+            height: 512,
+            steps,
+            seed: Some(1),
+            consent_id: None,
+            init: None,
+            strength: 1.0,
+            negative: None,
+            guidance: None,
+            sampler: None,
+        }
+    }
+
+    #[test]
+    fn multistep_is_chosen_only_when_asked_for() {
+        assert!(!wants_multistep(&req(None)));
+        assert!(!wants_multistep(&req(Some(4))));
+        assert!(wants_multistep(&req(Some(20))));
+        let mut r = req(None);
+        r.guidance = Some(7.0);
+        assert!(wants_multistep(&r));
+        let mut r = req(None);
+        r.negative = Some("blurry".into());
+        assert!(wants_multistep(&r));
+        let mut r = req(None);
+        r.sampler = Some("DDIM".into());
+        assert!(wants_multistep(&r));
+        // Image-to-image always stays on SD-Turbo.
+        let mut r = req(Some(30));
+        r.init = Some(InitSource::Output("x".into()));
+        assert!(!wants_multistep(&r));
+    }
+
+    #[test]
+    fn samplers_map_to_the_two_native_schedulers() {
+        assert_eq!(scheduler_for(Some("DDIM")), SdScheduler::Ddim);
+        assert_eq!(scheduler_for(Some("Euler a")), SdScheduler::UniPc);
+        assert_eq!(scheduler_for(None), SdScheduler::UniPc);
+    }
+
+    #[test]
+    fn multistep_limits_are_named() {
+        assert!(check_limits_multistep(&req(None)).is_none());
+        assert!(check_limits_multistep(&req(Some(100))).is_none());
+        assert!(check_limits_multistep(&req(Some(101))).unwrap().starts_with("steps-out-of-range"));
+        assert!(check_limits_multistep(&req(Some(0))).unwrap().starts_with("steps-out-of-range"));
+        for g in [0.5, 20.5, f64::NAN, f64::INFINITY] {
+            let mut r = req(None);
+            r.guidance = Some(g);
+            assert!(check_limits_multistep(&r).unwrap().starts_with("guidance-out-of-range"), "{g}");
+        }
+        let mut r = req(None);
+        r.negative = Some("n".repeat(2001));
+        assert_eq!(check_limits_multistep(&r).unwrap(), "negative-prompt-too-long");
+        let mut r = req(None);
+        r.width = 520;
+        assert!(check_limits_multistep(&r).unwrap().starts_with("size-unsupported"));
+    }
+
+    #[test]
+    fn backend_choice_follows_the_installed_folders() {
+        let d = std::env::temp_dir().join(format!("nexus_pick_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        // Nothing installed: no backend.
+        assert!(pick_backend(&d, &req(Some(20))).is_none());
+        // A multi-step SD 2 folder alone serves every text-to-image request, but never image-to-image.
+        let m = d.join("sd21-base");
+        for f in ["text_encoder/model.fp16.safetensors", "unet/diffusion_pytorch_model.fp16.safetensors",
+                  "vae/diffusion_pytorch_model.fp16.safetensors", "tokenizer/vocab.json", "tokenizer/merges.txt"] {
+            std::fs::create_dir_all(m.join(f).parent().unwrap()).unwrap();
+            std::fs::write(m.join(f), b"x").unwrap();
+        }
+        std::fs::write(m.join("unet/config.json"), br#"{"cross_attention_dim":1024}"#).unwrap();
+        std::fs::create_dir_all(m.join("scheduler")).unwrap();
+        std::fs::write(m.join("scheduler/scheduler_config.json"), br#"{"timestep_spacing":"leading"}"#).unwrap();
+        assert!(matches!(pick_backend(&d, &req(None)), Some(Backend::MultiStep(_))));
+        assert!(matches!(pick_backend(&d, &req(Some(30))), Some(Backend::MultiStep(_))));
+        let mut r = req(None);
+        r.init = Some(InitSource::Output("x".into()));
+        assert!(pick_backend(&d, &r).is_none(), "image-to-image needs SD-Turbo");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Passes every picture (test only): the real classifiers are model files this machine may not have; the gate
+    /// order and the backend wiring are what this test checks.
+    struct AllowAll;
+    impl crate::media_content_gate::ImageClassifier for AllowAll {
+        fn id(&self) -> &str {
+            "test-allow-all"
+        }
+        fn classify_rgb(
+            &self,
+            _: &[u8],
+            _: u32,
+            _: u32,
+        ) -> Result<Vec<crate::media_content_gate::Finding>, crate::media_content_gate::ClassifyError> {
+            Ok(Vec::new())
+        }
+    }
+
+    /// NRT-7 end to end on real weights (`NEXUS_REAL_SD2_DIR`, an SD 2.1-base diffusers folder): a request with
+    /// guidance, a negative prompt and "DDIM" goes to the multi-step backend, passes the gates, is stored with its
+    /// mark, and is recorded under the multi-step model name; a guidance above the cap is refused by name.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn real_multistep_request_goes_through_the_gates() {
+        let Ok(src) = std::env::var("NEXUS_REAL_SD2_DIR") else {
+            eprintln!("skipped: NEXUS_REAL_SD2_DIR not set");
+            return;
+        };
+        let base = std::env::temp_dir().join(format!("nexus_real_route_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let m = base.join("sd21-base");
+        std::fs::create_dir_all(&m).unwrap();
+        // The folder itself must be a real directory (symlinked model folders are skipped); its parts may link.
+        for part in ["text_encoder", "tokenizer", "unet", "vae", "scheduler"] {
+            std::os::unix::fs::symlink(std::path::Path::new(&src).join(part), m.join(part)).unwrap();
+        }
+        let state = Arc::new(RuntimeAppState::new(&base, Some(2048)));
+        {
+            let mut g = state.content_gate.write().await;
+            *g = g.clone().with_image_classifier(Arc::new(AllowAll));
+        }
+        assert!(backend_installed(&state));
+        let mut r = req(Some(12));
+        r.guidance = Some(7.5);
+        r.negative = Some("blurry, low quality".into());
+        r.sampler = Some("DDIM".into());
+        let t0 = std::time::Instant::now();
+        let out = produce_image(&state, r).await.expect("a backend").expect("generated");
+        eprintln!("multi-step route: 12 DDIM steps, guided, {:.1} s", t0.elapsed().as_secs_f64());
+        assert_eq!(out.record.model, "sd2-multistep");
+        assert_eq!(out.record.backend, "candle-sd2-multistep");
+        assert_eq!(out.seed, 1);
+        assert!(out.png.starts_with(b"\x89PNG"), "a PNG comes back");
+        assert!(out.checked_by.iter().any(|c| c == "test-allow-all"), "{:?}", out.checked_by);
+        let mut bad = req(Some(20));
+        bad.guidance = Some(25.0);
+        let refused = produce_image(&state, bad).await.unwrap().err().unwrap();
+        assert_eq!(refused.0, StatusCode::BAD_REQUEST);
+        assert!(refused.1.starts_with("guidance-out-of-range"), "{}", refused.1);
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

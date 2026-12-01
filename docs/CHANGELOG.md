@@ -15,6 +15,72 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Plan section 7.9.
 - NNS-5 post-merge tests, 907 passed: [`2026-12-01_104340Z_runtime-nns_a88726f`](../HistoryTest/runs/2026-12-01_104340Z_runtime-nns_a88726f/RUN.md).
 
+## 2026-12-01 - Diffusion step skipping for step caches (NNS-7 support)
+
+### Added
+- `SdPipeline::generate_with_hooks` with a `SkipHook`: a pre-step decision that skips the U-Net and reuses the previous guided noise prediction (refused at step 0), and `SdOutput.skipped_steps`. See [`features/native-multistep-diffusion.md`](features/native-multistep-diffusion.md#4-how-to-use-it).
+
+## 2026-12-01 - Large models from disk: prefetch opt-in, token-by-token prefill (NRT-4)
+
+### Changed
+- The weight page-in prefetch (`NEXUS_EXPERT_PREFETCH`) is now off unless set to `1`; it was on by default for models larger than half the RAM.
+- Models whose weights exceed half the physical RAM prefill one token at a time; `NEXUS_BATCHED_FORWARD=1` forces the batched pass. Results are identical; only the order changes. See [`features/native-deepseek.md`](features/native-deepseek.md#6-limitations-and-known-risks).
+
+### Evidence
+- [`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md): 671B on the owner's PC, prefetch 472 s vs 346 s without to the first token; token by token with prefetch no token in 1500 s.
+
+## 2026-12-01 - Qwen3.5 / Qwen3.6 run natively: Gated DeltaNet (NRT-3)
+
+### Added
+- Gated DeltaNet layers (`LayerKind::GatedDeltaNet`, `gated_delta.rs`), gated attention (`attn_output_gate`), the gated shared expert (`ffn_gate_inp_shexp`) and the `qwen35` pre-tokenizer. Feature page [`features/native-qwen35.md`](features/native-qwen35.md).
+- Converter: `qwen35` / `qwen35moe` files convert (fused `attn_qkv_gate` / `ssm_beta_alpha` split, separate layout read, `nextn` blocks left out). `build_synthetic_qwen35_gguf` test fixture.
+- `fetch_models.py` lock entry `qwen35-0.8b-gguf`.
+
+### Changed
+- `qwen35` / `qwen35moe` are no longer refused; `qwen3next` stays refused with a narrower reason (grouped `ssm_ba`).
+
+### Evidence
+- [`2026-12-01_112113Z_runtime-qwen35_632b2e8`](../HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md): 7 of 7; real Qwen3.5-0.8B logits within 1e-5 of an independent float64 reference.
+
+## 2026-12-01 - Native multi-step diffusion in the image routes (NRT-7)
+
+### Added
+- `image_diffusion_sd.rs`: SD 2 family (SD 2.1-base) text-to-image on candle with DDIM and UniPC, classifier-free guidance, negative prompt, 1-100 steps and a per-step hook (`StepHook`) for the NNS-7 step cache and OGEC samplers. Feature page [`features/native-multistep-diffusion.md`](features/native-multistep-diffusion.md).
+- `fetch_models.py` lock entry `sd21-base` (SD 2.1-base from the pinned community mirror, CreativeML Open RAIL++-M).
+
+### Changed
+- `POST /v1/nexus/image/generate` picks the multi-step model when a request asks for more than 8 steps, `cfg_scale` above 1, a `negative_prompt` or a `sampler_name` ("DDIM" runs DDIM, other names UniPC), or when it is the only text-to-image model installed; SD-Turbo keeps the rest and all image-to-image. Same consent, prompt and output gates.
+
+### Evidence
+- [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md): real SD 2.1-base, both schedulers, determinism, step hook, four 512 x 512 pictures.
+- [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md): 7 of 7, including a real guided 12-step DDIM request through the image pipeline.
+
+## 2026-12-01 - Add to answer works before the first token (MPI-12)
+
+### Fixed
+- `crates/nexus-proxy/src/routes/inject.rs`: the desktop shows **Add to answer** as soon as the proxy's first line arrives, before the native runtime has sent its session line. A message added in that gap got `409 not_ready`, and the desktop showed a short refusal toast and kept the message in the box (third Windows run, [run](../HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md)). A native injection now waits up to 60 s (`NATIVE_READY_WAIT`) for the runtime's side and is then relayed; regression test `inject_before_the_runtime_session_line_waits_and_is_relayed` ([run](../HistoryTest/runs/2026-12-01_151252Z_proxy-mpi-ready_b89eeab/RUN.md), 61 passed).
+- `claude-rust/tests/e2e/tauri-native-clickthrough.mjs` reads toasts right after the click as well as at the end.
+
+## 2026-12-01 - Stable picture-refusal injection test (MPI-3)
+
+### Fixed
+- `crates/nexus-runtime/tests/mpi_inject_http.rs`: `inject_route_refuses_pictures_it_cannot_use` failed once under heavy load with `session_not_found` (its 64-token stream ended before the refusals were checked; reported from the OGEC thread's full run `2026-12-01_144533Z_runtime_6b29dc6`). It now opens a 4096-token stream and drops it at the end ([run](../HistoryTest/runs/2026-12-01_150537Z_runtime-mpi-http_cf02f87/RUN.md), 4 passed).
+
+## 2026-12-01 - Network training over the peer swarm (NT-08, training half)
+
+### Added
+- `crates/nexus-runtime/src/network_training.rs`: per-model quarantine inbox for updates received on the swarm topic of a base model (`.nxz` decode with bomb caps, full `.nxu` verify against the local base with `require_dp` and the 5 % norm cap, one per signer, four per sending node, replay list); strikes the sending node only for provable faults; robust rounds signed by this node, linked to the previous round and stored as disabled adapter generations; opt-in publishing of merged rounds and the local enabled generation; serve loop; `GET/POST /v1/nexus/network/training`; CLI `nexus-runtime network-training status|enable|disable`; `network-training.json`.
+- `swarm_node::with_manager` (short calls on the running swarm manager).
+- `tests/network_training_lab.rs`: two real swarm managers exchange, verify, merge and share updates ([run](../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md)).
+
+### Changed
+- `update aggregate` and the aggregate job: the combined update carries a DP claim (the largest input ε and clip norm) when every input has one; `aggregate_job::combine_updates_linked` sets the signed parent.
+
+## 2026-12-01 - Long desktop replies no longer cut at 30 s (MPI-12)
+
+### Fixed
+- `crates/nexus-proxy/src/routes/inject.rs`: injectable streams (every desktop chat reply) used the proxy client's whole-request upstream timeout (`NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30 s, not set by the desktop app), so any reply longer than 30 s ended with "upstream stream failed". Found by the real-window run on Windows ([run](../HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md)). These streams now run up to 4 h and end after 300 s without a chunk; regression test `inject_stream_outlives_the_whole_request_upstream_timeout`. Verified: [2026-12-01_145533Z_proxy-mpi-stream_353a60d](../HistoryTest/runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md), [2026-12-01_145726Z_proxy-mpi-stream-real_353a60d](../HistoryTest/runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md) (proxy tests 60 passed; a real 40 s injected reply through the proxy at its default timeout ends with BANANA).
+
 ## 2026-12-01 - Add to answer click-through hardened after the first Windows run (MPI-12)
 
 ### Fixed
@@ -29,6 +95,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - DeepSeek-V2 / V2-Lite chats were rendered by the free-text fallback (`User: ...\nAssistant:` without EOS); they now use the model's own format (`User: ...\n\n`, `Assistant: ...<EOS>`), which also gives them user-turn injection ([found](../HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md), [fixed](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md)).
+
+## 2026-12-01 - Rubik's Cube runtime: cube folding, early-exit self-speculation (RCR-8)
+
+### Added
+- `SpecOptions::early_exit(exit, draft)` and `NEXUS_SPECULATIVE=early-exit` (`NEXUS_SPEC_EXIT_LAYERS`, `NEXUS_SPEC_DRAFT`): the model drafts with its first layers and the full model verifies, so greedy output is unchanged. Off by default: lossless on three real models but slower than plain decoding on CPU so far. Evidence: [`2026-12-01_111818Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
 
 ## 2026-12-01 - Adapter generations applied at model load (NT-05)
 
@@ -166,6 +237,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `tests/mpi_inject_families.rs` also runs with the NNS-3 adaptive expert count; with NNS-2 the gate now acts inside MoE experts and injection still equals a longer prompt ([run](../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md)).
+
 ## 2026-12-01 - Rubik's Cube runtime: adapter per request (RCR-5 part 2) and format hand-off (RCR-15)
 
 ### Added
@@ -301,6 +373,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   may not offer federation or client access). `VerifiedP2pAdvert` gains `sandbox_os` and `dev_orchestrator`; callers
   that join gateways must skip `dev_orchestrator` records unless their owner opted in.
 - `tests/vectors/p2p-ai-advert-fields.json` refreshed with P2P-AI's ADR-039 vectors (21 new cases).
+
 ## 2026-12-01 - Swarm node identity, signed adverts and capabilities (SWM-3, SWM-15)
 
 ### Added
@@ -351,6 +424,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Granite 4.0 H Tiny: `sffn=0.5` +4.7 % perplexity, almost no speed-up [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md). WikiText distillation plateaus at 16 to 61 % recovery [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). Tests [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md). NNS-7 marked blocked on NRT-7 (plan).
+
 ## 2026-12-01 - Automatic peering and model slice swarms plan (SWM-0)
 
 ### Added
@@ -429,6 +503,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - OGEC-1: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md): tiled decoding cuts working memory 7x at 768 px but is 1.8x slower and 3-5 dB lossier; TAESD 9-11x faster.
 - OGEC-2: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md), visual review [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md): SD-Turbo patches do not converge early; spec claim `OGEC-C3` not supported as written.
+
 ## 2026-12-01 - Signed `.nxn` profiles (NNS-6)
 
 ### Added
@@ -480,6 +555,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Gemma 3 4B picture 59.5 s to 1.3 ms on repeat; Qwen3-Embedding 2374 ms to 0.011 ms; Whisper 4.3 s to 3.1 s with 2 silent windows skipped: [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), unit tests [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+
 ## 2026-12-01 - Rubik's Cube runtime: cancel for batched requests
 
 ### Added
@@ -534,6 +610,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Direct loading and the converter accept split GGUF sets (`<name>-00001-of-0000N.gguf`): `GgufFile::open_split` opens every shard, and the direct loader maps each shard as its own region, so a Q4_0 / Q8_0 set loads with nothing copied however many files it spans. The models folder lists a set once, by name without the shard suffix, with the size of all shards; LM Studio shards 2..N are no longer listed as separate models. Requested by the native runtime work for the 9-shard DeepSeek-V3 run on the owner's PC. See [direct model loading](features/direct-model-loading.md).
 
 Test runs: [`2026-11-30_235509Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) (nexus-ollama, runtime lib 745 passed, direct_load 14 passed), [`2026-11-30_235727Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) (runtime_integration 60 passed).
+
 ## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
 
 ### Changed

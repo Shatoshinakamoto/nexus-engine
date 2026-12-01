@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "45460a772126c0f5ddb5ce001876d639dc7c9ecf96d8f3e644f269311518f89b",
+   "size": 2141
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "889cfe745229ff8096e77927926bc0ab5b63fd9e8be4482deb4ebd3982ed2f56",
+   "size": 142
+  },
+  "logs/pc_profile.log": {
+   "sha256": "f3a04878ce611178b8cdb1d90feaa81466ea4e96169fc49661fed8c2d1cf789f",
+   "size": 3966
+  },
+  "results/summary.txt": {
+   "sha256": "ec667a1e26410afedb4df6b3f131810ad69b800b93fb70598c129446d8e86309",
+   "size": 327
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7bed022e5e93f799c4cb8a2bde5202fbec3c04b08fbd249072fa022781ed91f9",
+  "run_id": "2026-12-01_104202Z_runtime-deepseek_abf0abd"
+ },
+ "run": {
+  "area": "runtime-deepseek-671b",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T10:44:01Z",
+  "commit": "ebd4065ceb1aa0fccdedf650fc8e921d7f6da378",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:15:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101500Z_runtime-deepseek-671b_ebd4065",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-4 batched MLA/MoE prefill)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "671B prefill profile: disk page faults, not compute, limit both paths",
+  "verdict": "partial",
+  "verdict_reason": "Diagnostic run; it found the cause but batched is still slower."
+ },
+ "schema": 1
+}

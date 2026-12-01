@@ -2167,6 +2167,89 @@ mod tests {
         rt.abort();
     }
 
+    /// MPI-12 PC run 2026-12-01: the proxy client's whole-request timeout (default 30 s) cut every injectable reply
+    /// that ran longer, with "upstream stream failed". A reply that outlives that timeout must now stream to the end.
+    #[tokio::test]
+    async fn inject_stream_outlives_the_whole_request_upstream_timeout() {
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    // 50 pieces, 40 ms apart: about 2 s, twice the client's 1 s timeout below.
+                    let mut lines: Vec<String> = (1..=50).map(|i| piece(&format!("{i} "))).collect();
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        st.http_client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(1)).build().unwrap();
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        assert!(!seen.iter().any(|v| v.get("error").is_some()), "the stream failed: {:?}", seen.last());
+        assert_eq!(seen.last().unwrap()["done"], true);
+        let text: String = seen.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
+        assert!(text.ends_with("50 "), "{text}");
+        rt.abort();
+    }
+
+    /// MPI-12 PC run 2026-12-01: "Add to answer" shows on the proxy's first line, before the runtime has sent its
+    /// session line. A message added in that gap must wait for the runtime and be relayed, not refused with 409.
+    #[tokio::test]
+    async fn inject_before_the_runtime_session_line_waits_and_is_relayed() {
+        const RSID: &str = "fedcba9876543210fedcba9876543210";
+        let calls: Arc<std::sync::Mutex<Vec<String>>> = Arc::default();
+        let rec = Arc::clone(&calls);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    // A cold model: the runtime's session line comes 600 ms after the request.
+                    tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=10).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true, "nexus_injections_applied": [1]})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/inject",
+                post(move |axum::extract::Path(id): axum::extract::Path<String>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push(id);
+                        (StatusCode::ACCEPTED, Json(json!({"queued_tokens": 5})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        // Only the proxy's own first line: the runtime has not answered yet.
+        read_until(&mut body, &mut buf, &mut seen, |v| !v.is_empty()).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        let reader = tokio::spawn(async move {
+            read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+            seen
+        });
+        let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid), inject_body("stop")).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let seen = reader.await.unwrap();
+        assert_eq!(seen.last().unwrap()["nexus_injections_applied"], json!([1]));
+        assert_eq!(calls.lock().unwrap().clone(), vec![RSID.to_string()]);
+        rt.abort();
+    }
+
     #[tokio::test]
     async fn inject_flag_needs_a_live_stream() {
         for (mock, stream) in [(true, true), (false, false)] {

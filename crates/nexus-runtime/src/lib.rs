@@ -46,6 +46,7 @@ pub mod aggregate;
 pub mod aggregate_job;
 pub mod adapter_generations;
 pub mod auto_tune;
+pub mod network_training;
 pub mod dp;
 pub mod connector_training;
 pub mod conversion_lineage;
@@ -81,6 +82,9 @@ pub mod hub_lookup;
 pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
+pub mod image_diffusion_sd;
+/// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).
+pub mod gated_delta;
 pub mod image_produce;
 pub mod image_video_production_backend;
 pub mod inject_routes;
@@ -188,7 +192,7 @@ pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
     ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
-    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
+    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
